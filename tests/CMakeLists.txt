@@ -1,0 +1,15 @@
+add_executable(AntCoreTests
+  Core/VersionTests.cpp
+)
+
+target_include_directories(AntCoreTests PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}
+)
+
+target_link_libraries(AntCoreTests PRIVATE
+  Ant::Core
+)
+
+ant_configure_target(AntCoreTests)
+
+add_test(NAME AntCoreTests COMMAND AntCoreTests)
