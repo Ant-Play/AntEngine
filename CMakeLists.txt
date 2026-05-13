@@ -17,6 +17,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(AntCompilerOptions)
 
 add_subdirectory(engine/Runtime/Core)
+add_subdirectory(engine/Runtime/Math)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
