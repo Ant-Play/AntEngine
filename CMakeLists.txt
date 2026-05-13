@@ -21,5 +21,10 @@ add_subdirectory(engine/Runtime/Math)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
+endif()
+
+add_subdirectory(programs/Sandbox)
+
+if(ANT_BUILD_TESTS)
   add_subdirectory(tests)
 endif()
