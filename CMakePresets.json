@@ -12,9 +12,6 @@
       "description": "Debug build using MSVC from the active Visual Studio developer shell.",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/out/build/${presetName}",
-      "environment": {
-        "VSLANG": "1033"
-      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
