@@ -11,12 +11,37 @@ Math module, Sandbox executable, and test entry points.
 
 ## Build
 
-Use a Visual Studio developer shell from `D:\VS2026`, then run:
+For Visual Studio 2026, double-click:
+
+```text
+GenerateVS2026Solution.cmd
+```
+
+This workflow requires CMake 4.2 or newer. The script uses
+`G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe` when it exists, then falls back to
+`cmake.exe` from `PATH`.
+
+This generates:
+
+```text
+out/build/windows-vs2026/AntEngine.slnx
+```
+
+For command-line verification, use a Visual Studio developer shell from `D:\VS2026`,
+then run:
 
 ```powershell
 cmake --preset windows-msvc-debug
 cmake --build --preset windows-msvc-debug
 ctest --preset windows-msvc-debug
+```
+
+You can also generate and build the Visual Studio 2026 solution from a terminal:
+
+```powershell
+cmake --preset windows-vs2026
+cmake --build --preset windows-vs2026-debug
+ctest --preset windows-vs2026-debug
 ```
 
 ## Layout

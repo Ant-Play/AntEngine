@@ -13,6 +13,7 @@ compile_commands.json
 # Visual Studio
 .vs/
 *.sln
+*.slnx
 *.vcxproj
 *.vcxproj.filters
 *.vcxproj.user

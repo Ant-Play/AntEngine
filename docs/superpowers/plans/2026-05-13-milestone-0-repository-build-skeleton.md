@@ -21,6 +21,7 @@ Milestone 0 implements only the first implementation scope from that spec:
 - repository metadata
 - CMake workspace
 - C++20 configuration
+- Visual Studio 2026 solution generation through CMake
 - `Core` module with basic definitions
 - `Math` module with full-name vector types
 - `Sandbox` executable
@@ -38,6 +39,7 @@ G:\AntEngine
   .gitignore
   CMakeLists.txt
   CMakePresets.json
+  GenerateVS2026Solution.cmd
   README.md
   cmake/
     AntCompilerOptions.cmake
@@ -1282,6 +1284,180 @@ git commit -m "docs: add build and architecture notes"
 
 Expected: Git creates a commit containing the new docs.
 
+## Task 6.5: Visual Studio 2026 Solution Generation
+
+**Files:**
+
+- Modify: `CMakePresets.json`
+- Modify: `.gitignore`
+- Modify: `README.md`
+- Modify: `docs/build.md`
+- Create: `GenerateVS2026Solution.cmd`
+
+- [ ] **Step 1: Verify the new preset is absent before adding it**
+
+Run:
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026
+```
+
+Expected: CMake reports that `windows-vs2026` does not exist.
+
+- [ ] **Step 2: Add Visual Studio 2026 presets to `CMakePresets.json`**
+
+Add a configure preset:
+
+```json
+{
+  "name": "windows-vs2026",
+  "displayName": "Windows Visual Studio 2026",
+  "description": "Generate AntEngine.slnx for Visual Studio 2026.",
+  "generator": "Visual Studio 18 2026",
+  "architecture": "x64",
+  "binaryDir": "${sourceDir}/out/build/${presetName}",
+  "cacheVariables": {
+    "ANT_BUILD_TESTS": "ON"
+  }
+}
+```
+
+Add a build preset:
+
+```json
+{
+  "name": "windows-vs2026-debug",
+  "configurePreset": "windows-vs2026",
+  "configuration": "Debug"
+}
+```
+
+Add a test preset:
+
+```json
+{
+  "name": "windows-vs2026-debug",
+  "configurePreset": "windows-vs2026",
+  "configuration": "Debug",
+  "output": {
+    "outputOnFailure": true
+  }
+}
+```
+
+- [ ] **Step 3: Ignore generated VS2026 solution files**
+
+Add `*.slnx` under the Visual Studio section in `.gitignore`, next to
+`*.sln`, so generated VS2026 solution files stay out of source control.
+
+- [ ] **Step 4: Add root double-click script**
+
+Create `GenerateVS2026Solution.cmd`:
+
+```bat
+@echo off
+setlocal
+
+set "ROOT_DIR=%~dp0"
+set "LOCAL_CMAKE=G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe"
+
+if exist "%LOCAL_CMAKE%" (
+    set "CMAKE_EXE=%LOCAL_CMAKE%"
+) else (
+    where cmake >nul 2>nul
+    if errorlevel 1 (
+        echo [AntEngine] CMake 4.2 or newer is required to generate a Visual Studio 2026 solution.
+        echo [AntEngine] Install CMake or add cmake.exe to PATH, then run this script again.
+        echo.
+        pause
+        exit /b 1
+    )
+
+    set "CMAKE_EXE=cmake"
+)
+
+"%CMAKE_EXE%" --help | findstr /C:"Visual Studio 18 2026" >nul
+if errorlevel 1 (
+    echo [AntEngine] CMake with Visual Studio 2026 generator support is required.
+    echo [AntEngine] Install CMake 4.2 or newer, or use G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe.
+    echo.
+    pause
+    exit /b 1
+)
+
+echo [AntEngine] Generating Visual Studio 2026 solution...
+echo [AntEngine] Project root: %ROOT_DIR%
+echo.
+
+pushd "%ROOT_DIR%"
+"%CMAKE_EXE%" --preset windows-vs2026
+if errorlevel 1 (
+    echo.
+    echo [AntEngine] Failed to generate Visual Studio 2026 solution.
+    echo.
+    popd
+    pause
+    exit /b 1
+)
+popd
+
+echo.
+echo [AntEngine] Solution generated:
+echo   %ROOT_DIR%out\build\windows-vs2026\AntEngine.slnx
+echo.
+echo [AntEngine] Open the solution in Visual Studio 2026, or build from a terminal with:
+echo   "%CMAKE_EXE%" --build --preset windows-vs2026-debug
+echo.
+pause
+```
+
+- [ ] **Step 5: Update build docs**
+
+Document both workflows:
+
+```text
+GenerateVS2026Solution.cmd
+out/build/windows-vs2026/AntEngine.slnx
+cmake --preset windows-vs2026
+cmake --build --preset windows-vs2026-debug
+ctest --preset windows-vs2026-debug
+```
+
+Expected: README and `docs/build.md` explain that CMake remains the source of
+truth and `.slnx` files are generated outputs.
+
+- [ ] **Step 6: Verify Visual Studio solution generation**
+
+Run:
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026
+```
+
+Expected: CMake generates `out/build/windows-vs2026/AntEngine.slnx`.
+
+- [ ] **Step 7: Build and test the Visual Studio solution preset**
+
+Run:
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
+```
+
+Expected: build succeeds and CTest reports all tests passing.
+
+- [ ] **Step 8: Commit Visual Studio solution workflow**
+
+Run:
+
+```powershell
+git add .gitignore CMakePresets.json GenerateVS2026Solution.cmd README.md docs/build.md docs/superpowers/plans/2026-05-13-milestone-0-repository-build-skeleton.md
+git commit -m "build: add Visual Studio solution workflow"
+```
+
+Expected: Git creates a commit containing the VS2026 solution workflow.
+
 ## Task 7: Final Milestone 0 Verification
 
 **Files:**
@@ -1374,6 +1550,10 @@ Milestone 0 is complete when:
 - `cmake --preset windows-msvc-debug` succeeds.
 - `cmake --build --preset windows-msvc-debug` succeeds.
 - `ctest --preset windows-msvc-debug` reports all tests passing.
+- `cmake --preset windows-vs2026` generates `out/build/windows-vs2026/AntEngine.slnx`.
+- `cmake --build --preset windows-vs2026-debug` succeeds.
+- `ctest --preset windows-vs2026-debug` reports all tests passing.
+- `GenerateVS2026Solution.cmd` exists at the repository root for double-click solution generation.
 - `AntSandbox.exe` prints the expected engine version and vector dot product.
 - Git history contains small commits for metadata, build, Core, Math, Sandbox, and docs.
 - The repository keeps generated build output ignored.
