@@ -1458,6 +1458,124 @@ git commit -m "build: add Visual Studio solution workflow"
 
 Expected: Git creates a commit containing the VS2026 solution workflow.
 
+## Task 6.6: Visual Studio Physical Folder Organization
+
+**Files:**
+
+- Modify: `CMakeLists.txt`
+- Modify: `cmake/AntCompilerOptions.cmake`
+- Modify: `engine/Runtime/Core/CMakeLists.txt`
+- Modify: `engine/Runtime/Math/CMakeLists.txt`
+- Modify: `tests/CMakeLists.txt`
+- Modify: `README.md`
+- Modify: `docs/build.md`
+- Modify: `docs/superpowers/plans/2026-05-13-milestone-0-repository-build-skeleton.md`
+
+- [ ] **Step 1: Enable Visual Studio folders in root CMake**
+
+Add:
+
+```cmake
+set_property(GLOBAL PROPERTY USE_FOLDERS ON)
+```
+
+Expected: Visual Studio generators can place targets under solution folders.
+
+- [ ] **Step 2: Set Sandbox as the startup project**
+
+After `add_subdirectory(programs/Sandbox)`, add:
+
+```cmake
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT AntSandbox)
+```
+
+Expected: opening the generated VS2026 solution uses `AntSandbox` as the startup
+project.
+
+- [ ] **Step 3: Add physical-folder source grouping helper**
+
+Add a helper in `cmake/AntCompilerOptions.cmake` that:
+
+- sets each target's `FOLDER` property from its physical directory relative to
+  the repository root
+- calls `source_group(TREE "${PROJECT_SOURCE_DIR}" FILES ...)`
+- skips generator-expression sources
+- keeps generated Visual Studio filters aligned with the repository layout
+
+Expected: generated Visual Studio filters mirror physical source directories,
+not custom logical categories.
+
+- [ ] **Step 4: List headers in targets**
+
+Add public headers to the relevant targets:
+
+```cmake
+add_library(AntCore STATIC
+  include/Ant/Core/Version.h
+  src/Version.cpp
+)
+
+add_library(AntMath STATIC
+  include/Ant/Math/Vector.h
+  src/Vector.cpp
+)
+```
+
+Add `tests/TestSupport/TestMacros.h` to test executable sources so the support
+header appears in Visual Studio.
+
+Expected: headers are visible in the generated Visual Studio projects.
+
+- [ ] **Step 5: Update docs**
+
+Document that the generated VS2026 solution follows the repository's physical
+folder layout and uses `AntSandbox` as the startup project.
+
+- [ ] **Step 6: Regenerate VS2026 solution**
+
+Run:
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --fresh --preset windows-vs2026
+```
+
+Expected: `out/build/windows-vs2026/AntEngine.slnx` is generated.
+
+- [ ] **Step 7: Verify generated Visual Studio metadata**
+
+Inspect generated project files:
+
+```powershell
+Select-String -Path out\build\windows-vs2026\AntEngine.slnx -Pattern 'AntSandbox'
+Select-String -Path out\build\windows-vs2026\engine\Runtime\Core\AntCore.vcxproj.filters -Pattern 'engine\\Runtime\\Core\\include\\Ant\\Core'
+Select-String -Path out\build\windows-vs2026\programs\Sandbox\AntSandbox.vcxproj.filters -Pattern 'programs\\Sandbox\\src'
+```
+
+Expected: the solution references `AntSandbox`, and generated filters include
+physical folder paths.
+
+- [ ] **Step 8: Build and test**
+
+Run:
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
+```
+
+Expected: build succeeds and CTest reports all tests passing.
+
+- [ ] **Step 9: Commit Visual Studio organization**
+
+Run:
+
+```powershell
+git add CMakeLists.txt cmake/AntCompilerOptions.cmake engine/Runtime/Core/CMakeLists.txt engine/Runtime/Math/CMakeLists.txt tests/CMakeLists.txt README.md docs/build.md docs/superpowers/plans/2026-05-13-milestone-0-repository-build-skeleton.md
+git commit -m "build: organize Visual Studio solution"
+```
+
+Expected: Git creates a commit containing the generated-IDE organization rules.
+
 ## Task 7: Final Milestone 0 Verification
 
 **Files:**
@@ -1554,6 +1672,7 @@ Milestone 0 is complete when:
 - `cmake --build --preset windows-vs2026-debug` succeeds.
 - `ctest --preset windows-vs2026-debug` reports all tests passing.
 - `GenerateVS2026Solution.cmd` exists at the repository root for double-click solution generation.
+- The generated VS2026 solution follows physical repository folders and starts from `AntSandbox`.
 - `AntSandbox.exe` prints the expected engine version and vector dot product.
 - Git history contains small commits for metadata, build, Core, Math, Sandbox, and docs.
 - The repository keeps generated build output ignored.

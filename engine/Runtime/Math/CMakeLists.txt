@@ -1,4 +1,5 @@
 add_library(AntMath STATIC
+  include/Ant/Math/Vector.h
   src/Vector.cpp
 )
 

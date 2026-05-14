@@ -1,5 +1,6 @@
 add_executable(AntCoreTests
   Core/VersionTests.cpp
+  TestSupport/TestMacros.h
 )
 
 target_include_directories(AntCoreTests PRIVATE
@@ -16,6 +17,7 @@ add_test(NAME AntCoreTests COMMAND AntCoreTests)
 
 add_executable(AntMathTests
   Math/VectorTests.cpp
+  TestSupport/TestMacros.h
 )
 
 target_include_directories(AntMathTests PRIVATE

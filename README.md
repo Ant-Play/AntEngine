@@ -27,6 +27,9 @@ This generates:
 out/build/windows-vs2026/AntEngine.slnx
 ```
 
+The generated Visual Studio tree follows the repository's physical folder
+layout, and `AntSandbox` is the startup project.
+
 For command-line verification, use a Visual Studio developer shell from `D:\VS2026`,
 then run:
 

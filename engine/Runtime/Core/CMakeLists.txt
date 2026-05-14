@@ -1,4 +1,5 @@
 add_library(AntCore STATIC
+  include/Ant/Core/Version.h
   src/Version.cpp
 )
 

@@ -53,6 +53,9 @@ It generates:
 out/build/windows-vs2026/AntEngine.slnx
 ```
 
+The generated Visual Studio Solution Explorer uses the same physical folder
+layout as the repository. `AntSandbox` is the default startup project.
+
 The same workflow can be run from a terminal:
 
 ```powershell

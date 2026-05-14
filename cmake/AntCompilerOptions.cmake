@@ -22,6 +22,37 @@ function(ant_add_header_dependency_fallback target_name)
   endforeach()
 endfunction()
 
+function(ant_configure_visual_studio_target target_name)
+  if(NOT MSVC)
+    return()
+  endif()
+
+  file(RELATIVE_PATH ant_target_folder "${PROJECT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
+  set_property(TARGET ${target_name} PROPERTY FOLDER "${ant_target_folder}")
+
+  get_target_property(ant_target_sources ${target_name} SOURCES)
+  if(NOT ant_target_sources)
+    return()
+  endif()
+
+  set(ant_absolute_sources)
+  foreach(ant_target_source IN LISTS ant_target_sources)
+    if(ant_target_source MATCHES "^\\$<")
+      continue()
+    endif()
+
+    if(IS_ABSOLUTE "${ant_target_source}")
+      list(APPEND ant_absolute_sources "${ant_target_source}")
+    else()
+      list(APPEND ant_absolute_sources "${CMAKE_CURRENT_SOURCE_DIR}/${ant_target_source}")
+    endif()
+  endforeach()
+
+  if(ant_absolute_sources)
+    source_group(TREE "${PROJECT_SOURCE_DIR}" FILES ${ant_absolute_sources})
+  endif()
+endfunction()
+
 function(ant_configure_target target_name)
   target_compile_features(${target_name} PUBLIC cxx_std_20)
 
@@ -49,4 +80,5 @@ function(ant_configure_target target_name)
 
   # Conservative fallback for MSVC/Ninja localized /showIncludes dependency issues.
   ant_add_header_dependency_fallback(${target_name})
+  ant_configure_visual_studio_target(${target_name})
 endfunction()
