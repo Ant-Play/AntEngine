@@ -36,3 +36,11 @@ ant_add_test_executable(AntMathTests
 target_link_libraries(AntMathTests PRIVATE
   Ant::Math
 )
+
+ant_add_test_executable(AntApplicationTests
+  Application/InputEventTests.cpp
+)
+
+target_link_libraries(AntApplicationTests PRIVATE
+  Ant::Application
+)

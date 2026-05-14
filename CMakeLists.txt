@@ -20,6 +20,7 @@ include(AntCompilerOptions)
 
 add_subdirectory(engine/Runtime/Core)
 add_subdirectory(engine/Runtime/Math)
+add_subdirectory(engine/Runtime/Application)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
