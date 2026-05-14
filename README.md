@@ -6,8 +6,9 @@ AntEngine is a personal C++20 game engine. The first direction is:
 2. A: Grow into a modern renderer with a proper RHI.
 3. C: Add UE-style architecture where it provides long-term value.
 
-The first milestone builds the repository skeleton, CMake workspace, Core module,
-Math module, Sandbox executable, and test entry points.
+The first milestones build the repository skeleton, CMake workspace, Core module,
+Math module, Application module, Sandbox executable, and Catch2/CTest entry
+points.
 
 ## Build
 
@@ -37,6 +38,19 @@ then run:
 cmake --preset windows-msvc-debug
 cmake --build --preset windows-msvc-debug
 ctest --preset windows-msvc-debug
+```
+
+Run Sandbox smoke mode:
+
+```powershell
+.\out\build\windows-msvc-debug\programs\Sandbox\AntSandbox.exe --smoke
+```
+
+Expected output includes:
+
+```text
+[Display][LogSandbox] AntEngine 0.1.0
+[Display][LogSandbox] Vector3 dot: 32
 ```
 
 You can also generate and build the Visual Studio 2026 solution from a terminal:

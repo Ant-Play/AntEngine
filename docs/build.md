@@ -19,18 +19,21 @@ cmake --build --preset windows-msvc-debug
 ctest --preset windows-msvc-debug
 ```
 
-Run Sandbox:
+Run Sandbox smoke mode:
 
 ```powershell
-.\out\build\windows-msvc-debug\programs\Sandbox\AntSandbox.exe
+.\out\build\windows-msvc-debug\programs\Sandbox\AntSandbox.exe --smoke
 ```
 
-Expected Sandbox output:
+Expected output includes:
 
 ```text
-AntEngine 0.1.0
-Vector3 dot: 32
+[Display][LogSandbox] AntEngine 0.1.0
+[Display][LogSandbox] Vector3 dot: 32
 ```
+
+Running without `--smoke` opens the Sandbox window and keeps it alive until the
+user closes it.
 
 ## Visual Studio 2026 Solution
 

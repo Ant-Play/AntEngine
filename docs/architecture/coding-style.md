@@ -1,6 +1,6 @@
 # Coding Style
 
-This document records the naming rules used by Milestone 0.
+This document records the naming rules used by the current runtime foundation.
 
 ## Namespaces
 
@@ -10,6 +10,7 @@ Module namespaces use full names:
 
 - `Ant::Core`
 - `Ant::Math`
+- `Ant::Application`
 
 ## Types
 
@@ -20,6 +21,8 @@ Examples:
 - `Vector2`
 - `Vector3`
 - `Vector4`
+- `WindowDesc`
+- `EngineLoop`
 
 ## Functions
 
@@ -51,6 +54,43 @@ private:
     float m_Value = 0.0f;
 };
 ```
+
+## Boolean Variables
+
+Boolean variables may use a `b` marker before the meaningful name. Combine it
+with the normal scope prefix when one applies:
+
+- local variables: `bIsVisible`
+- member variables: `m_bInitialized`
+- static variables: `s_bHasFocus`
+- global variables: `g_bIsRunning`
+
+Non-boolean variables keep the existing `camelCase`, `m_`, `s_`, and `g_`
+rules.
+
+## Log Categories
+
+Log category names intentionally follow UE-style category names instead of
+static/global variable prefixes. Use a `Log` prefix and define categories through
+the logging macros:
+
+- `LogCore`
+- `LogWindow`
+- `LogEngineLoop`
+- `LogSandbox`
+
+## Macros
+
+Engine-wide macros use the `ANT_` prefix:
+
+- `ANT_CHECK`
+- `ANT_VERIFY`
+- `ANT_ENSURE`
+- `ANT_LOG`
+- `ANT_CLOG`
+- `ANT_DECLARE_LOG_CATEGORY_EXTERN`
+- `ANT_DEFINE_LOG_CATEGORY`
+- `ANT_DEFINE_LOG_CATEGORY_STATIC`
 
 ## Files
 

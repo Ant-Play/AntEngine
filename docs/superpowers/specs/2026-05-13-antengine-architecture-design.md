@@ -383,6 +383,24 @@ Engine* g_Engine = nullptr;
 IRHIDevice* g_RHIDevice = nullptr;
 ```
 
+Boolean variables may use a `b` marker before the meaningful name.
+
+```cpp
+bool bIsVisible = false;
+bool m_bInitialized = false;
+static bool s_bHasFocus = false;
+bool g_bIsRunning = false;
+```
+
+Log categories are an intentional UE-style exception to static/global variable
+prefixes. Category names use the `Log` prefix and are declared or defined
+through logging macros:
+
+```cpp
+ANT_DECLARE_LOG_CATEGORY_EXTERN(LogCore, Log);
+ANT_DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, VeryVerbose);
+```
+
 Constants do not use a prefix.
 
 ```cpp
@@ -537,8 +555,8 @@ The first logging system should be lightweight but shaped for growth:
 Example direction:
 
 ```cpp
-ANT_LOG(Core, Info, "AntEngine started");
-ANT_LOG(Render, Warning, "Shader reload failed: {}", path);
+ANT_LOG(LogCore, Display, "AntEngine started");
+ANT_LOG(LogRender, Warning, "Shader reload failed: {}", path);
 ```
 
 Long term, this can absorb UE-style category and verbosity concepts without
@@ -667,4 +685,3 @@ slice of Milestone 1:
 - initial docs
 
 This creates a stable base before D3D12 work begins.
-
