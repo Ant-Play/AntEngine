@@ -18,6 +18,7 @@ endfunction()
 
 ant_add_test_executable(AntCoreTests
   Core/AssertTests.cpp
+  Core/LogTests.cpp
   Core/VersionTests.cpp
   TestSupport/TestMacros.h
 )
