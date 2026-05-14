@@ -1,5 +1,7 @@
 #include <Ant/Core/Log.h>
 
+#include <Ant/Core/Time.h>
+
 #include <iostream>
 #include <memory>
 #include <utility>
@@ -74,7 +76,7 @@ namespace Ant::Core
         record.Message = std::move(message);
         record.File = file;
         record.Line = line;
-        record.TimeSeconds = 0.0;
+        record.TimeSeconds = PlatformTime::Seconds();
 
         std::vector<std::shared_ptr<ILogSink>> sinks;
         {

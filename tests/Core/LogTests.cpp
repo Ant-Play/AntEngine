@@ -99,3 +99,14 @@ TEST_CASE("ANT_CLOG only logs when condition is true", "[Core][Log]")
     REQUIRE(sink->Records.size() == 1);
     CHECK(sink->Records[0].Message == "visible");
 }
+
+TEST_CASE("ANT_LOG records a timestamp", "[Core][Log]")
+{
+    auto sink = std::make_shared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    ANT_LOG(LogCoreTests, Display, "timed");
+
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].TimeSeconds > 0.0);
+}
