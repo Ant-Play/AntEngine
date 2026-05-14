@@ -23,6 +23,7 @@ add_subdirectory(engine/Runtime/Math)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
+  add_subdirectory(third_party/Catch2/v3.4.0)
 endif()
 
 add_subdirectory(programs/Sandbox)

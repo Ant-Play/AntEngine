@@ -1,12 +1,10 @@
 #include <Ant/Core/Version.h>
 
-#include "TestSupport/TestMacros.h"
-
+#include <catch_amalgamated.hpp>
 #include <string_view>
 
-int main()
+TEST_CASE("Core version reports engine identity", "[Core][Version]")
 {
-    ANT_TEST_EXPECT_EQ(Ant::Core::GetEngineName(), std::string_view("AntEngine"));
-    ANT_TEST_EXPECT_EQ(Ant::Core::GetEngineVersion(), std::string_view("0.1.0"));
-    return 0;
+    CHECK(Ant::Core::GetEngineName() == std::string_view("AntEngine"));
+    CHECK(Ant::Core::GetEngineVersion() == std::string_view("0.1.0"));
 }
