@@ -1,10 +1,12 @@
 set(ANT_APPLICATION_SOURCES
   include/Ant/Application/Application.h
   include/Ant/Application/ApplicationMessageHandler.h
+  include/Ant/Application/EngineLoop.h
   include/Ant/Application/InputEvent.h
   include/Ant/Application/Window.h
   include/Ant/Application/WindowDesc.h
   src/Application.cpp
+  src/EngineLoop.cpp
 )
 
 if(WIN32)

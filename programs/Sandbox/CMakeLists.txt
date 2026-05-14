@@ -3,6 +3,7 @@ add_executable(AntSandbox
 )
 
 target_link_libraries(AntSandbox PRIVATE
+  Ant::Application
   Ant::Core
   Ant::Math
 )
@@ -11,10 +12,10 @@ ant_configure_target(AntSandbox)
 
 if(ANT_BUILD_TESTS)
   set(ANT_SANDBOX_SMOKE_OUTPUT_REGEX
-    "^AntEngine ${PROJECT_VERSION}\r?\nVector3 dot: 32\r?\n?$"
+    "\\[Display\\]\\[LogSandbox\\] AntEngine ${PROJECT_VERSION}\r?\n\\[Display\\]\\[LogSandbox\\] Vector3 dot: 32"
   )
 
-  add_test(NAME AntSandboxSmoke COMMAND AntSandbox)
+  add_test(NAME AntSandboxSmoke COMMAND AntSandbox --smoke)
   set_tests_properties(AntSandboxSmoke PROPERTIES
     PASS_REGULAR_EXPRESSION "${ANT_SANDBOX_SMOKE_OUTPUT_REGEX}"
   )

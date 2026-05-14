@@ -38,6 +38,7 @@ target_link_libraries(AntMathTests PRIVATE
 )
 
 ant_add_test_executable(AntApplicationTests
+  Application/EngineLoopTests.cpp
   Application/InputEventTests.cpp
 )
 
