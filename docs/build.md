@@ -67,6 +67,20 @@ cmake --build --preset windows-vs2026-debug
 ctest --preset windows-vs2026-debug
 ```
 
+Run the bounded D3D12 first-light render smoke:
+
+```powershell
+.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render
+```
+
+Expected output includes:
+
+```text
+[Display][LogFirstLightRenderer] ImGui overlay initialized
+[Display][LogFirstLightRenderer] D3D12 adapter:
+[Display][LogFirstLightRenderer] Rendered first-light frame
+```
+
 ## Build Output
 
 CMake writes generated files to:

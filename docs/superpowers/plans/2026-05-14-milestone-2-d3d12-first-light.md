@@ -70,26 +70,27 @@ G:\AntEngine
               RHISwapChain.h
         src/
           RHI.cpp
-      D3D12RHI/
-        CMakeLists.txt
-        include/
-          Ant/
-            D3D12RHI/
-              D3D12RHI.h
-        src/
-          D3D12CommandQueue.cpp
-          D3D12CommandQueue.h
-          D3D12Device.cpp
-          D3D12Device.h
-          D3D12Fence.cpp
-          D3D12Fence.h
-          D3D12Helpers.cpp
-          D3D12Helpers.h
-          D3D12Pipeline.cpp
-          D3D12Pipeline.h
-          D3D12SwapChain.cpp
-          D3D12SwapChain.h
-          D3D12RHI.cpp
+        Backends/
+          D3D12RHI/
+            CMakeLists.txt
+            include/
+              Ant/
+                D3D12RHI/
+                  D3D12RHI.h
+            src/
+              D3D12CommandQueue.cpp
+              D3D12CommandQueue.h
+              D3D12Device.cpp
+              D3D12Device.h
+              D3D12Fence.cpp
+              D3D12Fence.h
+              D3D12Helpers.cpp
+              D3D12Helpers.h
+              D3D12Pipeline.cpp
+              D3D12Pipeline.h
+              D3D12SwapChain.cpp
+              D3D12SwapChain.h
+              D3D12RHI.cpp
       RenderCore/
         CMakeLists.txt
         include/
@@ -479,19 +480,19 @@ git commit -m "feat: add RHI contracts"
 **Files:**
 
 - Modify: `CMakeLists.txt`
-- Create: `engine/Runtime/D3D12RHI/CMakeLists.txt`
-- Create: `engine/Runtime/D3D12RHI/include/Ant/D3D12RHI/D3D12RHI.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Helpers.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Helpers.cpp`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Fence.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Fence.cpp`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12CommandQueue.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12CommandQueue.cpp`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12SwapChain.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12SwapChain.cpp`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Device.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Device.cpp`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12RHI.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/CMakeLists.txt`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/include/Ant/D3D12RHI/D3D12RHI.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Helpers.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Helpers.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Fence.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Fence.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12CommandQueue.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12CommandQueue.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12SwapChain.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12SwapChain.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Device.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Device.cpp`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12RHI.cpp`
 
 - [ ] **Step 1: Add the D3D12 module to the root build**
 
@@ -499,13 +500,13 @@ Add after `add_subdirectory(engine/Runtime/RHI)`:
 
 ```cmake
 if(WIN32)
-  add_subdirectory(engine/Runtime/D3D12RHI)
+  add_subdirectory(engine/Runtime/RHI/Backends/D3D12RHI)
 endif()
 ```
 
 - [ ] **Step 2: Create the D3D12 CMake module**
 
-Create `engine/Runtime/D3D12RHI/CMakeLists.txt`:
+Create `engine/Runtime/RHI/Backends/D3D12RHI/CMakeLists.txt`:
 
 ```cmake
 add_library(AntD3D12RHI STATIC
@@ -583,7 +584,7 @@ Expected: `AntD3D12RHI.lib` builds with no D3D12 types leaking into `AntRHI` pub
 - [ ] **Step 5: Commit D3D12 device and swap chain**
 
 ```powershell
-git add CMakeLists.txt engine/Runtime/D3D12RHI
+git add CMakeLists.txt engine/Runtime/RHI/Backends/D3D12RHI
 git commit -m "feat: add D3D12 RHI backend"
 ```
 
@@ -818,13 +819,13 @@ git commit -m "feat: render D3D12 clear screen"
 **Files:**
 
 - Modify: `engine/Runtime/RHI/include/Ant/RHI/RHIDevice.h`
-- Modify: `engine/Runtime/D3D12RHI/CMakeLists.txt`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Pipeline.h`
-- Create: `engine/Runtime/D3D12RHI/src/D3D12Pipeline.cpp`
-- Modify: `engine/Runtime/D3D12RHI/src/D3D12Device.h`
-- Modify: `engine/Runtime/D3D12RHI/src/D3D12Device.cpp`
-- Modify: `engine/Runtime/D3D12RHI/src/D3D12CommandQueue.h`
-- Modify: `engine/Runtime/D3D12RHI/src/D3D12CommandQueue.cpp`
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI/CMakeLists.txt`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Pipeline.h`
+- Create: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Pipeline.cpp`
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Device.h`
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12Device.cpp`
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12CommandQueue.h`
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI/src/D3D12CommandQueue.cpp`
 - Modify: `engine/Runtime/Renderer/src/FirstLightRenderer.cpp`
 
 - [ ] **Step 1: Keep RHI command list sample-agnostic**
@@ -873,7 +874,7 @@ Expected: the command exits with code 0 and logs the first-light frame. Visual r
 - [ ] **Step 5: Commit triangle rendering**
 
 ```powershell
-git add engine/Runtime/RHI engine/Runtime/D3D12RHI engine/Runtime/Renderer
+git add engine/Runtime/RHI engine/Runtime/RHI/Backends/D3D12RHI engine/Runtime/Renderer
 git commit -m "feat: draw first D3D12 triangle"
 ```
 
@@ -890,7 +891,7 @@ git commit -m "feat: draw first D3D12 triangle"
 - Modify: `engine/Runtime/Application/src/EngineLoop.cpp`
 - Modify: `engine/Runtime/Application/src/Windows/WindowsApplication.cpp`
 - Modify: `engine/Runtime/Renderer/CMakeLists.txt`
-- Modify: `engine/Runtime/D3D12RHI` files needed to expose descriptor/device hooks internally
+- Modify: `engine/Runtime/RHI/Backends/D3D12RHI` files needed to expose descriptor/device hooks internally
 - Modify: `engine/Runtime/Renderer/include/Ant/Renderer/FirstLightRenderer.h`
 - Modify: `engine/Runtime/Renderer/src/FirstLightRenderer.cpp`
 - Modify: `programs/Sandbox/CMakeLists.txt`
@@ -994,7 +995,7 @@ Expected output includes:
 - [ ] **Step 6: Commit ImGui overlay**
 
 ```powershell
-git add CMakeLists.txt third_party/README.md third_party/ImGui engine/Runtime/Application engine/Runtime/D3D12RHI engine/Runtime/Renderer programs/Sandbox tests/Application/EngineLoopTests.cpp
+git add CMakeLists.txt third_party/README.md third_party/ImGui engine/Runtime/Application engine/Runtime/RHI/Backends/D3D12RHI engine/Runtime/Renderer programs/Sandbox tests/Application/EngineLoopTests.cpp
 git commit -m "feat: add ImGui first-light overlay"
 ```
 
@@ -1005,11 +1006,22 @@ git commit -m "feat: add ImGui first-light overlay"
 - Modify: `README.md`
 - Modify: `docs/build.md`
 - Modify: `docs/architecture/module-map.md`
+- Modify: `docs/superpowers/specs/2026-05-13-antengine-architecture-design.md`
 - Modify: `docs/superpowers/plans/2026-05-14-milestone-2-d3d12-first-light.md`
+- Modify: `CMakeLists.txt`
+- Move: `engine/Runtime/D3D12RHI` to `engine/Runtime/RHI/Backends/D3D12RHI`
 
 - [ ] **Step 1: Update module map**
 
-Add `RHI`, `D3D12RHI`, `RenderCore`, and `Renderer` sections to `docs/architecture/module-map.md` with their responsibilities and dependency rules.
+Add `RHI`, `D3D12RHI`, `RenderCore`, and `Renderer` sections to `docs/architecture/module-map.md` with their responsibilities and dependency rules. Document that D3D12RHI is physically under `engine/Runtime/RHI/Backends/D3D12RHI`.
+
+- [ ] **Step 1A: Record UI direction**
+
+Update `docs/superpowers/specs/2026-05-13-antengine-architecture-design.md` with:
+
+- current phase is B: build a small usable game engine;
+- Dear ImGui is DebugUI/development tooling for overlays and temporary inspection;
+- a retained engine-owned editor UI is deferred until late phase A or phase C.
 
 - [ ] **Step 2: Update build docs**
 
@@ -1048,10 +1060,10 @@ Expected: the executable exits with code 0 after three frames and logs D3D12 ada
 Run:
 
 ```powershell
-rg "#include <d3d12|#include <dxgi|#include <wrl" engine/Runtime/RHI engine/Runtime/Renderer
+rg "#include <d3d12|#include <dxgi|#include <wrl" engine/Runtime/RHI/include engine/Runtime/RHI/src engine/Runtime/Renderer
 ```
 
-Expected: no matches in `engine/Runtime/RHI`; no D3D12 matches in public `Renderer` headers.
+Expected: no matches in `engine/Runtime/RHI/include` or `engine/Runtime/RHI/src`; no D3D12 matches in public `Renderer` headers. `engine/Runtime/RHI/Backends/D3D12RHI` is the allowed D3D12-specific backend area.
 
 - [ ] **Step 6: Check Git status**
 
@@ -1066,7 +1078,7 @@ Expected: no unstaged source changes remain.
 - [ ] **Step 7: Commit docs**
 
 ```powershell
-git add README.md docs/build.md docs/architecture/module-map.md docs/superpowers/plans/2026-05-14-milestone-2-d3d12-first-light.md
+git add README.md CMakeLists.txt docs/build.md docs/architecture/module-map.md docs/superpowers/specs/2026-05-13-antengine-architecture-design.md docs/superpowers/plans/2026-05-14-milestone-2-d3d12-first-light.md engine/Runtime/RHI/Backends/D3D12RHI
 git commit -m "docs: add Milestone 2 first-light notes"
 ```
 

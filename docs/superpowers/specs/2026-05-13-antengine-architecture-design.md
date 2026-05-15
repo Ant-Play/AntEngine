@@ -20,6 +20,10 @@ The long-term direction is:
 2. A: Grow into a modern rendering engine with a proper RHI and renderer.
 3. C: Add UE-style architecture where it provides long-term value.
 
+The current project is in phase B. Dear ImGui is useful now as a debug and
+development UI tool, but a UE-style retained editor UI should wait until late
+phase A or phase C, when editor requirements are concrete enough to justify it.
+
 ## 2. Non-Goals For The First Version
 
 The first version will not implement a full UE clone. These systems are deferred:
@@ -56,7 +60,11 @@ complexity cost at the beginning.
 - First platform: Windows.
 - First graphics API: Direct3D 12.
 - Long-term graphics shape: RHI with multiple backends.
-- Editor UI: Dear ImGui with docking.
+- Debug/development UI: Dear ImGui with docking, isolated behind a future
+  DebugUI module.
+- Long-term editor UI: evaluate an engine-owned retained UI layer in late phase
+  A or phase C. Do not build a Slate-like system during the current phase B
+  runtime work.
 - Tests: doctest or Catch2; doctest is preferred for the earliest phase because
   it is lightweight.
 - Dependencies: start minimal. Prefer CMake-friendly vendored or package-managed
@@ -84,14 +92,16 @@ AntEngine/
       Math/
       Application/
       RHI/
-      D3D12RHI/
+        Backends/
+          D3D12RHI/
       RenderCore/
       Renderer/
+      DebugUI/
       Asset/
       Scene/
       GameFramework/
     Editor/
-      ImGuiEditor/
+      AntEditor/
   programs/
     Sandbox/
     AssetTool/
@@ -174,9 +184,11 @@ Initial RHI concepts:
 The first RHI should stay deliberately small. It exists to prevent D3D12 details
 from leaking into `Renderer`, not to model every graphics API feature.
 
-### Runtime/D3D12RHI
+### Runtime/RHI/Backends/D3D12RHI
 
-`D3D12RHI` implements the first RHI backend:
+`D3D12RHI` implements the first RHI backend. It lives physically under
+`Runtime/RHI/Backends` because it is a graphics API implementation detail, not a
+top-level runtime domain like `Core`, `Math`, or `Application`:
 
 - device creation
 - debug layer setup
@@ -189,6 +201,10 @@ from leaking into `Renderer`, not to model every graphics API feature.
 
 D3D12-specific types should use the `D3D12` prefix, for example `D3D12Device`
 and `D3D12Texture`.
+
+The build target and public include namespace remain `Ant::D3D12RHI` and
+`<Ant/D3D12RHI/D3D12RHI.h>`. This keeps consumers independent from the physical
+folder layout while preserving the backend's identity.
 
 ### Runtime/RenderCore
 
@@ -259,9 +275,34 @@ This leaves room for a stronger ECS or UE-style object model later.
 This layer is useful, but it should not be allowed to pollute `Core`, `Math`,
 `RHI`, or `Application`.
 
-### Editor/ImGuiEditor
+### Runtime/DebugUI
 
-The first editor layer uses Dear ImGui:
+`DebugUI` is a future runtime-facing debug interface, not the final editor UI.
+Its job is to own Dear ImGui lifecycle and backend binding for overlays,
+profiling panels, render stats, and temporary inspection tools.
+
+Dear ImGui should stay confined to `DebugUI` and backend glue:
+
+- shared debug panel and overlay content should live once;
+- D3D12, Vulkan, or other graphics APIs get small DebugUI backend adapters;
+- RHI backends expose native hooks only where needed;
+- `Application` stays generic and only forwards raw native messages;
+- `Renderer` does not become the owner of ImGui concepts.
+
+Milestone 2 uses ImGui directly enough to prove first-light rendering. A later
+cleanup may move that integration into `Runtime/DebugUI` before a second RHI
+backend is added.
+
+### Editor/AntEditor
+
+The first editor may prototype panels with Dear ImGui, but the core editor
+model must not be tied to ImGui widgets. Editor data such as selection,
+commands, undo transactions, asset identities, and details inspection should be
+engine-owned.
+
+An engine-owned retained UI layer, tentatively `AntUI`, is deferred until late
+phase A or phase C. It becomes worth designing when AntEngine has enough real
+editor workflows to evaluate against:
 
 - docking shell
 - viewport
@@ -297,6 +338,7 @@ namespace Ant::Application {}
 namespace Ant::RHI {}
 namespace Ant::D3D12 {}
 namespace Ant::Render {}
+namespace Ant::DebugUI {}
 namespace Ant::Asset {}
 namespace Ant::Scene {}
 namespace Ant::Game {}
@@ -649,7 +691,8 @@ Requirements:
 
 ### Milestone 4: Mini Editor
 
-- Add ImGui docking shell.
+- Add a first editor shell; Dear ImGui may be used as scaffolding, not as the
+  final retained UI architecture.
 - Add viewport panel.
 - Add log console.
 - Add scene hierarchy.

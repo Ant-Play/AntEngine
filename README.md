@@ -7,8 +7,12 @@ AntEngine is a personal C++20 game engine. The first direction is:
 3. C: Add UE-style architecture where it provides long-term value.
 
 The first milestones build the repository skeleton, CMake workspace, Core module,
-Math module, Application module, Sandbox executable, and Catch2/CTest entry
-points.
+Math module, Application module, RHI contracts, the first D3D12 backend,
+RenderCore, Renderer, Sandbox executable, and Catch2/CTest entry points.
+
+The current phase is B: make a small usable game engine. Dear ImGui is kept as
+a debug/development UI tool for overlays and inspection; a larger retained
+editor UI is deferred until late phase A or phase C.
 
 ## Build
 
@@ -61,9 +65,20 @@ cmake --build --preset windows-vs2026-debug
 ctest --preset windows-vs2026-debug
 ```
 
+Run the bounded D3D12 first-light render smoke:
+
+```powershell
+.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render
+```
+
+Expected output includes the D3D12 adapter, ImGui overlay initialization, and
+first-light frame logs.
+
 ## Layout
 
 - `engine/Runtime`: runtime engine modules.
+- `engine/Runtime/RHI/Backends`: graphics API backend implementations such as
+  D3D12RHI.
 - `programs/Sandbox`: first executable testbed.
 - `tests`: automated tests run by CTest.
 - `docs`: architecture, build, and planning docs.

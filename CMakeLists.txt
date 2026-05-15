@@ -25,7 +25,7 @@ add_subdirectory(engine/Runtime/RHI)
 
 if(WIN32)
   add_subdirectory(third_party/ImGui/v1.92.8)
-  add_subdirectory(engine/Runtime/D3D12RHI)
+  add_subdirectory(engine/Runtime/RHI/Backends/D3D12RHI)
 endif()
 
 add_subdirectory(engine/Runtime/RenderCore)

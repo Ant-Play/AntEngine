@@ -1,7 +1,8 @@
 # Module Map
 
-Milestone 1 extends the first Runtime modules with the application foundation,
-logging, assertions, time utilities, and the first platform window path.
+Milestone 2 adds the first rendering stack while keeping Runtime organized by
+large domains. Graphics API implementations live under `RHI/Backends` instead
+of standing beside broad modules such as `Core`, `Math`, or `Application`.
 
 ## Runtime
 
@@ -35,9 +36,81 @@ Responsibilities:
 
 - platform-neutral application and window interfaces
 - normalized keyboard, mouse, and window events
+- generic raw native message observation for systems such as DebugUI
 - Windows application and window implementation for the first platform
 - `EngineLoop` lifecycle: pre-init, init, per-frame tick, exit
-- no renderer, scene, editor, or gameplay ownership
+- no renderer, RHI, D3D12, ImGui, scene, editor, or gameplay ownership
+
+### RHI
+
+Path: `engine/Runtime/RHI`
+
+Responsibilities:
+
+- API-neutral graphics contracts for devices, swap chains, command lists,
+  queues, frame data, resources, formats, clear colors, and viewports
+- public headers that compile without Windows, D3D12, DXGI, WRL, or ImGui
+- backend-neutral ownership boundaries consumed by renderer code
+
+### D3D12RHI Backend
+
+Path: `engine/Runtime/RHI/Backends/D3D12RHI`
+
+Responsibilities:
+
+- first RHI backend implementation for Windows Direct3D 12
+- D3D12 device, DXGI factory/adapter, swap chain, RTV heap, command queue/list,
+  fence, first-light pipeline, and backend-specific extension hooks
+- D3D12-specific includes, COM pointers, DXGI formats, descriptor heaps, and
+  native command list details
+
+The target remains `Ant::D3D12RHI`, with public include
+`<Ant/D3D12RHI/D3D12RHI.h>`, so consumers do not depend on the physical backend
+folder layout.
+
+### RenderCore
+
+Path: `engine/Runtime/RenderCore`
+
+Responsibilities:
+
+- frame-level render helpers such as `RenderFrame` and `FrameRenderContext`
+- future render resources, pass helpers, and render graph foundations
+- depends on Core and RHI
+- does not depend on D3D12RHI, Renderer, Application, scene, editor, or gameplay
+
+### Renderer
+
+Path: `engine/Runtime/Renderer`
+
+Responsibilities:
+
+- first-light drawing policy for clear, triangle, and overlay content
+- user-facing render orchestration for Sandbox
+- public API that stays D3D12-free and ImGui-free
+- depends on Application, Core, RHI, and RenderCore
+
+Renderer private implementation may temporarily consume D3D12RHI extension hooks
+for Milestone 2. Longer term, DebugUI and backend adapters should absorb ImGui
+and native backend binding details.
+
+### DebugUI
+
+Status: future Runtime module
+
+Dear ImGui is currently vendored to prove first-light overlays. Its long-term
+role is DebugUI: render stats, frame overlays, profiling panels, and temporary
+inspection tools. It should not become the final editor UI architecture.
+
+When this module is introduced:
+
+- shared debug panel content lives once;
+- D3D12, Vulkan, or other graphics APIs get small DebugUI backend adapters;
+- RHI backends expose native hooks only where needed;
+- Application remains a generic window/message provider.
+
+An engine-owned retained UI layer, tentatively `AntUI`, is deferred until late
+phase A or phase C, after real editor workflows make the requirements concrete.
 
 ## Programs
 
@@ -48,8 +121,10 @@ Path: `programs/Sandbox`
 Responsibilities:
 
 - first executable smoke test and runtime playground
-- proves Core, Math, and Application can be linked into a program
-- runs through `EngineLoop` and supports `--smoke` for automated checks
+- proves Runtime modules can be linked into a program
+- runs through `EngineLoop`
+- supports `--smoke` for log-only automated checks
+- supports `--smoke-render` for bounded D3D12 first-light render checks
 - becomes the early runtime playground before the editor exists
 
 ## Tests
@@ -60,4 +135,5 @@ Responsibilities:
 
 - CTest-driven checks
 - focused tests per Runtime module
-- no dependency on Sandbox
+- log-only and render smoke checks through Sandbox
+- no dependency from Runtime modules back to test code
