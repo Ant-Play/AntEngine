@@ -3,6 +3,7 @@
 #include "D3D12CommandQueue.h"
 #include "D3D12Helpers.h"
 
+#include <Ant/D3D12RHI/D3D12RHI.h>
 #include <Ant/RHI/RHIDevice.h>
 
 #include <memory>
@@ -10,7 +11,11 @@
 
 namespace Ant::D3D12
 {
-    class D3D12Device final : public Ant::RHI::IRHIDevice
+    class D3D12Pipeline;
+
+    class D3D12Device final
+        : public Ant::RHI::IRHIDevice
+        , public IFirstLightD3D12Device
     {
     public:
         explicit D3D12Device(const Ant::RHI::DeviceDesc& desc);
@@ -21,6 +26,9 @@ namespace Ant::D3D12
             const Ant::RHI::SwapChainDesc& desc) override;
         std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
+        void DrawFirstLightTriangle(
+            Ant::RHI::IRHICommandList& commandList,
+            Ant::RHI::IRHISwapChain& swapChain) override;
 
     private:
         void EnableDebugLayer(const Ant::RHI::DeviceDesc& desc);
@@ -31,6 +39,8 @@ namespace Ant::D3D12
         ComPtr<IDXGIAdapter1> m_Adapter;
         ComPtr<ID3D12Device> m_Device;
         std::unique_ptr<D3D12CommandQueue> m_GraphicsQueue;
+        std::unique_ptr<D3D12Pipeline> m_FirstLightPipeline;
+        DXGI_FORMAT m_FirstLightPipelineFormat = DXGI_FORMAT_UNKNOWN;
         std::string m_AdapterName = "Unknown D3D12 Adapter";
         bool m_bDebugLayerEnabled = false;
     };

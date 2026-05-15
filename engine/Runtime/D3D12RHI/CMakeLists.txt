@@ -8,6 +8,8 @@ add_library(AntD3D12RHI STATIC
   src/D3D12Fence.h
   src/D3D12Helpers.cpp
   src/D3D12Helpers.h
+  src/D3D12Pipeline.cpp
+  src/D3D12Pipeline.h
   src/D3D12SwapChain.cpp
   src/D3D12SwapChain.h
   src/D3D12RHI.cpp
@@ -26,6 +28,7 @@ target_link_libraries(AntD3D12RHI PUBLIC
 
 target_link_libraries(AntD3D12RHI PRIVATE
   d3d12
+  d3dcompiler
   dxgi
   dxguid
 )

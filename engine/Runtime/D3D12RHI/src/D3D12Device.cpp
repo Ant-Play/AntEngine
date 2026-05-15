@@ -1,5 +1,6 @@
 #include "D3D12Device.h"
 
+#include "D3D12Pipeline.h"
 #include "D3D12SwapChain.h"
 
 #include <stdexcept>
@@ -45,6 +46,34 @@ namespace Ant::D3D12
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
     {
         return *m_GraphicsQueue;
+    }
+
+    void D3D12Device::DrawFirstLightTriangle(
+        Ant::RHI::IRHICommandList& commandList,
+        Ant::RHI::IRHISwapChain& swapChain)
+    {
+        D3D12CommandList* d3d12CommandList = dynamic_cast<D3D12CommandList*>(&commandList);
+        if (d3d12CommandList == nullptr)
+        {
+            throw std::runtime_error("D3D12 first-light draw received a non-D3D12 command list");
+        }
+
+        D3D12SwapChain* d3d12SwapChain = dynamic_cast<D3D12SwapChain*>(&swapChain);
+        if (d3d12SwapChain == nullptr)
+        {
+            throw std::runtime_error("D3D12 first-light draw received a non-D3D12 swap chain");
+        }
+
+        const DXGI_FORMAT swapChainFormat = d3d12SwapChain->GetFormat();
+        if (m_FirstLightPipeline == nullptr || m_FirstLightPipelineFormat != swapChainFormat)
+        {
+            m_FirstLightPipeline = std::make_unique<D3D12Pipeline>(m_Device.Get(), swapChainFormat);
+            m_FirstLightPipelineFormat = swapChainFormat;
+        }
+
+        m_FirstLightPipeline->DrawTriangle(
+            d3d12CommandList->GetNativeCommandList(),
+            *d3d12SwapChain);
     }
 
     void D3D12Device::EnableDebugLayer(const Ant::RHI::DeviceDesc& desc)

@@ -89,6 +89,13 @@ namespace Ant::Render
 
         m_CommandList->Begin();
         m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, m_Desc.m_ClearColor);
+#if defined(_WIN32)
+        if (Ant::D3D12::IFirstLightD3D12Device* firstLightDevice =
+                Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
+        {
+            firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
+        }
+#endif
         m_CommandList->EndSwapChainRenderPass(*m_SwapChain);
         m_CommandList->End();
 
