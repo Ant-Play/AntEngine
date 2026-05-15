@@ -33,7 +33,9 @@ out/build/windows-vs2026/AntEngine.slnx
 ```
 
 The generated Visual Studio tree follows the repository's physical folder
-layout, and `AntSandbox` is the startup project.
+layout, and `AntSandbox` is the startup project. Running `AntSandbox` without
+arguments starts the D3D12 first-light view and keeps it alive until the window
+is closed.
 
 For command-line verification, use a Visual Studio developer shell from `D:\VS2026`,
 then run:
@@ -73,6 +75,9 @@ Run the bounded D3D12 first-light render smoke:
 
 Expected output includes the D3D12 adapter, ImGui overlay initialization, and
 first-light frame logs.
+
+For manual visual inspection, run the same executable without arguments, or
+press Start on the `AntSandbox` startup project in Visual Studio.
 
 ## Layout
 

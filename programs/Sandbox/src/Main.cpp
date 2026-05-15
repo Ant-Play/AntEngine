@@ -4,34 +4,22 @@
 #include <Ant/Math/Vector.h>
 #include <Ant/Renderer/FirstLightRenderer.h>
 
+#include "SandboxRunMode.h"
+
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
-#include <string_view>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, VeryVerbose);
 
 namespace
 {
-    bool HasArgument(int argc, char** argv, std::string_view argument)
-    {
-        for (int index = 1; index < argc; ++index)
-        {
-            if (std::string_view(argv[index]) == argument)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     class SandboxListener final : public Ant::Application::IEngineLoopListener
     {
     public:
-        explicit SandboxListener(bool bEnableRenderSmoke)
-            : m_bEnableRenderSmoke(bEnableRenderSmoke)
+        explicit SandboxListener(bool bEnableRenderer)
+            : m_bEnableRenderer(bEnableRenderer)
         {
         }
 
@@ -81,7 +69,7 @@ namespace
 
         void OnInitRender(Ant::Application::EngineLoop& loop)
         {
-            if (!m_bEnableRenderSmoke)
+            if (!m_bEnableRenderer)
             {
                 return;
             }
@@ -129,7 +117,7 @@ namespace
 
     private:
         std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
-        bool m_bEnableRenderSmoke = false;
+        bool m_bEnableRenderer = true;
         bool m_bRenderInitializationFailed = false;
     };
 }
@@ -138,16 +126,15 @@ int main(int argc, char** argv)
 {
     try
     {
-        const bool bSmoke = HasArgument(argc, argv, "--smoke");
-        const bool bSmokeRender = HasArgument(argc, argv, "--smoke-render");
-        SandboxListener listener(bSmokeRender);
+        const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
+        SandboxListener listener(runMode.m_bEnableRenderer);
 
         Ant::Application::EngineLoopDesc desc;
         desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";
         desc.m_MainWindowDesc.m_Width = 1280;
         desc.m_MainWindowDesc.m_Height = 720;
         desc.m_Listener = &listener;
-        desc.m_MaxFrames = (bSmoke || bSmokeRender) ? 3u : 0u;
+        desc.m_MaxFrames = runMode.m_MaxFrames;
 
         Ant::Application::EngineLoop engineLoop;
         const int result = engineLoop.Run(desc);

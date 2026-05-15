@@ -57,7 +57,9 @@ out/build/windows-vs2026/AntEngine.slnx
 ```
 
 The generated Visual Studio Solution Explorer uses the same physical folder
-layout as the repository. `AntSandbox` is the default startup project.
+layout as the repository. `AntSandbox` is the default startup project, and
+running it without arguments starts the D3D12 first-light view until the window
+is closed.
 
 The same workflow can be run from a terminal:
 
@@ -80,6 +82,10 @@ Expected output includes:
 [Display][LogFirstLightRenderer] D3D12 adapter:
 [Display][LogFirstLightRenderer] Rendered first-light frame
 ```
+
+For manual visual inspection, run `AntSandbox` without arguments from Visual
+Studio or from the command line. The `--smoke-render` argument is only the
+bounded automated render check.
 
 ## Build Output
 

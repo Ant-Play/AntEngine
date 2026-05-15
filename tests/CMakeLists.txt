@@ -61,3 +61,11 @@ ant_add_test_executable(AntRenderCoreTests
 target_link_libraries(AntRenderCoreTests PRIVATE
   Ant::RenderCore
 )
+
+ant_add_test_executable(AntSandboxModeTests
+  Sandbox/SandboxModeTests.cpp
+)
+
+target_include_directories(AntSandboxModeTests PRIVATE
+  ${PROJECT_SOURCE_DIR}/programs/Sandbox/src
+)
