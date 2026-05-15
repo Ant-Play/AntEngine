@@ -1,0 +1,45 @@
+#pragma once
+
+#include "D3D12Helpers.h"
+
+#include <Ant/RHI/RHISwapChain.h>
+
+#include <vector>
+
+namespace Ant::D3D12
+{
+    class D3D12SwapChain final : public Ant::RHI::IRHISwapChain
+    {
+    public:
+        D3D12SwapChain(
+            IDXGIFactory4* factory,
+            ID3D12Device* device,
+            ID3D12CommandQueue* commandQueue,
+            const Ant::RHI::SwapChainDesc& desc);
+        ~D3D12SwapChain() override = default;
+
+        std::uint32_t GetCurrentBackBufferIndex() const override;
+        void Resize(std::uint32_t width, std::uint32_t height) override;
+        void Present(bool bEnableVSync) override;
+
+        ID3D12Resource* GetCurrentBackBuffer() const;
+        D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentRenderTargetView() const;
+        DXGI_FORMAT GetFormat() const noexcept;
+        std::uint32_t GetWidth() const noexcept;
+        std::uint32_t GetHeight() const noexcept;
+
+    private:
+        void CreateRenderTargetViews();
+        void ReleaseBackBuffers();
+
+        ComPtr<ID3D12Device> m_Device;
+        ComPtr<IDXGISwapChain3> m_SwapChain;
+        ComPtr<ID3D12DescriptorHeap> m_RtvHeap;
+        std::vector<ComPtr<ID3D12Resource>> m_BackBuffers;
+        std::uint32_t m_BackBufferCount = 2;
+        std::uint32_t m_RtvDescriptorSize = 0;
+        std::uint32_t m_Width = 0;
+        std::uint32_t m_Height = 0;
+        DXGI_FORMAT m_Format = DXGI_FORMAT_B8G8R8A8_UNORM;
+    };
+}

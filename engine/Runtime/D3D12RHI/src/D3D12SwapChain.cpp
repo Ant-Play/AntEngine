@@ -1,0 +1,145 @@
+#include "D3D12SwapChain.h"
+
+#include <Windows.h>
+
+#include <algorithm>
+#include <stdexcept>
+
+namespace Ant::D3D12
+{
+    namespace
+    {
+        constexpr std::uint32_t MinBackBufferCount = 2;
+    }
+
+    D3D12SwapChain::D3D12SwapChain(
+        IDXGIFactory4* factory,
+        ID3D12Device* device,
+        ID3D12CommandQueue* commandQueue,
+        const Ant::RHI::SwapChainDesc& desc)
+        : m_Device(device)
+        , m_BackBufferCount(std::max(desc.m_BackBufferCount, MinBackBufferCount))
+        , m_Width(std::max(desc.m_Width, 1u))
+        , m_Height(std::max(desc.m_Height, 1u))
+        , m_Format(ToDxgiFormat(desc.m_Format))
+    {
+        if (desc.m_NativeWindowHandle == nullptr)
+        {
+            throw std::runtime_error("D3D12 swap chain requires a native window handle");
+        }
+
+        if (m_Format == DXGI_FORMAT_UNKNOWN)
+        {
+            throw std::runtime_error("D3D12 swap chain requires a supported back-buffer format");
+        }
+
+        DXGI_SWAP_CHAIN_DESC1 swapChainDesc{};
+        swapChainDesc.Width = m_Width;
+        swapChainDesc.Height = m_Height;
+        swapChainDesc.Format = m_Format;
+        swapChainDesc.SampleDesc.Count = 1;
+        swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+        swapChainDesc.BufferCount = m_BackBufferCount;
+        swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+        swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
+        swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
+
+        ComPtr<IDXGISwapChain1> swapChain;
+        ThrowIfFailed(
+            factory->CreateSwapChainForHwnd(
+                commandQueue,
+                static_cast<HWND>(desc.m_NativeWindowHandle),
+                &swapChainDesc,
+                nullptr,
+                nullptr,
+                &swapChain),
+            "CreateSwapChainForHwnd");
+
+        ThrowIfFailed(factory->MakeWindowAssociation(static_cast<HWND>(desc.m_NativeWindowHandle), DXGI_MWA_NO_ALT_ENTER), "MakeWindowAssociation");
+        ThrowIfFailed(swapChain.As(&m_SwapChain), "Query IDXGISwapChain3");
+
+        D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
+        rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+        rtvHeapDesc.NumDescriptors = m_BackBufferCount;
+        rtvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+        ThrowIfFailed(
+            m_Device->CreateDescriptorHeap(&rtvHeapDesc, IID_PPV_ARGS(&m_RtvHeap)),
+            "Create RTV descriptor heap");
+
+        m_RtvDescriptorSize = m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+        CreateRenderTargetViews();
+    }
+
+    std::uint32_t D3D12SwapChain::GetCurrentBackBufferIndex() const
+    {
+        return m_SwapChain->GetCurrentBackBufferIndex();
+    }
+
+    void D3D12SwapChain::Resize(std::uint32_t width, std::uint32_t height)
+    {
+        m_Width = std::max(width, 1u);
+        m_Height = std::max(height, 1u);
+
+        ReleaseBackBuffers();
+        ThrowIfFailed(
+            m_SwapChain->ResizeBuffers(m_BackBufferCount, m_Width, m_Height, m_Format, 0),
+            "Resize swap-chain buffers");
+        CreateRenderTargetViews();
+    }
+
+    void D3D12SwapChain::Present(bool bEnableVSync)
+    {
+        ThrowIfFailed(m_SwapChain->Present(bEnableVSync ? 1u : 0u, 0), "Present swap chain");
+    }
+
+    ID3D12Resource* D3D12SwapChain::GetCurrentBackBuffer() const
+    {
+        return m_BackBuffers[GetCurrentBackBufferIndex()].Get();
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE D3D12SwapChain::GetCurrentRenderTargetView() const
+    {
+        D3D12_CPU_DESCRIPTOR_HANDLE handle = m_RtvHeap->GetCPUDescriptorHandleForHeapStart();
+        handle.ptr += static_cast<SIZE_T>(GetCurrentBackBufferIndex()) * m_RtvDescriptorSize;
+        return handle;
+    }
+
+    DXGI_FORMAT D3D12SwapChain::GetFormat() const noexcept
+    {
+        return m_Format;
+    }
+
+    std::uint32_t D3D12SwapChain::GetWidth() const noexcept
+    {
+        return m_Width;
+    }
+
+    std::uint32_t D3D12SwapChain::GetHeight() const noexcept
+    {
+        return m_Height;
+    }
+
+    void D3D12SwapChain::CreateRenderTargetViews()
+    {
+        m_BackBuffers.resize(m_BackBufferCount);
+
+        D3D12_CPU_DESCRIPTOR_HANDLE handle = m_RtvHeap->GetCPUDescriptorHandleForHeapStart();
+        for (std::uint32_t index = 0; index < m_BackBufferCount; ++index)
+        {
+            ThrowIfFailed(
+                m_SwapChain->GetBuffer(index, IID_PPV_ARGS(&m_BackBuffers[index])),
+                "Get swap-chain back buffer");
+            m_Device->CreateRenderTargetView(m_BackBuffers[index].Get(), nullptr, handle);
+            handle.ptr += m_RtvDescriptorSize;
+        }
+    }
+
+    void D3D12SwapChain::ReleaseBackBuffers()
+    {
+        for (ComPtr<ID3D12Resource>& backBuffer : m_BackBuffers)
+        {
+            backBuffer.Reset();
+        }
+        m_BackBuffers.clear();
+    }
+}
