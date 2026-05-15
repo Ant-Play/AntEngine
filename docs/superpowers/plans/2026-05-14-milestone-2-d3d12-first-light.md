@@ -120,8 +120,9 @@ G:\AntEngine
       RenderFrameTests.cpp
   third_party/
     ImGui/
-      v1.91.9/
+      v1.92.8/
         CMakeLists.txt
+        LICENSE.txt
         imgui.cpp
         imgui.h
         imgui_demo.cpp
@@ -130,6 +131,9 @@ G:\AntEngine
         imgui_tables.cpp
         imgui_widgets.cpp
         imconfig.h
+        imstb_rectpack.h
+        imstb_textedit.h
+        imstb_truetype.h
         backends/
           imgui_impl_dx12.cpp
           imgui_impl_dx12.h
@@ -879,31 +883,38 @@ git commit -m "feat: draw first D3D12 triangle"
 
 - Modify: `CMakeLists.txt`
 - Modify: `third_party/README.md`
-- Create: `third_party/ImGui/v1.91.9/CMakeLists.txt`
+- Create: `third_party/ImGui/v1.92.8/CMakeLists.txt`
 - Copy official Dear ImGui files listed in File Structure
+- Modify: `engine/Runtime/Application/include/Ant/Application/ApplicationMessageHandler.h`
+- Modify: `engine/Runtime/Application/include/Ant/Application/EngineLoop.h`
+- Modify: `engine/Runtime/Application/src/EngineLoop.cpp`
+- Modify: `engine/Runtime/Application/src/Windows/WindowsApplication.cpp`
 - Modify: `engine/Runtime/Renderer/CMakeLists.txt`
 - Modify: `engine/Runtime/D3D12RHI` files needed to expose descriptor/device hooks internally
 - Modify: `engine/Runtime/Renderer/include/Ant/Renderer/FirstLightRenderer.h`
 - Modify: `engine/Runtime/Renderer/src/FirstLightRenderer.cpp`
+- Modify: `programs/Sandbox/CMakeLists.txt`
+- Modify: `programs/Sandbox/src/Main.cpp`
+- Modify: `tests/Application/EngineLoopTests.cpp`
 
 - [ ] **Step 1: Vendor Dear ImGui official sources**
 
-Use official Dear ImGui v1.91.9 source files under `third_party/ImGui/v1.91.9`. Record the dependency in `third_party/README.md`:
+Use official Dear ImGui v1.92.8 docking source files under `third_party/ImGui/v1.92.8`. Record the dependency in `third_party/README.md`:
 
 ```markdown
 ## Dear ImGui
 
 - dependency name: Dear ImGui
-- version: 1.91.9
+- version: 1.92.8-docking
 - license: MIT License
-- source URL: https://github.com/ocornut/imgui
+- source URL: https://github.com/ocornut/imgui/tree/v1.92.8-docking
 - integration method: vendored source with Win32 and DX12 backends
 - modules that depend on it: Renderer
 ```
 
 - [ ] **Step 2: Add ImGui CMake target**
 
-Create `third_party/ImGui/v1.91.9/CMakeLists.txt`:
+Create `third_party/ImGui/v1.92.8/CMakeLists.txt`:
 
 ```cmake
 add_library(AntImGui STATIC
@@ -930,7 +941,12 @@ target_compile_definitions(AntImGui PRIVATE
 
 target_link_libraries(AntImGui PRIVATE
   d3d12
+  d3dcompiler
+  dwmapi
   dxgi
+  gdi32
+  imm32
+  user32
 )
 
 ant_configure_target(AntImGui)
@@ -940,7 +956,7 @@ Add before `add_subdirectory(engine/Runtime/Renderer)` in root `CMakeLists.txt`:
 
 ```cmake
 if(WIN32)
-  add_subdirectory(third_party/ImGui/v1.91.9)
+  add_subdirectory(third_party/ImGui/v1.92.8)
 endif()
 ```
 
@@ -965,6 +981,7 @@ Run:
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
 .\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render
 ```
 
@@ -977,7 +994,7 @@ Expected output includes:
 - [ ] **Step 6: Commit ImGui overlay**
 
 ```powershell
-git add CMakeLists.txt third_party/README.md third_party/ImGui engine/Runtime/D3D12RHI engine/Runtime/Renderer engine/Runtime/Application
+git add CMakeLists.txt third_party/README.md third_party/ImGui engine/Runtime/Application engine/Runtime/D3D12RHI engine/Runtime/Renderer programs/Sandbox tests/Application/EngineLoopTests.cpp
 git commit -m "feat: add ImGui first-light overlay"
 ```
 

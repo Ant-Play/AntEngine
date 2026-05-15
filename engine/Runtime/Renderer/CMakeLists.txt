@@ -19,6 +19,12 @@ target_link_libraries(AntRenderer PUBLIC
 if(WIN32)
   target_link_libraries(AntRenderer PRIVATE
     Ant::D3D12RHI
+    Ant::ImGui
+  )
+
+  target_compile_definitions(AntRenderer PRIVATE
+    NOMINMAX
+    WIN32_LEAN_AND_MEAN
   )
 endif()
 

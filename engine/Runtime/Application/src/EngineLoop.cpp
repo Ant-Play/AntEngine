@@ -147,6 +147,27 @@ namespace Ant::Application
         return m_MainWindow.get();
     }
 
+    NativeWindowMessageResult EngineLoop::OnRawWindowMessage(
+        IWindow& window,
+        void* nativeWindowHandle,
+        std::uint32_t message,
+        std::uintptr_t wParam,
+        std::intptr_t lParam)
+    {
+        if (m_Desc.m_Listener == nullptr)
+        {
+            return NativeWindowMessageResult::Unhandled();
+        }
+
+        return m_Desc.m_Listener->OnRawWindowMessage(
+            *this,
+            window,
+            nativeWindowHandle,
+            message,
+            wParam,
+            lParam);
+    }
+
     void EngineLoop::OnWindowClose(IWindow&)
     {
         RequestExit();

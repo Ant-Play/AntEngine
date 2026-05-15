@@ -112,6 +112,21 @@ namespace Ant::Application
     {
         WindowsWindow* window = FindWindow(hwnd);
 
+        if (window != nullptr && m_MessageHandler != nullptr)
+        {
+            const NativeWindowMessageResult rawMessageResult =
+                m_MessageHandler->OnRawWindowMessage(
+                    *window,
+                    hwnd,
+                    message,
+                    static_cast<std::uintptr_t>(wParam),
+                    static_cast<std::intptr_t>(lParam));
+            if (rawMessageResult.m_bHandled)
+            {
+                return static_cast<LRESULT>(rawMessageResult.m_Result);
+            }
+        }
+
         switch (message)
         {
         case WM_CLOSE:

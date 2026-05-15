@@ -68,9 +68,29 @@ namespace
             ++m_ExitCount;
         }
 
+        Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            void* nativeWindowHandle,
+            std::uint32_t message,
+            std::uintptr_t wParam,
+            std::intptr_t lParam) override
+        {
+            m_LastNativeWindowHandle = nativeWindowHandle;
+            m_LastMessage = message;
+            m_LastWParam = wParam;
+            m_LastLParam = lParam;
+            return m_RawMessageResult;
+        }
+
         int m_InitCount = 0;
         int m_TickCount = 0;
         int m_ExitCount = 0;
+        void* m_LastNativeWindowHandle = nullptr;
+        std::uint32_t m_LastMessage = 0;
+        std::uintptr_t m_LastWParam = 0;
+        std::intptr_t m_LastLParam = 0;
+        Ant::Application::NativeWindowMessageResult m_RawMessageResult;
     };
 }
 
@@ -131,4 +151,37 @@ TEST_CASE("EngineLoop exposes main window after initialization", "[Application][
 
     loop.Exit();
     CHECK(loop.GetMainWindow() == nullptr);
+}
+
+TEST_CASE("EngineLoop forwards raw native window messages to listener", "[Application][EngineLoop]")
+{
+    auto application = std::make_unique<TestApplication>();
+    TestApplication* rawApplication = application.get();
+
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+    listener.m_RawMessageResult = Ant::Application::NativeWindowMessageResult::Handled(42);
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+
+    REQUIRE(loop.Init(desc));
+    REQUIRE(rawApplication->m_Window != nullptr);
+
+    void* nativeWindowHandle = reinterpret_cast<void*>(0x1234);
+    const Ant::Application::NativeWindowMessageResult result = loop.OnRawWindowMessage(
+        *rawApplication->m_Window,
+        nativeWindowHandle,
+        0x0201u,
+        7u,
+        -9);
+
+    CHECK(result.m_bHandled);
+    CHECK(result.m_Result == 42);
+    CHECK(listener.m_LastNativeWindowHandle == nativeWindowHandle);
+    CHECK(listener.m_LastMessage == 0x0201u);
+    CHECK(listener.m_LastWParam == 7u);
+    CHECK(listener.m_LastLParam == -9);
+
+    loop.Exit();
 }

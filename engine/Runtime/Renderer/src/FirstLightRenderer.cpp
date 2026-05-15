@@ -5,6 +5,7 @@
 
 #if defined(_WIN32)
 #include <Ant/D3D12RHI/D3D12RHI.h>
+#include <imgui.h>
 #endif
 
 #include <exception>
@@ -74,6 +75,12 @@ namespace Ant::Render
         }
 
         m_AdapterName = m_Device->GetAdapterName();
+        if (!InitImGui(window.GetNativeHandle()))
+        {
+            Shutdown();
+            return false;
+        }
+
         m_bInitialized = true;
 
         ANT_LOG(LogFirstLightRenderer, Display, "D3D12 adapter: {}", m_AdapterName);
@@ -87,6 +94,19 @@ namespace Ant::Render
         ANT_CHECK(m_SwapChain != nullptr);
         ANT_CHECK(m_CommandList != nullptr);
 
+#if defined(_WIN32)
+        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge = nullptr;
+        if (m_bImGuiInitialized)
+        {
+            imguiBridge = Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
+            if (imguiBridge != nullptr)
+            {
+                imguiBridge->BeginImGuiFrame();
+                DrawImGuiOverlay();
+            }
+        }
+#endif
+
         m_CommandList->Begin();
         m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, m_Desc.m_ClearColor);
 #if defined(_WIN32)
@@ -94,6 +114,11 @@ namespace Ant::Render
                 Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
         {
             firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
+        }
+
+        if (imguiBridge != nullptr)
+        {
+            imguiBridge->RenderImGui(*m_CommandList);
         }
 #endif
         m_CommandList->EndSwapChainRenderPass(*m_SwapChain);
@@ -108,6 +133,39 @@ namespace Ant::Render
         ANT_LOG(LogFirstLightRenderer, Display, "Rendered first-light frame");
     }
 
+    bool FirstLightRenderer::HandleRawWindowMessage(
+        void* nativeWindowHandle,
+        std::uint32_t message,
+        std::uintptr_t wParam,
+        std::intptr_t lParam,
+        std::intptr_t& outResult)
+    {
+        outResult = 0;
+#if defined(_WIN32)
+        if (!m_bImGuiInitialized || m_Device == nullptr)
+        {
+            return false;
+        }
+
+        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
+            Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
+        return imguiBridge != nullptr &&
+            imguiBridge->ProcessImGuiWindowMessage(
+                nativeWindowHandle,
+                message,
+                wParam,
+                lParam,
+                outResult);
+#else
+        (void)nativeWindowHandle;
+        (void)message;
+        (void)wParam;
+        (void)lParam;
+        (void)outResult;
+        return false;
+#endif
+    }
+
     void FirstLightRenderer::Shutdown()
     {
         if (m_Device != nullptr)
@@ -115,6 +173,7 @@ namespace Ant::Render
             m_Device->GetGraphicsQueue().WaitForIdle();
         }
 
+        ShutdownImGui();
         m_CommandList.reset();
         m_SwapChain.reset();
         m_Device.reset();
@@ -125,6 +184,88 @@ namespace Ant::Render
     const std::string& FirstLightRenderer::GetAdapterName() const noexcept
     {
         return m_AdapterName;
+    }
+
+    bool FirstLightRenderer::InitImGui(void* nativeWindowHandle)
+    {
+#if defined(_WIN32)
+        if (m_Device == nullptr || m_SwapChain == nullptr)
+        {
+            return false;
+        }
+
+        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
+            Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
+        if (imguiBridge == nullptr)
+        {
+            ANT_LOG(LogFirstLightRenderer, Error, "D3D12 backend does not provide an ImGui bridge");
+            return false;
+        }
+
+        try
+        {
+            if (!imguiBridge->InitializeImGui(nativeWindowHandle, *m_SwapChain))
+            {
+                ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize ImGui overlay");
+                return false;
+            }
+        }
+        catch (const std::exception& exception)
+        {
+            ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize ImGui overlay: {}", exception.what());
+            return false;
+        }
+
+        m_bImGuiInitialized = true;
+        ANT_LOG(LogFirstLightRenderer, Display, "ImGui overlay initialized");
+        return true;
+#else
+        (void)nativeWindowHandle;
+        return false;
+#endif
+    }
+
+    void FirstLightRenderer::DrawImGuiOverlay()
+    {
+#if defined(_WIN32)
+        ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
+        ImGui::SetNextWindowBgAlpha(0.78f);
+
+        constexpr ImGuiWindowFlags overlayFlags =
+            ImGuiWindowFlags_NoDecoration |
+            ImGuiWindowFlags_AlwaysAutoResize |
+            ImGuiWindowFlags_NoSavedSettings |
+            ImGuiWindowFlags_NoFocusOnAppearing |
+            ImGuiWindowFlags_NoNav;
+
+        if (ImGui::Begin("AntEngine First Light", nullptr, overlayFlags))
+        {
+            ImGui::TextUnformatted("AntEngine First Light");
+            ImGui::Separator();
+            ImGui::Text("Frame: %llu", static_cast<unsigned long long>(m_RenderFrame.GetFrameIndex()));
+            ImGui::Text("Back buffer: %u", m_RenderFrame.GetBackBufferIndex());
+            ImGui::Text("Adapter: %s", m_AdapterName.c_str());
+        }
+        ImGui::End();
+#endif
+    }
+
+    void FirstLightRenderer::ShutdownImGui()
+    {
+#if defined(_WIN32)
+        if (!m_bImGuiInitialized || m_Device == nullptr)
+        {
+            return;
+        }
+
+        if (Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
+                Ant::D3D12::GetImGuiD3D12Bridge(*m_Device))
+        {
+            imguiBridge->ShutdownImGui();
+        }
+
+        m_bImGuiInitialized = false;
+#endif
     }
 
     bool FirstLightRenderer::TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc)

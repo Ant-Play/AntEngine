@@ -18,6 +18,16 @@ namespace Ant::Application
         virtual void OnInit(EngineLoop&) {}
         virtual void Tick(EngineLoop&, double) {}
         virtual void OnExit(EngineLoop&) {}
+        virtual NativeWindowMessageResult OnRawWindowMessage(
+            EngineLoop&,
+            IWindow&,
+            void*,
+            std::uint32_t,
+            std::uintptr_t,
+            std::intptr_t)
+        {
+            return NativeWindowMessageResult::Unhandled();
+        }
     };
 
     struct EngineLoopDesc
@@ -44,6 +54,12 @@ namespace Ant::Application
         bool IsExitRequested() const noexcept;
         IWindow* GetMainWindow() const noexcept;
 
+        NativeWindowMessageResult OnRawWindowMessage(
+            IWindow& window,
+            void* nativeWindowHandle,
+            std::uint32_t message,
+            std::uintptr_t wParam,
+            std::intptr_t lParam) override;
         void OnWindowClose(IWindow& window) override;
 
     private:

@@ -4,6 +4,7 @@
 #include <Ant/Math/Vector.h>
 #include <Ant/Renderer/FirstLightRenderer.h>
 
+#include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -49,6 +50,33 @@ namespace
                 m_Renderer->Shutdown();
                 m_Renderer.reset();
             }
+        }
+
+        Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            void* nativeWindowHandle,
+            std::uint32_t message,
+            std::uintptr_t wParam,
+            std::intptr_t lParam) override
+        {
+            if (m_Renderer == nullptr)
+            {
+                return Ant::Application::NativeWindowMessageResult::Unhandled();
+            }
+
+            std::intptr_t result = 0;
+            if (!m_Renderer->HandleRawWindowMessage(
+                    nativeWindowHandle,
+                    message,
+                    wParam,
+                    lParam,
+                    result))
+            {
+                return Ant::Application::NativeWindowMessageResult::Unhandled();
+            }
+
+            return Ant::Application::NativeWindowMessageResult::Handled(result);
         }
 
         void OnInitRender(Ant::Application::EngineLoop& loop)

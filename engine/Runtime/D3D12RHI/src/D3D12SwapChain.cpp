@@ -109,6 +109,11 @@ namespace Ant::D3D12
         return m_Format;
     }
 
+    std::uint32_t D3D12SwapChain::GetBackBufferCount() const noexcept
+    {
+        return m_BackBufferCount;
+    }
+
     std::uint32_t D3D12SwapChain::GetWidth() const noexcept
     {
         return m_Width;

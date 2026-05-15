@@ -25,6 +25,7 @@ namespace Ant::D3D12
         ID3D12Resource* GetCurrentBackBuffer() const;
         D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentRenderTargetView() const;
         DXGI_FORMAT GetFormat() const noexcept;
+        std::uint32_t GetBackBufferCount() const noexcept;
         std::uint32_t GetWidth() const noexcept;
         std::uint32_t GetHeight() const noexcept;
 

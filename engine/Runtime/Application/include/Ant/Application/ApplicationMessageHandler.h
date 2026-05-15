@@ -6,10 +6,39 @@
 
 namespace Ant::Application
 {
+    struct NativeWindowMessageResult
+    {
+        static constexpr NativeWindowMessageResult Unhandled() noexcept
+        {
+            return NativeWindowMessageResult{};
+        }
+
+        static constexpr NativeWindowMessageResult Handled(std::intptr_t result = 0) noexcept
+        {
+            NativeWindowMessageResult messageResult;
+            messageResult.m_bHandled = true;
+            messageResult.m_Result = result;
+            return messageResult;
+        }
+
+        bool m_bHandled = false;
+        std::intptr_t m_Result = 0;
+    };
+
     class IApplicationMessageHandler
     {
     public:
         virtual ~IApplicationMessageHandler() = default;
+
+        virtual NativeWindowMessageResult OnRawWindowMessage(
+            IWindow&,
+            void*,
+            std::uint32_t,
+            std::uintptr_t,
+            std::intptr_t)
+        {
+            return NativeWindowMessageResult::Unhandled();
+        }
 
         virtual bool OnKeyDown(std::uint32_t, std::uint32_t, bool)
         {

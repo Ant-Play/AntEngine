@@ -27,6 +27,7 @@ target_link_libraries(AntD3D12RHI PUBLIC
 )
 
 target_link_libraries(AntD3D12RHI PRIVATE
+  Ant::ImGui
   d3d12
   d3dcompiler
   dxgi

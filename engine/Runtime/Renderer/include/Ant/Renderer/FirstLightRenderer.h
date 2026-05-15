@@ -4,6 +4,7 @@
 #include <Ant/RHI/RHI.h>
 #include <Ant/RenderCore/RenderFrame.h>
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -24,12 +25,21 @@ namespace Ant::Render
 
         bool Init(Ant::Application::IWindow& window, const FirstLightRendererDesc& desc);
         void RenderFrame();
+        [[nodiscard]] bool HandleRawWindowMessage(
+            void* nativeWindowHandle,
+            std::uint32_t message,
+            std::uintptr_t wParam,
+            std::intptr_t lParam,
+            std::intptr_t& outResult);
         void Shutdown();
 
         [[nodiscard]] const std::string& GetAdapterName() const noexcept;
 
     private:
         bool TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc);
+        bool InitImGui(void* nativeWindowHandle);
+        void DrawImGuiOverlay();
+        void ShutdownImGui();
 
         FirstLightRendererDesc m_Desc;
         std::unique_ptr<Ant::RHI::IRHIDevice> m_Device;
@@ -38,5 +48,6 @@ namespace Ant::Render
         Ant::Render::RenderFrame m_RenderFrame;
         std::string m_AdapterName;
         bool m_bInitialized = false;
+        bool m_bImGuiInitialized = false;
     };
 }
