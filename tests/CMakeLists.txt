@@ -53,3 +53,11 @@ ant_add_test_executable(AntRHITests
 target_link_libraries(AntRHITests PRIVATE
   Ant::RHI
 )
+
+ant_add_test_executable(AntRenderCoreTests
+  RenderCore/RenderFrameTests.cpp
+)
+
+target_link_libraries(AntRenderCoreTests PRIVATE
+  Ant::RenderCore
+)

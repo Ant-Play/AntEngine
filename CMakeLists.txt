@@ -27,6 +27,8 @@ if(WIN32)
   add_subdirectory(engine/Runtime/D3D12RHI)
 endif()
 
+add_subdirectory(engine/Runtime/RenderCore)
+
 if(ANT_BUILD_TESTS)
   enable_testing()
   add_subdirectory(third_party/Catch2/v3.4.0)
