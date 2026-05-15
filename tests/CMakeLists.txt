@@ -45,3 +45,11 @@ ant_add_test_executable(AntApplicationTests
 target_link_libraries(AntApplicationTests PRIVATE
   Ant::Application
 )
+
+ant_add_test_executable(AntRHITests
+  RHI/RHITests.cpp
+)
+
+target_link_libraries(AntRHITests PRIVATE
+  Ant::RHI
+)
