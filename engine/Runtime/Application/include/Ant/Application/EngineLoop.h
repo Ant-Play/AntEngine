@@ -42,6 +42,7 @@ namespace Ant::Application
 
         void RequestExit() noexcept;
         bool IsExitRequested() const noexcept;
+        IWindow* GetMainWindow() const noexcept;
 
         void OnWindowClose(IWindow& window) override;
 

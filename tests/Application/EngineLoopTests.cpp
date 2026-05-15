@@ -115,3 +115,20 @@ TEST_CASE("EngineLoop requests exit on window close", "[Application][EngineLoop]
     CHECK(loop.IsExitRequested());
     loop.Exit();
 }
+
+TEST_CASE("EngineLoop exposes main window after initialization", "[Application][EngineLoop]")
+{
+    auto application = std::make_unique<TestApplication>();
+    TestApplication* rawApplication = application.get();
+
+    Ant::Application::EngineLoop loop(std::move(application));
+    Ant::Application::EngineLoopDesc desc;
+
+    REQUIRE(loop.Init(desc));
+    REQUIRE(rawApplication->m_Window != nullptr);
+
+    CHECK(loop.GetMainWindow() == rawApplication->m_Window.get());
+
+    loop.Exit();
+    CHECK(loop.GetMainWindow() == nullptr);
+}

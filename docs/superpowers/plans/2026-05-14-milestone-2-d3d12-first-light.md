@@ -701,6 +701,9 @@ git commit -m "feat: add RenderCore frame types"
 - Create: `engine/Runtime/Renderer/src/FirstLightRenderer.cpp`
 - Modify: `programs/Sandbox/CMakeLists.txt`
 - Modify: `programs/Sandbox/src/Main.cpp`
+- Modify: `engine/Runtime/Application/include/Ant/Application/EngineLoop.h`
+- Modify: `engine/Runtime/Application/src/EngineLoop.cpp`
+- Modify: `tests/Application/EngineLoopTests.cpp`
 
 - [ ] **Step 1: Add Renderer module**
 
@@ -781,6 +784,7 @@ Modify `programs/Sandbox/src/Main.cpp`:
 - call `RenderFrame()` from `Tick`;
 - call `Shutdown()` from `OnExit`;
 - keep the existing `--smoke` log-only behavior intact.
+- expose the main window from `EngineLoop` through a non-owning accessor so Sandbox can initialize the renderer without making `Application` own rendering.
 
 - [ ] **Step 4: Build and run clear-screen smoke**
 

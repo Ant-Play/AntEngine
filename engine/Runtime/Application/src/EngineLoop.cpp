@@ -142,6 +142,11 @@ namespace Ant::Application
         return m_bExitRequested;
     }
 
+    IWindow* EngineLoop::GetMainWindow() const noexcept
+    {
+        return m_MainWindow.get();
+    }
+
     void EngineLoop::OnWindowClose(IWindow&)
     {
         RequestExit();

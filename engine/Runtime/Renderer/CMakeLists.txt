@@ -1,0 +1,25 @@
+add_library(AntRenderer STATIC
+  include/Ant/Renderer/FirstLightRenderer.h
+  src/FirstLightRenderer.cpp
+)
+
+add_library(Ant::Renderer ALIAS AntRenderer)
+
+target_include_directories(AntRenderer PUBLIC
+  include
+)
+
+target_link_libraries(AntRenderer PUBLIC
+  Ant::Application
+  Ant::Core
+  Ant::RHI
+  Ant::RenderCore
+)
+
+if(WIN32)
+  target_link_libraries(AntRenderer PRIVATE
+    Ant::D3D12RHI
+  )
+endif()
+
+ant_configure_target(AntRenderer)

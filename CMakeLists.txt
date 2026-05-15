@@ -28,6 +28,7 @@ if(WIN32)
 endif()
 
 add_subdirectory(engine/Runtime/RenderCore)
+add_subdirectory(engine/Runtime/Renderer)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
