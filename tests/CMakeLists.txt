@@ -35,7 +35,6 @@ ant_add_test_executable(AntMathTests
   Math/BoundsTests.cpp
   Math/ColorTests.cpp
   Math/ConvexHull2DTests.cpp
-  Math/DoubleMathTests.cpp
   Math/DoubleFloatTests.cpp
   Math/DualQuatTests.cpp
   Math/GeometryTests.cpp
@@ -63,6 +62,7 @@ ant_add_test_executable(AntMathTests
   Math/SpatialQueryTests.cpp
   Math/StatisticsTests.cpp
   Math/StaticAABBTreeTests.cpp
+  Math/TemplateTypeSystemTests.cpp
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp
   Math/VectorTests.cpp

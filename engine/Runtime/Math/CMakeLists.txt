@@ -5,7 +5,6 @@ add_library(AntMath STATIC
   include/Ant/Math/Bounds.h
   include/Ant/Math/Color.h
   include/Ant/Math/ConvexHull2D.h
-  include/Ant/Math/DoubleMath.h
   include/Ant/Math/DoubleFloat.h
   include/Ant/Math/DualQuat.h
   include/Ant/Math/Float16.h

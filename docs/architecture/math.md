@@ -60,8 +60,9 @@ Stage 1 expanded the public type surface:
 
 - `IntVector.h`: `IntPoint`, `IntVector2`, `IntVector3`, `IntVector4`, and
   inclusive `IntRect` helpers.
-- `DoubleMath.h`: double precision vectors and `DoubleMatrix4x4` with explicit
-  float conversion bridges.
+- Double precision vectors and matrices were originally introduced here as a
+  temporary `DoubleMath.h` bridge. That bridge has been retired by the later
+  template type-system work; use the `Vector*d` and `Matrix*d` aliases instead.
 - `Bounds.h`: `Box2D` and `BoxSphereBounds`.
 - `MatrixTypes.h`: named matrix wrappers for translation, scale, rotation,
   perspective, orthographic, and mirror matrices.
@@ -139,10 +140,33 @@ Stage 7 added a stable precision naming and conversion bridge:
 - `PrecisionCast.h`: explicit widening and narrowing helpers for vector and
   matrix families.
 
-This is a bridge stage. It does not perform a wholesale template migration of
-`Vector`, `Matrix`, `Quaternion`, or `Transform`.
+This was a bridge stage. The follow-up template type-system pass replaced the
+temporary duplicated double implementations with a single scalar-parametric
+core.
 
-## Next Route After Stage 7
+### Template Type System Pass
+
+The Math core now uses a UE-style template-first spatial type family:
+
+- `TVector2<T>`, `TVector3<T>`, `TVector4<T>`, and UE-like `TVector<T>` for 3D
+  vectors.
+- `TMatrix3x3<T>`, `TMatrix4x4<T>`, and UE-like `TMatrix<T>` for 4x4 matrices.
+- `TQuat<T>`, `TRotator<T>`, and `TTransform<T>` for rotation and transform
+  math.
+- `TRay<T>`, `TPlane<T>`, `TSphere<T>`, and `TBox<T>` for the core geometry
+  primitives.
+
+Unsuffixed public names remain float aliases for now: `Vector3`, `Matrix4x4`,
+`Quaternion`, `Rotator`, `Transform`, `Ray`, `Plane`, `Sphere`, and `Box`.
+Precision-specific aliases are available for both float and double, such as
+`Vector3f`, `Vector3d`, `Matrix4x4f`, `Matrix4x4d`, `Quaternionf`,
+`Quaterniond`, `Transform3f`, and `Transform3d`.
+
+The old `DoubleMath.h`, `DoubleVector*`, and `DoubleMatrix4x4` compatibility
+surface has been removed. Cross-precision movement should be explicit through
+`PrecisionCast.h` helpers or the `Cast<T>()` methods on template types.
+
+## Next Route After Template Type System
 
 The next route shifts from broad surface replication to depth, consistency, and
 consumer-driven production value.
@@ -217,14 +241,14 @@ Later stages should be driven by real consumers rather than API imitation:
 
 ### Scalar Policy
 
-The current public surface remains float-first for source compatibility. Public
-scalar helpers use `float` for angles, tolerances, and nearly-equal checks unless
-a template is clearly more useful for basic scalar operations such as `Min`,
-`Max`, `Clamp`, `Abs`, and `Lerp`.
+The current public surface remains float-first for source compatibility at the
+unsuffixed alias layer. The implementation underneath the core spatial types is
+template-first and constrained to Ant's supported real scalar family: `float`
+and `double`.
 
-Stage 7 added precision aliases and traits before any broad template refactor.
-Future template work should preserve existing `Vector3`, `Matrix4x4`,
-`Quaternion`, `Rotator`, and `Transform` source compatibility.
+Public scalar helpers may stay scalar when they are simple utility functions,
+but type-owned math should preserve the scalar of its `T*<T>` type. New double
+math should not add separate hand-written double classes.
 
 ### Angle Policy
 
@@ -267,15 +291,15 @@ build/CTest verification before merge.
 Ant Math is now a usable engine math foundation, not a full UE Math clone. Major
 remaining gaps are:
 
-- coherent templated float/double type breadth and large-world coordinate
-  integration.
+- the core templated float/double spatial type family is now present, but broad
+  large-world coordinate integration is still incomplete.
 - broad platform math and SIMD backends beyond the first SSE2 pilot.
 - production geometry query matrices and robust degeneracy handling.
 - dynamic spatial structures, collision query result types, and filter
   pipelines.
 - packed vector/color formats, color spaces, transfer functions, and image/RHI
   conversion integration.
-- shader-side large-world math and render-relative matrix systems.
+- shader-side large-world math and deeper render-relative matrix systems.
 - rich curve metadata, editor-facing expression/property workflows, and
   serialization/networking hooks.
 - mesh geometry algorithms, exact predicates, Delaunay, convex hull 3D, and

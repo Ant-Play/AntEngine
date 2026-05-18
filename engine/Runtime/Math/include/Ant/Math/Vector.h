@@ -1,68 +1,72 @@
 #pragma once
 
-#include <Ant/Math/MathCommon.h>
+#include <Ant/Math/RealTypes.h>
 
 #include <cmath>
 
 namespace Ant::Math
 {
-    class Vector2
+    template <SupportedReal T>
+    class TVector2
     {
     public:
-        constexpr Vector2() noexcept = default;
-        constexpr Vector2(float x, float y) noexcept
+        using FReal = T;
+        using ValueType = T;
+
+        constexpr TVector2() noexcept = default;
+        constexpr TVector2(T x, T y) noexcept
             : m_X(x)
             , m_Y(y)
         {
         }
 
-        constexpr float X() const noexcept { return m_X; }
-        constexpr float Y() const noexcept { return m_Y; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
 
-        constexpr Vector2 operator+(const Vector2& other) const noexcept
+        constexpr TVector2 operator+(const TVector2& other) const noexcept
         {
-            return Vector2(m_X + other.m_X, m_Y + other.m_Y);
+            return TVector2(m_X + other.m_X, m_Y + other.m_Y);
         }
 
-        constexpr Vector2 operator-(const Vector2& other) const noexcept
+        constexpr TVector2 operator-(const TVector2& other) const noexcept
         {
-            return Vector2(m_X - other.m_X, m_Y - other.m_Y);
+            return TVector2(m_X - other.m_X, m_Y - other.m_Y);
         }
 
-        constexpr Vector2 operator*(float scalar) const noexcept
+        constexpr TVector2 operator*(T scalar) const noexcept
         {
-            return Vector2(m_X * scalar, m_Y * scalar);
+            return TVector2(m_X * scalar, m_Y * scalar);
         }
 
-        constexpr Vector2 operator/(float scalar) const noexcept
+        constexpr TVector2 operator/(T scalar) const noexcept
         {
-            return Vector2(m_X / scalar, m_Y / scalar);
+            return TVector2(m_X / scalar, m_Y / scalar);
         }
 
-        constexpr Vector2 operator-() const noexcept
+        constexpr TVector2 operator-() const noexcept
         {
-            return Vector2(-m_X, -m_Y);
+            return TVector2(-m_X, -m_Y);
         }
 
-        constexpr float Dot(const Vector2& other) const noexcept
+        constexpr T Dot(const TVector2& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y);
         }
 
-        constexpr float LengthSquared() const noexcept
+        constexpr T LengthSquared() const noexcept
         {
             return Dot(*this);
         }
 
-        float Length() const noexcept
+        T Length() const noexcept
         {
-            return std::sqrt(LengthSquared());
+            return static_cast<T>(std::sqrt(LengthSquared()));
         }
 
-        Vector2 Normalized() const noexcept
+        TVector2 Normalized() const noexcept
         {
-            const float length = Length();
-            if (Ant::Math::IsNearlyZero(length))
+            const T length = Length();
+            if (Ant::Math::RealNearlyZero(length))
             {
                 return Zero();
             }
@@ -70,99 +74,109 @@ namespace Ant::Math
             return *this / length;
         }
 
-        float DistanceTo(const Vector2& other) const noexcept
+        T DistanceTo(const TVector2& other) const noexcept
         {
             return (*this - other).Length();
         }
 
-        constexpr bool IsNearlyZero(float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyZero(m_X, tolerance) && Ant::Math::IsNearlyZero(m_Y, tolerance);
+            return Ant::Math::RealNearlyZero(m_X, tolerance) && Ant::Math::RealNearlyZero(m_Y, tolerance);
         }
 
-        constexpr bool IsNearlyEqual(const Vector2& other, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyEqual(const TVector2& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyEqual(m_X, other.m_X, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Y, other.m_Y, tolerance);
+            return Ant::Math::RealNearlyEqual(m_X, other.m_X, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance);
         }
 
-        static constexpr Vector2 Zero() noexcept
+        template <SupportedReal U>
+        constexpr TVector2<U> Cast() const noexcept
         {
-            return Vector2(0.0f, 0.0f);
+            return TVector2<U>(static_cast<U>(m_X), static_cast<U>(m_Y));
+        }
+
+        static constexpr TVector2 Zero() noexcept
+        {
+            return TVector2(T{}, T{});
         }
 
     private:
-        float m_X = 0.0f;
-        float m_Y = 0.0f;
+        T m_X = T{};
+        T m_Y = T{};
     };
 
-    class Vector3
+    template <SupportedReal T>
+    class TVector3
     {
     public:
-        constexpr Vector3() noexcept = default;
-        constexpr Vector3(float x, float y, float z) noexcept
+        using FReal = T;
+        using ValueType = T;
+
+        constexpr TVector3() noexcept = default;
+        constexpr TVector3(T x, T y, T z) noexcept
             : m_X(x)
             , m_Y(y)
             , m_Z(z)
         {
         }
 
-        constexpr float X() const noexcept { return m_X; }
-        constexpr float Y() const noexcept { return m_Y; }
-        constexpr float Z() const noexcept { return m_Z; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
+        constexpr T Z() const noexcept { return m_Z; }
 
-        constexpr Vector3 operator+(const Vector3& other) const noexcept
+        constexpr TVector3 operator+(const TVector3& other) const noexcept
         {
-            return Vector3(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z);
+            return TVector3(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z);
         }
 
-        constexpr Vector3 operator-(const Vector3& other) const noexcept
+        constexpr TVector3 operator-(const TVector3& other) const noexcept
         {
-            return Vector3(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z);
+            return TVector3(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z);
         }
 
-        constexpr Vector3 operator*(float scalar) const noexcept
+        constexpr TVector3 operator*(T scalar) const noexcept
         {
-            return Vector3(m_X * scalar, m_Y * scalar, m_Z * scalar);
+            return TVector3(m_X * scalar, m_Y * scalar, m_Z * scalar);
         }
 
-        constexpr Vector3 operator/(float scalar) const noexcept
+        constexpr TVector3 operator/(T scalar) const noexcept
         {
-            return Vector3(m_X / scalar, m_Y / scalar, m_Z / scalar);
+            return TVector3(m_X / scalar, m_Y / scalar, m_Z / scalar);
         }
 
-        constexpr Vector3 operator-() const noexcept
+        constexpr TVector3 operator-() const noexcept
         {
-            return Vector3(-m_X, -m_Y, -m_Z);
+            return TVector3(-m_X, -m_Y, -m_Z);
         }
 
-        constexpr float Dot(const Vector3& other) const noexcept
+        constexpr T Dot(const TVector3& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y) + (m_Z * other.m_Z);
         }
 
-        constexpr Vector3 Cross(const Vector3& other) const noexcept
+        constexpr TVector3 Cross(const TVector3& other) const noexcept
         {
-            return Vector3(
+            return TVector3(
                 (m_Y * other.m_Z) - (m_Z * other.m_Y),
                 (m_Z * other.m_X) - (m_X * other.m_Z),
                 (m_X * other.m_Y) - (m_Y * other.m_X));
         }
 
-        constexpr float LengthSquared() const noexcept
+        constexpr T LengthSquared() const noexcept
         {
             return Dot(*this);
         }
 
-        float Length() const noexcept
+        T Length() const noexcept
         {
-            return std::sqrt(LengthSquared());
+            return static_cast<T>(std::sqrt(LengthSquared()));
         }
 
-        Vector3 Normalized() const noexcept
+        TVector3 Normalized() const noexcept
         {
-            const float length = Length();
-            if (Ant::Math::IsNearlyZero(length))
+            const T length = Length();
+            if (Ant::Math::RealNearlyZero(length))
             {
                 return Zero();
             }
@@ -170,41 +184,51 @@ namespace Ant::Math
             return *this / length;
         }
 
-        float DistanceTo(const Vector3& other) const noexcept
+        T DistanceTo(const TVector3& other) const noexcept
         {
             return (*this - other).Length();
         }
 
-        constexpr bool IsNearlyZero(float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyZero(m_X, tolerance)
-                && Ant::Math::IsNearlyZero(m_Y, tolerance)
-                && Ant::Math::IsNearlyZero(m_Z, tolerance);
+            return Ant::Math::RealNearlyZero(m_X, tolerance)
+                && Ant::Math::RealNearlyZero(m_Y, tolerance)
+                && Ant::Math::RealNearlyZero(m_Z, tolerance);
         }
 
-        constexpr bool IsNearlyEqual(const Vector3& other, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyEqual(const TVector3& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyEqual(m_X, other.m_X, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Y, other.m_Y, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Z, other.m_Z, tolerance);
+            return Ant::Math::RealNearlyEqual(m_X, other.m_X, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Z, other.m_Z, tolerance);
         }
 
-        static constexpr Vector3 Zero() noexcept
+        template <SupportedReal U>
+        constexpr TVector3<U> Cast() const noexcept
         {
-            return Vector3(0.0f, 0.0f, 0.0f);
+            return TVector3<U>(static_cast<U>(m_X), static_cast<U>(m_Y), static_cast<U>(m_Z));
+        }
+
+        static constexpr TVector3 Zero() noexcept
+        {
+            return TVector3(T{}, T{}, T{});
         }
 
     private:
-        float m_X = 0.0f;
-        float m_Y = 0.0f;
-        float m_Z = 0.0f;
+        T m_X = T{};
+        T m_Y = T{};
+        T m_Z = T{};
     };
 
-    class Vector4
+    template <SupportedReal T>
+    class TVector4
     {
     public:
-        constexpr Vector4() noexcept = default;
-        constexpr Vector4(float x, float y, float z, float w) noexcept
+        using FReal = T;
+        using ValueType = T;
+
+        constexpr TVector4() noexcept = default;
+        constexpr TVector4(T x, T y, T z, T w) noexcept
             : m_X(x)
             , m_Y(y)
             , m_Z(z)
@@ -212,55 +236,55 @@ namespace Ant::Math
         {
         }
 
-        constexpr float X() const noexcept { return m_X; }
-        constexpr float Y() const noexcept { return m_Y; }
-        constexpr float Z() const noexcept { return m_Z; }
-        constexpr float W() const noexcept { return m_W; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
+        constexpr T Z() const noexcept { return m_Z; }
+        constexpr T W() const noexcept { return m_W; }
 
-        constexpr Vector4 operator+(const Vector4& other) const noexcept
+        constexpr TVector4 operator+(const TVector4& other) const noexcept
         {
-            return Vector4(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z, m_W + other.m_W);
+            return TVector4(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z, m_W + other.m_W);
         }
 
-        constexpr Vector4 operator-(const Vector4& other) const noexcept
+        constexpr TVector4 operator-(const TVector4& other) const noexcept
         {
-            return Vector4(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z, m_W - other.m_W);
+            return TVector4(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z, m_W - other.m_W);
         }
 
-        constexpr Vector4 operator*(float scalar) const noexcept
+        constexpr TVector4 operator*(T scalar) const noexcept
         {
-            return Vector4(m_X * scalar, m_Y * scalar, m_Z * scalar, m_W * scalar);
+            return TVector4(m_X * scalar, m_Y * scalar, m_Z * scalar, m_W * scalar);
         }
 
-        constexpr Vector4 operator/(float scalar) const noexcept
+        constexpr TVector4 operator/(T scalar) const noexcept
         {
-            return Vector4(m_X / scalar, m_Y / scalar, m_Z / scalar, m_W / scalar);
+            return TVector4(m_X / scalar, m_Y / scalar, m_Z / scalar, m_W / scalar);
         }
 
-        constexpr Vector4 operator-() const noexcept
+        constexpr TVector4 operator-() const noexcept
         {
-            return Vector4(-m_X, -m_Y, -m_Z, -m_W);
+            return TVector4(-m_X, -m_Y, -m_Z, -m_W);
         }
 
-        constexpr float Dot(const Vector4& other) const noexcept
+        constexpr T Dot(const TVector4& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y) + (m_Z * other.m_Z) + (m_W * other.m_W);
         }
 
-        constexpr float LengthSquared() const noexcept
+        constexpr T LengthSquared() const noexcept
         {
             return Dot(*this);
         }
 
-        float Length() const noexcept
+        T Length() const noexcept
         {
-            return std::sqrt(LengthSquared());
+            return static_cast<T>(std::sqrt(LengthSquared()));
         }
 
-        Vector4 Normalized() const noexcept
+        TVector4 Normalized() const noexcept
         {
-            const float length = Length();
-            if (Ant::Math::IsNearlyZero(length))
+            const T length = Length();
+            if (Ant::Math::RealNearlyZero(length))
             {
                 return Zero();
             }
@@ -268,36 +292,61 @@ namespace Ant::Math
             return *this / length;
         }
 
-        float DistanceTo(const Vector4& other) const noexcept
+        T DistanceTo(const TVector4& other) const noexcept
         {
             return (*this - other).Length();
         }
 
-        constexpr bool IsNearlyZero(float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyZero(m_X, tolerance)
-                && Ant::Math::IsNearlyZero(m_Y, tolerance)
-                && Ant::Math::IsNearlyZero(m_Z, tolerance)
-                && Ant::Math::IsNearlyZero(m_W, tolerance);
+            return Ant::Math::RealNearlyZero(m_X, tolerance)
+                && Ant::Math::RealNearlyZero(m_Y, tolerance)
+                && Ant::Math::RealNearlyZero(m_Z, tolerance)
+                && Ant::Math::RealNearlyZero(m_W, tolerance);
         }
 
-        constexpr bool IsNearlyEqual(const Vector4& other, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyEqual(const TVector4& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyEqual(m_X, other.m_X, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Y, other.m_Y, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Z, other.m_Z, tolerance)
-                && Ant::Math::IsNearlyEqual(m_W, other.m_W, tolerance);
+            return Ant::Math::RealNearlyEqual(m_X, other.m_X, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Z, other.m_Z, tolerance)
+                && Ant::Math::RealNearlyEqual(m_W, other.m_W, tolerance);
         }
 
-        static constexpr Vector4 Zero() noexcept
+        template <SupportedReal U>
+        constexpr TVector4<U> Cast() const noexcept
         {
-            return Vector4(0.0f, 0.0f, 0.0f, 0.0f);
+            return TVector4<U>(
+                static_cast<U>(m_X),
+                static_cast<U>(m_Y),
+                static_cast<U>(m_Z),
+                static_cast<U>(m_W));
+        }
+
+        static constexpr TVector4 Zero() noexcept
+        {
+            return TVector4(T{}, T{}, T{}, T{});
         }
 
     private:
-        float m_X = 0.0f;
-        float m_Y = 0.0f;
-        float m_Z = 0.0f;
-        float m_W = 0.0f;
+        T m_X = T{};
+        T m_Y = T{};
+        T m_Z = T{};
+        T m_W = T{};
     };
+
+    template <SupportedReal T>
+    using TVector = TVector3<T>;
+
+    using Vector2 = TVector2<float>;
+    using Vector3 = TVector3<float>;
+    using Vector4 = TVector4<float>;
+
+    using Vector2f = TVector2<float>;
+    using Vector3f = TVector3<float>;
+    using Vector4f = TVector4<float>;
+
+    using Vector2d = TVector2<double>;
+    using Vector3d = TVector3<double>;
+    using Vector4d = TVector4<double>;
 }

@@ -1,14 +1,18 @@
 #pragma once
 
-#include <Ant/Math/DoubleMath.h>
 #include <Ant/Math/MathCommon.h>
 
+#include <concepts>
 #include <type_traits>
 
 namespace Ant::Math
 {
     using Real32 = float;
     using Real64 = double;
+
+    inline constexpr double DoublePi = 3.141592653589793238462643383279502884;
+    inline constexpr double DoubleSmallNumber = 1.0e-12;
+    inline constexpr double DoubleKindaSmallNumber = 1.0e-8;
 
     template <typename T>
     struct IsSupportedReal : std::false_type
@@ -29,6 +33,9 @@ namespace Ant::Math
     inline constexpr bool IsSupportedRealV = IsSupportedReal<T>::value;
 
     template <typename T>
+    concept SupportedReal = IsSupportedRealV<T>;
+
+    template <SupportedReal T>
     struct RealTraits;
 
     template <>
@@ -48,25 +55,45 @@ namespace Ant::Math
 
         static constexpr double SmallNumber = Ant::Math::DoubleSmallNumber;
         static constexpr double KindaSmallNumber = Ant::Math::DoubleKindaSmallNumber;
-        static constexpr double Pi = 3.141592653589793238462643383279502884;
+        static constexpr double Pi = Ant::Math::DoublePi;
     };
 
-    template <typename T>
+    template <SupportedReal T>
     constexpr bool RealNearlyEqual(
         T a,
         T b,
         T tolerance = RealTraits<T>::KindaSmallNumber) noexcept
     {
-        static_assert(IsSupportedRealV<T>, "RealNearlyEqual supports float and double only.");
         return Ant::Math::Abs(a - b) <= tolerance;
     }
 
-    template <typename T>
+    template <SupportedReal T>
     constexpr bool RealNearlyZero(
         T value,
         T tolerance = RealTraits<T>::KindaSmallNumber) noexcept
     {
-        static_assert(IsSupportedRealV<T>, "RealNearlyZero supports float and double only.");
         return Ant::Math::Abs(value) <= tolerance;
+    }
+
+    constexpr bool IsNearlyEqual(double a, double b, double tolerance = DoubleKindaSmallNumber) noexcept
+    {
+        return Ant::Math::Abs(a - b) <= tolerance;
+    }
+
+    constexpr bool IsNearlyZero(double value, double tolerance = DoubleKindaSmallNumber) noexcept
+    {
+        return Ant::Math::Abs(value) <= tolerance;
+    }
+
+    template <SupportedReal T>
+    constexpr T ToRadians(T degrees) noexcept
+    {
+        return degrees * (RealTraits<T>::Pi / T{ 180 });
+    }
+
+    template <SupportedReal T>
+    constexpr T ToDegrees(T radians) noexcept
+    {
+        return radians * (T{ 180 } / RealTraits<T>::Pi);
     }
 }

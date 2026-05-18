@@ -1,46 +1,63 @@
 #pragma once
 
-#include <Ant/Math/MathCommon.h>
+#include <Ant/Math/RealTypes.h>
 
 namespace Ant::Math
 {
-    class Rotator
+    template <SupportedReal T>
+    class TRotator
     {
     public:
-        constexpr Rotator() noexcept = default;
-        constexpr Rotator(float pitchDegrees, float yawDegrees, float rollDegrees) noexcept
+        using FReal = T;
+        using ValueType = T;
+
+        constexpr TRotator() noexcept = default;
+        constexpr TRotator(T pitchDegrees, T yawDegrees, T rollDegrees) noexcept
             : m_Pitch(pitchDegrees)
             , m_Yaw(yawDegrees)
             , m_Roll(rollDegrees)
         {
         }
 
-        constexpr float Pitch() const noexcept { return m_Pitch; }
-        constexpr float Yaw() const noexcept { return m_Yaw; }
-        constexpr float Roll() const noexcept { return m_Roll; }
+        constexpr T Pitch() const noexcept { return m_Pitch; }
+        constexpr T Yaw() const noexcept { return m_Yaw; }
+        constexpr T Roll() const noexcept { return m_Roll; }
 
-        constexpr bool IsNearlyZero(float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyZero(m_Pitch, tolerance)
-                && Ant::Math::IsNearlyZero(m_Yaw, tolerance)
-                && Ant::Math::IsNearlyZero(m_Roll, tolerance);
+            return Ant::Math::RealNearlyZero(m_Pitch, tolerance)
+                && Ant::Math::RealNearlyZero(m_Yaw, tolerance)
+                && Ant::Math::RealNearlyZero(m_Roll, tolerance);
         }
 
-        constexpr bool IsNearlyEqual(const Rotator& other, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool IsNearlyEqual(const TRotator& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
-            return Ant::Math::IsNearlyEqual(m_Pitch, other.m_Pitch, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Yaw, other.m_Yaw, tolerance)
-                && Ant::Math::IsNearlyEqual(m_Roll, other.m_Roll, tolerance);
+            return Ant::Math::RealNearlyEqual(m_Pitch, other.m_Pitch, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Yaw, other.m_Yaw, tolerance)
+                && Ant::Math::RealNearlyEqual(m_Roll, other.m_Roll, tolerance);
         }
 
-        static constexpr Rotator Zero() noexcept
+        template <SupportedReal U>
+        constexpr TRotator<U> Cast() const noexcept
         {
-            return Rotator(0.0f, 0.0f, 0.0f);
+            return TRotator<U>(
+                static_cast<U>(m_Pitch),
+                static_cast<U>(m_Yaw),
+                static_cast<U>(m_Roll));
+        }
+
+        static constexpr TRotator Zero() noexcept
+        {
+            return TRotator(T{}, T{}, T{});
         }
 
     private:
-        float m_Pitch = 0.0f;
-        float m_Yaw = 0.0f;
-        float m_Roll = 0.0f;
+        T m_Pitch = T{};
+        T m_Yaw = T{};
+        T m_Roll = T{};
     };
+
+    using Rotator = TRotator<float>;
+    using Rotatorf = TRotator<float>;
+    using Rotatord = TRotator<double>;
 }

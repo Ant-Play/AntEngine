@@ -1,21 +1,26 @@
 #pragma once
 
-#include <Ant/Math/MathCommon.h>
+#include <Ant/Math/RealTypes.h>
 #include <Ant/Math/Vector.h>
 
 #include <cmath>
 
 namespace Ant::Math
 {
-    class Matrix3x3
+    template <SupportedReal T>
+    class TMatrix3x3
     {
     public:
-        constexpr Matrix3x3() noexcept = default;
+        using FReal = T;
+        using ValueType = T;
+        using VectorType = TVector3<T>;
 
-        constexpr Matrix3x3(
-            float m00, float m01, float m02,
-            float m10, float m11, float m12,
-            float m20, float m21, float m22) noexcept
+        constexpr TMatrix3x3() noexcept = default;
+
+        constexpr TMatrix3x3(
+            T m00, T m01, T m02,
+            T m10, T m11, T m12,
+            T m20, T m21, T m22) noexcept
             : m_Values{
                 { m00, m01, m02 },
                 { m10, m11, m12 },
@@ -24,35 +29,35 @@ namespace Ant::Math
         {
         }
 
-        static constexpr Matrix3x3 Identity() noexcept
+        static constexpr TMatrix3x3 Identity() noexcept
         {
-            return Matrix3x3(
-                1.0f, 0.0f, 0.0f,
-                0.0f, 1.0f, 0.0f,
-                0.0f, 0.0f, 1.0f);
+            return TMatrix3x3(
+                T{ 1 }, T{}, T{},
+                T{}, T{ 1 }, T{},
+                T{}, T{}, T{ 1 });
         }
 
-        constexpr float At(int row, int column) const noexcept
+        constexpr T At(int row, int column) const noexcept
         {
             return m_Values[row][column];
         }
 
-        constexpr void Set(int row, int column, float value) noexcept
+        constexpr void Set(int row, int column, T value) noexcept
         {
             m_Values[row][column] = value;
         }
 
-        constexpr Matrix3x3 Transposed() const noexcept
+        constexpr TMatrix3x3 Transposed() const noexcept
         {
-            return Matrix3x3(
+            return TMatrix3x3(
                 m_Values[0][0], m_Values[1][0], m_Values[2][0],
                 m_Values[0][1], m_Values[1][1], m_Values[2][1],
                 m_Values[0][2], m_Values[1][2], m_Values[2][2]);
         }
 
-        constexpr Matrix3x3 operator*(const Matrix3x3& other) const noexcept
+        constexpr TMatrix3x3 operator*(const TMatrix3x3& other) const noexcept
         {
-            Matrix3x3 result;
+            TMatrix3x3 result;
             for (int row = 0; row < 3; ++row)
             {
                 for (int column = 0; column < 3; ++column)
@@ -67,28 +72,42 @@ namespace Ant::Math
             return result;
         }
 
-        constexpr Vector3 TransformVector(const Vector3& vector) const noexcept
+        constexpr TVector3<T> TransformVector(const TVector3<T>& vector) const noexcept
         {
-            return Vector3(
+            return TVector3<T>(
                 (vector.X() * m_Values[0][0]) + (vector.Y() * m_Values[1][0]) + (vector.Z() * m_Values[2][0]),
                 (vector.X() * m_Values[0][1]) + (vector.Y() * m_Values[1][1]) + (vector.Z() * m_Values[2][1]),
                 (vector.X() * m_Values[0][2]) + (vector.Y() * m_Values[1][2]) + (vector.Z() * m_Values[2][2]));
         }
 
+        template <SupportedReal U>
+        constexpr TMatrix3x3<U> Cast() const noexcept
+        {
+            return TMatrix3x3<U>(
+                static_cast<U>(m_Values[0][0]), static_cast<U>(m_Values[0][1]), static_cast<U>(m_Values[0][2]),
+                static_cast<U>(m_Values[1][0]), static_cast<U>(m_Values[1][1]), static_cast<U>(m_Values[1][2]),
+                static_cast<U>(m_Values[2][0]), static_cast<U>(m_Values[2][1]), static_cast<U>(m_Values[2][2]));
+        }
+
     private:
-        float m_Values[3][3] = {};
+        T m_Values[3][3] = {};
     };
 
-    class Matrix4x4
+    template <SupportedReal T>
+    class TMatrix4x4
     {
     public:
-        constexpr Matrix4x4() noexcept = default;
+        using FReal = T;
+        using ValueType = T;
+        using VectorType = TVector3<T>;
 
-        constexpr Matrix4x4(
-            float m00, float m01, float m02, float m03,
-            float m10, float m11, float m12, float m13,
-            float m20, float m21, float m22, float m23,
-            float m30, float m31, float m32, float m33) noexcept
+        constexpr TMatrix4x4() noexcept = default;
+
+        constexpr TMatrix4x4(
+            T m00, T m01, T m02, T m03,
+            T m10, T m11, T m12, T m13,
+            T m20, T m21, T m22, T m23,
+            T m30, T m31, T m32, T m33) noexcept
             : m_Values{
                 { m00, m01, m02, m03 },
                 { m10, m11, m12, m13 },
@@ -98,123 +117,123 @@ namespace Ant::Math
         {
         }
 
-        static constexpr Matrix4x4 Identity() noexcept
+        static constexpr TMatrix4x4 Identity() noexcept
         {
-            return Matrix4x4(
-                1.0f, 0.0f, 0.0f, 0.0f,
-                0.0f, 1.0f, 0.0f, 0.0f,
-                0.0f, 0.0f, 1.0f, 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
+            return TMatrix4x4(
+                T{ 1 }, T{}, T{}, T{},
+                T{}, T{ 1 }, T{}, T{},
+                T{}, T{}, T{ 1 }, T{},
+                T{}, T{}, T{}, T{ 1 });
         }
 
-        static constexpr Matrix4x4 Translation(const Vector3& translation) noexcept
+        static constexpr TMatrix4x4 Translation(const TVector3<T>& translation) noexcept
         {
-            return Matrix4x4(
-                1.0f, 0.0f, 0.0f, 0.0f,
-                0.0f, 1.0f, 0.0f, 0.0f,
-                0.0f, 0.0f, 1.0f, 0.0f,
-                translation.X(), translation.Y(), translation.Z(), 1.0f);
+            return TMatrix4x4(
+                T{ 1 }, T{}, T{}, T{},
+                T{}, T{ 1 }, T{}, T{},
+                T{}, T{}, T{ 1 }, T{},
+                translation.X(), translation.Y(), translation.Z(), T{ 1 });
         }
 
-        static constexpr Matrix4x4 Scale(const Vector3& scale) noexcept
+        static constexpr TMatrix4x4 Scale(const TVector3<T>& scale) noexcept
         {
-            return Matrix4x4(
-                scale.X(), 0.0f, 0.0f, 0.0f,
-                0.0f, scale.Y(), 0.0f, 0.0f,
-                0.0f, 0.0f, scale.Z(), 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
+            return TMatrix4x4(
+                scale.X(), T{}, T{}, T{},
+                T{}, scale.Y(), T{}, T{},
+                T{}, T{}, scale.Z(), T{},
+                T{}, T{}, T{}, T{ 1 });
         }
 
-        static Matrix4x4 RotationYawPitchRollDegrees(float yawDegrees, float pitchDegrees, float rollDegrees) noexcept
+        static TMatrix4x4 RotationYawPitchRollDegrees(T yawDegrees, T pitchDegrees, T rollDegrees) noexcept
         {
-            const float yaw = ToRadians(yawDegrees);
-            const float pitch = ToRadians(pitchDegrees);
-            const float roll = ToRadians(rollDegrees);
+            const T yaw = ToRadians(yawDegrees);
+            const T pitch = ToRadians(pitchDegrees);
+            const T roll = ToRadians(rollDegrees);
 
-            const float cy = std::cos(yaw);
-            const float sy = std::sin(yaw);
-            const float cp = std::cos(pitch);
-            const float sp = std::sin(pitch);
-            const float cr = std::cos(roll);
-            const float sr = std::sin(roll);
+            const T cy = static_cast<T>(std::cos(yaw));
+            const T sy = static_cast<T>(std::sin(yaw));
+            const T cp = static_cast<T>(std::cos(pitch));
+            const T sp = static_cast<T>(std::sin(pitch));
+            const T cr = static_cast<T>(std::cos(roll));
+            const T sr = static_cast<T>(std::sin(roll));
 
-            const Matrix4x4 yawMatrix(
-                cy, sy, 0.0f, 0.0f,
-                -sy, cy, 0.0f, 0.0f,
-                0.0f, 0.0f, 1.0f, 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
-            const Matrix4x4 pitchMatrix(
-                cp, 0.0f, -sp, 0.0f,
-                0.0f, 1.0f, 0.0f, 0.0f,
-                sp, 0.0f, cp, 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
-            const Matrix4x4 rollMatrix(
-                1.0f, 0.0f, 0.0f, 0.0f,
-                0.0f, cr, sr, 0.0f,
-                0.0f, -sr, cr, 0.0f,
-                0.0f, 0.0f, 0.0f, 1.0f);
+            const TMatrix4x4 yawMatrix(
+                cy, sy, T{}, T{},
+                -sy, cy, T{}, T{},
+                T{}, T{}, T{ 1 }, T{},
+                T{}, T{}, T{}, T{ 1 });
+            const TMatrix4x4 pitchMatrix(
+                cp, T{}, -sp, T{},
+                T{}, T{ 1 }, T{}, T{},
+                sp, T{}, cp, T{},
+                T{}, T{}, T{}, T{ 1 });
+            const TMatrix4x4 rollMatrix(
+                T{ 1 }, T{}, T{}, T{},
+                T{}, cr, sr, T{},
+                T{}, -sr, cr, T{},
+                T{}, T{}, T{}, T{ 1 });
 
             return rollMatrix * pitchMatrix * yawMatrix;
         }
 
-        static Matrix4x4 PerspectiveFovLH(float fovYDegrees, float aspectRatio, float nearPlane, float farPlane) noexcept
+        static TMatrix4x4 PerspectiveFovLH(T fovYDegrees, T aspectRatio, T nearPlane, T farPlane) noexcept
         {
-            const float yScale = 1.0f / std::tan(ToRadians(fovYDegrees) * 0.5f);
-            const float xScale = yScale / aspectRatio;
-            const float depthScale = farPlane / (farPlane - nearPlane);
+            const T yScale = T{ 1 } / static_cast<T>(std::tan(ToRadians(fovYDegrees) * T{ 0.5 }));
+            const T xScale = yScale / aspectRatio;
+            const T depthScale = farPlane / (farPlane - nearPlane);
 
-            return Matrix4x4(
-                xScale, 0.0f, 0.0f, 0.0f,
-                0.0f, yScale, 0.0f, 0.0f,
-                0.0f, 0.0f, depthScale, 1.0f,
-                0.0f, 0.0f, -nearPlane * depthScale, 0.0f);
+            return TMatrix4x4(
+                xScale, T{}, T{}, T{},
+                T{}, yScale, T{}, T{},
+                T{}, T{}, depthScale, T{ 1 },
+                T{}, T{}, -nearPlane * depthScale, T{});
         }
 
-        static constexpr Matrix4x4 OrthographicLH(float width, float height, float nearPlane, float farPlane) noexcept
+        static constexpr TMatrix4x4 OrthographicLH(T width, T height, T nearPlane, T farPlane) noexcept
         {
-            const float depthScale = 1.0f / (farPlane - nearPlane);
-            return Matrix4x4(
-                2.0f / width, 0.0f, 0.0f, 0.0f,
-                0.0f, 2.0f / height, 0.0f, 0.0f,
-                0.0f, 0.0f, depthScale, 0.0f,
-                0.0f, 0.0f, -nearPlane * depthScale, 1.0f);
+            const T depthScale = T{ 1 } / (farPlane - nearPlane);
+            return TMatrix4x4(
+                T{ 2 } / width, T{}, T{}, T{},
+                T{}, T{ 2 } / height, T{}, T{},
+                T{}, T{}, depthScale, T{},
+                T{}, T{}, -nearPlane * depthScale, T{ 1 });
         }
 
-        static Matrix4x4 LookAtLH(const Vector3& eye, const Vector3& target, const Vector3& up) noexcept
+        static TMatrix4x4 LookAtLH(const TVector3<T>& eye, const TVector3<T>& target, const TVector3<T>& up) noexcept
         {
-            const Vector3 forward = (target - eye).Normalized();
-            const Vector3 right = up.Cross(forward).Normalized();
-            const Vector3 trueUp = forward.Cross(right);
+            const TVector3<T> forward = (target - eye).Normalized();
+            const TVector3<T> right = up.Cross(forward).Normalized();
+            const TVector3<T> trueUp = forward.Cross(right);
 
-            return Matrix4x4(
-                right.X(), trueUp.X(), forward.X(), 0.0f,
-                right.Y(), trueUp.Y(), forward.Y(), 0.0f,
-                right.Z(), trueUp.Z(), forward.Z(), 0.0f,
-                -eye.Dot(right), -eye.Dot(trueUp), -eye.Dot(forward), 1.0f);
+            return TMatrix4x4(
+                right.X(), trueUp.X(), forward.X(), T{},
+                right.Y(), trueUp.Y(), forward.Y(), T{},
+                right.Z(), trueUp.Z(), forward.Z(), T{},
+                -eye.Dot(right), -eye.Dot(trueUp), -eye.Dot(forward), T{ 1 });
         }
 
-        constexpr float At(int row, int column) const noexcept
+        constexpr T At(int row, int column) const noexcept
         {
             return m_Values[row][column];
         }
 
-        constexpr void Set(int row, int column, float value) noexcept
+        constexpr void Set(int row, int column, T value) noexcept
         {
             m_Values[row][column] = value;
         }
 
-        constexpr Matrix4x4 Transposed() const noexcept
+        constexpr TMatrix4x4 Transposed() const noexcept
         {
-            return Matrix4x4(
+            return TMatrix4x4(
                 m_Values[0][0], m_Values[1][0], m_Values[2][0], m_Values[3][0],
                 m_Values[0][1], m_Values[1][1], m_Values[2][1], m_Values[3][1],
                 m_Values[0][2], m_Values[1][2], m_Values[2][2], m_Values[3][2],
                 m_Values[0][3], m_Values[1][3], m_Values[2][3], m_Values[3][3]);
         }
 
-        constexpr Matrix4x4 operator*(const Matrix4x4& other) const noexcept
+        constexpr TMatrix4x4 operator*(const TMatrix4x4& other) const noexcept
         {
-            Matrix4x4 result;
+            TMatrix4x4 result;
             for (int row = 0; row < 4; ++row)
             {
                 for (int column = 0; column < 4; ++column)
@@ -230,30 +249,52 @@ namespace Ant::Math
             return result;
         }
 
-        constexpr Vector3 TransformPoint(const Vector3& point) const noexcept
+        constexpr TVector3<T> TransformPoint(const TVector3<T>& point) const noexcept
         {
-            const float x = (point.X() * m_Values[0][0]) + (point.Y() * m_Values[1][0]) + (point.Z() * m_Values[2][0]) + m_Values[3][0];
-            const float y = (point.X() * m_Values[0][1]) + (point.Y() * m_Values[1][1]) + (point.Z() * m_Values[2][1]) + m_Values[3][1];
-            const float z = (point.X() * m_Values[0][2]) + (point.Y() * m_Values[1][2]) + (point.Z() * m_Values[2][2]) + m_Values[3][2];
-            const float w = (point.X() * m_Values[0][3]) + (point.Y() * m_Values[1][3]) + (point.Z() * m_Values[2][3]) + m_Values[3][3];
+            const T x = (point.X() * m_Values[0][0]) + (point.Y() * m_Values[1][0]) + (point.Z() * m_Values[2][0]) + m_Values[3][0];
+            const T y = (point.X() * m_Values[0][1]) + (point.Y() * m_Values[1][1]) + (point.Z() * m_Values[2][1]) + m_Values[3][1];
+            const T z = (point.X() * m_Values[0][2]) + (point.Y() * m_Values[1][2]) + (point.Z() * m_Values[2][2]) + m_Values[3][2];
+            const T w = (point.X() * m_Values[0][3]) + (point.Y() * m_Values[1][3]) + (point.Z() * m_Values[2][3]) + m_Values[3][3];
 
-            if (!IsNearlyZero(w, SmallNumber) && !IsNearlyEqual(w, 1.0f))
+            if (!RealNearlyZero(w, RealTraits<T>::SmallNumber) && !RealNearlyEqual(w, T{ 1 }))
             {
-                return Vector3(x / w, y / w, z / w);
+                return TVector3<T>(x / w, y / w, z / w);
             }
 
-            return Vector3(x, y, z);
+            return TVector3<T>(x, y, z);
         }
 
-        constexpr Vector3 TransformVector(const Vector3& vector) const noexcept
+        constexpr TVector3<T> TransformVector(const TVector3<T>& vector) const noexcept
         {
-            return Vector3(
+            return TVector3<T>(
                 (vector.X() * m_Values[0][0]) + (vector.Y() * m_Values[1][0]) + (vector.Z() * m_Values[2][0]),
                 (vector.X() * m_Values[0][1]) + (vector.Y() * m_Values[1][1]) + (vector.Z() * m_Values[2][1]),
                 (vector.X() * m_Values[0][2]) + (vector.Y() * m_Values[1][2]) + (vector.Z() * m_Values[2][2]));
         }
 
+        template <SupportedReal U>
+        constexpr TMatrix4x4<U> Cast() const noexcept
+        {
+            return TMatrix4x4<U>(
+                static_cast<U>(m_Values[0][0]), static_cast<U>(m_Values[0][1]), static_cast<U>(m_Values[0][2]), static_cast<U>(m_Values[0][3]),
+                static_cast<U>(m_Values[1][0]), static_cast<U>(m_Values[1][1]), static_cast<U>(m_Values[1][2]), static_cast<U>(m_Values[1][3]),
+                static_cast<U>(m_Values[2][0]), static_cast<U>(m_Values[2][1]), static_cast<U>(m_Values[2][2]), static_cast<U>(m_Values[2][3]),
+                static_cast<U>(m_Values[3][0]), static_cast<U>(m_Values[3][1]), static_cast<U>(m_Values[3][2]), static_cast<U>(m_Values[3][3]));
+        }
+
     private:
-        float m_Values[4][4] = {};
+        T m_Values[4][4] = {};
     };
+
+    template <SupportedReal T>
+    using TMatrix = TMatrix4x4<T>;
+
+    using Matrix3x3 = TMatrix3x3<float>;
+    using Matrix4x4 = TMatrix4x4<float>;
+
+    using Matrix3x3f = TMatrix3x3<float>;
+    using Matrix4x4f = TMatrix4x4<float>;
+
+    using Matrix3x3d = TMatrix3x3<double>;
+    using Matrix4x4d = TMatrix4x4<double>;
 }

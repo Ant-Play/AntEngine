@@ -4,47 +4,67 @@
 
 namespace Ant::Math
 {
+    template <SupportedReal To, SupportedReal From>
+    constexpr TVector2<To> CastVector2(const TVector2<From>& value) noexcept
+    {
+        return value.template Cast<To>();
+    }
+
+    template <SupportedReal To, SupportedReal From>
+    constexpr TVector3<To> CastVector3(const TVector3<From>& value) noexcept
+    {
+        return value.template Cast<To>();
+    }
+
+    template <SupportedReal To, SupportedReal From>
+    constexpr TVector4<To> CastVector4(const TVector4<From>& value) noexcept
+    {
+        return value.template Cast<To>();
+    }
+
+    template <SupportedReal To, SupportedReal From>
+    constexpr TMatrix4x4<To> CastMatrix4x4(const TMatrix4x4<From>& value) noexcept
+    {
+        return value.template Cast<To>();
+    }
+
     constexpr Vector2d ToVector2d(const Vector2f& value) noexcept
     {
-        return Vector2d::FromVector2(value);
+        return CastVector2<double>(value);
     }
 
     constexpr Vector3d ToVector3d(const Vector3f& value) noexcept
     {
-        return Vector3d::FromVector3(value);
+        return CastVector3<double>(value);
     }
 
     constexpr Vector4d ToVector4d(const Vector4f& value) noexcept
     {
-        return Vector4d::FromVector4(value);
+        return CastVector4<double>(value);
     }
 
     constexpr Vector2f ToVector2f(const Vector2d& value) noexcept
     {
-        return value.ToVector2();
+        return CastVector2<float>(value);
     }
 
     constexpr Vector3f ToVector3f(const Vector3d& value) noexcept
     {
-        return value.ToVector3();
+        return CastVector3<float>(value);
     }
 
     constexpr Vector4f ToVector4f(const Vector4d& value) noexcept
     {
-        return value.ToVector4();
+        return CastVector4<float>(value);
     }
 
     constexpr Matrix4x4d ToMatrix4x4d(const Matrix4x4f& value) noexcept
     {
-        return Matrix4x4d(
-            value.At(0, 0), value.At(0, 1), value.At(0, 2), value.At(0, 3),
-            value.At(1, 0), value.At(1, 1), value.At(1, 2), value.At(1, 3),
-            value.At(2, 0), value.At(2, 1), value.At(2, 2), value.At(2, 3),
-            value.At(3, 0), value.At(3, 1), value.At(3, 2), value.At(3, 3));
+        return CastMatrix4x4<double>(value);
     }
 
     constexpr Matrix4x4f ToMatrix4x4f(const Matrix4x4d& value) noexcept
     {
-        return value.ToMatrix4x4();
+        return CastMatrix4x4<float>(value);
     }
 }

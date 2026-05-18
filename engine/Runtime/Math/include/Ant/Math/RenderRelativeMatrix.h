@@ -1,15 +1,15 @@
 #pragma once
 
-#include <Ant/Math/DoubleMath.h>
-#include <Ant/Math/MathCommon.h>
 #include <Ant/Math/Matrix.h>
+#include <Ant/Math/PrecisionCast.h>
+#include <Ant/Math/Vector.h>
 
 #include <cmath>
 
 namespace Ant::Math
 {
     inline bool TrySafeCastMatrix(
-        const DoubleMatrix4x4& source,
+        const Matrix4x4d& source,
         Matrix4x4& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
@@ -25,17 +25,17 @@ namespace Ant::Math
             }
         }
 
-        outMatrix = source.ToMatrix4x4();
+        outMatrix = ToMatrix4x4f(source);
         return true;
     }
 
     inline bool TryMakeRenderRelativeMatrix(
-        const DoubleMatrix4x4& world,
-        const DoubleVector3& origin,
+        const Matrix4x4d& world,
+        const Vector3d& origin,
         Matrix4x4& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
-        const DoubleMatrix4x4 relative(
+        const Matrix4x4d relative(
             world.At(0, 0), world.At(0, 1), world.At(0, 2), world.At(0, 3),
             world.At(1, 0), world.At(1, 1), world.At(1, 2), world.At(1, 3),
             world.At(2, 0), world.At(2, 1), world.At(2, 2), world.At(2, 3),
@@ -44,7 +44,7 @@ namespace Ant::Math
         return TrySafeCastMatrix(relative, outMatrix, maxAbsValue);
     }
 
-    inline Matrix4x4 MakeRenderRelativeMatrix(const DoubleMatrix4x4& world, const DoubleVector3& origin) noexcept
+    inline Matrix4x4 MakeRenderRelativeMatrix(const Matrix4x4d& world, const Vector3d& origin) noexcept
     {
         Matrix4x4 result = Matrix4x4::Identity();
         TryMakeRenderRelativeMatrix(world, origin, result);
@@ -52,13 +52,13 @@ namespace Ant::Math
     }
 
     inline bool TryMakeRenderRelativeInverseMatrix(
-        const DoubleMatrix4x4& inverseWorld,
-        const DoubleVector3& origin,
+        const Matrix4x4d& inverseWorld,
+        const Vector3d& origin,
         Matrix4x4& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
-        const DoubleVector3 relativeTranslation = inverseWorld.TransformPoint(origin);
-        const DoubleMatrix4x4 relativeInverse(
+        const Vector3d relativeTranslation = inverseWorld.TransformPoint(origin);
+        const Matrix4x4d relativeInverse(
             inverseWorld.At(0, 0), inverseWorld.At(0, 1), inverseWorld.At(0, 2), inverseWorld.At(0, 3),
             inverseWorld.At(1, 0), inverseWorld.At(1, 1), inverseWorld.At(1, 2), inverseWorld.At(1, 3),
             inverseWorld.At(2, 0), inverseWorld.At(2, 1), inverseWorld.At(2, 2), inverseWorld.At(2, 3),
@@ -67,7 +67,7 @@ namespace Ant::Math
         return TrySafeCastMatrix(relativeInverse, outMatrix, maxAbsValue);
     }
 
-    inline Matrix4x4 MakeRenderRelativeInverseMatrix(const DoubleMatrix4x4& inverseWorld, const DoubleVector3& origin) noexcept
+    inline Matrix4x4 MakeRenderRelativeInverseMatrix(const Matrix4x4d& inverseWorld, const Vector3d& origin) noexcept
     {
         Matrix4x4 result = Matrix4x4::Identity();
         TryMakeRenderRelativeInverseMatrix(inverseWorld, origin, result);

@@ -51,7 +51,10 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
 TEST_CASE("Math umbrella header exposes precision bridge surface", "[Math][Header]")
 {
     STATIC_CHECK(std::is_same_v<Ant::Math::Vector3f, Ant::Math::Vector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::DoubleVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::TVector3<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4d, Ant::Math::TMatrix4x4<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Quaterniond, Ant::Math::TQuat<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Transform3d, Ant::Math::TTransform<double>>);
 
     const Ant::Math::Vector3d widened = Ant::Math::ToVector3d(Ant::Math::Vector3f(1.0f, 2.0f, 3.0f));
     CHECK(widened.Z() == Catch::Approx(3.0));

@@ -17,10 +17,14 @@ TEST_CASE("MathFwd exposes canonical float aliases", "[Math][MathFwd]")
 
 TEST_CASE("MathFwd exposes canonical double aliases for existing double types", "[Math][MathFwd]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector2d, Ant::Math::DoubleVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::DoubleVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector4d, Ant::Math::DoubleVector4>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4d, Ant::Math::DoubleMatrix4x4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector2d, Ant::Math::TVector2<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::TVector3<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector4d, Ant::Math::TVector4<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix3x3d, Ant::Math::TMatrix3x3<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4d, Ant::Math::TMatrix4x4<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Quaterniond, Ant::Math::TQuat<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Rotatord, Ant::Math::TRotator<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Transform3d, Ant::Math::TTransform<double>>);
 
     const Ant::Math::Vector3f floatValue(1.0f, 2.0f, 3.0f);
     const Ant::Math::Vector3d doubleValue(1.0, 2.0, 3.0);
