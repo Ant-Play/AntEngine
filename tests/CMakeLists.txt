@@ -48,6 +48,7 @@ ant_add_test_executable(AntMathTests
   Math/SpatialQueryTests.cpp
   Math/TransformTests.cpp
   Math/VectorTests.cpp
+  Math/VectorRegisterTests.cpp
   TestSupport/TestMacros.h
 )
 
