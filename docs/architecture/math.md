@@ -1,11 +1,38 @@
-# Math Policy
+# Ant Math Design
 
-Ant Math is allowed to be UE-inspired in API shape, but it is clean-room code.
-Do not open or copy UE source while implementing this module. Names should be
-familiar where that helps engine ergonomics, while behavior comes from standard
-C++ and textbook math semantics.
+## Clean-Room Policy
 
-## Version 1 Surface
+Ant Math is allowed to be UE-inspired in API shape, naming ergonomics, and
+roadmap priorities, but it is clean-room code. Do not copy UE source into this
+module. Implement behavior from standard C++, textbook math semantics, and
+AntEngine's own tests.
+
+The design goal is not a source-compatible UE clone. The goal is a compact
+runtime math layer that can grow toward UE-like capability while staying useful
+to AntEngine's renderer, tools, scene, physics, and game-runtime work.
+
+## Roadmap Vocabulary
+
+Use one vocabulary going forward:
+
+- **Stage**: a mergeable project milestone with build/test verification.
+- **Track**: a thematic lane inside or after a stage, such as geometry depth or
+  large-world rendering math.
+- **Task**: an item inside an implementation plan.
+- **Priority labels**: the older `P0`, `P1`, and `P2` labels were backlog
+  priority labels. They are now archived as historical mapping only.
+
+Completed roadmap mapping:
+
+- Historical `P0` became Stage 4.
+- Historical `P1` became Stage 5.
+- Historical `P2` became Stage 6.
+
+New work should be named by stage number and track, not by `P0`/`P1`/`P2`.
+
+## Delivered Surface
+
+### Stage 0: Foundation Baseline
 
 The first Math foundation is intentionally float-first and scalar. It includes:
 
@@ -25,9 +52,11 @@ The first Math foundation is intentionally float-first and scalar. It includes:
   non-finite channel sanitization, and IEEE half-float storage conversion.
 - `Random.h`, `Range.h`, and `UnitConversion.h`: deterministic random streams,
   closed arithmetic ranges, and distance/angle/time conversions.
-- `Math.h`: umbrella include for the first public Math surface.
+- `Math.h`: umbrella include for the public Math surface.
 
-Stage 1 extends the public surface with:
+### Stage 1: API Breadth
+
+Stage 1 expanded the public type surface:
 
 - `IntVector.h`: `IntPoint`, `IntVector2`, `IntVector3`, `IntVector4`, and
   inclusive `IntRect` helpers.
@@ -39,7 +68,9 @@ Stage 1 extends the public surface with:
 - `PackedTypes.h`: `Float16Color`, 8-bit normalized channels, and packed normal
   vectors.
 
-Stage 2 extends the geometry and interpolation surface with:
+### Stage 2: Geometry And Curves
+
+Stage 2 added primitive geometry, queries, and interpolation:
 
 - `AdvancedGeometry.h`: `LineSegment`, `Triangle`, `Capsule`, `OrientedBox`,
   and plane-based `Frustum` primitives.
@@ -52,14 +83,18 @@ Stage 2 extends the geometry and interpolation surface with:
   cubic Hermite, and ease-in/ease-out/ease-in-out evaluation for scalar and
   vector values.
 
-Stage 3 adds the first platform/performance layer:
+### Stage 3: Platform And Performance
+
+Stage 3 added the first platform/performance layer:
 
 - `PlatformMath.h`: a stable scalar facade for transcendental functions,
   rounding, finite/NaN checks, and small integer bit helpers.
 - `VectorRegister.h`: a 4-float register API with a scalar reference type,
   public backend reporting, and an SSE2-backed pilot path on supported targets.
 
-Stage 4 P0 adds the first isolated runtime algorithm layer:
+### Stage 4: Runtime Algorithms
+
+Stage 4 delivered the former `P0` backlog:
 
 - `LowDiscrepancy.h`: Halton, Van der Corput, and first-pass 1D/2D Sobol
   sequence helpers.
@@ -68,103 +103,190 @@ Stage 4 P0 adds the first isolated runtime algorithm layer:
 - `Octree.h`: hierarchical AABB broadphase for integer IDs with AABB and sphere
   queries.
 
-Stage 5 P1 adds core infrastructure and advanced math helpers:
+### Stage 5: Core Infrastructure And Advanced Math
+
+Stage 5 delivered the former `P1` backlog:
 
 - `Interval.h` and `RangeSet.h`: open/closed scalar intervals and normalized
   multi-interval sets.
 - `PolynomialRootSolver.h`: sorted unique real roots for linear, quadratic, and
   cubic polynomials.
 - `GuardedInt.h`: checked integer arithmetic with invalid-state propagation.
-- `SHMath.h`: low-order scalar spherical harmonic basis and coefficient helpers.
+- `SHMath.h`: low-order scalar spherical harmonic basis and coefficient
+  helpers.
 - `DualQuat.h`: rigid dual-quaternion transform helpers for rotation and
   translation.
 
-Stage 6 P2 adds the first specialized systems layer:
+### Stage 6: Specialized Systems
+
+Stage 6 delivered the former `P2` backlog:
 
 - `TransformCalculus.h`: typed translation, scale, rotation, and rigid transform
   helpers with explicit composition.
-- `BasicMathExpressionEvaluator.h`: deterministic numeric expression parsing for
-  console/editor-style input.
+- `BasicMathExpressionEvaluator.h`: deterministic numeric expression parsing
+  for console/editor-style input.
 - `Int128.h` and `BigInt.h`: MSVC-compatible larger integer helpers beyond
   native checked arithmetic.
 - `DoubleFloat.h`: split high/low precision scalar and vector helpers for
   large-coordinate experiments.
 
-## Scalar Policy
+## Next Route After Stage 6
 
-The first version is float-first. Public scalar helpers use `float` for angles,
-tolerances, and nearly-equal checks unless a template is clearly more useful for
-basic scalar operations such as `Min`, `Max`, `Clamp`, `Abs`, and `Lerp`.
+The next route shifts from broad surface replication to depth, consistency, and
+consumer-driven production value.
 
-Public angle helpers use degrees unless the function or type name explicitly says
-radians. Radian constants and conversion helpers live in `MathCommon.h`.
+### Stage 7: Precision Type System Bridge
 
-## Future Matrix Policy
+Stage 7 should introduce a stable UE-style precision naming layer without
+rewriting the whole module at once.
 
-Future projection and matrix helpers should be left-handed and D3D-oriented by
-default. Matrix storage and multiplication policy is row-major with row vectors.
-When a shader path needs a different convention, the conversion should be
-explicit at the boundary instead of changing Runtime Math semantics.
+Expected deliverables:
 
-## SIMD Policy
+- `RealTypes.h`: `Real32`, `Real64`, real-number traits, default tolerances, and
+  scalar helper wrappers that work for both `float` and `double`.
+- `MathFwd.h`: canonical Ant aliases such as `Vector3f`, `Vector3d`,
+  `Matrix4x4f`, `Matrix4x4d`, and similar precision names for existing types.
+- `PrecisionCast.h`: explicit float/double bridge helpers for vectors and
+  matrices that centralize narrowing and widening.
+- Tests proving alias stability, scalar traits, explicit conversion behavior,
+  and umbrella include coverage.
 
-The scalar path remains the reference behavior for Runtime Math. Stage 3 adds a
-narrow `VectorRegister4f` pilot that may use SSE2 on supported targets, but any
-future SIMD expansion should keep scalar reference tests and avoid changing
-ordinary vector/matrix semantics.
+This is a bridge stage. It should not perform a wholesale template migration of
+`Vector`, `Matrix`, `Quaternion`, or `Transform` yet.
 
-## Dependency Boundaries
+### Stage 8: Geometry Query Depth
+
+Stage 8 should deepen the geometry query layer toward a GeometryCore-like
+runtime subset.
+
+Candidate deliverables:
+
+- structured query result types for distance, raycast, sweep, and overlap
+  operations.
+- segment/triangle, ray/triangle, ray/box, sphere/capsule, capsule/box, and
+  oriented-box query coverage.
+- closest-feature information where it is cheap and useful.
+- numerical edge-case tests for degenerate segments, parallel planes, tangent
+  hits, and zero-size bounds.
+
+### Stage 9: Spatial And Collision Query Foundations
+
+Stage 9 should turn the current correctness-first spatial utilities into a
+better broadphase foundation.
+
+Candidate deliverables:
+
+- payload/policy-based octree query visitors.
+- dynamic update and removal behavior with stable element handles.
+- an AABB-tree or BVH-style query structure for static or mostly-static data.
+- query filters that can later map cleanly to scene or physics collision
+  filters without making Math depend on those modules.
+
+### Stage 10: Packed, Color, And LWC Render Math
+
+Stage 10 should connect Math to rendering needs while preserving dependency
+boundaries.
+
+Candidate deliverables:
+
+- packed normal and packed color formats driven by RHI/renderer data needs.
+- color-space and transfer-function helpers beyond simple sRGB conversion.
+- CPU-side large-world coordinate helpers that pair with shader-side
+  `DoubleFloat` and render-relative matrix work.
+- explicit checked-narrowing APIs for float/double and double-float conversion.
+
+### Stage 11: Platform And SIMD Depth
+
+Stage 11 should expand the Stage 3 pilot only after scalar behavior is locked by
+tests.
+
+Candidate deliverables:
+
+- `VectorRegister4d` and integer/mask register helpers.
+- broader load/store, swizzle, comparison, select, dot, cross, and reciprocal
+  estimate coverage.
+- scalar reference tests that every backend must match.
+- platform-gated SIMD paths that keep ordinary vector/matrix semantics stable.
+
+### Later Integration Tracks
+
+Later stages should be driven by real consumers rather than API imitation:
+
+- animation transform consumers, including no-scale transform and dual-quat
+  blending workflows.
+- rich runtime curves and editor metadata when editor/property systems exist.
+- mesh algorithms, Delaunay/convex hull 3D, exact predicates, and dynamic mesh
+  support when geometry tooling exists.
+- serialization, networking, and text import/export hooks when those engine
+  layers exist.
+
+## Math Policies
+
+### Scalar Policy
+
+The current public surface remains float-first for source compatibility. Public
+scalar helpers use `float` for angles, tolerances, and nearly-equal checks unless
+a template is clearly more useful for basic scalar operations such as `Min`,
+`Max`, `Clamp`, `Abs`, and `Lerp`.
+
+Stage 7 should add precision aliases and traits before any broad template
+refactor. Future template work should preserve existing `Vector3`, `Matrix4x4`,
+`Quaternion`, `Rotator`, and `Transform` source compatibility.
+
+### Angle Policy
+
+Public angle helpers use degrees unless the function or type name explicitly
+says radians. Radian constants and conversion helpers live in `MathCommon.h` and
+future precision traits should keep degree/radian conversion explicit.
+
+### Matrix Policy
+
+Projection and matrix helpers are left-handed and D3D-oriented by default.
+Matrix storage and multiplication policy is row-major with row vectors. Shader
+or asset paths that need another convention should convert explicitly at the
+boundary instead of changing Runtime Math semantics.
+
+### SIMD Policy
+
+The scalar path remains the reference behavior for Runtime Math. Stage 3 added a
+narrow `VectorRegister4f` pilot that may use SSE2 on supported targets. Future
+SIMD expansion must keep scalar reference tests and avoid changing ordinary
+vector/matrix semantics.
+
+### Dependency Boundaries
 
 `engine/Runtime/Math` may depend on Core when needed, but common scalar math
 headers should avoid pulling in broad engine systems. Math must not depend on
-Application, RHI, RenderCore, Renderer, scene, editor, or game modules.
+Application, RHI, RenderCore, Renderer, D3D12RHI, scene, editor, physics, or
+gameplay modules.
 
 Other Runtime modules may consume Math through public headers. They should not
 reach into Math private sources or tests.
 
-## Roadmap Priorities After Stage 5 P1
+### Testing Policy
 
-P0 focused on runtime algorithm value that can be tested in isolation and used
-soon by renderer, scene, editor, profiling, and debug workflows. The delivered
-Stage 4 P0 surface is:
-
-- `LowDiscrepancy.h`: Halton, Van der Corput, and Sobol sequence helpers.
-- `Statistics.h`: running statistics and fixed-window moving averages.
-- `ConvexHull2D.h`: deterministic 2D convex hull construction.
-- `Octree.h`: hierarchical AABB broadphase for integer IDs.
-
-P1 covered core infrastructure and advanced math that should follow when there
-is a direct consumer or a focused stage. The delivered Stage 5 P1 surface is:
-
-- `Interval.h` and `RangeSet.h` for open/closed bounds and normalized multi-range
-  operations.
-- `PolynomialRootSolver.h` for curve, geometry, and motion-analysis roots.
-- `GuardedInt.h` for checked integer arithmetic around asset, allocation, index,
-  and serialization boundaries.
-- `SHMath.h` for low-order spherical harmonic lighting and probe data.
-- `DualQuat.h` for animation and rigid transform blending.
-
-P2 delivered first-pass specialized systems that are useful without binding to
-editor, scripting, renderer, or world-coordinate systems yet:
-
-- `TransformCalculus*.h` for generalized transform algebra.
-- `BasicMathExpressionEvaluator.h` for console/editor expression input.
-- `Int128.h` and `BigInt.h` for large integer use cases.
-- `DoubleFloat.h` for large-world or high-precision rendering paths beyond the
-  existing double vector bridge.
+Every stage needs focused unit tests, `Math.h` umbrella coverage, a clean-room
+keyword scan, dependency-boundary scan, `git diff --check`, and full preset
+build/CTest verification before merge.
 
 ## Known Gaps Versus UE Math
 
-This version is a usable engine math v0, not a full UE Math clone. Missing areas
-include UE-scale large-world coordinate coverage, full templated scalar breadth,
-broader SIMD and platform backends beyond the first SSE2 pilot, packed
-vector/color formats beyond the first Stage 1 channel/normal types, deeper
-matrix specializations, transform calculus beyond first-pass typed 3D helpers,
-richer curve modes and editor-facing curve metadata, roots beyond the first
-low-degree real solvers, production spherical-harmonic lighting integration
-beyond scalar low-order helpers, low-discrepancy coverage beyond first-pass
-Halton/Sobol helpers, production octree policies and specialized spatial
-structures, broad unit tables, mesh geometry algorithms, image math integration,
-and scripting/editor-facing wrappers. The current Math surface now covers the
-P0/P1/P2 roadmap at first-pass depth, with remaining work shifting toward
-consumer-driven depth and production integration.
+Ant Math is now a usable engine math foundation, not a full UE Math clone. Major
+remaining gaps are:
+
+- coherent templated float/double type breadth and large-world coordinate
+  integration.
+- broad platform math and SIMD backends beyond the first SSE2 pilot.
+- production geometry query matrices and robust degeneracy handling.
+- dynamic spatial structures, collision query result types, and filter
+  pipelines.
+- packed vector/color formats, color spaces, transfer functions, and image/RHI
+  conversion integration.
+- shader-side large-world math and render-relative matrix systems.
+- rich curve metadata, editor-facing expression/property workflows, and
+  serialization/networking hooks.
+- mesh geometry algorithms, exact predicates, Delaunay, convex hull 3D, and
+  dynamic mesh support.
+
+The current roadmap should close those gaps through staged, testable engine
+value rather than by building an unused compatibility shell.
