@@ -30,10 +30,13 @@ target_link_libraries(AntCoreTests PRIVATE
 
 ant_add_test_executable(AntMathTests
   Math/AdvancedGeometryTests.cpp
+  Math/BasicMathExpressionEvaluatorTests.cpp
+  Math/BigIntegerTests.cpp
   Math/BoundsTests.cpp
   Math/ColorTests.cpp
   Math/ConvexHull2DTests.cpp
   Math/DoubleMathTests.cpp
+  Math/DoubleFloatTests.cpp
   Math/DualQuatTests.cpp
   Math/GeometryTests.cpp
   Math/GeometryQueriesTests.cpp
@@ -56,6 +59,7 @@ ant_add_test_executable(AntMathTests
   Math/SpatialQueryTests.cpp
   Math/StatisticsTests.cpp
   Math/TransformTests.cpp
+  Math/TransformCalculusTests.cpp
   Math/VectorTests.cpp
   Math/VectorRegisterTests.cpp
   TestSupport/TestMacros.h

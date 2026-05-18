@@ -114,6 +114,16 @@ Implement the P1 backlog as focused clean-room utility modules:
 - Stage 5B, advanced math helpers: `PolynomialRootSolver.h`, `SHMath.h`, and
   `DualQuat.h`.
 
+## Stage 6: P2 Specialized Systems
+
+Implement the P2 backlog as first-pass specialized modules that remain useful
+without depending on editor, scripting, renderer, or large-world systems:
+
+- Stage 6A, transform and expression systems: `TransformCalculus.h` and
+  `BasicMathExpressionEvaluator.h`.
+- Stage 6B, large-number and precision systems: `Int128.h`, `BigInt.h`, and
+  `DoubleFloat.h`.
+
 ## Gates
 
 - Preserve clean-room implementation: no copied UE source and no Unreal type

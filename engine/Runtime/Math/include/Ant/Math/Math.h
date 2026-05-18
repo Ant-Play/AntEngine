@@ -1,15 +1,19 @@
 #pragma once
 
 #include <Ant/Math/AdvancedGeometry.h>
+#include <Ant/Math/BasicMathExpressionEvaluator.h>
+#include <Ant/Math/BigInt.h>
 #include <Ant/Math/Bounds.h>
 #include <Ant/Math/Color.h>
 #include <Ant/Math/ConvexHull2D.h>
 #include <Ant/Math/DoubleMath.h>
+#include <Ant/Math/DoubleFloat.h>
 #include <Ant/Math/DualQuat.h>
 #include <Ant/Math/Float16.h>
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/GeometryQueries.h>
 #include <Ant/Math/GuardedInt.h>
+#include <Ant/Math/Int128.h>
 #include <Ant/Math/IntVector.h>
 #include <Ant/Math/InterpCurve.h>
 #include <Ant/Math/Interval.h>
@@ -30,6 +34,7 @@
 #include <Ant/Math/SpatialQuery.h>
 #include <Ant/Math/Statistics.h>
 #include <Ant/Math/Transform.h>
+#include <Ant/Math/TransformCalculus.h>
 #include <Ant/Math/UnitConversion.h>
 #include <Ant/Math/Vector.h>
 #include <Ant/Math/VectorRegister.h>

@@ -79,6 +79,17 @@ Stage 5 P1 adds core infrastructure and advanced math helpers:
 - `DualQuat.h`: rigid dual-quaternion transform helpers for rotation and
   translation.
 
+Stage 6 P2 adds the first specialized systems layer:
+
+- `TransformCalculus.h`: typed translation, scale, rotation, and rigid transform
+  helpers with explicit composition.
+- `BasicMathExpressionEvaluator.h`: deterministic numeric expression parsing for
+  console/editor-style input.
+- `Int128.h` and `BigInt.h`: MSVC-compatible larger integer helpers beyond
+  native checked arithmetic.
+- `DoubleFloat.h`: split high/low precision scalar and vector helpers for
+  large-coordinate experiments.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -133,7 +144,8 @@ is a direct consumer or a focused stage. The delivered Stage 5 P1 surface is:
 - `SHMath.h` for low-order spherical harmonic lighting and probe data.
 - `DualQuat.h` for animation and rigid transform blending.
 
-P2 remains deferred until matching engine systems are ready:
+P2 delivered first-pass specialized systems that are useful without binding to
+editor, scripting, renderer, or world-coordinate systems yet:
 
 - `TransformCalculus*.h` for generalized transform algebra.
 - `BasicMathExpressionEvaluator.h` for console/editor expression input.
@@ -147,11 +159,12 @@ This version is a usable engine math v0, not a full UE Math clone. Missing areas
 include UE-scale large-world coordinate coverage, full templated scalar breadth,
 broader SIMD and platform backends beyond the first SSE2 pilot, packed
 vector/color formats beyond the first Stage 1 channel/normal types, deeper
-matrix specializations, transform calculus, richer curve modes and
-editor-facing curve metadata, roots beyond the first low-degree real solvers,
-production spherical-harmonic lighting integration beyond scalar low-order
-helpers, low-discrepancy coverage beyond first-pass Halton/Sobol helpers,
-production octree policies and specialized spatial structures, broad unit
-tables, mesh geometry algorithms, image math integration, and
-scripting/editor-facing wrappers. The P2 roadmap above is the current order for
-shrinking those gaps without building unused compatibility shells.
+matrix specializations, transform calculus beyond first-pass typed 3D helpers,
+richer curve modes and editor-facing curve metadata, roots beyond the first
+low-degree real solvers, production spherical-harmonic lighting integration
+beyond scalar low-order helpers, low-discrepancy coverage beyond first-pass
+Halton/Sobol helpers, production octree policies and specialized spatial
+structures, broad unit tables, mesh geometry algorithms, image math integration,
+and scripting/editor-facing wrappers. The current Math surface now covers the
+P0/P1/P2 roadmap at first-pass depth, with remaining work shifting toward
+consumer-driven depth and production integration.

@@ -17,6 +17,11 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     const Ant::Math::GuardedInt<int> checkedValue(4);
     const Ant::Math::DualQuaternion dualQuat = Ant::Math::DualQuaternion::Identity();
     const Ant::Math::SH3Basis shBasis = Ant::Math::EvaluateSH3Basis(Ant::Math::Vector3(0.0f, 0.0f, 1.0f));
+    float expressionValue = 0.0f;
+    const Ant::Math::UInt128 wideUnsigned = Ant::Math::UInt128::FromParts(1u, 0u);
+    const Ant::Math::BigInt bigInteger = Ant::Math::BigInt::FromString("12345678901234567890");
+    const Ant::Math::DoubleFloat precise = Ant::Math::DoubleFloat::FromDouble(1.0e16) + Ant::Math::DoubleFloat::FromDouble(1.0);
+    const Ant::Math::TranslationTransform3 translationTransform(Ant::Math::Vector3(1.0f, 2.0f, 3.0f));
 
     CHECK(identityMatrix.TransformPoint(point).IsNearlyEqual(point));
     CHECK(identityRotation.RotateVector(point).IsNearlyEqual(point));
@@ -32,5 +37,11 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     CHECK(dualQuat.TransformPoint(point).IsNearlyEqual(point));
     CHECK(shBasis[0] == Catch::Approx(0.2820947918f));
     CHECK(Ant::Math::SolveQuadratic(1.0f, -3.0f, 2.0f).size() == 2u);
+    CHECK(Ant::Math::EvaluateMathExpression("1 + 2 * 3", expressionValue));
+    CHECK(expressionValue == Catch::Approx(7.0f));
+    CHECK(wideUnsigned.ToString() == "18446744073709551616");
+    CHECK(bigInteger.ToString() == "12345678901234567890");
+    CHECK(precise.Low() == Catch::Approx(1.0));
+    CHECK(translationTransform.TransformPoint(point).IsNearlyEqual(Ant::Math::Vector3(2.0f, 4.0f, 6.0f)));
     CHECK(Ant::Math::ConvertDistance(1.0f, Ant::Math::DistanceUnit::Meters, Ant::Math::DistanceUnit::Centimeters) == Catch::Approx(100.0f));
 }
