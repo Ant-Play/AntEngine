@@ -2,6 +2,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <cstdint>
 #include <limits>
 
 TEST_CASE("Float16Color stores and restores linear colors", "[Math][PackedTypes]")
@@ -68,4 +69,39 @@ TEST_CASE("PackedNormal8 normalizes and restores vectors", "[Math][PackedTypes]"
     CHECK(diagonalVector.X() == Catch::Approx(0.707f).margin(0.01f));
     CHECK(diagonalVector.Y() == Catch::Approx(-0.707f).margin(0.01f));
     CHECK(diagonalVector.Z() == Catch::Approx(0.0f));
+}
+
+TEST_CASE("PackedRGBA16UNorm stores linear color channels", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedRGBA16UNorm packed(Ant::Math::LinearColor(0.5f, 1.0f, 0.0f, 0.25f));
+    const Ant::Math::LinearColor roundTrip = packed.ToLinearColor();
+
+    CHECK(packed.R() == 32768);
+    CHECK(packed.G() == 65535);
+    CHECK(packed.B() == 0);
+    CHECK(packed.A() == 16384);
+    CHECK(roundTrip.R() == Catch::Approx(32768.0f / 65535.0f));
+    CHECK(roundTrip.G() == Catch::Approx(1.0f));
+    CHECK(roundTrip.B() == Catch::Approx(0.0f));
+    CHECK(roundTrip.A() == Catch::Approx(16384.0f / 65535.0f));
+}
+
+TEST_CASE("PackedRGB10A2UNorm exposes raw bits and round trips", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedRGB10A2UNorm packed(Ant::Math::LinearColor(1.0f, 0.5f, 0.0f, 1.0f));
+    const std::uint32_t expectedBits = 1023u | (512u << 10u) | (0u << 20u) | (3u << 30u);
+    const Ant::Math::LinearColor roundTrip = packed.ToLinearColor();
+
+    CHECK(packed.Bits() == expectedBits);
+    CHECK(packed.R() == 1023);
+    CHECK(packed.G() == 512);
+    CHECK(packed.B() == 0);
+    CHECK(packed.A() == 3);
+    CHECK(roundTrip.R() == Catch::Approx(1.0f));
+    CHECK(roundTrip.G() == Catch::Approx(512.0f / 1023.0f));
+    CHECK(roundTrip.B() == Catch::Approx(0.0f));
+    CHECK(roundTrip.A() == Catch::Approx(1.0f));
+
+    const Ant::Math::PackedRGB10A2UNorm fromBits(expectedBits);
+    CHECK(fromBits.G() == 512);
 }

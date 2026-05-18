@@ -32,10 +32,12 @@
 #include <Ant/Math/MathFwd.h>
 #include <Ant/Math/PrecisionCast.h>
 #include <Ant/Math/RangeSet.h>
+#include <Ant/Math/RenderRelativeMatrix.h>
 #include <Ant/Math/Rotator.h>
 #include <Ant/Math/SHMath.h>
 #include <Ant/Math/SpatialQuery.h>
 #include <Ant/Math/Statistics.h>
+#include <Ant/Math/StaticAABBTree.h>
 #include <Ant/Math/Transform.h>
 #include <Ant/Math/TransformCalculus.h>
 #include <Ant/Math/UnitConversion.h>

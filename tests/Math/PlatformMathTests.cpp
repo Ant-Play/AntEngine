@@ -2,13 +2,20 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
 TEST_CASE("PlatformMath wraps scalar transcendental operations", "[Math][PlatformMath]")
 {
+    float sinValue = 0.0f;
+    float cosValue = 0.0f;
+    Ant::Math::PlatformMath::SinCos(0.5f, sinValue, cosValue);
+
     CHECK(Ant::Math::PlatformMath::Sin(Ant::Math::HalfPi) == Catch::Approx(1.0f));
     CHECK(Ant::Math::PlatformMath::Cos(Ant::Math::Pi) == Catch::Approx(-1.0f));
+    CHECK(sinValue == Catch::Approx(std::sin(0.5f)));
+    CHECK(cosValue == Catch::Approx(std::cos(0.5f)));
     CHECK(Ant::Math::PlatformMath::Tan(0.0f) == Catch::Approx(0.0f));
     CHECK(Ant::Math::PlatformMath::Atan2(1.0f, 0.0f) == Catch::Approx(Ant::Math::HalfPi));
     CHECK(Ant::Math::PlatformMath::Sqrt(25.0f) == Catch::Approx(5.0f));
@@ -49,10 +56,22 @@ TEST_CASE("PlatformMath exposes integer bit helpers", "[Math][PlatformMath]")
     CHECK(Ant::Math::PlatformMath::RoundUpToPowerOfTwo(0u) == 1u);
     CHECK(Ant::Math::PlatformMath::RoundUpToPowerOfTwo(17u) == 32u);
     CHECK(Ant::Math::PlatformMath::RoundUpToPowerOfTwo(32u) == 32u);
+    CHECK(Ant::Math::PlatformMath::RoundUpToPowerOfTwo64(65ull) == 128ull);
 
     CHECK(Ant::Math::PlatformMath::CountLeadingZeros32(0u) == 32);
     CHECK(Ant::Math::PlatformMath::CountLeadingZeros32(1u) == 31);
     CHECK(Ant::Math::PlatformMath::CountLeadingZeros32(0x80000000u) == 0);
+    CHECK(Ant::Math::PlatformMath::CountLeadingZeros64(0ull) == 64);
+    CHECK(Ant::Math::PlatformMath::CountLeadingZeros64(0x10ull) == 59);
+    CHECK(Ant::Math::PlatformMath::CountLeadingZeros64(0x8000000000000000ull) == 0);
     CHECK(Ant::Math::PlatformMath::CountTrailingZeros32(0u) == 32);
     CHECK(Ant::Math::PlatformMath::CountTrailingZeros32(16u) == 4);
+    CHECK(Ant::Math::PlatformMath::CountTrailingZeros64(0ull) == 64);
+    CHECK(Ant::Math::PlatformMath::CountTrailingZeros64(0x10ull) == 4);
+    CHECK(Ant::Math::PlatformMath::FloorLog2(0u) == -1);
+    CHECK(Ant::Math::PlatformMath::FloorLog2(16u) == 4);
+    CHECK(Ant::Math::PlatformMath::FloorLog2(0x100000000ull) == 32);
+    CHECK(Ant::Math::PlatformMath::CeilLogTwo(1u) == 0);
+    CHECK(Ant::Math::PlatformMath::CeilLogTwo(17u) == 5);
+    CHECK(Ant::Math::PlatformMath::CeilLogTwo(0x100000001ull) == 33);
 }

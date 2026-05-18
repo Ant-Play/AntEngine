@@ -23,6 +23,12 @@ namespace Ant::Math
         static float Log(float value) noexcept { return std::log(value); }
         static float Sqrt(float value) noexcept { return std::sqrt(value); }
 
+        static void SinCos(float value, float& outSin, float& outCos) noexcept
+        {
+            outSin = std::sin(value);
+            outCos = std::cos(value);
+        }
+
         static float InvSqrt(float value) noexcept
         {
             return 1.0f / std::sqrt(value);
@@ -73,6 +79,11 @@ namespace Ant::Math
             return value != 0u && (value & (value - 1u)) == 0u;
         }
 
+        static constexpr bool IsPowerOfTwo64(std::uint64_t value) noexcept
+        {
+            return value != 0u && (value & (value - 1u)) == 0u;
+        }
+
         static constexpr std::uint32_t RoundUpToPowerOfTwo(std::uint32_t value) noexcept
         {
             if (value <= 1u)
@@ -89,6 +100,23 @@ namespace Ant::Math
             return value + 1u;
         }
 
+        static constexpr std::uint64_t RoundUpToPowerOfTwo64(std::uint64_t value) noexcept
+        {
+            if (value <= 1ull)
+            {
+                return 1ull;
+            }
+
+            --value;
+            value |= value >> 1ull;
+            value |= value >> 2ull;
+            value |= value >> 4ull;
+            value |= value >> 8ull;
+            value |= value >> 16ull;
+            value |= value >> 32ull;
+            return value + 1ull;
+        }
+
         static constexpr int CountLeadingZeros32(std::uint32_t value) noexcept
         {
             if (value == 0u)
@@ -98,6 +126,21 @@ namespace Ant::Math
 
             int count = 0;
             for (std::uint32_t bit = 0x80000000u; (value & bit) == 0u; bit >>= 1u)
+            {
+                ++count;
+            }
+            return count;
+        }
+
+        static constexpr int CountLeadingZeros64(std::uint64_t value) noexcept
+        {
+            if (value == 0ull)
+            {
+                return 64;
+            }
+
+            int count = 0;
+            for (std::uint64_t bit = 0x8000000000000000ull; (value & bit) == 0ull; bit >>= 1ull)
             {
                 ++count;
             }
@@ -117,6 +160,41 @@ namespace Ant::Math
                 ++count;
             }
             return count;
+        }
+
+        static constexpr int CountTrailingZeros64(std::uint64_t value) noexcept
+        {
+            if (value == 0ull)
+            {
+                return 64;
+            }
+
+            int count = 0;
+            for (std::uint64_t bit = 1ull; (value & bit) == 0ull; bit <<= 1ull)
+            {
+                ++count;
+            }
+            return count;
+        }
+
+        static constexpr int FloorLog2(std::uint32_t value) noexcept
+        {
+            return value == 0u ? -1 : 31 - CountLeadingZeros32(value);
+        }
+
+        static constexpr int FloorLog2(std::uint64_t value) noexcept
+        {
+            return value == 0ull ? -1 : 63 - CountLeadingZeros64(value);
+        }
+
+        static constexpr int CeilLogTwo(std::uint32_t value) noexcept
+        {
+            return value <= 1u ? 0 : FloorLog2(value - 1u) + 1;
+        }
+
+        static constexpr int CeilLogTwo(std::uint64_t value) noexcept
+        {
+            return value <= 1ull ? 0 : FloorLog2(value - 1ull) + 1;
         }
 
         static constexpr std::uint32_t RotateLeft32(std::uint32_t value, unsigned int shift) noexcept

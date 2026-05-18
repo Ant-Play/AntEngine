@@ -6,11 +6,40 @@
 #include <Ant/Math/Vector.h>
 
 #include <cmath>
+#include <limits>
 
 namespace Ant::Math
 {
+    struct RaycastHit
+    {
+        bool Hit = false;
+        float Time = 0.0f;
+        Vector3 Point = Vector3::Zero();
+        Vector3 Normal = Vector3::Zero();
+    };
+
+    struct DistanceQueryResult
+    {
+        float DistanceSquared = 0.0f;
+        Vector3 ClosestPointA = Vector3::Zero();
+        Vector3 ClosestPointB = Vector3::Zero();
+    };
+
     namespace Detail
     {
+        constexpr Box NormalizeBox(const Box& box) noexcept
+        {
+            return Box(
+                Vector3(
+                    Ant::Math::Min(box.Min().X(), box.Max().X()),
+                    Ant::Math::Min(box.Min().Y(), box.Max().Y()),
+                    Ant::Math::Min(box.Min().Z(), box.Max().Z())),
+                Vector3(
+                    Ant::Math::Max(box.Min().X(), box.Max().X()),
+                    Ant::Math::Max(box.Min().Y(), box.Max().Y()),
+                    Ant::Math::Max(box.Min().Z(), box.Max().Z())));
+        }
+
         constexpr bool ClipSegmentAxis(
             float start,
             float direction,
@@ -65,6 +94,57 @@ namespace Ant::Math
             const float v = ((dot00 * dot12) - (dot01 * dot02)) * inverseDenominator;
             return u >= -tolerance && v >= -tolerance && (u + v) <= (1.0f + tolerance);
         }
+
+        constexpr RaycastHit MakeRaycastHit(float time, const Vector3& point, const Vector3& normal) noexcept
+        {
+            return RaycastHit{ true, time, point, normal };
+        }
+
+        constexpr bool RaycastBoxAxis(
+            float origin,
+            float direction,
+            float minValue,
+            float maxValue,
+            const Vector3& nearNormal,
+            const Vector3& farNormal,
+            float& enterTime,
+            float& exitTime,
+            Vector3& enterNormal,
+            Vector3& exitNormal) noexcept
+        {
+            if (Ant::Math::IsNearlyZero(direction, SmallNumber))
+            {
+                return origin >= minValue && origin <= maxValue;
+            }
+
+            float nearTime = (minValue - origin) / direction;
+            float farTime = (maxValue - origin) / direction;
+            Vector3 currentNearNormal = nearNormal;
+            Vector3 currentFarNormal = farNormal;
+            if (nearTime > farTime)
+            {
+                const float swapTime = nearTime;
+                nearTime = farTime;
+                farTime = swapTime;
+
+                currentNearNormal = farNormal;
+                currentFarNormal = nearNormal;
+            }
+
+            if (nearTime > enterTime)
+            {
+                enterTime = nearTime;
+                enterNormal = currentNearNormal;
+            }
+
+            if (farTime < exitTime)
+            {
+                exitTime = farTime;
+                exitNormal = currentFarNormal;
+            }
+
+            return enterTime <= exitTime;
+        }
     }
 
     constexpr Vector3 ClosestPointOnSegment(const Vector3& point, const Vector3& startPoint, const Vector3& endPoint) noexcept
@@ -80,6 +160,25 @@ namespace Ant::Math
     inline float PointDistToSegment(const Vector3& point, const Vector3& startPoint, const Vector3& endPoint) noexcept
     {
         return std::sqrt(PointDistToSegmentSquared(point, startPoint, endPoint));
+    }
+
+    constexpr Vector3 ClosestPointOnBox(const Vector3& point, const Box& box) noexcept
+    {
+        const Box normalizedBox = Detail::NormalizeBox(box);
+        return Vector3(
+            Ant::Math::Clamp(point.X(), normalizedBox.Min().X(), normalizedBox.Max().X()),
+            Ant::Math::Clamp(point.Y(), normalizedBox.Min().Y(), normalizedBox.Max().Y()),
+            Ant::Math::Clamp(point.Z(), normalizedBox.Min().Z(), normalizedBox.Max().Z()));
+    }
+
+    constexpr float PointDistToBoxSquared(const Vector3& point, const Box& box) noexcept
+    {
+        return (point - ClosestPointOnBox(point, box)).LengthSquared();
+    }
+
+    inline float PointDistToBox(const Vector3& point, const Box& box) noexcept
+    {
+        return std::sqrt(PointDistToBoxSquared(point, box));
     }
 
     inline float PointDistToLine(
@@ -204,6 +303,159 @@ namespace Ant::Math
 
         const Vector3 closestPoint = ClosestPointOnSegment(origin, start, start + (normalizedDirection * length));
         return (origin - closestPoint).LengthSquared() <= (radius * radius);
+    }
+
+    inline RaycastHit RaycastPlane(
+        const Ray& ray,
+        const Plane& plane,
+        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    {
+        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        {
+            return {};
+        }
+
+        const float denominator = plane.Normal().Dot(ray.Direction());
+        if (Ant::Math::IsNearlyZero(denominator, SmallNumber))
+        {
+            return {};
+        }
+
+        const float time = -plane.SignedDistanceTo(ray.Origin()) / denominator;
+        if (time < 0.0f || time > maxDistance)
+        {
+            return {};
+        }
+
+        return Detail::MakeRaycastHit(time, ray.PointAt(time), plane.Normal());
+    }
+
+    inline RaycastHit RaycastSphere(
+        const Ray& ray,
+        const Sphere& sphere,
+        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    {
+        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        {
+            return {};
+        }
+
+        const Vector3 toOrigin = ray.Origin() - sphere.Center();
+        const float radiusSquared = sphere.Radius() * sphere.Radius();
+        const float outsideDistanceSquared = toOrigin.LengthSquared() - radiusSquared;
+        if (outsideDistanceSquared <= 0.0f)
+        {
+            const Vector3 normal = toOrigin.IsNearlyZero() ? Vector3(1.0f, 0.0f, 0.0f) : toOrigin.Normalized();
+            return Detail::MakeRaycastHit(0.0f, ray.Origin(), normal);
+        }
+
+        const float projectedOrigin = toOrigin.Dot(ray.Direction());
+        if (projectedOrigin > 0.0f)
+        {
+            return {};
+        }
+
+        const float discriminant = (projectedOrigin * projectedOrigin) - outsideDistanceSquared;
+        if (discriminant < 0.0f)
+        {
+            return {};
+        }
+
+        const float time = -projectedOrigin - std::sqrt(discriminant);
+        if (time < 0.0f || time > maxDistance)
+        {
+            return {};
+        }
+
+        const Vector3 point = ray.PointAt(time);
+        const Vector3 normal = (point - sphere.Center()).Normalized();
+        return Detail::MakeRaycastHit(time, point, normal.IsNearlyZero() ? Vector3(1.0f, 0.0f, 0.0f) : normal);
+    }
+
+    inline RaycastHit RaycastBox(
+        const Ray& ray,
+        const Box& box,
+        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    {
+        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        {
+            return {};
+        }
+
+        const Box normalizedBox = Detail::NormalizeBox(box);
+        float enterTime = 0.0f;
+        float exitTime = maxDistance;
+        Vector3 enterNormal = Vector3::Zero();
+        Vector3 exitNormal = Vector3::Zero();
+
+        const bool intersects = Detail::RaycastBoxAxis(
+                                    ray.Origin().X(),
+                                    ray.Direction().X(),
+                                    normalizedBox.Min().X(),
+                                    normalizedBox.Max().X(),
+                                    Vector3(-1.0f, 0.0f, 0.0f),
+                                    Vector3(1.0f, 0.0f, 0.0f),
+                                    enterTime,
+                                    exitTime,
+                                    enterNormal,
+                                    exitNormal)
+            && Detail::RaycastBoxAxis(
+                ray.Origin().Y(),
+                ray.Direction().Y(),
+                normalizedBox.Min().Y(),
+                normalizedBox.Max().Y(),
+                Vector3(0.0f, -1.0f, 0.0f),
+                Vector3(0.0f, 1.0f, 0.0f),
+                enterTime,
+                exitTime,
+                enterNormal,
+                exitNormal)
+            && Detail::RaycastBoxAxis(
+                ray.Origin().Z(),
+                ray.Direction().Z(),
+                normalizedBox.Min().Z(),
+                normalizedBox.Max().Z(),
+                Vector3(0.0f, 0.0f, -1.0f),
+                Vector3(0.0f, 0.0f, 1.0f),
+                enterTime,
+                exitTime,
+                enterNormal,
+                exitNormal);
+
+        if (!intersects || enterTime > maxDistance || exitTime < 0.0f)
+        {
+            return {};
+        }
+
+        if (normalizedBox.Contains(ray.Origin()))
+        {
+            return Detail::MakeRaycastHit(0.0f, ray.Origin(), exitNormal);
+        }
+
+        return Detail::MakeRaycastHit(enterTime, ray.PointAt(enterTime), enterNormal);
+    }
+
+    inline RaycastHit RaycastTriangle(
+        const Ray& ray,
+        const Vector3& a,
+        const Vector3& b,
+        const Vector3& c,
+        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    {
+        const Vector3 normal = (b - a).Cross(c - a).Normalized();
+        if (normal.IsNearlyZero())
+        {
+            return {};
+        }
+
+        RaycastHit planeHit = RaycastPlane(ray, Plane(a, normal), maxDistance);
+        if (!planeHit.Hit || !Detail::PointInTriangle(planeHit.Point, a, b, c))
+        {
+            return {};
+        }
+
+        planeHit.Normal = normal;
+        return planeHit;
     }
 
     inline bool SegmentTriangleIntersection(
