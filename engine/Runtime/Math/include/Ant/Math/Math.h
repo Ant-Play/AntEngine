@@ -8,6 +8,7 @@
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/GeometryQueries.h>
 #include <Ant/Math/IntVector.h>
+#include <Ant/Math/InterpCurve.h>
 #include <Ant/Math/MathCommon.h>
 #include <Ant/Math/Matrix.h>
 #include <Ant/Math/MatrixTypes.h>
