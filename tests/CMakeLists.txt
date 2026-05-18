@@ -32,6 +32,7 @@ ant_add_test_executable(AntMathTests
   Math/AdvancedGeometryTests.cpp
   Math/BoundsTests.cpp
   Math/ColorTests.cpp
+  Math/ConvexHull2DTests.cpp
   Math/DoubleMathTests.cpp
   Math/GeometryTests.cpp
   Math/GeometryQueriesTests.cpp
