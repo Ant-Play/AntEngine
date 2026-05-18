@@ -15,6 +15,18 @@ TEST_CASE("GeometryQueries find closest points and point distances on segments",
     CHECK(Ant::Math::PointDistToSegment(point, start, end) == Catch::Approx(3.0f));
 }
 
+TEST_CASE("GeometryQueries find closest points and point distances on boxes", "[Math][GeometryQueries]")
+{
+    const Ant::Math::Box box(Ant::Math::Vector3(-1.0f, -2.0f, -3.0f), Ant::Math::Vector3(1.0f, 2.0f, 3.0f));
+
+    CHECK(Ant::Math::ClosestPointOnBox(Ant::Math::Vector3(4.0f, 0.0f, -5.0f), box).IsNearlyEqual(Ant::Math::Vector3(1.0f, 0.0f, -3.0f)));
+    CHECK(Ant::Math::PointDistToBoxSquared(Ant::Math::Vector3(4.0f, 2.0f, 3.0f), box) == Catch::Approx(9.0f));
+    CHECK(Ant::Math::PointDistToBox(Ant::Math::Vector3(4.0f, 2.0f, 3.0f), box) == Catch::Approx(3.0f));
+
+    const Ant::Math::Box reversed(Ant::Math::Vector3(1.0f, 1.0f, 1.0f), Ant::Math::Vector3(-1.0f, -1.0f, -1.0f));
+    CHECK(Ant::Math::ClosestPointOnBox(Ant::Math::Vector3(2.0f, 0.0f, 0.0f), reversed).IsNearlyEqual(Ant::Math::Vector3(1.0f, 0.0f, 0.0f)));
+}
+
 TEST_CASE("GeometryQueries intersect line segments with planes", "[Math][GeometryQueries]")
 {
     const Ant::Math::Plane plane(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), -5.0f);
@@ -76,4 +88,97 @@ TEST_CASE("GeometryQueries intersect line segments with triangles", "[Math][Geom
         c,
         intersection,
         normal));
+}
+
+TEST_CASE("GeometryQueries raycast planes with structured hits", "[Math][GeometryQueries]")
+{
+    const Ant::Math::Ray ray(Ant::Math::Vector3(0.0f, 0.0f, 3.0f), Ant::Math::Vector3(0.0f, 0.0f, -2.0f));
+    const Ant::Math::Plane plane(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 0.0f);
+
+    const Ant::Math::RaycastHit hit = Ant::Math::RaycastPlane(ray, plane);
+    CHECK(hit.Hit);
+    CHECK(hit.Time == Catch::Approx(3.0f));
+    CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3(0.0f, 0.0f, 0.0f)));
+    CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3(0.0f, 0.0f, 1.0f)));
+
+    CHECK_FALSE(Ant::Math::RaycastPlane(
+                    Ant::Math::Ray(Ant::Math::Vector3(0.0f, 0.0f, 3.0f), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+                    plane)
+                    .Hit);
+}
+
+TEST_CASE("GeometryQueries raycast spheres with structured hits", "[Math][GeometryQueries]")
+{
+    const Ant::Math::Sphere sphere(Ant::Math::Vector3::Zero(), 1.0f);
+
+    const Ant::Math::RaycastHit hit = Ant::Math::RaycastSphere(
+        Ant::Math::Ray(Ant::Math::Vector3(-5.0f, 0.0f, 0.0f), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+        sphere);
+    CHECK(hit.Hit);
+    CHECK(hit.Time == Catch::Approx(4.0f));
+    CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3(-1.0f, 0.0f, 0.0f)));
+    CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3(-1.0f, 0.0f, 0.0f)));
+
+    const Ant::Math::RaycastHit inside = Ant::Math::RaycastSphere(
+        Ant::Math::Ray(Ant::Math::Vector3::Zero(), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+        sphere);
+    CHECK(inside.Hit);
+    CHECK(inside.Time == Catch::Approx(0.0f));
+    CHECK(inside.Normal.IsNearlyEqual(Ant::Math::Vector3(1.0f, 0.0f, 0.0f)));
+
+    const Ant::Math::RaycastHit tangent = Ant::Math::RaycastSphere(
+        Ant::Math::Ray(Ant::Math::Vector3(-5.0f, 1.0f, 0.0f), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+        sphere);
+    CHECK(tangent.Hit);
+    CHECK(tangent.Time == Catch::Approx(5.0f));
+    CHECK(tangent.Point.IsNearlyEqual(Ant::Math::Vector3(0.0f, 1.0f, 0.0f)));
+}
+
+TEST_CASE("GeometryQueries raycast boxes with structured hits", "[Math][GeometryQueries]")
+{
+    const Ant::Math::Box box(Ant::Math::Vector3(-1.0f, -1.0f, -1.0f), Ant::Math::Vector3(1.0f, 1.0f, 1.0f));
+
+    const Ant::Math::RaycastHit hit = Ant::Math::RaycastBox(
+        Ant::Math::Ray(Ant::Math::Vector3(-5.0f, 0.5f, 0.0f), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+        box);
+    CHECK(hit.Hit);
+    CHECK(hit.Time == Catch::Approx(4.0f));
+    CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3(-1.0f, 0.5f, 0.0f)));
+    CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3(-1.0f, 0.0f, 0.0f)));
+
+    const Ant::Math::RaycastHit inside = Ant::Math::RaycastBox(
+        Ant::Math::Ray(Ant::Math::Vector3::Zero(), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+        box);
+    CHECK(inside.Hit);
+    CHECK(inside.Time == Catch::Approx(0.0f));
+    CHECK(inside.Normal.IsNearlyEqual(Ant::Math::Vector3(1.0f, 0.0f, 0.0f)));
+
+    CHECK_FALSE(Ant::Math::RaycastBox(
+                    Ant::Math::Ray(Ant::Math::Vector3(-5.0f, 2.0f, 0.0f), Ant::Math::Vector3(1.0f, 0.0f, 0.0f)),
+                    box)
+                    .Hit);
+}
+
+TEST_CASE("GeometryQueries raycast triangles with structured hits", "[Math][GeometryQueries]")
+{
+    const Ant::Math::Vector3 a(0.0f, 0.0f, 0.0f);
+    const Ant::Math::Vector3 b(2.0f, 0.0f, 0.0f);
+    const Ant::Math::Vector3 c(0.0f, 2.0f, 0.0f);
+
+    const Ant::Math::RaycastHit hit = Ant::Math::RaycastTriangle(
+        Ant::Math::Ray(Ant::Math::Vector3(0.25f, 0.25f, 2.0f), Ant::Math::Vector3(0.0f, 0.0f, -1.0f)),
+        a,
+        b,
+        c);
+    CHECK(hit.Hit);
+    CHECK(hit.Time == Catch::Approx(2.0f));
+    CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3(0.25f, 0.25f, 0.0f)));
+    CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3(0.0f, 0.0f, 1.0f)));
+
+    CHECK_FALSE(Ant::Math::RaycastTriangle(
+                    Ant::Math::Ray(Ant::Math::Vector3(3.0f, 3.0f, 2.0f), Ant::Math::Vector3(0.0f, 0.0f, -1.0f)),
+                    a,
+                    b,
+                    c)
+                    .Hit);
 }
