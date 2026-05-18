@@ -14,6 +14,7 @@
 #include <Ant/Math/MathCommon.h>
 #include <Ant/Math/Matrix.h>
 #include <Ant/Math/MatrixTypes.h>
+#include <Ant/Math/Octree.h>
 #include <Ant/Math/PackedTypes.h>
 #include <Ant/Math/PlatformMath.h>
 #include <Ant/Math/Quaternion.h>
