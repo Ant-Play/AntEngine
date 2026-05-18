@@ -61,6 +61,7 @@ ant_add_test_executable(AntMathTests
   Math/SHMathTests.cpp
   Math/SpatialQueryTests.cpp
   Math/StatisticsTests.cpp
+  Math/StaticAABBTreeTests.cpp
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp
   Math/VectorTests.cpp
