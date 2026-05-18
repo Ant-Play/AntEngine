@@ -43,6 +43,9 @@ namespace Ant::Math
                 && Ant::Math::IsNearlyEqual(m_A, other.m_A, tolerance);
         }
 
+        Color QuantizeRound() const noexcept;
+        Color QuantizeFloor() const noexcept;
+        Color ToColor(bool bSRGB) const noexcept;
         Color ToColorSRGB() const noexcept;
 
         static constexpr LinearColor Black() noexcept
@@ -95,6 +98,7 @@ namespace Ant::Math
         constexpr std::uint8_t B() const noexcept { return m_B; }
         constexpr std::uint8_t A() const noexcept { return m_A; }
 
+        LinearColor ReinterpretAsLinear() const noexcept;
         LinearColor ToLinearSRGB() const noexcept;
 
         static constexpr Color Black() noexcept
@@ -166,6 +170,54 @@ namespace Ant::Math
         return static_cast<std::uint8_t>(std::round(ClampUnitChannel(channel) * 255.0f));
     }
 
+    inline std::uint8_t QuantizeUNormFloatTo8(float channel) noexcept
+    {
+        return static_cast<std::uint8_t>(std::round(ClampUnitChannel(channel) * 255.0f));
+    }
+
+    inline std::uint8_t QuantizeUNormFloatTo8Floor(float channel) noexcept
+    {
+        return static_cast<std::uint8_t>(std::floor(ClampUnitChannel(channel) * 255.0f));
+    }
+
+    inline std::uint16_t QuantizeUNormFloatTo16(float channel) noexcept
+    {
+        return static_cast<std::uint16_t>(std::round(ClampUnitChannel(channel) * 65535.0f));
+    }
+
+    constexpr float DequantizeUNorm8(std::uint8_t bits) noexcept
+    {
+        return static_cast<float>(bits) / 255.0f;
+    }
+
+    constexpr float DequantizeUNorm16(std::uint16_t bits) noexcept
+    {
+        return static_cast<float>(bits) / 65535.0f;
+    }
+
+    inline Color LinearColor::QuantizeRound() const noexcept
+    {
+        return Color(
+            QuantizeUNormFloatTo8(m_R),
+            QuantizeUNormFloatTo8(m_G),
+            QuantizeUNormFloatTo8(m_B),
+            QuantizeUNormFloatTo8(m_A));
+    }
+
+    inline Color LinearColor::QuantizeFloor() const noexcept
+    {
+        return Color(
+            QuantizeUNormFloatTo8Floor(m_R),
+            QuantizeUNormFloatTo8Floor(m_G),
+            QuantizeUNormFloatTo8Floor(m_B),
+            QuantizeUNormFloatTo8Floor(m_A));
+    }
+
+    inline Color LinearColor::ToColor(bool bSRGB) const noexcept
+    {
+        return bSRGB ? ToColorSRGB() : QuantizeRound();
+    }
+
     inline Color LinearColor::ToColorSRGB() const noexcept
     {
         const LinearColor clamped = Clamp01();
@@ -174,6 +226,15 @@ namespace Ant::Math
             PackUnitChannel(LinearToSRGB(clamped.m_G)),
             PackUnitChannel(LinearToSRGB(clamped.m_B)),
             PackUnitChannel(clamped.m_A));
+    }
+
+    inline LinearColor Color::ReinterpretAsLinear() const noexcept
+    {
+        return LinearColor(
+            DequantizeUNorm8(m_R),
+            DequantizeUNorm8(m_G),
+            DequantizeUNorm8(m_B),
+            DequantizeUNorm8(m_A));
     }
 
     inline LinearColor Color::ToLinearSRGB() const noexcept

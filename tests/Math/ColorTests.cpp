@@ -88,6 +88,33 @@ TEST_CASE("Color converts between byte sRGB and linear colors", "[Math][Color]")
     CHECK(midLinear.A() == Catch::Approx(191.0f / 255.0f));
 }
 
+TEST_CASE("Color quantizes and reinterprets linear channels", "[Math][Color]")
+{
+    const Ant::Math::LinearColor color(0.5f, 0.25f, 1.0f, 0.0f);
+    const Ant::Math::Color rounded = color.QuantizeRound();
+    const Ant::Math::Color floored = color.QuantizeFloor();
+    const Ant::Math::Color linearPacked = color.ToColor(false);
+    const Ant::Math::LinearColor reinterpreted = Ant::Math::Color(128, 64, 255, 0).ReinterpretAsLinear();
+
+    CHECK(rounded.R() == 128);
+    CHECK(rounded.G() == 64);
+    CHECK(rounded.B() == 255);
+    CHECK(rounded.A() == 0);
+    CHECK(floored.R() == 127);
+    CHECK(floored.G() == 63);
+    CHECK(floored.B() == 255);
+    CHECK(linearPacked.R() == rounded.R());
+    CHECK(color.ToColor(true).R() == color.ToColorSRGB().R());
+    CHECK(reinterpreted.R() == Catch::Approx(128.0f / 255.0f));
+    CHECK(reinterpreted.G() == Catch::Approx(64.0f / 255.0f));
+    CHECK(reinterpreted.B() == Catch::Approx(1.0f));
+    CHECK(Ant::Math::QuantizeUNormFloatTo8(0.5f) == 128);
+    CHECK(Ant::Math::QuantizeUNormFloatTo8Floor(0.5f) == 127);
+    CHECK(Ant::Math::QuantizeUNormFloatTo16(0.5f) == 32768);
+    CHECK(Ant::Math::DequantizeUNorm8(128) == Catch::Approx(128.0f / 255.0f));
+    CHECK(Ant::Math::DequantizeUNorm16(32768) == Catch::Approx(32768.0f / 65535.0f));
+}
+
 TEST_CASE("Color clamps linear values before byte packing", "[Math][Color]")
 {
     const Ant::Math::Color packed = Ant::Math::Color::FromLinearSRGB(

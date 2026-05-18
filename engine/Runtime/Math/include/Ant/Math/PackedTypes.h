@@ -45,6 +45,16 @@ namespace Ant::Math
 
             return value;
         }
+
+        inline std::uint32_t QuantizeUNormToBits(float value, std::uint32_t maxBits) noexcept
+        {
+            return static_cast<std::uint32_t>(std::round(ClampUNorm(value) * static_cast<float>(maxBits)));
+        }
+
+        constexpr float DequantizeUNormBits(std::uint32_t bits, std::uint32_t maxBits) noexcept
+        {
+            return static_cast<float>(bits) / static_cast<float>(maxBits);
+        }
     }
 
     class Float16Color
@@ -165,5 +175,85 @@ namespace Ant::Math
         PackedSNorm8 m_X;
         PackedSNorm8 m_Y;
         PackedSNorm8 m_Z;
+    };
+
+    class PackedRGBA16UNorm
+    {
+    public:
+        constexpr PackedRGBA16UNorm() noexcept = default;
+
+        explicit PackedRGBA16UNorm(const LinearColor& color) noexcept
+            : m_R(QuantizeUNormFloatTo16(color.R()))
+            , m_G(QuantizeUNormFloatTo16(color.G()))
+            , m_B(QuantizeUNormFloatTo16(color.B()))
+            , m_A(QuantizeUNormFloatTo16(color.A()))
+        {
+        }
+
+        constexpr PackedRGBA16UNorm(std::uint16_t r, std::uint16_t g, std::uint16_t b, std::uint16_t a = 65535u) noexcept
+            : m_R(r)
+            , m_G(g)
+            , m_B(b)
+            , m_A(a)
+        {
+        }
+
+        constexpr std::uint16_t R() const noexcept { return m_R; }
+        constexpr std::uint16_t G() const noexcept { return m_G; }
+        constexpr std::uint16_t B() const noexcept { return m_B; }
+        constexpr std::uint16_t A() const noexcept { return m_A; }
+
+        constexpr LinearColor ToLinearColor() const noexcept
+        {
+            return LinearColor(
+                DequantizeUNorm16(m_R),
+                DequantizeUNorm16(m_G),
+                DequantizeUNorm16(m_B),
+                DequantizeUNorm16(m_A));
+        }
+
+    private:
+        std::uint16_t m_R = 0;
+        std::uint16_t m_G = 0;
+        std::uint16_t m_B = 0;
+        std::uint16_t m_A = 0;
+    };
+
+    class PackedRGB10A2UNorm
+    {
+    public:
+        constexpr PackedRGB10A2UNorm() noexcept = default;
+
+        explicit PackedRGB10A2UNorm(const LinearColor& color) noexcept
+            : m_Bits(
+                (Detail::QuantizeUNormToBits(color.R(), 1023u) & 0x3ffu)
+                | ((Detail::QuantizeUNormToBits(color.G(), 1023u) & 0x3ffu) << 10u)
+                | ((Detail::QuantizeUNormToBits(color.B(), 1023u) & 0x3ffu) << 20u)
+                | ((Detail::QuantizeUNormToBits(color.A(), 3u) & 0x3u) << 30u))
+        {
+        }
+
+        explicit constexpr PackedRGB10A2UNorm(std::uint32_t bits) noexcept
+            : m_Bits(bits)
+        {
+        }
+
+        constexpr std::uint32_t Bits() const noexcept { return m_Bits; }
+        constexpr std::uint16_t R() const noexcept { return static_cast<std::uint16_t>(m_Bits & 0x3ffu); }
+        constexpr std::uint16_t G() const noexcept { return static_cast<std::uint16_t>((m_Bits >> 10u) & 0x3ffu); }
+        constexpr std::uint16_t B() const noexcept { return static_cast<std::uint16_t>((m_Bits >> 20u) & 0x3ffu); }
+        constexpr std::uint8_t A() const noexcept { return static_cast<std::uint8_t>((m_Bits >> 30u) & 0x3u); }
+
+        constexpr LinearColor ToLinearColor() const noexcept
+        {
+            return LinearColor(
+                Detail::DequantizeUNormBits(R(), 1023u),
+                Detail::DequantizeUNormBits(G(), 1023u),
+                Detail::DequantizeUNormBits(B(), 1023u),
+                Detail::DequantizeUNormBits(A(), 3u));
+        }
+
+    private:
+        std::uint32_t m_Bits = 0;
     };
 }

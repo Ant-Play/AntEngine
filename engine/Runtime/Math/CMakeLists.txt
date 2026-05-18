@@ -32,6 +32,7 @@ add_library(AntMath STATIC
   include/Ant/Math/Range.h
   include/Ant/Math/RealTypes.h
   include/Ant/Math/RangeSet.h
+  include/Ant/Math/RenderRelativeMatrix.h
   include/Ant/Math/Rotator.h
   include/Ant/Math/SHMath.h
   include/Ant/Math/SpatialQuery.h
