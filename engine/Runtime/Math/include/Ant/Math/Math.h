@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Ant/Math/Color.h>
+#include <Ant/Math/DoubleMath.h>
 #include <Ant/Math/Float16.h>
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/IntVector.h>
