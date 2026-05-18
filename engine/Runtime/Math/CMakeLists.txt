@@ -2,6 +2,7 @@ add_library(AntMath STATIC
   include/Ant/Math/Color.h
   include/Ant/Math/Float16.h
   include/Ant/Math/Geometry.h
+  include/Ant/Math/IntVector.h
   include/Ant/Math/Math.h
   include/Ant/Math/MathCommon.h
   include/Ant/Math/Matrix.h

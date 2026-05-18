@@ -31,6 +31,7 @@ target_link_libraries(AntCoreTests PRIVATE
 ant_add_test_executable(AntMathTests
   Math/ColorTests.cpp
   Math/GeometryTests.cpp
+  Math/IntVectorTests.cpp
   Math/MathCommonTests.cpp
   Math/MathHeaderTests.cpp
   Math/MatrixTests.cpp
