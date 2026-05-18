@@ -42,6 +42,7 @@ ant_add_test_executable(AntMathTests
   Math/MatrixTests.cpp
   Math/MatrixTypesTests.cpp
   Math/PackedTypesTests.cpp
+  Math/PlatformMathTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
   Math/SpatialQueryTests.cpp
