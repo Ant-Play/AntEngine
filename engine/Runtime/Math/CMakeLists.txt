@@ -5,6 +5,7 @@ add_library(AntMath STATIC
   include/Ant/Math/DoubleMath.h
   include/Ant/Math/Float16.h
   include/Ant/Math/Geometry.h
+  include/Ant/Math/GeometryQueries.h
   include/Ant/Math/IntVector.h
   include/Ant/Math/Math.h
   include/Ant/Math/MathCommon.h
