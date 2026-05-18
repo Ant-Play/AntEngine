@@ -59,6 +59,15 @@ Stage 3 adds the first platform/performance layer:
 - `VectorRegister.h`: a 4-float register API with a scalar reference type,
   public backend reporting, and an SSE2-backed pilot path on supported targets.
 
+Stage 4 P0 adds the first isolated runtime algorithm layer:
+
+- `LowDiscrepancy.h`: Halton, Van der Corput, and first-pass 1D/2D Sobol
+  sequence helpers.
+- `Statistics.h`: online running statistics and fixed-window moving averages.
+- `ConvexHull2D.h`: deterministic monotonic-chain 2D convex hull construction.
+- `Octree.h`: hierarchical AABB broadphase for integer IDs with AABB and sphere
+  queries.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -91,10 +100,11 @@ Application, RHI, RenderCore, Renderer, scene, editor, or game modules.
 Other Runtime modules may consume Math through public headers. They should not
 reach into Math private sources or tests.
 
-## Roadmap Priorities After Stage 3
+## Roadmap Priorities After Stage 4 P0
 
-P0 focuses on runtime algorithm value that can be tested in isolation and used
-soon by renderer, scene, editor, profiling, and debug workflows:
+P0 focused on runtime algorithm value that can be tested in isolation and used
+soon by renderer, scene, editor, profiling, and debug workflows. The delivered
+Stage 4 P0 surface is:
 
 - `LowDiscrepancy.h`: Halton, Van der Corput, and Sobol sequence helpers.
 - `Statistics.h`: running statistics and fixed-window moving averages.
@@ -128,7 +138,8 @@ broader SIMD and platform backends beyond the first SSE2 pilot, packed
 vector/color formats beyond the first Stage 1 channel/normal types, deeper
 matrix specializations, dual quaternions, transform calculus, intervals/range
 sets, richer curve modes and editor-facing curve metadata, low-discrepancy
-random sequences, statistical helpers, broad unit tables, octrees, convex hulls,
-mesh geometry algorithms, image math integration, and scripting/editor-facing
-wrappers. The P0/P1/P2 roadmap above is the current order for shrinking those
-gaps without building unused compatibility shells.
+coverage beyond first-pass Halton/Sobol helpers, production octree policies and
+specialized spatial structures, broad unit tables, mesh geometry algorithms,
+image math integration, and scripting/editor-facing wrappers. The P1/P2 roadmap
+above is the current order for shrinking those gaps without building unused
+compatibility shells.
