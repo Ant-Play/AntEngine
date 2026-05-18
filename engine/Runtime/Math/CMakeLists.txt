@@ -16,6 +16,7 @@ add_library(AntMath STATIC
   include/Ant/Math/Random.h
   include/Ant/Math/Range.h
   include/Ant/Math/Rotator.h
+  include/Ant/Math/SpatialQuery.h
   include/Ant/Math/Transform.h
   include/Ant/Math/UnitConversion.h
   include/Ant/Math/Vector.h

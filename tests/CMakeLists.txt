@@ -43,6 +43,7 @@ ant_add_test_executable(AntMathTests
   Math/PackedTypesTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
+  Math/SpatialQueryTests.cpp
   Math/TransformTests.cpp
   Math/VectorTests.cpp
   TestSupport/TestMacros.h
