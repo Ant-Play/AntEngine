@@ -28,6 +28,7 @@ add_library(AntMath STATIC
   include/Ant/Math/Quaternion.h
   include/Ant/Math/Random.h
   include/Ant/Math/Range.h
+  include/Ant/Math/RealTypes.h
   include/Ant/Math/RangeSet.h
   include/Ant/Math/Rotator.h
   include/Ant/Math/SHMath.h

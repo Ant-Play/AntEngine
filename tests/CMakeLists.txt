@@ -55,6 +55,7 @@ ant_add_test_executable(AntMathTests
   Math/PolynomialRootSolverTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
+  Math/RealTypesTests.cpp
   Math/SHMathTests.cpp
   Math/SpatialQueryTests.cpp
   Math/StatisticsTests.cpp
