@@ -1,0 +1,228 @@
+#include <Ant/Math/Transform.h>
+
+#include <catch_amalgamated.hpp>
+
+namespace
+{
+    void CheckVector3(const Ant::Math::Vector3& value, float x, float y, float z, float tolerance = 0.00001f)
+    {
+        CHECK(value.X() == Catch::Approx(x).margin(tolerance));
+        CHECK(value.Y() == Catch::Approx(y).margin(tolerance));
+        CHECK(value.Z() == Catch::Approx(z).margin(tolerance));
+    }
+
+    void CheckTransformNearlyEqual(
+        const Ant::Math::Transform& value,
+        const Ant::Math::Transform& expected,
+        float tolerance = 0.00001f)
+    {
+        CHECK(value.GetPosition().IsNearlyEqual(expected.GetPosition(), tolerance));
+        CHECK(value.GetRotation().IsNearlyEqual(expected.GetRotation(), tolerance));
+        CHECK(value.GetScale().IsNearlyEqual(expected.GetScale(), tolerance));
+    }
+}
+
+TEST_CASE("Transform default and identity are no-op transforms", "[Math][Transform]")
+{
+    const Ant::Math::Transform defaultTransform;
+    const Ant::Math::Transform identity = Ant::Math::Transform::Identity();
+    const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
+
+    CheckVector3(defaultTransform.GetPosition(), 0.0f, 0.0f, 0.0f);
+    CHECK(defaultTransform.GetRotation().IsNearlyEqual(Ant::Math::Quaternion::Identity()));
+    CheckVector3(defaultTransform.GetScale(), 1.0f, 1.0f, 1.0f);
+    CHECK(defaultTransform.IsNearlyEqual(identity));
+    CheckVector3(identity.TransformPoint(point), 1.0f, 2.0f, 3.0f);
+    CheckVector3(identity.TransformVector(point), 1.0f, 2.0f, 3.0f);
+}
+
+TEST_CASE("Transform constructor and setters expose position rotation and scale", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    Ant::Math::Transform transform(Ant::Math::Vector3(1.0f, 2.0f, 3.0f), yaw90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+
+    CheckVector3(transform.GetPosition(), 1.0f, 2.0f, 3.0f);
+    CHECK(transform.GetRotation().IsNearlyEqual(yaw90));
+    CheckVector3(transform.GetScale(), 2.0f, 3.0f, 4.0f);
+
+    const Ant::Math::Quaternion pitch90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 1.0f, 0.0f), 90.0f);
+    transform.SetPosition(Ant::Math::Vector3(4.0f, 5.0f, 6.0f));
+    transform.SetRotation(pitch90);
+    transform.SetScale(Ant::Math::Vector3(5.0f, 6.0f, 7.0f));
+
+    CheckVector3(transform.GetPosition(), 4.0f, 5.0f, 6.0f);
+    CHECK(transform.GetRotation().IsNearlyEqual(pitch90));
+    CheckVector3(transform.GetScale(), 5.0f, 6.0f, 7.0f);
+}
+
+TEST_CASE("Transform applies scale rotation and translation to points and vectors", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(10.0f, 20.0f, 30.0f), yaw90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+
+    CheckVector3(transform.TransformVector(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)), -6.0f, 2.0f, 12.0f);
+    CheckVector3(transform.TransformPoint(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)), 4.0f, 22.0f, 42.0f);
+}
+
+TEST_CASE("Transform inverse paths undo point and vector transforms", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(10.0f, 20.0f, 30.0f), yaw90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+    const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
+    const Ant::Math::Vector3 vector(4.0f, 5.0f, 6.0f);
+
+    CheckVector3(transform.InverseTransformPoint(transform.TransformPoint(point)), 1.0f, 2.0f, 3.0f);
+    CheckVector3(transform.InverseTransformVector(transform.TransformVector(vector)), 4.0f, 5.0f, 6.0f);
+
+    const Ant::Math::Transform zeroScale(Ant::Math::Vector3::Zero(), Ant::Math::Quaternion::Identity(), Ant::Math::Vector3(0.0f, 2.0f, 0.0f));
+    CheckVector3(zeroScale.InverseTransformVector(Ant::Math::Vector3(5.0f, 6.0f, 7.0f)), 0.0f, 3.0f, 0.0f);
+}
+
+TEST_CASE("Transform Inversed returns a transform that undoes simple TRS", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(10.0f, 20.0f, 30.0f), yaw90, Ant::Math::Vector3(2.0f, 2.0f, 2.0f));
+    const Ant::Math::Transform inverse = transform.Inversed();
+    const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
+    const Ant::Math::Vector3 vector(4.0f, 5.0f, 6.0f);
+
+    CheckVector3(inverse.TransformPoint(transform.TransformPoint(point)), 1.0f, 2.0f, 3.0f);
+    CheckVector3(inverse.TransformVector(transform.TransformVector(vector)), 4.0f, 5.0f, 6.0f);
+}
+
+TEST_CASE("Transform Inversed preserves non-uniform scale with rotation", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(3.0f, 4.0f, 5.0f), yaw90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+    const Ant::Math::Transform inverse = transform.Inversed();
+    const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
+    const Ant::Math::Vector3 vector(1.0f, 0.0f, 0.0f);
+
+    CheckVector3(inverse.TransformPoint(transform.TransformPoint(point)), 1.0f, 2.0f, 3.0f);
+    CheckVector3(inverse.TransformVector(transform.TransformVector(vector)), 1.0f, 0.0f, 0.0f);
+}
+
+TEST_CASE("Transform ToMatrix matches point and vector transforms", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(10.0f, 20.0f, 30.0f), yaw90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+    const Ant::Math::Matrix4x4 matrix = transform.ToMatrix();
+    const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
+    const Ant::Math::Vector3 vector(4.0f, 5.0f, 6.0f);
+
+    CHECK(matrix.At(3, 0) == Catch::Approx(10.0f));
+    CHECK(matrix.At(3, 1) == Catch::Approx(20.0f));
+    CHECK(matrix.At(3, 2) == Catch::Approx(30.0f));
+    CHECK(matrix.At(3, 3) == Catch::Approx(1.0f));
+    CHECK(matrix.TransformPoint(point).IsNearlyEqual(transform.TransformPoint(point)));
+    CHECK(matrix.TransformVector(vector).IsNearlyEqual(transform.TransformVector(vector)));
+}
+
+TEST_CASE("Transform FromMatrix round-trips simple TRS matrices", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion rotation = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 45.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3(3.0f, 4.0f, 5.0f), rotation, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+
+    const Ant::Math::Transform roundTrip = Ant::Math::Transform::FromMatrix(transform.ToMatrix());
+
+    CheckTransformNearlyEqual(roundTrip, transform, 0.0001f);
+}
+
+TEST_CASE("Transform FromMatrix preserves negative scale matrices", "[Math][Transform]")
+{
+    const Ant::Math::Transform transform(
+        Ant::Math::Vector3(3.0f, 4.0f, 5.0f),
+        Ant::Math::Quaternion::Identity(),
+        Ant::Math::Vector3(-2.0f, 3.0f, 4.0f));
+    const Ant::Math::Transform roundTrip = Ant::Math::Transform::FromMatrix(transform.ToMatrix());
+    const Ant::Math::Vector3 vector(1.0f, 2.0f, 3.0f);
+
+    CHECK(roundTrip.ToMatrix().TransformVector(vector).IsNearlyEqual(transform.ToMatrix().TransformVector(vector)));
+    CHECK(roundTrip.ToMatrix().TransformPoint(vector).IsNearlyEqual(transform.ToMatrix().TransformPoint(vector)));
+}
+
+TEST_CASE("Transform setters clear matrix override state", "[Math][Transform]")
+{
+    Ant::Math::Transform transform = Ant::Math::Transform::FromMatrix(
+        Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)));
+
+    transform.SetPosition(Ant::Math::Vector3(10.0f, 20.0f, 30.0f));
+    CheckVector3(transform.TransformPoint(Ant::Math::Vector3::Zero()), 10.0f, 20.0f, 30.0f);
+
+    transform = Ant::Math::Transform::FromMatrix(Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)));
+    transform.SetScale(Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+    CheckVector3(transform.TransformVector(Ant::Math::Vector3(1.0f, 1.0f, 1.0f)), 2.0f, 3.0f, 4.0f);
+
+    transform = Ant::Math::Transform::FromMatrix(Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)));
+    transform.SetRotation(Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f));
+    CheckVector3(transform.TransformVector(Ant::Math::Vector3(1.0f, 0.0f, 0.0f)), 0.0f, 1.0f, 0.0f);
+}
+
+TEST_CASE("Transform position setter preserves matrix override linear part", "[Math][Transform]")
+{
+    Ant::Math::Transform transform = Ant::Math::Transform::FromMatrix(
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(-2.0f, 3.0f, 4.0f))
+        * Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)));
+
+    transform.SetPosition(Ant::Math::Vector3(10.0f, 20.0f, 30.0f));
+
+    CheckVector3(transform.TransformVector(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)), -2.0f, 6.0f, 12.0f);
+    CheckVector3(transform.TransformPoint(Ant::Math::Vector3::Zero()), 10.0f, 20.0f, 30.0f);
+}
+
+TEST_CASE("Transform parent child composition applies child then parent", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    const Ant::Math::Transform parent(Ant::Math::Vector3(10.0f, 0.0f, 0.0f), yaw90, Ant::Math::Vector3(1.0f, 1.0f, 1.0f));
+    const Ant::Math::Transform child(Ant::Math::Vector3(0.0f, 2.0f, 0.0f), Ant::Math::Quaternion::Identity(), Ant::Math::Vector3(2.0f, 2.0f, 2.0f));
+    const Ant::Math::Transform combined = parent * child;
+    const Ant::Math::Vector3 point(1.0f, 0.0f, 0.0f);
+
+    CHECK(combined.TransformPoint(point).IsNearlyEqual(parent.TransformPoint(child.TransformPoint(point))));
+    CheckVector3(combined.GetPosition(), 8.0f, 0.0f, 0.0f);
+    CheckVector3(combined.GetScale(), 2.0f, 2.0f, 2.0f);
+}
+
+TEST_CASE("Transform parent child composition preserves shear-producing matrices", "[Math][Transform]")
+{
+    const Ant::Math::Transform parent(
+        Ant::Math::Vector3(5.0f, 0.0f, 0.0f),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f),
+        Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+    const Ant::Math::Transform child(
+        Ant::Math::Vector3(0.0f, 2.0f, 0.0f),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 1.0f, 0.0f), 45.0f),
+        Ant::Math::Vector3(1.0f, 2.0f, 1.0f));
+    const Ant::Math::Transform combined = parent * child;
+    const Ant::Math::Vector3 point(1.0f, 0.0f, 3.0f);
+
+    CHECK(combined.TransformPoint(point).IsNearlyEqual(parent.TransformPoint(child.TransformPoint(point)), 0.0001f));
+}
+
+TEST_CASE("Transform handles non-uniform scale with rotation", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion pitch90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 1.0f, 0.0f), 90.0f);
+    const Ant::Math::Transform transform(Ant::Math::Vector3::Zero(), pitch90, Ant::Math::Vector3(2.0f, 3.0f, 4.0f));
+
+    CheckVector3(transform.TransformVector(Ant::Math::Vector3(1.0f, 1.0f, 1.0f)), 4.0f, 3.0f, -2.0f);
+    CheckVector3(transform.InverseTransformVector(Ant::Math::Vector3(4.0f, 3.0f, -2.0f)), 1.0f, 1.0f, 1.0f);
+}
+
+TEST_CASE("Transform nearly-equal checks compare position rotation and scale", "[Math][Transform]")
+{
+    const Ant::Math::Transform base(
+        Ant::Math::Vector3(1.0f, 2.0f, 3.0f),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 30.0f),
+        Ant::Math::Vector3(4.0f, 5.0f, 6.0f));
+    const Ant::Math::Transform close(
+        Ant::Math::Vector3(1.00001f, 1.99999f, 3.00001f),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 30.00001f),
+        Ant::Math::Vector3(4.00001f, 4.99999f, 6.00001f));
+    const Ant::Math::Transform differentScale(
+        base.GetPosition(),
+        base.GetRotation(),
+        Ant::Math::Vector3(4.0f, 5.0f, 7.0f));
+
+    CHECK(base.IsNearlyEqual(close));
+    CHECK_FALSE(base.IsNearlyEqual(differentScale));
+}

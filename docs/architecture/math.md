@@ -1,0 +1,69 @@
+# Math Policy
+
+Ant Math is allowed to be UE-inspired in API shape, but it is clean-room code.
+Do not open or copy UE source while implementing this module. Names should be
+familiar where that helps engine ergonomics, while behavior comes from standard
+C++ and textbook math semantics.
+
+## Version 1 Surface
+
+The first Math foundation is intentionally float-first and scalar. It includes:
+
+- `MathCommon.h`: constants, angle conversion, `Min`, `Max`, `Clamp`, `Abs`,
+  `Lerp`, nearly-equal, and nearly-zero helpers.
+- `Vector.h`: `Vector2`, `Vector3`, and `Vector4` arithmetic, dot products,
+  length, normalization, distance, and `Vector3::Cross`.
+- `Matrix.h`: row-major `Matrix3x3` and `Matrix4x4`, row-vector transforms,
+  translation, scale, yaw/pitch/roll rotation, left-handed D3D-style
+  perspective and orthographic projection, and `LookAtLH`.
+- `Quaternion.h` and `Rotator.h`: degree-based rotators, axis-angle and rotator
+  conversions, inverse/conjugate, vector rotation, and shortest-path slerp.
+- `Geometry.h`: `Ray`, `Plane`, `Sphere`, and axis-aligned `Box`.
+- `Transform.h`: position/rotation/scale transforms with matrix-preserving
+  composition and affine inverse paths for non-uniform scale and shear cases.
+- `Color.h` and `Float16.h`: linear color, byte sRGB color, sRGB conversion,
+  non-finite channel sanitization, and IEEE half-float storage conversion.
+- `Random.h`, `Range.h`, and `UnitConversion.h`: deterministic random streams,
+  closed arithmetic ranges, and distance/angle/time conversions.
+- `Math.h`: umbrella include for the first public Math surface.
+
+## Scalar Policy
+
+The first version is float-first. Public scalar helpers use `float` for angles,
+tolerances, and nearly-equal checks unless a template is clearly more useful for
+basic scalar operations such as `Min`, `Max`, `Clamp`, `Abs`, and `Lerp`.
+
+Public angle helpers use degrees unless the function or type name explicitly says
+radians. Radian constants and conversion helpers live in `MathCommon.h`.
+
+## Future Matrix Policy
+
+Future projection and matrix helpers should be left-handed and D3D-oriented by
+default. Matrix storage and multiplication policy is row-major with row vectors.
+When a shader path needs a different convention, the conversion should be
+explicit at the boundary instead of changing Runtime Math semantics.
+
+## SIMD Policy
+
+Version 1 does not use SIMD. Keep scalar math simple, constexpr-friendly, and
+portable. SIMD can be added later behind clear types or implementation details
+after profiling proves the need.
+
+## Dependency Boundaries
+
+`engine/Runtime/Math` may depend on Core when needed, but common scalar math
+headers should avoid pulling in broad engine systems. Math must not depend on
+Application, RHI, RenderCore, Renderer, scene, editor, or game modules.
+
+Other Runtime modules may consume Math through public headers. They should not
+reach into Math private sources or tests.
+
+## Known Gaps Versus UE Math
+
+This version is a usable engine math v0, not a full UE Math clone. Missing areas
+include double and large-world variants, integer vector/point/rect types, SIMD
+and platform math layers, packed vector/color formats beyond `Float16`, rich
+matrix specializations, dual quaternions, transform calculus, intervals/range
+sets, curves, low-discrepancy random sequences, statistical helpers, broad unit
+tables, capsule/oriented bounds, octrees, convex hulls, mesh geometry algorithms,
+image math integration, and scripting/editor-facing wrappers.

@@ -24,8 +24,12 @@ Path: `engine/Runtime/Math`
 
 Responsibilities:
 
-- full-name math types such as `Vector2`, `Vector3`, and `Vector4`
-- small tested math operations
+- full-name math types such as `Vector2`, `Vector3`, `Vector4`, `Matrix4x4`,
+  `Quaternion`, `Rotator`, and `Transform`
+- clean-room, UE-inspired scalar helpers and constants through `MathCommon.h`
+- first-pass geometry, color, half-float, random stream, range, and unit
+  conversion helpers
+- umbrella public include through `<Ant/Math/Math.h>`
 - no dependency on rendering, scene, editor, or game modules
 
 ### Application

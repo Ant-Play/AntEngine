@@ -1,0 +1,150 @@
+#include <Ant/Math/Color.h>
+#include <Ant/Math/Float16.h>
+
+#include <catch_amalgamated.hpp>
+
+#include <cmath>
+#include <limits>
+
+TEST_CASE("Color and LinearColor construct default and named colors", "[Math][Color]")
+{
+    const Ant::Math::LinearColor defaultLinear;
+    const Ant::Math::LinearColor explicitLinear(0.25f, 0.5f, 0.75f, 0.8f);
+    const Ant::Math::Color defaultColor;
+    const Ant::Math::Color explicitColor(16, 32, 64, 128);
+
+    CHECK(defaultLinear.R() == Catch::Approx(0.0f));
+    CHECK(defaultLinear.G() == Catch::Approx(0.0f));
+    CHECK(defaultLinear.B() == Catch::Approx(0.0f));
+    CHECK(defaultLinear.A() == Catch::Approx(0.0f));
+    CHECK(explicitLinear.R() == Catch::Approx(0.25f));
+    CHECK(explicitLinear.G() == Catch::Approx(0.5f));
+    CHECK(explicitLinear.B() == Catch::Approx(0.75f));
+    CHECK(explicitLinear.A() == Catch::Approx(0.8f));
+
+    CHECK(defaultColor.R() == 0);
+    CHECK(defaultColor.G() == 0);
+    CHECK(defaultColor.B() == 0);
+    CHECK(defaultColor.A() == 0);
+    CHECK(explicitColor.R() == 16);
+    CHECK(explicitColor.G() == 32);
+    CHECK(explicitColor.B() == 64);
+    CHECK(explicitColor.A() == 128);
+
+    CHECK(Ant::Math::LinearColor::Black().IsNearlyEqual(Ant::Math::LinearColor(0.0f, 0.0f, 0.0f, 1.0f)));
+    CHECK(Ant::Math::LinearColor::White().IsNearlyEqual(Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f)));
+    CHECK(Ant::Math::LinearColor::Transparent().IsNearlyEqual(Ant::Math::LinearColor()));
+    CHECK(Ant::Math::Color::Black().R() == 0);
+    CHECK(Ant::Math::Color::Black().A() == 255);
+    CHECK(Ant::Math::Color::White().R() == 255);
+    CHECK(Ant::Math::Color::White().A() == 255);
+    CHECK(Ant::Math::Color::Transparent().A() == 0);
+}
+
+TEST_CASE("LinearColor clamps interpolates and compares nearly equal values", "[Math][Color]")
+{
+    const Ant::Math::LinearColor clamped = Ant::Math::LinearColor(-0.5f, 0.25f, 1.5f, 2.0f).Clamp01();
+    const Ant::Math::LinearColor lerped = Ant::Math::LinearColor::Lerp(
+        Ant::Math::LinearColor(0.0f, 0.25f, 0.5f, 0.75f),
+        Ant::Math::LinearColor(1.0f, 0.75f, 0.0f, 0.25f),
+        0.5f);
+
+    CHECK(clamped.R() == Catch::Approx(0.0f));
+    CHECK(clamped.G() == Catch::Approx(0.25f));
+    CHECK(clamped.B() == Catch::Approx(1.0f));
+    CHECK(clamped.A() == Catch::Approx(1.0f));
+
+    CHECK(lerped.R() == Catch::Approx(0.5f));
+    CHECK(lerped.G() == Catch::Approx(0.5f));
+    CHECK(lerped.B() == Catch::Approx(0.25f));
+    CHECK(lerped.A() == Catch::Approx(0.5f));
+    CHECK(lerped.IsNearlyEqual(Ant::Math::LinearColor(0.50001f, 0.49999f, 0.25001f, 0.49999f)));
+    CHECK_FALSE(lerped.IsNearlyEqual(Ant::Math::LinearColor(0.6f, 0.5f, 0.25f, 0.5f)));
+}
+
+TEST_CASE("Color converts between byte sRGB and linear colors", "[Math][Color]")
+{
+    const Ant::Math::Color black = Ant::Math::LinearColor(0.0f, 0.0f, 0.0f, 0.25f).ToColorSRGB();
+    const Ant::Math::Color white = Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 0.5f).ToColorSRGB();
+    const Ant::Math::Color mid = Ant::Math::LinearColor(0.5f, 0.5f, 0.5f, 0.75f).ToColorSRGB();
+    const Ant::Math::LinearColor midLinear = mid.ToLinearSRGB();
+
+    CHECK(black.R() == 0);
+    CHECK(black.G() == 0);
+    CHECK(black.B() == 0);
+    CHECK(black.A() == 64);
+    CHECK(white.R() == 255);
+    CHECK(white.G() == 255);
+    CHECK(white.B() == 255);
+    CHECK(white.A() == 128);
+
+    CHECK(mid.R() == 188);
+    CHECK(mid.G() == 188);
+    CHECK(mid.B() == 188);
+    CHECK(mid.A() == 191);
+    CHECK(midLinear.R() == Catch::Approx(0.5f).margin(0.01f));
+    CHECK(midLinear.G() == Catch::Approx(0.5f).margin(0.01f));
+    CHECK(midLinear.B() == Catch::Approx(0.5f).margin(0.01f));
+    CHECK(midLinear.A() == Catch::Approx(191.0f / 255.0f));
+}
+
+TEST_CASE("Color clamps linear values before byte packing", "[Math][Color]")
+{
+    const Ant::Math::Color packed = Ant::Math::Color::FromLinearSRGB(
+        Ant::Math::LinearColor(-1.0f, 2.0f, 0.0031308f, 1.25f));
+    const Ant::Math::LinearColor roundTrip = Ant::Math::LinearColor::FromColorSRGB(packed);
+
+    CHECK(packed.R() == 0);
+    CHECK(packed.G() == 255);
+    CHECK(packed.B() == 10);
+    CHECK(packed.A() == 255);
+    CHECK(roundTrip.A() == Catch::Approx(1.0f));
+}
+
+TEST_CASE("Color sanitizes non finite values before byte packing", "[Math][Color]")
+{
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const Ant::Math::Color packed = Ant::Math::LinearColor(
+        nan,
+        std::numeric_limits<float>::infinity(),
+        -std::numeric_limits<float>::infinity(),
+        nan).ToColorSRGB();
+
+    CHECK(packed.R() == 0);
+    CHECK(packed.G() == 255);
+    CHECK(packed.B() == 0);
+    CHECK(packed.A() == 0);
+}
+
+TEST_CASE("Float16 stores known half precision bit patterns", "[Math][Float16]")
+{
+    CHECK(Ant::Math::Float16(0.0f).Bits() == 0x0000);
+    CHECK(Ant::Math::Float16(-0.0f).Bits() == 0x8000);
+    CHECK(Ant::Math::Float16(1.0f).Bits() == 0x3c00);
+    CHECK(Ant::Math::Float16(-2.0f).Bits() == 0xc000);
+    CHECK(Ant::Math::Float16(std::numeric_limits<float>::infinity()).Bits() == 0x7c00);
+    CHECK(Ant::Math::Float16(-std::numeric_limits<float>::infinity()).Bits() == 0xfc00);
+    CHECK((Ant::Math::Float16(std::numeric_limits<float>::quiet_NaN()).Bits() & 0x7c00) == 0x7c00);
+    CHECK((Ant::Math::Float16(std::numeric_limits<float>::quiet_NaN()).Bits() & 0x03ff) != 0);
+}
+
+TEST_CASE("Float16 converts bits back to approximate floats", "[Math][Float16]")
+{
+    CHECK(Ant::Math::Float16::FromBits(0x0000).ToFloat() == Catch::Approx(0.0f));
+    CHECK(std::signbit(Ant::Math::Float16::FromBits(0x8000).ToFloat()));
+    CHECK(Ant::Math::Float16::FromBits(0x3c00).ToFloat() == Catch::Approx(1.0f));
+    CHECK(Ant::Math::Float16::FromBits(0xc000).ToFloat() == Catch::Approx(-2.0f));
+    CHECK(std::isinf(Ant::Math::Float16::FromBits(0x7c00).ToFloat()));
+    CHECK(std::isnan(Ant::Math::Float16::FromBits(0x7e00).ToFloat()));
+
+    CHECK(Ant::Math::Float16(0.33325f).ToFloat() == Catch::Approx(0.33325f).margin(0.001f));
+    CHECK(Ant::Math::Float16(65504.0f).ToFloat() == Catch::Approx(65504.0f));
+    CHECK(Ant::Math::Float16(1.0e-5f).ToFloat() == Catch::Approx(1.0e-5f).margin(1.0e-5f));
+}
+
+TEST_CASE("Float16 rounds halfway cases to nearest even", "[Math][Float16]")
+{
+    CHECK(Ant::Math::Float16(1.00048828125f).Bits() == 0x3c00);
+    CHECK(Ant::Math::Float16(1.00146484375f).Bits() == 0x3c02);
+    CHECK(Ant::Math::Float16(std::ldexp(1.0f, -25)).Bits() == 0x0000);
+}
