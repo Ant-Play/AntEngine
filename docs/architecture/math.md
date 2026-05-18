@@ -39,6 +39,19 @@ Stage 1 extends the public surface with:
 - `PackedTypes.h`: `Float16Color`, 8-bit normalized channels, and packed normal
   vectors.
 
+Stage 2 extends the geometry and interpolation surface with:
+
+- `AdvancedGeometry.h`: `LineSegment`, `Triangle`, `Capsule`, `OrientedBox`,
+  and plane-based `Frustum` primitives.
+- `GeometryQueries.h`: closest point, point-line/segment distance,
+  segment-plane, line-plane, line-box, line-sphere, sphere-AABB, and
+  segment-triangle helpers.
+- `SpatialQuery.h`: a small `SpatialHashGrid` broadphase for integer IDs and
+  AABB/sphere queries.
+- `InterpCurve.h`: templated curve points, sorted insertion, constant, linear,
+  cubic Hermite, and ease-in/ease-out/ease-in-out evaluation for scalar and
+  vector values.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -76,7 +89,7 @@ This version is a usable engine math v0, not a full UE Math clone. Missing areas
 include UE-scale large-world coordinate coverage, full templated scalar breadth,
 SIMD and platform math layers, packed vector/color formats beyond the first
 Stage 1 channel/normal types, deeper matrix specializations, dual quaternions,
-transform calculus, intervals/range sets, curves, low-discrepancy random
-sequences, statistical helpers, broad unit tables, capsule/oriented/frustum
-bounds, octrees, convex hulls, mesh geometry algorithms, image math integration,
-and scripting/editor-facing wrappers.
+transform calculus, intervals/range sets, richer curve modes and editor-facing
+curve metadata, low-discrepancy random sequences, statistical helpers, broad
+unit tables, octrees, convex hulls, mesh geometry algorithms, image math
+integration, and scripting/editor-facing wrappers.
