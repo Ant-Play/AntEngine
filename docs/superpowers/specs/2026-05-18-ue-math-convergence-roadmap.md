@@ -94,30 +94,9 @@ Implement the archived `P2` backlog:
 - `Int128.h` and `BigInt.h` for larger integer use cases.
 - `DoubleFloat.h` for large-world or high-precision rendering experiments.
 
-## Current Gap Summary
-
-After Stage 6, Ant Math has broad first-pass coverage but remains much smaller
-than UE Math. The largest gap is no longer whether a category exists; it is
-depth, consistency, platform breadth, and integration with real engine
-consumers.
-
-High-impact missing areas:
-
-- coherent precision naming and float/double type policy.
-- templated or alias-backed type breadth that can grow toward UE's float/double
-  split without breaking current Ant code.
-- richer geometry distance/intersection/sweep result types.
-- dynamic spatial structures and collision query foundations.
-- packed render formats, color management, and large-world rendering math.
-- broader SIMD and platform math backends.
-
-## Next Stages
-
 ### Stage 7: Precision Type System Bridge
 
-Add a stable precision vocabulary before attempting large template refactors.
-
-Scope:
+Add a stable precision vocabulary before attempting large template refactors:
 
 - `RealTypes.h`: `Real32`, `Real64`, real traits, tolerances, and scalar helper
   wrappers for `float` and `double`.
@@ -125,14 +104,23 @@ Scope:
   such as `Vector3f`, `Vector3d`, `Matrix4x4f`, and `Matrix4x4d`.
 - `PrecisionCast.h`: explicit widening and narrowing helpers for current vector
   and matrix families.
-- tests for alias stability, precision traits, conversions, and umbrella
-  include coverage.
 
-Non-goals:
+## Current Gap Summary
 
-- no wholesale `Vector`, `Matrix`, `Quaternion`, or `Transform` template
-  migration in this stage.
-- no renderer, physics, scene, or editor dependency.
+After Stage 7, Ant Math has broad first-pass coverage but remains much smaller
+than UE Math. The largest gap is no longer whether a category exists; it is
+depth, consistency, platform breadth, and integration with real engine
+consumers.
+
+High-impact missing areas:
+
+- template-backed type breadth beyond the Stage 7 precision alias bridge.
+- richer geometry distance/intersection/sweep result types.
+- dynamic spatial structures and collision query foundations.
+- packed render formats, color management, and large-world rendering math.
+- broader SIMD and platform math backends.
+
+## Next Stages
 
 ### Stage 8: Geometry Query Depth
 

@@ -2,6 +2,8 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <type_traits>
+
 TEST_CASE("Math umbrella header exposes first version public types", "[Math][Header]")
 {
     const Ant::Math::Vector3 point(1.0f, 2.0f, 3.0f);
@@ -44,4 +46,14 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     CHECK(precise.Low() == Catch::Approx(1.0));
     CHECK(translationTransform.TransformPoint(point).IsNearlyEqual(Ant::Math::Vector3(2.0f, 4.0f, 6.0f)));
     CHECK(Ant::Math::ConvertDistance(1.0f, Ant::Math::DistanceUnit::Meters, Ant::Math::DistanceUnit::Centimeters) == Catch::Approx(100.0f));
+}
+
+TEST_CASE("Math umbrella header exposes precision bridge surface", "[Math][Header]")
+{
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3f, Ant::Math::Vector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::DoubleVector3>);
+
+    const Ant::Math::Vector3d widened = Ant::Math::ToVector3d(Ant::Math::Vector3f(1.0f, 2.0f, 3.0f));
+    CHECK(widened.Z() == Catch::Approx(3.0));
+    CHECK(Ant::Math::RealNearlyEqual(1.0, 1.0 + (Ant::Math::DoubleKindaSmallNumber * 0.5)));
 }

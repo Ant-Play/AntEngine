@@ -130,29 +130,22 @@ Stage 6 delivered the former `P2` backlog:
 - `DoubleFloat.h`: split high/low precision scalar and vector helpers for
   large-coordinate experiments.
 
-## Next Route After Stage 6
+### Stage 7: Precision Type System Bridge
+
+Stage 7 added a stable precision naming and conversion bridge:
+
+- `RealTypes.h`: `Real32`, `Real64`, real traits, and scalar helper wrappers.
+- `MathFwd.h`: canonical float and double aliases for existing Ant Math types.
+- `PrecisionCast.h`: explicit widening and narrowing helpers for vector and
+  matrix families.
+
+This is a bridge stage. It does not perform a wholesale template migration of
+`Vector`, `Matrix`, `Quaternion`, or `Transform`.
+
+## Next Route After Stage 7
 
 The next route shifts from broad surface replication to depth, consistency, and
 consumer-driven production value.
-
-### Stage 7: Precision Type System Bridge
-
-Stage 7 should introduce a stable UE-style precision naming layer without
-rewriting the whole module at once.
-
-Expected deliverables:
-
-- `RealTypes.h`: `Real32`, `Real64`, real-number traits, default tolerances, and
-  scalar helper wrappers that work for both `float` and `double`.
-- `MathFwd.h`: canonical Ant aliases such as `Vector3f`, `Vector3d`,
-  `Matrix4x4f`, `Matrix4x4d`, and similar precision names for existing types.
-- `PrecisionCast.h`: explicit float/double bridge helpers for vectors and
-  matrices that centralize narrowing and widening.
-- Tests proving alias stability, scalar traits, explicit conversion behavior,
-  and umbrella include coverage.
-
-This is a bridge stage. It should not perform a wholesale template migration of
-`Vector`, `Matrix`, `Quaternion`, or `Transform` yet.
 
 ### Stage 8: Geometry Query Depth
 
@@ -229,8 +222,8 @@ scalar helpers use `float` for angles, tolerances, and nearly-equal checks unles
 a template is clearly more useful for basic scalar operations such as `Min`,
 `Max`, `Clamp`, `Abs`, and `Lerp`.
 
-Stage 7 should add precision aliases and traits before any broad template
-refactor. Future template work should preserve existing `Vector3`, `Matrix4x4`,
+Stage 7 added precision aliases and traits before any broad template refactor.
+Future template work should preserve existing `Vector3`, `Matrix4x4`,
 `Quaternion`, `Rotator`, and `Transform` source compatibility.
 
 ### Angle Policy
