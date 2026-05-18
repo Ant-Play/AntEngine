@@ -3,6 +3,8 @@
 #include <catch_amalgamated.hpp>
 
 #include <array>
+#include <bit>
+#include <cstdint>
 
 namespace
 {
@@ -72,6 +74,18 @@ TEST_CASE("ScalarVectorRegister4f supports compare select and vector helpers", "
     CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Make(4.0f, 9.0f, 16.0f, 25.0f).ReciprocalSqrt()), 0.5f, 0.3333333f, 0.25f, 0.2f);
 }
 
+TEST_CASE("ScalarVectorRegister4f compare results use bitwise masks", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4f a = Ant::Math::ScalarVectorRegister4f::Make(1.0f, 4.0f, 2.0f, 8.0f);
+    const Ant::Math::ScalarVectorRegister4f b = Ant::Math::ScalarVectorRegister4f::Make(2.0f, 3.0f, 2.0f, 1.0f);
+    const std::array<float, 4> mask = ToArray(Ant::Math::ScalarVectorRegister4f::CompareGreater(a, b));
+
+    CHECK(std::bit_cast<std::uint32_t>(mask[0]) == 0u);
+    CHECK(std::bit_cast<std::uint32_t>(mask[1]) == 0xffffffffu);
+    CHECK(std::bit_cast<std::uint32_t>(mask[2]) == 0u);
+    CHECK(std::bit_cast<std::uint32_t>(mask[3]) == 0xffffffffu);
+}
+
 TEST_CASE("VectorRegister4f matches scalar reference output", "[Math][VectorRegister]")
 {
     const Ant::Math::ScalarVectorRegister4f scalarA = Ant::Math::ScalarVectorRegister4f::Make(3.0f, 8.0f, 15.0f, 24.0f);
@@ -113,4 +127,16 @@ TEST_CASE("VectorRegister4f matches scalar reference output", "[Math][VectorRegi
     CheckLanes(ToArray(Ant::Math::VectorRegister4f::Normalize3(Ant::Math::VectorRegister4f::Make(0.0f, 3.0f, 4.0f, 9.0f))), 0.0f, 0.6f, 0.8f, 0.0f);
     CHECK(Ant::Math::VectorRegister4f::Dot3(publicA, publicB) == Catch::Approx(Ant::Math::ScalarVectorRegister4f::Dot3(scalarA, scalarB)));
     CHECK(Ant::Math::VectorRegister4f::Dot4(publicA, publicB) == Catch::Approx(Ant::Math::ScalarVectorRegister4f::Dot4(scalarA, scalarB)));
+}
+
+TEST_CASE("VectorRegister4f public compare masks match scalar bit layout", "[Math][VectorRegister]")
+{
+    const Ant::Math::VectorRegister4f a = Ant::Math::VectorRegister4f::Make(1.0f, 4.0f, 2.0f, 8.0f);
+    const Ant::Math::VectorRegister4f b = Ant::Math::VectorRegister4f::Make(2.0f, 3.0f, 2.0f, 1.0f);
+    const std::array<float, 4> mask = ToArray(Ant::Math::VectorRegister4f::CompareGreater(a, b));
+
+    CHECK(std::bit_cast<std::uint32_t>(mask[0]) == 0u);
+    CHECK(std::bit_cast<std::uint32_t>(mask[1]) == 0xffffffffu);
+    CHECK(std::bit_cast<std::uint32_t>(mask[2]) == 0u);
+    CHECK(std::bit_cast<std::uint32_t>(mask[3]) == 0xffffffffu);
 }

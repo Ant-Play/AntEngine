@@ -29,7 +29,11 @@ namespace Ant::Math
         return true;
     }
 
-    inline Matrix4x4 MakeRenderRelativeMatrix(const DoubleMatrix4x4& world, const DoubleVector3& origin) noexcept
+    inline bool TryMakeRenderRelativeMatrix(
+        const DoubleMatrix4x4& world,
+        const DoubleVector3& origin,
+        Matrix4x4& outMatrix,
+        double maxAbsValue = 16777216.0) noexcept
     {
         const DoubleMatrix4x4 relative(
             world.At(0, 0), world.At(0, 1), world.At(0, 2), world.At(0, 3),
@@ -37,11 +41,21 @@ namespace Ant::Math
             world.At(2, 0), world.At(2, 1), world.At(2, 2), world.At(2, 3),
             world.At(3, 0) - origin.X(), world.At(3, 1) - origin.Y(), world.At(3, 2) - origin.Z(), world.At(3, 3));
 
-        Matrix4x4 result;
-        return TrySafeCastMatrix(relative, result) ? result : relative.ToMatrix4x4();
+        return TrySafeCastMatrix(relative, outMatrix, maxAbsValue);
     }
 
-    inline Matrix4x4 MakeRenderRelativeInverseMatrix(const DoubleMatrix4x4& inverseWorld, const DoubleVector3& origin) noexcept
+    inline Matrix4x4 MakeRenderRelativeMatrix(const DoubleMatrix4x4& world, const DoubleVector3& origin) noexcept
+    {
+        Matrix4x4 result = Matrix4x4::Identity();
+        TryMakeRenderRelativeMatrix(world, origin, result);
+        return result;
+    }
+
+    inline bool TryMakeRenderRelativeInverseMatrix(
+        const DoubleMatrix4x4& inverseWorld,
+        const DoubleVector3& origin,
+        Matrix4x4& outMatrix,
+        double maxAbsValue = 16777216.0) noexcept
     {
         const DoubleVector3 relativeTranslation = inverseWorld.TransformPoint(origin);
         const DoubleMatrix4x4 relativeInverse(
@@ -50,7 +64,13 @@ namespace Ant::Math
             inverseWorld.At(2, 0), inverseWorld.At(2, 1), inverseWorld.At(2, 2), inverseWorld.At(2, 3),
             relativeTranslation.X(), relativeTranslation.Y(), relativeTranslation.Z(), inverseWorld.At(3, 3));
 
-        Matrix4x4 result;
-        return TrySafeCastMatrix(relativeInverse, result) ? result : relativeInverse.ToMatrix4x4();
+        return TrySafeCastMatrix(relativeInverse, outMatrix, maxAbsValue);
+    }
+
+    inline Matrix4x4 MakeRenderRelativeInverseMatrix(const DoubleMatrix4x4& inverseWorld, const DoubleVector3& origin) noexcept
+    {
+        Matrix4x4 result = Matrix4x4::Identity();
+        TryMakeRenderRelativeInverseMatrix(inverseWorld, origin, result);
+        return result;
     }
 }

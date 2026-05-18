@@ -3,8 +3,10 @@
 #include <Ant/Math/PlatformMath.h>
 
 #include <array>
+#include <bit>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
 
 #if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
     #define ANT_MATH_VECTOR_REGISTER_HAS_SSE2 1
@@ -15,6 +17,24 @@
 
 namespace Ant::Math
 {
+    namespace Detail
+    {
+        constexpr float VectorMaskTrueFloat() noexcept
+        {
+            return std::bit_cast<float>(0xffffffffu);
+        }
+
+        constexpr float VectorMaskFalseFloat() noexcept
+        {
+            return 0.0f;
+        }
+
+        constexpr bool VectorMaskLaneIsSet(float value) noexcept
+        {
+            return std::bit_cast<std::uint32_t>(value) != 0u;
+        }
+    }
+
     enum class VectorRegisterBackend
     {
         Scalar,
@@ -110,37 +130,37 @@ namespace Ant::Math
         static constexpr ScalarVectorRegister4f CompareGreater(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
-                a.m_Lanes[0] > b.m_Lanes[0] ? 1.0f : 0.0f,
-                a.m_Lanes[1] > b.m_Lanes[1] ? 1.0f : 0.0f,
-                a.m_Lanes[2] > b.m_Lanes[2] ? 1.0f : 0.0f,
-                a.m_Lanes[3] > b.m_Lanes[3] ? 1.0f : 0.0f);
+                a.m_Lanes[0] > b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] > b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] > b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] > b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
         static constexpr ScalarVectorRegister4f CompareGreaterEqual(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
-                a.m_Lanes[0] >= b.m_Lanes[0] ? 1.0f : 0.0f,
-                a.m_Lanes[1] >= b.m_Lanes[1] ? 1.0f : 0.0f,
-                a.m_Lanes[2] >= b.m_Lanes[2] ? 1.0f : 0.0f,
-                a.m_Lanes[3] >= b.m_Lanes[3] ? 1.0f : 0.0f);
+                a.m_Lanes[0] >= b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] >= b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] >= b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] >= b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
         static constexpr ScalarVectorRegister4f CompareLess(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
-                a.m_Lanes[0] < b.m_Lanes[0] ? 1.0f : 0.0f,
-                a.m_Lanes[1] < b.m_Lanes[1] ? 1.0f : 0.0f,
-                a.m_Lanes[2] < b.m_Lanes[2] ? 1.0f : 0.0f,
-                a.m_Lanes[3] < b.m_Lanes[3] ? 1.0f : 0.0f);
+                a.m_Lanes[0] < b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] < b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] < b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] < b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
         static constexpr ScalarVectorRegister4f CompareEqual(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
-                a.m_Lanes[0] == b.m_Lanes[0] ? 1.0f : 0.0f,
-                a.m_Lanes[1] == b.m_Lanes[1] ? 1.0f : 0.0f,
-                a.m_Lanes[2] == b.m_Lanes[2] ? 1.0f : 0.0f,
-                a.m_Lanes[3] == b.m_Lanes[3] ? 1.0f : 0.0f);
+                a.m_Lanes[0] == b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] == b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] == b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] == b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
         static constexpr ScalarVectorRegister4f Select(
@@ -149,10 +169,10 @@ namespace Ant::Math
             const ScalarVectorRegister4f& falseValue) noexcept
         {
             return ScalarVectorRegister4f(
-                mask.m_Lanes[0] != 0.0f ? trueValue.m_Lanes[0] : falseValue.m_Lanes[0],
-                mask.m_Lanes[1] != 0.0f ? trueValue.m_Lanes[1] : falseValue.m_Lanes[1],
-                mask.m_Lanes[2] != 0.0f ? trueValue.m_Lanes[2] : falseValue.m_Lanes[2],
-                mask.m_Lanes[3] != 0.0f ? trueValue.m_Lanes[3] : falseValue.m_Lanes[3]);
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[0]) ? trueValue.m_Lanes[0] : falseValue.m_Lanes[0],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[1]) ? trueValue.m_Lanes[1] : falseValue.m_Lanes[1],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[2]) ? trueValue.m_Lanes[2] : falseValue.m_Lanes[2],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[3]) ? trueValue.m_Lanes[3] : falseValue.m_Lanes[3]);
         }
 
         static constexpr ScalarVectorRegister4f Cross3(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
@@ -441,54 +461,22 @@ namespace Ant::Math
 
         static Sse2VectorRegister4f CompareGreater(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
-            alignas(16) float aLanes[4]{};
-            alignas(16) float bLanes[4]{};
-            a.Store(aLanes);
-            b.Store(bLanes);
-            return Make(
-                aLanes[0] > bLanes[0] ? 1.0f : 0.0f,
-                aLanes[1] > bLanes[1] ? 1.0f : 0.0f,
-                aLanes[2] > bLanes[2] ? 1.0f : 0.0f,
-                aLanes[3] > bLanes[3] ? 1.0f : 0.0f);
+            return Sse2VectorRegister4f(_mm_cmpgt_ps(a.m_Value, b.m_Value));
         }
 
         static Sse2VectorRegister4f CompareGreaterEqual(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
-            alignas(16) float aLanes[4]{};
-            alignas(16) float bLanes[4]{};
-            a.Store(aLanes);
-            b.Store(bLanes);
-            return Make(
-                aLanes[0] >= bLanes[0] ? 1.0f : 0.0f,
-                aLanes[1] >= bLanes[1] ? 1.0f : 0.0f,
-                aLanes[2] >= bLanes[2] ? 1.0f : 0.0f,
-                aLanes[3] >= bLanes[3] ? 1.0f : 0.0f);
+            return Sse2VectorRegister4f(_mm_cmpge_ps(a.m_Value, b.m_Value));
         }
 
         static Sse2VectorRegister4f CompareLess(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
-            alignas(16) float aLanes[4]{};
-            alignas(16) float bLanes[4]{};
-            a.Store(aLanes);
-            b.Store(bLanes);
-            return Make(
-                aLanes[0] < bLanes[0] ? 1.0f : 0.0f,
-                aLanes[1] < bLanes[1] ? 1.0f : 0.0f,
-                aLanes[2] < bLanes[2] ? 1.0f : 0.0f,
-                aLanes[3] < bLanes[3] ? 1.0f : 0.0f);
+            return Sse2VectorRegister4f(_mm_cmplt_ps(a.m_Value, b.m_Value));
         }
 
         static Sse2VectorRegister4f CompareEqual(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
-            alignas(16) float aLanes[4]{};
-            alignas(16) float bLanes[4]{};
-            a.Store(aLanes);
-            b.Store(bLanes);
-            return Make(
-                aLanes[0] == bLanes[0] ? 1.0f : 0.0f,
-                aLanes[1] == bLanes[1] ? 1.0f : 0.0f,
-                aLanes[2] == bLanes[2] ? 1.0f : 0.0f,
-                aLanes[3] == bLanes[3] ? 1.0f : 0.0f);
+            return Sse2VectorRegister4f(_mm_cmpeq_ps(a.m_Value, b.m_Value));
         }
 
         static Sse2VectorRegister4f Select(
@@ -496,17 +484,9 @@ namespace Ant::Math
             const Sse2VectorRegister4f& trueValue,
             const Sse2VectorRegister4f& falseValue) noexcept
         {
-            alignas(16) float maskLanes[4]{};
-            alignas(16) float trueLanes[4]{};
-            alignas(16) float falseLanes[4]{};
-            mask.Store(maskLanes);
-            trueValue.Store(trueLanes);
-            falseValue.Store(falseLanes);
-            return Make(
-                maskLanes[0] != 0.0f ? trueLanes[0] : falseLanes[0],
-                maskLanes[1] != 0.0f ? trueLanes[1] : falseLanes[1],
-                maskLanes[2] != 0.0f ? trueLanes[2] : falseLanes[2],
-                maskLanes[3] != 0.0f ? trueLanes[3] : falseLanes[3]);
+            return Sse2VectorRegister4f(_mm_or_ps(
+                _mm_and_ps(mask.m_Value, trueValue.m_Value),
+                _mm_andnot_ps(mask.m_Value, falseValue.m_Value)));
         }
 
         static Sse2VectorRegister4f Cross3(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept

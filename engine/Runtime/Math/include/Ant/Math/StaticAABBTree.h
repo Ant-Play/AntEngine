@@ -193,9 +193,14 @@ namespace Ant::Math
                 {
                     const float aAxis = AxisValue(a.Center, axis);
                     const float bAxis = AxisValue(b.Center, axis);
-                    if (!Ant::Math::IsNearlyEqual(aAxis, bAxis, SmallNumber))
+                    if (aAxis < bAxis)
                     {
-                        return aAxis < bAxis;
+                        return true;
+                    }
+
+                    if (bAxis < aAxis)
+                    {
+                        return false;
                     }
 
                     return a.Id < b.Id;

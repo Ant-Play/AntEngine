@@ -52,6 +52,24 @@ TEST_CASE("StaticAABBTree applies include and exclude filters", "[Math][StaticAA
     CHECK_FALSE(Ant::Math::QueryFilter{ 0xffffffffu, 0x1u }.Allows(0x1u));
 }
 
+TEST_CASE("StaticAABBTree recursively splits entries larger than leaf size", "[Math][StaticAABBTree]")
+{
+    Ant::Math::StaticAABBTree tree;
+    tree.Build({
+        { 10, MakeBox(-10.0f, -1.0f, -1.0f, -9.0f, 1.0f, 1.0f), 0x1u },
+        { 20, MakeBox(-5.0f, -1.0f, -1.0f, -4.0f, 1.0f, 1.0f), 0x1u },
+        { 30, MakeBox(0.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f), 0x2u },
+        { 40, MakeBox(5.0f, -1.0f, -1.0f, 6.0f, 1.0f, 1.0f), 0x2u },
+        { 50, MakeBox(10.0f, -1.0f, -1.0f, 11.0f, 1.0f, 1.0f), 0x4u },
+        { 60, MakeBox(15.0f, -1.0f, -1.0f, 16.0f, 1.0f, 1.0f), 0x8u },
+    });
+
+    CHECK(tree.Count() == 6);
+    CheckIds(tree.Query(MakeBox(-6.0f, -2.0f, -2.0f, 6.0f, 2.0f, 2.0f)), { 20, 30, 40 });
+    CheckIds(tree.Query(MakeBox(-20.0f, -2.0f, -2.0f, 20.0f, 2.0f, 2.0f), Ant::Math::QueryFilter{ 0x8u, 0u }), { 60 });
+    CheckIds(tree.Query(Ant::Math::Sphere(Ant::Math::Vector3(10.5f, 0.0f, 0.0f), 0.25f)), { 50 });
+}
+
 TEST_CASE("StaticAABBTree normalizes degenerate and reversed bounds", "[Math][StaticAABBTree]")
 {
     Ant::Math::StaticAABBTree tree;
