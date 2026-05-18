@@ -106,6 +106,14 @@ Implement the P0 backlog in two sub-batches:
 - Stage 4B, geometry algorithms and hierarchical broadphase: `ConvexHull2D.h`
   and `Octree.h`.
 
+## Stage 5: P1 Core Infrastructure And Advanced Math
+
+Implement the P1 backlog as focused clean-room utility modules:
+
+- Stage 5A, core infrastructure: `Interval.h`, `RangeSet.h`, `GuardedInt.h`.
+- Stage 5B, advanced math helpers: `PolynomialRootSolver.h`, `SHMath.h`, and
+  `DualQuat.h`.
+
 ## Gates
 
 - Preserve clean-room implementation: no copied UE source and no Unreal type

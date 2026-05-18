@@ -68,6 +68,17 @@ Stage 4 P0 adds the first isolated runtime algorithm layer:
 - `Octree.h`: hierarchical AABB broadphase for integer IDs with AABB and sphere
   queries.
 
+Stage 5 P1 adds core infrastructure and advanced math helpers:
+
+- `Interval.h` and `RangeSet.h`: open/closed scalar intervals and normalized
+  multi-interval sets.
+- `PolynomialRootSolver.h`: sorted unique real roots for linear, quadratic, and
+  cubic polynomials.
+- `GuardedInt.h`: checked integer arithmetic with invalid-state propagation.
+- `SHMath.h`: low-order scalar spherical harmonic basis and coefficient helpers.
+- `DualQuat.h`: rigid dual-quaternion transform helpers for rotation and
+  translation.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -100,7 +111,7 @@ Application, RHI, RenderCore, Renderer, scene, editor, or game modules.
 Other Runtime modules may consume Math through public headers. They should not
 reach into Math private sources or tests.
 
-## Roadmap Priorities After Stage 4 P0
+## Roadmap Priorities After Stage 5 P1
 
 P0 focused on runtime algorithm value that can be tested in isolation and used
 soon by renderer, scene, editor, profiling, and debug workflows. The delivered
@@ -111,8 +122,8 @@ Stage 4 P0 surface is:
 - `ConvexHull2D.h`: deterministic 2D convex hull construction.
 - `Octree.h`: hierarchical AABB broadphase for integer IDs.
 
-P1 covers core infrastructure and advanced math that should follow when there is
-a direct consumer or a focused stage:
+P1 covered core infrastructure and advanced math that should follow when there
+is a direct consumer or a focused stage. The delivered Stage 5 P1 surface is:
 
 - `Interval.h` and `RangeSet.h` for open/closed bounds and normalized multi-range
   operations.
@@ -136,10 +147,11 @@ This version is a usable engine math v0, not a full UE Math clone. Missing areas
 include UE-scale large-world coordinate coverage, full templated scalar breadth,
 broader SIMD and platform backends beyond the first SSE2 pilot, packed
 vector/color formats beyond the first Stage 1 channel/normal types, deeper
-matrix specializations, dual quaternions, transform calculus, intervals/range
-sets, richer curve modes and editor-facing curve metadata, low-discrepancy
-coverage beyond first-pass Halton/Sobol helpers, production octree policies and
-specialized spatial structures, broad unit tables, mesh geometry algorithms,
-image math integration, and scripting/editor-facing wrappers. The P1/P2 roadmap
-above is the current order for shrinking those gaps without building unused
-compatibility shells.
+matrix specializations, transform calculus, richer curve modes and
+editor-facing curve metadata, roots beyond the first low-degree real solvers,
+production spherical-harmonic lighting integration beyond scalar low-order
+helpers, low-discrepancy coverage beyond first-pass Halton/Sobol helpers,
+production octree policies and specialized spatial structures, broad unit
+tables, mesh geometry algorithms, image math integration, and
+scripting/editor-facing wrappers. The P2 roadmap above is the current order for
+shrinking those gaps without building unused compatibility shells.

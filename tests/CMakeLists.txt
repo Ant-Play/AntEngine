@@ -34,11 +34,13 @@ ant_add_test_executable(AntMathTests
   Math/ColorTests.cpp
   Math/ConvexHull2DTests.cpp
   Math/DoubleMathTests.cpp
+  Math/DualQuatTests.cpp
   Math/GeometryTests.cpp
   Math/GeometryQueriesTests.cpp
   Math/GuardedIntTests.cpp
   Math/IntVectorTests.cpp
   Math/InterpCurveTests.cpp
+  Math/IntervalRangeSetTests.cpp
   Math/LowDiscrepancyTests.cpp
   Math/MathCommonTests.cpp
   Math/MathHeaderTests.cpp
@@ -47,8 +49,10 @@ ant_add_test_executable(AntMathTests
   Math/OctreeTests.cpp
   Math/PackedTypesTests.cpp
   Math/PlatformMathTests.cpp
+  Math/PolynomialRootSolverTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
+  Math/SHMathTests.cpp
   Math/SpatialQueryTests.cpp
   Math/StatisticsTests.cpp
   Math/TransformTests.cpp
