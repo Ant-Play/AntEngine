@@ -54,6 +54,7 @@ ant_add_test_executable(AntMathTests
   Math/PackedTypesTests.cpp
   Math/PlatformMathTests.cpp
   Math/PolynomialRootSolverTests.cpp
+  Math/PrecisionCastTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
   Math/RealTypesTests.cpp

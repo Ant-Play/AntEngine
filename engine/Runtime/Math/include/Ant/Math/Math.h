@@ -30,6 +30,7 @@
 #include <Ant/Math/Range.h>
 #include <Ant/Math/RealTypes.h>
 #include <Ant/Math/MathFwd.h>
+#include <Ant/Math/PrecisionCast.h>
 #include <Ant/Math/RangeSet.h>
 #include <Ant/Math/Rotator.h>
 #include <Ant/Math/SHMath.h>
