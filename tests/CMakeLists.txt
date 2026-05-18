@@ -66,6 +66,7 @@ ant_add_test_executable(AntMathTests
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp
   Math/VectorTests.cpp
+  Math/VectorRegisterDoubleTests.cpp
   Math/VectorRegisterTests.cpp
   TestSupport/TestMacros.h
 )

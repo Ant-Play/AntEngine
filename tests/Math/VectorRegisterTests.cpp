@@ -49,6 +49,29 @@ TEST_CASE("ScalarVectorRegister4f computes dot products", "[Math][VectorRegister
     CHECK(Ant::Math::ScalarVectorRegister4f::Dot4(a, b) == Catch::Approx(70.0f));
 }
 
+TEST_CASE("ScalarVectorRegister4f supports compare select and vector helpers", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4f a = Ant::Math::ScalarVectorRegister4f::Make(1.0f, 4.0f, 2.0f, 8.0f);
+    const Ant::Math::ScalarVectorRegister4f b = Ant::Math::ScalarVectorRegister4f::Make(2.0f, 3.0f, 2.0f, 1.0f);
+    const Ant::Math::ScalarVectorRegister4f trueValue = Ant::Math::ScalarVectorRegister4f::Make(10.0f, 10.0f, 10.0f, 10.0f);
+    const Ant::Math::ScalarVectorRegister4f falseValue = Ant::Math::ScalarVectorRegister4f::Make(-1.0f, -1.0f, -1.0f, -1.0f);
+
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::MultiplyAdd(a, b, trueValue)), 12.0f, 22.0f, 14.0f, 18.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Select(Ant::Math::ScalarVectorRegister4f::CompareGreater(a, b), trueValue, falseValue)), -1.0f, 10.0f, -1.0f, 10.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Select(Ant::Math::ScalarVectorRegister4f::CompareGreaterEqual(a, b), trueValue, falseValue)), -1.0f, 10.0f, 10.0f, 10.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Select(Ant::Math::ScalarVectorRegister4f::CompareLess(a, b), trueValue, falseValue)), 10.0f, -1.0f, -1.0f, -1.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Select(Ant::Math::ScalarVectorRegister4f::CompareEqual(a, b), trueValue, falseValue)), -1.0f, -1.0f, 10.0f, -1.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Cross3(
+                   Ant::Math::ScalarVectorRegister4f::Make(1.0f, 0.0f, 0.0f, 9.0f),
+                   Ant::Math::ScalarVectorRegister4f::Make(0.0f, 1.0f, 0.0f, 9.0f))),
+        0.0f,
+        0.0f,
+        1.0f,
+        0.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Normalize3(Ant::Math::ScalarVectorRegister4f::Make(0.0f, 3.0f, 4.0f, 9.0f))), 0.0f, 0.6f, 0.8f, 0.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Make(4.0f, 9.0f, 16.0f, 25.0f).ReciprocalSqrt()), 0.5f, 0.3333333f, 0.25f, 0.2f);
+}
+
 TEST_CASE("VectorRegister4f matches scalar reference output", "[Math][VectorRegister]")
 {
     const Ant::Math::ScalarVectorRegister4f scalarA = Ant::Math::ScalarVectorRegister4f::Make(3.0f, 8.0f, 15.0f, 24.0f);
@@ -66,6 +89,28 @@ TEST_CASE("VectorRegister4f matches scalar reference output", "[Math][VectorRegi
     CheckLanes(ToArray(publicA * publicB), ToArray(scalarA * scalarB)[0], ToArray(scalarA * scalarB)[1], ToArray(scalarA * scalarB)[2], ToArray(scalarA * scalarB)[3]);
     CheckLanes(ToArray(publicA / publicB), ToArray(scalarA / scalarB)[0], ToArray(scalarA / scalarB)[1], ToArray(scalarA / scalarB)[2], ToArray(scalarA / scalarB)[3]);
     CheckLanes(ToArray(publicA.Sqrt()), ToArray(scalarA.Sqrt())[0], ToArray(scalarA.Sqrt())[1], ToArray(scalarA.Sqrt())[2], ToArray(scalarA.Sqrt())[3]);
+    CheckLanes(ToArray(publicB.ReciprocalSqrt()), ToArray(scalarB.ReciprocalSqrt())[0], ToArray(scalarB.ReciprocalSqrt())[1], ToArray(scalarB.ReciprocalSqrt())[2], ToArray(scalarB.ReciprocalSqrt())[3]);
+    CheckLanes(
+        ToArray(Ant::Math::VectorRegister4f::MultiplyAdd(publicA, publicB, publicB)),
+        ToArray(Ant::Math::ScalarVectorRegister4f::MultiplyAdd(scalarA, scalarB, scalarB))[0],
+        ToArray(Ant::Math::ScalarVectorRegister4f::MultiplyAdd(scalarA, scalarB, scalarB))[1],
+        ToArray(Ant::Math::ScalarVectorRegister4f::MultiplyAdd(scalarA, scalarB, scalarB))[2],
+        ToArray(Ant::Math::ScalarVectorRegister4f::MultiplyAdd(scalarA, scalarB, scalarB))[3]);
+    CheckLanes(
+        ToArray(Ant::Math::VectorRegister4f::Select(Ant::Math::VectorRegister4f::CompareGreater(publicA, publicB), publicA, publicB)),
+        3.0f,
+        8.0f,
+        15.0f,
+        24.0f);
+    CheckLanes(
+        ToArray(Ant::Math::VectorRegister4f::Cross3(
+            Ant::Math::VectorRegister4f::Make(1.0f, 0.0f, 0.0f, 0.0f),
+            Ant::Math::VectorRegister4f::Make(0.0f, 1.0f, 0.0f, 0.0f))),
+        0.0f,
+        0.0f,
+        1.0f,
+        0.0f);
+    CheckLanes(ToArray(Ant::Math::VectorRegister4f::Normalize3(Ant::Math::VectorRegister4f::Make(0.0f, 3.0f, 4.0f, 9.0f))), 0.0f, 0.6f, 0.8f, 0.0f);
     CHECK(Ant::Math::VectorRegister4f::Dot3(publicA, publicB) == Catch::Approx(Ant::Math::ScalarVectorRegister4f::Dot3(scalarA, scalarB)));
     CHECK(Ant::Math::VectorRegister4f::Dot4(publicA, publicB) == Catch::Approx(Ant::Math::ScalarVectorRegister4f::Dot4(scalarA, scalarB)));
 }

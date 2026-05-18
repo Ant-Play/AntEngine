@@ -1,0 +1,58 @@
+#include <Ant/Math/VectorRegister.h>
+
+#include <catch_amalgamated.hpp>
+
+#include <array>
+#include <type_traits>
+
+namespace
+{
+    template <typename RegisterT>
+    std::array<double, 4> ToDoubleArray(const RegisterT& value)
+    {
+        std::array<double, 4> lanes{};
+        value.Store(lanes.data());
+        return lanes;
+    }
+
+    void CheckDoubleLanes(const std::array<double, 4>& lanes, double x, double y, double z, double w)
+    {
+        CHECK(lanes[0] == Catch::Approx(x));
+        CHECK(lanes[1] == Catch::Approx(y));
+        CHECK(lanes[2] == Catch::Approx(z));
+        CHECK(lanes[3] == Catch::Approx(w));
+    }
+}
+
+TEST_CASE("ScalarVectorRegister4d loads stores and performs lane arithmetic", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(1.0, 4.0, 9.0, 16.0);
+    const Ant::Math::ScalarVectorRegister4d b = Ant::Math::ScalarVectorRegister4d::Make(2.0, 2.0, 3.0, 4.0);
+
+    CHECK(a.Lane(0) == Catch::Approx(1.0));
+    CHECK(a.Lane(3) == Catch::Approx(16.0));
+    CheckDoubleLanes(ToDoubleArray(a + b), 3.0, 6.0, 12.0, 20.0);
+    CheckDoubleLanes(ToDoubleArray(a - b), -1.0, 2.0, 6.0, 12.0);
+    CheckDoubleLanes(ToDoubleArray(a * b), 2.0, 8.0, 27.0, 64.0);
+    CheckDoubleLanes(ToDoubleArray(a / b), 0.5, 2.0, 3.0, 4.0);
+    CheckDoubleLanes(ToDoubleArray(a.Sqrt()), 1.0, 2.0, 3.0, 4.0);
+    CheckDoubleLanes(ToDoubleArray(b.Reciprocal()), 0.5, 0.5, 0.3333333333333333, 0.25);
+    CheckDoubleLanes(ToDoubleArray(b.ReciprocalSqrt()), 0.70710678118, 0.70710678118, 0.57735026919, 0.5);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::MultiplyAdd(a, b, b)), 4.0, 10.0, 30.0, 68.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Min(a, b)), 1.0, 2.0, 3.0, 4.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Max(a, b)), 2.0, 4.0, 9.0, 16.0);
+}
+
+TEST_CASE("VectorRegister4d is the scalar reference double register", "[Math][VectorRegister]")
+{
+    STATIC_CHECK(std::is_same_v<Ant::Math::VectorRegister4d, Ant::Math::ScalarVectorRegister4d>);
+
+    const double source[4] = { 1.0, 2.0, 3.0, 4.0 };
+    const Ant::Math::VectorRegister4d loaded = Ant::Math::VectorRegister4d::Load(source);
+    const Ant::Math::VectorRegister4d doubled = loaded + loaded;
+
+    CheckDoubleLanes(ToDoubleArray(loaded), 1.0, 2.0, 3.0, 4.0);
+    CheckDoubleLanes(ToDoubleArray(doubled), 2.0, 4.0, 6.0, 8.0);
+    CHECK(Ant::Math::VectorRegister4d::Dot3(loaded, doubled) == Catch::Approx(28.0));
+    CHECK(Ant::Math::VectorRegister4d::Dot4(loaded, doubled) == Catch::Approx(60.0));
+}
