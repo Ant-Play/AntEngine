@@ -91,6 +91,35 @@ Application, RHI, RenderCore, Renderer, scene, editor, or game modules.
 Other Runtime modules may consume Math through public headers. They should not
 reach into Math private sources or tests.
 
+## Roadmap Priorities After Stage 3
+
+P0 focuses on runtime algorithm value that can be tested in isolation and used
+soon by renderer, scene, editor, profiling, and debug workflows:
+
+- `LowDiscrepancy.h`: Halton, Van der Corput, and Sobol sequence helpers.
+- `Statistics.h`: running statistics and fixed-window moving averages.
+- `ConvexHull2D.h`: deterministic 2D convex hull construction.
+- `Octree.h`: hierarchical AABB broadphase for integer IDs.
+
+P1 covers core infrastructure and advanced math that should follow when there is
+a direct consumer or a focused stage:
+
+- `Interval.h` and `RangeSet.h` for open/closed bounds and normalized multi-range
+  operations.
+- `PolynomialRootSolver.h` for curve, geometry, and motion-analysis roots.
+- `GuardedInt.h` for checked integer arithmetic around asset, allocation, index,
+  and serialization boundaries.
+- `SHMath.h` for low-order spherical harmonic lighting and probe data.
+- `DualQuat.h` for animation and rigid transform blending.
+
+P2 remains deferred until matching engine systems are ready:
+
+- `TransformCalculus*.h` for generalized transform algebra.
+- `BasicMathExpressionEvaluator.h` for console/editor expression input.
+- `Int128.h` and `BigInt.h` for large integer use cases.
+- `DoubleFloat.h` for large-world or high-precision rendering paths beyond the
+  existing double vector bridge.
+
 ## Known Gaps Versus UE Math
 
 This version is a usable engine math v0, not a full UE Math clone. Missing areas
@@ -101,4 +130,5 @@ matrix specializations, dual quaternions, transform calculus, intervals/range
 sets, richer curve modes and editor-facing curve metadata, low-discrepancy
 random sequences, statistical helpers, broad unit tables, octrees, convex hulls,
 mesh geometry algorithms, image math integration, and scripting/editor-facing
-wrappers.
+wrappers. The P0/P1/P2 roadmap above is the current order for shrinking those
+gaps without building unused compatibility shells.

@@ -48,6 +48,64 @@ after the scalar API is stable:
 - one narrow SIMD backend pilot, guarded by scalar reference tests
 - lightweight performance verification so SIMD work has evidence behind it
 
+## Post-Stage-3 Priority Backlog
+
+After Stage 3, Ant Math has the main scalar, type, geometry, curve, platform,
+and vector-register foundation in place. The next work should shift from broad
+surface replication to algorithmic modules that produce direct engine value.
+
+### P0: Runtime Algorithm Value
+
+These modules should be implemented next because they are small enough to test
+well and likely to be consumed by renderer, scene, editor, and profiling work:
+
+- `LowDiscrepancy.h`: Halton and Sobol sequence helpers for temporal jitter,
+  sampling tests, procedural placement, and future render denoising experiments.
+- `Statistics.h`: moving average and running statistics helpers for frame time,
+  performance counters, telemetry, and runtime debug panels.
+- `ConvexHull2D.h`: stable 2D convex hull construction for projected geometry,
+  editor selection, navigation footprints, and debug visualization.
+- `Octree.h`: a generic 3D octree broadphase that can replace or complement the
+  simple `SpatialHashGrid` when hierarchical bounds queries are needed.
+
+### P1: Core Infrastructure And Advanced Math
+
+These should follow P0 when there is a direct consumer or when a focused stage
+can provide clear tests:
+
+- `Interval.h` and `RangeSet.h`: open/closed interval bounds, union,
+  intersection, difference, and normalized multi-range sets.
+- `PolynomialRootSolver.h`: low-degree polynomial roots for curve, geometry,
+  and motion-analysis queries.
+- `GuardedInt.h`: checked integer arithmetic for asset sizes, allocation
+  counts, indices, and serialization bounds.
+- `SHMath.h`: low-order spherical harmonic basis and coefficient helpers for
+  probes and environment lighting.
+- `DualQuat.h`: dual-quaternion rigid transform blending for animation and
+  skeletal skinning paths.
+
+### P2: Deferred Specialized Systems
+
+These are useful UE Math areas, but they should wait until matching engine
+systems exist or a narrower consumer-driven design is available:
+
+- `TransformCalculus*.h`: generalized transform algebra over scale, rotation,
+  translation, matrices, and 2D transforms.
+- `BasicMathExpressionEvaluator.h`: text expression parsing for console,
+  editor, and property-entry workflows.
+- `Int128.h` and `BigInt.h`: larger integer types beyond the checked-arithmetic
+  needs covered by `GuardedInt`.
+- `DoubleFloat.h`: split high/low precision coordinates for large-world or
+  high-precision rendering paths beyond the existing double vector bridge.
+
+## Stage 4: P0 Algorithmic Runtime Value
+
+Implement the P0 backlog in two sub-batches:
+
+- Stage 4A, sampling and statistics: `LowDiscrepancy.h` and `Statistics.h`.
+- Stage 4B, geometry algorithms and hierarchical broadphase: `ConvexHull2D.h`
+  and `Octree.h`.
+
 ## Gates
 
 - Preserve clean-room implementation: no copied UE source and no Unreal type
