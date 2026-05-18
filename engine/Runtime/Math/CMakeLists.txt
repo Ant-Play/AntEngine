@@ -9,6 +9,7 @@ add_library(AntMath STATIC
   include/Ant/Math/MathCommon.h
   include/Ant/Math/Matrix.h
   include/Ant/Math/MatrixTypes.h
+  include/Ant/Math/PackedTypes.h
   include/Ant/Math/Quaternion.h
   include/Ant/Math/Random.h
   include/Ant/Math/Range.h

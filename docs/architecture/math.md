@@ -27,6 +27,18 @@ The first Math foundation is intentionally float-first and scalar. It includes:
   closed arithmetic ranges, and distance/angle/time conversions.
 - `Math.h`: umbrella include for the first public Math surface.
 
+Stage 1 extends the public surface with:
+
+- `IntVector.h`: `IntPoint`, `IntVector2`, `IntVector3`, `IntVector4`, and
+  inclusive `IntRect` helpers.
+- `DoubleMath.h`: double precision vectors and `DoubleMatrix4x4` with explicit
+  float conversion bridges.
+- `Bounds.h`: `Box2D` and `BoxSphereBounds`.
+- `MatrixTypes.h`: named matrix wrappers for translation, scale, rotation,
+  perspective, orthographic, and mirror matrices.
+- `PackedTypes.h`: `Float16Color`, 8-bit normalized channels, and packed normal
+  vectors.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -61,9 +73,10 @@ reach into Math private sources or tests.
 ## Known Gaps Versus UE Math
 
 This version is a usable engine math v0, not a full UE Math clone. Missing areas
-include double and large-world variants, integer vector/point/rect types, SIMD
-and platform math layers, packed vector/color formats beyond `Float16`, rich
-matrix specializations, dual quaternions, transform calculus, intervals/range
-sets, curves, low-discrepancy random sequences, statistical helpers, broad unit
-tables, capsule/oriented bounds, octrees, convex hulls, mesh geometry algorithms,
-image math integration, and scripting/editor-facing wrappers.
+include UE-scale large-world coordinate coverage, full templated scalar breadth,
+SIMD and platform math layers, packed vector/color formats beyond the first
+Stage 1 channel/normal types, deeper matrix specializations, dual quaternions,
+transform calculus, intervals/range sets, curves, low-discrepancy random
+sequences, statistical helpers, broad unit tables, capsule/oriented/frustum
+bounds, octrees, convex hulls, mesh geometry algorithms, image math integration,
+and scripting/editor-facing wrappers.

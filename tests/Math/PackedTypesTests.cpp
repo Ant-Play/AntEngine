@@ -1,0 +1,71 @@
+#include <Ant/Math/PackedTypes.h>
+
+#include <catch_amalgamated.hpp>
+
+#include <limits>
+
+TEST_CASE("Float16Color stores and restores linear colors", "[Math][PackedTypes]")
+{
+    const Ant::Math::LinearColor source(0.25f, 0.5f, 0.75f, 1.0f);
+    const Ant::Math::Float16Color packed(source);
+    const Ant::Math::LinearColor roundTrip = packed.ToLinearColor();
+
+    CHECK(packed.R().ToFloat() == Catch::Approx(0.25f).margin(0.001f));
+    CHECK(packed.G().ToFloat() == Catch::Approx(0.5f).margin(0.001f));
+    CHECK(packed.B().ToFloat() == Catch::Approx(0.75f).margin(0.001f));
+    CHECK(packed.A().ToFloat() == Catch::Approx(1.0f).margin(0.001f));
+    CHECK(roundTrip.R() == Catch::Approx(0.25f).margin(0.001f));
+    CHECK(roundTrip.G() == Catch::Approx(0.5f).margin(0.001f));
+    CHECK(roundTrip.B() == Catch::Approx(0.75f).margin(0.001f));
+    CHECK(roundTrip.A() == Catch::Approx(1.0f).margin(0.001f));
+}
+
+TEST_CASE("PackedUNorm8 clamps and sanitizes values", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedUNorm8 low(-1.0f);
+    const Ant::Math::PackedUNorm8 mid(0.5f);
+    const Ant::Math::PackedUNorm8 high(2.0f);
+    const Ant::Math::PackedUNorm8 positiveInfinity(std::numeric_limits<float>::infinity());
+    const Ant::Math::PackedUNorm8 nan(std::numeric_limits<float>::quiet_NaN());
+
+    CHECK(low.Bits() == 0);
+    CHECK(mid.Bits() == 128);
+    CHECK(mid.ToFloat() == Catch::Approx(128.0f / 255.0f));
+    CHECK(high.Bits() == 255);
+    CHECK(positiveInfinity.Bits() == 255);
+    CHECK(nan.Bits() == 0);
+}
+
+TEST_CASE("PackedSNorm8 clamps and sanitizes signed unit values", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedSNorm8 low(-2.0f);
+    const Ant::Math::PackedSNorm8 mid(0.5f);
+    const Ant::Math::PackedSNorm8 high(2.0f);
+    const Ant::Math::PackedSNorm8 negativeInfinity(-std::numeric_limits<float>::infinity());
+    const Ant::Math::PackedSNorm8 nan(std::numeric_limits<float>::quiet_NaN());
+
+    CHECK(low.Bits() == -127);
+    CHECK(mid.Bits() == 64);
+    CHECK(mid.ToFloat() == Catch::Approx(64.0f / 127.0f));
+    CHECK(high.Bits() == 127);
+    CHECK(negativeInfinity.Bits() == -127);
+    CHECK(nan.Bits() == 0);
+}
+
+TEST_CASE("PackedNormal8 normalizes and restores vectors", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedNormal8 zNormal(Ant::Math::Vector3(0.0f, 0.0f, 5.0f));
+    const Ant::Math::PackedNormal8 diagonal(Ant::Math::Vector3(1.0f, -1.0f, 0.0f));
+    const Ant::Math::Vector3 zVector = zNormal.ToVector3();
+    const Ant::Math::Vector3 diagonalVector = diagonal.ToVector3();
+
+    CHECK(zNormal.X().Bits() == 0);
+    CHECK(zNormal.Y().Bits() == 0);
+    CHECK(zNormal.Z().Bits() == 127);
+    CHECK(zVector.X() == Catch::Approx(0.0f));
+    CHECK(zVector.Y() == Catch::Approx(0.0f));
+    CHECK(zVector.Z() == Catch::Approx(1.0f));
+    CHECK(diagonalVector.X() == Catch::Approx(0.707f).margin(0.01f));
+    CHECK(diagonalVector.Y() == Catch::Approx(-0.707f).margin(0.01f));
+    CHECK(diagonalVector.Z() == Catch::Approx(0.0f));
+}
