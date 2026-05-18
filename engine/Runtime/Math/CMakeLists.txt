@@ -19,6 +19,7 @@ add_library(AntMath STATIC
   include/Ant/Math/LowDiscrepancy.h
   include/Ant/Math/Math.h
   include/Ant/Math/MathCommon.h
+  include/Ant/Math/MathFwd.h
   include/Ant/Math/Matrix.h
   include/Ant/Math/MatrixTypes.h
   include/Ant/Math/Octree.h
