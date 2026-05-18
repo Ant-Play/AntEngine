@@ -1,4 +1,5 @@
 add_library(AntMath STATIC
+  include/Ant/Math/AdvancedGeometry.h
   include/Ant/Math/Bounds.h
   include/Ant/Math/Color.h
   include/Ant/Math/DoubleMath.h
