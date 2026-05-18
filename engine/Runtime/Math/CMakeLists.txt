@@ -8,6 +8,7 @@ add_library(AntMath STATIC
   include/Ant/Math/GeometryQueries.h
   include/Ant/Math/IntVector.h
   include/Ant/Math/InterpCurve.h
+  include/Ant/Math/LowDiscrepancy.h
   include/Ant/Math/Math.h
   include/Ant/Math/MathCommon.h
   include/Ant/Math/Matrix.h
