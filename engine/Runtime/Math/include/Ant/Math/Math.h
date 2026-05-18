@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Ant/Math/Bounds.h>
 #include <Ant/Math/Color.h>
 #include <Ant/Math/DoubleMath.h>
 #include <Ant/Math/Float16.h>
