@@ -52,6 +52,13 @@ Stage 2 extends the geometry and interpolation surface with:
   cubic Hermite, and ease-in/ease-out/ease-in-out evaluation for scalar and
   vector values.
 
+Stage 3 adds the first platform/performance layer:
+
+- `PlatformMath.h`: a stable scalar facade for transcendental functions,
+  rounding, finite/NaN checks, and small integer bit helpers.
+- `VectorRegister.h`: a 4-float register API with a scalar reference type,
+  public backend reporting, and an SSE2-backed pilot path on supported targets.
+
 ## Scalar Policy
 
 The first version is float-first. Public scalar helpers use `float` for angles,
@@ -70,9 +77,10 @@ explicit at the boundary instead of changing Runtime Math semantics.
 
 ## SIMD Policy
 
-Version 1 does not use SIMD. Keep scalar math simple, constexpr-friendly, and
-portable. SIMD can be added later behind clear types or implementation details
-after profiling proves the need.
+The scalar path remains the reference behavior for Runtime Math. Stage 3 adds a
+narrow `VectorRegister4f` pilot that may use SSE2 on supported targets, but any
+future SIMD expansion should keep scalar reference tests and avoid changing
+ordinary vector/matrix semantics.
 
 ## Dependency Boundaries
 
@@ -87,9 +95,10 @@ reach into Math private sources or tests.
 
 This version is a usable engine math v0, not a full UE Math clone. Missing areas
 include UE-scale large-world coordinate coverage, full templated scalar breadth,
-SIMD and platform math layers, packed vector/color formats beyond the first
-Stage 1 channel/normal types, deeper matrix specializations, dual quaternions,
-transform calculus, intervals/range sets, richer curve modes and editor-facing
-curve metadata, low-discrepancy random sequences, statistical helpers, broad
-unit tables, octrees, convex hulls, mesh geometry algorithms, image math
-integration, and scripting/editor-facing wrappers.
+broader SIMD and platform backends beyond the first SSE2 pilot, packed
+vector/color formats beyond the first Stage 1 channel/normal types, deeper
+matrix specializations, dual quaternions, transform calculus, intervals/range
+sets, richer curve modes and editor-facing curve metadata, low-discrepancy
+random sequences, statistical helpers, broad unit tables, octrees, convex hulls,
+mesh geometry algorithms, image math integration, and scripting/editor-facing
+wrappers.
