@@ -60,6 +60,7 @@ ant_add_test_executable(AntMathTests
   Math/PolynomialRootSolverTests.cpp
   Math/ProjectionFrustumTests.cpp
   Math/PrecisionCastTests.cpp
+  Math/QuaternionDeepParityTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
   Math/RandomSamplingTests.cpp

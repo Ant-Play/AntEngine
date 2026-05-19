@@ -343,7 +343,7 @@ git commit -m "feat: add vector deep parity helpers"
 - Test: `tests/Math/QuaternionDeepParityTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `ContainsNaN()`
@@ -355,11 +355,11 @@ Add tests for:
 - `Squad`, `SquadFullPath`, `CalcTangents`
 - `ToSwingTwist(axis, swing, twist)` and `GetTwistAngle(axis)`
 
-- [ ] **Step 2: Run test to verify RED**
+- [x] **Step 2: Run test to verify RED**
 
 Run the Debug build. Expected: missing quaternion APIs.
 
-- [ ] **Step 3: Implement quaternion advanced surface**
+- [x] **Step 3: Implement quaternion advanced surface**
 
 Add public APIs:
 
@@ -381,7 +381,7 @@ static void CalcTangents(const TQuat& prev, const TQuat& current, const TQuat& n
 
 Keep `Slerp` shortest-path behavior and add a full-path helper only where Squad requires it.
 
-- [ ] **Step 4: Run focused verification**
+- [x] **Step 4: Run focused verification**
 
 Run:
 
@@ -390,7 +390,7 @@ Run:
 & 'G:\AntEngine\.worktrees\ue-math-deep-core-parity\out\build\windows-vs2026\tests\Debug\AntMathTests.exe' "[Math][Quat][DeepParity]"
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add engine/Runtime/Math/include/Ant/Math/Quaternion.h tests/Math/QuaternionDeepParityTests.cpp tests/CMakeLists.txt

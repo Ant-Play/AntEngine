@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Ant/Math/Angle.h>
 #include <Ant/Math/RealTypes.h>
 #include <Ant/Math/Rotator.h>
 #include <Ant/Math/Vector.h>
@@ -169,6 +170,77 @@ namespace Ant::Math
             return vector + (t * q.m_W) + qVector.Cross(t);
         }
 
+        TVector3<T> UnrotateVector(const TVector3<T>& vector) const noexcept
+        {
+            return Inversed().RotateVector(vector);
+        }
+
+        bool ContainsNaN() const noexcept
+        {
+            return !std::isfinite(m_X) || !std::isfinite(m_Y) || !std::isfinite(m_Z) || !std::isfinite(m_W);
+        }
+
+        T AngularDistance(const TQuat& other) const noexcept
+        {
+            const T dot = Ant::Math::Abs(Normalized().Dot(other.Normalized()));
+            return T{ 2 } * static_cast<T>(std::acos(Clamp(dot, T{}, T{ 1 })));
+        }
+
+        TQuat Log() const noexcept
+        {
+            const TQuat q = Normalized();
+            const T vectorLength = static_cast<T>(std::sqrt((q.m_X * q.m_X) + (q.m_Y * q.m_Y) + (q.m_Z * q.m_Z)));
+            if (Ant::Math::RealNearlyZero(vectorLength, RealTraits<T>::SmallNumber))
+            {
+                return TQuat(T{}, T{}, T{}, T{});
+            }
+
+            const T scale = static_cast<T>(std::atan2(vectorLength, q.m_W)) / vectorLength;
+            return TQuat(q.m_X * scale, q.m_Y * scale, q.m_Z * scale, T{});
+        }
+
+        TQuat Exp() const noexcept
+        {
+            const T angle = static_cast<T>(std::sqrt((m_X * m_X) + (m_Y * m_Y) + (m_Z * m_Z)));
+            const T sinAngle = static_cast<T>(std::sin(angle));
+            const T cosAngle = static_cast<T>(std::cos(angle));
+            const T scale = Ant::Math::RealNearlyZero(angle, RealTraits<T>::SmallNumber) ? T{ 1 } : (sinAngle / angle);
+
+            return TQuat(m_X * scale, m_Y * scale, m_Z * scale, cosAngle).Normalized();
+        }
+
+        void ToSwingTwist(const TVector3<T>& twistAxis, TQuat& outSwing, TQuat& outTwist) const noexcept
+        {
+            const TVector3<T> axis = twistAxis.Normalized();
+            const TQuat q = Normalized();
+            if (axis.IsNearlyZero())
+            {
+                outSwing = q;
+                outTwist = Identity();
+                return;
+            }
+
+            const TVector3<T> qVector(q.m_X, q.m_Y, q.m_Z);
+            const TVector3<T> projected = axis * qVector.Dot(axis);
+            outTwist = TQuat(projected.X(), projected.Y(), projected.Z(), q.m_W).Normalized();
+            outSwing = (q * outTwist.Inversed()).Normalized();
+        }
+
+        T GetTwistAngle(const TVector3<T>& twistAxis) const noexcept
+        {
+            const TVector3<T> axis = twistAxis.Normalized();
+            if (axis.IsNearlyZero())
+            {
+                return T{};
+            }
+
+            TQuat swing;
+            TQuat twist;
+            ToSwingTwist(axis, swing, twist);
+            const T signedVectorLength = TVector3<T>(twist.m_X, twist.m_Y, twist.m_Z).Dot(axis);
+            return UnwindRadians(T{ 2 } * static_cast<T>(std::atan2(signedVectorLength, twist.m_W)));
+        }
+
         static TQuat Slerp(const TQuat& a, const TQuat& b, T alpha) noexcept
         {
             TQuat start = a.Normalized();
@@ -202,6 +274,72 @@ namespace Ant::Math
                 (start.m_W * startWeight) + (end.m_W * endWeight)).Normalized();
         }
 
+        static TQuat FindBetween(const TVector3<T>& vector1, const TVector3<T>& vector2) noexcept
+        {
+            return FindBetweenVectors(vector1, vector2);
+        }
+
+        static TQuat FindBetweenVectors(const TVector3<T>& vector1, const TVector3<T>& vector2) noexcept
+        {
+            const TVector3<T> normal1 = vector1.Normalized();
+            const TVector3<T> normal2 = vector2.Normalized();
+            if (normal1.IsNearlyZero() || normal2.IsNearlyZero())
+            {
+                return Identity();
+            }
+
+            return FindBetweenNormals(normal1, normal2);
+        }
+
+        static TQuat FindBetweenNormals(const TVector3<T>& normal1, const TVector3<T>& normal2) noexcept
+        {
+            const T dot = Clamp(normal1.Dot(normal2), T{ -1 }, T{ 1 });
+            if (dot >= T{ 1 } - RealTraits<T>::KindaSmallNumber)
+            {
+                return Identity();
+            }
+
+            if (dot <= T{ -1 } + RealTraits<T>::KindaSmallNumber)
+            {
+                TVector3<T> axis1;
+                TVector3<T> axis2;
+                normal1.FindBestAxisVectors(axis1, axis2);
+                return FromAxisAngleDegrees(axis1, T{ 180 });
+            }
+
+            const TVector3<T> cross = normal1.Cross(normal2);
+            return TQuat(cross.X(), cross.Y(), cross.Z(), T{ 1 } + dot).Normalized();
+        }
+
+        static TQuat Squad(const TQuat& quat1, const TQuat& tang1, const TQuat& quat2, const TQuat& tang2, T alpha) noexcept
+        {
+            const TQuat slerpP = Slerp(quat1, quat2, alpha);
+            const TQuat slerpQ = Slerp(tang1, tang2, alpha);
+            return Slerp(slerpP, slerpQ, T{ 2 } * alpha * (T{ 1 } - alpha));
+        }
+
+        static TQuat SquadFullPath(const TQuat& quat1, const TQuat& tang1, const TQuat& quat2, const TQuat& tang2, T alpha) noexcept
+        {
+            const TQuat slerpP = SlerpFullPathNoFlip(quat1, quat2, alpha);
+            const TQuat slerpQ = SlerpFullPathNoFlip(tang1, tang2, alpha);
+            return SlerpFullPathNoFlip(slerpP, slerpQ, T{ 2 } * alpha * (T{ 1 } - alpha));
+        }
+
+        static void CalcTangents(const TQuat& prev, const TQuat& current, const TQuat& next, T tension, TQuat& outTan) noexcept
+        {
+            const TQuat normalizedCurrent = current.Normalized();
+            const TQuat invCurrent = normalizedCurrent.Inversed();
+            const TQuat part1 = (invCurrent * prev.Normalized()).Log();
+            const TQuat part2 = (invCurrent * next.Normalized()).Log();
+            const T scale = T{ -0.25 } * (T{ 1 } - tension);
+            const TQuat preExp(
+                (part1.m_X + part2.m_X) * scale,
+                (part1.m_Y + part2.m_Y) * scale,
+                (part1.m_Z + part2.m_Z) * scale,
+                T{});
+            outTan = (normalizedCurrent * preExp.Exp()).Normalized();
+        }
+
         constexpr bool IsNearlyEqual(const TQuat& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
             const bool direct = Ant::Math::RealNearlyEqual(m_X, other.m_X, tolerance)
@@ -226,6 +364,31 @@ namespace Ant::Math
         }
 
     private:
+        static TQuat SlerpFullPathNoFlip(const TQuat& a, const TQuat& b, T alpha) noexcept
+        {
+            const TQuat start = a.Normalized();
+            const TQuat end = b.Normalized();
+            const T dot = Clamp(start.Dot(end), T{ -1 }, T{ 1 });
+            if (Ant::Math::Abs(dot) > T{ 0.9995 })
+            {
+                return TQuat(
+                    Lerp(start.m_X, end.m_X, alpha),
+                    Lerp(start.m_Y, end.m_Y, alpha),
+                    Lerp(start.m_Z, end.m_Z, alpha),
+                    Lerp(start.m_W, end.m_W, alpha)).Normalized();
+            }
+
+            const T theta = static_cast<T>(std::acos(dot));
+            const T sinTheta = static_cast<T>(std::sin(theta));
+            const T startWeight = static_cast<T>(std::sin((T{ 1 } - alpha) * theta)) / sinTheta;
+            const T endWeight = static_cast<T>(std::sin(alpha * theta)) / sinTheta;
+            return TQuat(
+                (start.m_X * startWeight) + (end.m_X * endWeight),
+                (start.m_Y * startWeight) + (end.m_Y * endWeight),
+                (start.m_Z * startWeight) + (end.m_Z * endWeight),
+                (start.m_W * startWeight) + (end.m_W * endWeight)).Normalized();
+        }
+
         T m_X = T{};
         T m_Y = T{};
         T m_Z = T{};
