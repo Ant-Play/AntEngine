@@ -66,6 +66,7 @@ ant_add_test_executable(AntMathTests
   Math/RenderRelativeMatrixTests.cpp
   Math/SHMathTests.cpp
   Math/SpatialQueryTests.cpp
+  Math/SobolSpatialTests.cpp
   Math/StatisticsTests.cpp
   Math/StaticAABBTreeTests.cpp
   Math/TemplateTypeSystemTests.cpp

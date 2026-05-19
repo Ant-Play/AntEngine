@@ -63,7 +63,7 @@ Commit message: `feat: add ue-style random stream parity`
 - Test: `tests/Math/SobolSpatialTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `SobolCell2D(index, cellBits, IntPoint cell, IntPoint seed)`
@@ -72,19 +72,19 @@ Add tests for:
 - `NextSobolCell3D(index, cellBits, previousValue)`
 - `ComputeSobolGPUSpatialSeed(x, y, index)`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing Sobol spatial APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Use existing Sobol direction generation plus cell/seed scrambling. Clamp `cellBits` to `MaxSobolCell2DBits`/`MaxSobolCell3DBits` and keep results in `[0, 1)`.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add sobol spatial helpers`
 
