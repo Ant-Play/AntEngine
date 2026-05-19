@@ -4,7 +4,14 @@
 
 namespace
 {
-    void CheckVector3(const Ant::Math::Vector3& value, float x, float y, float z)
+    void CheckVector3d(const Ant::Math::Vector3d& value, double x, double y, double z)
+    {
+        CHECK(value.X() == Catch::Approx(x));
+        CHECK(value.Y() == Catch::Approx(y));
+        CHECK(value.Z() == Catch::Approx(z));
+    }
+
+    void CheckVector3f(const Ant::Math::Vector3f& value, float x, float y, float z)
     {
         CHECK(value.X() == Catch::Approx(x));
         CHECK(value.Y() == Catch::Approx(y));
@@ -55,11 +62,21 @@ TEST_CASE("DoubleFloatVector3 computes offsets from large origins using split pr
         Ant::Math::DoubleFloat::FromDouble(1.0e16),
         Ant::Math::DoubleFloat::FromDouble(-1.0e16),
         Ant::Math::DoubleFloat::FromDouble(1.0e16));
-    const Ant::Math::DoubleFloatVector3 position = origin + Ant::Math::DoubleFloatVector3::FromVector3(Ant::Math::Vector3(12.5f, -4.25f, 0.5f));
+    const Ant::Math::DoubleFloatVector3 position = origin + Ant::Math::DoubleFloatVector3::FromVector3d(Ant::Math::Vector3d(12.5, -4.25, 0.5));
 
-    const Ant::Math::Vector3 offset = position.OffsetFrom(origin);
+    const Ant::Math::Vector3d offset = position.OffsetFrom(origin);
 
-    CheckVector3(offset, 12.5f, -4.25f, 0.5f);
+    CheckVector3d(offset, 12.5, -4.25, 0.5);
+    CheckVector3f(position.OffsetFromRender(origin), 12.5f, -4.25f, 0.5f);
+}
+
+TEST_CASE("DoubleFloatVector3 exposes explicit world and render conversions", "[Math][DoubleFloat]")
+{
+    const Ant::Math::Vector3d world(100000000.25, -50000000.5, 0.125);
+    const Ant::Math::DoubleFloatVector3 precise = Ant::Math::DoubleFloatVector3::FromVector3d(world);
+
+    CheckVector3d(precise.ToVector3d(), 100000000.25, -50000000.5, 0.125);
+    CheckVector3f(precise.ToVector3f(), 100000000.0f, -50000000.0f, 0.125f);
 }
 
 TEST_CASE("DoubleFloat accumulates repeated tiny offsets around a huge value", "[Math][DoubleFloat]")

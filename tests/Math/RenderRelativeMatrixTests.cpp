@@ -61,3 +61,38 @@ TEST_CASE("RenderRelativeMatrix rejects unsafe matrix casts", "[Math][RenderRela
     CHECK(safeFallback.At(0, 0) == Catch::Approx(1.0f));
     CHECK(safeFallback.At(3, 0) == Catch::Approx(0.0f));
 }
+
+TEST_CASE("RenderRelativeMatrix builds render-space vectors and transforms", "[Math][RenderRelativeMatrix]")
+{
+    const Ant::Math::Vector3d origin(100000000.0, -50000000.0, 25000000.0);
+    const Ant::Math::Vector3d worldPoint(100000012.5, -49999996.0, 25000003.0);
+    const Ant::Math::Transform3d worldTransform(
+        worldPoint,
+        Ant::Math::Quaterniond::Identity(),
+        Ant::Math::Vector3d(2.0, 3.0, 4.0));
+
+    Ant::Math::Vector3f relativePoint = Ant::Math::Vector3f::Zero();
+    Ant::Math::Transform3f relativeTransform = Ant::Math::Transform3f::Identity();
+
+    CHECK(Ant::Math::TryMakeRenderRelativeVector(worldPoint, origin, relativePoint));
+    CHECK(Ant::Math::TryMakeRenderRelativeTransform(worldTransform, origin, relativeTransform));
+    CHECK(relativePoint.IsNearlyEqual(Ant::Math::Vector3f(12.5f, 4.0f, 3.0f)));
+    CHECK(relativeTransform.GetPosition().IsNearlyEqual(relativePoint));
+    CHECK(relativeTransform.GetScale().IsNearlyEqual(Ant::Math::Vector3f(2.0f, 3.0f, 4.0f)));
+    CHECK(Ant::Math::MakeRenderRelativeVector(worldPoint, origin).IsNearlyEqual(relativePoint));
+}
+
+TEST_CASE("RenderRelativeMatrix rejects unsafe vector and transform narrowing", "[Math][RenderRelativeMatrix]")
+{
+    const Ant::Math::Vector3d origin = Ant::Math::Vector3d::Zero();
+    const Ant::Math::Vector3d unsafePoint(static_cast<double>(std::numeric_limits<float>::max()) * 2.0, 0.0, 0.0);
+    const Ant::Math::Transform3d unsafeTransform(
+        unsafePoint,
+        Ant::Math::Quaterniond::Identity(),
+        Ant::Math::Vector3d(1.0, 1.0, 1.0));
+    Ant::Math::Vector3f relativePoint = Ant::Math::Vector3f::Zero();
+    Ant::Math::Transform3f relativeTransform = Ant::Math::Transform3f::Identity();
+
+    CHECK_FALSE(Ant::Math::TryMakeRenderRelativeVector(unsafePoint, origin, relativePoint));
+    CHECK_FALSE(Ant::Math::TryMakeRenderRelativeTransform(unsafeTransform, origin, relativeTransform));
+}

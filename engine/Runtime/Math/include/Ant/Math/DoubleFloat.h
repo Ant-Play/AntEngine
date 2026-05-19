@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Ant/Math/MathCommon.h>
+#include <Ant/Math/PrecisionCast.h>
 #include <Ant/Math/Vector.h>
 
 namespace Ant::Math
@@ -127,7 +128,7 @@ namespace Ant::Math
         constexpr const DoubleFloat& Y() const noexcept { return m_Y; }
         constexpr const DoubleFloat& Z() const noexcept { return m_Z; }
 
-        static constexpr DoubleFloatVector3 FromVector3(const Vector3& value) noexcept
+        static constexpr DoubleFloatVector3 FromVector3d(const Vector3d& value) noexcept
         {
             return DoubleFloatVector3(
                 DoubleFloat::FromDouble(value.X()),
@@ -135,12 +136,32 @@ namespace Ant::Math
                 DoubleFloat::FromDouble(value.Z()));
         }
 
-        constexpr Vector3 ToVector3() const noexcept
+        static constexpr DoubleFloatVector3 FromVector3f(const Vector3f& value) noexcept
         {
-            return Vector3(
-                static_cast<float>(m_X.ToDouble()),
-                static_cast<float>(m_Y.ToDouble()),
-                static_cast<float>(m_Z.ToDouble()));
+            return FromVector3d(value.template Cast<double>());
+        }
+
+        static constexpr DoubleFloatVector3 FromVector3(const Vector3d& value) noexcept
+        {
+            return FromVector3d(value);
+        }
+
+        constexpr Vector3d ToVector3d() const noexcept
+        {
+            return Vector3d(m_X.ToDouble(), m_Y.ToDouble(), m_Z.ToDouble());
+        }
+
+        constexpr Vector3f ToVector3f() const noexcept
+        {
+            return Vector3f(
+                Ant::Math::RealToFloatClamped(m_X.ToDouble()),
+                Ant::Math::RealToFloatClamped(m_Y.ToDouble()),
+                Ant::Math::RealToFloatClamped(m_Z.ToDouble()));
+        }
+
+        constexpr Vector3d ToVector3() const noexcept
+        {
+            return ToVector3d();
         }
 
         constexpr DoubleFloatVector3 operator+(const DoubleFloatVector3& other) const noexcept
@@ -153,9 +174,14 @@ namespace Ant::Math
             return DoubleFloatVector3(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z);
         }
 
-        constexpr Vector3 OffsetFrom(const DoubleFloatVector3& origin) const noexcept
+        constexpr Vector3d OffsetFrom(const DoubleFloatVector3& origin) const noexcept
         {
             return (*this - origin).ToVector3();
+        }
+
+        constexpr Vector3f OffsetFromRender(const DoubleFloatVector3& origin) const noexcept
+        {
+            return (*this - origin).ToVector3f();
         }
 
     private:

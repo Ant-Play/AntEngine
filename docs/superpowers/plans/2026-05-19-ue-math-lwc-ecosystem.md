@@ -158,23 +158,23 @@ Run `AntMathTests.exe` and full ctest.
 - Test: `tests/Math/DoubleFloatTests.cpp`
 - Test: `tests/Math/RenderRelativeMatrixTests.cpp`
 
-- [ ] **Step 1: Add DoubleFloat interop tests**
+- [x] **Step 1: Add DoubleFloat interop tests**
 
 Cover `FromVector3d`, `ToVector3d`, and explicit `ToVector3f` behavior.
 
-- [ ] **Step 2: Add render-relative vector/transform tests**
+- [x] **Step 2: Add render-relative vector/transform tests**
 
 Cover `TryMakeRenderRelativeVector`, `TryMakeRenderRelativeMatrix`, and `TryMakeRenderRelativeTransform`, including a value that cannot be narrowed safely.
 
-- [ ] **Step 3: Implement DoubleFloat world/render interop**
+- [x] **Step 3: Implement DoubleFloat world/render interop**
 
 Use `Vector3d` for world-space methods and `Vector3f` for explicit render-space methods.
 
-- [ ] **Step 4: Implement render-relative helpers**
+- [x] **Step 4: Implement render-relative helpers**
 
 Return `bool` from `Try*` helpers and route all narrowing through `PrecisionCast`.
 
-- [ ] **Step 5: Verify final branch**
+- [x] **Step 5: Verify final branch**
 
 Run:
 
@@ -190,9 +190,9 @@ Expected: configure succeeds, build succeeds, and 8/8 tests pass.
 
 ## Final Review Checklist
 
-- [ ] Unsuffixed public math aliases are double world-space aliases.
-- [ ] Float render-space paths use explicit `*f` aliases.
-- [ ] Bounds, advanced geometry, queries, matrix wrappers, and transform calculus are scalar-parametric.
-- [ ] Double-to-float conversion is searchable through `PrecisionCast.h`.
-- [ ] DoubleFloat and render-relative helpers use explicit world/render naming.
-- [ ] `ctest --preset windows-vs2026-debug --output-on-failure` passes.
+- [x] Unsuffixed public math aliases are double world-space aliases.
+- [x] Float render-space paths use explicit `*f` aliases.
+- [x] Bounds, advanced geometry, queries, matrix wrappers, and transform calculus are scalar-parametric.
+- [x] Double-to-float conversion is searchable through `PrecisionCast.h`.
+- [x] DoubleFloat and render-relative helpers use explicit world/render naming.
+- [x] `ctest --preset windows-vs2026-debug --output-on-failure` passes.

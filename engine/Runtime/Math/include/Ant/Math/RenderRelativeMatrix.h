@@ -8,6 +8,33 @@
 
 namespace Ant::Math
 {
+    inline bool TryMakeRenderRelativeVector(
+        const Vector3d& world,
+        const Vector3d& origin,
+        Vector3f& outVector) noexcept
+    {
+        const Vector3d relative = world - origin;
+        float x = 0.0f;
+        float y = 0.0f;
+        float z = 0.0f;
+        if (!Ant::Math::TryRealToFloat(relative.X(), x)
+            || !Ant::Math::TryRealToFloat(relative.Y(), y)
+            || !Ant::Math::TryRealToFloat(relative.Z(), z))
+        {
+            return false;
+        }
+
+        outVector = Vector3f(x, y, z);
+        return true;
+    }
+
+    inline Vector3f MakeRenderRelativeVector(const Vector3d& world, const Vector3d& origin) noexcept
+    {
+        Vector3f result = Vector3f::Zero();
+        TryMakeRenderRelativeVector(world, origin, result);
+        return result;
+    }
+
     inline bool TrySafeCastMatrix(
         const Matrix4x4d& source,
         Matrix4x4f& outMatrix,
@@ -71,6 +98,31 @@ namespace Ant::Math
     {
         Matrix4x4f result = Matrix4x4f::Identity();
         TryMakeRenderRelativeInverseMatrix(inverseWorld, origin, result);
+        return result;
+    }
+
+    inline bool TryMakeRenderRelativeTransform(
+        const Transform3d& world,
+        const Vector3d& origin,
+        Transform3f& outTransform) noexcept
+    {
+        Vector3f relativePosition = Vector3f::Zero();
+        if (!TryMakeRenderRelativeVector(world.GetPosition(), origin, relativePosition))
+        {
+            return false;
+        }
+
+        outTransform = Transform3f(
+            relativePosition,
+            ToQuaternionf(world.GetRotation()),
+            ToVector3f(world.GetScale()));
+        return true;
+    }
+
+    inline Transform3f MakeRenderRelativeTransform(const Transform3d& world, const Vector3d& origin) noexcept
+    {
+        Transform3f result = Transform3f::Identity();
+        TryMakeRenderRelativeTransform(world, origin, result);
         return result;
     }
 }
