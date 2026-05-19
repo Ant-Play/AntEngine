@@ -75,6 +75,7 @@ ant_add_test_executable(AntMathTests
   Math/StatisticsTests.cpp
   Math/StaticAABBTreeTests.cpp
   Math/TemplateTypeSystemTests.cpp
+  Math/TransformBlendTests.cpp
   Math/TransformRelativeTests.cpp
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp

@@ -168,6 +168,107 @@ namespace Ant::Math
             return FromMatrix(child.ToMatrix() * ToMatrix());
         }
 
+        bool ContainsNaN() const noexcept
+        {
+            return m_Position.ContainsNaN()
+                || m_Rotation.ContainsNaN()
+                || m_Scale.ContainsNaN()
+                || (m_bHasMatrixOverride && m_MatrixOverride.ContainsNaN());
+        }
+
+        bool IsRotationNormalized(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(m_Rotation.LengthSquared(), T{ 1 }, tolerance);
+        }
+
+        bool IsValid() const noexcept
+        {
+            return !ContainsNaN() && IsRotationNormalized();
+        }
+
+        void NormalizeRotation() noexcept
+        {
+            ClearMatrixOverride();
+            m_Rotation = m_Rotation.Normalized();
+        }
+
+        static TTransform Blend(const TTransform& transformA, const TTransform& transformB, T alpha) noexcept
+        {
+            if (alpha <= T{})
+            {
+                return transformA;
+            }
+
+            if (alpha >= T{ 1 })
+            {
+                return transformB;
+            }
+
+            return TTransform(
+                LerpVector(transformA.m_Position, transformB.m_Position, alpha),
+                TQuat<T>::Slerp(transformA.m_Rotation, transformB.m_Rotation, alpha),
+                LerpVector(transformA.m_Scale, transformB.m_Scale, alpha));
+        }
+
+        void BlendWith(const TTransform& other, T alpha) noexcept
+        {
+            *this = Blend(*this, other, alpha);
+        }
+
+        void Accumulate(const TTransform& sourceAtom) noexcept
+        {
+            ClearMatrixOverride();
+            m_Position = m_Position + sourceAtom.m_Position;
+            m_Rotation = (m_Rotation * sourceAtom.m_Rotation).Normalized();
+            m_Scale = ScaleVector(m_Scale, sourceAtom.m_Scale);
+        }
+
+        void Accumulate(const TTransform& sourceAtom, T weight) noexcept
+        {
+            ClearMatrixOverride();
+            m_Position = m_Position + (sourceAtom.m_Position * weight);
+            m_Rotation = (m_Rotation * TQuat<T>::Slerp(TQuat<T>::Identity(), sourceAtom.m_Rotation, weight)).Normalized();
+            m_Scale = ScaleVector(m_Scale, LerpVector(TVector3<T>(T{ 1 }, T{ 1 }, T{ 1 }), sourceAtom.m_Scale, weight));
+        }
+
+        void AccumulateWithShortestRotation(const TTransform& deltaAtom, T weight) noexcept
+        {
+            TTransform adjustedDelta = deltaAtom;
+            if (m_Rotation.Dot(deltaAtom.m_Rotation) < T{})
+            {
+                adjustedDelta.m_Rotation = TQuat<T>(
+                    -deltaAtom.m_Rotation.X(),
+                    -deltaAtom.m_Rotation.Y(),
+                    -deltaAtom.m_Rotation.Z(),
+                    -deltaAtom.m_Rotation.W());
+            }
+
+            Accumulate(adjustedDelta, weight);
+        }
+
+        void AccumulateWithAdditiveScale(const TTransform& atom, T weight) noexcept
+        {
+            ClearMatrixOverride();
+            m_Position = m_Position + (atom.m_Position * weight);
+            m_Rotation = (m_Rotation * TQuat<T>::Slerp(TQuat<T>::Identity(), atom.m_Rotation, weight)).Normalized();
+            m_Scale = ScaleVector(
+                m_Scale,
+                TVector3<T>(
+                    T{ 1 } + (atom.m_Scale.X() * weight),
+                    T{ 1 } + (atom.m_Scale.Y() * weight),
+                    T{ 1 } + (atom.m_Scale.Z() * weight)));
+        }
+
+        void BlendFromIdentityAndAccumulate(const TTransform& sourceAtom, T blendWeight) noexcept
+        {
+            Accumulate(Blend(Identity(), sourceAtom, blendWeight));
+        }
+
+        static void BlendFromIdentityAndAccumulate(TTransform& finalAtom, const TTransform& sourceAtom, T blendWeight) noexcept
+        {
+            finalAtom.BlendFromIdentityAndAccumulate(sourceAtom, blendWeight);
+        }
+
         static constexpr bool AnyHasNegativeScale(const TVector3<T>& scaleA, const TVector3<T>& scaleB) noexcept
         {
             return (scaleA.X() < T{}) || (scaleA.Y() < T{}) || (scaleA.Z() < T{})
@@ -224,6 +325,14 @@ namespace Ant::Math
         static constexpr TVector3<T> ScaleVector(const TVector3<T>& value, const TVector3<T>& scale) noexcept
         {
             return TVector3<T>(value.X() * scale.X(), value.Y() * scale.Y(), value.Z() * scale.Z());
+        }
+
+        static constexpr TVector3<T> LerpVector(const TVector3<T>& a, const TVector3<T>& b, T alpha) noexcept
+        {
+            return TVector3<T>(
+                Ant::Math::Lerp(a.X(), b.X(), alpha),
+                Ant::Math::Lerp(a.Y(), b.Y(), alpha),
+                Ant::Math::Lerp(a.Z(), b.Z(), alpha));
         }
 
         constexpr void ClearMatrixOverride() noexcept
