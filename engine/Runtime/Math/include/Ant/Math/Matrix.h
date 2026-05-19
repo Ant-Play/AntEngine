@@ -7,6 +7,14 @@
 
 namespace Ant::Math
 {
+    enum class MatrixAxis
+    {
+        None,
+        X,
+        Y,
+        Z,
+    };
+
     template <SupportedReal T>
     class TMatrix3x3
     {
@@ -222,6 +230,38 @@ namespace Ant::Math
             m_Values[row][column] = value;
         }
 
+        constexpr bool IsNearlyEqual(const TMatrix4x4& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            for (int row = 0; row < 4; ++row)
+            {
+                for (int column = 0; column < 4; ++column)
+                {
+                    if (!RealNearlyEqual(m_Values[row][column], other.m_Values[row][column], tolerance))
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        bool ContainsNaN() const noexcept
+        {
+            for (int row = 0; row < 4; ++row)
+            {
+                for (int column = 0; column < 4; ++column)
+                {
+                    if (std::isnan(m_Values[row][column]) || !std::isfinite(m_Values[row][column]))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
         constexpr TMatrix4x4 Transposed() const noexcept
         {
             return TMatrix4x4(
@@ -247,6 +287,154 @@ namespace Ant::Math
             }
 
             return result;
+        }
+
+        T RotDeterminant() const noexcept
+        {
+            return (m_Values[0][0] * ((m_Values[1][1] * m_Values[2][2]) - (m_Values[1][2] * m_Values[2][1])))
+                - (m_Values[0][1] * ((m_Values[1][0] * m_Values[2][2]) - (m_Values[1][2] * m_Values[2][0])))
+                + (m_Values[0][2] * ((m_Values[1][0] * m_Values[2][1]) - (m_Values[1][1] * m_Values[2][0])));
+        }
+
+        T Determinant() const noexcept
+        {
+            const T a0 = m_Values[0][0] * m_Values[1][1] - m_Values[0][1] * m_Values[1][0];
+            const T a1 = m_Values[0][0] * m_Values[1][2] - m_Values[0][2] * m_Values[1][0];
+            const T a2 = m_Values[0][0] * m_Values[1][3] - m_Values[0][3] * m_Values[1][0];
+            const T a3 = m_Values[0][1] * m_Values[1][2] - m_Values[0][2] * m_Values[1][1];
+            const T a4 = m_Values[0][1] * m_Values[1][3] - m_Values[0][3] * m_Values[1][1];
+            const T a5 = m_Values[0][2] * m_Values[1][3] - m_Values[0][3] * m_Values[1][2];
+            const T b0 = m_Values[2][0] * m_Values[3][1] - m_Values[2][1] * m_Values[3][0];
+            const T b1 = m_Values[2][0] * m_Values[3][2] - m_Values[2][2] * m_Values[3][0];
+            const T b2 = m_Values[2][0] * m_Values[3][3] - m_Values[2][3] * m_Values[3][0];
+            const T b3 = m_Values[2][1] * m_Values[3][2] - m_Values[2][2] * m_Values[3][1];
+            const T b4 = m_Values[2][1] * m_Values[3][3] - m_Values[2][3] * m_Values[3][1];
+            const T b5 = m_Values[2][2] * m_Values[3][3] - m_Values[2][3] * m_Values[3][2];
+
+            return (a0 * b5) - (a1 * b4) + (a2 * b3) + (a3 * b2) - (a4 * b1) + (a5 * b0);
+        }
+
+        TMatrix4x4 InverseFast() const noexcept
+        {
+            TMatrix4x4 result = Identity();
+            TryInvert(*this, result);
+            return result;
+        }
+
+        TMatrix4x4 Inverse() const noexcept
+        {
+            if (ContainsNaN())
+            {
+                return Identity();
+            }
+
+            TMatrix4x4 result = Identity();
+            if (!TryInvert(*this, result))
+            {
+                return Identity();
+            }
+
+            return result;
+        }
+
+        constexpr TVector3<T> GetScaledAxis(MatrixAxis axis) const noexcept
+        {
+            switch (axis)
+            {
+            case MatrixAxis::X:
+                return TVector3<T>(m_Values[0][0], m_Values[0][1], m_Values[0][2]);
+            case MatrixAxis::Y:
+                return TVector3<T>(m_Values[1][0], m_Values[1][1], m_Values[1][2]);
+            case MatrixAxis::Z:
+                return TVector3<T>(m_Values[2][0], m_Values[2][1], m_Values[2][2]);
+            case MatrixAxis::None:
+            default:
+                return TVector3<T>::Zero();
+            }
+        }
+
+        TVector3<T> GetUnitAxis(MatrixAxis axis) const noexcept
+        {
+            return GetScaledAxis(axis).Normalized();
+        }
+
+        constexpr void SetAxis(MatrixAxis axis, const TVector3<T>& value) noexcept
+        {
+            const int row = AxisToRow(axis);
+            if (row < 0)
+            {
+                return;
+            }
+
+            m_Values[row][0] = value.X();
+            m_Values[row][1] = value.Y();
+            m_Values[row][2] = value.Z();
+        }
+
+        void RemoveScaling(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            ExtractScaling(tolerance);
+        }
+
+        TVector3<T> ExtractScaling(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            T scale[3] = {};
+            for (int row = 0; row < 3; ++row)
+            {
+                const TVector3<T> axis(m_Values[row][0], m_Values[row][1], m_Values[row][2]);
+                scale[row] = axis.Length();
+                if (scale[row] > tolerance)
+                {
+                    const T invScale = T{ 1 } / scale[row];
+                    m_Values[row][0] *= invScale;
+                    m_Values[row][1] *= invScale;
+                    m_Values[row][2] *= invScale;
+                }
+                else
+                {
+                    scale[row] = T{};
+                }
+            }
+
+            return TVector3<T>(scale[0], scale[1], scale[2]);
+        }
+
+        TVector3<T> GetScaleVector(T tolerance = RealTraits<T>::SmallNumber) const noexcept
+        {
+            TMatrix4x4 copy = *this;
+            return copy.ExtractScaling(tolerance);
+        }
+
+        T GetMaximumAxisScale() const noexcept
+        {
+            const TVector3<T> scale = GetScaleVector();
+            return Max(Max(scale.X(), scale.Y()), scale.Z());
+        }
+
+        T GetMinimumAxisScale() const noexcept
+        {
+            const TVector3<T> scale = GetScaleVector();
+            return Min(Min(scale.X(), scale.Y()), scale.Z());
+        }
+
+        void Mirror(MatrixAxis mirrorAxis, MatrixAxis flipAxis) noexcept
+        {
+            const int mirrorColumn = AxisToColumn(mirrorAxis);
+            if (mirrorColumn >= 0)
+            {
+                m_Values[0][mirrorColumn] *= T{ -1 };
+                m_Values[1][mirrorColumn] *= T{ -1 };
+                m_Values[2][mirrorColumn] *= T{ -1 };
+                m_Values[3][mirrorColumn] *= T{ -1 };
+            }
+
+            const int flipRow = AxisToRow(flipAxis);
+            if (flipRow >= 0)
+            {
+                m_Values[flipRow][0] *= T{ -1 };
+                m_Values[flipRow][1] *= T{ -1 };
+                m_Values[flipRow][2] *= T{ -1 };
+            }
         }
 
         constexpr TVector3<T> TransformPoint(const TVector3<T>& point) const noexcept
@@ -283,6 +471,106 @@ namespace Ant::Math
         }
 
     private:
+        static constexpr int AxisToRow(MatrixAxis axis) noexcept
+        {
+            switch (axis)
+            {
+            case MatrixAxis::X:
+                return 0;
+            case MatrixAxis::Y:
+                return 1;
+            case MatrixAxis::Z:
+                return 2;
+            case MatrixAxis::None:
+            default:
+                return -1;
+            }
+        }
+
+        static constexpr int AxisToColumn(MatrixAxis axis) noexcept
+        {
+            return AxisToRow(axis);
+        }
+
+        static bool TryInvert(const TMatrix4x4& matrix, TMatrix4x4& outInverse) noexcept
+        {
+            T augmented[4][8] = {};
+            for (int row = 0; row < 4; ++row)
+            {
+                for (int column = 0; column < 4; ++column)
+                {
+                    augmented[row][column] = matrix.m_Values[row][column];
+                }
+
+                augmented[row][row + 4] = T{ 1 };
+            }
+
+            for (int column = 0; column < 4; ++column)
+            {
+                int pivotRow = column;
+                T pivotAbs = Abs(augmented[pivotRow][column]);
+                for (int row = column + 1; row < 4; ++row)
+                {
+                    const T candidateAbs = Abs(augmented[row][column]);
+                    if (candidateAbs > pivotAbs)
+                    {
+                        pivotAbs = candidateAbs;
+                        pivotRow = row;
+                    }
+                }
+
+                if (RealNearlyZero(pivotAbs, RealTraits<T>::SmallNumber))
+                {
+                    return false;
+                }
+
+                if (pivotRow != column)
+                {
+                    for (int valueColumn = 0; valueColumn < 8; ++valueColumn)
+                    {
+                        const T temp = augmented[column][valueColumn];
+                        augmented[column][valueColumn] = augmented[pivotRow][valueColumn];
+                        augmented[pivotRow][valueColumn] = temp;
+                    }
+                }
+
+                const T pivot = augmented[column][column];
+                for (int valueColumn = 0; valueColumn < 8; ++valueColumn)
+                {
+                    augmented[column][valueColumn] /= pivot;
+                }
+
+                for (int row = 0; row < 4; ++row)
+                {
+                    if (row == column)
+                    {
+                        continue;
+                    }
+
+                    const T factor = augmented[row][column];
+                    if (RealNearlyZero(factor, RealTraits<T>::SmallNumber))
+                    {
+                        continue;
+                    }
+
+                    for (int valueColumn = 0; valueColumn < 8; ++valueColumn)
+                    {
+                        augmented[row][valueColumn] -= factor * augmented[column][valueColumn];
+                    }
+                }
+            }
+
+            for (int row = 0; row < 4; ++row)
+            {
+                for (int column = 0; column < 4; ++column)
+                {
+                    outInverse.m_Values[row][column] = augmented[row][column + 4];
+                }
+            }
+
+            return true;
+        }
+
         T m_Values[4][4] = {};
     };
 

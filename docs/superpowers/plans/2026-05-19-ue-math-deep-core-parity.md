@@ -48,7 +48,7 @@
 - Test: `tests/Math/MatrixDeepParityTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests that exercise the desired public API:
 
@@ -85,7 +85,7 @@ Also test:
 - `GetScaleVector()`, `GetMaximumAxisScale()`, `GetMinimumAxisScale()`
 - `Mirror(MatrixAxis mirrorAxis, MatrixAxis flipAxis)`
 
-- [ ] **Step 2: Run test to verify RED**
+- [x] **Step 2: Run test to verify RED**
 
 Run:
 
@@ -95,7 +95,7 @@ Run:
 
 Expected: compile fails because the matrix APIs and test file registration do not exist.
 
-- [ ] **Step 3: Implement minimal matrix foundation**
+- [x] **Step 3: Implement minimal matrix foundation**
 
 Add a small scoped enum near `TMatrix4x4<T>`:
 
@@ -131,7 +131,7 @@ void Mirror(MatrixAxis mirrorAxis, MatrixAxis flipAxis) noexcept;
 
 Implement `InverseFast()` with a general 4x4 adjugate/determinant path and let `Inverse()` return identity for zero, NaN, or non-invertible matrices.
 
-- [ ] **Step 4: Run focused verification**
+- [x] **Step 4: Run focused verification**
 
 Run:
 
@@ -142,7 +142,7 @@ Run:
 
 Expected: the new matrix deep parity tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add engine/Runtime/Math/include/Ant/Math/Matrix.h tests/Math/MatrixDeepParityTests.cpp tests/CMakeLists.txt
@@ -548,4 +548,3 @@ Before merging the branch, run:
 & 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
 git diff --check
 ```
-
