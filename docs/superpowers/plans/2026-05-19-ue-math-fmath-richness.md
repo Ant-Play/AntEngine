@@ -62,7 +62,7 @@ Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug`
 `& 'G:\AntEngine\.worktrees\ue-math-fmath-richness\out\build\windows-vs2026\tests\Debug\AntMathTests.exe'`
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add fmath interpolation utilities`
 
@@ -99,7 +99,7 @@ Use UE-compatible semantics where possible: degrees unwind to `[-180, 180]`, rad
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add fmath angle helpers`
 
@@ -112,7 +112,7 @@ Commit message: `feat: add fmath angle helpers`
 - Test: `tests/Math/RandomSamplingTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add deterministic tests for:
 - `FRand`, `RandRange`, `FRandRange`, `RandBool`
@@ -121,19 +121,19 @@ Add deterministic tests for:
 - `VRandCone(dir, horizontalHalfAngle, verticalHalfAngle)`
 - `RandPointInCircle`, `RandPointInBox`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing random sampling APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Extend `RandomStream` with UE-style names and helper methods. Use deterministic stream state; avoid global random state for this pass.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add fmath random sampling`
 

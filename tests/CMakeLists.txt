@@ -58,6 +58,7 @@ ant_add_test_executable(AntMathTests
   Math/PrecisionCastTests.cpp
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
+  Math/RandomSamplingTests.cpp
   Math/RealTypesTests.cpp
   Math/RenderRelativeMatrixTests.cpp
   Math/SHMathTests.cpp
