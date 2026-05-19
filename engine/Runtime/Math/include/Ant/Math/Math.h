@@ -19,6 +19,7 @@
 #include <Ant/Math/Interval.h>
 #include <Ant/Math/LowDiscrepancy.h>
 #include <Ant/Math/MathCommon.h>
+#include <Ant/Math/MathInterpolation.h>
 #include <Ant/Math/Matrix.h>
 #include <Ant/Math/MatrixTypes.h>
 #include <Ant/Math/Noise.h>

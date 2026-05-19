@@ -73,6 +73,7 @@ ant_add_test_executable(AntMathTests
   Math/TemplateTypeSystemTests.cpp
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp
+  Math/TypedInterpolationTests.cpp
   Math/VectorTests.cpp
   Math/VectorRegisterDoubleTests.cpp
   Math/VectorRegisterTests.cpp

@@ -132,7 +132,7 @@ Commit message: `feat: add fmath scalar parity helpers`
 - Test: `tests/Math/TypedInterpolationTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `CubicCRSplineInterp` and `CubicCRSplineInterpSafe`
@@ -142,19 +142,19 @@ Add tests for:
 - `QInterpTo`, `QInterpConstantTo`
 - `CInterpTo`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing typed interpolation APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Use existing scalar `FInterpTo`/`FInterpConstantTo`, angle helpers, vector arithmetic, quaternion `Slerp`, and `LinearColor::Lerp`.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add typed fmath interpolation helpers`
 
