@@ -215,18 +215,18 @@ Commit message: `feat: expand fmath low discrepancy sampling`
 **Files:**
 - Modify: `docs/superpowers/plans/2026-05-19-ue-math-fmath-richness.md`
 
-- [ ] **Step 1: Run full verification**
+- [x] **Step 1: Run full verification**
 
 Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026`
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug`
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure`
 
-- [ ] **Step 2: Re-research UE/Ant gap**
+- [x] **Step 2: Re-research UE/Ant gap**
 
 Compare the implemented API against UE `UnrealMathUtility.h`, `RandomStream.h`, `Halton.h`, `Sobol.h`, and Ant headers. Record remaining gaps in this plan under "Post-Implementation Gap Notes".
 
-- [ ] **Step 3: Commit notes if changed**
+- [x] **Step 3: Commit notes if changed**
 
 Commit message: `docs: record fmath richness gap review`
 
@@ -234,4 +234,32 @@ Commit message: `docs: record fmath richness gap review`
 
 ## Post-Implementation Gap Notes
 
-- [ ] Fill after Task 6.
+- [x] Full verification passed after Tasks 1-5:
+  - Configure: `cmake --preset windows-vs2026`
+  - Build: `cmake --build --preset windows-vs2026-debug`
+  - Tests: `ctest --preset windows-vs2026-debug --output-on-failure` reported `100% tests passed, 0 tests failed out of 8`
+  - Hygiene: `git diff --check` passed
+
+### Closed In This Pass
+
+- Scalar interpolation/easing/range mapping now covers the planned FMath-style `GetRangePct*`, mapped ranges, stable lerp, bilerp, cubic Hermite and derivatives, easing families, step interpolation, `FInterpTo`, `FInterpConstantTo`, `SmoothStep`, and exponential smoothing.
+- Angle wrapping now covers generic wrap helpers, degree/radian unwind, delta angle, clamp angle, fixed turn, and `TRotator<T>` axis normalization helpers.
+- Deterministic random streams now expose UE-style scalar aliases and geometry sampling for unit vectors, cone vectors, circle points, and box points.
+- Noise and scalar utilities now cover Perlin 1D/2D/3D, GCD/LCM, square/cube, integer divide-and-round helpers, explicit half rounding modes, range predicates, ULP comparisons, float select, and sign.
+- Low-discrepancy helpers now cover `Sobol(index, dimension)` for dimensions 0-15, seeded 2D/3D wrappers, and `NextSobol`.
+
+### Remaining Gaps Against UE Math
+
+**P0**
+- `RandomStream` still lacks UE naming/behavior parity for `Initialize`, `Reset`, `GenerateNewSeed`, `GetInitialSeed`, `GetCurrentSeed`, and `RandHelper64`. Ant has nearby `Seed`, `InitialSeed`, and `State`, but the UE-like surface is incomplete.
+- Sobol support still lacks UE's cell-aware `FSobol::Evaluate/Next` overloads for 2D/3D cells and `ComputeGPUSpatialSeed`. Ant now has dimensional/seeded Sobol, but not UE's full spatial cell tables.
+- Some new helpers are semantic equivalents rather than bit-for-bit UE implementations: `PerlinNoise*` is deterministic and bounded but not proven UE-identical, and Sobol dimensions above the existing 2D base use compact generated direction bits instead of UE's table data.
+
+**P1**
+- Typed interpolation remains shallow compared with UE: missing `CubicCRSplineInterp`, `CubicCRSplineInterpSafe`, `VInterpTo/ConstantTo`, `Vector2DInterpTo/ConstantTo`, `RInterpTo/ConstantTo`, `QInterpTo/ConstantTo`, `CInterpTo`, and rotator/vector/color-specific overload behavior.
+- `TRotator<T>` still lacks several UE-style convenience and equivalence APIs: `GetNormalized`, `GetDenormalized`, mutating `Normalize`, angular-equivalence `Equals`, `EqualsOrientation`, `Quaternion`, `Vector`, `Euler`, `RotateVector`, `UnrotateVector`, `ContainsNaN`, `MakeFromEuler`, and `SetClosestToMe`.
+
+**P2**
+- Broader `UnrealMathUtility.h` scalar coverage is still incomplete: `GridSnap`, `IsPowerOfTwo`, `SinCos`, `FastAsin`, `Log2`, `Quantize8UnsignedByte`, `Quantize8SignedByte`, `RoundToNegativeInfinity/PositiveInfinity`, moving averages, and spring damping helpers are not yet in Ant's FMath-like surface.
+- Global `FMath` random functions remain intentionally absent; this pass focused on deterministic `RandomStream`.
+- Vector-adjacent utility parity remains a later area: UE has helpers such as vector grid snap, cube bounds, reciprocals, mirror-by-vector/plane, orientation conversion, spherical conversion, and heading helpers outside this pass's FMath richness scope.
