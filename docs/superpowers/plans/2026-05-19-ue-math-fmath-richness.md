@@ -150,7 +150,7 @@ Commit message: `feat: add fmath random sampling`
 - Test: `tests/Math/MathScalarUtilityTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `PerlinNoise1D`, `PerlinNoise2D`, `PerlinNoise3D`
@@ -160,19 +160,19 @@ Add tests for:
 - `RoundHalfToEven`, `RoundHalfFromZero`, `RoundHalfToZero`, `RoundFromZero`, `RoundToZero`
 - `IsWithin`, `IsWithinInclusive`, `IsNearlyEqualByULP`, `FloatSelect`, `Sign`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing noise and scalar utility APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Implement deterministic improved Perlin noise and scalar helpers in the existing header-only style.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add noise and scalar utility helpers`
 

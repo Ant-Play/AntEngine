@@ -49,6 +49,7 @@ ant_add_test_executable(AntMathTests
   Math/MathFwdTests.cpp
   Math/MathCommonTests.cpp
   Math/MathHeaderTests.cpp
+  Math/MathScalarUtilityTests.cpp
   Math/MatrixTests.cpp
   Math/MatrixTypesTests.cpp
   Math/OctreeTests.cpp
@@ -59,6 +60,7 @@ ant_add_test_executable(AntMathTests
   Math/QuaternionTests.cpp
   Math/RandomRangeTests.cpp
   Math/RandomSamplingTests.cpp
+  Math/NoiseTests.cpp
   Math/RealTypesTests.cpp
   Math/RenderRelativeMatrixTests.cpp
   Math/SHMathTests.cpp

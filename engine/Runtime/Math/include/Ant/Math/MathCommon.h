@@ -1,6 +1,8 @@
 #pragma once
 
+#include <bit>
 #include <cmath>
+#include <cstdint>
 #include <limits>
 #include <type_traits>
 
@@ -43,6 +45,43 @@ namespace Ant::Math
     constexpr T Clamp(T value, T minValue, T maxValue) noexcept
     {
         return (value < minValue) ? minValue : ((maxValue < value) ? maxValue : value);
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    constexpr T Square(T value) noexcept
+    {
+        return value * value;
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    constexpr T Cube(T value) noexcept
+    {
+        return value * value * value;
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr T DivideAndRoundUp(T dividend, T divisor) noexcept
+    {
+        return (dividend + divisor - T{ 1 }) / divisor;
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr T DivideAndRoundDown(T dividend, T divisor) noexcept
+    {
+        return dividend / divisor;
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr T DivideAndRoundNearest(T dividend, T divisor) noexcept
+    {
+        return dividend >= T{}
+            ? (dividend + (divisor / T{ 2 })) / divisor
+            : (dividend - (divisor / T{ 2 }) + T{ 1 }) / divisor;
     }
 
     template <typename T, typename Alpha>
@@ -356,6 +395,55 @@ namespace Ant::Math
     }
 
     template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundHalfToEven(T value) noexcept
+    {
+        const T lower = static_cast<T>(std::floor(value));
+        const T fraction = value - lower;
+        if (fraction < T{ 0.5 })
+        {
+            return lower;
+        }
+
+        if (fraction > T{ 0.5 })
+        {
+            return lower + T{ 1 };
+        }
+
+        const auto lowerAsLongLong = static_cast<long long>(lower);
+        return (lowerAsLongLong % 2ll) == 0ll ? lower : lower + T{ 1 };
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundHalfFromZero(T value) noexcept
+    {
+        return value < T{} ? static_cast<T>(std::ceil(value - T{ 0.5 })) : static_cast<T>(std::floor(value + T{ 0.5 }));
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundHalfToZero(T value) noexcept
+    {
+        const T magnitude = static_cast<T>(std::ceil(std::abs(value) - T{ 0.5 }));
+        return value < T{} ? -magnitude : magnitude;
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundFromZero(T value) noexcept
+    {
+        return value < T{} ? static_cast<T>(std::floor(value)) : static_cast<T>(std::ceil(value));
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundToZero(T value) noexcept
+    {
+        return value < T{} ? static_cast<T>(std::ceil(value)) : static_cast<T>(std::floor(value));
+    }
+
+    template <typename T>
         requires std::is_arithmetic_v<T>
     constexpr T Abs(T value) noexcept
     {
@@ -375,6 +463,104 @@ namespace Ant::Math
         else
         {
             return (value < T{}) ? static_cast<T>(-value) : ((value == T{}) ? T{} : value);
+        }
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr T GreatestCommonDivisor(T a, T b) noexcept
+    {
+        a = Abs(a);
+        b = Abs(b);
+        while (b != T{})
+        {
+            const T next = static_cast<T>(a % b);
+            a = b;
+            b = next;
+        }
+
+        return a;
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr T LeastCommonMultiplier(T a, T b) noexcept
+    {
+        const T gcd = GreatestCommonDivisor(a, b);
+        return gcd == T{} ? T{} : Abs(static_cast<T>((a / gcd) * b));
+    }
+
+    template <typename T, typename U>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+    constexpr bool IsWithin(const T& testValue, const U& minValue, const U& maxValue) noexcept
+    {
+        return (testValue >= minValue) && (testValue < maxValue);
+    }
+
+    template <typename T, typename U>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+    constexpr bool IsWithinInclusive(const T& testValue, const U& minValue, const U& maxValue) noexcept
+    {
+        return (testValue >= minValue) && (testValue <= maxValue);
+    }
+
+    namespace Detail
+    {
+        template <typename FloatType, typename IntegralType, IntegralType SignedBit>
+        inline bool IsNearlyEqualByULPImpl(FloatType a, FloatType b, int maxUlps) noexcept
+        {
+            if (std::isnan(a) || std::isnan(b))
+            {
+                return false;
+            }
+
+            if (!std::isfinite(a) || !std::isfinite(b))
+            {
+                return a == b;
+            }
+
+            const auto toSignedNumber = [](IntegralType value) constexpr
+            {
+                return (value & SignedBit) != IntegralType{}
+                    ? static_cast<IntegralType>(~value + IntegralType{ 1 })
+                    : static_cast<IntegralType>(SignedBit | value);
+            };
+
+            const IntegralType signedA = toSignedNumber(std::bit_cast<IntegralType>(a));
+            const IntegralType signedB = toSignedNumber(std::bit_cast<IntegralType>(b));
+            const IntegralType distance = signedA >= signedB ? signedA - signedB : signedB - signedA;
+            return distance <= static_cast<IntegralType>(Max(maxUlps, 0));
+        }
+    }
+
+    inline bool IsNearlyEqualByULP(float a, float b, int maxUlps = 4) noexcept
+    {
+        return Detail::IsNearlyEqualByULPImpl<float, std::uint32_t, std::uint32_t{ 1u << 31u }>(a, b, maxUlps);
+    }
+
+    inline bool IsNearlyEqualByULP(double a, double b, int maxUlps = 4) noexcept
+    {
+        return Detail::IsNearlyEqualByULPImpl<double, std::uint64_t, std::uint64_t{ 1ull << 63u }>(a, b, maxUlps);
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    constexpr T FloatSelect(T comparand, T valueGEZero, T valueLTZero) noexcept
+    {
+        return comparand >= T{} ? valueGEZero : valueLTZero;
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    constexpr T Sign(T value) noexcept
+    {
+        if constexpr (std::is_unsigned_v<T>)
+        {
+            return value > T{} ? T{ 1 } : T{};
+        }
+        else
+        {
+            return value > T{} ? T{ 1 } : (value < T{} ? T{ -1 } : T{});
         }
     }
 

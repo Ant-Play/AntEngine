@@ -22,6 +22,7 @@ add_library(AntMath STATIC
   include/Ant/Math/MathFwd.h
   include/Ant/Math/Matrix.h
   include/Ant/Math/MatrixTypes.h
+  include/Ant/Math/Noise.h
   include/Ant/Math/Octree.h
   include/Ant/Math/PackedTypes.h
   include/Ant/Math/PlatformMath.h
