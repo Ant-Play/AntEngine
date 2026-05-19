@@ -199,7 +199,7 @@ Commit message: `feat: add rotator and vector parity helpers`
 **Files:**
 - Modify: `docs/superpowers/plans/2026-05-19-ue-math-fmath-gap-parity.md`
 
-- [ ] **Step 1: Run full verification**
+- [x] **Step 1: Run full verification**
 
 Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026`
@@ -207,11 +207,11 @@ Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure`
 `git diff --check`
 
-- [ ] **Step 2: Re-check UE/Ant gap**
+- [x] **Step 2: Re-check UE/Ant gap**
 
 Compare against UE `UnrealMathUtility.h`, `RandomStream.h`, `Sobol.h`, `Rotator.h`, `Vector.h`, `Quat.h`, and Ant headers.
 
-- [ ] **Step 3: Commit notes**
+- [x] **Step 3: Commit notes**
 
 Commit message: `docs: record fmath gap parity review`
 
@@ -225,4 +225,18 @@ Commit message: `docs: record fmath gap parity review`
 
 ## Final Gap Notes
 
-- [ ] Fill after Task 6.
+- [x] This pass closes the planned 1-5 FMath richness gaps at API-contract level:
+  - Random stream lifecycle/global wrappers and vector/box/circle random helpers.
+  - Sobol cell-aware 2D/3D helpers plus UE GPU spatial seed constants.
+  - Scalar helpers for grid snap, power-of-two checks, trigonometry/log, quantization, infinity-direction rounding, moving averages, and spring damping.
+  - Typed interpolation for scalar spline, vectors, rotators, quaternions, and linear colors.
+  - Rotator and vector adjacent helpers for orientation, Euler conversion, mirror, spherical, heading, snapping, cube bounds, and reciprocal.
+- Remaining UE Math differences after this pass:
+  - Sobol sequences are not bit-exact with UE tables except the GPU spatial seed constants. Ant still uses generated/hash-based direction numbers instead of UE's full direction/gray/cell tables.
+  - RandomStream is API-compatible at lifecycle/range level, but not bit-exact with UE's `FRandomStream` algorithm or signed 32-bit seed model. Ant keeps its PCG-style 64-bit stream.
+  - `GenerateNewSeed` is deterministic from the stream state, while UE sources from global random state.
+  - Spring damper helpers are scalar/arithmetic-first. UE's templates also work naturally with math types that support scalar-left multiplication; Ant vector operators are still narrower.
+  - Vector parity is still partial: no plane mirror, projection helpers, axis creation, basis builders, `Rotation()` alias, or full `FVector` static utility surface.
+  - Rotator parity is still partial: no full UE serialization/string/compact axis APIs, no matrix-based construction family, and orientation equality is quaternion-tolerance based rather than UE's exact diagnostic surface.
+  - Quaternion parity remains a broader future area: no `FindBetween*`, log/exp, squad, error metrics, shortest-arc enforcement, swing/twist, or full UE construction/interpolation set.
+  - FMath still has long-tail helpers outside this pass, including formatting, CRC/hash utilities, full trig approximation variants, additional curve/easing helpers, and platform-specific integer/bit operations.
