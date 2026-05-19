@@ -6,12 +6,17 @@
 
 namespace Ant::Math
 {
-    class Box2D
+    template <SupportedReal T>
+    class TBox2
     {
     public:
-        constexpr Box2D() noexcept = default;
+        using FReal = T;
+        using ValueType = T;
+        using VectorType = TVector2<T>;
 
-        constexpr Box2D(const Vector2f& first, const Vector2f& second) noexcept
+        constexpr TBox2() noexcept = default;
+
+        constexpr TBox2(const VectorType& first, const VectorType& second) noexcept
             : m_Min(
                 Ant::Math::Min(first.X(), second.X()),
                 Ant::Math::Min(first.Y(), second.Y()))
@@ -22,9 +27,9 @@ namespace Ant::Math
         {
         }
 
-        static constexpr Box2D Empty() noexcept
+        static constexpr TBox2 Empty() noexcept
         {
-            return Box2D();
+            return TBox2();
         }
 
         constexpr bool IsEmpty() const noexcept
@@ -32,39 +37,39 @@ namespace Ant::Math
             return m_IsEmpty;
         }
 
-        constexpr const Vector2f& Min() const noexcept { return m_Min; }
-        constexpr const Vector2f& Max() const noexcept { return m_Max; }
+        constexpr const VectorType& Min() const noexcept { return m_Min; }
+        constexpr const VectorType& Max() const noexcept { return m_Max; }
 
-        constexpr Vector2f Center() const noexcept
+        constexpr VectorType Center() const noexcept
         {
-            return m_IsEmpty ? Vector2f::Zero() : ((m_Min + m_Max) * 0.5f);
+            return m_IsEmpty ? VectorType::Zero() : ((m_Min + m_Max) * T{ 0.5 });
         }
 
-        constexpr Vector2f Extents() const noexcept
+        constexpr VectorType Extents() const noexcept
         {
-            return m_IsEmpty ? Vector2f::Zero() : ((m_Max - m_Min) * 0.5f);
+            return m_IsEmpty ? VectorType::Zero() : ((m_Max - m_Min) * T{ 0.5 });
         }
 
-        constexpr bool Contains(const Vector2f& point) const noexcept
+        constexpr bool Contains(const VectorType& point) const noexcept
         {
             return !m_IsEmpty
                 && point.X() >= m_Min.X() && point.X() <= m_Max.X()
                 && point.Y() >= m_Min.Y() && point.Y() <= m_Max.Y();
         }
 
-        constexpr bool Contains(const Box2D& other) const noexcept
+        constexpr bool Contains(const TBox2& other) const noexcept
         {
             return other.m_IsEmpty || (!m_IsEmpty && Contains(other.m_Min) && Contains(other.m_Max));
         }
 
-        constexpr bool Intersects(const Box2D& other) const noexcept
+        constexpr bool Intersects(const TBox2& other) const noexcept
         {
             return !m_IsEmpty && !other.m_IsEmpty
                 && m_Min.X() <= other.m_Max.X() && m_Max.X() >= other.m_Min.X()
                 && m_Min.Y() <= other.m_Max.Y() && m_Max.Y() >= other.m_Min.Y();
         }
 
-        constexpr Box2D Intersected(const Box2D& other) const noexcept
+        constexpr TBox2 Intersected(const TBox2& other) const noexcept
         {
             if (!Intersects(other))
             {
@@ -72,11 +77,11 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                Vector2f(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
-                Vector2f(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
+                VectorType(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
+                VectorType(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
         }
 
-        constexpr Box2D Unioned(const Box2D& other) const noexcept
+        constexpr TBox2 Unioned(const TBox2& other) const noexcept
         {
             if (m_IsEmpty)
             {
@@ -89,22 +94,22 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                Vector2f(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
-                Vector2f(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
+                VectorType(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
+                VectorType(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
         }
 
-        constexpr Box2D Expanded(float amount) const noexcept
+        constexpr TBox2 Expanded(T amount) const noexcept
         {
             if (m_IsEmpty)
             {
                 return Empty();
             }
 
-            const Vector2f expansion(amount, amount);
+            const VectorType expansion(amount, amount);
             return FromOrdered(m_Min - expansion, m_Max + expansion);
         }
 
-        constexpr void Include(const Vector2f& point) noexcept
+        constexpr void Include(const VectorType& point) noexcept
         {
             if (m_IsEmpty)
             {
@@ -114,98 +119,116 @@ namespace Ant::Math
                 return;
             }
 
-            m_Min = Vector2f(
+            m_Min = VectorType(
                 Ant::Math::Min(m_Min.X(), point.X()),
                 Ant::Math::Min(m_Min.Y(), point.Y()));
-            m_Max = Vector2f(
+            m_Max = VectorType(
                 Ant::Math::Max(m_Max.X(), point.X()),
                 Ant::Math::Max(m_Max.Y(), point.Y()));
         }
 
     private:
-        static constexpr Box2D FromOrdered(const Vector2f& min, const Vector2f& max) noexcept
+        static constexpr TBox2 FromOrdered(const VectorType& min, const VectorType& max) noexcept
         {
             if (max.X() < min.X() || max.Y() < min.Y())
             {
                 return Empty();
             }
 
-            Box2D box;
+            TBox2 box;
             box.m_Min = min;
             box.m_Max = max;
             box.m_IsEmpty = false;
             return box;
         }
 
-        Vector2f m_Min = Vector2f::Zero();
-        Vector2f m_Max = Vector2f::Zero();
+        VectorType m_Min = VectorType::Zero();
+        VectorType m_Max = VectorType::Zero();
         bool m_IsEmpty = true;
     };
 
-    class BoxSphereBounds
+    template <SupportedReal T, SupportedReal TExtent = T>
+    class TBoxSphereBounds
     {
     public:
-        constexpr BoxSphereBounds() noexcept = default;
+        using FReal = T;
+        using FExtentReal = TExtent;
+        using ValueType = T;
+        using ExtentValueType = TExtent;
+        using VectorType = TVector3<T>;
+        using ExtentVectorType = TVector3<TExtent>;
 
-        constexpr BoxSphereBounds(const Vector3f& origin, const Vector3f& boxExtent, float sphereRadius) noexcept
+        constexpr TBoxSphereBounds() noexcept = default;
+
+        constexpr TBoxSphereBounds(const VectorType& origin, const ExtentVectorType& boxExtent, TExtent sphereRadius) noexcept
             : m_Origin(origin)
             , m_BoxExtent(
-                Ant::Math::Max(0.0f, Ant::Math::Abs(boxExtent.X())),
-                Ant::Math::Max(0.0f, Ant::Math::Abs(boxExtent.Y())),
-                Ant::Math::Max(0.0f, Ant::Math::Abs(boxExtent.Z())))
-            , m_SphereRadius(Ant::Math::Max(0.0f, sphereRadius))
+                Ant::Math::Max(TExtent{}, Ant::Math::Abs(boxExtent.X())),
+                Ant::Math::Max(TExtent{}, Ant::Math::Abs(boxExtent.Y())),
+                Ant::Math::Max(TExtent{}, Ant::Math::Abs(boxExtent.Z())))
+            , m_SphereRadius(Ant::Math::Max(TExtent{}, sphereRadius))
         {
         }
 
-        constexpr const Vector3f& Origin() const noexcept { return m_Origin; }
-        constexpr const Vector3f& BoxExtent() const noexcept { return m_BoxExtent; }
-        constexpr float SphereRadius() const noexcept { return m_SphereRadius; }
+        constexpr const VectorType& Origin() const noexcept { return m_Origin; }
+        constexpr const ExtentVectorType& BoxExtent() const noexcept { return m_BoxExtent; }
+        constexpr TExtent SphereRadius() const noexcept { return m_SphereRadius; }
 
-        constexpr Boxf ToBox() const noexcept
+        constexpr TBox<T> ToBox() const noexcept
         {
-            return Boxf::FromCenterExtents(m_Origin, m_BoxExtent);
+            return TBox<T>::FromCenterExtents(m_Origin, m_BoxExtent.template Cast<T>());
         }
 
-        constexpr Spheref ToSphere() const noexcept
+        constexpr TSphere<T> ToSphere() const noexcept
         {
-            return Spheref(m_Origin, m_SphereRadius);
+            return TSphere<T>(m_Origin, static_cast<T>(m_SphereRadius));
         }
 
-        constexpr bool Contains(const Vector3f& point) const noexcept
+        constexpr bool Contains(const VectorType& point) const noexcept
         {
             return ToBox().Contains(point) && ToSphere().Contains(point);
         }
 
-        constexpr bool Intersects(const BoxSphereBounds& other) const noexcept
+        constexpr bool Intersects(const TBoxSphereBounds& other) const noexcept
         {
             return ToBox().Intersects(other.ToBox()) || ToSphere().Intersects(other.ToSphere());
         }
 
-        constexpr BoxSphereBounds Expanded(float amount) const noexcept
+        constexpr TBoxSphereBounds Expanded(TExtent amount) const noexcept
         {
-            const float clampedRadius = Ant::Math::Max(0.0f, m_SphereRadius + amount);
-            const Vector3f expandedExtent(
-                Ant::Math::Max(0.0f, m_BoxExtent.X() + amount),
-                Ant::Math::Max(0.0f, m_BoxExtent.Y() + amount),
-                Ant::Math::Max(0.0f, m_BoxExtent.Z() + amount));
-            return BoxSphereBounds(m_Origin, expandedExtent, clampedRadius);
+            const TExtent clampedRadius = Ant::Math::Max(TExtent{}, m_SphereRadius + amount);
+            const ExtentVectorType expandedExtent(
+                Ant::Math::Max(TExtent{}, m_BoxExtent.X() + amount),
+                Ant::Math::Max(TExtent{}, m_BoxExtent.Y() + amount),
+                Ant::Math::Max(TExtent{}, m_BoxExtent.Z() + amount));
+            return TBoxSphereBounds(m_Origin, expandedExtent, clampedRadius);
         }
 
-        static BoxSphereBounds FromBox(const Boxf& box) noexcept
+        static constexpr TBoxSphereBounds FromBox(const TBox<T>& box) noexcept
         {
-            const Vector3f extents = box.Extents();
-            return BoxSphereBounds(box.Center(), extents, extents.Length());
+            const ExtentVectorType extents = box.Extents().template Cast<TExtent>();
+            return TBoxSphereBounds(box.Center(), extents, extents.Length());
         }
 
-        static constexpr BoxSphereBounds FromSphere(const Spheref& sphere) noexcept
+        static constexpr TBoxSphereBounds FromSphere(const TSphere<T>& sphere) noexcept
         {
-            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
-            return BoxSphereBounds(sphere.Center(), extents, sphere.Radius());
+            const TExtent radius = static_cast<TExtent>(sphere.Radius());
+            const ExtentVectorType extents(radius, radius, radius);
+            return TBoxSphereBounds(sphere.Center(), extents, radius);
         }
 
     private:
-        Vector3f m_Origin = Vector3f::Zero();
-        Vector3f m_BoxExtent = Vector3f::Zero();
-        float m_SphereRadius = 0.0f;
+        VectorType m_Origin = VectorType::Zero();
+        ExtentVectorType m_BoxExtent = ExtentVectorType::Zero();
+        TExtent m_SphereRadius = TExtent{};
     };
+
+    using Box2D = TBox2<WorldReal>;
+    using Box2Df = TBox2<RenderReal>;
+    using Box2Dd = TBox2<double>;
+
+    using BoxSphereBounds = TBoxSphereBounds<WorldReal>;
+    using BoxSphereBounds3f = TBoxSphereBounds<RenderReal>;
+    using BoxSphereBounds3d = TBoxSphereBounds<double>;
+    using CompactBoxSphereBounds3d = TBoxSphereBounds<double, float>;
 }

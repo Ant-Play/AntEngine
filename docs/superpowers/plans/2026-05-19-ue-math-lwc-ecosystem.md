@@ -71,23 +71,23 @@ Expected: build succeeds and 8/8 tests pass.
 - Modify: `engine/Runtime/Math/include/Ant/Math/MathFwd.h`
 - Test: `tests/Math/BoundsTests.cpp`
 
-- [ ] **Step 1: Add failing bounds tests**
+- [x] **Step 1: Add failing bounds tests**
 
 Add tests for `TBox2<double>`, `TBox2<float>`, `TBoxSphereBounds<double>`, `TBoxSphereBounds<float>`, and `TBoxSphereBounds<double, float>`.
 
-- [ ] **Step 2: Implement `TBox2<T>`**
+- [x] **Step 2: Implement `TBox2<T>`**
 
 Replace the fixed `Box2D` implementation with `template <SupportedReal T> class TBox2` using `TVector2<T>` and `T` for expansion amount.
 
-- [ ] **Step 3: Implement `TBoxSphereBounds<T, TExtent>`**
+- [x] **Step 3: Implement `TBoxSphereBounds<T, TExtent>`**
 
 Represent origin as `TVector3<T>`, box extent as `TVector3<TExtent>`, and sphere radius as `TExtent`. Provide constructors from origin/extent/radius, `TBox<T>`, and `TSphere<T>`.
 
-- [ ] **Step 4: Add aliases**
+- [x] **Step 4: Add aliases**
 
 Expose `Box2D`, `Box2Df`, `Box2Dd`, `BoxSphereBounds`, `BoxSphereBounds3f`, `BoxSphereBounds3d`, and `CompactBoxSphereBounds3d`.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run `AntMathTests.exe` through ctest and ensure all bounds tests pass.
 

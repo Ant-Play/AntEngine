@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Ant/Math/Bounds.h>
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/Matrix.h>
 #include <Ant/Math/Quaternion.h>
@@ -19,6 +20,8 @@ namespace Ant::Math
     using FTransform = Transform;
     using FSphere = Sphere;
     using FBox = Box;
+    using FBox2D = Box2D;
+    using FBoxSphereBounds = BoxSphereBounds;
     using FRotator = Rotator;
     using FRay = Ray;
 
@@ -43,6 +46,11 @@ namespace Ant::Math
     using FSphere3d = Sphered;
     using FBox3f = Boxf;
     using FBox3d = Boxd;
+    using FBox2f = Box2Df;
+    using FBox2d = Box2Dd;
+    using FBoxSphereBounds3f = BoxSphereBounds3f;
+    using FBoxSphereBounds3d = BoxSphereBounds3d;
+    using FCompactBoxSphereBounds3d = CompactBoxSphereBounds3d;
     using FRotator3f = Rotatorf;
     using FRotator3d = Rotatord;
     using FRay3f = Rayf;
