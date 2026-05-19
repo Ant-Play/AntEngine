@@ -23,11 +23,15 @@ TEST_CASE("Vector deep parity exposes UE-style axis constants", "[Math][Vector][
 TEST_CASE("Vector deep parity detects NaN across vector dimensions", "[Math][Vector][DeepParity]")
 {
     const double nan = std::numeric_limits<double>::quiet_NaN();
+    const double infinity = std::numeric_limits<double>::infinity();
 
     CHECK_FALSE(Ant::Math::Vector2(1.0, 2.0).ContainsNaN());
     CHECK(Ant::Math::Vector2(1.0, nan).ContainsNaN());
     CHECK(Ant::Math::Vector3(nan, 2.0, 3.0).ContainsNaN());
     CHECK(Ant::Math::Vector4(1.0, 2.0, 3.0, nan).ContainsNaN());
+    CHECK(Ant::Math::Vector2(infinity, 2.0).ContainsNaN());
+    CHECK(Ant::Math::Vector3(1.0, -infinity, 3.0).ContainsNaN());
+    CHECK(Ant::Math::Vector4(1.0, 2.0, 3.0, infinity).ContainsNaN());
 }
 
 TEST_CASE("Vector deep parity projects vectors onto axes and planes", "[Math][Vector][DeepParity]")

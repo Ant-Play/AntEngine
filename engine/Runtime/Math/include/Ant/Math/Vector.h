@@ -103,7 +103,7 @@ namespace Ant::Math
 
         bool ContainsNaN() const noexcept
         {
-            return std::isnan(m_X) || std::isnan(m_Y);
+            return !std::isfinite(m_X) || !std::isfinite(m_Y);
         }
 
         template <SupportedReal U>
@@ -295,7 +295,7 @@ namespace Ant::Math
 
         bool ContainsNaN() const noexcept
         {
-            return std::isnan(m_X) || std::isnan(m_Y) || std::isnan(m_Z);
+            return !std::isfinite(m_X) || !std::isfinite(m_Y) || !std::isfinite(m_Z);
         }
 
         TVector3 Projection() const noexcept
@@ -589,7 +589,7 @@ namespace Ant::Math
 
         bool ContainsNaN() const noexcept
         {
-            return std::isnan(m_X) || std::isnan(m_Y) || std::isnan(m_Z) || std::isnan(m_W);
+            return !std::isfinite(m_X) || !std::isfinite(m_Y) || !std::isfinite(m_Z) || !std::isfinite(m_W);
         }
 
         template <SupportedReal U>
