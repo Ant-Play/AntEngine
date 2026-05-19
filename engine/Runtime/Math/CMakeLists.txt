@@ -4,11 +4,13 @@ add_library(AntMath STATIC
   include/Ant/Math/BasicMathExpressionEvaluator.h
   include/Ant/Math/BigInt.h
   include/Ant/Math/Bounds.h
+  include/Ant/Math/Broadphase.h
   include/Ant/Math/Color.h
   include/Ant/Math/ConvexHull2D.h
   include/Ant/Math/ConvexHull3.h
   include/Ant/Math/Delaunay3.h
   include/Ant/Math/DoubleFloat.h
+  include/Ant/Math/DynamicAABBTree.h
   include/Ant/Math/DualQuat.h
   include/Ant/Math/ExactPredicates.h
   include/Ant/Math/Float16.h
@@ -30,6 +32,8 @@ add_library(AntMath STATIC
   include/Ant/Math/Matrix.h
   include/Ant/Math/MatrixTypes.h
   include/Ant/Math/MeshSpatial.h
+  include/Ant/Math/MeshOccupancy.h
+  include/Ant/Math/Narrowphase.h
   include/Ant/Math/Noise.h
   include/Ant/Math/Octree.h
   include/Ant/Math/PackedTypes.h

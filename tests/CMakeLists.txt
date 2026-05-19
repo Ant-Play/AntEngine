@@ -34,9 +34,11 @@ ant_add_test_executable(AntMathTests
   Math/BasicMathExpressionEvaluatorTests.cpp
   Math/BigIntegerTests.cpp
   Math/BoundsTests.cpp
+  Math/BroadphaseTests.cpp
   Math/ColorTests.cpp
   Math/ConvexHull2DTests.cpp
   Math/DoubleFloatTests.cpp
+  Math/DynamicAABBTreeTests.cpp
   Math/DualQuatTests.cpp
   Math/GeometryTests.cpp
   Math/GeometryCoreParityTests.cpp
@@ -55,6 +57,8 @@ ant_add_test_executable(AntMathTests
   Math/MatrixDeepParityTests.cpp
   Math/MatrixTests.cpp
   Math/MatrixTypesTests.cpp
+  Math/MeshOccupancyTests.cpp
+  Math/NarrowphaseTests.cpp
   Math/OctreeTests.cpp
   Math/PackedTypesTests.cpp
   Math/PlatformMathTests.cpp

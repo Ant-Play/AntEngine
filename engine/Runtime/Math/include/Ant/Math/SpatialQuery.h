@@ -93,41 +93,29 @@ namespace Ant::Math
         std::vector<ElementId> Query(const Boxf& bounds) const
         {
             std::vector<ElementId> results;
-            const CellRange range = ComputeRange(bounds);
-
-            for (int z = range.MinZ; z <= range.MaxZ; ++z)
-            {
-                for (int y = range.MinY; y <= range.MaxY; ++y)
-                {
-                    for (int x = range.MinX; x <= range.MaxX; ++x)
-                    {
-                        const auto cellIt = m_Cells.find(CellKey{ x, y, z });
-                        if (cellIt == m_Cells.end())
-                        {
-                            continue;
-                        }
-
-                        for (ElementId id : cellIt->second)
-                        {
-                            const Entry* entry = Find(id);
-                            if (entry != nullptr && entry->Bounds.Intersects(bounds) && !ContainsId(results, id))
-                            {
-                                results.push_back(id);
-                            }
-                        }
-                    }
-                }
-            }
-
+            Visit(bounds, [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            });
             return results;
         }
 
         std::vector<ElementId> Query(const Spheref& sphere) const
         {
             std::vector<ElementId> results;
-            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
-            const Boxf queryBounds(sphere.Center() - extents, sphere.Center() + extents);
-            const CellRange range = ComputeRange(queryBounds);
+            Visit(sphere, [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            });
+            return results;
+        }
+
+        template <class Visitor>
+        bool Visit(const Boxf& bounds, Visitor&& visitor) const
+        {
+            std::vector<ElementId> emitted;
+            const CellRange range = ComputeRange(bounds);
+            Visitor& visitorRef = visitor;
 
             for (int z = range.MinZ; z <= range.MaxZ; ++z)
             {
@@ -144,16 +132,60 @@ namespace Ant::Math
                         for (ElementId id : cellIt->second)
                         {
                             const Entry* entry = Find(id);
-                            if (entry != nullptr && SphereAABBIntersection(sphere, entry->Bounds) && !ContainsId(results, id))
+                            if (entry != nullptr && entry->Bounds.Intersects(bounds) && !ContainsId(emitted, id))
                             {
-                                results.push_back(id);
+                                emitted.push_back(id);
+                                if (!visitorRef(id, entry->Bounds))
+                                {
+                                    return false;
+                                }
                             }
                         }
                     }
                 }
             }
 
-            return results;
+            return true;
+        }
+
+        template <class Visitor>
+        bool Visit(const Spheref& sphere, Visitor&& visitor) const
+        {
+            std::vector<ElementId> emitted;
+            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
+            const Boxf queryBounds(sphere.Center() - extents, sphere.Center() + extents);
+            const CellRange range = ComputeRange(queryBounds);
+            Visitor& visitorRef = visitor;
+
+            for (int z = range.MinZ; z <= range.MaxZ; ++z)
+            {
+                for (int y = range.MinY; y <= range.MaxY; ++y)
+                {
+                    for (int x = range.MinX; x <= range.MaxX; ++x)
+                    {
+                        const auto cellIt = m_Cells.find(CellKey{ x, y, z });
+                        if (cellIt == m_Cells.end())
+                        {
+                            continue;
+                        }
+
+                        for (ElementId id : cellIt->second)
+                        {
+                            const Entry* entry = Find(id);
+                            if (entry != nullptr && SphereAABBIntersection(sphere, entry->Bounds) && !ContainsId(emitted, id))
+                            {
+                                emitted.push_back(id);
+                                if (!visitorRef(id, entry->Bounds))
+                                {
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            return true;
         }
 
     private:

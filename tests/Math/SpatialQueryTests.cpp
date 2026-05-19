@@ -60,3 +60,29 @@ TEST_CASE("SpatialHashGrid updates removes and clears entries", "[Math][SpatialQ
     CHECK(grid.Count() == 0);
     CHECK(grid.Query(Ant::Math::Boxf(Ant::Math::Vector3f(-2.0f, -2.0f, -2.0f), Ant::Math::Vector3f(2.0f, 2.0f, 2.0f))).empty());
 }
+
+TEST_CASE("SpatialHashGrid visitor deduplicates multi-cell entries and can stop early", "[Math][SpatialQuery]")
+{
+    Ant::Math::SpatialHashGrid grid(2.0f);
+    grid.Add(1, Ant::Math::Boxf(Ant::Math::Vector3f(-1.0f, -1.0f, -1.0f), Ant::Math::Vector3f(3.0f, 1.0f, 1.0f)));
+    grid.Add(2, Ant::Math::Boxf(Ant::Math::Vector3f(6.0f, -1.0f, -1.0f), Ant::Math::Vector3f(7.0f, 1.0f, 1.0f)));
+
+    std::vector<std::uint64_t> visited;
+    CHECK(grid.Visit(
+        Ant::Math::Boxf(Ant::Math::Vector3f(-2.0f, -2.0f, -2.0f), Ant::Math::Vector3f(4.0f, 2.0f, 2.0f)),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return true;
+        }));
+    CHECK(visited == std::vector<std::uint64_t>{ 1u });
+
+    visited.clear();
+    const bool completed = grid.Visit(
+        Ant::Math::Spheref(Ant::Math::Vector3f(3.0f, 0.0f, 0.0f), 10.0f),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return false;
+        });
+    CHECK_FALSE(completed);
+    CHECK(visited.size() == 1u);
+}

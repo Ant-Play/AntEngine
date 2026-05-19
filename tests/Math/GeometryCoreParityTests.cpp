@@ -102,6 +102,64 @@ TEST_CASE("GeometryCore mesh spatial surface finds nearest and ray-hit triangles
     CHECK(barycentric.IsNearlyEqual(Ant::Math::Vector3(0.75, 0.125, 0.125)));
 }
 
+TEST_CASE("GeometryCore mesh AABB tree exposes BVH traversal and early-out", "[Math][GeometryCore]")
+{
+    Ant::Math::TStaticTriangleMesh<double> mesh;
+    mesh.Vertices = {
+        Ant::Math::Vector3(0.0, 0.0, 0.0),
+        Ant::Math::Vector3(1.0, 0.0, 0.0),
+        Ant::Math::Vector3(0.0, 1.0, 0.0),
+        Ant::Math::Vector3(4.0, 0.0, 0.0),
+        Ant::Math::Vector3(5.0, 0.0, 0.0),
+        Ant::Math::Vector3(4.0, 1.0, 0.0),
+        Ant::Math::Vector3(8.0, 0.0, 0.0),
+        Ant::Math::Vector3(9.0, 0.0, 0.0),
+        Ant::Math::Vector3(8.0, 1.0, 0.0),
+        Ant::Math::Vector3(12.0, 0.0, 0.0),
+        Ant::Math::Vector3(13.0, 0.0, 0.0),
+        Ant::Math::Vector3(12.0, 1.0, 0.0),
+        Ant::Math::Vector3(16.0, 0.0, 0.0),
+        Ant::Math::Vector3(17.0, 0.0, 0.0),
+        Ant::Math::Vector3(16.0, 1.0, 0.0),
+        Ant::Math::Vector3(20.0, 0.0, 0.0),
+        Ant::Math::Vector3(21.0, 0.0, 0.0),
+        Ant::Math::Vector3(20.0, 1.0, 0.0),
+    };
+    mesh.Triangles = {
+        Ant::Math::FIndex3i(0, 1, 2),
+        Ant::Math::FIndex3i(3, 4, 5),
+        Ant::Math::FIndex3i(6, 7, 8),
+        Ant::Math::FIndex3i(9, 10, 11),
+        Ant::Math::FIndex3i(12, 13, 14),
+        Ant::Math::FIndex3i(15, 16, 17),
+    };
+
+    Ant::Math::TMeshAABBTree3<Ant::Math::TStaticTriangleMesh<double>> tree(&mesh);
+    CHECK(tree.GetTriangleCount() == 6u);
+    CHECK(tree.GetNodeCount() > 1u);
+    CHECK(tree.GetLeafCount() >= 2u);
+    CHECK(tree.GetMaxDepth() >= 1u);
+
+    std::vector<int> visited;
+    const bool completed = tree.DoTraversal(
+        Ant::Math::Box(Ant::Math::Vector3(-1.0, -1.0, -1.0), Ant::Math::Vector3(22.0, 2.0, 1.0)),
+        [&visited](int triangleId, const Ant::Math::Box&) {
+            visited.push_back(triangleId);
+            return visited.size() < 2u;
+        });
+    CHECK_FALSE(completed);
+    CHECK(visited.size() == 2u);
+
+    visited.clear();
+    CHECK(tree.DoTraversal(
+        Ant::Math::Box(Ant::Math::Vector3(7.5, -1.0, -1.0), Ant::Math::Vector3(9.5, 2.0, 1.0)),
+        [&visited](int triangleId, const Ant::Math::Box&) {
+            visited.push_back(triangleId);
+            return true;
+        }));
+    CHECK(visited == std::vector<int>{ 2 });
+}
+
 TEST_CASE("GeometryCore exact predicates and comp geom seeds expose UE-like APIs", "[Math][GeometryCore]")
 {
     Ant::Math::ExactPredicates::Initialize();

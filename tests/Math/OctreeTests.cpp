@@ -70,3 +70,33 @@ TEST_CASE("Octree sphere query filters AABB candidates", "[Math][Octree]")
     CHECK(HasId(hits, 11u));
     CHECK_FALSE(HasId(hits, 12u));
 }
+
+TEST_CASE("Octree visitor supports early-out for box and sphere queries", "[Math][Octree]")
+{
+    Ant::Math::Octree octree(Ant::Math::Boxf(
+        Ant::Math::Vector3f(-100.0f, -100.0f, -100.0f),
+        Ant::Math::Vector3f(100.0f, 100.0f, 100.0f)));
+
+    octree.Add(1u, Ant::Math::Boxf(Ant::Math::Vector3f(-2.0f, -2.0f, -2.0f), Ant::Math::Vector3f(2.0f, 2.0f, 2.0f)));
+    octree.Add(2u, Ant::Math::Boxf(Ant::Math::Vector3f(4.0f, -1.0f, -1.0f), Ant::Math::Vector3f(6.0f, 1.0f, 1.0f)));
+
+    std::vector<std::uint64_t> visited;
+    const bool completed = octree.Visit(
+        Ant::Math::Boxf(Ant::Math::Vector3f(-5.0f, -5.0f, -5.0f), Ant::Math::Vector3f(7.0f, 5.0f, 5.0f)),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return false;
+        });
+    CHECK_FALSE(completed);
+    CHECK(visited.size() == 1u);
+
+    visited.clear();
+    CHECK(octree.Visit(
+        Ant::Math::Spheref(Ant::Math::Vector3f(5.0f, 0.0f, 0.0f), 2.0f),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return true;
+        }));
+    CHECK(visited.size() == 1u);
+    CHECK(visited[0] == 2u);
+}

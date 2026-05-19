@@ -64,18 +64,37 @@ namespace Ant::Math
         std::vector<ElementId> Query(const Boxf& bounds) const
         {
             std::vector<ElementId> results;
-            QueryNode(m_Root, NormalizeBox(bounds), results);
+            Visit(bounds, [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            });
             return results;
         }
 
         std::vector<ElementId> Query(const Spheref& sphere) const
         {
+            std::vector<ElementId> results;
+            Visit(sphere, [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            });
+            return results;
+        }
+
+        template <class Visitor>
+        bool Visit(const Boxf& bounds, Visitor&& visitor) const
+        {
+            Visitor& visitorRef = visitor;
+            return VisitNode(m_Root, NormalizeBox(bounds), visitorRef);
+        }
+
+        template <class Visitor>
+        bool Visit(const Spheref& sphere, Visitor&& visitor) const
+        {
             const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
             const Boxf sphereBounds(sphere.Center() - extents, sphere.Center() + extents);
-
-            std::vector<ElementId> results;
-            QueryNode(m_Root, sphere, NormalizeBox(sphereBounds), results);
-            return results;
+            Visitor& visitorRef = visitor;
+            return VisitNode(m_Root, sphere, NormalizeBox(sphereBounds), visitorRef);
         }
 
         std::size_t Count() const noexcept
@@ -216,58 +235,69 @@ namespace Ant::Math
             return false;
         }
 
-        void QueryNode(const Node& node, const Boxf& bounds, std::vector<ElementId>& results) const
+        template <class Visitor>
+        bool VisitNode(const Node& node, const Boxf& bounds, Visitor& visitor) const
         {
             for (const Entry& entry : node.Entries)
             {
-                if (entry.Bounds.Intersects(bounds) && !ContainsId(results, entry.Id))
+                if (entry.Bounds.Intersects(bounds))
                 {
-                    results.push_back(entry.Id);
+                    if (!visitor(entry.Id, entry.Bounds))
+                    {
+                        return false;
+                    }
                 }
             }
 
             if (!node.Bounds.Intersects(bounds))
             {
-                return;
+                return true;
             }
 
             for (const std::unique_ptr<Node>& child : node.Children)
             {
-                if (child)
+                if (child && !VisitNode(*child, bounds, visitor))
                 {
-                    QueryNode(*child, bounds, results);
+                    return false;
                 }
             }
+
+            return true;
         }
 
-        void QueryNode(
+        template <class Visitor>
+        bool VisitNode(
             const Node& node,
             const Spheref& sphere,
             const Boxf& sphereBounds,
-            std::vector<ElementId>& results) const
+            Visitor& visitor) const
         {
             for (const Entry& entry : node.Entries)
             {
                 if (entry.Bounds.Intersects(sphereBounds)
-                    && SphereAABBIntersection(sphere, entry.Bounds)
-                    && !ContainsId(results, entry.Id))
+                    && SphereAABBIntersection(sphere, entry.Bounds))
                 {
-                    results.push_back(entry.Id);
+                    if (!visitor(entry.Id, entry.Bounds))
+                    {
+                        return false;
+                    }
                 }
             }
 
             if (!node.Bounds.Intersects(sphereBounds))
             {
-                return;
+                return true;
             }
 
             for (const std::unique_ptr<Node>& child : node.Children)
             {
-                if (child)
+                if (child && !VisitNode(*child, sphere, sphereBounds, visitor))
                 {
-                    QueryNode(*child, sphere, sphereBounds, results);
+                    return false;
                 }
             }
+
+            return true;
         }
 
         static bool ContainsId(const std::vector<ElementId>& ids, ElementId id)

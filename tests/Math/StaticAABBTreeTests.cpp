@@ -52,6 +52,37 @@ TEST_CASE("StaticAABBTree applies include and exclude filters", "[Math][StaticAA
     CHECK_FALSE(Ant::Math::QueryFilter{ 0xffffffffu, 0x1u }.Allows(0x1u));
 }
 
+TEST_CASE("StaticAABBTree visitor can stop traversal early", "[Math][StaticAABBTree]")
+{
+    Ant::Math::StaticAABBTree tree;
+    tree.Build({
+        { 1, MakeBox(-1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f), 0x1u },
+        { 2, MakeBox(2.0f, -1.0f, -1.0f, 3.0f, 1.0f, 1.0f), 0x2u },
+        { 3, MakeBox(4.0f, -1.0f, -1.0f, 5.0f, 1.0f, 1.0f), 0x4u },
+    });
+
+    std::vector<std::uint64_t> visited;
+    const bool completed = tree.Visit(
+        MakeBox(-2.0f, -2.0f, -2.0f, 6.0f, 2.0f, 2.0f),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return visited.size() < 2u;
+        });
+
+    CHECK_FALSE(completed);
+    CHECK(visited.size() == 2u);
+
+    visited.clear();
+    CHECK(tree.Visit(
+        MakeBox(-2.0f, -2.0f, -2.0f, 6.0f, 2.0f, 2.0f),
+        [&visited](std::uint64_t id, const Ant::Math::Boxf&) {
+            visited.push_back(id);
+            return true;
+        },
+        Ant::Math::QueryFilter{ 0x4u, 0u }));
+    CHECK(visited == std::vector<std::uint64_t>{ 3u });
+}
+
 TEST_CASE("StaticAABBTree recursively splits entries larger than leaf size", "[Math][StaticAABBTree]")
 {
     Ant::Math::StaticAABBTree tree;

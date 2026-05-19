@@ -70,12 +70,11 @@ namespace Ant::Math
         std::vector<ElementId> Query(const Boxf& bounds, QueryFilter filter = {}) const
         {
             std::vector<ElementId> results;
-            if (m_Nodes.empty())
-            {
-                return results;
-            }
-
-            QueryBoxNode(0, NormalizeBounds(bounds), filter, results);
+            Visit(NormalizeBounds(bounds), [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            },
+                filter);
             SortResults(results);
             return results;
         }
@@ -83,14 +82,37 @@ namespace Ant::Math
         std::vector<ElementId> Query(const Spheref& sphere, QueryFilter filter = {}) const
         {
             std::vector<ElementId> results;
-            if (m_Nodes.empty())
-            {
-                return results;
-            }
-
-            QuerySphereNode(0, sphere, filter, results);
+            Visit(sphere, [&results](ElementId id, const Boxf&) {
+                results.push_back(id);
+                return true;
+            },
+                filter);
             SortResults(results);
             return results;
+        }
+
+        template <class Visitor>
+        bool Visit(const Boxf& bounds, Visitor&& visitor, QueryFilter filter = {}) const
+        {
+            if (m_Nodes.empty())
+            {
+                return true;
+            }
+
+            Visitor& visitorRef = visitor;
+            return VisitBoxNode(0u, NormalizeBounds(bounds), filter, visitorRef);
+        }
+
+        template <class Visitor>
+        bool Visit(const Spheref& sphere, Visitor&& visitor, QueryFilter filter = {}) const
+        {
+            if (m_Nodes.empty())
+            {
+                return true;
+            }
+
+            Visitor& visitorRef = visitor;
+            return VisitSphereNode(0u, sphere, filter, visitorRef);
         }
 
     private:
@@ -215,12 +237,13 @@ namespace Ant::Math
             return nodeIndex;
         }
 
-        void QueryBoxNode(std::size_t nodeIndex, const Boxf& bounds, QueryFilter filter, std::vector<ElementId>& results) const
+        template <class Visitor>
+        bool VisitBoxNode(std::size_t nodeIndex, const Boxf& bounds, QueryFilter filter, Visitor& visitor) const
         {
             const Node& node = m_Nodes[nodeIndex];
             if (!NodeMayPassFilter(node, filter) || !node.Bounds.Intersects(bounds))
             {
-                return;
+                return true;
             }
 
             if (node.IsLeaf())
@@ -230,22 +253,26 @@ namespace Ant::Math
                     const StoredEntry& entry = m_Entries[index];
                     if (filter.Allows(entry.FilterMask) && entry.Bounds.Intersects(bounds))
                     {
-                        results.push_back(entry.Id);
+                        if (!visitor(entry.Id, entry.Bounds))
+                        {
+                            return false;
+                        }
                     }
                 }
-                return;
+                return true;
             }
 
-            QueryBoxNode(static_cast<std::size_t>(node.Left), bounds, filter, results);
-            QueryBoxNode(static_cast<std::size_t>(node.Right), bounds, filter, results);
+            return VisitBoxNode(static_cast<std::size_t>(node.Left), bounds, filter, visitor)
+                && VisitBoxNode(static_cast<std::size_t>(node.Right), bounds, filter, visitor);
         }
 
-        void QuerySphereNode(std::size_t nodeIndex, const Spheref& sphere, QueryFilter filter, std::vector<ElementId>& results) const
+        template <class Visitor>
+        bool VisitSphereNode(std::size_t nodeIndex, const Spheref& sphere, QueryFilter filter, Visitor& visitor) const
         {
             const Node& node = m_Nodes[nodeIndex];
             if (!NodeMayPassFilter(node, filter) || !SphereAABBIntersection(sphere, node.Bounds))
             {
-                return;
+                return true;
             }
 
             if (node.IsLeaf())
@@ -255,14 +282,17 @@ namespace Ant::Math
                     const StoredEntry& entry = m_Entries[index];
                     if (filter.Allows(entry.FilterMask) && SphereAABBIntersection(sphere, entry.Bounds))
                     {
-                        results.push_back(entry.Id);
+                        if (!visitor(entry.Id, entry.Bounds))
+                        {
+                            return false;
+                        }
                     }
                 }
-                return;
+                return true;
             }
 
-            QuerySphereNode(static_cast<std::size_t>(node.Left), sphere, filter, results);
-            QuerySphereNode(static_cast<std::size_t>(node.Right), sphere, filter, results);
+            return VisitSphereNode(static_cast<std::size_t>(node.Left), sphere, filter, visitor)
+                && VisitSphereNode(static_cast<std::size_t>(node.Right), sphere, filter, visitor);
         }
 
         std::vector<StoredEntry> m_Entries;
