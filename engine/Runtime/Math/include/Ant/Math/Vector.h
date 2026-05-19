@@ -15,6 +15,9 @@ namespace Ant::Math
     class TRotator;
 
     template <SupportedReal T>
+    class TPlane;
+
+    template <SupportedReal T>
     class TVector2
     {
     public:
@@ -98,6 +101,11 @@ namespace Ant::Math
                 && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance);
         }
 
+        bool ContainsNaN() const noexcept
+        {
+            return std::isnan(m_X) || std::isnan(m_Y);
+        }
+
         template <SupportedReal U>
         constexpr TVector2<U> Cast() const noexcept
         {
@@ -107,6 +115,26 @@ namespace Ant::Math
         static constexpr TVector2 Zero() noexcept
         {
             return TVector2(T{}, T{});
+        }
+
+        static constexpr TVector2 ZeroVector() noexcept
+        {
+            return Zero();
+        }
+
+        static constexpr TVector2 OneVector() noexcept
+        {
+            return TVector2(T{ 1 }, T{ 1 });
+        }
+
+        static constexpr TVector2 UnitX() noexcept
+        {
+            return TVector2(T{ 1 }, T{});
+        }
+
+        static constexpr TVector2 UnitY() noexcept
+        {
+            return TVector2(T{}, T{ 1 });
         }
 
     private:
@@ -265,6 +293,101 @@ namespace Ant::Math
         TRotator<T> ToOrientationRotator() const noexcept;
         TQuat<T> ToOrientationQuat() const noexcept;
 
+        bool ContainsNaN() const noexcept
+        {
+            return std::isnan(m_X) || std::isnan(m_Y) || std::isnan(m_Z);
+        }
+
+        TVector3 Projection() const noexcept
+        {
+            if (Ant::Math::RealNearlyZero(m_Z, RealTraits<T>::SmallNumber))
+            {
+                return Zero();
+            }
+
+            const T reciprocalZ = T{ 1 } / m_Z;
+            return TVector3(m_X * reciprocalZ, m_Y * reciprocalZ, T{ 1 });
+        }
+
+        TVector3 ProjectOnTo(const TVector3& vector) const noexcept
+        {
+            const T lengthSquared = vector.LengthSquared();
+            if (Ant::Math::RealNearlyZero(lengthSquared, RealTraits<T>::SmallNumber))
+            {
+                return Zero();
+            }
+
+            return vector * (Dot(vector) / lengthSquared);
+        }
+
+        TVector3 ProjectOnToNormal(const TVector3& normal) const noexcept
+        {
+            return normal * Dot(normal);
+        }
+
+        static TVector3 PointPlaneProject(const TVector3& point, const TPlane<T>& plane) noexcept;
+
+        static TVector3 PointPlaneProject(const TVector3& point, const TVector3& planeBase, const TVector3& planeNormal) noexcept
+        {
+            const TVector3 normal = planeNormal.Normalized();
+            return point - (normal * ((point - planeBase).Dot(normal)));
+        }
+
+        static TVector3 PointPlaneProject(const TVector3& point, const TVector3& a, const TVector3& b, const TVector3& c) noexcept
+        {
+            const TVector3 normal = (b - a).Cross(c - a).Normalized();
+            return PointPlaneProject(point, a, normal);
+        }
+
+        static TVector3 VectorPlaneProject(const TVector3& vector, const TVector3& planeNormal) noexcept
+        {
+            const TVector3 normal = planeNormal.Normalized();
+            return vector - (normal * vector.Dot(normal));
+        }
+
+        TVector3 MirrorByPlane(const TPlane<T>& plane) const noexcept;
+
+        void FindBestAxisVectors(TVector3& outAxis1, TVector3& outAxis2) const noexcept
+        {
+            const TVector3 normal = Normalized();
+            if (normal.IsNearlyZero())
+            {
+                outAxis1 = UnitX();
+                outAxis2 = UnitY();
+                return;
+            }
+
+            const T absX = Ant::Math::Abs(normal.m_X);
+            const T absY = Ant::Math::Abs(normal.m_Y);
+            const T absZ = Ant::Math::Abs(normal.m_Z);
+            const TVector3 candidate = (absZ > absX && absZ > absY) ? UnitX() : UnitZ();
+
+            outAxis1 = (candidate - (normal * candidate.Dot(normal))).Normalized();
+            outAxis2 = outAxis1.Cross(normal).Normalized();
+        }
+
+        static void CreateOrthonormalBasis(TVector3& xAxis, TVector3& yAxis, TVector3& zAxis) noexcept
+        {
+            zAxis = zAxis.Normalized();
+            if (zAxis.IsNearlyZero())
+            {
+                zAxis = UnitZ();
+            }
+
+            xAxis = (xAxis - (zAxis * xAxis.Dot(zAxis))).Normalized();
+            if (xAxis.IsNearlyZero())
+            {
+                zAxis.FindBestAxisVectors(xAxis, yAxis);
+                return;
+            }
+
+            yAxis = (yAxis - (zAxis * yAxis.Dot(zAxis)) - (xAxis * yAxis.Dot(xAxis))).Normalized();
+            if (yAxis.IsNearlyZero())
+            {
+                yAxis = zAxis.Cross(xAxis).Normalized();
+            }
+        }
+
         constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
             return Ant::Math::RealNearlyZero(m_X, tolerance)
@@ -288,6 +411,81 @@ namespace Ant::Math
         static constexpr TVector3 Zero() noexcept
         {
             return TVector3(T{}, T{}, T{});
+        }
+
+        static constexpr TVector3 ZeroVector() noexcept
+        {
+            return Zero();
+        }
+
+        static constexpr TVector3 One() noexcept
+        {
+            return TVector3(T{ 1 }, T{ 1 }, T{ 1 });
+        }
+
+        static constexpr TVector3 OneVector() noexcept
+        {
+            return One();
+        }
+
+        static constexpr TVector3 UpVector() noexcept
+        {
+            return TVector3(T{}, T{}, T{ 1 });
+        }
+
+        static constexpr TVector3 DownVector() noexcept
+        {
+            return TVector3(T{}, T{}, T{ -1 });
+        }
+
+        static constexpr TVector3 ForwardVector() noexcept
+        {
+            return TVector3(T{ 1 }, T{}, T{});
+        }
+
+        static constexpr TVector3 BackwardVector() noexcept
+        {
+            return TVector3(T{ -1 }, T{}, T{});
+        }
+
+        static constexpr TVector3 RightVector() noexcept
+        {
+            return TVector3(T{}, T{ 1 }, T{});
+        }
+
+        static constexpr TVector3 LeftVector() noexcept
+        {
+            return TVector3(T{}, T{ -1 }, T{});
+        }
+
+        static constexpr TVector3 XAxisVector() noexcept
+        {
+            return ForwardVector();
+        }
+
+        static constexpr TVector3 YAxisVector() noexcept
+        {
+            return RightVector();
+        }
+
+        static constexpr TVector3 ZAxisVector() noexcept
+        {
+            return UpVector();
+        }
+
+        static constexpr TVector3 UnitX() noexcept
+        {
+            return XAxisVector();
+        }
+
+        static constexpr TVector3 UnitY() noexcept
+        {
+            return YAxisVector();
+        }
+
+        static constexpr TVector3 UnitZ() noexcept
+        {
+            return ZAxisVector();
         }
 
     private:
@@ -389,6 +587,11 @@ namespace Ant::Math
                 && Ant::Math::RealNearlyEqual(m_W, other.m_W, tolerance);
         }
 
+        bool ContainsNaN() const noexcept
+        {
+            return std::isnan(m_X) || std::isnan(m_Y) || std::isnan(m_Z) || std::isnan(m_W);
+        }
+
         template <SupportedReal U>
         constexpr TVector4<U> Cast() const noexcept
         {
@@ -402,6 +605,16 @@ namespace Ant::Math
         static constexpr TVector4 Zero() noexcept
         {
             return TVector4(T{}, T{}, T{}, T{});
+        }
+
+        static constexpr TVector4 ZeroVector() noexcept
+        {
+            return Zero();
+        }
+
+        static constexpr TVector4 OneVector() noexcept
+        {
+            return TVector4(T{ 1 }, T{ 1 }, T{ 1 }, T{ 1 });
         }
 
     private:

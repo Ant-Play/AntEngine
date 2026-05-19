@@ -26,6 +26,7 @@
 - Modify `engine/Runtime/Math/include/Ant/Math/MatrixTypes.h`: reversed-Z perspective/ortho wrappers, clip projection wrapper, look-from/basis wrappers where useful.
 - Modify `engine/Runtime/Math/include/Ant/Math/Transform.h`: matrix-with-scale, relative transform, negative-scale path, blend/accumulate/validity APIs.
 - Modify `engine/Runtime/Math/include/Ant/Math/Vector.h`: projection helpers, constants, finite checks, basis helpers, mirror-by-plane.
+- Modify `engine/Runtime/Math/include/Ant/Math/Geometry.h`: define Vector plane overloads that require complete `TPlane<T>` type.
 - Modify `engine/Runtime/Math/include/Ant/Math/Quaternion.h`: advanced quaternion interpolation/conversion APIs and rotator-dependent definitions.
 - Modify `engine/Runtime/Math/include/Ant/Math/Rotator.h`: UE-like rotator helpers that do not depend on quaternion implementation internals.
 - Modify `engine/Runtime/Math/include/Ant/Math/MathInterpolation.h`: add missing typed lerp/custom lerp glue only after core types expose required APIs.
@@ -277,10 +278,11 @@ git commit -m "feat: add transform relative parity"
 
 **Files:**
 - Modify: `engine/Runtime/Math/include/Ant/Math/Vector.h`
+- Modify: `engine/Runtime/Math/include/Ant/Math/Geometry.h`
 - Test: `tests/Math/VectorDeepParityTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `ZeroVector`, `OneVector`, `UpVector`, `DownVector`, `ForwardVector`, `BackwardVector`, `RightVector`, `LeftVector`, `XAxisVector`, `YAxisVector`, `ZAxisVector`, `UnitX`, `UnitY`, `UnitZ`
@@ -290,11 +292,11 @@ Add tests for:
 - `MirrorByPlane`
 - `FindBestAxisVectors` and `CreateOrthonormalBasis`
 
-- [ ] **Step 2: Run test to verify RED**
+- [x] **Step 2: Run test to verify RED**
 
 Run the Debug build. Expected: missing vector APIs.
 
-- [ ] **Step 3: Implement vector parity surface**
+- [x] **Step 3: Implement vector parity surface**
 
 Add static constexpr methods instead of inline static data members to keep header-only template code simple:
 
@@ -316,7 +318,7 @@ static constexpr TVector3 UnitZ() noexcept;
 
 Use Ant's current coordinate convention from `TRotator::Vector()`: forward is `+X`, right is `+Y`, up is `+Z`.
 
-- [ ] **Step 4: Run focused verification**
+- [x] **Step 4: Run focused verification**
 
 Run:
 
@@ -325,7 +327,7 @@ Run:
 & 'G:\AntEngine\.worktrees\ue-math-deep-core-parity\out\build\windows-vs2026\tests\Debug\AntMathTests.exe' "[Math][Vector][DeepParity]"
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add engine/Runtime/Math/include/Ant/Math/Vector.h tests/Math/VectorDeepParityTests.cpp tests/CMakeLists.txt

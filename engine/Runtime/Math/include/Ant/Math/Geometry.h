@@ -245,4 +245,16 @@ namespace Ant::Math
     using Box = TBox<WorldReal>;
     using Boxf = TBox<RenderReal>;
     using Boxd = TBox<double>;
+
+    template <SupportedReal T>
+    inline TVector3<T> TVector3<T>::PointPlaneProject(const TVector3<T>& point, const TPlane<T>& plane) noexcept
+    {
+        return plane.ProjectPoint(point);
+    }
+
+    template <SupportedReal T>
+    inline TVector3<T> TVector3<T>::MirrorByPlane(const TPlane<T>& plane) const noexcept
+    {
+        return *this - (plane.Normal() * (T{ 2 } * plane.SignedDistanceTo(*this)));
+    }
 }
