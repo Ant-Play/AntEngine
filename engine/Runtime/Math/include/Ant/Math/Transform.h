@@ -112,6 +112,16 @@ namespace Ant::Math
             return TMatrix4x4<T>::Scale(m_Scale) * RotationMatrix(m_Rotation) * TMatrix4x4<T>::Translation(m_Position);
         }
 
+        TMatrix4x4<T> ToMatrixWithScale() const noexcept
+        {
+            return ToMatrix();
+        }
+
+        TMatrix4x4<T> ToInverseMatrixWithScale() const noexcept
+        {
+            return ToMatrixWithScale().Inverse();
+        }
+
         static TTransform FromMatrix(const TMatrix4x4<T>& matrix) noexcept
         {
             const TVector3<T> position(matrix.At(3, 0), matrix.At(3, 1), matrix.At(3, 2));
@@ -138,9 +148,50 @@ namespace Ant::Math
             return FromMatrix(InverseAffineMatrix(ToMatrix()));
         }
 
+        TTransform GetRelativeTransform(const TTransform& other) const noexcept
+        {
+            return FromMatrix(ToMatrixWithScale() * other.ToInverseMatrixWithScale());
+        }
+
+        TTransform GetRelativeTransformReverse(const TTransform& other) const noexcept
+        {
+            return FromMatrix(ToInverseMatrixWithScale() * other.ToMatrixWithScale());
+        }
+
+        void SetToRelativeTransform(const TTransform& parentTransform) noexcept
+        {
+            *this = GetRelativeTransform(parentTransform);
+        }
+
         TTransform operator*(const TTransform& child) const noexcept
         {
             return FromMatrix(child.ToMatrix() * ToMatrix());
+        }
+
+        static constexpr bool AnyHasNegativeScale(const TVector3<T>& scaleA, const TVector3<T>& scaleB) noexcept
+        {
+            return (scaleA.X() < T{}) || (scaleA.Y() < T{}) || (scaleA.Z() < T{})
+                || (scaleB.X() < T{}) || (scaleB.Y() < T{}) || (scaleB.Z() < T{});
+        }
+
+        static void MultiplyUsingMatrixWithScale(TTransform* outTransform, const TTransform* transformA, const TTransform* transformB) noexcept
+        {
+            if ((outTransform == nullptr) || (transformA == nullptr) || (transformB == nullptr))
+            {
+                return;
+            }
+
+            *outTransform = (*transformA) * (*transformB);
+        }
+
+        static void GetRelativeTransformUsingMatrixWithScale(TTransform* outTransform, const TTransform* base, const TTransform* relativeTo) noexcept
+        {
+            if ((outTransform == nullptr) || (base == nullptr) || (relativeTo == nullptr))
+            {
+                return;
+            }
+
+            *outTransform = base->GetRelativeTransform(*relativeTo);
         }
 
         bool IsNearlyEqual(const TTransform& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept

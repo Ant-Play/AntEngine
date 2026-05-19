@@ -225,7 +225,7 @@ git commit -m "feat: add projection and frustum matrix parity"
 - Test: `tests/Math/TransformRelativeTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `ToMatrixWithScale()` equals current `ToMatrix()` for non-overridden transforms
@@ -234,11 +234,11 @@ Add tests for:
 - `GetRelativeTransform(parent)`, `GetRelativeTransformReverse(child)`, and `SetToRelativeTransform(parent)`
 - negative-scale relative transform falls back to matrix-with-scale path
 
-- [ ] **Step 2: Run test to verify RED**
+- [x] **Step 2: Run test to verify RED**
 
 Run the Debug build. Expected: missing transform relative APIs.
 
-- [ ] **Step 3: Implement relative transform core**
+- [x] **Step 3: Implement relative transform core**
 
 Add public APIs:
 
@@ -253,9 +253,9 @@ static void MultiplyUsingMatrixWithScale(TTransform* outTransform, const TTransf
 static void GetRelativeTransformUsingMatrixWithScale(TTransform* outTransform, const TTransform* base, const TTransform* relative) noexcept;
 ```
 
-Use direct VQS formulas when both scales are non-negative. Use matrix-with-scale conversion when either transform has negative scale.
+Use matrix-with-scale conversion for this first P0 core so Ant keeps exact row-vector composition semantics, including negative scale. Direct VQS fast paths remain a follow-up parity/performance gap.
 
-- [ ] **Step 4: Run focused verification**
+- [x] **Step 4: Run focused verification**
 
 Run:
 
@@ -264,7 +264,7 @@ Run:
 & 'G:\AntEngine\.worktrees\ue-math-deep-core-parity\out\build\windows-vs2026\tests\Debug\AntMathTests.exe' "[Math][Transform][Relative]"
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add engine/Runtime/Math/include/Ant/Math/Transform.h tests/Math/TransformRelativeTests.cpp tests/CMakeLists.txt
