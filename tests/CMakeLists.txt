@@ -50,6 +50,7 @@ ant_add_test_executable(AntMathTests
   Math/MathCommonTests.cpp
   Math/MathHeaderTests.cpp
   Math/MathScalarUtilityTests.cpp
+  Math/MathScalarParityTests.cpp
   Math/MatrixTests.cpp
   Math/MatrixTypesTests.cpp
   Math/OctreeTests.cpp

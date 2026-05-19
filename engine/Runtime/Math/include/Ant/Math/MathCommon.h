@@ -564,6 +564,231 @@ namespace Ant::Math
         }
     }
 
+    template <typename T, typename U>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<U>)
+    inline auto GridSnap(T location, U grid) noexcept -> std::common_type_t<T, U>
+    {
+        using Result = std::common_type_t<T, U>;
+        const Result gridValue = static_cast<Result>(grid);
+        if (gridValue == Result{})
+        {
+            return static_cast<Result>(location);
+        }
+
+        return static_cast<Result>(std::floor((static_cast<Result>(location) + (gridValue / Result{ 2 })) / gridValue) * gridValue);
+    }
+
+    template <typename T>
+        requires std::is_integral_v<T>
+    constexpr bool IsPowerOfTwo(T value) noexcept
+    {
+        if constexpr (std::is_signed_v<T>)
+        {
+            if (value <= T{})
+            {
+                return false;
+            }
+        }
+        else if (value == T{})
+        {
+            return false;
+        }
+
+        using Unsigned = std::make_unsigned_t<T>;
+        const Unsigned unsignedValue = static_cast<Unsigned>(value);
+        return (unsignedValue & (unsignedValue - Unsigned{ 1 })) == Unsigned{};
+    }
+
+    template <typename OutT, typename InT>
+        requires(std::is_floating_point_v<OutT> && std::is_arithmetic_v<InT>)
+    inline void SinCos(OutT* scalarSin, OutT* scalarCos, InT value) noexcept
+    {
+        const OutT castValue = static_cast<OutT>(value);
+        *scalarSin = static_cast<OutT>(std::sin(castValue));
+        *scalarCos = static_cast<OutT>(std::cos(castValue));
+    }
+
+    inline float FastAsin(float value) noexcept
+    {
+        constexpr float FastAsinHalfPi = 1.5707963050f;
+        const bool nonnegative = value >= 0.0f;
+        const float x = Clamp(Abs(value), 0.0f, 1.0f);
+        const float root = static_cast<float>(std::sqrt(1.0f - x));
+        float result = ((((((-0.0012624911f * x + 0.0066700901f) * x - 0.0170881256f) * x + 0.0308918810f) * x
+            - 0.0501743046f) * x + 0.0889789874f) * x - 0.2145988016f) * x + FastAsinHalfPi;
+        result *= root;
+        return nonnegative ? FastAsinHalfPi - result : result - FastAsinHalfPi;
+    }
+
+    inline double FastAsin(double value) noexcept
+    {
+        return std::asin(Clamp(value, -1.0, 1.0));
+    }
+
+    inline float Log2(float value) noexcept
+    {
+        constexpr float LogToLog2 = 1.44269502f;
+        return static_cast<float>(std::log(value) * LogToLog2);
+    }
+
+    inline double Log2(double value) noexcept
+    {
+        constexpr double LogToLog2 = 1.4426950408889634;
+        return std::log(value) * LogToLog2;
+    }
+
+    inline std::uint8_t Quantize8UnsignedByte(float value) noexcept
+    {
+        const float clampedValue = Clamp(value, 0.0f, 1.0f);
+        return static_cast<std::uint8_t>(Clamp(static_cast<int>(clampedValue * 255.0f + 0.5f), 0, 255));
+    }
+
+    inline std::uint8_t Quantize8SignedByte(float value) noexcept
+    {
+        return Quantize8UnsignedByte((Clamp(value, -1.0f, 1.0f) * 0.5f) + 0.5f);
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundToNegativeInfinity(T value) noexcept
+    {
+        return static_cast<T>(std::floor(value));
+    }
+
+    template <typename T>
+        requires std::is_floating_point_v<T>
+    inline T RoundToPositiveInfinity(T value) noexcept
+    {
+        return static_cast<T>(std::ceil(value));
+    }
+
+    template <typename T, typename WeightT>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<WeightT>)
+    inline auto WeightedMovingAverage(T currentSample, T previousSample, WeightT weight) noexcept -> std::common_type_t<T, WeightT>
+    {
+        using Result = std::common_type_t<T, WeightT>;
+        const Result clampedWeight = Clamp(static_cast<Result>(weight), Result{}, Result{ 1 });
+        return (static_cast<Result>(currentSample) * clampedWeight) + (static_cast<Result>(previousSample) * (Result{ 1 } - clampedWeight));
+    }
+
+    template <typename T, typename WeightT>
+        requires(std::is_arithmetic_v<T> && std::is_arithmetic_v<WeightT>)
+    inline auto DynamicWeightedMovingAverage(T currentSample, T previousSample, T maxDistance, WeightT minWeight, WeightT maxWeight) noexcept
+        -> std::common_type_t<T, WeightT>
+    {
+        using Result = std::common_type_t<T, WeightT>;
+        Result weight = static_cast<Result>(minWeight);
+        if (maxDistance > T{})
+        {
+            const Result distance = static_cast<Result>(Abs(currentSample - previousSample));
+            const Result lerpAlpha = Clamp(distance / static_cast<Result>(maxDistance), Result{}, Result{ 1 });
+            weight = Lerp(static_cast<Result>(minWeight), static_cast<Result>(maxWeight), lerpAlpha);
+        }
+
+        return WeightedMovingAverage(currentSample, previousSample, weight);
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    inline void SpringDamper(
+        T& inOutValue,
+        T& inOutValueRate,
+        const T& targetValue,
+        const T& targetValueRate,
+        float deltaTime,
+        float undampedFrequency,
+        float dampingRatio) noexcept
+    {
+        if (deltaTime <= 0.0f)
+        {
+            return;
+        }
+
+        const float w = undampedFrequency * TwoPi;
+        if (w < SmallNumber)
+        {
+            inOutValue = static_cast<T>(inOutValue + (inOutValueRate * static_cast<T>(deltaTime)));
+            return;
+        }
+
+        if (dampingRatio < SmallNumber)
+        {
+            const T error = static_cast<T>(inOutValue - targetValue);
+            const T b = static_cast<T>(inOutValueRate / static_cast<T>(w));
+            float s = 0.0f;
+            float c = 0.0f;
+            SinCos(&s, &c, w * deltaTime);
+            inOutValue = static_cast<T>(targetValue + (error * static_cast<T>(c)) + (b * static_cast<T>(s)));
+            inOutValueRate = static_cast<T>((inOutValueRate * static_cast<T>(c)) - (error * static_cast<T>(w * s)));
+            return;
+        }
+
+        const float smoothingTime = 2.0f / w;
+        const T adjustedTarget = static_cast<T>(targetValue + (targetValueRate * static_cast<T>(dampingRatio * smoothingTime)));
+        const T error = static_cast<T>(inOutValue - adjustedTarget);
+
+        if (dampingRatio > 1.0f)
+        {
+            const float wd = w * static_cast<float>(std::sqrt(Square(dampingRatio) - 1.0f));
+            const T c2 = static_cast<T>(-(inOutValueRate + static_cast<T>((w * dampingRatio - wd)) * error) / static_cast<T>(2.0f * wd));
+            const T c1 = static_cast<T>(error - c2);
+            const float a1 = wd - dampingRatio * w;
+            const float a2 = -(wd + dampingRatio * w);
+            const float e1 = InvExpApprox(-a1 * deltaTime);
+            const float e2 = InvExpApprox(-a2 * deltaTime);
+            inOutValue = static_cast<T>(adjustedTarget + (c1 * static_cast<T>(e1)) + (c2 * static_cast<T>(e2)));
+            inOutValueRate = static_cast<T>((c1 * static_cast<T>(e1 * a1)) + (c2 * static_cast<T>(e2 * a2)));
+        }
+        else if (dampingRatio < 1.0f)
+        {
+            const float wd = w * static_cast<float>(std::sqrt(1.0f - Square(dampingRatio)));
+            const T a = error;
+            const T b = static_cast<T>((inOutValueRate + (error * static_cast<T>(dampingRatio * w))) / static_cast<T>(wd));
+            float s = 0.0f;
+            float c = 0.0f;
+            SinCos(&s, &c, wd * deltaTime);
+            const float e = InvExpApprox(dampingRatio * w * deltaTime);
+            inOutValue = static_cast<T>(static_cast<T>(e) * ((a * static_cast<T>(c)) + (b * static_cast<T>(s))));
+            inOutValueRate = static_cast<T>(-inOutValue * static_cast<T>(dampingRatio * w));
+            inOutValueRate = static_cast<T>(inOutValueRate + static_cast<T>(e) * ((b * static_cast<T>(wd * c)) - (a * static_cast<T>(wd * s))));
+            inOutValue = static_cast<T>(inOutValue + adjustedTarget);
+        }
+        else
+        {
+            const T c1 = error;
+            const T c2 = static_cast<T>(inOutValueRate + error * static_cast<T>(w));
+            const float e = InvExpApprox(w * deltaTime);
+            inOutValue = static_cast<T>(adjustedTarget + (c1 + (c2 * static_cast<T>(deltaTime))) * static_cast<T>(e));
+            inOutValueRate = static_cast<T>((c2 - (c1 * static_cast<T>(w)) - (c2 * static_cast<T>(w * deltaTime))) * static_cast<T>(e));
+        }
+    }
+
+    template <typename T>
+        requires std::is_arithmetic_v<T>
+    inline void SpringDamperSmoothing(
+        T& inOutValue,
+        T& inOutValueRate,
+        const T& targetValue,
+        const T& targetValueRate,
+        float deltaTime,
+        float smoothingTime,
+        float dampingRatio) noexcept
+    {
+        if (smoothingTime < SmallNumber)
+        {
+            if (deltaTime <= 0.0f)
+            {
+                return;
+            }
+
+            inOutValueRate = static_cast<T>((targetValue - inOutValue) / static_cast<T>(deltaTime));
+            inOutValue = targetValue;
+            return;
+        }
+
+        SpringDamper(inOutValue, inOutValueRate, targetValue, targetValueRate, deltaTime, 1.0f / (Pi * smoothingTime), dampingRatio);
+    }
+
     constexpr bool IsNearlyEqual(float a, float b, float tolerance = KindaSmallNumber) noexcept
     {
         return Abs(a - b) <= tolerance;

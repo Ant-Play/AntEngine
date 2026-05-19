@@ -97,7 +97,7 @@ Commit message: `feat: add sobol spatial helpers`
 - Test: `tests/Math/MathScalarParityTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `GridSnap`, `IsPowerOfTwo`, `SinCos`, `FastAsin`, `Log2`
@@ -105,19 +105,19 @@ Add tests for:
 - `RoundToNegativeInfinity`, `RoundToPositiveInfinity`
 - `WeightedMovingAverage`, `DynamicWeightedMovingAverage`, `SpringDamper`, `SpringDamperSmoothing`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing scalar parity APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Keep helpers template-friendly and constexpr where possible. Use `std::sin`, `std::cos`, `std::asin`, `std::log`, `std::exp`, `std::floor`, and `std::ceil`.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: add fmath scalar parity helpers`
 
