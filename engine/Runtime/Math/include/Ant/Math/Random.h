@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <type_traits>
 
 namespace Ant::Math
 {
@@ -30,14 +31,41 @@ namespace Ant::Math
             NextUInt();
         }
 
+        constexpr void Initialize(std::uint64_t seed) noexcept
+        {
+            Seed(seed);
+        }
+
+        constexpr void Reset() noexcept
+        {
+            const std::uint64_t seed = m_Seed;
+            Seed(seed);
+        }
+
+        constexpr void GenerateNewSeed() noexcept
+        {
+            const std::uint64_t seed = NextUInt64();
+            Seed(seed);
+        }
+
         constexpr std::uint64_t InitialSeed() const noexcept
         {
             return m_Seed;
         }
 
+        constexpr std::uint64_t GetInitialSeed() const noexcept
+        {
+            return InitialSeed();
+        }
+
         constexpr std::uint64_t State() const noexcept
         {
             return m_State;
+        }
+
+        constexpr std::uint64_t GetCurrentSeed() const noexcept
+        {
+            return State();
         }
 
         constexpr std::uint32_t NextUInt() noexcept
@@ -48,6 +76,11 @@ namespace Ant::Math
             const std::uint32_t xorshifted = static_cast<std::uint32_t>(((oldState >> 18u) ^ oldState) >> 27u);
             const std::uint32_t rotation = static_cast<std::uint32_t>(oldState >> 59u);
             return (xorshifted >> rotation) | (xorshifted << ((0u - rotation) & 31u));
+        }
+
+        constexpr std::uint64_t NextUInt64() noexcept
+        {
+            return (static_cast<std::uint64_t>(NextUInt()) << 32u) | static_cast<std::uint64_t>(NextUInt());
         }
 
         constexpr float NextFloat() noexcept
@@ -131,6 +164,11 @@ namespace Ant::Math
         constexpr int RandHelper(int maxExclusive) noexcept
         {
             return maxExclusive > 0 ? RangeInt(0, maxExclusive - 1) : 0;
+        }
+
+        constexpr std::uint64_t RandHelper64(std::uint64_t maxExclusive) noexcept
+        {
+            return maxExclusive > 0ull ? (NextUInt64() % maxExclusive) : 0ull;
         }
 
         constexpr int RandRange(int minInclusive, int maxInclusive) noexcept
@@ -287,4 +325,92 @@ namespace Ant::Math
         std::uint64_t m_Seed = 0;
         std::uint64_t m_State = Increment;
     };
+
+    inline RandomStream& GlobalRandomStream() noexcept
+    {
+        static thread_local RandomStream stream(0x9e3779b97f4a7c15ull);
+        return stream;
+    }
+
+    inline int Rand() noexcept
+    {
+        return static_cast<int>(GlobalRandomStream().GetUnsignedInt() & 0x7fffffffu);
+    }
+
+    inline float FRand() noexcept
+    {
+        return GlobalRandomStream().FRand();
+    }
+
+    inline int RandHelper(int maxExclusive) noexcept
+    {
+        return GlobalRandomStream().RandHelper(maxExclusive);
+    }
+
+    inline std::uint64_t RandHelper64(std::uint64_t maxExclusive) noexcept
+    {
+        return GlobalRandomStream().RandHelper64(maxExclusive);
+    }
+
+    inline int RandRange(int minInclusive, int maxInclusive) noexcept
+    {
+        return GlobalRandomStream().RandRange(minInclusive, maxInclusive);
+    }
+
+    inline float RandRange(float minInclusive, float maxExclusive) noexcept
+    {
+        return GlobalRandomStream().RandRange(minInclusive, maxExclusive);
+    }
+
+    inline double RandRange(double minInclusive, double maxExclusive) noexcept
+    {
+        return GlobalRandomStream().RandRange(minInclusive, maxExclusive);
+    }
+
+    inline float FRandRange(float minInclusive, float maxExclusive) noexcept
+    {
+        return GlobalRandomStream().FRandRange(minInclusive, maxExclusive);
+    }
+
+    inline double FRandRange(double minInclusive, double maxExclusive) noexcept
+    {
+        return GlobalRandomStream().FRandRange(minInclusive, maxExclusive);
+    }
+
+    inline bool RandBool() noexcept
+    {
+        return GlobalRandomStream().RandBool();
+    }
+
+    template <SupportedReal T = WorldReal>
+    inline TVector3<T> VRand() noexcept
+    {
+        return GlobalRandomStream().VRand<T>();
+    }
+
+    template <SupportedReal T, typename AngleT>
+        requires std::is_arithmetic_v<AngleT>
+    inline TVector3<T> VRandCone(const TVector3<T>& direction, AngleT coneHalfAngleRad) noexcept
+    {
+        return GlobalRandomStream().VRandCone(direction, coneHalfAngleRad);
+    }
+
+    template <SupportedReal T, typename AngleT1, typename AngleT2>
+        requires(std::is_arithmetic_v<AngleT1> && std::is_arithmetic_v<AngleT2>)
+    inline TVector3<T> VRandCone(const TVector3<T>& direction, AngleT1 horizontalConeHalfAngleRad, AngleT2 verticalConeHalfAngleRad) noexcept
+    {
+        return GlobalRandomStream().VRandCone(direction, horizontalConeHalfAngleRad, verticalConeHalfAngleRad);
+    }
+
+    template <SupportedReal T = WorldReal>
+    inline TVector2<T> RandPointInCircle(T radius) noexcept
+    {
+        return GlobalRandomStream().RandPointInCircle(radius);
+    }
+
+    template <SupportedReal T>
+    inline TVector3<T> RandPointInBox(const TBox<T>& box) noexcept
+    {
+        return GlobalRandomStream().RandPointInBox(box);
+    }
 }
