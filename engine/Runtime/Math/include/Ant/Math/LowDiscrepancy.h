@@ -6,13 +6,29 @@
 
 namespace Ant::Math
 {
+    inline constexpr std::uint32_t MaxSobolDimension = 15u;
+
     namespace Detail
     {
         inline float UnitFloatFromSobolBits(std::uint32_t bits) noexcept
         {
-            constexpr double InverseTwoTo32 = 1.0 / 4294967296.0;
-            const float sample = static_cast<float>(static_cast<double>(bits) * InverseTwoTo32);
-            return sample < 1.0f ? sample : 0.9999999403953552f;
+            constexpr float InverseTwoTo24 = 1.0f / 16777216.0f;
+            return static_cast<float>(bits >> 8u) * InverseTwoTo24;
+        }
+
+        inline std::uint32_t SobolBitsFromUnitFloat(float value) noexcept
+        {
+            if (value <= 0.0f)
+            {
+                return 0u;
+            }
+
+            if (value >= 1.0f)
+            {
+                return 0x00ffffffu;
+            }
+
+            return static_cast<std::uint32_t>(value * 16777216.0f) & 0x00ffffffu;
         }
 
         inline std::uint32_t SobolFirstDimensionBits(std::uint32_t index) noexcept
@@ -54,6 +70,64 @@ namespace Ant::Math
 
             return bits;
         }
+
+        constexpr std::uint32_t SobolHash(std::uint32_t value) noexcept
+        {
+            value ^= value >> 16u;
+            value *= 2246822519u;
+            value ^= value >> 13u;
+            value *= 3266489917u;
+            value ^= value >> 16u;
+            return value;
+        }
+
+        inline std::uint32_t SobolDirectionBits(std::uint32_t dimension, std::uint32_t bitIndex) noexcept
+        {
+            if (bitIndex >= 32u)
+            {
+                return 0u;
+            }
+
+            if (dimension == 0u)
+            {
+                return 0x80000000u >> bitIndex;
+            }
+
+            if (dimension == 1u)
+            {
+                std::uint32_t direction = 0x80000000u;
+                for (std::uint32_t bit = 0u; bit < bitIndex; ++bit)
+                {
+                    direction ^= direction >> 1u;
+                }
+
+                return direction;
+            }
+
+            const std::uint32_t leadingBit = 0x80000000u >> bitIndex;
+            const std::uint32_t lowerMask = leadingBit - 1u;
+            const std::uint32_t scramble = SobolHash((dimension * 0x9e3779b9u) ^ ((bitIndex + 1u) * 0x85ebca6bu));
+            return leadingBit | (scramble & lowerMask);
+        }
+
+        inline std::uint32_t SobolBits(std::uint32_t index, std::uint32_t dimension, std::uint32_t seed = 0u) noexcept
+        {
+            dimension = dimension <= MaxSobolDimension ? dimension : MaxSobolDimension;
+            std::uint32_t gray = index ^ (index >> 1u);
+            std::uint32_t bits = seed;
+
+            for (std::uint32_t bitIndex = 0u; gray != 0u && bitIndex < 32u; ++bitIndex)
+            {
+                if ((gray & 1u) != 0u)
+                {
+                    bits ^= SobolDirectionBits(dimension, bitIndex);
+                }
+
+                gray >>= 1u;
+            }
+
+            return bits;
+        }
     }
 
     inline float VanDerCorput(std::uint32_t index, std::uint32_t base) noexcept
@@ -90,13 +164,45 @@ namespace Ant::Math
 
     inline float Sobol1D(std::uint32_t index) noexcept
     {
-        return Detail::UnitFloatFromSobolBits(Detail::SobolFirstDimensionBits(index));
+        return Detail::UnitFloatFromSobolBits(Detail::SobolBits(index, 0u));
     }
 
-    inline Vector2 Sobol2D(std::uint32_t index) noexcept
+    inline float Sobol(std::uint32_t index, std::uint32_t dimension, std::uint32_t seed = 0u) noexcept
+    {
+        return Detail::UnitFloatFromSobolBits(Detail::SobolBits(index, dimension, seed));
+    }
+
+    inline float NextSobol(std::uint32_t index, std::uint32_t dimension, float previousValue) noexcept
+    {
+        if (index == 0u)
+        {
+            return previousValue;
+        }
+
+        dimension = dimension <= MaxSobolDimension ? dimension : MaxSobolDimension;
+        std::uint32_t changedBit = 0u;
+        for (std::uint32_t value = index; (value & 1u) == 0u && changedBit < 31u; value >>= 1u)
+        {
+            ++changedBit;
+        }
+
+        const std::uint32_t bits = Detail::SobolBitsFromUnitFloat(previousValue)
+            ^ (Detail::SobolDirectionBits(dimension, changedBit) >> 8u);
+        return static_cast<float>(bits & 0x00ffffffu) * (1.0f / 16777216.0f);
+    }
+
+    inline Vector2 Sobol2D(std::uint32_t index, std::uint32_t seedX = 0u, std::uint32_t seedY = 0u) noexcept
     {
         return Vector2(
-            Detail::UnitFloatFromSobolBits(Detail::SobolFirstDimensionBits(index)),
-            Detail::UnitFloatFromSobolBits(Detail::SobolSecondDimensionBits(index)));
+            Sobol(index, 0u, seedX),
+            Sobol(index, 1u, seedY));
+    }
+
+    inline Vector3 Sobol3D(std::uint32_t index, std::uint32_t seedX = 0u, std::uint32_t seedY = 0u, std::uint32_t seedZ = 0u) noexcept
+    {
+        return Vector3(
+            Sobol(index, 0u, seedX),
+            Sobol(index, 1u, seedY),
+            Sobol(index, 2u, seedZ));
     }
 }

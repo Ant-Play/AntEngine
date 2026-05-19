@@ -184,7 +184,7 @@ Commit message: `feat: add noise and scalar utility helpers`
 - Modify: `engine/Runtime/Math/include/Ant/Math/LowDiscrepancy.h`
 - Test: `tests/Math/LowDiscrepancyTests.cpp`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Extend tests for:
 - `Sobol(index, dimension)` for dimensions 0-15
@@ -192,19 +192,19 @@ Extend tests for:
 - `Sobol3D(index, seedX, seedY, seedZ)`
 - `NextSobol(index, dimension, previousValue)`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing new Sobol APIs.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Add compact direction-number support for dimensions 0-15 and seeded 2D/3D helpers.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 Commit message: `feat: expand fmath low discrepancy sampling`
 
