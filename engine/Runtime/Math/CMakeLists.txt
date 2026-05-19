@@ -1,5 +1,6 @@
 add_library(AntMath STATIC
   include/Ant/Math/AdvancedGeometry.h
+  include/Ant/Math/Angle.h
   include/Ant/Math/BasicMathExpressionEvaluator.h
   include/Ant/Math/BigInt.h
   include/Ant/Math/Bounds.h

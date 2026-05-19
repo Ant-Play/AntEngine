@@ -78,7 +78,7 @@ Commit message: `feat: add fmath interpolation utilities`
 - Test: `tests/Math/AngleMathTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `Wrap` and `WrapExclusive`
@@ -87,15 +87,15 @@ Add tests for:
 - `ClampAngle`, `FixedTurn`
 - `TRotator<T>::ClampAxis`, `NormalizeAxis`, `Normalized`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the Debug build. Expected: missing `Angle.h` APIs and rotator methods.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Use UE-compatible semantics where possible: degrees unwind to `[-180, 180]`, radians unwind to `[-Pi, Pi]`, axis normalization to `[0, 360)`, and `FixedTurn` moves along shortest angular delta.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run the Debug build and `AntMathTests.exe`.
 

@@ -30,6 +30,7 @@ target_link_libraries(AntCoreTests PRIVATE
 
 ant_add_test_executable(AntMathTests
   Math/AdvancedGeometryTests.cpp
+  Math/AngleMathTests.cpp
   Math/BasicMathExpressionEvaluatorTests.cpp
   Math/BigIntegerTests.cpp
   Math/BoundsTests.cpp
