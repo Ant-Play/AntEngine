@@ -499,11 +499,11 @@ git commit -m "feat: add rotator deep parity helpers"
 - Create: `docs/superpowers/reports/2026-05-19-ue-math-deep-core-parity-gap-review.md`
 - Test: existing Math tests
 
-- [ ] **Step 1: Mark completed tasks in this plan**
+- [x] **Step 1: Mark completed tasks in this plan**
 
 Change each implemented task checkbox to `[x]` only after its commit and verification pass.
 
-- [ ] **Step 2: Run full verification**
+- [x] **Step 2: Run full verification**
 
 Run:
 
@@ -516,14 +516,14 @@ git diff --check
 
 Expected: configure succeeds, Debug build succeeds, CTest reports all tests passing, and `git diff --check` has no output.
 
-- [ ] **Step 3: Write final gap review**
+- [x] **Step 3: Write final gap review**
 
 Create a report that lists:
 - UE APIs now covered by this branch
 - UE APIs still intentionally absent
 - Remaining high-risk areas, especially SIMD/vector-register parity, serialization/string parsing, and edge-case differences around negative scale
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add docs/superpowers/plans/2026-05-19-ue-math-deep-core-parity.md docs/superpowers/reports/2026-05-19-ue-math-deep-core-parity-gap-review.md
