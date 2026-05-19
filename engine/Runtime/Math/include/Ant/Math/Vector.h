@@ -1,11 +1,19 @@
 #pragma once
 
+#include <Ant/Math/MathCommon.h>
 #include <Ant/Math/RealTypes.h>
 
 #include <cmath>
+#include <limits>
 
 namespace Ant::Math
 {
+    template <SupportedReal T>
+    class TQuat;
+
+    template <SupportedReal T>
+    class TRotator;
+
     template <SupportedReal T>
     class TVector2
     {
@@ -188,6 +196,74 @@ namespace Ant::Math
         {
             return (*this - other).Length();
         }
+
+        TVector3 GridSnap(T gridSize) const noexcept
+        {
+            return TVector3(
+                Ant::Math::GridSnap(m_X, gridSize),
+                Ant::Math::GridSnap(m_Y, gridSize),
+                Ant::Math::GridSnap(m_Z, gridSize));
+        }
+
+        constexpr TVector3 BoundToCube(T radius) const noexcept
+        {
+            return TVector3(
+                Clamp(m_X, -radius, radius),
+                Clamp(m_Y, -radius, radius),
+                Clamp(m_Z, -radius, radius));
+        }
+
+        constexpr TVector3 Reciprocal() const noexcept
+        {
+            const T bigNumber = std::numeric_limits<T>::max();
+            return TVector3(
+                m_X != T{} ? T{ 1 } / m_X : bigNumber,
+                m_Y != T{} ? T{ 1 } / m_Y : bigNumber,
+                m_Z != T{} ? T{ 1 } / m_Z : bigNumber);
+        }
+
+        constexpr TVector3 MirrorByVector(const TVector3& mirrorNormal) const noexcept
+        {
+            return *this - (mirrorNormal * (T{ 2 } * Dot(mirrorNormal)));
+        }
+
+        T CosineAngle2D(const TVector3& other) const noexcept
+        {
+            const TVector3 a(m_X, m_Y, T{});
+            const TVector3 b(other.m_X, other.m_Y, T{});
+            const TVector3 normalA = a.Normalized();
+            const TVector3 normalB = b.Normalized();
+            return normalA.Dot(normalB);
+        }
+
+        TVector2<T> UnitCartesianToSpherical() const noexcept
+        {
+            const T size = Length();
+            if (Ant::Math::RealNearlyZero(size))
+            {
+                return TVector2<T>::Zero();
+            }
+
+            return TVector2<T>(
+                static_cast<T>(std::acos(Clamp(m_Z / size, T{ -1 }, T{ 1 }))),
+                static_cast<T>(std::atan2(m_Y, m_X)));
+        }
+
+        T HeadingAngle() const noexcept
+        {
+            const TVector3 planeDir(m_X, m_Y, T{});
+            const TVector3 normalized = planeDir.Normalized();
+            T angle = static_cast<T>(std::acos(Clamp(normalized.m_X, T{ -1 }, T{ 1 })));
+            if (normalized.m_Y < T{})
+            {
+                angle = -angle;
+            }
+
+            return angle;
+        }
+
+        TRotator<T> ToOrientationRotator() const noexcept;
+        TQuat<T> ToOrientationQuat() const noexcept;
 
         constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {

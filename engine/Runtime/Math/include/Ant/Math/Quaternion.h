@@ -233,6 +233,45 @@ namespace Ant::Math
     };
 
     template <SupportedReal T>
+    inline TQuat<T> TRotator<T>::Quaternion() const noexcept
+    {
+        return TQuat<T>::FromRotator(*this);
+    }
+
+    template <SupportedReal T>
+    inline TVector3<T> TRotator<T>::RotateVector(const TVector3<T>& vector) const noexcept
+    {
+        return Quaternion().RotateVector(vector);
+    }
+
+    template <SupportedReal T>
+    inline TVector3<T> TRotator<T>::UnrotateVector(const TVector3<T>& vector) const noexcept
+    {
+        return Quaternion().Inversed().RotateVector(vector);
+    }
+
+    template <SupportedReal T>
+    inline bool TRotator<T>::EqualsOrientation(const TRotator& other, T tolerance) const noexcept
+    {
+        return Quaternion().IsNearlyEqual(other.Quaternion(), tolerance);
+    }
+
+    template <SupportedReal T>
+    inline TRotator<T> TVector3<T>::ToOrientationRotator() const noexcept
+    {
+        return TRotator<T>(
+            ToDegrees(static_cast<T>(std::atan2(m_Z, static_cast<T>(std::sqrt((m_X * m_X) + (m_Y * m_Y)))))),
+            ToDegrees(static_cast<T>(std::atan2(m_Y, m_X))),
+            T{});
+    }
+
+    template <SupportedReal T>
+    inline TQuat<T> TVector3<T>::ToOrientationQuat() const noexcept
+    {
+        return TQuat<T>::FromRotator(ToOrientationRotator());
+    }
+
+    template <SupportedReal T>
     using TQuaternion = TQuat<T>;
 
     using Quaternion = TQuat<WorldReal>;
