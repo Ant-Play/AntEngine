@@ -103,23 +103,23 @@ Run `AntMathTests.exe` through ctest and ensure all bounds tests pass.
 - Test: `tests/Math/MatrixTypesTests.cpp`
 - Test: `tests/Math/TransformCalculusTests.cpp`
 
-- [ ] **Step 1: Template advanced geometry types**
+- [x] **Step 1: Template advanced geometry types**
 
 Add `TLineSegment<T>`, `TTriangle<T>`, `TCapsule<T>`, and `TOrientedBox<T>`. Keep unsuffixed aliases as double and add `*f`/`*d`.
 
-- [ ] **Step 2: Template query results and helpers**
+- [x] **Step 2: Template query results and helpers**
 
 Convert distance/time/point result values from fixed `float`/`Vector3` to `T`/`TVector3<T>` while keeping current function names usable through aliases or template deduction.
 
-- [ ] **Step 3: Template matrix wrappers**
+- [x] **Step 3: Template matrix wrappers**
 
 Convert translation/scale/rotation/projection matrix wrapper classes to `T*Matrix<T>` with double defaults and explicit float aliases.
 
-- [ ] **Step 4: Template transform calculus wrappers**
+- [x] **Step 4: Template transform calculus wrappers**
 
 Convert transform calculus wrappers to `T*Transform3<T>` using `TVector3<T>`, `TQuat<T>`, and `TTransform<T>`.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run `AntMathTests.exe` and then full ctest. Existing float tests should continue through explicit `*f` aliases; new double tests should cover the default aliases.
 

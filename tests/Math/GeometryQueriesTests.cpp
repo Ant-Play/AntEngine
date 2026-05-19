@@ -2,6 +2,40 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <type_traits>
+
+TEST_CASE("GeometryQueries exposes double defaults and explicit float results", "[Math][GeometryQueries]")
+{
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RaycastHit, Ant::Math::TRaycastHit<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RaycastHitf, Ant::Math::TRaycastHit<float>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RaycastHitd, Ant::Math::TRaycastHit<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::DistanceQueryResult, Ant::Math::TDistanceQueryResult<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::DistanceQueryResultf, Ant::Math::TDistanceQueryResult<float>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::DistanceQueryResultd, Ant::Math::TDistanceQueryResult<double>>);
+
+    const Ant::Math::Vector3 start(0.0, 0.0, 0.0);
+    const Ant::Math::Vector3 end(10.0, 0.0, 0.0);
+    const Ant::Math::Vector3 point(4.0, 3.0, 0.0);
+
+    const Ant::Math::Vector3 closest = Ant::Math::ClosestPointOnSegment(point, start, end);
+    CHECK(closest.IsNearlyEqual(Ant::Math::Vector3(4.0, 0.0, 0.0)));
+    CHECK(Ant::Math::PointDistToSegment(point, start, end) == Catch::Approx(3.0));
+
+    const Ant::Math::RaycastHit hit = Ant::Math::RaycastPlane(
+        Ant::Math::Ray(Ant::Math::Vector3(0.0, 0.0, 3.0), Ant::Math::Vector3(0.0, 0.0, -1.0)),
+        Ant::Math::Plane(Ant::Math::Vector3(0.0, 0.0, 1.0), 0.0));
+    CHECK(hit.Hit);
+    CHECK(hit.Time == Catch::Approx(3.0));
+    CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3(0.0, 0.0, 0.0)));
+
+    const Ant::Math::RaycastHitf hitf = Ant::Math::RaycastPlane(
+        Ant::Math::Rayf(Ant::Math::Vector3f(0.0f, 0.0f, 3.0f), Ant::Math::Vector3f(0.0f, 0.0f, -1.0f)),
+        Ant::Math::Planef(Ant::Math::Vector3f(0.0f, 0.0f, 1.0f), 0.0f));
+    CHECK(hitf.Hit);
+    CHECK(hitf.Time == Catch::Approx(3.0f));
+    CHECK(hitf.Point.IsNearlyEqual(Ant::Math::Vector3f(0.0f, 0.0f, 0.0f)));
+}
+
 TEST_CASE("GeometryQueries find closest points and point distances on segments", "[Math][GeometryQueries]")
 {
     const Ant::Math::Vector3f start(0.0f, 0.0f, 0.0f);
@@ -95,7 +129,7 @@ TEST_CASE("GeometryQueries raycast planes with structured hits", "[Math][Geometr
     const Ant::Math::Rayf ray(Ant::Math::Vector3f(0.0f, 0.0f, 3.0f), Ant::Math::Vector3f(0.0f, 0.0f, -2.0f));
     const Ant::Math::Planef plane(Ant::Math::Vector3f(0.0f, 0.0f, 1.0f), 0.0f);
 
-    const Ant::Math::RaycastHit hit = Ant::Math::RaycastPlane(ray, plane);
+    const Ant::Math::RaycastHitf hit = Ant::Math::RaycastPlane(ray, plane);
     CHECK(hit.Hit);
     CHECK(hit.Time == Catch::Approx(3.0f));
     CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3f(0.0f, 0.0f, 0.0f)));
@@ -111,7 +145,7 @@ TEST_CASE("GeometryQueries raycast spheres with structured hits", "[Math][Geomet
 {
     const Ant::Math::Spheref sphere(Ant::Math::Vector3f::Zero(), 1.0f);
 
-    const Ant::Math::RaycastHit hit = Ant::Math::RaycastSphere(
+    const Ant::Math::RaycastHitf hit = Ant::Math::RaycastSphere(
         Ant::Math::Rayf(Ant::Math::Vector3f(-5.0f, 0.0f, 0.0f), Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)),
         sphere);
     CHECK(hit.Hit);
@@ -119,14 +153,14 @@ TEST_CASE("GeometryQueries raycast spheres with structured hits", "[Math][Geomet
     CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3f(-1.0f, 0.0f, 0.0f)));
     CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3f(-1.0f, 0.0f, 0.0f)));
 
-    const Ant::Math::RaycastHit inside = Ant::Math::RaycastSphere(
+    const Ant::Math::RaycastHitf inside = Ant::Math::RaycastSphere(
         Ant::Math::Rayf(Ant::Math::Vector3f::Zero(), Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)),
         sphere);
     CHECK(inside.Hit);
     CHECK(inside.Time == Catch::Approx(0.0f));
     CHECK(inside.Normal.IsNearlyEqual(Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)));
 
-    const Ant::Math::RaycastHit tangent = Ant::Math::RaycastSphere(
+    const Ant::Math::RaycastHitf tangent = Ant::Math::RaycastSphere(
         Ant::Math::Rayf(Ant::Math::Vector3f(-5.0f, 1.0f, 0.0f), Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)),
         sphere);
     CHECK(tangent.Hit);
@@ -138,7 +172,7 @@ TEST_CASE("GeometryQueries raycast boxes with structured hits", "[Math][Geometry
 {
     const Ant::Math::Boxf box(Ant::Math::Vector3f(-1.0f, -1.0f, -1.0f), Ant::Math::Vector3f(1.0f, 1.0f, 1.0f));
 
-    const Ant::Math::RaycastHit hit = Ant::Math::RaycastBox(
+    const Ant::Math::RaycastHitf hit = Ant::Math::RaycastBox(
         Ant::Math::Rayf(Ant::Math::Vector3f(-5.0f, 0.5f, 0.0f), Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)),
         box);
     CHECK(hit.Hit);
@@ -146,7 +180,7 @@ TEST_CASE("GeometryQueries raycast boxes with structured hits", "[Math][Geometry
     CHECK(hit.Point.IsNearlyEqual(Ant::Math::Vector3f(-1.0f, 0.5f, 0.0f)));
     CHECK(hit.Normal.IsNearlyEqual(Ant::Math::Vector3f(-1.0f, 0.0f, 0.0f)));
 
-    const Ant::Math::RaycastHit inside = Ant::Math::RaycastBox(
+    const Ant::Math::RaycastHitf inside = Ant::Math::RaycastBox(
         Ant::Math::Rayf(Ant::Math::Vector3f::Zero(), Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)),
         box);
     CHECK(inside.Hit);
@@ -165,7 +199,7 @@ TEST_CASE("GeometryQueries raycast triangles with structured hits", "[Math][Geom
     const Ant::Math::Vector3f b(2.0f, 0.0f, 0.0f);
     const Ant::Math::Vector3f c(0.0f, 2.0f, 0.0f);
 
-    const Ant::Math::RaycastHit hit = Ant::Math::RaycastTriangle(
+    const Ant::Math::RaycastHitf hit = Ant::Math::RaycastTriangle(
         Ant::Math::Rayf(Ant::Math::Vector3f(0.25f, 0.25f, 2.0f), Ant::Math::Vector3f(0.0f, 0.0f, -1.0f)),
         a,
         b,

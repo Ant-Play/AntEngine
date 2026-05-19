@@ -6,121 +6,176 @@
 
 namespace Ant::Math
 {
-    class TranslationMatrix
+    template <SupportedReal T>
+    class TTranslationMatrix
     {
     public:
-        constexpr explicit TranslationMatrix(const Vector3f& translation) noexcept
-            : m_Matrix(Matrix4x4f::Translation(translation))
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        constexpr explicit TTranslationMatrix(const VectorType& translation) noexcept
+            : m_Matrix(MatrixType::Translation(translation))
         {
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
 
-    class ScaleMatrix
+    template <SupportedReal T>
+    class TScaleMatrix
     {
     public:
-        constexpr explicit ScaleMatrix(const Vector3f& scale) noexcept
-            : m_Matrix(Matrix4x4f::Scale(scale))
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        constexpr explicit TScaleMatrix(const VectorType& scale) noexcept
+            : m_Matrix(MatrixType::Scale(scale))
         {
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
 
-    class RotationMatrix
+    template <SupportedReal T>
+    class TRotationMatrix
     {
     public:
-        constexpr RotationMatrix() noexcept = default;
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
 
-        static RotationMatrix YawPitchRollDegrees(float yawDegrees, float pitchDegrees, float rollDegrees) noexcept
+        constexpr TRotationMatrix() noexcept = default;
+
+        static TRotationMatrix YawPitchRollDegrees(T yawDegrees, T pitchDegrees, T rollDegrees) noexcept
         {
-            return RotationMatrix(Matrix4x4f::RotationYawPitchRollDegrees(yawDegrees, pitchDegrees, rollDegrees));
+            return TRotationMatrix(MatrixType::RotationYawPitchRollDegrees(yawDegrees, pitchDegrees, rollDegrees));
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        constexpr explicit RotationMatrix(const Matrix4x4f& matrix) noexcept
+        constexpr explicit TRotationMatrix(const MatrixType& matrix) noexcept
             : m_Matrix(matrix)
         {
         }
 
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
 
-    class PerspectiveMatrix
+    template <SupportedReal T>
+    class TPerspectiveMatrix
     {
     public:
-        PerspectiveMatrix(float fovYDegrees, float aspectRatio, float nearPlane, float farPlane) noexcept
-            : m_Matrix(Matrix4x4f::PerspectiveFovLH(fovYDegrees, aspectRatio, nearPlane, farPlane))
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        TPerspectiveMatrix(T fovYDegrees, T aspectRatio, T nearPlane, T farPlane) noexcept
+            : m_Matrix(MatrixType::PerspectiveFovLH(fovYDegrees, aspectRatio, nearPlane, farPlane))
         {
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
 
-    class OrthoMatrix
+    template <SupportedReal T>
+    class TOrthoMatrix
     {
     public:
-        constexpr OrthoMatrix(float width, float height, float nearPlane, float farPlane) noexcept
-            : m_Matrix(Matrix4x4f::OrthographicLH(width, height, nearPlane, farPlane))
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        constexpr TOrthoMatrix(T width, T height, T nearPlane, T farPlane) noexcept
+            : m_Matrix(MatrixType::OrthographicLH(width, height, nearPlane, farPlane))
         {
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
 
-    class MirrorMatrix
+    template <SupportedReal T>
+    class TMirrorMatrix
     {
     public:
-        explicit constexpr MirrorMatrix(const Planef& plane) noexcept
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using PlaneType = TPlane<T>;
+        using VectorType = TVector3<T>;
+
+        explicit constexpr TMirrorMatrix(const PlaneType& plane) noexcept
             : m_Matrix(BuildMirrorMatrix(plane))
         {
         }
 
-        constexpr Matrix4x4f ToMatrix4x4() const noexcept { return m_Matrix; }
-        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept { return m_Matrix.TransformPoint(point); }
-        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
 
     private:
-        static constexpr Matrix4x4f BuildMirrorMatrix(const Planef& plane) noexcept
+        static constexpr MatrixType BuildMirrorMatrix(const PlaneType& plane) noexcept
         {
-            const Vector3f& normal = plane.Normal();
-            const float x = normal.X();
-            const float y = normal.Y();
-            const float z = normal.Z();
-            const float d = plane.Distance();
+            const VectorType& normal = plane.Normal();
+            const T x = normal.X();
+            const T y = normal.Y();
+            const T z = normal.Z();
+            const T d = plane.Distance();
 
-            return Matrix4x4f(
-                1.0f - (2.0f * x * x), -2.0f * y * x, -2.0f * z * x, 0.0f,
-                -2.0f * x * y, 1.0f - (2.0f * y * y), -2.0f * z * y, 0.0f,
-                -2.0f * x * z, -2.0f * y * z, 1.0f - (2.0f * z * z), 0.0f,
-                -2.0f * d * x, -2.0f * d * y, -2.0f * d * z, 1.0f);
+            return MatrixType(
+                T{ 1 } - (T{ 2 } * x * x), -T{ 2 } * y * x, -T{ 2 } * z * x, T{},
+                -T{ 2 } * x * y, T{ 1 } - (T{ 2 } * y * y), -T{ 2 } * z * y, T{},
+                -T{ 2 } * x * z, -T{ 2 } * y * z, T{ 1 } - (T{ 2 } * z * z), T{},
+                -T{ 2 } * d * x, -T{ 2 } * d * y, -T{ 2 } * d * z, T{ 1 });
         }
 
-        Matrix4x4f m_Matrix = Matrix4x4f::Identity();
+        MatrixType m_Matrix = MatrixType::Identity();
     };
+
+    using TranslationMatrix = TTranslationMatrix<WorldReal>;
+    using TranslationMatrixf = TTranslationMatrix<RenderReal>;
+    using TranslationMatrixd = TTranslationMatrix<double>;
+
+    using ScaleMatrix = TScaleMatrix<WorldReal>;
+    using ScaleMatrixf = TScaleMatrix<RenderReal>;
+    using ScaleMatrixd = TScaleMatrix<double>;
+
+    using RotationMatrix = TRotationMatrix<WorldReal>;
+    using RotationMatrixf = TRotationMatrix<RenderReal>;
+    using RotationMatrixd = TRotationMatrix<double>;
+
+    using PerspectiveMatrix = TPerspectiveMatrix<WorldReal>;
+    using PerspectiveMatrixf = TPerspectiveMatrix<RenderReal>;
+    using PerspectiveMatrixd = TPerspectiveMatrix<double>;
+
+    using OrthoMatrix = TOrthoMatrix<WorldReal>;
+    using OrthoMatrixf = TOrthoMatrix<RenderReal>;
+    using OrthoMatrixd = TOrthoMatrix<double>;
+
+    using MirrorMatrix = TMirrorMatrix<WorldReal>;
+    using MirrorMatrixf = TMirrorMatrix<RenderReal>;
+    using MirrorMatrixd = TMirrorMatrix<double>;
 }

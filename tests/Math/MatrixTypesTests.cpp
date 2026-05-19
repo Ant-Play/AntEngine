@@ -2,22 +2,68 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <type_traits>
+
 namespace
 {
-    void CheckVector3(const Ant::Math::Vector3f& value, float x, float y, float z)
+    template <typename VectorType, typename T>
+    void CheckVector3(const VectorType& value, T x, T y, T z)
     {
-        CHECK(value.X() == Catch::Approx(x).margin(0.00001f));
-        CHECK(value.Y() == Catch::Approx(y).margin(0.00001f));
-        CHECK(value.Z() == Catch::Approx(z).margin(0.00001f));
+        CHECK(value.X() == Catch::Approx(x).margin(static_cast<double>(Ant::Math::RealTraits<T>::KindaSmallNumber * T{ 10 })));
+        CHECK(value.Y() == Catch::Approx(y).margin(static_cast<double>(Ant::Math::RealTraits<T>::KindaSmallNumber * T{ 10 })));
+        CHECK(value.Z() == Catch::Approx(z).margin(static_cast<double>(Ant::Math::RealTraits<T>::KindaSmallNumber * T{ 10 })));
     }
+}
+
+TEST_CASE("Matrix wrapper aliases default to double and expose explicit float aliases", "[Math][MatrixTypes]")
+{
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrix, Ant::Math::TTranslationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrix, Ant::Math::TScaleMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrix, Ant::Math::TRotationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrix, Ant::Math::TPerspectiveMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrix, Ant::Math::TOrthoMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrix, Ant::Math::TMirrorMatrix<double>>);
+
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixf::FReal, float>);
+
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixd::FReal, double>);
 }
 
 TEST_CASE("Matrix wrapper types match Matrix4x4 construction helpers", "[Math][MatrixTypes]")
 {
+    const Ant::Math::Vector3 point(1.0, 2.0, 3.0);
+    const Ant::Math::TranslationMatrix translation(Ant::Math::Vector3(10.0, 20.0, 30.0));
+    const Ant::Math::ScaleMatrix scale(Ant::Math::Vector3(2.0, 3.0, 4.0));
+    const Ant::Math::RotationMatrix rotation = Ant::Math::RotationMatrix::YawPitchRollDegrees(90.0, 0.0, 0.0);
+
+    STATIC_REQUIRE(std::is_same_v<decltype(translation.ToMatrix4x4()), Ant::Math::Matrix4x4>);
+    STATIC_REQUIRE(std::is_same_v<decltype(translation.TransformPoint(point)), Ant::Math::Vector3>);
+
+    CheckVector3(translation.TransformPoint(point), 11.0, 22.0, 33.0);
+    CheckVector3(translation.ToMatrix4x4().TransformPoint(point), 11.0, 22.0, 33.0);
+    CheckVector3(scale.TransformVector(point), 2.0, 6.0, 12.0);
+    CheckVector3(rotation.TransformVector(Ant::Math::Vector3(1.0, 0.0, 0.0)), 0.0, 1.0, 0.0);
+}
+
+TEST_CASE("Float matrix wrapper aliases preserve render-space behavior", "[Math][MatrixTypes]")
+{
     const Ant::Math::Vector3f point(1.0f, 2.0f, 3.0f);
-    const Ant::Math::TranslationMatrix translation(Ant::Math::Vector3f(10.0f, 20.0f, 30.0f));
-    const Ant::Math::ScaleMatrix scale(Ant::Math::Vector3f(2.0f, 3.0f, 4.0f));
-    const Ant::Math::RotationMatrix rotation = Ant::Math::RotationMatrix::YawPitchRollDegrees(90.0f, 0.0f, 0.0f);
+    const Ant::Math::TranslationMatrixf translation(Ant::Math::Vector3f(10.0f, 20.0f, 30.0f));
+    const Ant::Math::ScaleMatrixf scale(Ant::Math::Vector3f(2.0f, 3.0f, 4.0f));
+    const Ant::Math::RotationMatrixf rotation = Ant::Math::RotationMatrixf::YawPitchRollDegrees(90.0f, 0.0f, 0.0f);
+
+    STATIC_REQUIRE(std::is_same_v<decltype(translation.ToMatrix4x4()), Ant::Math::Matrix4x4f>);
+    STATIC_REQUIRE(std::is_same_v<decltype(translation.TransformPoint(point)), Ant::Math::Vector3f>);
 
     CheckVector3(translation.TransformPoint(point), 11.0f, 22.0f, 33.0f);
     CheckVector3(translation.ToMatrix4x4().TransformPoint(point), 11.0f, 22.0f, 33.0f);
@@ -27,23 +73,23 @@ TEST_CASE("Matrix wrapper types match Matrix4x4 construction helpers", "[Math][M
 
 TEST_CASE("Projection matrix wrappers expose D3D left handed matrices", "[Math][MatrixTypes]")
 {
-    const Ant::Math::PerspectiveMatrix perspective(90.0f, 2.0f, 0.5f, 100.5f);
-    const Ant::Math::OrthoMatrix orthographic(8.0f, 4.0f, 0.5f, 100.5f);
+    const Ant::Math::PerspectiveMatrix perspective(90.0, 2.0, 0.5, 100.5);
+    const Ant::Math::OrthoMatrix orthographic(8.0, 4.0, 0.5, 100.5);
 
-    CHECK(perspective.ToMatrix4x4().At(0, 0) == Catch::Approx(0.5f));
-    CHECK(perspective.ToMatrix4x4().At(2, 3) == Catch::Approx(1.0f));
-    CHECK(perspective.ToMatrix4x4().At(3, 2) == Catch::Approx(-0.5025f));
-    CHECK(orthographic.ToMatrix4x4().At(0, 0) == Catch::Approx(0.25f));
-    CHECK(orthographic.ToMatrix4x4().At(1, 1) == Catch::Approx(0.5f));
-    CHECK(orthographic.ToMatrix4x4().At(3, 3) == Catch::Approx(1.0f));
+    CHECK(perspective.ToMatrix4x4().At(0, 0) == Catch::Approx(0.5));
+    CHECK(perspective.ToMatrix4x4().At(2, 3) == Catch::Approx(1.0));
+    CHECK(perspective.ToMatrix4x4().At(3, 2) == Catch::Approx(-0.5025));
+    CHECK(orthographic.ToMatrix4x4().At(0, 0) == Catch::Approx(0.25));
+    CHECK(orthographic.ToMatrix4x4().At(1, 1) == Catch::Approx(0.5));
+    CHECK(orthographic.ToMatrix4x4().At(3, 3) == Catch::Approx(1.0));
 }
 
 TEST_CASE("MirrorMatrix reflects points and vectors across planes", "[Math][MatrixTypes]")
 {
-    const Ant::Math::MirrorMatrix mirrorX(Ant::Math::Planef(Ant::Math::Vector3f(1.0f, 0.0f, 0.0f), 0.0f));
-    const Ant::Math::MirrorMatrix mirrorOffset(Ant::Math::Planef(Ant::Math::Vector3f(1.0f, 0.0f, 0.0f), -2.0f));
+    const Ant::Math::MirrorMatrix mirrorX(Ant::Math::Plane(Ant::Math::Vector3(1.0, 0.0, 0.0), 0.0));
+    const Ant::Math::MirrorMatrix mirrorOffset(Ant::Math::Plane(Ant::Math::Vector3(1.0, 0.0, 0.0), -2.0));
 
-    CheckVector3(mirrorX.TransformPoint(Ant::Math::Vector3f(3.0f, 4.0f, 5.0f)), -3.0f, 4.0f, 5.0f);
-    CheckVector3(mirrorX.TransformVector(Ant::Math::Vector3f(3.0f, 4.0f, 5.0f)), -3.0f, 4.0f, 5.0f);
-    CheckVector3(mirrorOffset.TransformPoint(Ant::Math::Vector3f(5.0f, 1.0f, 1.0f)), -1.0f, 1.0f, 1.0f);
+    CheckVector3(mirrorX.TransformPoint(Ant::Math::Vector3(3.0, 4.0, 5.0)), -3.0, 4.0, 5.0);
+    CheckVector3(mirrorX.TransformVector(Ant::Math::Vector3(3.0, 4.0, 5.0)), -3.0, 4.0, 5.0);
+    CheckVector3(mirrorOffset.TransformPoint(Ant::Math::Vector3(5.0, 1.0, 1.0)), -1.0, 1.0, 1.0);
 }

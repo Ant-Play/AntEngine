@@ -3,6 +3,7 @@
 #include <Ant/Math/AdvancedGeometry.h>
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/MathCommon.h>
+#include <Ant/Math/RealTypes.h>
 #include <Ant/Math/Vector.h>
 
 #include <cmath>
@@ -10,54 +11,66 @@
 
 namespace Ant::Math
 {
-    struct RaycastHit
+    template <SupportedReal T>
+    struct TRaycastHit
     {
         bool Hit = false;
-        float Time = 0.0f;
-        Vector3f Point = Vector3f::Zero();
-        Vector3f Normal = Vector3f::Zero();
+        T Time = T{ 0 };
+        TVector3<T> Point = TVector3<T>::Zero();
+        TVector3<T> Normal = TVector3<T>::Zero();
     };
 
-    struct DistanceQueryResult
+    using RaycastHit = TRaycastHit<WorldReal>;
+    using RaycastHitf = TRaycastHit<RenderReal>;
+    using RaycastHitd = TRaycastHit<double>;
+
+    template <SupportedReal T>
+    struct TDistanceQueryResult
     {
-        float DistanceSquared = 0.0f;
-        Vector3f ClosestPointA = Vector3f::Zero();
-        Vector3f ClosestPointB = Vector3f::Zero();
+        T DistanceSquared = T{ 0 };
+        TVector3<T> ClosestPointA = TVector3<T>::Zero();
+        TVector3<T> ClosestPointB = TVector3<T>::Zero();
     };
+
+    using DistanceQueryResult = TDistanceQueryResult<WorldReal>;
+    using DistanceQueryResultf = TDistanceQueryResult<RenderReal>;
+    using DistanceQueryResultd = TDistanceQueryResult<double>;
 
     namespace Detail
     {
-        constexpr Boxf NormalizeBox(const Boxf& box) noexcept
+        template <SupportedReal T>
+        constexpr TBox<T> NormalizeBox(const TBox<T>& box) noexcept
         {
-            return Boxf(
-                Vector3f(
+            return TBox<T>(
+                TVector3<T>(
                     Ant::Math::Min(box.Min().X(), box.Max().X()),
                     Ant::Math::Min(box.Min().Y(), box.Max().Y()),
                     Ant::Math::Min(box.Min().Z(), box.Max().Z())),
-                Vector3f(
+                TVector3<T>(
                     Ant::Math::Max(box.Min().X(), box.Max().X()),
                     Ant::Math::Max(box.Min().Y(), box.Max().Y()),
                     Ant::Math::Max(box.Min().Z(), box.Max().Z())));
         }
 
+        template <SupportedReal T>
         constexpr bool ClipSegmentAxis(
-            float start,
-            float direction,
-            float minValue,
-            float maxValue,
-            float& minTime,
-            float& maxTime) noexcept
+            T start,
+            T direction,
+            T minValue,
+            T maxValue,
+            T& minTime,
+            T& maxTime) noexcept
         {
-            if (Ant::Math::IsNearlyZero(direction, SmallNumber))
+            if (Ant::Math::IsNearlyZero(direction, RealTraits<T>::SmallNumber))
             {
                 return start >= minValue && start <= maxValue;
             }
 
-            float enter = (minValue - start) / direction;
-            float exit = (maxValue - start) / direction;
+            T enter = (minValue - start) / direction;
+            T exit = (maxValue - start) / direction;
             if (enter > exit)
             {
-                const float swap = enter;
+                const T swap = enter;
                 enter = exit;
                 exit = swap;
             }
@@ -67,63 +80,66 @@ namespace Ant::Math
             return minTime <= maxTime;
         }
 
+        template <SupportedReal T>
         constexpr bool PointInTriangle(
-            const Vector3f& point,
-            const Vector3f& a,
-            const Vector3f& b,
-            const Vector3f& c,
-            float tolerance = KindaSmallNumber) noexcept
+            const TVector3<T>& point,
+            const TVector3<T>& a,
+            const TVector3<T>& b,
+            const TVector3<T>& c,
+            T tolerance = RealTraits<T>::KindaSmallNumber) noexcept
         {
-            const Vector3f v0 = c - a;
-            const Vector3f v1 = b - a;
-            const Vector3f v2 = point - a;
+            const TVector3<T> v0 = c - a;
+            const TVector3<T> v1 = b - a;
+            const TVector3<T> v2 = point - a;
 
-            const float dot00 = v0.Dot(v0);
-            const float dot01 = v0.Dot(v1);
-            const float dot02 = v0.Dot(v2);
-            const float dot11 = v1.Dot(v1);
-            const float dot12 = v1.Dot(v2);
-            const float denominator = (dot00 * dot11) - (dot01 * dot01);
-            if (Ant::Math::IsNearlyZero(denominator, SmallNumber))
+            const T dot00 = v0.Dot(v0);
+            const T dot01 = v0.Dot(v1);
+            const T dot02 = v0.Dot(v2);
+            const T dot11 = v1.Dot(v1);
+            const T dot12 = v1.Dot(v2);
+            const T denominator = (dot00 * dot11) - (dot01 * dot01);
+            if (Ant::Math::IsNearlyZero(denominator, RealTraits<T>::SmallNumber))
             {
                 return false;
             }
 
-            const float inverseDenominator = 1.0f / denominator;
-            const float u = ((dot11 * dot02) - (dot01 * dot12)) * inverseDenominator;
-            const float v = ((dot00 * dot12) - (dot01 * dot02)) * inverseDenominator;
-            return u >= -tolerance && v >= -tolerance && (u + v) <= (1.0f + tolerance);
+            const T inverseDenominator = T{ 1 } / denominator;
+            const T u = ((dot11 * dot02) - (dot01 * dot12)) * inverseDenominator;
+            const T v = ((dot00 * dot12) - (dot01 * dot02)) * inverseDenominator;
+            return u >= -tolerance && v >= -tolerance && (u + v) <= (T{ 1 } + tolerance);
         }
 
-        constexpr RaycastHit MakeRaycastHit(float time, const Vector3f& point, const Vector3f& normal) noexcept
+        template <SupportedReal T>
+        constexpr TRaycastHit<T> MakeRaycastHit(T time, const TVector3<T>& point, const TVector3<T>& normal) noexcept
         {
-            return RaycastHit{ true, time, point, normal };
+            return TRaycastHit<T>{ true, time, point, normal };
         }
 
+        template <SupportedReal T>
         constexpr bool RaycastBoxAxis(
-            float origin,
-            float direction,
-            float minValue,
-            float maxValue,
-            const Vector3f& nearNormal,
-            const Vector3f& farNormal,
-            float& enterTime,
-            float& exitTime,
-            Vector3f& enterNormal,
-            Vector3f& exitNormal) noexcept
+            T origin,
+            T direction,
+            T minValue,
+            T maxValue,
+            const TVector3<T>& nearNormal,
+            const TVector3<T>& farNormal,
+            T& enterTime,
+            T& exitTime,
+            TVector3<T>& enterNormal,
+            TVector3<T>& exitNormal) noexcept
         {
-            if (Ant::Math::IsNearlyZero(direction, SmallNumber))
+            if (Ant::Math::IsNearlyZero(direction, RealTraits<T>::SmallNumber))
             {
                 return origin >= minValue && origin <= maxValue;
             }
 
-            float nearTime = (minValue - origin) / direction;
-            float farTime = (maxValue - origin) / direction;
-            Vector3f currentNearNormal = nearNormal;
-            Vector3f currentFarNormal = farNormal;
+            T nearTime = (minValue - origin) / direction;
+            T farTime = (maxValue - origin) / direction;
+            TVector3<T> currentNearNormal = nearNormal;
+            TVector3<T> currentFarNormal = farNormal;
             if (nearTime > farTime)
             {
-                const float swapTime = nearTime;
+                const T swapTime = nearTime;
                 nearTime = farTime;
                 farTime = swapTime;
 
@@ -147,109 +163,121 @@ namespace Ant::Math
         }
     }
 
-    constexpr Vector3f ClosestPointOnSegment(const Vector3f& point, const Vector3f& startPoint, const Vector3f& endPoint) noexcept
+    template <SupportedReal T>
+    constexpr TVector3<T> ClosestPointOnSegment(const TVector3<T>& point, const TVector3<T>& startPoint, const TVector3<T>& endPoint) noexcept
     {
         return Detail::ClosestPointOnSegment(point, startPoint, endPoint);
     }
 
-    constexpr float PointDistToSegmentSquared(const Vector3f& point, const Vector3f& startPoint, const Vector3f& endPoint) noexcept
+    template <SupportedReal T>
+    constexpr T PointDistToSegmentSquared(const TVector3<T>& point, const TVector3<T>& startPoint, const TVector3<T>& endPoint) noexcept
     {
         return (point - ClosestPointOnSegment(point, startPoint, endPoint)).LengthSquared();
     }
 
-    inline float PointDistToSegment(const Vector3f& point, const Vector3f& startPoint, const Vector3f& endPoint) noexcept
+    template <SupportedReal T>
+    inline T PointDistToSegment(const TVector3<T>& point, const TVector3<T>& startPoint, const TVector3<T>& endPoint) noexcept
     {
-        return std::sqrt(PointDistToSegmentSquared(point, startPoint, endPoint));
+        return static_cast<T>(std::sqrt(PointDistToSegmentSquared(point, startPoint, endPoint)));
     }
 
-    constexpr Vector3f ClosestPointOnBox(const Vector3f& point, const Boxf& box) noexcept
+    template <SupportedReal T>
+    constexpr TVector3<T> ClosestPointOnBox(const TVector3<T>& point, const TBox<T>& box) noexcept
     {
-        const Boxf normalizedBox = Detail::NormalizeBox(box);
-        return Vector3f(
+        const TBox<T> normalizedBox = Detail::NormalizeBox(box);
+        return TVector3<T>(
             Ant::Math::Clamp(point.X(), normalizedBox.Min().X(), normalizedBox.Max().X()),
             Ant::Math::Clamp(point.Y(), normalizedBox.Min().Y(), normalizedBox.Max().Y()),
             Ant::Math::Clamp(point.Z(), normalizedBox.Min().Z(), normalizedBox.Max().Z()));
     }
 
-    constexpr float PointDistToBoxSquared(const Vector3f& point, const Boxf& box) noexcept
+    template <SupportedReal T>
+    constexpr T PointDistToBoxSquared(const TVector3<T>& point, const TBox<T>& box) noexcept
     {
         return (point - ClosestPointOnBox(point, box)).LengthSquared();
     }
 
-    inline float PointDistToBox(const Vector3f& point, const Boxf& box) noexcept
+    template <SupportedReal T>
+    inline T PointDistToBox(const TVector3<T>& point, const TBox<T>& box) noexcept
     {
-        return std::sqrt(PointDistToBoxSquared(point, box));
+        return static_cast<T>(std::sqrt(PointDistToBoxSquared(point, box)));
     }
 
-    inline float PointDistToLine(
-        const Vector3f& point,
-        const Vector3f& direction,
-        const Vector3f& origin,
-        Vector3f& outClosestPoint) noexcept
+    template <SupportedReal T>
+    inline T PointDistToLine(
+        const TVector3<T>& point,
+        const TVector3<T>& direction,
+        const TVector3<T>& origin,
+        TVector3<T>& outClosestPoint) noexcept
     {
-        const Vector3f normalizedDirection = direction.Normalized();
+        const TVector3<T> normalizedDirection = direction.Normalized();
         if (normalizedDirection.IsNearlyZero())
         {
             outClosestPoint = origin;
             return point.DistanceTo(origin);
         }
 
-        const float t = (point - origin).Dot(normalizedDirection);
+        const T t = (point - origin).Dot(normalizedDirection);
         outClosestPoint = origin + (normalizedDirection * t);
         return point.DistanceTo(outClosestPoint);
     }
 
-    inline float PointDistToLine(const Vector3f& point, const Vector3f& direction, const Vector3f& origin) noexcept
+    template <SupportedReal T>
+    inline T PointDistToLine(const TVector3<T>& point, const TVector3<T>& direction, const TVector3<T>& origin) noexcept
     {
-        Vector3f closestPoint;
+        TVector3<T> closestPoint;
         return PointDistToLine(point, direction, origin, closestPoint);
     }
 
-    constexpr float GetTForSegmentPlaneIntersect(const Vector3f& startPoint, const Vector3f& endPoint, const Planef& plane) noexcept
+    template <SupportedReal T>
+    constexpr T GetTForSegmentPlaneIntersect(const TVector3<T>& startPoint, const TVector3<T>& endPoint, const TPlane<T>& plane) noexcept
     {
-        const float startDistance = plane.SignedDistanceTo(startPoint);
-        const float endDistance = plane.SignedDistanceTo(endPoint);
-        const float denominator = startDistance - endDistance;
-        if (Ant::Math::IsNearlyZero(denominator, SmallNumber))
+        const T startDistance = plane.SignedDistanceTo(startPoint);
+        const T endDistance = plane.SignedDistanceTo(endPoint);
+        const T denominator = startDistance - endDistance;
+        if (Ant::Math::IsNearlyZero(denominator, RealTraits<T>::SmallNumber))
         {
-            return 0.0f;
+            return T{ 0 };
         }
 
         return startDistance / denominator;
     }
 
-    constexpr Vector3f LinePlaneIntersection(const Vector3f& point1, const Vector3f& point2, const Planef& plane) noexcept
+    template <SupportedReal T>
+    constexpr TVector3<T> LinePlaneIntersection(const TVector3<T>& point1, const TVector3<T>& point2, const TPlane<T>& plane) noexcept
     {
-        const float t = GetTForSegmentPlaneIntersect(point1, point2, plane);
+        const T t = GetTForSegmentPlaneIntersect(point1, point2, plane);
         return point1 + ((point2 - point1) * t);
     }
 
-    constexpr Vector3f LinePlaneIntersection(
-        const Vector3f& point1,
-        const Vector3f& point2,
-        const Vector3f& planeOrigin,
-        const Vector3f& planeNormal) noexcept
+    template <SupportedReal T>
+    constexpr TVector3<T> LinePlaneIntersection(
+        const TVector3<T>& point1,
+        const TVector3<T>& point2,
+        const TVector3<T>& planeOrigin,
+        const TVector3<T>& planeNormal) noexcept
     {
-        return LinePlaneIntersection(point1, point2, Planef(planeOrigin, planeNormal));
+        return LinePlaneIntersection(point1, point2, TPlane<T>(planeOrigin, planeNormal));
     }
 
+    template <SupportedReal T>
     constexpr bool SegmentPlaneIntersection(
-        const Vector3f& startPoint,
-        const Vector3f& endPoint,
-        const Planef& plane,
-        Vector3f& outIntersectionPoint) noexcept
+        const TVector3<T>& startPoint,
+        const TVector3<T>& endPoint,
+        const TPlane<T>& plane,
+        TVector3<T>& outIntersectionPoint) noexcept
     {
-        const float startDistance = plane.SignedDistanceTo(startPoint);
-        const float endDistance = plane.SignedDistanceTo(endPoint);
-        if ((startDistance > 0.0f && endDistance > 0.0f)
-            || (startDistance < 0.0f && endDistance < 0.0f)
-            || Ant::Math::IsNearlyEqual(startDistance, endDistance, SmallNumber))
+        const T startDistance = plane.SignedDistanceTo(startPoint);
+        const T endDistance = plane.SignedDistanceTo(endPoint);
+        if ((startDistance > T{ 0 } && endDistance > T{ 0 })
+            || (startDistance < T{ 0 } && endDistance < T{ 0 })
+            || Ant::Math::IsNearlyEqual(startDistance, endDistance, RealTraits<T>::SmallNumber))
         {
             return false;
         }
 
-        const float t = GetTForSegmentPlaneIntersect(startPoint, endPoint, plane);
-        if (t < 0.0f || t > 1.0f)
+        const T t = GetTForSegmentPlaneIntersect(startPoint, endPoint, plane);
+        if (t < T{ 0 } || t > T{ 1 })
         {
             return false;
         }
@@ -258,71 +286,77 @@ namespace Ant::Math
         return true;
     }
 
-    constexpr bool SphereAABBIntersection(const Vector3f& sphereCenter, float radiusSquared, const Boxf& box) noexcept
+    template <SupportedReal T>
+    constexpr bool SphereAABBIntersection(const TVector3<T>& sphereCenter, T radiusSquared, const TBox<T>& box) noexcept
     {
-        const Vector3f closestPoint(
+        const TVector3<T> closestPoint(
             Ant::Math::Clamp(sphereCenter.X(), box.Min().X(), box.Max().X()),
             Ant::Math::Clamp(sphereCenter.Y(), box.Min().Y(), box.Max().Y()),
             Ant::Math::Clamp(sphereCenter.Z(), box.Min().Z(), box.Max().Z()));
         return (sphereCenter - closestPoint).LengthSquared() <= radiusSquared;
     }
 
-    constexpr bool SphereAABBIntersection(const Spheref& sphere, const Boxf& box) noexcept
+    template <SupportedReal T>
+    constexpr bool SphereAABBIntersection(const TSphere<T>& sphere, const TBox<T>& box) noexcept
     {
         return SphereAABBIntersection(sphere.Center(), sphere.Radius() * sphere.Radius(), box);
     }
 
-    constexpr bool LineBoxIntersection(const Boxf& box, const Vector3f& start, const Vector3f& end) noexcept
+    template <SupportedReal T>
+    constexpr bool LineBoxIntersection(const TBox<T>& box, const TVector3<T>& start, const TVector3<T>& end) noexcept
     {
-        float minTime = 0.0f;
-        float maxTime = 1.0f;
-        const Vector3f direction = end - start;
+        T minTime = T{ 0 };
+        T maxTime = T{ 1 };
+        const TVector3<T> direction = end - start;
 
         return Detail::ClipSegmentAxis(start.X(), direction.X(), box.Min().X(), box.Max().X(), minTime, maxTime)
             && Detail::ClipSegmentAxis(start.Y(), direction.Y(), box.Min().Y(), box.Max().Y(), minTime, maxTime)
             && Detail::ClipSegmentAxis(start.Z(), direction.Z(), box.Min().Z(), box.Max().Z(), minTime, maxTime);
     }
 
-    constexpr bool LineBoxIntersection(const Boxf& box, const Vector3f& start, const Vector3f& end, const Vector3f&) noexcept
+    template <SupportedReal T>
+    constexpr bool LineBoxIntersection(const TBox<T>& box, const TVector3<T>& start, const TVector3<T>& end, const TVector3<T>&) noexcept
     {
         return LineBoxIntersection(box, start, end);
     }
 
+    template <SupportedReal T>
     inline bool LineSphereIntersection(
-        const Vector3f& start,
-        const Vector3f& direction,
-        float length,
-        const Vector3f& origin,
-        float radius) noexcept
+        const TVector3<T>& start,
+        const TVector3<T>& direction,
+        T length,
+        const TVector3<T>& origin,
+        T radius) noexcept
     {
-        const Vector3f normalizedDirection = direction.Normalized();
-        if (normalizedDirection.IsNearlyZero() || length < 0.0f)
+        const TVector3<T> normalizedDirection = direction.Normalized();
+        if (normalizedDirection.IsNearlyZero() || length < T{ 0 })
         {
             return false;
         }
 
-        const Vector3f closestPoint = ClosestPointOnSegment(origin, start, start + (normalizedDirection * length));
+        const TVector3<T> closestPoint = ClosestPointOnSegment(origin, start, start + (normalizedDirection * length));
         return (origin - closestPoint).LengthSquared() <= (radius * radius);
     }
 
-    inline RaycastHit RaycastPlane(
-        const Rayf& ray,
-        const Planef& plane,
-        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    template <SupportedReal T>
+    inline TRaycastHit<T> RaycastPlane(
+        const TRay<T>& ray,
+        const TPlane<T>& plane,
+        T maxDistance = std::numeric_limits<T>::max()) noexcept
     {
-        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        if (ray.Direction().IsNearlyZero() || maxDistance < T{ 0 })
         {
             return {};
         }
 
-        const float denominator = plane.Normal().Dot(ray.Direction());
-        if (Ant::Math::IsNearlyZero(denominator, SmallNumber))
+        const T denominator = plane.Normal().Dot(ray.Direction());
+        if (Ant::Math::IsNearlyZero(denominator, RealTraits<T>::SmallNumber))
         {
             return {};
         }
 
-        const float time = -plane.SignedDistanceTo(ray.Origin()) / denominator;
-        if (time < 0.0f || time > maxDistance)
+        const T time = -plane.SignedDistanceTo(ray.Origin()) / denominator;
+        if (time < T{ 0 } || time > maxDistance)
         {
             return {};
         }
@@ -330,71 +364,73 @@ namespace Ant::Math
         return Detail::MakeRaycastHit(time, ray.PointAt(time), plane.Normal());
     }
 
-    inline RaycastHit RaycastSphere(
-        const Rayf& ray,
-        const Spheref& sphere,
-        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    template <SupportedReal T>
+    inline TRaycastHit<T> RaycastSphere(
+        const TRay<T>& ray,
+        const TSphere<T>& sphere,
+        T maxDistance = std::numeric_limits<T>::max()) noexcept
     {
-        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        if (ray.Direction().IsNearlyZero() || maxDistance < T{ 0 })
         {
             return {};
         }
 
-        const Vector3f toOrigin = ray.Origin() - sphere.Center();
-        const float radiusSquared = sphere.Radius() * sphere.Radius();
-        const float outsideDistanceSquared = toOrigin.LengthSquared() - radiusSquared;
-        if (outsideDistanceSquared <= 0.0f)
+        const TVector3<T> toOrigin = ray.Origin() - sphere.Center();
+        const T radiusSquared = sphere.Radius() * sphere.Radius();
+        const T outsideDistanceSquared = toOrigin.LengthSquared() - radiusSquared;
+        if (outsideDistanceSquared <= T{ 0 })
         {
-            const Vector3f normal = toOrigin.IsNearlyZero() ? Vector3f(1.0f, 0.0f, 0.0f) : toOrigin.Normalized();
-            return Detail::MakeRaycastHit(0.0f, ray.Origin(), normal);
+            const TVector3<T> normal = toOrigin.IsNearlyZero() ? TVector3<T>(T{ 1 }, T{ 0 }, T{ 0 }) : toOrigin.Normalized();
+            return Detail::MakeRaycastHit(T{ 0 }, ray.Origin(), normal);
         }
 
-        const float projectedOrigin = toOrigin.Dot(ray.Direction());
-        if (projectedOrigin > 0.0f)
-        {
-            return {};
-        }
-
-        const float discriminant = (projectedOrigin * projectedOrigin) - outsideDistanceSquared;
-        if (discriminant < 0.0f)
+        const T projectedOrigin = toOrigin.Dot(ray.Direction());
+        if (projectedOrigin > T{ 0 })
         {
             return {};
         }
 
-        const float time = -projectedOrigin - std::sqrt(discriminant);
-        if (time < 0.0f || time > maxDistance)
+        const T discriminant = (projectedOrigin * projectedOrigin) - outsideDistanceSquared;
+        if (discriminant < T{ 0 })
         {
             return {};
         }
 
-        const Vector3f point = ray.PointAt(time);
-        const Vector3f normal = (point - sphere.Center()).Normalized();
-        return Detail::MakeRaycastHit(time, point, normal.IsNearlyZero() ? Vector3f(1.0f, 0.0f, 0.0f) : normal);
+        const T time = -projectedOrigin - static_cast<T>(std::sqrt(discriminant));
+        if (time < T{ 0 } || time > maxDistance)
+        {
+            return {};
+        }
+
+        const TVector3<T> point = ray.PointAt(time);
+        const TVector3<T> normal = (point - sphere.Center()).Normalized();
+        return Detail::MakeRaycastHit(time, point, normal.IsNearlyZero() ? TVector3<T>(T{ 1 }, T{ 0 }, T{ 0 }) : normal);
     }
 
-    inline RaycastHit RaycastBox(
-        const Rayf& ray,
-        const Boxf& box,
-        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    template <SupportedReal T>
+    inline TRaycastHit<T> RaycastBox(
+        const TRay<T>& ray,
+        const TBox<T>& box,
+        T maxDistance = std::numeric_limits<T>::max()) noexcept
     {
-        if (ray.Direction().IsNearlyZero() || maxDistance < 0.0f)
+        if (ray.Direction().IsNearlyZero() || maxDistance < T{ 0 })
         {
             return {};
         }
 
-        const Boxf normalizedBox = Detail::NormalizeBox(box);
-        float enterTime = 0.0f;
-        float exitTime = maxDistance;
-        Vector3f enterNormal = Vector3f::Zero();
-        Vector3f exitNormal = Vector3f::Zero();
+        const TBox<T> normalizedBox = Detail::NormalizeBox(box);
+        T enterTime = T{ 0 };
+        T exitTime = maxDistance;
+        TVector3<T> enterNormal = TVector3<T>::Zero();
+        TVector3<T> exitNormal = TVector3<T>::Zero();
 
         const bool intersects = Detail::RaycastBoxAxis(
                                     ray.Origin().X(),
                                     ray.Direction().X(),
                                     normalizedBox.Min().X(),
                                     normalizedBox.Max().X(),
-                                    Vector3f(-1.0f, 0.0f, 0.0f),
-                                    Vector3f(1.0f, 0.0f, 0.0f),
+                                    TVector3<T>(T{ -1 }, T{ 0 }, T{ 0 }),
+                                    TVector3<T>(T{ 1 }, T{ 0 }, T{ 0 }),
                                     enterTime,
                                     exitTime,
                                     enterNormal,
@@ -404,8 +440,8 @@ namespace Ant::Math
                 ray.Direction().Y(),
                 normalizedBox.Min().Y(),
                 normalizedBox.Max().Y(),
-                Vector3f(0.0f, -1.0f, 0.0f),
-                Vector3f(0.0f, 1.0f, 0.0f),
+                TVector3<T>(T{ 0 }, T{ -1 }, T{ 0 }),
+                TVector3<T>(T{ 0 }, T{ 1 }, T{ 0 }),
                 enterTime,
                 exitTime,
                 enterNormal,
@@ -415,40 +451,41 @@ namespace Ant::Math
                 ray.Direction().Z(),
                 normalizedBox.Min().Z(),
                 normalizedBox.Max().Z(),
-                Vector3f(0.0f, 0.0f, -1.0f),
-                Vector3f(0.0f, 0.0f, 1.0f),
+                TVector3<T>(T{ 0 }, T{ 0 }, T{ -1 }),
+                TVector3<T>(T{ 0 }, T{ 0 }, T{ 1 }),
                 enterTime,
                 exitTime,
                 enterNormal,
                 exitNormal);
 
-        if (!intersects || enterTime > maxDistance || exitTime < 0.0f)
+        if (!intersects || enterTime > maxDistance || exitTime < T{ 0 })
         {
             return {};
         }
 
         if (normalizedBox.Contains(ray.Origin()))
         {
-            return Detail::MakeRaycastHit(0.0f, ray.Origin(), exitNormal);
+            return Detail::MakeRaycastHit(T{ 0 }, ray.Origin(), exitNormal);
         }
 
         return Detail::MakeRaycastHit(enterTime, ray.PointAt(enterTime), enterNormal);
     }
 
-    inline RaycastHit RaycastTriangle(
-        const Rayf& ray,
-        const Vector3f& a,
-        const Vector3f& b,
-        const Vector3f& c,
-        float maxDistance = std::numeric_limits<float>::max()) noexcept
+    template <SupportedReal T>
+    inline TRaycastHit<T> RaycastTriangle(
+        const TRay<T>& ray,
+        const TVector3<T>& a,
+        const TVector3<T>& b,
+        const TVector3<T>& c,
+        T maxDistance = std::numeric_limits<T>::max()) noexcept
     {
-        const Vector3f normal = (b - a).Cross(c - a).Normalized();
+        const TVector3<T> normal = (b - a).Cross(c - a).Normalized();
         if (normal.IsNearlyZero())
         {
             return {};
         }
 
-        RaycastHit planeHit = RaycastPlane(ray, Planef(a, normal), maxDistance);
+        TRaycastHit<T> planeHit = RaycastPlane(ray, TPlane<T>(a, normal), maxDistance);
         if (!planeHit.Hit || !Detail::PointInTriangle(planeHit.Point, a, b, c))
         {
             return {};
@@ -458,22 +495,23 @@ namespace Ant::Math
         return planeHit;
     }
 
+    template <SupportedReal T>
     inline bool SegmentTriangleIntersection(
-        const Vector3f& startPoint,
-        const Vector3f& endPoint,
-        const Vector3f& a,
-        const Vector3f& b,
-        const Vector3f& c,
-        Vector3f& outIntersectPoint,
-        Vector3f& outTriangleNormal) noexcept
+        const TVector3<T>& startPoint,
+        const TVector3<T>& endPoint,
+        const TVector3<T>& a,
+        const TVector3<T>& b,
+        const TVector3<T>& c,
+        TVector3<T>& outIntersectPoint,
+        TVector3<T>& outTriangleNormal) noexcept
     {
-        const Vector3f normal = (b - a).Cross(c - a).Normalized();
+        const TVector3<T> normal = (b - a).Cross(c - a).Normalized();
         if (normal.IsNearlyZero())
         {
             return false;
         }
 
-        const Planef plane(a, normal);
+        const TPlane<T> plane(a, normal);
         if (!SegmentPlaneIntersection(startPoint, endPoint, plane, outIntersectPoint))
         {
             return false;
