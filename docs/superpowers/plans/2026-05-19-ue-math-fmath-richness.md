@@ -36,7 +36,7 @@
 - Test: `tests/Math/FMathInterpolationTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `GetRangePct`, `GetRangePctClamped`
@@ -45,18 +45,18 @@ Add tests for:
 - `InterpEaseIn/Out/InOut`, `InterpStep`, `InterpSin*`, `InterpExpo*`, `InterpCircular*`
 - `FInterpConstantTo`, `FInterpTo`, `SmoothStep`, `ExponentialSmoothingApprox`
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug`
 
 Expected: compile failure because the new APIs do not exist.
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Implement constexpr/template helpers in `MathCommon.h`, preserving existing names and behavior.
 
-- [ ] **Step 4: Verify GREEN**
+- [x] **Step 4: Verify GREEN**
 
 Run:
 `& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug`

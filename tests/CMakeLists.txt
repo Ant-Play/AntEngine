@@ -43,6 +43,7 @@ ant_add_test_executable(AntMathTests
   Math/IntVectorTests.cpp
   Math/InterpCurveTests.cpp
   Math/IntervalRangeSetTests.cpp
+  Math/FMathInterpolationTests.cpp
   Math/LowDiscrepancyTests.cpp
   Math/MathFwdTests.cpp
   Math/MathCommonTests.cpp
