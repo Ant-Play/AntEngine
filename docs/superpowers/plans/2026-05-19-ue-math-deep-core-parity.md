@@ -159,7 +159,7 @@ git commit -m "feat: add matrix deep parity foundation"
 - Test: `tests/Math/ProjectionFrustumTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for:
 - `TMatrix4x4<T>::PerspectiveFovLH(...)` current behavior remains stable
@@ -170,11 +170,11 @@ Add tests for:
 - `TClipProjectionMatrix<T>`
 - `GetFrustumNearPlane`, `GetFrustumFarPlane`, `GetFrustumLeftPlane`, `GetFrustumRightPlane`, `GetFrustumTopPlane`, `GetFrustumBottomPlane`
 
-- [ ] **Step 2: Run test to verify RED**
+- [x] **Step 2: Run test to verify RED**
 
 Run the Debug build. Expected: missing projection/frustum APIs.
 
-- [ ] **Step 3: Implement projection and frustum surface**
+- [x] **Step 3: Implement projection and frustum surface**
 
 Add public matrix factories:
 
@@ -200,7 +200,7 @@ template <SupportedReal T> class TClipProjectionMatrix;
 
 Use Ant plane convention consistently: `N dot X + D = 0`.
 
-- [ ] **Step 4: Run focused verification**
+- [x] **Step 4: Run focused verification**
 
 Run:
 
@@ -209,7 +209,7 @@ Run:
 & 'G:\AntEngine\.worktrees\ue-math-deep-core-parity\out\build\windows-vs2026\tests\Debug\AntMathTests.exe' "[Math][Projection]"
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add engine/Runtime/Math/include/Ant/Math/Matrix.h engine/Runtime/Math/include/Ant/Math/MatrixTypes.h tests/Math/ProjectionFrustumTests.cpp tests/CMakeLists.txt

@@ -98,6 +98,27 @@ namespace Ant::Math
     };
 
     template <SupportedReal T>
+    class TReversedZPerspectiveMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        TReversedZPerspectiveMatrix(T fovYDegrees, T aspectRatio, T nearPlane, T farPlane) noexcept
+            : m_Matrix(MatrixType::ReversedZPerspectiveFovLH(fovYDegrees, aspectRatio, nearPlane, farPlane))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
     class TOrthoMatrix
     {
     public:
@@ -107,6 +128,32 @@ namespace Ant::Math
 
         constexpr TOrthoMatrix(T width, T height, T nearPlane, T farPlane) noexcept
             : m_Matrix(MatrixType::OrthographicLH(width, height, nearPlane, farPlane))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TReversedZOrthoMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using VectorType = TVector3<T>;
+
+        constexpr TReversedZOrthoMatrix(T width, T height, T nearPlane, T farPlane) noexcept
+            : m_Matrix(MatrixType::ReversedZOrthographicLH(width, height, nearPlane, farPlane))
+        {
+        }
+
+        constexpr TReversedZOrthoMatrix(T left, T right, T bottom, T top, T nearPlane, T farPlane) noexcept
+            : m_Matrix(MatrixType::ReversedZOrthographicOffCenterLH(left, right, bottom, top, nearPlane, farPlane))
         {
         }
 
@@ -155,6 +202,59 @@ namespace Ant::Math
         MatrixType m_Matrix = MatrixType::Identity();
     };
 
+    template <SupportedReal T>
+    class TClipProjectionMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using PlaneType = TPlane<T>;
+        using VectorType = TVector3<T>;
+
+        TClipProjectionMatrix(const MatrixType& sourceProjection, const PlaneType& plane) noexcept
+            : m_Matrix(BuildClipProjectionMatrix(sourceProjection, plane))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        static constexpr T Sign(T value) noexcept
+        {
+            return (value > T{}) ? T{ 1 } : ((value < T{}) ? T{ -1 } : T{});
+        }
+
+        static MatrixType BuildClipProjectionMatrix(const MatrixType& sourceProjection, const PlaneType& plane) noexcept
+        {
+            MatrixType result = sourceProjection;
+            const VectorType& normal = plane.Normal();
+            const T cornerX = Sign(normal.X()) / sourceProjection.At(0, 0);
+            const T cornerY = Sign(normal.Y()) / sourceProjection.At(1, 1);
+            const T cornerZ = T{ 1 };
+            const T cornerW = -(T{ 1 } - sourceProjection.At(2, 2)) / sourceProjection.At(3, 2);
+            const T dot = (normal.X() * cornerX)
+                + (normal.Y() * cornerY)
+                + (normal.Z() * cornerZ)
+                + (plane.Distance() * cornerW);
+
+            if (RealNearlyZero(dot, RealTraits<T>::SmallNumber))
+            {
+                return result;
+            }
+
+            const T scale = T{ 1 } / dot;
+            result.Set(0, 2, normal.X() * scale);
+            result.Set(1, 2, normal.Y() * scale);
+            result.Set(2, 2, normal.Z() * scale);
+            result.Set(3, 2, plane.Distance() * scale);
+            return result;
+        }
+
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
     using TranslationMatrix = TTranslationMatrix<WorldReal>;
     using TranslationMatrixf = TTranslationMatrix<RenderReal>;
     using TranslationMatrixd = TTranslationMatrix<double>;
@@ -171,11 +271,23 @@ namespace Ant::Math
     using PerspectiveMatrixf = TPerspectiveMatrix<RenderReal>;
     using PerspectiveMatrixd = TPerspectiveMatrix<double>;
 
+    using ReversedZPerspectiveMatrix = TReversedZPerspectiveMatrix<WorldReal>;
+    using ReversedZPerspectiveMatrixf = TReversedZPerspectiveMatrix<RenderReal>;
+    using ReversedZPerspectiveMatrixd = TReversedZPerspectiveMatrix<double>;
+
     using OrthoMatrix = TOrthoMatrix<WorldReal>;
     using OrthoMatrixf = TOrthoMatrix<RenderReal>;
     using OrthoMatrixd = TOrthoMatrix<double>;
 
+    using ReversedZOrthoMatrix = TReversedZOrthoMatrix<WorldReal>;
+    using ReversedZOrthoMatrixf = TReversedZOrthoMatrix<RenderReal>;
+    using ReversedZOrthoMatrixd = TReversedZOrthoMatrix<double>;
+
     using MirrorMatrix = TMirrorMatrix<WorldReal>;
     using MirrorMatrixf = TMirrorMatrix<RenderReal>;
     using MirrorMatrixd = TMirrorMatrix<double>;
+
+    using ClipProjectionMatrix = TClipProjectionMatrix<WorldReal>;
+    using ClipProjectionMatrixf = TClipProjectionMatrix<RenderReal>;
+    using ClipProjectionMatrixd = TClipProjectionMatrix<double>;
 }

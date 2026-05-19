@@ -1,5 +1,6 @@
 #pragma once
 
+#include <Ant/Math/Geometry.h>
 #include <Ant/Math/RealTypes.h>
 #include <Ant/Math/Vector.h>
 
@@ -197,6 +198,21 @@ namespace Ant::Math
                 T{}, T{}, -nearPlane * depthScale, T{});
         }
 
+        static TMatrix4x4 ReversedZPerspectiveFovLH(T fovYDegrees, T aspectRatio, T nearPlane, T farPlane) noexcept
+        {
+            const T yScale = T{ 1 } / static_cast<T>(std::tan(ToRadians(fovYDegrees) * T{ 0.5 }));
+            const T xScale = yScale / aspectRatio;
+            const bool infiniteFarPlane = RealNearlyEqual(nearPlane, farPlane, RealTraits<T>::SmallNumber);
+            const T depthScale = infiniteFarPlane ? T{} : nearPlane / (nearPlane - farPlane);
+            const T depthOffset = infiniteFarPlane ? nearPlane : ((-farPlane * nearPlane) / (nearPlane - farPlane));
+
+            return TMatrix4x4(
+                xScale, T{}, T{}, T{},
+                T{}, yScale, T{}, T{},
+                T{}, T{}, depthScale, T{ 1 },
+                T{}, T{}, depthOffset, T{});
+        }
+
         static constexpr TMatrix4x4 OrthographicLH(T width, T height, T nearPlane, T farPlane) noexcept
         {
             const T depthScale = T{ 1 } / (farPlane - nearPlane);
@@ -205,6 +221,26 @@ namespace Ant::Math
                 T{}, T{ 2 } / height, T{}, T{},
                 T{}, T{}, depthScale, T{},
                 T{}, T{}, -nearPlane * depthScale, T{ 1 });
+        }
+
+        static constexpr TMatrix4x4 ReversedZOrthographicLH(T width, T height, T nearPlane, T farPlane) noexcept
+        {
+            const T depthScale = T{ 1 } / (farPlane - nearPlane);
+            return TMatrix4x4(
+                T{ 2 } / width, T{}, T{}, T{},
+                T{}, T{ 2 } / height, T{}, T{},
+                T{}, T{}, -depthScale, T{},
+                T{}, T{}, farPlane * depthScale, T{ 1 });
+        }
+
+        static constexpr TMatrix4x4 ReversedZOrthographicOffCenterLH(T left, T right, T bottom, T top, T nearPlane, T farPlane) noexcept
+        {
+            const T depthScale = T{ 1 } / (farPlane - nearPlane);
+            return TMatrix4x4(
+                T{ 2 } / (right - left), T{}, T{}, T{},
+                T{}, T{ 2 } / (top - bottom), T{}, T{},
+                T{}, T{}, -depthScale, T{},
+                (left + right) / (left - right), (top + bottom) / (bottom - top), farPlane * depthScale, T{ 1 });
         }
 
         static TMatrix4x4 LookAtLH(const TVector3<T>& eye, const TVector3<T>& target, const TVector3<T>& up) noexcept
@@ -437,6 +473,66 @@ namespace Ant::Math
             }
         }
 
+        bool GetFrustumNearPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][3] - m_Values[0][2],
+                m_Values[1][3] - m_Values[1][2],
+                m_Values[2][3] - m_Values[2][2],
+                m_Values[3][3] - m_Values[3][2],
+                outPlane);
+        }
+
+        bool GetFrustumFarPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][2],
+                m_Values[1][2],
+                m_Values[2][2],
+                m_Values[3][2],
+                outPlane);
+        }
+
+        bool GetFrustumLeftPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][3] + m_Values[0][0],
+                m_Values[1][3] + m_Values[1][0],
+                m_Values[2][3] + m_Values[2][0],
+                m_Values[3][3] + m_Values[3][0],
+                outPlane);
+        }
+
+        bool GetFrustumRightPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][3] - m_Values[0][0],
+                m_Values[1][3] - m_Values[1][0],
+                m_Values[2][3] - m_Values[2][0],
+                m_Values[3][3] - m_Values[3][0],
+                outPlane);
+        }
+
+        bool GetFrustumTopPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][3] - m_Values[0][1],
+                m_Values[1][3] - m_Values[1][1],
+                m_Values[2][3] - m_Values[2][1],
+                m_Values[3][3] - m_Values[3][1],
+                outPlane);
+        }
+
+        bool GetFrustumBottomPlane(TPlane<T>& outPlane) const noexcept
+        {
+            return MakeFrustumPlane(
+                m_Values[0][3] + m_Values[0][1],
+                m_Values[1][3] + m_Values[1][1],
+                m_Values[2][3] + m_Values[2][1],
+                m_Values[3][3] + m_Values[3][1],
+                outPlane);
+        }
+
         constexpr TVector3<T> TransformPoint(const TVector3<T>& point) const noexcept
         {
             const T x = (point.X() * m_Values[0][0]) + (point.Y() * m_Values[1][0]) + (point.Z() * m_Values[2][0]) + m_Values[3][0];
@@ -568,6 +664,19 @@ namespace Ant::Math
                 }
             }
 
+            return true;
+        }
+
+        static bool MakeFrustumPlane(T a, T b, T c, T d, TPlane<T>& outPlane) noexcept
+        {
+            const T lengthSquared = (a * a) + (b * b) + (c * c);
+            if (lengthSquared <= RealTraits<T>::SmallNumber * RealTraits<T>::SmallNumber)
+            {
+                outPlane = TPlane<T>();
+                return false;
+            }
+
+            outPlane = TPlane<T>(TVector3<T>(a, b, c), d);
             return true;
         }
 
