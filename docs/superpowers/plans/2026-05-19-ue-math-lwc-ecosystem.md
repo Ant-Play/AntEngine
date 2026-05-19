@@ -130,23 +130,23 @@ Run `AntMathTests.exe` and then full ctest. Existing float tests should continue
 - Modify: `engine/Runtime/Math/include/Ant/Math/RealTypes.h`
 - Test: `tests/Math/PrecisionCastTests.cpp`
 
-- [ ] **Step 1: Add narrowing tests**
+- [x] **Step 1: Add narrowing tests**
 
 Cover successful scalar narrowing, out-of-range failure, clamping to float max, NaN/Inf failure, and object casts for vectors, matrices, quats, rotators, transforms, rays, planes, spheres, boxes, 2D boxes, and box-sphere bounds.
 
-- [ ] **Step 2: Add scalar narrowing helpers**
+- [x] **Step 2: Add scalar narrowing helpers**
 
 Implement `TryRealToFloat(double, float&)`, `RealToFloatChecked(double)`, and `RealToFloatClamped(double)`.
 
-- [ ] **Step 3: Extend object cast helpers**
+- [x] **Step 3: Extend object cast helpers**
 
 Add `CastMatrix3x3`, `CastQuat`, `CastRotator`, `CastTransform`, `CastRay`, `CastPlane`, `CastSphere`, `CastBox`, `CastBox2`, and `CastBoxSphereBounds`.
 
-- [ ] **Step 4: Update convenience names**
+- [x] **Step 4: Update convenience names**
 
 Add `To*D` and `To*F` helpers for every covered public math family.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run `AntMathTests.exe` and full ctest.
 
