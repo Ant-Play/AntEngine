@@ -38,9 +38,9 @@ TEST_CASE("Rotator stores degree angles and nearly-equal checks", "[Math][Rotato
 
     CheckRotator(zero, 0.0f, 0.0f, 0.0f);
     CHECK(zero.IsNearlyZero());
-    CHECK(Ant::Math::Rotator(0.00001f, -0.00002f, 0.00003f).IsNearlyZero());
+    CHECK(Ant::Math::Rotator(0.000000001, -0.000000002, 0.000000003).IsNearlyZero());
     CheckRotator(angles, 10.0f, 20.0f, 30.0f);
-    CHECK(angles.IsNearlyEqual(Ant::Math::Rotator(10.00001f, 19.99999f, 30.00001f)));
+    CHECK(angles.IsNearlyEqual(Ant::Math::Rotator(10.000000001, 19.999999999, 30.000000001)));
     CHECK_FALSE(angles.IsNearlyEqual(Ant::Math::Rotator(10.0f, 25.0f, 30.0f)));
 }
 

@@ -21,7 +21,7 @@ namespace Ant::Math
         struct Entry
         {
             ElementId Id = 0;
-            Box Bounds;
+            Boxf Bounds;
         };
 
         explicit SpatialHashGrid(float cellSize = 100.0f) noexcept
@@ -39,14 +39,14 @@ namespace Ant::Math
             m_Cells.clear();
         }
 
-        void Add(ElementId id, const Box& bounds)
+        void Add(ElementId id, const Boxf& bounds)
         {
             Remove(id);
             m_Entries.push_back(Entry{ id, bounds });
             RebuildCells();
         }
 
-        bool Update(ElementId id, const Box& bounds)
+        bool Update(ElementId id, const Boxf& bounds)
         {
             for (Entry& entry : m_Entries)
             {
@@ -90,7 +90,7 @@ namespace Ant::Math
             return nullptr;
         }
 
-        std::vector<ElementId> Query(const Box& bounds) const
+        std::vector<ElementId> Query(const Boxf& bounds) const
         {
             std::vector<ElementId> results;
             const CellRange range = ComputeRange(bounds);
@@ -122,11 +122,11 @@ namespace Ant::Math
             return results;
         }
 
-        std::vector<ElementId> Query(const Sphere& sphere) const
+        std::vector<ElementId> Query(const Spheref& sphere) const
         {
             std::vector<ElementId> results;
-            const Vector3 extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
-            const Box queryBounds(sphere.Center() - extents, sphere.Center() + extents);
+            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
+            const Boxf queryBounds(sphere.Center() - extents, sphere.Center() + extents);
             const CellRange range = ComputeRange(queryBounds);
 
             for (int z = range.MinZ; z <= range.MaxZ; ++z)
@@ -195,13 +195,13 @@ namespace Ant::Math
             return static_cast<int>(std::floor(value / m_CellSize));
         }
 
-        CellRange ComputeRange(const Box& bounds) const noexcept
+        CellRange ComputeRange(const Boxf& bounds) const noexcept
         {
-            const Vector3 minPoint(
+            const Vector3f minPoint(
                 Ant::Math::Min(bounds.Min().X(), bounds.Max().X()),
                 Ant::Math::Min(bounds.Min().Y(), bounds.Max().Y()),
                 Ant::Math::Min(bounds.Min().Z(), bounds.Max().Z()));
-            const Vector3 maxPoint(
+            const Vector3f maxPoint(
                 Ant::Math::Max(bounds.Min().X(), bounds.Max().X()),
                 Ant::Math::Max(bounds.Min().Y(), bounds.Max().Y()),
                 Ant::Math::Max(bounds.Min().Z(), bounds.Max().Z()));

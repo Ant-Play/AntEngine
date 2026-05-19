@@ -230,19 +230,19 @@ namespace Ant::Math
         TVector3<T> m_Max = TVector3<T>::Zero();
     };
 
-    using Ray = TRay<float>;
-    using Rayf = TRay<float>;
+    using Ray = TRay<WorldReal>;
+    using Rayf = TRay<RenderReal>;
     using Rayd = TRay<double>;
 
-    using Plane = TPlane<float>;
-    using Planef = TPlane<float>;
+    using Plane = TPlane<WorldReal>;
+    using Planef = TPlane<RenderReal>;
     using Planed = TPlane<double>;
 
-    using Sphere = TSphere<float>;
-    using Spheref = TSphere<float>;
+    using Sphere = TSphere<WorldReal>;
+    using Spheref = TSphere<RenderReal>;
     using Sphered = TSphere<double>;
 
-    using Box = TBox<float>;
-    using Boxf = TBox<float>;
+    using Box = TBox<WorldReal>;
+    using Boxf = TBox<RenderReal>;
     using Boxd = TBox<double>;
 }

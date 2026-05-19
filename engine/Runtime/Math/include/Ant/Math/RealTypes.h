@@ -9,6 +9,8 @@ namespace Ant::Math
 {
     using Real32 = float;
     using Real64 = double;
+    using RenderReal = Real32;
+    using WorldReal = Real64;
 
     inline constexpr double DoublePi = 3.141592653589793238462643383279502884;
     inline constexpr double DoubleSmallNumber = 1.0e-12;

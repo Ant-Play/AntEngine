@@ -235,7 +235,7 @@ namespace Ant::Math
     template <SupportedReal T>
     using TQuaternion = TQuat<T>;
 
-    using Quaternion = TQuat<float>;
-    using Quaternionf = TQuat<float>;
+    using Quaternion = TQuat<WorldReal>;
+    using Quaternionf = TQuat<RenderReal>;
     using Quaterniond = TQuat<double>;
 }

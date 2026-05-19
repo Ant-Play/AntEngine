@@ -9,7 +9,7 @@ TEST_CASE("Ray normalizes direction and evaluates points by distance", "[Math][G
         Ant::Math::Vector3(0.0f, 3.0f, 4.0f));
 
     CHECK(ray.Origin().IsNearlyEqual(Ant::Math::Vector3(1.0f, 2.0f, 3.0f)));
-    CHECK(ray.Direction().IsNearlyEqual(Ant::Math::Vector3(0.0f, 0.6f, 0.8f)));
+    CHECK(ray.Direction().IsNearlyEqual(Ant::Math::Vector3(0.0, 0.6, 0.8)));
 
     const Ant::Math::Vector3 point = ray.PointAt(10.0f);
 

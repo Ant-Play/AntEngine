@@ -12,19 +12,19 @@ namespace Ant::Math
     public:
         constexpr TranslationTransform3() noexcept = default;
 
-        constexpr explicit TranslationTransform3(const Vector3& offset) noexcept
+        constexpr explicit TranslationTransform3(const Vector3f& offset) noexcept
             : m_Offset(offset)
         {
         }
 
-        constexpr const Vector3& Offset() const noexcept { return m_Offset; }
+        constexpr const Vector3f& Offset() const noexcept { return m_Offset; }
 
-        constexpr Vector3 TransformPoint(const Vector3& point) const noexcept
+        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept
         {
             return point + m_Offset;
         }
 
-        constexpr Vector3 TransformVector(const Vector3& vector) const noexcept
+        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept
         {
             return vector;
         }
@@ -34,13 +34,13 @@ namespace Ant::Math
             return TranslationTransform3(-m_Offset);
         }
 
-        constexpr Transform ToTransform() const noexcept
+        constexpr Transform3f ToTransform() const noexcept
         {
-            return Transform(m_Offset, Quaternion::Identity(), Vector3(1.0f, 1.0f, 1.0f));
+            return Transform3f(m_Offset, Quaternionf::Identity(), Vector3f(1.0f, 1.0f, 1.0f));
         }
 
     private:
-        Vector3 m_Offset = Vector3::Zero();
+        Vector3f m_Offset = Vector3f::Zero();
     };
 
     class ScaleTransform3
@@ -48,19 +48,19 @@ namespace Ant::Math
     public:
         constexpr ScaleTransform3() noexcept = default;
 
-        constexpr explicit ScaleTransform3(const Vector3& scale) noexcept
+        constexpr explicit ScaleTransform3(const Vector3f& scale) noexcept
             : m_Scale(scale)
         {
         }
 
-        constexpr const Vector3& Scale() const noexcept { return m_Scale; }
+        constexpr const Vector3f& Scale() const noexcept { return m_Scale; }
 
-        constexpr Vector3 TransformPoint(const Vector3& point) const noexcept
+        constexpr Vector3f TransformPoint(const Vector3f& point) const noexcept
         {
             return ScaleVector(point, m_Scale);
         }
 
-        constexpr Vector3 TransformVector(const Vector3& vector) const noexcept
+        constexpr Vector3f TransformVector(const Vector3f& vector) const noexcept
         {
             return ScaleVector(vector, m_Scale);
         }
@@ -70,15 +70,15 @@ namespace Ant::Math
             return ScaleTransform3(SafeReciprocal(m_Scale));
         }
 
-        constexpr Transform ToTransform() const noexcept
+        constexpr Transform3f ToTransform() const noexcept
         {
-            return Transform(Vector3::Zero(), Quaternion::Identity(), m_Scale);
+            return Transform3f(Vector3f::Zero(), Quaternionf::Identity(), m_Scale);
         }
 
     private:
-        static constexpr Vector3 ScaleVector(const Vector3& value, const Vector3& scale) noexcept
+        static constexpr Vector3f ScaleVector(const Vector3f& value, const Vector3f& scale) noexcept
         {
-            return Vector3(value.X() * scale.X(), value.Y() * scale.Y(), value.Z() * scale.Z());
+            return Vector3f(value.X() * scale.X(), value.Y() * scale.Y(), value.Z() * scale.Z());
         }
 
         static constexpr float SafeReciprocal(float value) noexcept
@@ -86,12 +86,12 @@ namespace Ant::Math
             return IsNearlyZero(value) ? 0.0f : (1.0f / value);
         }
 
-        static constexpr Vector3 SafeReciprocal(const Vector3& value) noexcept
+        static constexpr Vector3f SafeReciprocal(const Vector3f& value) noexcept
         {
-            return Vector3(SafeReciprocal(value.X()), SafeReciprocal(value.Y()), SafeReciprocal(value.Z()));
+            return Vector3f(SafeReciprocal(value.X()), SafeReciprocal(value.Y()), SafeReciprocal(value.Z()));
         }
 
-        Vector3 m_Scale = Vector3(1.0f, 1.0f, 1.0f);
+        Vector3f m_Scale = Vector3f(1.0f, 1.0f, 1.0f);
     };
 
     class RotationTransform3
@@ -99,19 +99,19 @@ namespace Ant::Math
     public:
         constexpr RotationTransform3() noexcept = default;
 
-        explicit RotationTransform3(const Quaternion& rotation) noexcept
+        explicit RotationTransform3(const Quaternionf& rotation) noexcept
             : m_Rotation(rotation.Normalized())
         {
         }
 
-        constexpr const Quaternion& Rotation() const noexcept { return m_Rotation; }
+        constexpr const Quaternionf& Rotation() const noexcept { return m_Rotation; }
 
-        Vector3 TransformPoint(const Vector3& point) const noexcept
+        Vector3f TransformPoint(const Vector3f& point) const noexcept
         {
             return m_Rotation.RotateVector(point);
         }
 
-        Vector3 TransformVector(const Vector3& vector) const noexcept
+        Vector3f TransformVector(const Vector3f& vector) const noexcept
         {
             return m_Rotation.RotateVector(vector);
         }
@@ -121,13 +121,13 @@ namespace Ant::Math
             return RotationTransform3(m_Rotation.Inversed());
         }
 
-        constexpr Transform ToTransform() const noexcept
+        constexpr Transform3f ToTransform() const noexcept
         {
-            return Transform(Vector3::Zero(), m_Rotation, Vector3(1.0f, 1.0f, 1.0f));
+            return Transform3f(Vector3f::Zero(), m_Rotation, Vector3f(1.0f, 1.0f, 1.0f));
         }
 
     private:
-        Quaternion m_Rotation = Quaternion::Identity();
+        Quaternionf m_Rotation = Quaternionf::Identity();
     };
 
     class RigidTransform3
@@ -135,44 +135,44 @@ namespace Ant::Math
     public:
         constexpr RigidTransform3() noexcept = default;
 
-        RigidTransform3(const Vector3& translation, const Quaternion& rotation) noexcept
+        RigidTransform3(const Vector3f& translation, const Quaternionf& rotation) noexcept
             : m_Translation(translation)
             , m_Rotation(rotation.Normalized())
         {
         }
 
-        constexpr const Vector3& Translation() const noexcept { return m_Translation; }
-        constexpr const Quaternion& Rotation() const noexcept { return m_Rotation; }
+        constexpr const Vector3f& Translation() const noexcept { return m_Translation; }
+        constexpr const Quaternionf& Rotation() const noexcept { return m_Rotation; }
 
-        Vector3 TransformPoint(const Vector3& point) const noexcept
+        Vector3f TransformPoint(const Vector3f& point) const noexcept
         {
             return TransformVector(point) + m_Translation;
         }
 
-        Vector3 TransformVector(const Vector3& vector) const noexcept
+        Vector3f TransformVector(const Vector3f& vector) const noexcept
         {
             return m_Rotation.RotateVector(vector);
         }
 
         RigidTransform3 Inversed() const noexcept
         {
-            const Quaternion inverseRotation = m_Rotation.Inversed();
+            const Quaternionf inverseRotation = m_Rotation.Inversed();
             return RigidTransform3(inverseRotation.RotateVector(-m_Translation), inverseRotation);
         }
 
-        constexpr Transform ToTransform() const noexcept
+        constexpr Transform3f ToTransform() const noexcept
         {
-            return Transform(m_Translation, m_Rotation, Vector3(1.0f, 1.0f, 1.0f));
+            return Transform3f(m_Translation, m_Rotation, Vector3f(1.0f, 1.0f, 1.0f));
         }
 
-        static RigidTransform3 FromTransform(const Transform& transform) noexcept
+        static RigidTransform3 FromTransform(const Transform3f& transform) noexcept
         {
             return RigidTransform3(transform.GetPosition(), transform.GetRotation());
         }
 
     private:
-        Vector3 m_Translation = Vector3::Zero();
-        Quaternion m_Rotation = Quaternion::Identity();
+        Vector3f m_Translation = Vector3f::Zero();
+        Quaternionf m_Rotation = Quaternionf::Identity();
     };
 
     inline RigidTransform3 Compose(const TranslationTransform3& parent, const RotationTransform3& child) noexcept

@@ -19,10 +19,10 @@ namespace Ant::Math
         struct Entry
         {
             ElementId Id = 0u;
-            Box Bounds;
+            Boxf Bounds;
         };
 
-        explicit Octree(const Box& worldBounds, int maxDepth = 6, int nodeCapacity = 8)
+        explicit Octree(const Boxf& worldBounds, int maxDepth = 6, int nodeCapacity = 8)
             : m_WorldBounds(NormalizeBox(worldBounds))
             , m_MaxDepth(Ant::Math::Max(0, maxDepth))
             , m_NodeCapacity(Ant::Math::Max(1, nodeCapacity))
@@ -36,14 +36,14 @@ namespace Ant::Math
             m_Count = 0u;
         }
 
-        void Add(ElementId id, const Box& bounds)
+        void Add(ElementId id, const Boxf& bounds)
         {
             Remove(id);
             Insert(m_Root, Entry{ id, NormalizeBox(bounds) }, 0);
             ++m_Count;
         }
 
-        bool Update(ElementId id, const Box& bounds)
+        bool Update(ElementId id, const Boxf& bounds)
         {
             const bool existed = Remove(id);
             Add(id, bounds);
@@ -61,17 +61,17 @@ namespace Ant::Math
             return true;
         }
 
-        std::vector<ElementId> Query(const Box& bounds) const
+        std::vector<ElementId> Query(const Boxf& bounds) const
         {
             std::vector<ElementId> results;
             QueryNode(m_Root, NormalizeBox(bounds), results);
             return results;
         }
 
-        std::vector<ElementId> Query(const Sphere& sphere) const
+        std::vector<ElementId> Query(const Spheref& sphere) const
         {
-            const Vector3 extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
-            const Box sphereBounds(sphere.Center() - extents, sphere.Center() + extents);
+            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
+            const Boxf sphereBounds(sphere.Center() - extents, sphere.Center() + extents);
 
             std::vector<ElementId> results;
             QueryNode(m_Root, sphere, NormalizeBox(sphereBounds), results);
@@ -83,7 +83,7 @@ namespace Ant::Math
             return m_Count;
         }
 
-        const Box& WorldBounds() const noexcept
+        const Boxf& WorldBounds() const noexcept
         {
             return m_WorldBounds;
         }
@@ -91,47 +91,47 @@ namespace Ant::Math
     private:
         struct Node
         {
-            explicit Node(const Box& bounds)
+            explicit Node(const Boxf& bounds)
                 : Bounds(bounds)
             {
             }
 
-            Box Bounds;
+            Boxf Bounds;
             std::vector<Entry> Entries;
             std::array<std::unique_ptr<Node>, 8u> Children;
         };
 
-        static Box NormalizeBox(const Box& box) noexcept
+        static Boxf NormalizeBox(const Boxf& box) noexcept
         {
-            const Vector3 minPoint(
+            const Vector3f minPoint(
                 Ant::Math::Min(box.Min().X(), box.Max().X()),
                 Ant::Math::Min(box.Min().Y(), box.Max().Y()),
                 Ant::Math::Min(box.Min().Z(), box.Max().Z()));
-            const Vector3 maxPoint(
+            const Vector3f maxPoint(
                 Ant::Math::Max(box.Min().X(), box.Max().X()),
                 Ant::Math::Max(box.Min().Y(), box.Max().Y()),
                 Ant::Math::Max(box.Min().Z(), box.Max().Z()));
-            return Box(minPoint, maxPoint);
+            return Boxf(minPoint, maxPoint);
         }
 
-        static Box ChildBounds(const Box& bounds, int childIndex) noexcept
+        static Boxf ChildBounds(const Boxf& bounds, int childIndex) noexcept
         {
-            const Vector3 center = bounds.Center();
-            const Vector3& min = bounds.Min();
-            const Vector3& max = bounds.Max();
+            const Vector3f center = bounds.Center();
+            const Vector3f& min = bounds.Min();
+            const Vector3f& max = bounds.Max();
 
-            return Box(
-                Vector3(
+            return Boxf(
+                Vector3f(
                     (childIndex & 1) != 0 ? center.X() : min.X(),
                     (childIndex & 2) != 0 ? center.Y() : min.Y(),
                     (childIndex & 4) != 0 ? center.Z() : min.Z()),
-                Vector3(
+                Vector3f(
                     (childIndex & 1) != 0 ? max.X() : center.X(),
                     (childIndex & 2) != 0 ? max.Y() : center.Y(),
                     (childIndex & 4) != 0 ? max.Z() : center.Z()));
         }
 
-        static int ContainingChildIndex(const Node& node, const Box& bounds) noexcept
+        static int ContainingChildIndex(const Node& node, const Boxf& bounds) noexcept
         {
             for (int childIndex = 0; childIndex < 8; ++childIndex)
             {
@@ -216,7 +216,7 @@ namespace Ant::Math
             return false;
         }
 
-        void QueryNode(const Node& node, const Box& bounds, std::vector<ElementId>& results) const
+        void QueryNode(const Node& node, const Boxf& bounds, std::vector<ElementId>& results) const
         {
             for (const Entry& entry : node.Entries)
             {
@@ -242,8 +242,8 @@ namespace Ant::Math
 
         void QueryNode(
             const Node& node,
-            const Sphere& sphere,
-            const Box& sphereBounds,
+            const Spheref& sphere,
+            const Boxf& sphereBounds,
             std::vector<ElementId>& results) const
         {
             for (const Entry& entry : node.Entries)
@@ -283,7 +283,7 @@ namespace Ant::Math
             return false;
         }
 
-        Box m_WorldBounds;
+        Boxf m_WorldBounds;
         int m_MaxDepth = 0;
         int m_NodeCapacity = 1;
         Node m_Root;

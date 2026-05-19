@@ -289,11 +289,11 @@ namespace Ant::Math
     template <SupportedReal T>
     using TMatrix = TMatrix4x4<T>;
 
-    using Matrix3x3 = TMatrix3x3<float>;
-    using Matrix4x4 = TMatrix4x4<float>;
+    using Matrix3x3 = TMatrix3x3<WorldReal>;
+    using Matrix4x4 = TMatrix4x4<WorldReal>;
 
-    using Matrix3x3f = TMatrix3x3<float>;
-    using Matrix4x4f = TMatrix4x4<float>;
+    using Matrix3x3f = TMatrix3x3<RenderReal>;
+    using Matrix4x4f = TMatrix4x4<RenderReal>;
 
     using Matrix3x3d = TMatrix3x3<double>;
     using Matrix4x4d = TMatrix4x4<double>;

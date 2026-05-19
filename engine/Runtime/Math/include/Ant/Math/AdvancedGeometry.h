@@ -10,33 +10,33 @@ namespace Ant::Math
 {
     namespace Detail
     {
-        constexpr Vector3 VectorMin(const Vector3& a, const Vector3& b) noexcept
+        constexpr Vector3f VectorMin(const Vector3f& a, const Vector3f& b) noexcept
         {
-            return Vector3(
+            return Vector3f(
                 Ant::Math::Min(a.X(), b.X()),
                 Ant::Math::Min(a.Y(), b.Y()),
                 Ant::Math::Min(a.Z(), b.Z()));
         }
 
-        constexpr Vector3 VectorMax(const Vector3& a, const Vector3& b) noexcept
+        constexpr Vector3f VectorMax(const Vector3f& a, const Vector3f& b) noexcept
         {
-            return Vector3(
+            return Vector3f(
                 Ant::Math::Max(a.X(), b.X()),
                 Ant::Math::Max(a.Y(), b.Y()),
                 Ant::Math::Max(a.Z(), b.Z()));
         }
 
-        constexpr Vector3 VectorAbs(const Vector3& value) noexcept
+        constexpr Vector3f VectorAbs(const Vector3f& value) noexcept
         {
-            return Vector3(
+            return Vector3f(
                 Ant::Math::Abs(value.X()),
                 Ant::Math::Abs(value.Y()),
                 Ant::Math::Abs(value.Z()));
         }
 
-        constexpr Vector3 ClosestPointOnSegment(const Vector3& point, const Vector3& start, const Vector3& end) noexcept
+        constexpr Vector3f ClosestPointOnSegment(const Vector3f& point, const Vector3f& start, const Vector3f& end) noexcept
         {
-            const Vector3 segment = end - start;
+            const Vector3f segment = end - start;
             const float lengthSquared = segment.LengthSquared();
             if (Ant::Math::IsNearlyZero(lengthSquared, SmallNumber))
             {
@@ -52,16 +52,16 @@ namespace Ant::Math
     {
     public:
         constexpr LineSegment() noexcept = default;
-        constexpr LineSegment(const Vector3& start, const Vector3& end) noexcept
+        constexpr LineSegment(const Vector3f& start, const Vector3f& end) noexcept
             : m_Start(start)
             , m_End(end)
         {
         }
 
-        constexpr const Vector3& Start() const noexcept { return m_Start; }
-        constexpr const Vector3& End() const noexcept { return m_End; }
+        constexpr const Vector3f& Start() const noexcept { return m_Start; }
+        constexpr const Vector3f& End() const noexcept { return m_End; }
 
-        constexpr Vector3 Delta() const noexcept
+        constexpr Vector3f Delta() const noexcept
         {
             return m_End - m_Start;
         }
@@ -76,51 +76,51 @@ namespace Ant::Math
             return Delta().Length();
         }
 
-        Vector3 Direction() const noexcept
+        Vector3f Direction() const noexcept
         {
             const float length = Length();
-            return Ant::Math::IsNearlyZero(length, SmallNumber) ? Vector3::Zero() : (Delta() / length);
+            return Ant::Math::IsNearlyZero(length, SmallNumber) ? Vector3f::Zero() : (Delta() / length);
         }
 
-        constexpr Vector3 PointAt(float alpha) const noexcept
+        constexpr Vector3f PointAt(float alpha) const noexcept
         {
             return m_Start + ((m_End - m_Start) * alpha);
         }
 
-        constexpr Vector3 ClosestPointTo(const Vector3& point) const noexcept
+        constexpr Vector3f ClosestPointTo(const Vector3f& point) const noexcept
         {
             return Detail::ClosestPointOnSegment(point, m_Start, m_End);
         }
 
-        constexpr Box Bounds() const noexcept
+        constexpr Boxf Bounds() const noexcept
         {
-            return Box(Detail::VectorMin(m_Start, m_End), Detail::VectorMax(m_Start, m_End));
+            return Boxf(Detail::VectorMin(m_Start, m_End), Detail::VectorMax(m_Start, m_End));
         }
 
     private:
-        Vector3 m_Start = Vector3::Zero();
-        Vector3 m_End = Vector3::Zero();
+        Vector3f m_Start = Vector3f::Zero();
+        Vector3f m_End = Vector3f::Zero();
     };
 
     class Triangle
     {
     public:
         constexpr Triangle() noexcept = default;
-        constexpr Triangle(const Vector3& a, const Vector3& b, const Vector3& c) noexcept
+        constexpr Triangle(const Vector3f& a, const Vector3f& b, const Vector3f& c) noexcept
             : m_A(a)
             , m_B(b)
             , m_C(c)
         {
         }
 
-        constexpr const Vector3& A() const noexcept { return m_A; }
-        constexpr const Vector3& B() const noexcept { return m_B; }
-        constexpr const Vector3& C() const noexcept { return m_C; }
+        constexpr const Vector3f& A() const noexcept { return m_A; }
+        constexpr const Vector3f& B() const noexcept { return m_B; }
+        constexpr const Vector3f& C() const noexcept { return m_C; }
 
-        constexpr Vector3 EdgeAB() const noexcept { return m_B - m_A; }
-        constexpr Vector3 EdgeAC() const noexcept { return m_C - m_A; }
+        constexpr Vector3f EdgeAB() const noexcept { return m_B - m_A; }
+        constexpr Vector3f EdgeAC() const noexcept { return m_C - m_A; }
 
-        Vector3 Normal() const noexcept
+        Vector3f Normal() const noexcept
         {
             return EdgeAB().Cross(EdgeAC()).Normalized();
         }
@@ -130,34 +130,34 @@ namespace Ant::Math
             return EdgeAB().Cross(EdgeAC()).Length() * 0.5f;
         }
 
-        Ant::Math::Plane ToPlane() const noexcept
+        Ant::Math::Planef ToPlane() const noexcept
         {
-            return Ant::Math::Plane(m_A, Normal());
+            return Ant::Math::Planef(m_A, Normal());
         }
 
-        Ant::Math::Plane Plane() const noexcept
+        Ant::Math::Planef Plane() const noexcept
         {
             return ToPlane();
         }
 
-        constexpr Box Bounds() const noexcept
+        constexpr Boxf Bounds() const noexcept
         {
-            return Box(
+            return Boxf(
                 Detail::VectorMin(Detail::VectorMin(m_A, m_B), m_C),
                 Detail::VectorMax(Detail::VectorMax(m_A, m_B), m_C));
         }
 
     private:
-        Vector3 m_A = Vector3::Zero();
-        Vector3 m_B = Vector3::Zero();
-        Vector3 m_C = Vector3::Zero();
+        Vector3f m_A = Vector3f::Zero();
+        Vector3f m_B = Vector3f::Zero();
+        Vector3f m_C = Vector3f::Zero();
     };
 
     class Capsule
     {
     public:
         constexpr Capsule() noexcept = default;
-        constexpr Capsule(const Vector3& start, const Vector3& end, float radius) noexcept
+        constexpr Capsule(const Vector3f& start, const Vector3f& end, float radius) noexcept
             : m_Segment(start, end)
             , m_Radius(Ant::Math::Max(0.0f, radius))
         {
@@ -170,17 +170,17 @@ namespace Ant::Math
         }
 
         constexpr const LineSegment& Segment() const noexcept { return m_Segment; }
-        constexpr const Vector3& Start() const noexcept { return m_Segment.Start(); }
-        constexpr const Vector3& End() const noexcept { return m_Segment.End(); }
+        constexpr const Vector3f& Start() const noexcept { return m_Segment.Start(); }
+        constexpr const Vector3f& End() const noexcept { return m_Segment.End(); }
         constexpr float Radius() const noexcept { return m_Radius; }
 
-        constexpr bool Contains(const Vector3& point) const noexcept
+        constexpr bool Contains(const Vector3f& point) const noexcept
         {
-            const Vector3 closest = m_Segment.ClosestPointTo(point);
+            const Vector3f closest = m_Segment.ClosestPointTo(point);
             return (point - closest).LengthSquared() <= (m_Radius * m_Radius);
         }
 
-        constexpr Box Bounds() const noexcept
+        constexpr Boxf Bounds() const noexcept
         {
             return m_Segment.Bounds().Expanded(m_Radius);
         }
@@ -195,7 +195,7 @@ namespace Ant::Math
     public:
         constexpr OrientedBox() noexcept = default;
 
-        OrientedBox(const Vector3& center, const Vector3& extents, const Quaternion& rotation = Quaternion::Identity()) noexcept
+        OrientedBox(const Vector3f& center, const Vector3f& extents, const Quaternionf& rotation = Quaternionf::Identity()) noexcept
             : m_Center(center)
             , m_Extents(
                 Ant::Math::Max(0.0f, Ant::Math::Abs(extents.X())),
@@ -205,47 +205,47 @@ namespace Ant::Math
         {
         }
 
-        constexpr const Vector3& Center() const noexcept { return m_Center; }
-        constexpr const Vector3& Extents() const noexcept { return m_Extents; }
-        constexpr const Quaternion& Rotation() const noexcept { return m_Rotation; }
+        constexpr const Vector3f& Center() const noexcept { return m_Center; }
+        constexpr const Vector3f& Extents() const noexcept { return m_Extents; }
+        constexpr const Quaternionf& Rotation() const noexcept { return m_Rotation; }
 
-        Vector3 LocalPoint(const Vector3& point) const noexcept
+        Vector3f LocalPoint(const Vector3f& point) const noexcept
         {
             return m_Rotation.Inversed().RotateVector(point - m_Center);
         }
 
-        Vector3 WorldPoint(const Vector3& localPoint) const noexcept
+        Vector3f WorldPoint(const Vector3f& localPoint) const noexcept
         {
             return m_Center + m_Rotation.RotateVector(localPoint);
         }
 
-        bool Contains(const Vector3& point, float tolerance = KindaSmallNumber) const noexcept
+        bool Contains(const Vector3f& point, float tolerance = KindaSmallNumber) const noexcept
         {
-            const Vector3 local = Detail::VectorAbs(LocalPoint(point));
+            const Vector3f local = Detail::VectorAbs(LocalPoint(point));
             return local.X() <= (m_Extents.X() + tolerance)
                 && local.Y() <= (m_Extents.Y() + tolerance)
                 && local.Z() <= (m_Extents.Z() + tolerance);
         }
 
-        Box Bounds() const noexcept
+        Boxf Bounds() const noexcept
         {
-            const Vector3 first = WorldPoint(Vector3(-m_Extents.X(), -m_Extents.Y(), -m_Extents.Z()));
-            Box bounds(first, first);
+            const Vector3f first = WorldPoint(Vector3f(-m_Extents.X(), -m_Extents.Y(), -m_Extents.Z()));
+            Boxf bounds(first, first);
 
-            bounds.Include(WorldPoint(Vector3(m_Extents.X(), -m_Extents.Y(), -m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(-m_Extents.X(), m_Extents.Y(), -m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(m_Extents.X(), m_Extents.Y(), -m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(-m_Extents.X(), -m_Extents.Y(), m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(m_Extents.X(), -m_Extents.Y(), m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(-m_Extents.X(), m_Extents.Y(), m_Extents.Z())));
-            bounds.Include(WorldPoint(Vector3(m_Extents.X(), m_Extents.Y(), m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(m_Extents.X(), -m_Extents.Y(), -m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(-m_Extents.X(), m_Extents.Y(), -m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(m_Extents.X(), m_Extents.Y(), -m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(-m_Extents.X(), -m_Extents.Y(), m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(m_Extents.X(), -m_Extents.Y(), m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(-m_Extents.X(), m_Extents.Y(), m_Extents.Z())));
+            bounds.Include(WorldPoint(Vector3f(m_Extents.X(), m_Extents.Y(), m_Extents.Z())));
             return bounds;
         }
 
     private:
-        Vector3 m_Center = Vector3::Zero();
-        Vector3 m_Extents = Vector3::Zero();
-        Quaternion m_Rotation = Quaternion::Identity();
+        Vector3f m_Center = Vector3f::Zero();
+        Vector3f m_Extents = Vector3f::Zero();
+        Quaternionf m_Rotation = Quaternionf::Identity();
     };
 
     class Frustum
@@ -254,12 +254,12 @@ namespace Ant::Math
         constexpr Frustum() noexcept = default;
 
         constexpr Frustum(
-            const Plane& left,
-            const Plane& right,
-            const Plane& bottom,
-            const Plane& top,
-            const Plane& nearPlane,
-            const Plane& farPlane) noexcept
+            const Planef& left,
+            const Planef& right,
+            const Planef& bottom,
+            const Planef& top,
+            const Planef& nearPlane,
+            const Planef& farPlane) noexcept
             : m_Left(left)
             , m_Right(right)
             , m_Bottom(bottom)
@@ -269,14 +269,14 @@ namespace Ant::Math
         {
         }
 
-        constexpr const Plane& Left() const noexcept { return m_Left; }
-        constexpr const Plane& Right() const noexcept { return m_Right; }
-        constexpr const Plane& Bottom() const noexcept { return m_Bottom; }
-        constexpr const Plane& Top() const noexcept { return m_Top; }
-        constexpr const Plane& Near() const noexcept { return m_Near; }
-        constexpr const Plane& Far() const noexcept { return m_Far; }
+        constexpr const Planef& Left() const noexcept { return m_Left; }
+        constexpr const Planef& Right() const noexcept { return m_Right; }
+        constexpr const Planef& Bottom() const noexcept { return m_Bottom; }
+        constexpr const Planef& Top() const noexcept { return m_Top; }
+        constexpr const Planef& Near() const noexcept { return m_Near; }
+        constexpr const Planef& Far() const noexcept { return m_Far; }
 
-        constexpr bool Contains(const Vector3& point, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool Contains(const Vector3f& point, float tolerance = KindaSmallNumber) const noexcept
         {
             return m_Left.SignedDistanceTo(point) >= -tolerance
                 && m_Right.SignedDistanceTo(point) >= -tolerance
@@ -286,7 +286,7 @@ namespace Ant::Math
                 && m_Far.SignedDistanceTo(point) >= -tolerance;
         }
 
-        constexpr bool Intersects(const Sphere& sphere, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool Intersects(const Spheref& sphere, float tolerance = KindaSmallNumber) const noexcept
         {
             const float radius = sphere.Radius() + tolerance;
             return m_Left.SignedDistanceTo(sphere.Center()) >= -radius
@@ -297,7 +297,7 @@ namespace Ant::Math
                 && m_Far.SignedDistanceTo(sphere.Center()) >= -radius;
         }
 
-        constexpr bool Intersects(const Box& box, float tolerance = KindaSmallNumber) const noexcept
+        constexpr bool Intersects(const Boxf& box, float tolerance = KindaSmallNumber) const noexcept
         {
             return IntersectsBoxPlane(box, m_Left, tolerance)
                 && IntersectsBoxPlane(box, m_Right, tolerance)
@@ -308,22 +308,22 @@ namespace Ant::Math
         }
 
     private:
-        static constexpr bool IntersectsBoxPlane(const Box& box, const Plane& plane, float tolerance) noexcept
+        static constexpr bool IntersectsBoxPlane(const Boxf& box, const Planef& plane, float tolerance) noexcept
         {
-            const Vector3& min = box.Min();
-            const Vector3& max = box.Max();
-            const Vector3 positiveVertex(
+            const Vector3f& min = box.Min();
+            const Vector3f& max = box.Max();
+            const Vector3f positiveVertex(
                 plane.Normal().X() >= 0.0f ? max.X() : min.X(),
                 plane.Normal().Y() >= 0.0f ? max.Y() : min.Y(),
                 plane.Normal().Z() >= 0.0f ? max.Z() : min.Z());
             return plane.SignedDistanceTo(positiveVertex) >= -tolerance;
         }
 
-        Plane m_Left;
-        Plane m_Right;
-        Plane m_Bottom;
-        Plane m_Top;
-        Plane m_Near;
-        Plane m_Far;
+        Planef m_Left;
+        Planef m_Right;
+        Planef m_Bottom;
+        Planef m_Top;
+        Planef m_Near;
+        Planef m_Far;
     };
 }

@@ -43,8 +43,8 @@ TEST_CASE("Vector2 supports expanded arithmetic and normalization", "[Math][Vect
     CHECK(normalizedZero.Y() == Catch::Approx(0.0f));
     CHECK(a.DistanceTo(b) == Catch::Approx(6.324555f));
     CHECK(zero.IsNearlyZero());
-    CHECK(Ant::Math::Vector2(0.00001f, -0.00002f).IsNearlyZero());
-    CHECK(a.IsNearlyEqual(Ant::Math::Vector2(3.00001f, 3.99999f)));
+    CHECK(Ant::Math::Vector2(0.000000001, -0.000000002).IsNearlyZero());
+    CHECK(a.IsNearlyEqual(Ant::Math::Vector2(3.000000001, 3.999999999)));
     CHECK_FALSE(a.IsNearlyEqual(b));
     CHECK(zero.X() == Catch::Approx(0.0f));
     CHECK(zero.Y() == Catch::Approx(0.0f));
@@ -102,8 +102,8 @@ TEST_CASE("Vector3 supports expanded arithmetic, cross product, and normalizatio
     CHECK(cross.Z() == Catch::Approx(1.0f));
     CHECK(a.DistanceTo(b) == Catch::Approx(9.433981f));
     CHECK(zero.IsNearlyZero());
-    CHECK(Ant::Math::Vector3(0.00001f, -0.00002f, 0.00003f).IsNearlyZero());
-    CHECK(a.IsNearlyEqual(Ant::Math::Vector3(2.00001f, -3.00001f, 5.99999f)));
+    CHECK(Ant::Math::Vector3(0.000000001, -0.000000002, 0.000000003).IsNearlyZero());
+    CHECK(a.IsNearlyEqual(Ant::Math::Vector3(2.000000001, -3.000000001, 5.999999999)));
     CHECK_FALSE(a.IsNearlyEqual(b));
     CHECK(zero.X() == Catch::Approx(0.0f));
     CHECK(zero.Y() == Catch::Approx(0.0f));
@@ -165,8 +165,8 @@ TEST_CASE("Vector4 supports expanded arithmetic and normalization", "[Math][Vect
     CHECK(normalizedZero.W() == Catch::Approx(0.0f));
     CHECK(a.DistanceTo(b) == Catch::Approx(7.874008f));
     CHECK(zero.IsNearlyZero());
-    CHECK(Ant::Math::Vector4(0.00001f, -0.00002f, 0.00003f, -0.00004f).IsNearlyZero());
-    CHECK(a.IsNearlyEqual(Ant::Math::Vector4(1.00001f, 2.00001f, 1.99999f, 3.99999f)));
+    CHECK(Ant::Math::Vector4(0.000000001, -0.000000002, 0.000000003, -0.000000004).IsNearlyZero());
+    CHECK(a.IsNearlyEqual(Ant::Math::Vector4(1.000000001, 2.000000001, 1.999999999, 3.999999999)));
     CHECK_FALSE(a.IsNearlyEqual(b));
     CHECK(zero.X() == Catch::Approx(0.0f));
     CHECK(zero.Y() == Catch::Approx(0.0f));

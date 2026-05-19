@@ -23,7 +23,8 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     const Ant::Math::UInt128 wideUnsigned = Ant::Math::UInt128::FromParts(1u, 0u);
     const Ant::Math::BigInt bigInteger = Ant::Math::BigInt::FromString("12345678901234567890");
     const Ant::Math::DoubleFloat precise = Ant::Math::DoubleFloat::FromDouble(1.0e16) + Ant::Math::DoubleFloat::FromDouble(1.0);
-    const Ant::Math::TranslationTransform3 translationTransform(Ant::Math::Vector3(1.0f, 2.0f, 3.0f));
+    const Ant::Math::Vector3f pointf(1.0f, 2.0f, 3.0f);
+    const Ant::Math::TranslationTransform3 translationTransform(pointf);
 
     CHECK(identityMatrix.TransformPoint(point).IsNearlyEqual(point));
     CHECK(identityRotation.RotateVector(point).IsNearlyEqual(point));
@@ -36,7 +37,7 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     rangeSet.Add(interval);
     CHECK(rangeSet.Contains(0.5f));
     CHECK((checkedValue + Ant::Math::GuardedInt<int>(2)).ValueOr(0) == 6);
-    CHECK(dualQuat.TransformPoint(point).IsNearlyEqual(point));
+    CHECK(dualQuat.TransformPoint(pointf).IsNearlyEqual(pointf));
     CHECK(shBasis[0] == Catch::Approx(0.2820947918f));
     CHECK(Ant::Math::SolveQuadratic(1.0f, -3.0f, 2.0f).size() == 2u);
     CHECK(Ant::Math::EvaluateMathExpression("1 + 2 * 3", expressionValue));
@@ -44,13 +45,14 @@ TEST_CASE("Math umbrella header exposes first version public types", "[Math][Hea
     CHECK(wideUnsigned.ToString() == "18446744073709551616");
     CHECK(bigInteger.ToString() == "12345678901234567890");
     CHECK(precise.Low() == Catch::Approx(1.0));
-    CHECK(translationTransform.TransformPoint(point).IsNearlyEqual(Ant::Math::Vector3(2.0f, 4.0f, 6.0f)));
+    CHECK(translationTransform.TransformPoint(pointf).IsNearlyEqual(Ant::Math::Vector3f(2.0f, 4.0f, 6.0f)));
     CHECK(Ant::Math::ConvertDistance(1.0f, Ant::Math::DistanceUnit::Meters, Ant::Math::DistanceUnit::Centimeters) == Catch::Approx(100.0f));
 }
 
 TEST_CASE("Math umbrella header exposes precision bridge surface", "[Math][Header]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3f, Ant::Math::Vector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3, Ant::Math::Vector3d>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3f, Ant::Math::TVector3<Ant::Math::RenderReal>>);
     STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::TVector3<double>>);
     STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4d, Ant::Math::TMatrix4x4<double>>);
     STATIC_CHECK(std::is_same_v<Ant::Math::Quaterniond, Ant::Math::TQuat<double>>);

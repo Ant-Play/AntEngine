@@ -31,7 +31,7 @@ namespace Ant::Math
         struct Entry
         {
             ElementId Id = 0;
-            Box Bounds;
+            Boxf Bounds;
             std::uint32_t FilterMask = 0xffffffffu;
         };
 
@@ -41,7 +41,7 @@ namespace Ant::Math
             m_Entries.reserve(entries.size());
             for (const Entry& entry : entries)
             {
-                const Box bounds = NormalizeBounds(entry.Bounds);
+                const Boxf bounds = NormalizeBounds(entry.Bounds);
                 m_Entries.push_back(StoredEntry{
                     entry.Id,
                     bounds,
@@ -67,7 +67,7 @@ namespace Ant::Math
             return m_Entries.size();
         }
 
-        std::vector<ElementId> Query(const Box& bounds, QueryFilter filter = {}) const
+        std::vector<ElementId> Query(const Boxf& bounds, QueryFilter filter = {}) const
         {
             std::vector<ElementId> results;
             if (m_Nodes.empty())
@@ -80,7 +80,7 @@ namespace Ant::Math
             return results;
         }
 
-        std::vector<ElementId> Query(const Sphere& sphere, QueryFilter filter = {}) const
+        std::vector<ElementId> Query(const Spheref& sphere, QueryFilter filter = {}) const
         {
             std::vector<ElementId> results;
             if (m_Nodes.empty())
@@ -97,14 +97,14 @@ namespace Ant::Math
         struct StoredEntry
         {
             ElementId Id = 0;
-            Box Bounds;
-            Vector3 Center = Vector3::Zero();
+            Boxf Bounds;
+            Vector3f Center = Vector3f::Zero();
             std::uint32_t FilterMask = 0xffffffffu;
         };
 
         struct Node
         {
-            Box Bounds;
+            Boxf Bounds;
             std::uint32_t CombinedMask = 0u;
             std::size_t First = 0;
             std::size_t Count = 0;
@@ -119,27 +119,27 @@ namespace Ant::Math
 
         static constexpr std::size_t LeafSize = 4;
 
-        static constexpr Box NormalizeBounds(const Box& bounds) noexcept
+        static constexpr Boxf NormalizeBounds(const Boxf& bounds) noexcept
         {
-            return Box(
-                Vector3(
+            return Boxf(
+                Vector3f(
                     Ant::Math::Min(bounds.Min().X(), bounds.Max().X()),
                     Ant::Math::Min(bounds.Min().Y(), bounds.Max().Y()),
                     Ant::Math::Min(bounds.Min().Z(), bounds.Max().Z())),
-                Vector3(
+                Vector3f(
                     Ant::Math::Max(bounds.Min().X(), bounds.Max().X()),
                     Ant::Math::Max(bounds.Min().Y(), bounds.Max().Y()),
                     Ant::Math::Max(bounds.Min().Z(), bounds.Max().Z())));
         }
 
-        static constexpr float AxisValue(const Vector3& value, int axis) noexcept
+        static constexpr float AxisValue(const Vector3f& value, int axis) noexcept
         {
             return axis == 0 ? value.X() : (axis == 1 ? value.Y() : value.Z());
         }
 
-        static int LargestAxis(const Box& bounds) noexcept
+        static int LargestAxis(const Boxf& bounds) noexcept
         {
-            const Vector3 extents = bounds.Extents();
+            const Vector3f extents = bounds.Extents();
             if (extents.X() >= extents.Y() && extents.X() >= extents.Z())
             {
                 return 0;
@@ -167,7 +167,7 @@ namespace Ant::Math
             node.First = first;
             node.Count = count;
 
-            Box aggregate = m_Entries[first].Bounds;
+            Boxf aggregate = m_Entries[first].Bounds;
             std::uint32_t combinedMask = 0u;
             for (std::size_t index = first; index < first + count; ++index)
             {
@@ -215,7 +215,7 @@ namespace Ant::Math
             return nodeIndex;
         }
 
-        void QueryBoxNode(std::size_t nodeIndex, const Box& bounds, QueryFilter filter, std::vector<ElementId>& results) const
+        void QueryBoxNode(std::size_t nodeIndex, const Boxf& bounds, QueryFilter filter, std::vector<ElementId>& results) const
         {
             const Node& node = m_Nodes[nodeIndex];
             if (!NodeMayPassFilter(node, filter) || !node.Bounds.Intersects(bounds))
@@ -240,7 +240,7 @@ namespace Ant::Math
             QueryBoxNode(static_cast<std::size_t>(node.Right), bounds, filter, results);
         }
 
-        void QuerySphereNode(std::size_t nodeIndex, const Sphere& sphere, QueryFilter filter, std::vector<ElementId>& results) const
+        void QuerySphereNode(std::size_t nodeIndex, const Spheref& sphere, QueryFilter filter, std::vector<ElementId>& results) const
         {
             const Node& node = m_Nodes[nodeIndex];
             if (!NodeMayPassFilter(node, filter) || !SphereAABBIntersection(sphere, node.Bounds))

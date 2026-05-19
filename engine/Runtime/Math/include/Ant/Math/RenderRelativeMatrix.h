@@ -10,7 +10,7 @@ namespace Ant::Math
 {
     inline bool TrySafeCastMatrix(
         const Matrix4x4d& source,
-        Matrix4x4& outMatrix,
+        Matrix4x4f& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
         for (int row = 0; row < 4; ++row)
@@ -32,7 +32,7 @@ namespace Ant::Math
     inline bool TryMakeRenderRelativeMatrix(
         const Matrix4x4d& world,
         const Vector3d& origin,
-        Matrix4x4& outMatrix,
+        Matrix4x4f& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
         const Matrix4x4d relative(
@@ -44,9 +44,9 @@ namespace Ant::Math
         return TrySafeCastMatrix(relative, outMatrix, maxAbsValue);
     }
 
-    inline Matrix4x4 MakeRenderRelativeMatrix(const Matrix4x4d& world, const Vector3d& origin) noexcept
+    inline Matrix4x4f MakeRenderRelativeMatrix(const Matrix4x4d& world, const Vector3d& origin) noexcept
     {
-        Matrix4x4 result = Matrix4x4::Identity();
+        Matrix4x4f result = Matrix4x4f::Identity();
         TryMakeRenderRelativeMatrix(world, origin, result);
         return result;
     }
@@ -54,7 +54,7 @@ namespace Ant::Math
     inline bool TryMakeRenderRelativeInverseMatrix(
         const Matrix4x4d& inverseWorld,
         const Vector3d& origin,
-        Matrix4x4& outMatrix,
+        Matrix4x4f& outMatrix,
         double maxAbsValue = 16777216.0) noexcept
     {
         const Vector3d relativeTranslation = inverseWorld.TransformPoint(origin);
@@ -67,9 +67,9 @@ namespace Ant::Math
         return TrySafeCastMatrix(relativeInverse, outMatrix, maxAbsValue);
     }
 
-    inline Matrix4x4 MakeRenderRelativeInverseMatrix(const Matrix4x4d& inverseWorld, const Vector3d& origin) noexcept
+    inline Matrix4x4f MakeRenderRelativeInverseMatrix(const Matrix4x4d& inverseWorld, const Vector3d& origin) noexcept
     {
-        Matrix4x4 result = Matrix4x4::Identity();
+        Matrix4x4f result = Matrix4x4f::Identity();
         TryMakeRenderRelativeInverseMatrix(inverseWorld, origin, result);
         return result;
     }

@@ -57,7 +57,7 @@ namespace Ant::Math
         T m_Roll = T{};
     };
 
-    using Rotator = TRotator<float>;
-    using Rotatorf = TRotator<float>;
+    using Rotator = TRotator<WorldReal>;
+    using Rotatorf = TRotator<RenderReal>;
     using Rotatord = TRotator<double>;
 }

@@ -149,16 +149,16 @@ namespace Ant::Math
     public:
         constexpr PackedNormal8() noexcept = default;
 
-        explicit PackedNormal8(const Vector3& normal) noexcept
+        explicit PackedNormal8(const Vector3f& normal) noexcept
         {
-            const Vector3 unit = normal.Normalized();
+            const Vector3f unit = normal.Normalized();
             m_X = PackedSNorm8(unit.X());
             m_Y = PackedSNorm8(unit.Y());
             m_Z = PackedSNorm8(unit.Z());
         }
 
         PackedNormal8(float x, float y, float z) noexcept
-            : PackedNormal8(Vector3(x, y, z))
+            : PackedNormal8(Vector3f(x, y, z))
         {
         }
 
@@ -166,9 +166,9 @@ namespace Ant::Math
         constexpr const PackedSNorm8& Y() const noexcept { return m_Y; }
         constexpr const PackedSNorm8& Z() const noexcept { return m_Z; }
 
-        constexpr Vector3 ToVector3() const noexcept
+        constexpr Vector3f ToVector3() const noexcept
         {
-            return Vector3(m_X.ToFloat(), m_Y.ToFloat(), m_Z.ToFloat());
+            return Vector3f(m_X.ToFloat(), m_Y.ToFloat(), m_Z.ToFloat());
         }
 
     private:

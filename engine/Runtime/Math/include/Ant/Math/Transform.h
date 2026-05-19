@@ -314,7 +314,7 @@ namespace Ant::Math
         bool m_bHasMatrixOverride = false;
     };
 
-    using Transform = TTransform<float>;
-    using Transform3f = TTransform<float>;
+    using Transform = TTransform<WorldReal>;
+    using Transform3f = TTransform<RenderReal>;
     using Transform3d = TTransform<double>;
 }

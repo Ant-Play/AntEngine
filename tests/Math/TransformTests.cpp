@@ -215,9 +215,9 @@ TEST_CASE("Transform nearly-equal checks compare position rotation and scale", "
         Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 30.0f),
         Ant::Math::Vector3(4.0f, 5.0f, 6.0f));
     const Ant::Math::Transform close(
-        Ant::Math::Vector3(1.00001f, 1.99999f, 3.00001f),
-        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 30.00001f),
-        Ant::Math::Vector3(4.00001f, 4.99999f, 6.00001f));
+        Ant::Math::Vector3(1.000000001, 1.999999999, 3.000000001),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 30.000000001),
+        Ant::Math::Vector3(4.000000001, 4.999999999, 6.000000001));
     const Ant::Math::Transform differentScale(
         base.GetPosition(),
         base.GetRotation(),

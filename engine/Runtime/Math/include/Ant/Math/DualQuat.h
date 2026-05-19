@@ -12,7 +12,7 @@ namespace Ant::Math
     public:
         constexpr DualQuaternion() noexcept = default;
 
-        constexpr DualQuaternion(const Quaternion& real, const Quaternion& dual) noexcept
+        constexpr DualQuaternion(const Quaternionf& real, const Quaternionf& dual) noexcept
             : m_Real(real)
             , m_Dual(dual)
         {
@@ -20,33 +20,33 @@ namespace Ant::Math
 
         static constexpr DualQuaternion Identity() noexcept
         {
-            return DualQuaternion(Quaternion::Identity(), Quaternion(0.0f, 0.0f, 0.0f, 0.0f));
+            return DualQuaternion(Quaternionf::Identity(), Quaternionf(0.0f, 0.0f, 0.0f, 0.0f));
         }
 
-        static DualQuaternion FromRotationTranslation(const Quaternion& rotation, const Vector3& translation) noexcept
+        static DualQuaternion FromRotationTranslation(const Quaternionf& rotation, const Vector3f& translation) noexcept
         {
-            const Quaternion real = rotation.Normalized();
-            const Quaternion translationQuat(translation.X(), translation.Y(), translation.Z(), 0.0f);
+            const Quaternionf real = rotation.Normalized();
+            const Quaternionf translationQuat(translation.X(), translation.Y(), translation.Z(), 0.0f);
             return DualQuaternion(real, Scale(translationQuat * real, 0.5f));
         }
 
         // Dual quaternions in this module represent rigid transforms only; scale and shear are intentionally ignored.
-        static DualQuaternion FromTransform(const Transform& transform) noexcept
+        static DualQuaternion FromTransform(const Transform3f& transform) noexcept
         {
             return FromRotationTranslation(transform.GetRotation(), transform.GetPosition());
         }
 
-        constexpr const Quaternion& Real() const noexcept { return m_Real; }
-        constexpr const Quaternion& Dual() const noexcept { return m_Dual; }
+        constexpr const Quaternionf& Real() const noexcept { return m_Real; }
+        constexpr const Quaternionf& Dual() const noexcept { return m_Dual; }
 
-        Vector3 Translation() const noexcept
+        Vector3f Translation() const noexcept
         {
             const DualQuaternion normalized = Normalized();
-            const Quaternion translationQuat = Scale(normalized.m_Dual * normalized.m_Real.Conjugated(), 2.0f);
-            return Vector3(translationQuat.X(), translationQuat.Y(), translationQuat.Z());
+            const Quaternionf translationQuat = Scale(normalized.m_Dual * normalized.m_Real.Conjugated(), 2.0f);
+            return Vector3f(translationQuat.X(), translationQuat.Y(), translationQuat.Z());
         }
 
-        Vector3 TransformPoint(const Vector3& point) const noexcept
+        Vector3f TransformPoint(const Vector3f& point) const noexcept
         {
             const DualQuaternion normalized = Normalized();
             return normalized.m_Real.RotateVector(point) + normalized.Translation();
@@ -90,21 +90,21 @@ namespace Ant::Math
         }
 
     private:
-        static constexpr Quaternion Scale(const Quaternion& value, float scalar) noexcept
+        static constexpr Quaternionf Scale(const Quaternionf& value, float scalar) noexcept
         {
-            return Quaternion(value.X() * scalar, value.Y() * scalar, value.Z() * scalar, value.W() * scalar);
+            return Quaternionf(value.X() * scalar, value.Y() * scalar, value.Z() * scalar, value.W() * scalar);
         }
 
-        static constexpr Quaternion Lerp(const Quaternion& a, const Quaternion& b, float alpha) noexcept
+        static constexpr Quaternionf Lerp(const Quaternionf& a, const Quaternionf& b, float alpha) noexcept
         {
-            return Quaternion(
+            return Quaternionf(
                 Ant::Math::Lerp(a.X(), b.X(), alpha),
                 Ant::Math::Lerp(a.Y(), b.Y(), alpha),
                 Ant::Math::Lerp(a.Z(), b.Z(), alpha),
                 Ant::Math::Lerp(a.W(), b.W(), alpha));
         }
 
-        static constexpr bool QuaternionNearlyEqualDirect(const Quaternion& a, const Quaternion& b, float tolerance) noexcept
+        static constexpr bool QuaternionNearlyEqualDirect(const Quaternionf& a, const Quaternionf& b, float tolerance) noexcept
         {
             return Ant::Math::IsNearlyEqual(a.X(), b.X(), tolerance)
                 && Ant::Math::IsNearlyEqual(a.Y(), b.Y(), tolerance)
@@ -112,7 +112,7 @@ namespace Ant::Math
                 && Ant::Math::IsNearlyEqual(a.W(), b.W(), tolerance);
         }
 
-        Quaternion m_Real = Quaternion::Identity();
-        Quaternion m_Dual = Quaternion(0.0f, 0.0f, 0.0f, 0.0f);
+        Quaternionf m_Real = Quaternionf::Identity();
+        Quaternionf m_Dual = Quaternionf(0.0f, 0.0f, 0.0f, 0.0f);
     };
 }

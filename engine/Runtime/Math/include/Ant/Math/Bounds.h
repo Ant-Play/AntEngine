@@ -11,7 +11,7 @@ namespace Ant::Math
     public:
         constexpr Box2D() noexcept = default;
 
-        constexpr Box2D(const Vector2& first, const Vector2& second) noexcept
+        constexpr Box2D(const Vector2f& first, const Vector2f& second) noexcept
             : m_Min(
                 Ant::Math::Min(first.X(), second.X()),
                 Ant::Math::Min(first.Y(), second.Y()))
@@ -32,20 +32,20 @@ namespace Ant::Math
             return m_IsEmpty;
         }
 
-        constexpr const Vector2& Min() const noexcept { return m_Min; }
-        constexpr const Vector2& Max() const noexcept { return m_Max; }
+        constexpr const Vector2f& Min() const noexcept { return m_Min; }
+        constexpr const Vector2f& Max() const noexcept { return m_Max; }
 
-        constexpr Vector2 Center() const noexcept
+        constexpr Vector2f Center() const noexcept
         {
-            return m_IsEmpty ? Vector2::Zero() : ((m_Min + m_Max) * 0.5f);
+            return m_IsEmpty ? Vector2f::Zero() : ((m_Min + m_Max) * 0.5f);
         }
 
-        constexpr Vector2 Extents() const noexcept
+        constexpr Vector2f Extents() const noexcept
         {
-            return m_IsEmpty ? Vector2::Zero() : ((m_Max - m_Min) * 0.5f);
+            return m_IsEmpty ? Vector2f::Zero() : ((m_Max - m_Min) * 0.5f);
         }
 
-        constexpr bool Contains(const Vector2& point) const noexcept
+        constexpr bool Contains(const Vector2f& point) const noexcept
         {
             return !m_IsEmpty
                 && point.X() >= m_Min.X() && point.X() <= m_Max.X()
@@ -72,8 +72,8 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                Vector2(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
-                Vector2(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
+                Vector2f(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
+                Vector2f(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
         }
 
         constexpr Box2D Unioned(const Box2D& other) const noexcept
@@ -89,8 +89,8 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                Vector2(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
-                Vector2(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
+                Vector2f(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
+                Vector2f(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
         }
 
         constexpr Box2D Expanded(float amount) const noexcept
@@ -100,11 +100,11 @@ namespace Ant::Math
                 return Empty();
             }
 
-            const Vector2 expansion(amount, amount);
+            const Vector2f expansion(amount, amount);
             return FromOrdered(m_Min - expansion, m_Max + expansion);
         }
 
-        constexpr void Include(const Vector2& point) noexcept
+        constexpr void Include(const Vector2f& point) noexcept
         {
             if (m_IsEmpty)
             {
@@ -114,16 +114,16 @@ namespace Ant::Math
                 return;
             }
 
-            m_Min = Vector2(
+            m_Min = Vector2f(
                 Ant::Math::Min(m_Min.X(), point.X()),
                 Ant::Math::Min(m_Min.Y(), point.Y()));
-            m_Max = Vector2(
+            m_Max = Vector2f(
                 Ant::Math::Max(m_Max.X(), point.X()),
                 Ant::Math::Max(m_Max.Y(), point.Y()));
         }
 
     private:
-        static constexpr Box2D FromOrdered(const Vector2& min, const Vector2& max) noexcept
+        static constexpr Box2D FromOrdered(const Vector2f& min, const Vector2f& max) noexcept
         {
             if (max.X() < min.X() || max.Y() < min.Y())
             {
@@ -137,8 +137,8 @@ namespace Ant::Math
             return box;
         }
 
-        Vector2 m_Min = Vector2::Zero();
-        Vector2 m_Max = Vector2::Zero();
+        Vector2f m_Min = Vector2f::Zero();
+        Vector2f m_Max = Vector2f::Zero();
         bool m_IsEmpty = true;
     };
 
@@ -147,7 +147,7 @@ namespace Ant::Math
     public:
         constexpr BoxSphereBounds() noexcept = default;
 
-        constexpr BoxSphereBounds(const Vector3& origin, const Vector3& boxExtent, float sphereRadius) noexcept
+        constexpr BoxSphereBounds(const Vector3f& origin, const Vector3f& boxExtent, float sphereRadius) noexcept
             : m_Origin(origin)
             , m_BoxExtent(
                 Ant::Math::Max(0.0f, Ant::Math::Abs(boxExtent.X())),
@@ -157,21 +157,21 @@ namespace Ant::Math
         {
         }
 
-        constexpr const Vector3& Origin() const noexcept { return m_Origin; }
-        constexpr const Vector3& BoxExtent() const noexcept { return m_BoxExtent; }
+        constexpr const Vector3f& Origin() const noexcept { return m_Origin; }
+        constexpr const Vector3f& BoxExtent() const noexcept { return m_BoxExtent; }
         constexpr float SphereRadius() const noexcept { return m_SphereRadius; }
 
-        constexpr Box ToBox() const noexcept
+        constexpr Boxf ToBox() const noexcept
         {
-            return Box::FromCenterExtents(m_Origin, m_BoxExtent);
+            return Boxf::FromCenterExtents(m_Origin, m_BoxExtent);
         }
 
-        constexpr Sphere ToSphere() const noexcept
+        constexpr Spheref ToSphere() const noexcept
         {
-            return Sphere(m_Origin, m_SphereRadius);
+            return Spheref(m_Origin, m_SphereRadius);
         }
 
-        constexpr bool Contains(const Vector3& point) const noexcept
+        constexpr bool Contains(const Vector3f& point) const noexcept
         {
             return ToBox().Contains(point) && ToSphere().Contains(point);
         }
@@ -184,28 +184,28 @@ namespace Ant::Math
         constexpr BoxSphereBounds Expanded(float amount) const noexcept
         {
             const float clampedRadius = Ant::Math::Max(0.0f, m_SphereRadius + amount);
-            const Vector3 expandedExtent(
+            const Vector3f expandedExtent(
                 Ant::Math::Max(0.0f, m_BoxExtent.X() + amount),
                 Ant::Math::Max(0.0f, m_BoxExtent.Y() + amount),
                 Ant::Math::Max(0.0f, m_BoxExtent.Z() + amount));
             return BoxSphereBounds(m_Origin, expandedExtent, clampedRadius);
         }
 
-        static BoxSphereBounds FromBox(const Box& box) noexcept
+        static BoxSphereBounds FromBox(const Boxf& box) noexcept
         {
-            const Vector3 extents = box.Extents();
+            const Vector3f extents = box.Extents();
             return BoxSphereBounds(box.Center(), extents, extents.Length());
         }
 
-        static constexpr BoxSphereBounds FromSphere(const Sphere& sphere) noexcept
+        static constexpr BoxSphereBounds FromSphere(const Spheref& sphere) noexcept
         {
-            const Vector3 extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
+            const Vector3f extents(sphere.Radius(), sphere.Radius(), sphere.Radius());
             return BoxSphereBounds(sphere.Center(), extents, sphere.Radius());
         }
 
     private:
-        Vector3 m_Origin = Vector3::Zero();
-        Vector3 m_BoxExtent = Vector3::Zero();
+        Vector3f m_Origin = Vector3f::Zero();
+        Vector3f m_BoxExtent = Vector3f::Zero();
         float m_SphereRadius = 0.0f;
     };
 }

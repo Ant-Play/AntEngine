@@ -338,13 +338,13 @@ namespace Ant::Math
     template <SupportedReal T>
     using TVector = TVector3<T>;
 
-    using Vector2 = TVector2<float>;
-    using Vector3 = TVector3<float>;
-    using Vector4 = TVector4<float>;
+    using Vector2 = TVector2<WorldReal>;
+    using Vector3 = TVector3<WorldReal>;
+    using Vector4 = TVector4<WorldReal>;
 
-    using Vector2f = TVector2<float>;
-    using Vector3f = TVector3<float>;
-    using Vector4f = TVector4<float>;
+    using Vector2f = TVector2<RenderReal>;
+    using Vector3f = TVector3<RenderReal>;
+    using Vector4f = TVector4<RenderReal>;
 
     using Vector2d = TVector2<double>;
     using Vector3d = TVector3<double>;

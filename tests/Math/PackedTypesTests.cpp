@@ -55,10 +55,10 @@ TEST_CASE("PackedSNorm8 clamps and sanitizes signed unit values", "[Math][Packed
 
 TEST_CASE("PackedNormal8 normalizes and restores vectors", "[Math][PackedTypes]")
 {
-    const Ant::Math::PackedNormal8 zNormal(Ant::Math::Vector3(0.0f, 0.0f, 5.0f));
-    const Ant::Math::PackedNormal8 diagonal(Ant::Math::Vector3(1.0f, -1.0f, 0.0f));
-    const Ant::Math::Vector3 zVector = zNormal.ToVector3();
-    const Ant::Math::Vector3 diagonalVector = diagonal.ToVector3();
+    const Ant::Math::PackedNormal8 zNormal(Ant::Math::Vector3f(0.0f, 0.0f, 5.0f));
+    const Ant::Math::PackedNormal8 diagonal(Ant::Math::Vector3f(1.0f, -1.0f, 0.0f));
+    const Ant::Math::Vector3f zVector = zNormal.ToVector3();
+    const Ant::Math::Vector3f diagonalVector = diagonal.ToVector3();
 
     CHECK(zNormal.X().Bits() == 0);
     CHECK(zNormal.Y().Bits() == 0);

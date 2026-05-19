@@ -37,23 +37,23 @@
 - Test: `tests/Math/TemplateTypeSystemTests.cpp`
 - Test: `tests/Math/MathFwdTests.cpp`
 
-- [ ] **Step 1: Update tests for double defaults**
+- [x] **Step 1: Update tests for double defaults**
 
 Assert that `Vector3`, `Matrix4x4`, `Quaternion`, `Rotator`, `Transform`, `Ray`, `Plane`, `Sphere`, and `Box` expose `FReal = double`, while their `*f` aliases expose `float`.
 
-- [ ] **Step 2: Add LWC scalar aliases**
+- [x] **Step 2: Add LWC scalar aliases**
 
 Add `using WorldReal = double;` and `using RenderReal = float;` in `RealTypes.h`.
 
-- [ ] **Step 3: Flip unsuffixed aliases to world defaults**
+- [x] **Step 3: Flip unsuffixed aliases to world defaults**
 
 Change unsuffixed aliases from `float` to `WorldReal`. Keep `Vector3f`, `Vector3d`, `Matrix4x4f`, `Matrix4x4d`, `Quaternionf`, `Quaterniond`, `Transform3f`, `Transform3d`, and matching geometry aliases.
 
-- [ ] **Step 4: Add UE-style compatibility aliases**
+- [x] **Step 4: Add UE-style compatibility aliases**
 
 In `MathFwd.h`, expose `FVector`, `FVector2D`, `FVector4`, `FQuat`, `FMatrix`, `FPlane`, `FTransform`, `FSphere`, `FBox`, `FRotator`, `FRay`, plus explicit `FVector3f/FVector3d`, `FMatrix44f/FMatrix44d`, `FTransform3f/FTransform3d`, `FBox3f/FBox3d`, `FSphere3f/FSphere3d`, `FPlane4f/FPlane4d`, and `FRay3f/FRay3d`.
 
-- [ ] **Step 5: Verify**
+- [x] **Step 5: Verify**
 
 Run:
 
