@@ -414,6 +414,12 @@ namespace Ant::Math
     }
 
     template <SupportedReal T>
+    inline TRotator<T> TRotator<T>::GetInverse() const noexcept
+    {
+        return Quaternion().Inversed().ToRotator();
+    }
+
+    template <SupportedReal T>
     inline bool TRotator<T>::EqualsOrientation(const TRotator& other, T tolerance) const noexcept
     {
         return Quaternion().IsNearlyEqual(other.Quaternion(), tolerance);

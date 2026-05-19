@@ -207,6 +207,17 @@ namespace Ant::Math
         return TRotator<T>(current.Pitch() + pitchDelta, current.Yaw() + yawDelta, current.Roll() + rollDelta).Normalized();
     }
 
+    template <SupportedReal T, typename AlphaT>
+        requires std::is_arithmetic_v<AlphaT>
+    constexpr TRotator<T> LerpRange(const TRotator<T>& start, const TRotator<T>& end, AlphaT alpha) noexcept
+    {
+        const T blend = static_cast<T>(alpha);
+        return TRotator<T>(
+            Lerp(start.Pitch(), end.Pitch(), blend),
+            Lerp(start.Yaw(), end.Yaw(), blend),
+            Lerp(start.Roll(), end.Roll(), blend));
+    }
+
     template <SupportedReal T, typename DeltaT, typename SpeedT>
         requires(std::is_arithmetic_v<DeltaT> && std::is_arithmetic_v<SpeedT>)
     inline TQuat<T> QInterpTo(const TQuat<T>& current, const TQuat<T>& target, DeltaT deltaTime, SpeedT interpSpeed) noexcept

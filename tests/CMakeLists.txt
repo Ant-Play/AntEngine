@@ -68,6 +68,7 @@ ant_add_test_executable(AntMathTests
   Math/NoiseTests.cpp
   Math/RealTypesTests.cpp
   Math/RenderRelativeMatrixTests.cpp
+  Math/RotatorDeepParityTests.cpp
   Math/RotatorParityTests.cpp
   Math/SHMathTests.cpp
   Math/SpatialQueryTests.cpp

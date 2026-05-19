@@ -1,10 +1,12 @@
 #pragma once
 
 #include <Ant/Math/Angle.h>
+#include <Ant/Math/Matrix.h>
 #include <Ant/Math/RealTypes.h>
 #include <Ant/Math/Vector.h>
 
 #include <cmath>
+#include <cstdint>
 
 namespace Ant::Math
 {
@@ -102,6 +104,71 @@ namespace Ant::Math
 
         TVector3<T> RotateVector(const TVector3<T>& vector) const noexcept;
         TVector3<T> UnrotateVector(const TVector3<T>& vector) const noexcept;
+        TRotator GetInverse() const noexcept;
+
+        TRotator GridSnap(const TRotator& rotGrid) const noexcept
+        {
+            return TRotator(
+                Ant::Math::GridSnap(m_Pitch, rotGrid.m_Pitch),
+                Ant::Math::GridSnap(m_Yaw, rotGrid.m_Yaw),
+                Ant::Math::GridSnap(m_Roll, rotGrid.m_Roll));
+        }
+
+        constexpr void GetWindingAndRemainder(TRotator& winding, TRotator& remainder) const noexcept
+        {
+            remainder = GetNormalized();
+            winding = TRotator(
+                m_Pitch - remainder.m_Pitch,
+                m_Yaw - remainder.m_Yaw,
+                m_Roll - remainder.m_Roll);
+        }
+
+        constexpr TRotator Add(T deltaPitch, T deltaYaw, T deltaRoll) const noexcept
+        {
+            return TRotator(m_Pitch + deltaPitch, m_Yaw + deltaYaw, m_Roll + deltaRoll);
+        }
+
+        constexpr bool IsZero() const noexcept
+        {
+            return Ant::Math::RealNearlyZero(ClampAxis(m_Pitch), RealTraits<T>::KindaSmallNumber)
+                && Ant::Math::RealNearlyZero(ClampAxis(m_Yaw), RealTraits<T>::KindaSmallNumber)
+                && Ant::Math::RealNearlyZero(ClampAxis(m_Roll), RealTraits<T>::KindaSmallNumber);
+        }
+
+        constexpr T GetComponentForAxis(MatrixAxis axis) const noexcept
+        {
+            switch (axis)
+            {
+            case MatrixAxis::X:
+                return m_Roll;
+            case MatrixAxis::Y:
+                return m_Pitch;
+            case MatrixAxis::Z:
+                return m_Yaw;
+            case MatrixAxis::None:
+            default:
+                return T{};
+            }
+        }
+
+        constexpr void SetComponentForAxis(MatrixAxis axis, T component) noexcept
+        {
+            switch (axis)
+            {
+            case MatrixAxis::X:
+                m_Roll = component;
+                break;
+            case MatrixAxis::Y:
+                m_Pitch = component;
+                break;
+            case MatrixAxis::Z:
+                m_Yaw = component;
+                break;
+            case MatrixAxis::None:
+            default:
+                break;
+            }
+        }
 
         bool ContainsNaN() const noexcept
         {
@@ -147,6 +214,26 @@ namespace Ant::Math
         static constexpr TRotator Zero() noexcept
         {
             return TRotator(T{}, T{}, T{});
+        }
+
+        static constexpr std::uint8_t CompressAxisToByte(T angleDegrees) noexcept
+        {
+            return static_cast<std::uint8_t>(static_cast<std::uint32_t>((ClampAxis(angleDegrees) * T{ 256 } / T{ 360 }) + T{ 0.5 }) & 0xFFu);
+        }
+
+        static constexpr T DecompressAxisFromByte(std::uint8_t angleByte) noexcept
+        {
+            return static_cast<T>(angleByte) * T{ 360 } / T{ 256 };
+        }
+
+        static constexpr std::uint16_t CompressAxisToShort(T angleDegrees) noexcept
+        {
+            return static_cast<std::uint16_t>(static_cast<std::uint32_t>((ClampAxis(angleDegrees) * T{ 65536 } / T{ 360 }) + T{ 0.5 }) & 0xFFFFu);
+        }
+
+        static constexpr T DecompressAxisFromShort(std::uint16_t angleShort) noexcept
+        {
+            return static_cast<T>(angleShort) * T{ 360 } / T{ 65536 };
         }
 
     private:
