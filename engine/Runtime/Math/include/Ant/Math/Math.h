@@ -7,12 +7,18 @@
 #include <Ant/Math/Bounds.h>
 #include <Ant/Math/Color.h>
 #include <Ant/Math/ConvexHull2D.h>
+#include <Ant/Math/ConvexHull3.h>
+#include <Ant/Math/Delaunay3.h>
 #include <Ant/Math/DoubleFloat.h>
 #include <Ant/Math/DualQuat.h>
+#include <Ant/Math/ExactPredicates.h>
 #include <Ant/Math/Float16.h>
 #include <Ant/Math/Geometry.h>
+#include <Ant/Math/GeometryDistance.h>
+#include <Ant/Math/GeometryIntersection.h>
 #include <Ant/Math/GeometryQueries.h>
 #include <Ant/Math/GuardedInt.h>
+#include <Ant/Math/IndexTypes.h>
 #include <Ant/Math/Int128.h>
 #include <Ant/Math/IntVector.h>
 #include <Ant/Math/InterpCurve.h>
@@ -33,6 +39,7 @@
 #include <Ant/Math/RealTypes.h>
 #include <Ant/Math/MathFwd.h>
 #include <Ant/Math/PrecisionCast.h>
+#include <Ant/Math/MeshSpatial.h>
 #include <Ant/Math/RangeSet.h>
 #include <Ant/Math/RenderRelativeMatrix.h>
 #include <Ant/Math/Rotator.h>
