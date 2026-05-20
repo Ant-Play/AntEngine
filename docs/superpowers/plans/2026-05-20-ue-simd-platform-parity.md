@@ -180,7 +180,7 @@ static RegisterT Shuffle(const RegisterT& a, const RegisterT& b) noexcept;
 - [x] Keep lane indexes compile-time checked with `static_assert(index < 4)` inside each template.
 - [x] Add tests for `Load1`, `Load2`, `Load3`, `Load3W1`, `Replicate`, `Swizzle<2, 1, 0, 3>`, and `Shuffle<0, 3, 1, 2>` on float, double, and integer registers.
 - [x] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/VectorRegister.h tests/Math/VectorRegisterTests.cpp tests/Math/VectorRegisterDoubleTests.cpp
@@ -210,11 +210,11 @@ git commit -m "feat: complete scalar double vector register helpers"
 - Modify: `engine/Runtime/Math/include/Ant/Math/VectorRegister.h`
 - Test: `tests/Math/VectorRegisterTests.cpp`
 
-- [ ] Mirror the new `Load*`, `Replicate`, `Swizzle`, `Shuffle`, mask, bitwise, compare-not-equal, and compare-less-equal APIs on `Sse2VectorRegister4f`.
-- [ ] Implement float swizzle/shuffle with `_mm_shuffle_ps` where possible and keep a scalar-store fallback only for cases SSE2 cannot express cleanly.
-- [ ] Add tests that compare public `VectorRegister4f` against `ScalarVectorRegister4f` for every new API.
-- [ ] Keep `VectorRegister4d` scalar in this task; do not fake an SSE2 double backend until the API is proven.
-- [ ] Run the same build and `ctest` commands from Task 1.
+- [x] Mirror the new `Load*`, `Replicate`, `Swizzle`, `Shuffle`, mask, bitwise, compare-not-equal, and compare-less-equal APIs on `Sse2VectorRegister4f`.
+- [x] Implement float swizzle/shuffle with `_mm_shuffle_ps` where possible and keep a scalar-store fallback only for cases SSE2 cannot express cleanly.
+- [x] Add tests that compare public `VectorRegister4f` against `ScalarVectorRegister4f` for every new API.
+- [x] Keep `VectorRegister4d` scalar in this task; do not fake an SSE2 double backend until the API is proven.
+- [x] Run the same build and `ctest` commands from Task 1.
 - [ ] Commit:
 
 ```bash

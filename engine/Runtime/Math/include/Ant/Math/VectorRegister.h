@@ -271,6 +271,42 @@ namespace Ant::Math
             return (a * b) + c;
         }
 
+        static constexpr ScalarVectorRegister4f And(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[0]) & std::bit_cast<std::uint32_t>(b.m_Lanes[0])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[1]) & std::bit_cast<std::uint32_t>(b.m_Lanes[1])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[2]) & std::bit_cast<std::uint32_t>(b.m_Lanes[2])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[3]) & std::bit_cast<std::uint32_t>(b.m_Lanes[3])));
+        }
+
+        static constexpr ScalarVectorRegister4f Or(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[0]) | std::bit_cast<std::uint32_t>(b.m_Lanes[0])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[1]) | std::bit_cast<std::uint32_t>(b.m_Lanes[1])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[2]) | std::bit_cast<std::uint32_t>(b.m_Lanes[2])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[3]) | std::bit_cast<std::uint32_t>(b.m_Lanes[3])));
+        }
+
+        static constexpr ScalarVectorRegister4f Xor(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[0]) ^ std::bit_cast<std::uint32_t>(b.m_Lanes[0])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[1]) ^ std::bit_cast<std::uint32_t>(b.m_Lanes[1])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[2]) ^ std::bit_cast<std::uint32_t>(b.m_Lanes[2])),
+                std::bit_cast<float>(std::bit_cast<std::uint32_t>(a.m_Lanes[3]) ^ std::bit_cast<std::uint32_t>(b.m_Lanes[3])));
+        }
+
+        static constexpr ScalarVectorRegister4f AndNot(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                std::bit_cast<float>((~std::bit_cast<std::uint32_t>(a.m_Lanes[0])) & std::bit_cast<std::uint32_t>(b.m_Lanes[0])),
+                std::bit_cast<float>((~std::bit_cast<std::uint32_t>(a.m_Lanes[1])) & std::bit_cast<std::uint32_t>(b.m_Lanes[1])),
+                std::bit_cast<float>((~std::bit_cast<std::uint32_t>(a.m_Lanes[2])) & std::bit_cast<std::uint32_t>(b.m_Lanes[2])),
+                std::bit_cast<float>((~std::bit_cast<std::uint32_t>(a.m_Lanes[3])) & std::bit_cast<std::uint32_t>(b.m_Lanes[3])));
+        }
+
         static constexpr ScalarVectorRegister4f CompareGreater(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
@@ -298,6 +334,15 @@ namespace Ant::Math
                 a.m_Lanes[3] < b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
+        static constexpr ScalarVectorRegister4f CompareLessEqual(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                a.m_Lanes[0] <= b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] <= b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] <= b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] <= b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
+        }
+
         static constexpr ScalarVectorRegister4f CompareEqual(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
         {
             return ScalarVectorRegister4f(
@@ -305,6 +350,15 @@ namespace Ant::Math
                 a.m_Lanes[1] == b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
                 a.m_Lanes[2] == b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
                 a.m_Lanes[3] == b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
+        }
+
+        static constexpr ScalarVectorRegister4f CompareNotEqual(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            return ScalarVectorRegister4f(
+                a.m_Lanes[0] != b.m_Lanes[0] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[1] != b.m_Lanes[1] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[2] != b.m_Lanes[2] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat(),
+                a.m_Lanes[3] != b.m_Lanes[3] ? Detail::VectorMaskTrueFloat() : Detail::VectorMaskFalseFloat());
         }
 
         static constexpr ScalarVectorRegister4f Select(
@@ -885,6 +939,50 @@ namespace Ant::Math
             return Sse2VectorRegister4f(_mm_loadu_ps(values));
         }
 
+        static Sse2VectorRegister4f LoadAligned(const float* values) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_load_ps(values));
+        }
+
+        static Sse2VectorRegister4f Load1(const float* value) noexcept
+        {
+            return Replicate(*value);
+        }
+
+        static Sse2VectorRegister4f Load2(const float* values) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_set_ps(0.0f, 0.0f, values[1], values[0]));
+        }
+
+        static Sse2VectorRegister4f Load3(const float* values) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_set_ps(0.0f, values[2], values[1], values[0]));
+        }
+
+        static Sse2VectorRegister4f Load3W1(const float* values) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_set_ps(1.0f, values[2], values[1], values[0]));
+        }
+
+        static Sse2VectorRegister4f Replicate(float value) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_set1_ps(value));
+        }
+
+        template <std::size_t X, std::size_t Y, std::size_t Z, std::size_t W>
+        static Sse2VectorRegister4f Swizzle(const Sse2VectorRegister4f& value) noexcept
+        {
+            static_assert(X < 4 && Y < 4 && Z < 4 && W < 4);
+            return Sse2VectorRegister4f(_mm_shuffle_ps(value.m_Value, value.m_Value, _MM_SHUFFLE(W, Z, Y, X)));
+        }
+
+        template <std::size_t AX, std::size_t AY, std::size_t BZ, std::size_t BW>
+        static Sse2VectorRegister4f Shuffle(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            static_assert(AX < 4 && AY < 4 && BZ < 4 && BW < 4);
+            return Sse2VectorRegister4f(_mm_shuffle_ps(a.m_Value, b.m_Value, _MM_SHUFFLE(BW, BZ, AY, AX)));
+        }
+
         float Lane(std::size_t index) const noexcept
         {
             alignas(16) float lanes[4]{};
@@ -930,6 +1028,26 @@ namespace Ant::Math
             return Sse2VectorRegister4f(_mm_add_ps(_mm_mul_ps(a.m_Value, b.m_Value), c.m_Value));
         }
 
+        static Sse2VectorRegister4f And(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_and_ps(a.m_Value, b.m_Value));
+        }
+
+        static Sse2VectorRegister4f Or(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_or_ps(a.m_Value, b.m_Value));
+        }
+
+        static Sse2VectorRegister4f Xor(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_xor_ps(a.m_Value, b.m_Value));
+        }
+
+        static Sse2VectorRegister4f AndNot(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_andnot_ps(a.m_Value, b.m_Value));
+        }
+
         static Sse2VectorRegister4f CompareGreater(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
             return Sse2VectorRegister4f(_mm_cmpgt_ps(a.m_Value, b.m_Value));
@@ -945,9 +1063,19 @@ namespace Ant::Math
             return Sse2VectorRegister4f(_mm_cmplt_ps(a.m_Value, b.m_Value));
         }
 
+        static Sse2VectorRegister4f CompareLessEqual(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_cmple_ps(a.m_Value, b.m_Value));
+        }
+
         static Sse2VectorRegister4f CompareEqual(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
         {
             return Sse2VectorRegister4f(_mm_cmpeq_ps(a.m_Value, b.m_Value));
+        }
+
+        static Sse2VectorRegister4f CompareNotEqual(const Sse2VectorRegister4f& a, const Sse2VectorRegister4f& b) noexcept
+        {
+            return Sse2VectorRegister4f(_mm_cmpneq_ps(a.m_Value, b.m_Value));
         }
 
         static Sse2VectorRegister4f Select(

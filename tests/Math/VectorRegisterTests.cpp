@@ -24,6 +24,14 @@ namespace
         CHECK(lanes[3] == Catch::Approx(w));
     }
 
+    void CheckFloatBits(const std::array<float, 4>& lanes, std::uint32_t x, std::uint32_t y, std::uint32_t z, std::uint32_t w)
+    {
+        CHECK(std::bit_cast<std::uint32_t>(lanes[0]) == x);
+        CHECK(std::bit_cast<std::uint32_t>(lanes[1]) == y);
+        CHECK(std::bit_cast<std::uint32_t>(lanes[2]) == z);
+        CHECK(std::bit_cast<std::uint32_t>(lanes[3]) == w);
+    }
+
     template <typename RegisterT>
     std::array<std::int32_t, 4> ToIntArray(const RegisterT& value)
     {
@@ -233,4 +241,60 @@ TEST_CASE("VectorRegister4f public compare masks match scalar bit layout", "[Mat
     CHECK(std::bit_cast<std::uint32_t>(mask[1]) == 0xffffffffu);
     CHECK(std::bit_cast<std::uint32_t>(mask[2]) == 0u);
     CHECK(std::bit_cast<std::uint32_t>(mask[3]) == 0xffffffffu);
+}
+
+TEST_CASE("VectorRegister4f public API matches scalar load replicate swizzle and shuffle helpers", "[Math][VectorRegister]")
+{
+    alignas(16) const float source[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
+    const float one = 9.0f;
+    const Ant::Math::ScalarVectorRegister4f scalarA = Ant::Math::ScalarVectorRegister4f::Make(10.0f, 20.0f, 30.0f, 40.0f);
+    const Ant::Math::ScalarVectorRegister4f scalarB = Ant::Math::ScalarVectorRegister4f::Make(50.0f, 60.0f, 70.0f, 80.0f);
+    const Ant::Math::VectorRegister4f publicA = Ant::Math::VectorRegister4f::Make(10.0f, 20.0f, 30.0f, 40.0f);
+    const Ant::Math::VectorRegister4f publicB = Ant::Math::VectorRegister4f::Make(50.0f, 60.0f, 70.0f, 80.0f);
+
+    CHECK(ToArray(Ant::Math::VectorRegister4f::LoadAligned(source)) == ToArray(Ant::Math::ScalarVectorRegister4f::LoadAligned(source)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Load1(&one)) == ToArray(Ant::Math::ScalarVectorRegister4f::Load1(&one)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Load2(source)) == ToArray(Ant::Math::ScalarVectorRegister4f::Load2(source)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Load3(source)) == ToArray(Ant::Math::ScalarVectorRegister4f::Load3(source)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Load3W1(source)) == ToArray(Ant::Math::ScalarVectorRegister4f::Load3W1(source)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Replicate(7.0f)) == ToArray(Ant::Math::ScalarVectorRegister4f::Replicate(7.0f)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Swizzle<2, 1, 0, 3>(publicA)) == ToArray(Ant::Math::ScalarVectorRegister4f::Swizzle<2, 1, 0, 3>(scalarA)));
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Shuffle<0, 3, 1, 2>(publicA, publicB)) == ToArray(Ant::Math::ScalarVectorRegister4f::Shuffle<0, 3, 1, 2>(scalarA, scalarB)));
+}
+
+TEST_CASE("VectorRegister4f public API matches scalar less-equal not-equal and bitwise helpers", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4f scalarA = Ant::Math::ScalarVectorRegister4f::Make(1.0f, 4.0f, 2.0f, 8.0f);
+    const Ant::Math::ScalarVectorRegister4f scalarB = Ant::Math::ScalarVectorRegister4f::Make(2.0f, 3.0f, 2.0f, 1.0f);
+    const Ant::Math::VectorRegister4f publicA = Ant::Math::VectorRegister4f::Make(1.0f, 4.0f, 2.0f, 8.0f);
+    const Ant::Math::VectorRegister4f publicB = Ant::Math::VectorRegister4f::Make(2.0f, 3.0f, 2.0f, 1.0f);
+    const Ant::Math::ScalarVectorRegister4f scalarBitA = Ant::Math::ScalarVectorRegister4f::Make(
+        std::bit_cast<float>(0x0f0f0f0fu),
+        std::bit_cast<float>(0x00ff00ffu),
+        std::bit_cast<float>(0xffff0000u),
+        std::bit_cast<float>(0xaaaaaaaau));
+    const Ant::Math::ScalarVectorRegister4f scalarBitB = Ant::Math::ScalarVectorRegister4f::Make(
+        std::bit_cast<float>(0x33333333u),
+        std::bit_cast<float>(0x0f0f0f0fu),
+        std::bit_cast<float>(0x00ff00ffu),
+        std::bit_cast<float>(0x55555555u));
+    const Ant::Math::VectorRegister4f publicBitA = Ant::Math::VectorRegister4f::Make(
+        std::bit_cast<float>(0x0f0f0f0fu),
+        std::bit_cast<float>(0x00ff00ffu),
+        std::bit_cast<float>(0xffff0000u),
+        std::bit_cast<float>(0xaaaaaaaau));
+    const Ant::Math::VectorRegister4f publicBitB = Ant::Math::VectorRegister4f::Make(
+        std::bit_cast<float>(0x33333333u),
+        std::bit_cast<float>(0x0f0f0f0fu),
+        std::bit_cast<float>(0x00ff00ffu),
+        std::bit_cast<float>(0x55555555u));
+
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::CompareLessEqual(publicA, publicB)), 0xffffffffu, 0u, 0xffffffffu, 0u);
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::CompareNotEqual(publicA, publicB)), 0xffffffffu, 0xffffffffu, 0u, 0xffffffffu);
+    CHECK(ToArray(Ant::Math::VectorRegister4f::Select(Ant::Math::VectorRegister4f::CompareLessEqual(publicA, publicB), publicA, publicB))
+        == ToArray(Ant::Math::ScalarVectorRegister4f::Select(Ant::Math::ScalarVectorRegister4f::CompareLessEqual(scalarA, scalarB), scalarA, scalarB)));
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::And(publicBitA, publicBitB)), 0x03030303u, 0x000f000fu, 0x00ff0000u, 0x00000000u);
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::Or(publicBitA, publicBitB)), 0x3f3f3f3fu, 0x0fff0fffu, 0xffff00ffu, 0xffffffffu);
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::Xor(publicBitA, publicBitB)), 0x3c3c3c3cu, 0x0ff00ff0u, 0xff0000ffu, 0xffffffffu);
+    CheckFloatBits(ToArray(Ant::Math::VectorRegister4f::AndNot(publicBitA, publicBitB)), 0x30303030u, 0x0f000f00u, 0x000000ffu, 0x55555555u);
 }
