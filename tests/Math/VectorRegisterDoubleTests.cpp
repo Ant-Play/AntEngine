@@ -3,6 +3,8 @@
 #include <catch_amalgamated.hpp>
 
 #include <array>
+#include <bit>
+#include <cstdint>
 #include <type_traits>
 
 namespace
@@ -52,6 +54,42 @@ TEST_CASE("ScalarVectorRegister4d supports UE-shaped load replicate swizzle and 
     CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Replicate(7.0)), 7.0, 7.0, 7.0, 7.0);
     CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Swizzle<2, 1, 0, 3>(a)), 30.0, 20.0, 10.0, 40.0);
     CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Shuffle<0, 3, 1, 2>(a, b)), 10.0, 40.0, 60.0, 70.0);
+}
+
+TEST_CASE("ScalarVectorRegister4d supports compare select and vector helpers", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(1.0, 4.0, 2.0, 8.0);
+    const Ant::Math::ScalarVectorRegister4d b = Ant::Math::ScalarVectorRegister4d::Make(2.0, 3.0, 2.0, 1.0);
+    const Ant::Math::ScalarVectorRegister4d trueValue = Ant::Math::ScalarVectorRegister4d::Make(10.0, 10.0, 10.0, 10.0);
+    const Ant::Math::ScalarVectorRegister4d falseValue = Ant::Math::ScalarVectorRegister4d::Make(-1.0, -1.0, -1.0, -1.0);
+
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareGreater(a, b), trueValue, falseValue)), -1.0, 10.0, -1.0, 10.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareGreaterEqual(a, b), trueValue, falseValue)), -1.0, 10.0, 10.0, 10.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareLess(a, b), trueValue, falseValue)), 10.0, -1.0, -1.0, -1.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareLessEqual(a, b), trueValue, falseValue)), 10.0, -1.0, 10.0, -1.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareEqual(a, b), trueValue, falseValue)), -1.0, -1.0, 10.0, -1.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Select(Ant::Math::ScalarVectorRegister4d::CompareNotEqual(a, b), trueValue, falseValue)), 10.0, 10.0, -1.0, 10.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Cross3(
+                         Ant::Math::ScalarVectorRegister4d::Make(1.0, 0.0, 0.0, 9.0),
+                         Ant::Math::ScalarVectorRegister4d::Make(0.0, 1.0, 0.0, 9.0))),
+        0.0,
+        0.0,
+        1.0,
+        0.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Normalize3(Ant::Math::ScalarVectorRegister4d::Make(0.0, 0.0, 0.0, 9.0))), 0.0, 0.0, 0.0, 0.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Normalize3(Ant::Math::ScalarVectorRegister4d::Make(0.0, 3.0, 4.0, 9.0))), 0.0, 0.6, 0.8, 0.0);
+}
+
+TEST_CASE("ScalarVectorRegister4d compare results use bitwise masks", "[Math][VectorRegister]")
+{
+    const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(1.0, 4.0, 2.0, 8.0);
+    const Ant::Math::ScalarVectorRegister4d b = Ant::Math::ScalarVectorRegister4d::Make(2.0, 3.0, 2.0, 1.0);
+    const std::array<double, 4> mask = ToDoubleArray(Ant::Math::ScalarVectorRegister4d::CompareGreater(a, b));
+
+    CHECK(std::bit_cast<std::uint64_t>(mask[0]) == 0ull);
+    CHECK(std::bit_cast<std::uint64_t>(mask[1]) == 0xffffffffffffffffull);
+    CHECK(std::bit_cast<std::uint64_t>(mask[2]) == 0ull);
+    CHECK(std::bit_cast<std::uint64_t>(mask[3]) == 0xffffffffffffffffull);
 }
 
 TEST_CASE("ScalarVectorRegister4d loads stores and performs lane arithmetic", "[Math][VectorRegister]")

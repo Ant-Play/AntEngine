@@ -148,7 +148,7 @@ public:
 - [x] Add tests that `VectorRegister4i` arithmetic, bitwise operations, compare, and select match expected per-lane integer results.
 - [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe --build --preset windows-vs2026-debug`
 - [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe --preset windows-vs2026-debug --output-on-failure`
-- [ ] Commit:
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/VectorRegister.h tests/Math/VectorRegisterTests.cpp tests/Math/VectorRegisterDoubleTests.cpp
@@ -193,10 +193,10 @@ git commit -m "feat: add vector register load and shuffle helpers"
 - Modify: `engine/Runtime/Math/include/Ant/Math/VectorRegister.h`
 - Test: `tests/Math/VectorRegisterDoubleTests.cpp`
 
-- [ ] Add `CompareGreater`, `CompareGreaterEqual`, `CompareLess`, `CompareLessEqual`, `CompareEqual`, `CompareNotEqual`, and `Select` to `ScalarVectorRegister4d`.
-- [ ] Add `Cross3` and `Normalize3` to `ScalarVectorRegister4d` so the double path matches the float path.
-- [ ] Add tests for double compare/select mask behavior, cross product, zero-vector normalize, and non-zero normalize.
-- [ ] Run the same build and `ctest` commands from Task 1.
+- [x] Add `CompareGreater`, `CompareGreaterEqual`, `CompareLess`, `CompareLessEqual`, `CompareEqual`, `CompareNotEqual`, and `Select` to `ScalarVectorRegister4d`.
+- [x] Add `Cross3` and `Normalize3` to `ScalarVectorRegister4d` so the double path matches the float path.
+- [x] Add tests for double compare/select mask behavior, cross product, zero-vector normalize, and non-zero normalize.
+- [x] Run the same build and `ctest` commands from Task 1.
 - [ ] Commit:
 
 ```bash

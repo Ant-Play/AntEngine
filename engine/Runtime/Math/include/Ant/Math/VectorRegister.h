@@ -27,9 +27,24 @@ namespace Ant::Math
             return 0.0f;
         }
 
+        constexpr double VectorMaskTrueDouble() noexcept
+        {
+            return std::bit_cast<double>(0xffffffffffffffffull);
+        }
+
+        constexpr double VectorMaskFalseDouble() noexcept
+        {
+            return 0.0;
+        }
+
         constexpr bool VectorMaskLaneIsSet(float value) noexcept
         {
             return std::bit_cast<std::uint32_t>(value) != 0u;
+        }
+
+        constexpr bool VectorMaskLaneIsSet(double value) noexcept
+        {
+            return std::bit_cast<std::uint64_t>(value) != 0ull;
         }
     }
 
@@ -509,6 +524,97 @@ namespace Ant::Math
             const ScalarVectorRegister4d& c) noexcept
         {
             return (a * b) + c;
+        }
+
+        static constexpr ScalarVectorRegister4d CompareGreater(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] > b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] > b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] > b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] > b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d CompareGreaterEqual(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] >= b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] >= b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] >= b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] >= b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d CompareLess(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] < b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] < b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] < b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] < b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d CompareLessEqual(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] <= b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] <= b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] <= b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] <= b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d CompareEqual(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] == b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] == b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] == b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] == b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d CompareNotEqual(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                a.m_Lanes[0] != b.m_Lanes[0] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[1] != b.m_Lanes[1] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[2] != b.m_Lanes[2] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble(),
+                a.m_Lanes[3] != b.m_Lanes[3] ? Detail::VectorMaskTrueDouble() : Detail::VectorMaskFalseDouble());
+        }
+
+        static constexpr ScalarVectorRegister4d Select(
+            const ScalarVectorRegister4d& mask,
+            const ScalarVectorRegister4d& trueValue,
+            const ScalarVectorRegister4d& falseValue) noexcept
+        {
+            return ScalarVectorRegister4d(
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[0]) ? trueValue.m_Lanes[0] : falseValue.m_Lanes[0],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[1]) ? trueValue.m_Lanes[1] : falseValue.m_Lanes[1],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[2]) ? trueValue.m_Lanes[2] : falseValue.m_Lanes[2],
+                Detail::VectorMaskLaneIsSet(mask.m_Lanes[3]) ? trueValue.m_Lanes[3] : falseValue.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4d Cross3(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            return ScalarVectorRegister4d(
+                (a.m_Lanes[1] * b.m_Lanes[2]) - (a.m_Lanes[2] * b.m_Lanes[1]),
+                (a.m_Lanes[2] * b.m_Lanes[0]) - (a.m_Lanes[0] * b.m_Lanes[2]),
+                (a.m_Lanes[0] * b.m_Lanes[1]) - (a.m_Lanes[1] * b.m_Lanes[0]),
+                0.0);
+        }
+
+        static ScalarVectorRegister4d Normalize3(const ScalarVectorRegister4d& value) noexcept
+        {
+            const double lengthSquared = Dot3(value, value);
+            if (std::abs(lengthSquared) <= static_cast<double>(SmallNumber))
+            {
+                return ScalarVectorRegister4d();
+            }
+
+            const double inverseLength = 1.0 / std::sqrt(lengthSquared);
+            return ScalarVectorRegister4d(
+                value.m_Lanes[0] * inverseLength,
+                value.m_Lanes[1] * inverseLength,
+                value.m_Lanes[2] * inverseLength,
+                0.0);
         }
 
         static constexpr double Dot3(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
