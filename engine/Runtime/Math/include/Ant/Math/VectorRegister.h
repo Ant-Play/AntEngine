@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Ant/Math/PlatformMath.h>
+#include <Ant/Math/SimdDetection.h>
 
 #include <array>
 #include <bit>
@@ -8,11 +9,8 @@
 #include <cstddef>
 #include <cstdint>
 
-#if defined(__SSE2__) || defined(_M_X64) || (defined(_M_IX86_FP) && _M_IX86_FP >= 2)
-    #define ANT_MATH_VECTOR_REGISTER_HAS_SSE2 1
+#if ANT_MATH_SIMD_HAS_SSE2
     #include <xmmintrin.h>
-#else
-    #define ANT_MATH_VECTOR_REGISTER_HAS_SSE2 0
 #endif
 
 namespace Ant::Math
@@ -38,7 +36,8 @@ namespace Ant::Math
     enum class VectorRegisterBackend
     {
         Scalar,
-        Sse2
+        Sse2,
+        NeonScalar
     };
 
     class ScalarVectorRegister4f
@@ -390,7 +389,7 @@ namespace Ant::Math
         std::array<double, 4> m_Lanes{ 0.0, 0.0, 0.0, 0.0 };
     };
 
-#if ANT_MATH_VECTOR_REGISTER_HAS_SSE2
+#if ANT_MATH_SIMD_HAS_SSE2
     class Sse2VectorRegister4f
     {
     public:
@@ -563,8 +562,10 @@ namespace Ant::Math
 
     inline constexpr VectorRegisterBackend GetVectorRegisterBackend() noexcept
     {
-#if ANT_MATH_VECTOR_REGISTER_HAS_SSE2
+#if ANT_MATH_SIMD_HAS_SSE2
         return VectorRegisterBackend::Sse2;
+#elif ANT_MATH_SIMD_HAS_NEON
+        return VectorRegisterBackend::NeonScalar;
 #else
         return VectorRegisterBackend::Scalar;
 #endif
@@ -572,12 +573,12 @@ namespace Ant::Math
 
     inline constexpr const char* GetVectorRegisterBackendName() noexcept
     {
-#if ANT_MATH_VECTOR_REGISTER_HAS_SSE2
+#if ANT_MATH_SIMD_HAS_SSE2
         return "SSE2";
+#elif ANT_MATH_SIMD_HAS_NEON
+        return "NEON-Scalar";
 #else
         return "Scalar";
 #endif
     }
 }
-
-#undef ANT_MATH_VECTOR_REGISTER_HAS_SSE2

@@ -223,11 +223,19 @@ tests.
 
 Candidate deliverables:
 
-- `VectorRegister4d` and integer/mask register helpers.
-- broader load/store, swizzle, comparison, select, dot, cross, and reciprocal
-  estimate coverage.
-- scalar reference tests that every backend must match.
-- platform-gated SIMD paths that keep ordinary vector/matrix semantics stable.
+- explicit mask and integer register helpers, including stable all-bits mask
+  layout for float and double comparisons.
+- broader load/store, replicate, swizzle, shuffle, comparison, select, dot,
+  cross, normalize, and reciprocal estimate coverage.
+- scalar reference tests that every backend must match before backend-specific
+  intrinsics are trusted.
+- platform capability reporting for scalar, SSE2, and NEON-shaped builds, with
+  NEON initially allowed to map to scalar until a real ARM backend lands.
+- vectorized helper seeds for Matrix, Quaternion, and Transform that do not
+  replace the canonical template value types.
+- SoA/AoS batch math helpers as the portability baseline for later animation,
+  physics, and renderer consumers; ISPC should remain optional until the build
+  system and a real consumer justify it.
 
 ### Later Integration Tracks
 
@@ -282,6 +290,11 @@ The scalar path remains the reference behavior for Runtime Math. Stage 3 added a
 narrow `VectorRegister4f` pilot that may use SSE2 on supported targets. Future
 SIMD expansion must keep scalar reference tests and avoid changing ordinary
 vector/matrix semantics.
+
+The SIMD parity route is tracked in
+`docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md`. The first
+implementation pass should grow the register taxonomy before moving behavior
+into high-level Matrix, Quaternion, Transform, SoA, or ISPC-facing helpers.
 
 ### Dependency Boundaries
 

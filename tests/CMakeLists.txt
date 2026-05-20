@@ -92,6 +92,7 @@ ant_add_test_executable(AntMathTests
   Math/VectorDeepParityTests.cpp
   Math/VectorParityTests.cpp
   Math/VectorTests.cpp
+  Math/VectorRegisterBackendTests.cpp
   Math/VectorRegisterDoubleTests.cpp
   Math/VectorRegisterTests.cpp
   TestSupport/TestMacros.h
