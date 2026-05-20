@@ -197,7 +197,7 @@ git commit -m "feat: add vector register load and shuffle helpers"
 - [x] Add `Cross3` and `Normalize3` to `ScalarVectorRegister4d` so the double path matches the float path.
 - [x] Add tests for double compare/select mask behavior, cross product, zero-vector normalize, and non-zero normalize.
 - [x] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/VectorRegister.h tests/Math/VectorRegisterDoubleTests.cpp
@@ -215,7 +215,7 @@ git commit -m "feat: complete scalar double vector register helpers"
 - [x] Add tests that compare public `VectorRegister4f` against `ScalarVectorRegister4f` for every new API.
 - [x] Keep `VectorRegister4d` scalar in this task; do not fake an SSE2 double backend until the API is proven.
 - [x] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/VectorRegister.h tests/Math/VectorRegisterTests.cpp
