@@ -332,7 +332,7 @@ git commit -m "feat: add soa math parity seed"
 - Modify: `docs/architecture/math.md`
 - Modify: `docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md`
 
-- [ ] Run full verification:
+- [x] Run full verification:
 
 ```bash
 G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe --preset windows-vs2026
@@ -341,9 +341,20 @@ G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe --preset windows-vs2026-debug --outp
 git diff --check
 ```
 
-- [ ] Re-scan UE files listed in the gap baseline and update this section with the remaining gaps.
-- [ ] Expected remaining gaps after this plan: real NEON intrinsics, SSE4/FMA/AVX specializations, full double SIMD backend, complete UE-style vector constants, production ISPC build integration, and broad adoption by animation/physics/render systems.
-- [ ] Commit:
+- [x] Re-scan UE files listed in the gap baseline and update this section with the remaining gaps.
+- [x] Expected remaining gaps after this plan: real NEON intrinsics, SSE4/FMA/AVX specializations, full double SIMD backend, complete UE-style vector constants, production ISPC build integration, and broad adoption by animation/physics/render systems.
+
+Remaining SIMD/Platform gaps after this pass:
+
+- Ant has scalar reference behavior plus an SSE2 float pilot; UE has broader FPU/SSE/NEON platform layers and higher instruction-set specialization families.
+- NEON is detected but still scalar-backed.
+- `VectorRegister4d` and `VectorRegister4i` remain scalar reference types; Ant still lacks UE-like 2-wide double, int64, 4x4 register block, persistent aligned register, and explicit SIMD alignment policy surfaces.
+- `PlatformMath` still lacks UE-style platform override layers, runtime CPU feature dispatch, half-float vector load/store helpers, and broad intrinsic-specialized math coverage.
+- Vector register helpers remain partial versus UE: constants, abs/negate/NMSUB-style operations, streamed/partial stores, float/double conversion stores, control-register/FTZ helpers, vector trig/log/exp, richer compare/test helpers, and more permute/shuffle variants are still missing.
+- `VectorizedMath.h` and `TransformVectorized.h` are bridges through canonical scalar types, not true vectorized hot paths. `TransformVectorized` stores TRS only and does not preserve scalar `Transform` matrix override/shear state.
+- `SoAMath.h` is a four-wide C++ portability baseline, not a full UE-style ISPC AoS/SoA target-width system.
+
+- [x] Commit:
 
 ```bash
 git add docs/architecture/math.md docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md

@@ -252,6 +252,34 @@ Current Stage 11 implementation direction:
   introduced only with a concrete animation, physics, or renderer consumer and
   scalar/register parity tests that define identical behavior.
 
+Stage 11 gap refresh after the SIMD/platform parity pass:
+
+- Backend breadth remains the largest difference from UE. Ant has scalar
+  reference behavior plus an SSE2 float pilot; UE has deeper platform-selected
+  FPU/SSE/NEON layers, higher instruction-set specializations such as SSE4/FMA
+  families, and broader platform math inheritance.
+- NEON is detected but still mapped to scalar. A real ARM backend should not
+  land until the scalar tests can be reused against it.
+- Double and integer SIMD are not production backends yet. `VectorRegister4d`
+  and `VectorRegister4i` are scalar reference types, and Ant still lacks
+  UE-like 2-wide double registers, int64 registers, 4x4 register blocks,
+  persistent aligned register wrappers, and an explicit SIMD alignment policy.
+- `PlatformMath` is still a compact facade. It lacks UE-style platform
+  override layers, runtime CPU feature dispatch, half-float vector load/store
+  helpers, broader float/double overload coverage, and intrinsic-specialized
+  bit operations by platform.
+- The vector API is still partial compared with UE's math vector layer. Missing
+  areas include broad constant sets, abs/negate/negate-multiply-add helpers,
+  streamed and partial stores, float/double conversion stores, control-register
+  and flush-to-zero handling, vector trig/log/exp wrappers, richer compare/test
+  functions, and more permute/shuffle variants.
+- `VectorizedMath.h` and `TransformVectorized.h` are correctness bridges, not
+  true hot-path vectorized implementations. Transform helpers also only encode
+  TRS register state and do not preserve matrix override/shear state.
+- `SoAMath.h` is a four-wide C++ baseline. It is useful for portability and
+  future consumers, but it is not equivalent to UE's ISPC-facing AoS/SoA
+  headers or target-width-specific shuffle support.
+
 ### Later Integration Tracks
 
 Later stages should be driven by real consumers rather than API imitation:
