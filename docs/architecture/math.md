@@ -237,6 +237,21 @@ Candidate deliverables:
   physics, and renderer consumers; ISPC should remain optional until the build
   system and a real consumer justify it.
 
+Current Stage 11 implementation direction:
+
+- `VectorRegister.h` owns the scalar reference behavior and the SSE2 pilot
+  backend. NEON-shaped platform detection is present, but maps to scalar until
+  an ARM backend has matching tests.
+- `VectorizedMath.h` and `TransformVectorized.h` are opt-in helper seeds that
+  bridge register data to the canonical template value types. They do not
+  replace `TMatrix4x4<T>`, `TQuat<T>`, or `TTransform<T>`.
+- `SoAMath.h` is the current portability baseline for four-wide AoS/SoA batch
+  math. It uses `VectorRegister4f` lanes today and is intentionally independent
+  of any ISPC compiler requirement.
+- ISPC remains a future acceleration path, not a build dependency. It should be
+  introduced only with a concrete animation, physics, or renderer consumer and
+  scalar/register parity tests that define identical behavior.
+
 ### Later Integration Tracks
 
 Later stages should be driven by real consumers rather than API imitation:

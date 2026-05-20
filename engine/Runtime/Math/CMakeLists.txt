@@ -51,6 +51,7 @@ add_library(AntMath STATIC
   include/Ant/Math/Rotator.h
   include/Ant/Math/SHMath.h
   include/Ant/Math/SimdDetection.h
+  include/Ant/Math/SoAMath.h
   include/Ant/Math/SpatialQuery.h
   include/Ant/Math/Statistics.h
   include/Ant/Math/StaticAABBTree.h

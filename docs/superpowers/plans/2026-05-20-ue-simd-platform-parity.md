@@ -314,12 +314,12 @@ git commit -m "feat: add transform vectorized seed"
 - Modify: `tests/CMakeLists.txt`
 - Modify: `docs/architecture/math.md`
 
-- [ ] Add `SoAFloat3x4` and `SoAQuat4` helpers for four-wide batch loads/stores from AoS arrays.
-- [ ] Implement only scalar/register-backed four-lane conversions in this stage. Do not add an ISPC compiler requirement.
-- [ ] Add tests for AoS-to-SoA-to-AoS round trips and four-wide vector add/multiply operations.
-- [ ] Update the Math architecture document to state that ISPC remains optional future acceleration and the scalar/register SoA path is the current portability baseline.
-- [ ] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Add `SoAFloat3x4` and `SoAQuat4` helpers for four-wide batch loads/stores from AoS arrays.
+- [x] Implement only scalar/register-backed four-lane conversions in this stage. Do not add an ISPC compiler requirement.
+- [x] Add tests for AoS-to-SoA-to-AoS round trips and four-wide vector add/multiply operations.
+- [x] Update the Math architecture document to state that ISPC remains optional future acceleration and the scalar/register SoA path is the current portability baseline.
+- [x] Run the same build and `ctest` commands from Task 1.
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/SoAMath.h engine/Runtime/Math/include/Ant/Math/Math.h engine/Runtime/Math/CMakeLists.txt tests/Math/SoAMathTests.cpp tests/CMakeLists.txt docs/architecture/math.md

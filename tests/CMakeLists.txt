@@ -79,6 +79,7 @@ ant_add_test_executable(AntMathTests
   Math/RotatorParityTests.cpp
   Math/SHMathTests.cpp
   Math/ShaderMathIncludeTests.cpp
+  Math/SoAMathTests.cpp
   Math/SpatialQueryTests.cpp
   Math/SobolSpatialTests.cpp
   Math/StatisticsTests.cpp
