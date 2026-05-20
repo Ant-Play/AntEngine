@@ -8,6 +8,13 @@
 
 namespace Ant::Math
 {
+    struct RenderRelativeMatrixPair
+    {
+        Vector3d Origin = Vector3d::Zero();
+        Matrix4x4f WorldToRender = Matrix4x4f::Identity();
+        Matrix4x4f RenderToWorld = Matrix4x4f::Identity();
+    };
+
     inline bool TryMakeRenderRelativeVector(
         const Vector3d& world,
         const Vector3d& origin,
@@ -123,6 +130,35 @@ namespace Ant::Math
     {
         Transform3f result = Transform3f::Identity();
         TryMakeRenderRelativeTransform(world, origin, result);
+        return result;
+    }
+
+    inline bool TryMakeRenderRelativeMatrixPair(
+        const Matrix4x4d& world,
+        const Vector3d& origin,
+        RenderRelativeMatrixPair& outPair,
+        double maxAbsValue = 16777216.0) noexcept
+    {
+        Matrix4x4f worldToRender = Matrix4x4f::Identity();
+        if (!TryMakeRenderRelativeMatrix(world, origin, worldToRender, maxAbsValue))
+        {
+            return false;
+        }
+
+        Matrix4x4f renderToWorld = Matrix4x4f::Identity();
+        if (!TrySafeCastMatrix(Matrix4x4d::Translation(origin), renderToWorld, static_cast<double>(std::numeric_limits<float>::max())))
+        {
+            return false;
+        }
+
+        outPair = RenderRelativeMatrixPair{ origin, worldToRender, renderToWorld };
+        return true;
+    }
+
+    inline RenderRelativeMatrixPair MakeRenderRelativeMatrixPair(const Matrix4x4d& world, const Vector3d& origin) noexcept
+    {
+        RenderRelativeMatrixPair result;
+        TryMakeRenderRelativeMatrixPair(world, origin, result);
         return result;
     }
 }

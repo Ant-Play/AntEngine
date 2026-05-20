@@ -105,3 +105,38 @@ TEST_CASE("PackedRGB10A2UNorm exposes raw bits and round trips", "[Math][PackedT
     const Ant::Math::PackedRGB10A2UNorm fromBits(expectedBits);
     CHECK(fromBits.G() == 512);
 }
+
+TEST_CASE("Packed float vector formats round trip HDR colors", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedFloat3R11G11B10 r11g11b10(Ant::Math::LinearColor(1.0f, 0.5f, 0.25f));
+    const Ant::Math::PackedFloat3RGB9E5 rgb9e5(Ant::Math::LinearColor(4.0f, 2.0f, 1.0f));
+
+    CHECK(r11g11b10.Bits() != 0u);
+    CHECK(r11g11b10.ToLinearColor().R() == Catch::Approx(1.0f).margin(0.03f));
+    CHECK(r11g11b10.ToLinearColor().G() == Catch::Approx(0.5f).margin(0.03f));
+    CHECK(r11g11b10.ToLinearColor().B() == Catch::Approx(0.25f).margin(0.03f));
+    CHECK(rgb9e5.Bits() != 0u);
+    CHECK(rgb9e5.ToLinearColor().R() == Catch::Approx(4.0f).margin(0.04f));
+    CHECK(rgb9e5.ToLinearColor().G() == Catch::Approx(2.0f).margin(0.04f));
+    CHECK(rgb9e5.ToLinearColor().B() == Catch::Approx(1.0f).margin(0.04f));
+}
+
+TEST_CASE("Packed signed color and normal aliases expose UE shaped formats", "[Math][PackedTypes]")
+{
+    const Ant::Math::PackedRGBA8SNorm signedColor(Ant::Math::Vector4f(-1.0f, -0.5f, 0.5f, 1.0f));
+    const Ant::Math::PackedNormal packedNormal(Ant::Math::Vector3f(0.0f, 0.0f, 5.0f));
+    const Ant::Math::PackedRGB10A2N rgb10a2(Ant::Math::Vector3f(-1.0f, 0.0f, 1.0f), 0.5f);
+    const Ant::Math::PackedRGBA16N rgba16(Ant::Math::Vector4f(-1.0f, 0.0f, 0.5f, 1.0f));
+
+    CHECK(signedColor.ToVector4().X() == Catch::Approx(-1.0f));
+    CHECK(signedColor.ToVector4().Y() == Catch::Approx(-0.5f).margin(0.01f));
+    CHECK(signedColor.ToVector4().Z() == Catch::Approx(0.5f).margin(0.01f));
+    CHECK(signedColor.ToVector4().W() == Catch::Approx(1.0f));
+    CHECK(packedNormal.ToVector3().Z() == Catch::Approx(1.0f));
+    CHECK(rgb10a2.ToVector4().X() == Catch::Approx(-1.0f));
+    CHECK(rgb10a2.ToVector4().Y() == Catch::Approx(0.0f).margin(0.002f));
+    CHECK(rgb10a2.ToVector4().Z() == Catch::Approx(1.0f));
+    CHECK(rgb10a2.ToVector4().W() == Catch::Approx(2.0f / 3.0f));
+    CHECK(rgba16.ToVector4().X() == Catch::Approx(-1.0f));
+    CHECK(rgba16.ToVector4().Z() == Catch::Approx(0.5f).margin(0.001f));
+}

@@ -7,6 +7,7 @@
 #include <Ant/Math/Bounds.h>
 #include <Ant/Math/Broadphase.h>
 #include <Ant/Math/Color.h>
+#include <Ant/Math/ColorList.h>
 #include <Ant/Math/ConvexHull2D.h>
 #include <Ant/Math/ConvexHull3.h>
 #include <Ant/Math/Delaunay3.h>
@@ -14,6 +15,7 @@
 #include <Ant/Math/DynamicAABBTree.h>
 #include <Ant/Math/DualQuat.h>
 #include <Ant/Math/ExactPredicates.h>
+#include <Ant/Math/FloatPacker.h>
 #include <Ant/Math/Float16.h>
 #include <Ant/Math/Geometry.h>
 #include <Ant/Math/GeometryDistance.h>

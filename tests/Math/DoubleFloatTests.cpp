@@ -103,3 +103,32 @@ TEST_CASE("DoubleFloat IsNearlyEqual compares combined high and low values", "[M
     CHECK(a.IsNearlyEqual(near, 1.0e-5));
     CHECK_FALSE(a.IsNearlyEqual(far, 1.0e-5));
 }
+
+TEST_CASE("DoubleFloat vector2 and vector4 expose UE style operations", "[Math][DoubleFloat]")
+{
+    const Ant::Math::DoubleFloatVector2 a = Ant::Math::DoubleFloatVector2::FromVector2d(Ant::Math::Vector2d(3.0, 4.0));
+    const Ant::Math::DoubleFloatVector2 b = Ant::Math::DoubleFloatVector2::FromVector2f(Ant::Math::Vector2f(1.0f, -2.0f));
+    const Ant::Math::DoubleFloatVector4 c = Ant::Math::DoubleFloatVector4::FromVector4d(Ant::Math::Vector4d(1.0, 2.0, 3.0, 4.0));
+
+    CHECK((a + b).ToVector2d().IsNearlyEqual(Ant::Math::Vector2d(4.0, 2.0)));
+    CHECK(a.Dot(a).ToDouble() == Catch::Approx(25.0));
+    CHECK(a.Length().ToDouble() == Catch::Approx(5.0));
+    CHECK(a.Normalized().ToVector2d().IsNearlyEqual(Ant::Math::Vector2d(0.6, 0.8)));
+    CHECK(c.ToVector4f().IsNearlyEqual(Ant::Math::Vector4f(1.0f, 2.0f, 3.0f, 4.0f)));
+    CHECK(c.Dot(c).ToDouble() == Catch::Approx(30.0));
+}
+
+TEST_CASE("DoubleFloat matrix transforms and inverse matrices round trip positions", "[Math][DoubleFloat]")
+{
+    const Ant::Math::Matrix4x4d translation = Ant::Math::Matrix4x4d::Translation(Ant::Math::Vector3d(10.0, 20.0, 30.0));
+    const Ant::Math::DoubleFloatMatrix matrix = Ant::Math::DoubleFloatMatrix::FromMatrix4x4d(translation);
+    const Ant::Math::DoubleFloatInverseMatrix inverse = Ant::Math::DoubleFloatInverseMatrix::FromMatrix4x4d(translation.Inverse());
+    const Ant::Math::DoubleFloatVector3 point = Ant::Math::DoubleFloatVector3::FromVector3d(Ant::Math::Vector3d(1.0, 2.0, 3.0));
+
+    const Ant::Math::DoubleFloatVector3 transformed = matrix.TransformPosition(point);
+    const Ant::Math::DoubleFloatVector3 roundTrip = inverse.TransformPosition(transformed);
+
+    CheckVector3d(transformed.ToVector3d(), 11.0, 22.0, 33.0);
+    CheckVector3d(roundTrip.ToVector3d(), 1.0, 2.0, 3.0);
+    CheckVector3f(matrix.ToMatrix4x4f().TransformPoint(Ant::Math::Vector3f::Zero()), 10.0f, 20.0f, 30.0f);
+}
