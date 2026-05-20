@@ -1,9 +1,9 @@
-#include <Ant/Math/ConvexHull3.h>
-#include <Ant/Math/Delaunay3.h>
-#include <Ant/Math/ExactPredicates.h>
-#include <Ant/Math/GeometryDistance.h>
-#include <Ant/Math/GeometryIntersection.h>
-#include <Ant/Math/MeshSpatial.h>
+#include "CompGeom/ConvexHull3.h"
+#include "CompGeom/Delaunay3.h"
+#include "CompGeom/ExactPredicates.h"
+#include "Distance/GeometryDistance.h"
+#include "Intersection/GeometryIntersection.h"
+#include "Spatial/MeshSpatial.h"
 
 #include <catch_amalgamated.hpp>
 

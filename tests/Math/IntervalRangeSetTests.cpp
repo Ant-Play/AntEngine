@@ -1,5 +1,5 @@
-#include <Ant/Math/Interval.h>
-#include <Ant/Math/RangeSet.h>
+#include "Math/Interval.h"
+#include "Math/RangeSet.h"
 
 #include <catch_amalgamated.hpp>
 

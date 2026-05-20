@@ -1,4 +1,4 @@
-#include <Ant/Math/InterpCurve.h>
+#include "Math/InterpCurve.h"
 
 #include <catch_amalgamated.hpp>
 

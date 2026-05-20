@@ -1,5 +1,5 @@
-#include <Ant/Application/Application.h>
-#include <Ant/Application/EngineLoop.h>
+#include "Application.h"
+#include "EngineLoop.h"
 
 #include <catch_amalgamated.hpp>
 

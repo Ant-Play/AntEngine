@@ -1,5 +1,5 @@
-#include <Ant/Application/InputEvent.h>
-#include <Ant/Application/WindowDesc.h>
+#include "InputEvent.h"
+#include "WindowDesc.h"
 
 #include <catch_amalgamated.hpp>
 

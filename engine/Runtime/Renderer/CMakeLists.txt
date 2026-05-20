@@ -1,12 +1,15 @@
 add_library(AntRenderer STATIC
-  include/Ant/Renderer/FirstLightRenderer.h
-  src/FirstLightRenderer.cpp
+  Public/FirstLightRenderer.h
+  Private/FirstLightRenderer.cpp
 )
 
 add_library(Ant::Renderer ALIAS AntRenderer)
 
-target_include_directories(AntRenderer PUBLIC
-  include
+target_include_directories(AntRenderer
+  PUBLIC
+    Public
+  PRIVATE
+    Private
 )
 
 target_link_libraries(AntRenderer PUBLIC

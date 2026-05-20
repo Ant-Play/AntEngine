@@ -19,7 +19,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(AntCompilerOptions)
 
 add_subdirectory(engine/Runtime/Core)
-add_subdirectory(engine/Runtime/Math)
+add_subdirectory(engine/Runtime/GeometryCore)
 add_subdirectory(engine/Runtime/Application)
 add_subdirectory(engine/Runtime/RHI)
 

@@ -1,10 +1,10 @@
-#include <Ant/Math/Geometry.h>
-#include <Ant/Math/MathFwd.h>
-#include <Ant/Math/Matrix.h>
-#include <Ant/Math/PrecisionCast.h>
-#include <Ant/Math/Quaternion.h>
-#include <Ant/Math/Transform.h>
-#include <Ant/Math/Vector.h>
+#include "Math/Geometry.h"
+#include "Math/MathFwd.h"
+#include "Math/Matrix.h"
+#include "Math/PrecisionCast.h"
+#include "Math/Quaternion.h"
+#include "Math/Transform.h"
+#include "Math/Vector.h"
 
 #include <catch_amalgamated.hpp>
 

@@ -5,7 +5,6 @@ add_executable(AntSandbox
 target_link_libraries(AntSandbox PRIVATE
   Ant::Application
   Ant::Core
-  Ant::Math
   Ant::Renderer
 )
 

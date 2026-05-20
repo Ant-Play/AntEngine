@@ -11,6 +11,25 @@ The design goal is not a source-compatible UE clone. The goal is a compact
 runtime math layer that can grow toward UE-like capability while staying useful
 to AntEngine's renderer, tools, scene, physics, and game-runtime work.
 
+## Module Placement
+
+Foundational math now lives in Core, matching UE's shape more closely:
+`engine/Runtime/Core/Public/Math` for public headers and
+`engine/Runtime/Core/Private/Math` for compiled math sources. Public includes
+use paths such as `Math/Vector.h`; there is no extra `Ant` directory under
+`Public`, and Core's non-math public headers use feature groups such as
+`Misc`, `Logging`, and `HAL` rather than `Core/Core`.
+
+Higher-level geometry and spatial algorithms live in
+`engine/Runtime/GeometryCore/Public`, grouped by domain: `Collision`,
+`CompGeom`, `Distance`, `Intersection`, and `Spatial`. Render-facing
+large-world helpers that need renderer ownership live in RenderCore, such as
+`RenderRelativeMatrix.h`.
+
+The C++ namespace remains `Ant::Math` for the existing math surface. The
+physical module boundary is about dependencies and ownership, not a source-wide
+namespace churn.
+
 ## Roadmap Vocabulary
 
 Use one vocabulary going forward:
@@ -52,7 +71,7 @@ The first Math foundation is intentionally float-first and scalar. It includes:
   non-finite channel sanitization, and IEEE half-float storage conversion.
 - `Random.h`, `Range.h`, and `UnitConversion.h`: deterministic random streams,
   closed arithmetic ranges, and distance/angle/time conversions.
-- `Math.h`: umbrella include for the public Math surface.
+- `Math.h`: umbrella include for the Core Math surface.
 
 ### Stage 1: API Breadth
 
@@ -83,6 +102,10 @@ Stage 2 added primitive geometry, queries, and interpolation:
 - `InterpCurve.h`: templated curve points, sorted insertion, constant, linear,
   cubic Hermite, and ease-in/ease-out/ease-in-out evaluation for scalar and
   vector values.
+
+The advanced geometry, query, and spatial headers from this stage now belong to
+GeometryCore. `InterpCurve.h` remains Core Math because it is a generic value
+interpolation utility.
 
 ### Stage 3: Platform And Performance
 
@@ -341,13 +364,16 @@ into high-level Matrix, Quaternion, Transform, SoA, or ISPC-facing helpers.
 
 ### Dependency Boundaries
 
-`engine/Runtime/Math` may depend on Core when needed, but common scalar math
-headers should avoid pulling in broad engine systems. Math must not depend on
-Application, RHI, RenderCore, Renderer, D3D12RHI, scene, editor, physics, or
-gameplay modules.
+Core Math must not depend on GeometryCore, Application, RHI, RenderCore,
+Renderer, D3D12RHI, scene, editor, physics, or gameplay modules. Its public
+headers should avoid pulling in broad engine systems.
 
-Other Runtime modules may consume Math through public headers. They should not
-reach into Math private sources or tests.
+GeometryCore may depend on Core Math and should remain independent of rendering,
+application, scene, editor, physics, and gameplay modules. Render-specific math
+helpers live in RenderCore instead of Core Math or GeometryCore.
+
+Other Runtime modules may consume math through public headers. They should not
+reach into private sources or tests.
 
 ### Testing Policy
 

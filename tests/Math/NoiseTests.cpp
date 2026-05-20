@@ -1,5 +1,5 @@
-#include <Ant/Math/Noise.h>
-#include <Ant/Math/Vector.h>
+#include "Math/Noise.h"
+#include "Math/Vector.h"
 
 #include <catch_amalgamated.hpp>
 

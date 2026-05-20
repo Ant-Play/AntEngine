@@ -1,5 +1,5 @@
-#include <Ant/Math/Color.h>
-#include <Ant/Math/Float16.h>
+#include "Math/Color.h"
+#include "Math/Float16.h"
 
 #include <catch_amalgamated.hpp>
 

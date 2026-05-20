@@ -1,5 +1,5 @@
-#include <Ant/Math/LowDiscrepancy.h>
-#include <Ant/Math/IntVector.h>
+#include "Math/LowDiscrepancy.h"
+#include "Math/IntVector.h"
 
 #include <catch_amalgamated.hpp>
 

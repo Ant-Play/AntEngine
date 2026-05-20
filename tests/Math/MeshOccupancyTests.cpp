@@ -1,5 +1,5 @@
-#include <Ant/Math/MeshOccupancy.h>
-#include <Ant/Math/MeshSpatial.h>
+#include "Spatial/MeshOccupancy.h"
+#include "Spatial/MeshSpatial.h"
 
 #include <catch_amalgamated.hpp>
 

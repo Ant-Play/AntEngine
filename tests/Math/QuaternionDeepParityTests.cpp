@@ -1,5 +1,5 @@
-#include <Ant/Math/Quaternion.h>
-#include <Ant/Math/Vector.h>
+#include "Math/Quaternion.h"
+#include "Math/Vector.h"
 
 #include <catch_amalgamated.hpp>
 

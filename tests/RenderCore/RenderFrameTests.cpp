@@ -1,5 +1,5 @@
-#include <Ant/RenderCore/FrameRenderContext.h>
-#include <Ant/RenderCore/RenderFrame.h>
+#include "FrameRenderContext.h"
+#include "RenderFrame.h"
 
 #include <catch_amalgamated.hpp>
 

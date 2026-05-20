@@ -6,9 +6,10 @@ AntEngine is a personal C++20 game engine. The first direction is:
 2. A: Grow into a modern renderer with a proper RHI.
 3. C: Add UE-style architecture where it provides long-term value.
 
-The first milestones build the repository skeleton, CMake workspace, Core module,
-Math module, Application module, RHI contracts, the first D3D12 backend,
-RenderCore, Renderer, Sandbox executable, and Catch2/CTest entry points.
+The first milestones build the repository skeleton, CMake workspace, Core module
+with foundational Math, GeometryCore, Application, RHI contracts, the first
+D3D12 backend, RenderCore, Renderer, Sandbox executable, and Catch2/CTest entry
+points.
 
 The current phase is B: make a small usable game engine. Dear ImGui is kept as
 a debug/development UI tool for overlays and inspection; a larger retained
@@ -82,6 +83,10 @@ press Start on the `AntSandbox` startup project in Visual Studio.
 ## Layout
 
 - `engine/Runtime`: runtime engine modules.
+- runtime modules use UE-like `Public` and `Private` source boundaries; public
+  folders avoid an extra module-name directory and use feature groups instead.
+- `engine/Runtime/Core/Public/Math`: foundational math headers owned by Core.
+- `engine/Runtime/GeometryCore`: advanced geometry, collision, and spatial math.
 - `engine/Runtime/RHI/Backends`: graphics API backend implementations such as
   D3D12RHI.
 - `programs/Sandbox`: first executable testbed.

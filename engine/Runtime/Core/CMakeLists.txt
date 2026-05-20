@@ -1,23 +1,73 @@
 add_library(AntCore STATIC
-  include/Ant/Core/App.h
-  include/Ant/Core/Assert.h
-  include/Ant/Core/Log.h
-  include/Ant/Core/LogCategory.h
-  include/Ant/Core/LogSink.h
-  include/Ant/Core/LogVerbosity.h
-  include/Ant/Core/Time.h
-  include/Ant/Core/Version.h
-  src/App.cpp
-  src/Assert.cpp
-  src/Log.cpp
-  src/Time.cpp
-  src/Version.cpp
+  Public/Misc/App.h
+  Public/Misc/Assert.h
+  Public/Logging/Log.h
+  Public/Logging/LogCategory.h
+  Public/Logging/LogSink.h
+  Public/Logging/LogVerbosity.h
+  Public/HAL/Time.h
+  Public/Misc/Version.h
+  Public/Math/Angle.h
+  Public/Math/BasicMathExpressionEvaluator.h
+  Public/Math/BigInt.h
+  Public/Math/Bounds.h
+  Public/Math/Color.h
+  Public/Math/ColorList.h
+  Public/Math/DoubleFloat.h
+  Public/Math/DualQuat.h
+  Public/Math/Float16.h
+  Public/Math/FloatPacker.h
+  Public/Math/Geometry.h
+  Public/Math/GuardedInt.h
+  Public/Math/Int128.h
+  Public/Math/InterpCurve.h
+  Public/Math/Interval.h
+  Public/Math/IntVector.h
+  Public/Math/LowDiscrepancy.h
+  Public/Math/Math.h
+  Public/Math/MathCommon.h
+  Public/Math/MathFwd.h
+  Public/Math/MathInterpolation.h
+  Public/Math/Matrix.h
+  Public/Math/MatrixTypes.h
+  Public/Math/Noise.h
+  Public/Math/PackedTypes.h
+  Public/Math/PlatformMath.h
+  Public/Math/PolynomialRootSolver.h
+  Public/Math/PrecisionCast.h
+  Public/Math/Quaternion.h
+  Public/Math/Random.h
+  Public/Math/Range.h
+  Public/Math/RangeSet.h
+  Public/Math/RealTypes.h
+  Public/Math/Rotator.h
+  Public/Math/SHMath.h
+  Public/Math/SimdDetection.h
+  Public/Math/SoAMath.h
+  Public/Math/Statistics.h
+  Public/Math/Transform.h
+  Public/Math/TransformCalculus.h
+  Public/Math/TransformVectorized.h
+  Public/Math/UnitConversion.h
+  Public/Math/Vector.h
+  Public/Math/VectorizedMath.h
+  Public/Math/VectorRegister.h
+  Private/App.cpp
+  Private/Assert.cpp
+  Private/Log.cpp
+  Private/Time.cpp
+  Private/Version.cpp
+  Private/Math/Matrix.cpp
+  Private/Math/Vector.cpp
 )
 
 add_library(Ant::Core ALIAS AntCore)
 
-target_include_directories(AntCore PUBLIC
-  include
+target_include_directories(AntCore
+  PUBLIC
+    Public
+  PRIVATE
+    Private
 )
 
 ant_configure_target(AntCore)

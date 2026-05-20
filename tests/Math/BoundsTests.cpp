@@ -1,5 +1,5 @@
-#include <Ant/Math/Bounds.h>
-#include <Ant/Math/MathFwd.h>
+#include "Math/Bounds.h"
+#include "Math/MathFwd.h"
 
 #include <catch_amalgamated.hpp>
 

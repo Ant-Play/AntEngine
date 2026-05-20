@@ -1,6 +1,6 @@
-#include <Ant/Math/Matrix.h>
-#include <Ant/Math/Quaternion.h>
-#include <Ant/Math/Rotator.h>
+#include "Math/Matrix.h"
+#include "Math/Quaternion.h"
+#include "Math/Rotator.h"
 
 #include <catch_amalgamated.hpp>
 

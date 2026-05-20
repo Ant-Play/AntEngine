@@ -1,8 +1,8 @@
-#include <Ant/Application/EngineLoop.h>
-#include <Ant/Core/Log.h>
-#include <Ant/Core/Version.h>
-#include <Ant/Math/Vector.h>
-#include <Ant/Renderer/FirstLightRenderer.h>
+#include "EngineLoop.h"
+#include "Logging/Log.h"
+#include "Misc/Version.h"
+#include "Math/Vector.h"
+#include "FirstLightRenderer.h"
 
 #include "SandboxRunMode.h"
 

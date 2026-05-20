@@ -1,16 +1,19 @@
 add_library(AntRHI STATIC
-  include/Ant/RHI/RHI.h
-  include/Ant/RHI/RHIDevice.h
-  include/Ant/RHI/RHIFrame.h
-  include/Ant/RHI/RHIResource.h
-  include/Ant/RHI/RHISwapChain.h
-  src/RHI.cpp
+  Public/RHI.h
+  Public/RHIDevice.h
+  Public/RHIFrame.h
+  Public/RHIResource.h
+  Public/RHISwapChain.h
+  Private/RHI.cpp
 )
 
 add_library(Ant::RHI ALIAS AntRHI)
 
-target_include_directories(AntRHI PUBLIC
-  include
+target_include_directories(AntRHI
+  PUBLIC
+    Public
+  PRIVATE
+    Private
 )
 
 target_link_libraries(AntRHI PUBLIC

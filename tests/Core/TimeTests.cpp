@@ -1,5 +1,5 @@
-#include <Ant/Core/App.h>
-#include <Ant/Core/Time.h>
+#include "Misc/App.h"
+#include "HAL/Time.h"
 
 #include <catch_amalgamated.hpp>
 #include <chrono>

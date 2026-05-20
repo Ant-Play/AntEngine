@@ -1,6 +1,6 @@
-#include <Ant/Math/PlatformMath.h>
-#include <Ant/Math/SimdDetection.h>
-#include <Ant/Math/VectorRegister.h>
+#include "Math/PlatformMath.h"
+#include "Math/SimdDetection.h"
+#include "Math/VectorRegister.h"
 
 #include <catch_amalgamated.hpp>
 

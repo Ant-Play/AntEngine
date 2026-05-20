@@ -1,5 +1,5 @@
-#include <Ant/Math/Angle.h>
-#include <Ant/Math/Rotator.h>
+#include "Math/Angle.h"
+#include "Math/Rotator.h"
 
 #include <catch_amalgamated.hpp>
 

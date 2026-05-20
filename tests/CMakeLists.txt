@@ -102,7 +102,9 @@ ant_add_test_executable(AntMathTests
 )
 
 target_link_libraries(AntMathTests PRIVATE
-  Ant::Math
+  Ant::Core
+  Ant::GeometryCore
+  Ant::RenderCore
 )
 
 ant_add_test_executable(AntApplicationTests

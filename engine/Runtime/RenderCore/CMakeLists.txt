@@ -1,13 +1,17 @@
 add_library(AntRenderCore STATIC
-  include/Ant/RenderCore/FrameRenderContext.h
-  include/Ant/RenderCore/RenderFrame.h
-  src/RenderFrame.cpp
+  Public/FrameRenderContext.h
+  Public/RenderFrame.h
+  Public/RenderRelativeMatrix.h
+  Private/RenderFrame.cpp
 )
 
 add_library(Ant::RenderCore ALIAS AntRenderCore)
 
-target_include_directories(AntRenderCore PUBLIC
-  include
+target_include_directories(AntRenderCore
+  PUBLIC
+    Public
+  PRIVATE
+    Private
 )
 
 target_link_libraries(AntRenderCore PUBLIC

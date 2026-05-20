@@ -1,4 +1,4 @@
-#include <Ant/Math/SpatialQuery.h>
+#include "Spatial/SpatialQuery.h"
 
 #include <catch_amalgamated.hpp>
 

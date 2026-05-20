@@ -1,8 +1,10 @@
 # Module Map
 
 Milestone 2 adds the first rendering stack while keeping Runtime organized by
-large domains. Graphics API implementations live under `RHI/Backends` instead
-of standing beside broad modules such as `Core`, `Math`, or `Application`.
+large domains. Runtime modules use UE-like `Public` and `Private` boundaries,
+with public headers grouped by feature instead of an extra module-name folder.
+Graphics API implementations live under `RHI/Backends` instead of standing
+beside broad modules such as `Core`, `GeometryCore`, or `Application`.
 
 ## Runtime
 
@@ -16,21 +18,26 @@ Responsibilities:
 - UE-like assertions through `ANT_CHECK`, `ANT_VERIFY`, and `ANT_ENSURE`
 - logging categories through `ANT_LOG`, `ANT_CLOG`, and `LogCategory`
 - monotonic time utilities through `PlatformTime`, `TimeSpan`, `Timeout`, and `App`
-- no dependency on Math, rendering, scene, editor, or game modules
+- public service headers grouped under `Misc`, `Logging`, and `HAL`
+- foundational Math headers under `Core/Public/Math`, included as `Math/...`
+- core scalar, vector, matrix, quaternion, transform, color, random, range,
+  precision, SIMD facade, and utility math types
+- no dependency on GeometryCore, rendering, scene, editor, or game modules
 
-### Math
+### GeometryCore
 
-Path: `engine/Runtime/Math`
+Path: `engine/Runtime/GeometryCore`
 
 Responsibilities:
 
-- full-name math types such as `Vector2`, `Vector3`, `Vector4`, `Matrix4x4`,
-  `Quaternion`, `Rotator`, and `Transform`
-- clean-room, UE-inspired scalar helpers and constants through `MathCommon.h`
-- first-pass geometry, color, half-float, random stream, range, and unit
-  conversion helpers
-- umbrella public include through `<Ant/Math/Math.h>`
-- no dependency on rendering, scene, editor, or game modules
+- advanced geometry primitives and query helpers that sit above Core Math
+- collision broadphase and narrowphase helpers
+- computational geometry such as convex hull, Delaunay, and exact predicates
+- spatial structures such as octrees, AABB trees, spatial hash grids, and mesh
+  occupancy helpers
+- depends on Core
+- no dependency on RenderCore, Renderer, RHI, Application, scene, editor, or game
+  modules
 
 ### Application
 
@@ -69,8 +76,8 @@ Responsibilities:
   native command list details
 
 The target remains `Ant::D3D12RHI`, with public include
-`<Ant/D3D12RHI/D3D12RHI.h>`, so consumers do not depend on the physical backend
-folder layout.
+`D3D12RHI.h`, so consumers do not depend on the physical backend folder
+layout.
 
 ### RenderCore
 
@@ -79,6 +86,7 @@ Path: `engine/Runtime/RenderCore`
 Responsibilities:
 
 - frame-level render helpers such as `RenderFrame` and `FrameRenderContext`
+- render-facing large-world helpers such as `RenderRelativeMatrix`
 - future render resources, pass helpers, and render graph foundations
 - depends on Core and RHI
 - does not depend on D3D12RHI, Renderer, Application, scene, editor, or gameplay

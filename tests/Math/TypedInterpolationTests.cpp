@@ -1,4 +1,4 @@
-#include <Ant/Math/MathInterpolation.h>
+#include "Math/MathInterpolation.h"
 
 #include <catch_amalgamated.hpp>
 

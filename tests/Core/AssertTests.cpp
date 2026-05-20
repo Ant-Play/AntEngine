@@ -1,4 +1,4 @@
-#include <Ant/Core/Assert.h>
+#include "Misc/Assert.h"
 
 #include <catch_amalgamated.hpp>
 #include <string>

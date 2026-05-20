@@ -1,4 +1,4 @@
-#include <Ant/Math/GeometryQueries.h>
+#include "Intersection/GeometryQueries.h"
 
 #include <catch_amalgamated.hpp>
 
