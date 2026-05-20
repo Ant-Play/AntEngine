@@ -162,7 +162,7 @@ git commit -m "feat: add scalar vector mask and integer registers"
 - Test: `tests/Math/VectorRegisterTests.cpp`
 - Test: `tests/Math/VectorRegisterDoubleTests.cpp`
 
-- [ ] Add scalar reference APIs to `ScalarVectorRegister4f`, `ScalarVectorRegister4d`, and `ScalarVectorRegister4i`:
+- [x] Add scalar reference APIs to `ScalarVectorRegister4f`, `ScalarVectorRegister4d`, and `ScalarVectorRegister4i`:
 
 ```cpp
 static RegisterT LoadAligned(const LaneT* values) noexcept;
@@ -177,9 +177,9 @@ template <std::size_t AX, std::size_t AY, std::size_t BZ, std::size_t BW>
 static RegisterT Shuffle(const RegisterT& a, const RegisterT& b) noexcept;
 ```
 
-- [ ] Keep lane indexes compile-time checked with `static_assert(index < 4)` inside each template.
-- [ ] Add tests for `Load1`, `Load2`, `Load3`, `Load3W1`, `Replicate`, `Swizzle<2, 1, 0, 3>`, and `Shuffle<0, 3, 1, 2>` on float, double, and integer registers.
-- [ ] Run the same build and `ctest` commands from Task 1.
+- [x] Keep lane indexes compile-time checked with `static_assert(index < 4)` inside each template.
+- [x] Add tests for `Load1`, `Load2`, `Load3`, `Load3W1`, `Replicate`, `Swizzle<2, 1, 0, 3>`, and `Shuffle<0, 3, 1, 2>` on float, double, and integer registers.
+- [x] Run the same build and `ctest` commands from Task 1.
 - [ ] Commit:
 
 ```bash

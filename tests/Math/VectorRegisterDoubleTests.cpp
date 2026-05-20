@@ -37,6 +37,23 @@ TEST_CASE("VectorMask4d exposes stable all-bits lanes", "[Math][VectorRegister]"
     CHECK(mask.Bits(4) == 0xffffffffffffffffull);
 }
 
+TEST_CASE("ScalarVectorRegister4d supports UE-shaped load replicate swizzle and shuffle helpers", "[Math][VectorRegister]")
+{
+    alignas(16) const double source[4] = { 1.0, 2.0, 3.0, 4.0 };
+    const double one = 9.0;
+    const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(10.0, 20.0, 30.0, 40.0);
+    const Ant::Math::ScalarVectorRegister4d b = Ant::Math::ScalarVectorRegister4d::Make(50.0, 60.0, 70.0, 80.0);
+
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::LoadAligned(source)), 1.0, 2.0, 3.0, 4.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Load1(&one)), 9.0, 9.0, 9.0, 9.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Load2(source)), 1.0, 2.0, 0.0, 0.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Load3(source)), 1.0, 2.0, 3.0, 0.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Load3W1(source)), 1.0, 2.0, 3.0, 1.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Replicate(7.0)), 7.0, 7.0, 7.0, 7.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Swizzle<2, 1, 0, 3>(a)), 30.0, 20.0, 10.0, 40.0);
+    CheckDoubleLanes(ToDoubleArray(Ant::Math::ScalarVectorRegister4d::Shuffle<0, 3, 1, 2>(a, b)), 10.0, 40.0, 60.0, 70.0);
+}
+
 TEST_CASE("ScalarVectorRegister4d loads stores and performs lane arithmetic", "[Math][VectorRegister]")
 {
     const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(1.0, 4.0, 9.0, 16.0);

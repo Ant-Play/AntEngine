@@ -85,6 +85,40 @@ TEST_CASE("ScalarVectorRegister4i supports lane arithmetic bitwise compare and s
     CheckIntLanes(ToIntArray(Ant::Math::VectorRegister4i::Make(7, 8, 9, 10)), 7, 8, 9, 10);
 }
 
+TEST_CASE("ScalarVectorRegister4f supports UE-shaped load replicate swizzle and shuffle helpers", "[Math][VectorRegister]")
+{
+    alignas(16) const float source[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
+    const float one = 9.0f;
+    const Ant::Math::ScalarVectorRegister4f a = Ant::Math::ScalarVectorRegister4f::Make(10.0f, 20.0f, 30.0f, 40.0f);
+    const Ant::Math::ScalarVectorRegister4f b = Ant::Math::ScalarVectorRegister4f::Make(50.0f, 60.0f, 70.0f, 80.0f);
+
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::LoadAligned(source)), 1.0f, 2.0f, 3.0f, 4.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Load1(&one)), 9.0f, 9.0f, 9.0f, 9.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Load2(source)), 1.0f, 2.0f, 0.0f, 0.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Load3(source)), 1.0f, 2.0f, 3.0f, 0.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Load3W1(source)), 1.0f, 2.0f, 3.0f, 1.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Replicate(7.0f)), 7.0f, 7.0f, 7.0f, 7.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Swizzle<2, 1, 0, 3>(a)), 30.0f, 20.0f, 10.0f, 40.0f);
+    CheckLanes(ToArray(Ant::Math::ScalarVectorRegister4f::Shuffle<0, 3, 1, 2>(a, b)), 10.0f, 40.0f, 60.0f, 70.0f);
+}
+
+TEST_CASE("ScalarVectorRegister4i supports UE-shaped load replicate swizzle and shuffle helpers", "[Math][VectorRegister]")
+{
+    alignas(16) const std::int32_t source[4] = { 1, 2, 3, 4 };
+    const std::int32_t one = 9;
+    const Ant::Math::ScalarVectorRegister4i a = Ant::Math::ScalarVectorRegister4i::Make(10, 20, 30, 40);
+    const Ant::Math::ScalarVectorRegister4i b = Ant::Math::ScalarVectorRegister4i::Make(50, 60, 70, 80);
+
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::LoadAligned(source)), 1, 2, 3, 4);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Load1(&one)), 9, 9, 9, 9);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Load2(source)), 1, 2, 0, 0);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Load3(source)), 1, 2, 3, 0);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Load3W1(source)), 1, 2, 3, 1);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Replicate(7)), 7, 7, 7, 7);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Swizzle<2, 1, 0, 3>(a)), 30, 20, 10, 40);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Shuffle<0, 3, 1, 2>(a, b)), 10, 40, 60, 70);
+}
+
 TEST_CASE("ScalarVectorRegister4f loads stores and performs lane arithmetic", "[Math][VectorRegister]")
 {
     const Ant::Math::ScalarVectorRegister4f a = Ant::Math::ScalarVectorRegister4f::Make(1.0f, 4.0f, 9.0f, 16.0f);

@@ -146,6 +146,50 @@ namespace Ant::Math
             return ScalarVectorRegister4f(values[0], values[1], values[2], values[3]);
         }
 
+        static ScalarVectorRegister4f LoadAligned(const float* values) noexcept
+        {
+            return Load(values);
+        }
+
+        static ScalarVectorRegister4f Load1(const float* value) noexcept
+        {
+            return Replicate(*value);
+        }
+
+        static constexpr ScalarVectorRegister4f Load2(const float* values) noexcept
+        {
+            return ScalarVectorRegister4f(values[0], values[1], 0.0f, 0.0f);
+        }
+
+        static constexpr ScalarVectorRegister4f Load3(const float* values) noexcept
+        {
+            return ScalarVectorRegister4f(values[0], values[1], values[2], 0.0f);
+        }
+
+        static constexpr ScalarVectorRegister4f Load3W1(const float* values) noexcept
+        {
+            return ScalarVectorRegister4f(values[0], values[1], values[2], 1.0f);
+        }
+
+        static constexpr ScalarVectorRegister4f Replicate(float value) noexcept
+        {
+            return ScalarVectorRegister4f(value, value, value, value);
+        }
+
+        template <std::size_t X, std::size_t Y, std::size_t Z, std::size_t W>
+        static constexpr ScalarVectorRegister4f Swizzle(const ScalarVectorRegister4f& value) noexcept
+        {
+            static_assert(X < 4 && Y < 4 && Z < 4 && W < 4);
+            return ScalarVectorRegister4f(value.m_Lanes[X], value.m_Lanes[Y], value.m_Lanes[Z], value.m_Lanes[W]);
+        }
+
+        template <std::size_t AX, std::size_t AY, std::size_t BZ, std::size_t BW>
+        static constexpr ScalarVectorRegister4f Shuffle(const ScalarVectorRegister4f& a, const ScalarVectorRegister4f& b) noexcept
+        {
+            static_assert(AX < 4 && AY < 4 && BZ < 4 && BW < 4);
+            return ScalarVectorRegister4f(a.m_Lanes[AX], a.m_Lanes[AY], b.m_Lanes[BZ], b.m_Lanes[BW]);
+        }
+
         constexpr float Lane(std::size_t index) const noexcept
         {
             return m_Lanes[index < 4 ? index : 0];
@@ -357,6 +401,50 @@ namespace Ant::Math
             return ScalarVectorRegister4d(values[0], values[1], values[2], values[3]);
         }
 
+        static ScalarVectorRegister4d LoadAligned(const double* values) noexcept
+        {
+            return Load(values);
+        }
+
+        static constexpr ScalarVectorRegister4d Load1(const double* value) noexcept
+        {
+            return Replicate(*value);
+        }
+
+        static constexpr ScalarVectorRegister4d Load2(const double* values) noexcept
+        {
+            return ScalarVectorRegister4d(values[0], values[1], 0.0, 0.0);
+        }
+
+        static constexpr ScalarVectorRegister4d Load3(const double* values) noexcept
+        {
+            return ScalarVectorRegister4d(values[0], values[1], values[2], 0.0);
+        }
+
+        static constexpr ScalarVectorRegister4d Load3W1(const double* values) noexcept
+        {
+            return ScalarVectorRegister4d(values[0], values[1], values[2], 1.0);
+        }
+
+        static constexpr ScalarVectorRegister4d Replicate(double value) noexcept
+        {
+            return ScalarVectorRegister4d(value, value, value, value);
+        }
+
+        template <std::size_t X, std::size_t Y, std::size_t Z, std::size_t W>
+        static constexpr ScalarVectorRegister4d Swizzle(const ScalarVectorRegister4d& value) noexcept
+        {
+            static_assert(X < 4 && Y < 4 && Z < 4 && W < 4);
+            return ScalarVectorRegister4d(value.m_Lanes[X], value.m_Lanes[Y], value.m_Lanes[Z], value.m_Lanes[W]);
+        }
+
+        template <std::size_t AX, std::size_t AY, std::size_t BZ, std::size_t BW>
+        static constexpr ScalarVectorRegister4d Shuffle(const ScalarVectorRegister4d& a, const ScalarVectorRegister4d& b) noexcept
+        {
+            static_assert(AX < 4 && AY < 4 && BZ < 4 && BW < 4);
+            return ScalarVectorRegister4d(a.m_Lanes[AX], a.m_Lanes[AY], b.m_Lanes[BZ], b.m_Lanes[BW]);
+        }
+
         constexpr double Lane(std::size_t index) const noexcept
         {
             return m_Lanes[index < 4 ? index : 0];
@@ -493,6 +581,50 @@ namespace Ant::Math
         static ScalarVectorRegister4i Load(const std::int32_t* values) noexcept
         {
             return ScalarVectorRegister4i(values[0], values[1], values[2], values[3]);
+        }
+
+        static ScalarVectorRegister4i LoadAligned(const std::int32_t* values) noexcept
+        {
+            return Load(values);
+        }
+
+        static constexpr ScalarVectorRegister4i Load1(const std::int32_t* value) noexcept
+        {
+            return Replicate(*value);
+        }
+
+        static constexpr ScalarVectorRegister4i Load2(const std::int32_t* values) noexcept
+        {
+            return ScalarVectorRegister4i(values[0], values[1], 0, 0);
+        }
+
+        static constexpr ScalarVectorRegister4i Load3(const std::int32_t* values) noexcept
+        {
+            return ScalarVectorRegister4i(values[0], values[1], values[2], 0);
+        }
+
+        static constexpr ScalarVectorRegister4i Load3W1(const std::int32_t* values) noexcept
+        {
+            return ScalarVectorRegister4i(values[0], values[1], values[2], 1);
+        }
+
+        static constexpr ScalarVectorRegister4i Replicate(std::int32_t value) noexcept
+        {
+            return ScalarVectorRegister4i(value, value, value, value);
+        }
+
+        template <std::size_t X, std::size_t Y, std::size_t Z, std::size_t W>
+        static constexpr ScalarVectorRegister4i Swizzle(const ScalarVectorRegister4i& value) noexcept
+        {
+            static_assert(X < 4 && Y < 4 && Z < 4 && W < 4);
+            return ScalarVectorRegister4i(value.m_Lanes[X], value.m_Lanes[Y], value.m_Lanes[Z], value.m_Lanes[W]);
+        }
+
+        template <std::size_t AX, std::size_t AY, std::size_t BZ, std::size_t BW>
+        static constexpr ScalarVectorRegister4i Shuffle(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            static_assert(AX < 4 && AY < 4 && BZ < 4 && BW < 4);
+            return ScalarVectorRegister4i(a.m_Lanes[AX], a.m_Lanes[AY], b.m_Lanes[BZ], b.m_Lanes[BW]);
         }
 
         constexpr std::int32_t Lane(std::size_t index) const noexcept
