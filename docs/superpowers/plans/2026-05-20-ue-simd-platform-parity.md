@@ -230,7 +230,7 @@ git commit -m "feat: extend sse2 vector register parity"
 - Test: `tests/Math/PlatformMathTests.cpp`
 - Test: `tests/Math/VectorRegisterTests.cpp`
 
-- [ ] Add platform capability constants without changing public math behavior:
+- [x] Add platform capability constants without changing public math behavior:
 
 ```cpp
 struct PlatformMathCapabilities
@@ -242,11 +242,11 @@ struct PlatformMathCapabilities
 };
 ```
 
-- [ ] Add `PlatformMath::GetCapabilities()` and test that the returned flags match compile-time backend selection.
-- [ ] Add `VectorRegisterBackend::Neon` and `ANT_MATH_VECTOR_REGISTER_HAS_NEON` detection for ARM/ARM64 compilers, but keep NEON mapped to scalar until a dedicated backend is implemented.
-- [ ] Add a `GetVectorRegisterBackendName()` test that accepts `"Scalar"`, `"SSE2"`, or `"NEON-Scalar"` depending on compile-time gates.
-- [ ] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Add `PlatformMath::GetCapabilities()` and test that the returned flags match compile-time backend selection.
+- [x] Add `VectorRegisterBackend::Neon` and `ANT_MATH_VECTOR_REGISTER_HAS_NEON` detection for ARM/ARM64 compilers, but keep NEON mapped to scalar until a dedicated backend is implemented.
+- [x] Add a `GetVectorRegisterBackendName()` test that accepts `"Scalar"`, `"SSE2"`, or `"NEON-Scalar"` depending on compile-time gates.
+- [x] Run the same build and `ctest` commands from Task 1.
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/PlatformMath.h engine/Runtime/Math/include/Ant/Math/VectorRegister.h tests/Math/PlatformMathTests.cpp tests/Math/VectorRegisterTests.cpp

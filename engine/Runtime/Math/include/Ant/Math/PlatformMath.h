@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Ant/Math/MathCommon.h>
+#include <Ant/Math/SimdDetection.h>
 
 #include <cmath>
 #include <cstdint>
@@ -8,9 +9,27 @@
 
 namespace Ant::Math
 {
+    struct PlatformMathCapabilities
+    {
+        bool HasSse2;
+        bool HasNeon;
+        bool HasVectorRegister4f;
+        bool HasVectorRegister4d;
+    };
+
     class PlatformMath
     {
     public:
+        static constexpr PlatformMathCapabilities GetCapabilities() noexcept
+        {
+            return PlatformMathCapabilities{
+                SimdDetection::HasSse2,
+                SimdDetection::HasNeon,
+                true,
+                true
+            };
+        }
+
         static float Sin(float value) noexcept { return std::sin(value); }
         static float Cos(float value) noexcept { return std::cos(value); }
         static float Tan(float value) noexcept { return std::tan(value); }

@@ -1,4 +1,6 @@
 #include <Ant/Math/PlatformMath.h>
+#include <Ant/Math/SimdDetection.h>
+#include <Ant/Math/VectorRegister.h>
 
 #include <catch_amalgamated.hpp>
 
@@ -74,4 +76,27 @@ TEST_CASE("PlatformMath exposes integer bit helpers", "[Math][PlatformMath]")
     CHECK(Ant::Math::PlatformMath::CeilLogTwo(1u) == 0);
     CHECK(Ant::Math::PlatformMath::CeilLogTwo(17u) == 5);
     CHECK(Ant::Math::PlatformMath::CeilLogTwo(0x100000001ull) == 33);
+}
+
+TEST_CASE("PlatformMath reports SIMD capability flags", "[Math][PlatformMath]")
+{
+    const Ant::Math::PlatformMathCapabilities capabilities = Ant::Math::PlatformMath::GetCapabilities();
+
+    CHECK(capabilities.HasSse2 == Ant::Math::SimdDetection::HasSse2);
+    CHECK(capabilities.HasNeon == Ant::Math::SimdDetection::HasNeon);
+    CHECK(capabilities.HasVectorRegister4f);
+    CHECK(capabilities.HasVectorRegister4d);
+
+    if constexpr (Ant::Math::SimdDetection::HasSse2)
+    {
+        CHECK(Ant::Math::GetVectorRegisterBackend() == Ant::Math::VectorRegisterBackend::Sse2);
+    }
+    else if constexpr (Ant::Math::SimdDetection::HasNeon)
+    {
+        CHECK(Ant::Math::GetVectorRegisterBackend() == Ant::Math::VectorRegisterBackend::NeonScalar);
+    }
+    else
+    {
+        CHECK(Ant::Math::GetVectorRegisterBackend() == Ant::Math::VectorRegisterBackend::Scalar);
+    }
 }
