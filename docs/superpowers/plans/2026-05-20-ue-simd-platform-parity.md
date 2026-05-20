@@ -293,11 +293,11 @@ git commit -m "feat: add vectorized matrix quaternion helper seed"
 - Test: `tests/Math/TransformVectorizedTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] Add `TransformVectorized` as an opt-in helper object with `VectorRegister4f` storage for rotation, translation, and scale. Keep existing `Transform` as the canonical public value type.
-- [ ] Implement `FromTransform`, `ToTransform`, `Blend`, `Multiply`, `TransformPosition`, and `TransformVector`.
-- [ ] Add tests comparing every helper against existing scalar `Transform` behavior with translation, non-uniform scale, rotation, and identity cases.
-- [ ] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Add `TransformVectorized` as an opt-in helper object with `VectorRegister4f` storage for rotation, translation, and scale. Keep existing `Transform` as the canonical public value type.
+- [x] Implement `FromTransform`, `ToTransform`, `Blend`, `Multiply`, `TransformPosition`, and `TransformVector`.
+- [x] Add tests comparing every helper against existing scalar `Transform` behavior with translation, non-uniform scale, rotation, and identity cases.
+- [x] Run the same build and `ctest` commands from Task 1.
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/TransformVectorized.h engine/Runtime/Math/include/Ant/Math/Math.h engine/Runtime/Math/CMakeLists.txt tests/Math/TransformVectorizedTests.cpp tests/CMakeLists.txt

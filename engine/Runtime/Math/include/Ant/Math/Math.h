@@ -55,6 +55,7 @@
 #include <Ant/Math/StaticAABBTree.h>
 #include <Ant/Math/Transform.h>
 #include <Ant/Math/TransformCalculus.h>
+#include <Ant/Math/TransformVectorized.h>
 #include <Ant/Math/UnitConversion.h>
 #include <Ant/Math/Vector.h>
 #include <Ant/Math/VectorizedMath.h>
