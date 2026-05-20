@@ -33,6 +33,92 @@ namespace Ant::Math
         }
     }
 
+    class VectorMask4f
+    {
+    public:
+        constexpr VectorMask4f() noexcept = default;
+
+        constexpr VectorMask4f(std::uint32_t x, std::uint32_t y, std::uint32_t z, std::uint32_t w) noexcept
+            : m_Bits{ x, y, z, w }
+        {
+        }
+
+        static constexpr VectorMask4f Make(bool x, bool y, bool z, bool w) noexcept
+        {
+            return VectorMask4f(
+                x ? 0xffffffffu : 0u,
+                y ? 0xffffffffu : 0u,
+                z ? 0xffffffffu : 0u,
+                w ? 0xffffffffu : 0u);
+        }
+
+        static constexpr VectorMask4f AllTrue() noexcept
+        {
+            return Make(true, true, true, true);
+        }
+
+        static constexpr VectorMask4f AllFalse() noexcept
+        {
+            return Make(false, false, false, false);
+        }
+
+        constexpr bool Lane(std::size_t index) const noexcept
+        {
+            return Bits(index) != 0u;
+        }
+
+        constexpr std::uint32_t Bits(std::size_t index) const noexcept
+        {
+            return m_Bits[index < 4 ? index : 0];
+        }
+
+    private:
+        std::array<std::uint32_t, 4> m_Bits{ 0u, 0u, 0u, 0u };
+    };
+
+    class VectorMask4d
+    {
+    public:
+        constexpr VectorMask4d() noexcept = default;
+
+        constexpr VectorMask4d(std::uint64_t x, std::uint64_t y, std::uint64_t z, std::uint64_t w) noexcept
+            : m_Bits{ x, y, z, w }
+        {
+        }
+
+        static constexpr VectorMask4d Make(bool x, bool y, bool z, bool w) noexcept
+        {
+            return VectorMask4d(
+                x ? 0xffffffffffffffffull : 0ull,
+                y ? 0xffffffffffffffffull : 0ull,
+                z ? 0xffffffffffffffffull : 0ull,
+                w ? 0xffffffffffffffffull : 0ull);
+        }
+
+        static constexpr VectorMask4d AllTrue() noexcept
+        {
+            return Make(true, true, true, true);
+        }
+
+        static constexpr VectorMask4d AllFalse() noexcept
+        {
+            return Make(false, false, false, false);
+        }
+
+        constexpr bool Lane(std::size_t index) const noexcept
+        {
+            return Bits(index) != 0ull;
+        }
+
+        constexpr std::uint64_t Bits(std::size_t index) const noexcept
+        {
+            return m_Bits[index < 4 ? index : 0];
+        }
+
+    private:
+        std::array<std::uint64_t, 4> m_Bits{ 0ull, 0ull, 0ull, 0ull };
+    };
+
     enum class VectorRegisterBackend
     {
         Scalar,
@@ -389,6 +475,154 @@ namespace Ant::Math
         std::array<double, 4> m_Lanes{ 0.0, 0.0, 0.0, 0.0 };
     };
 
+    class ScalarVectorRegister4i
+    {
+    public:
+        constexpr ScalarVectorRegister4i() noexcept = default;
+
+        constexpr ScalarVectorRegister4i(std::int32_t x, std::int32_t y, std::int32_t z, std::int32_t w) noexcept
+            : m_Lanes{ x, y, z, w }
+        {
+        }
+
+        static constexpr ScalarVectorRegister4i Make(std::int32_t x, std::int32_t y, std::int32_t z, std::int32_t w) noexcept
+        {
+            return ScalarVectorRegister4i(x, y, z, w);
+        }
+
+        static ScalarVectorRegister4i Load(const std::int32_t* values) noexcept
+        {
+            return ScalarVectorRegister4i(values[0], values[1], values[2], values[3]);
+        }
+
+        constexpr std::int32_t Lane(std::size_t index) const noexcept
+        {
+            return m_Lanes[index < 4 ? index : 0];
+        }
+
+        void Store(std::int32_t* values) const noexcept
+        {
+            values[0] = m_Lanes[0];
+            values[1] = m_Lanes[1];
+            values[2] = m_Lanes[2];
+            values[3] = m_Lanes[3];
+        }
+
+        static constexpr ScalarVectorRegister4i Min(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] < b.m_Lanes[0] ? a.m_Lanes[0] : b.m_Lanes[0],
+                a.m_Lanes[1] < b.m_Lanes[1] ? a.m_Lanes[1] : b.m_Lanes[1],
+                a.m_Lanes[2] < b.m_Lanes[2] ? a.m_Lanes[2] : b.m_Lanes[2],
+                a.m_Lanes[3] < b.m_Lanes[3] ? a.m_Lanes[3] : b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i Max(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] > b.m_Lanes[0] ? a.m_Lanes[0] : b.m_Lanes[0],
+                a.m_Lanes[1] > b.m_Lanes[1] ? a.m_Lanes[1] : b.m_Lanes[1],
+                a.m_Lanes[2] > b.m_Lanes[2] ? a.m_Lanes[2] : b.m_Lanes[2],
+                a.m_Lanes[3] > b.m_Lanes[3] ? a.m_Lanes[3] : b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i And(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] & b.m_Lanes[0],
+                a.m_Lanes[1] & b.m_Lanes[1],
+                a.m_Lanes[2] & b.m_Lanes[2],
+                a.m_Lanes[3] & b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i Or(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] | b.m_Lanes[0],
+                a.m_Lanes[1] | b.m_Lanes[1],
+                a.m_Lanes[2] | b.m_Lanes[2],
+                a.m_Lanes[3] | b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i Xor(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] ^ b.m_Lanes[0],
+                a.m_Lanes[1] ^ b.m_Lanes[1],
+                a.m_Lanes[2] ^ b.m_Lanes[2],
+                a.m_Lanes[3] ^ b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i AndNot(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                (~a.m_Lanes[0]) & b.m_Lanes[0],
+                (~a.m_Lanes[1]) & b.m_Lanes[1],
+                (~a.m_Lanes[2]) & b.m_Lanes[2],
+                (~a.m_Lanes[3]) & b.m_Lanes[3]);
+        }
+
+        static constexpr ScalarVectorRegister4i CompareEqual(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] == b.m_Lanes[0] ? -1 : 0,
+                a.m_Lanes[1] == b.m_Lanes[1] ? -1 : 0,
+                a.m_Lanes[2] == b.m_Lanes[2] ? -1 : 0,
+                a.m_Lanes[3] == b.m_Lanes[3] ? -1 : 0);
+        }
+
+        static constexpr ScalarVectorRegister4i CompareGreater(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] > b.m_Lanes[0] ? -1 : 0,
+                a.m_Lanes[1] > b.m_Lanes[1] ? -1 : 0,
+                a.m_Lanes[2] > b.m_Lanes[2] ? -1 : 0,
+                a.m_Lanes[3] > b.m_Lanes[3] ? -1 : 0);
+        }
+
+        static constexpr ScalarVectorRegister4i Select(
+            const ScalarVectorRegister4i& mask,
+            const ScalarVectorRegister4i& trueValue,
+            const ScalarVectorRegister4i& falseValue) noexcept
+        {
+            return ScalarVectorRegister4i(
+                mask.m_Lanes[0] != 0 ? trueValue.m_Lanes[0] : falseValue.m_Lanes[0],
+                mask.m_Lanes[1] != 0 ? trueValue.m_Lanes[1] : falseValue.m_Lanes[1],
+                mask.m_Lanes[2] != 0 ? trueValue.m_Lanes[2] : falseValue.m_Lanes[2],
+                mask.m_Lanes[3] != 0 ? trueValue.m_Lanes[3] : falseValue.m_Lanes[3]);
+        }
+
+        friend constexpr ScalarVectorRegister4i operator+(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] + b.m_Lanes[0],
+                a.m_Lanes[1] + b.m_Lanes[1],
+                a.m_Lanes[2] + b.m_Lanes[2],
+                a.m_Lanes[3] + b.m_Lanes[3]);
+        }
+
+        friend constexpr ScalarVectorRegister4i operator-(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] - b.m_Lanes[0],
+                a.m_Lanes[1] - b.m_Lanes[1],
+                a.m_Lanes[2] - b.m_Lanes[2],
+                a.m_Lanes[3] - b.m_Lanes[3]);
+        }
+
+        friend constexpr ScalarVectorRegister4i operator*(const ScalarVectorRegister4i& a, const ScalarVectorRegister4i& b) noexcept
+        {
+            return ScalarVectorRegister4i(
+                a.m_Lanes[0] * b.m_Lanes[0],
+                a.m_Lanes[1] * b.m_Lanes[1],
+                a.m_Lanes[2] * b.m_Lanes[2],
+                a.m_Lanes[3] * b.m_Lanes[3]);
+        }
+
+    private:
+        std::array<std::int32_t, 4> m_Lanes{ 0, 0, 0, 0 };
+    };
+
 #if ANT_MATH_SIMD_HAS_SSE2
     class Sse2VectorRegister4f
     {
@@ -559,6 +793,7 @@ namespace Ant::Math
 #endif
 
     using VectorRegister4d = ScalarVectorRegister4d;
+    using VectorRegister4i = ScalarVectorRegister4i;
 
     inline constexpr VectorRegisterBackend GetVectorRegisterBackend() noexcept
     {

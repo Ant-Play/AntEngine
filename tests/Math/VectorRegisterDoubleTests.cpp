@@ -24,6 +24,19 @@ namespace
     }
 }
 
+TEST_CASE("VectorMask4d exposes stable all-bits lanes", "[Math][VectorRegister]")
+{
+    constexpr Ant::Math::VectorMask4d mask = Ant::Math::VectorMask4d::Make(true, false, true, false);
+
+    STATIC_CHECK(Ant::Math::VectorMask4d::AllTrue().Bits(1) == 0xffffffffffffffffull);
+    STATIC_CHECK(Ant::Math::VectorMask4d::AllFalse().Bits(1) == 0ull);
+    CHECK(mask.Lane(0));
+    CHECK_FALSE(mask.Lane(1));
+    CHECK(mask.Bits(0) == 0xffffffffffffffffull);
+    CHECK(mask.Bits(1) == 0ull);
+    CHECK(mask.Bits(4) == 0xffffffffffffffffull);
+}
+
 TEST_CASE("ScalarVectorRegister4d loads stores and performs lane arithmetic", "[Math][VectorRegister]")
 {
     const Ant::Math::ScalarVectorRegister4d a = Ant::Math::ScalarVectorRegister4d::Make(1.0, 4.0, 9.0, 16.0);

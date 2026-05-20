@@ -102,7 +102,7 @@ namespace Ant::Math
   name. Accept `"SSE2"`, `"Scalar"`, or `"NEON-Scalar"`.
 - [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe --build --preset windows-vs2026-debug`
 - [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe --preset windows-vs2026-debug --output-on-failure`
-- [ ] Commit:
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/SimdDetection.h engine/Runtime/Math/include/Ant/Math/VectorRegister.h engine/Runtime/Math/CMakeLists.txt tests/Math/VectorRegisterBackendTests.cpp tests/CMakeLists.txt
@@ -116,7 +116,7 @@ git commit -m "feat: add simd detection harness"
 - Test: `tests/Math/VectorRegisterTests.cpp`
 - Test: `tests/Math/VectorRegisterDoubleTests.cpp`
 
-- [ ] Add scalar-first public types for masks and integers:
+- [x] Add scalar-first public types for masks and integers:
 
 ```cpp
 namespace Ant::Math
@@ -129,7 +129,7 @@ namespace Ant::Math
 }
 ```
 
-- [ ] Implement `VectorMask4f` and `VectorMask4d` as explicit lane masks with all-bits true/zero false storage. Keep conversion between mask and register explicit so old compare/select behavior remains readable.
+- [x] Implement `VectorMask4f` and `VectorMask4d` as explicit lane masks with all-bits true/zero false storage. Keep conversion between mask and register explicit so old compare/select behavior remains readable.
 
 ```cpp
 class VectorMask4f
@@ -143,11 +143,11 @@ public:
 };
 ```
 
-- [ ] Implement `ScalarVectorRegister4i` with `Make`, `Load`, `Store`, `Lane`, `Min`, `Max`, `And`, `Or`, `Xor`, `AndNot`, `CompareEqual`, `CompareGreater`, `Select`, `operator+`, `operator-`, and `operator*`.
-- [ ] Add tests that assert mask bit layout is stable: false lanes store `0x00000000`, true lanes store `0xffffffff` for float masks and `0xffffffffffffffff` for double masks.
-- [ ] Add tests that `VectorRegister4i` arithmetic, bitwise operations, compare, and select match expected per-lane integer results.
-- [ ] Run: `G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe --build --preset windows-vs2026-debug`
-- [ ] Run: `G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe --preset windows-vs2026-debug --output-on-failure`
+- [x] Implement `ScalarVectorRegister4i` with `Make`, `Load`, `Store`, `Lane`, `Min`, `Max`, `And`, `Or`, `Xor`, `AndNot`, `CompareEqual`, `CompareGreater`, `Select`, `operator+`, `operator-`, and `operator*`.
+- [x] Add tests that assert mask bit layout is stable: false lanes store `0x00000000`, true lanes store `0xffffffff` for float masks and `0xffffffffffffffff` for double masks.
+- [x] Add tests that `VectorRegister4i` arithmetic, bitwise operations, compare, and select match expected per-lane integer results.
+- [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe --build --preset windows-vs2026-debug`
+- [x] Run: `G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe --preset windows-vs2026-debug --output-on-failure`
 - [ ] Commit:
 
 ```bash

@@ -23,6 +23,66 @@ namespace
         CHECK(lanes[2] == Catch::Approx(z));
         CHECK(lanes[3] == Catch::Approx(w));
     }
+
+    template <typename RegisterT>
+    std::array<std::int32_t, 4> ToIntArray(const RegisterT& value)
+    {
+        std::array<std::int32_t, 4> lanes{};
+        value.Store(lanes.data());
+        return lanes;
+    }
+
+    void CheckIntLanes(const std::array<std::int32_t, 4>& lanes, std::int32_t x, std::int32_t y, std::int32_t z, std::int32_t w)
+    {
+        CHECK(lanes[0] == x);
+        CHECK(lanes[1] == y);
+        CHECK(lanes[2] == z);
+        CHECK(lanes[3] == w);
+    }
+}
+
+TEST_CASE("VectorMask4f exposes stable all-bits lanes", "[Math][VectorRegister]")
+{
+    constexpr Ant::Math::VectorMask4f mask = Ant::Math::VectorMask4f::Make(false, true, false, true);
+
+    STATIC_CHECK(Ant::Math::VectorMask4f::AllTrue().Bits(2) == 0xffffffffu);
+    STATIC_CHECK(Ant::Math::VectorMask4f::AllFalse().Bits(2) == 0u);
+    CHECK_FALSE(mask.Lane(0));
+    CHECK(mask.Lane(1));
+    CHECK(mask.Bits(0) == 0u);
+    CHECK(mask.Bits(1) == 0xffffffffu);
+    CHECK(mask.Bits(4) == 0u);
+}
+
+TEST_CASE("ScalarVectorRegister4i supports lane arithmetic bitwise compare and select", "[Math][VectorRegister]")
+{
+    const std::int32_t source[4] = { 1, 4, -8, 16 };
+    const Ant::Math::ScalarVectorRegister4i loaded = Ant::Math::ScalarVectorRegister4i::Load(source);
+    const Ant::Math::ScalarVectorRegister4i other = Ant::Math::ScalarVectorRegister4i::Make(2, 3, -4, 8);
+    const Ant::Math::ScalarVectorRegister4i bitA = Ant::Math::ScalarVectorRegister4i::Make(0x0f0f, 0x00ff, 0xffff, 0xaaaa);
+    const Ant::Math::ScalarVectorRegister4i bitB = Ant::Math::ScalarVectorRegister4i::Make(0x3333, 0x0f0f, 0x00ff, 0x5555);
+
+    CHECK(loaded.Lane(0) == 1);
+    CHECK(loaded.Lane(4) == 1);
+    CheckIntLanes(ToIntArray(loaded + other), 3, 7, -12, 24);
+    CheckIntLanes(ToIntArray(loaded - other), -1, 1, -4, 8);
+    CheckIntLanes(ToIntArray(loaded * other), 2, 12, 32, 128);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Min(loaded, other)), 1, 3, -8, 8);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Max(loaded, other)), 2, 4, -4, 16);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::And(bitA, bitB)), 0x0303, 0x000f, 0x00ff, 0x0000);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Or(bitA, bitB)), 0x3f3f, 0x0fff, 0xffff, 0xffff);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::Xor(bitA, bitB)), 0x3c3c, 0x0ff0, 0xff00, 0xffff);
+    CheckIntLanes(ToIntArray(Ant::Math::ScalarVectorRegister4i::AndNot(bitA, bitB)), 0x3030, 0x0f00, 0x0000, 0x5555);
+
+    const Ant::Math::ScalarVectorRegister4i greaterMask = Ant::Math::ScalarVectorRegister4i::CompareGreater(loaded, other);
+    CheckIntLanes(ToIntArray(greaterMask), 0, -1, 0, -1);
+    CheckIntLanes(
+        ToIntArray(Ant::Math::ScalarVectorRegister4i::Select(greaterMask, loaded, other)),
+        2,
+        4,
+        -4,
+        16);
+    CheckIntLanes(ToIntArray(Ant::Math::VectorRegister4i::Make(7, 8, 9, 10)), 7, 8, 9, 10);
 }
 
 TEST_CASE("ScalarVectorRegister4f loads stores and performs lane arithmetic", "[Math][VectorRegister]")
