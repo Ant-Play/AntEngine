@@ -211,6 +211,10 @@ Candidate deliverables:
 - CPU-side large-world coordinate helpers that pair with shader-side
   `DoubleFloat` and render-relative matrix work.
 - explicit checked-narrowing APIs for float/double and double-float conversion.
+- Ant-owned shader source naming for render math support: `.ash` is reserved
+  for Ant Shader Header/include libraries, and `.asf` is reserved for Ant
+  Shader File entry/source files. Ant may read either as text, resolve virtual
+  includes, assemble backend HLSL, and submit generated strings to DXC.
 
 ### Stage 11: Platform And SIMD Depth
 
@@ -262,6 +266,15 @@ Projection and matrix helpers are left-handed and D3D-oriented by default.
 Matrix storage and multiplication policy is row-major with row vectors. Shader
 or asset paths that need another convention should convert explicitly at the
 boundary instead of changing Runtime Math semantics.
+
+### Shader Source Policy
+
+Ant shader source files use engine-owned suffixes rather than UE's `.ush` and
+`.usf` names. Use `.ash` for reusable include/header libraries and `.asf` for
+entry/source files. The persisted files may initially contain HLSL-compatible
+code, but the contract is Ant's shader source layer: load text, resolve Ant
+virtual includes, compose backend-specific HLSL, then hand the final string to
+the compiler.
 
 ### SIMD Policy
 

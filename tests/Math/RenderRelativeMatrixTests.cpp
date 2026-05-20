@@ -96,3 +96,17 @@ TEST_CASE("RenderRelativeMatrix rejects unsafe vector and transform narrowing", 
     CHECK_FALSE(Ant::Math::TryMakeRenderRelativeVector(unsafePoint, origin, relativePoint));
     CHECK_FALSE(Ant::Math::TryMakeRenderRelativeTransform(unsafeTransform, origin, relativeTransform));
 }
+
+TEST_CASE("RenderRelativeMatrix builds explicit matrix pairs with origin metadata", "[Math][RenderRelativeMatrix]")
+{
+    const Ant::Math::Vector3d origin(1000.0, 2000.0, -3000.0);
+    const Ant::Math::Matrix4x4d world = Ant::Math::Matrix4x4d::Translation(Ant::Math::Vector3d(1012.0, 1996.0, -2990.0));
+    const Ant::Math::RenderRelativeMatrixPair pair = Ant::Math::MakeRenderRelativeMatrixPair(world, origin);
+
+    CHECK(pair.Origin.IsNearlyEqual(origin));
+    CHECK(pair.WorldToRender.At(3, 0) == Catch::Approx(12.0f));
+    CHECK(pair.WorldToRender.At(3, 1) == Catch::Approx(-4.0f));
+    CHECK(pair.WorldToRender.At(3, 2) == Catch::Approx(10.0f));
+    CHECK(pair.RenderToWorld.TransformPoint(Ant::Math::Vector3f(12.0f, -4.0f, 10.0f)).IsNearlyEqual(
+        Ant::Math::Vector3f(1012.0f, 1996.0f, -2990.0f)));
+}

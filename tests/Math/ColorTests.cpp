@@ -175,3 +175,56 @@ TEST_CASE("Float16 rounds halfway cases to nearest even", "[Math][Float16]")
     CHECK(Ant::Math::Float16(1.00146484375f).Bits() == 0x3c02);
     CHECK(Ant::Math::Float16(std::ldexp(1.0f, -25)).Bits() == 0x0000);
 }
+
+TEST_CASE("LinearColor converts through HSV and interpolates hue wraps", "[Math][Color]")
+{
+    const Ant::Math::LinearColor red = Ant::Math::LinearColor::MakeFromHSV8(0, 255, 255);
+    const Ant::Math::LinearColor green = Ant::Math::LinearColor::MakeFromHSV8(85, 255, 255);
+    const Ant::Math::LinearColor hsvRed = Ant::Math::LinearColor(1.0f, 0.0f, 0.0f).LinearRGBToHSV();
+    const Ant::Math::LinearColor roundTrip = hsvRed.HSVToLinearRGB();
+    const Ant::Math::LinearColor hue350 = Ant::Math::LinearColor(350.0f, 1.0f, 1.0f).HSVToLinearRGB();
+    const Ant::Math::LinearColor hue10 = Ant::Math::LinearColor(10.0f, 1.0f, 1.0f).HSVToLinearRGB();
+    const Ant::Math::LinearColor wrapped = Ant::Math::LinearColor::LerpUsingHSV(hue350, hue10, 0.5f);
+
+    CHECK(red.R() == Catch::Approx(1.0f));
+    CHECK(red.G() == Catch::Approx(0.0f).margin(0.01f));
+    CHECK(red.B() == Catch::Approx(0.0f).margin(0.01f));
+    CHECK(green.G() == Catch::Approx(1.0f).margin(0.02f));
+    CHECK(hsvRed.R() == Catch::Approx(0.0f));
+    CHECK(hsvRed.G() == Catch::Approx(1.0f));
+    CHECK(hsvRed.B() == Catch::Approx(1.0f));
+    CHECK(roundTrip.IsNearlyEqual(Ant::Math::LinearColor(1.0f, 0.0f, 0.0f, 1.0f)));
+    CHECK(wrapped.R() == Catch::Approx(1.0f));
+    CHECK(wrapped.G() == Catch::Approx(0.0f).margin(0.02f));
+    CHECK(wrapped.B() == Catch::Approx(0.0f).margin(0.02f));
+}
+
+TEST_CASE("Color supports UE style temperature RGBE hex and requantize helpers", "[Math][Color]")
+{
+    const Ant::Math::LinearColor warm = Ant::Math::LinearColor::MakeFromColorTemperature(1000.0f);
+    const Ant::Math::LinearColor cool = Ant::Math::LinearColor::MakeFromColorTemperature(12000.0f);
+    const Ant::Math::Color rgbe = Ant::Math::LinearColor(2.0f, 1.0f, 0.5f).ToRGBE();
+    const Ant::Math::LinearColor hdrRoundTrip = Ant::Math::Color::FromRGBE(rgbe);
+    const Ant::Math::Color hex = Ant::Math::Color::FromHex("#336699cc");
+    const std::uint32_t rgb10a2 = 1023u | (512u << 10u) | (0u << 20u) | (3u << 30u);
+    const Ant::Math::Color requantized = Ant::Math::Color::MakeRequantizeFrom1010102(rgb10a2);
+    const Ant::Math::Color random = Ant::Math::Color::MakeRandomColor(1234u);
+
+    CHECK(warm.R() >= warm.G());
+    CHECK(warm.G() >= warm.B());
+    CHECK(cool.B() > cool.R());
+    CHECK(hdrRoundTrip.R() == Catch::Approx(2.0f).margin(0.02f));
+    CHECK(hdrRoundTrip.G() == Catch::Approx(1.0f).margin(0.02f));
+    CHECK(hdrRoundTrip.B() == Catch::Approx(0.5f).margin(0.02f));
+    CHECK(hex.R() == 0x33);
+    CHECK(hex.G() == 0x66);
+    CHECK(hex.B() == 0x99);
+    CHECK(hex.A() == 0xcc);
+    CHECK(hex.ToHex(true) == "336699cc");
+    CHECK(Ant::Math::Color::FromHex("bad").A() == 0);
+    CHECK(requantized.R() == 255);
+    CHECK(requantized.G() == 128);
+    CHECK(requantized.B() == 0);
+    CHECK(requantized.A() == 255);
+    CHECK(random.A() == 255);
+}

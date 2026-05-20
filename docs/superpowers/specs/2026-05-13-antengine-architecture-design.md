@@ -219,6 +219,14 @@ folder layout while preserving the backend's identity.
 It may depend on `RHI`, `Core`, and `Math`. It should not depend on gameplay
 objects directly.
 
+Shader source naming is owned by Ant rather than inherited from UE. Use `.ash`
+for Ant Shader Header include/library files and `.asf` for Ant Shader File
+entry/source files. `RenderCore` should treat both as source text assets: load
+the string, resolve Ant virtual includes, assemble backend-specific HLSL, and
+hand the final generated string to DXC or another shader compiler. This keeps
+the persisted source layer ready for future material-system code generation
+without pretending that Ant shader files are raw UE `.ush` / `.usf` files.
+
 ### Runtime/Renderer
 
 `Renderer` contains scene drawing policy:

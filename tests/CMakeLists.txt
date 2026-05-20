@@ -36,6 +36,7 @@ ant_add_test_executable(AntMathTests
   Math/BoundsTests.cpp
   Math/BroadphaseTests.cpp
   Math/ColorTests.cpp
+  Math/ColorListTests.cpp
   Math/ConvexHull2DTests.cpp
   Math/DoubleFloatTests.cpp
   Math/DynamicAABBTreeTests.cpp
@@ -48,6 +49,7 @@ ant_add_test_executable(AntMathTests
   Math/InterpCurveTests.cpp
   Math/IntervalRangeSetTests.cpp
   Math/FMathInterpolationTests.cpp
+  Math/FloatPackerTests.cpp
   Math/LowDiscrepancyTests.cpp
   Math/MathFwdTests.cpp
   Math/MathCommonTests.cpp
@@ -76,6 +78,7 @@ ant_add_test_executable(AntMathTests
   Math/RotatorDeepParityTests.cpp
   Math/RotatorParityTests.cpp
   Math/SHMathTests.cpp
+  Math/ShaderMathIncludeTests.cpp
   Math/SpatialQueryTests.cpp
   Math/SobolSpatialTests.cpp
   Math/StatisticsTests.cpp
