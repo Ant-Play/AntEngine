@@ -58,6 +58,7 @@ add_library(AntMath STATIC
   include/Ant/Math/TransformCalculus.h
   include/Ant/Math/UnitConversion.h
   include/Ant/Math/Vector.h
+  include/Ant/Math/VectorizedMath.h
   include/Ant/Math/VectorRegister.h
   src/Matrix.cpp
   src/Vector.cpp

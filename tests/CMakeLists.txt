@@ -91,6 +91,7 @@ ant_add_test_executable(AntMathTests
   Math/TypedInterpolationTests.cpp
   Math/VectorDeepParityTests.cpp
   Math/VectorParityTests.cpp
+  Math/VectorizedMathTests.cpp
   Math/VectorTests.cpp
   Math/VectorRegisterBackendTests.cpp
   Math/VectorRegisterDoubleTests.cpp

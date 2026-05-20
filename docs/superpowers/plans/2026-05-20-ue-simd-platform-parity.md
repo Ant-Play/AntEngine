@@ -262,8 +262,8 @@ git commit -m "feat: add simd platform capability scaffold"
 - Test: `tests/Math/VectorizedMathTests.cpp`
 - Modify: `tests/CMakeLists.txt`
 
-- [ ] Add a header-only helper surface that uses `VectorRegister4f` but does not replace existing `Matrix` or `Quaternion` storage.
-- [ ] Implement focused helpers:
+- [x] Add a header-only helper surface that uses `VectorRegister4f` but does not replace existing `Matrix` or `Quaternion` storage.
+- [x] Implement focused helpers:
 
 ```cpp
 namespace Ant::Math::Vectorized
@@ -275,9 +275,9 @@ namespace Ant::Math::Vectorized
 }
 ```
 
-- [ ] Add tests comparing matrix row load/store and quaternion multiply/normalize against existing scalar `Matrix4x4` and `Quaternion` behavior.
-- [ ] Run the same build and `ctest` commands from Task 1.
-- [ ] Commit:
+- [x] Add tests comparing matrix row load/store and quaternion multiply/normalize against existing scalar `Matrix4x4` and `Quaternion` behavior.
+- [x] Run the same build and `ctest` commands from Task 1.
+- [x] Commit:
 
 ```bash
 git add engine/Runtime/Math/include/Ant/Math/VectorizedMath.h engine/Runtime/Math/include/Ant/Math/Math.h engine/Runtime/Math/CMakeLists.txt tests/Math/VectorizedMathTests.cpp tests/CMakeLists.txt
