@@ -245,19 +245,19 @@ Build and run `AntMathTests`, then commit the matrix builder slice.
 - Modify: `tests/Math/RotatorDeepParityTests.cpp`
 - Modify: `tests/Math/TransformTests.cpp`
 
-- [ ] **Step 1: Write failing synonym tests**
+- [x] **Step 1: Write failing synonym tests**
 
 Add tests for UE-style synonyms where Ant already has equivalent semantics: `Size`, `SizeSquared`, `GetSafeNormal`, `Normalize`, `IsZero`, `IsUnit`, `Dist`, `DistSquared`, `Equals`, and `AllComponentsEqual` for vectors; equivalent low-risk synonyms for quat/rotator/transform.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Build `AntMathTests`. Expected: compile fails on missing synonym methods.
 
-- [ ] **Step 3: Add thin synonyms only**
+- [x] **Step 3: Add thin synonyms only**
 
 Each new method should call an existing Ant method or a tiny local equivalent. Avoid new behavior in this task.
 
-- [ ] **Step 4: Verify GREEN and commit**
+- [x] **Step 4: Verify GREEN and commit**
 
 Build and run `AntMathTests`, then commit the synonym-depth slice.
 

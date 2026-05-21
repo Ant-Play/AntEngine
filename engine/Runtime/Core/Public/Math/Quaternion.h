@@ -106,6 +106,11 @@ namespace Ant::Math
             return TRotator<T>(ToDegrees(pitchRadians), ToDegrees(yawRadians), ToDegrees(rollRadians));
         }
 
+        TRotator<T> Rotator() const noexcept
+        {
+            return ToRotator();
+        }
+
         constexpr T LengthSquared() const noexcept
         {
             return Dot(*this);
@@ -114,6 +119,16 @@ namespace Ant::Math
         T Length() const noexcept
         {
             return static_cast<T>(std::sqrt(LengthSquared()));
+        }
+
+        constexpr T SizeSquared() const noexcept
+        {
+            return LengthSquared();
+        }
+
+        T Size() const noexcept
+        {
+            return Length();
         }
 
         TQuat Normalized() const noexcept
@@ -125,6 +140,37 @@ namespace Ant::Math
             }
 
             return TQuat(m_X / length, m_Y / length, m_Z / length, m_W / length);
+        }
+
+        TQuat GetNormalized() const noexcept
+        {
+            return Normalized();
+        }
+
+        void Normalize(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            const T lengthSquared = LengthSquared();
+            if (lengthSquared <= (tolerance * tolerance))
+            {
+                *this = Identity();
+                return;
+            }
+
+            const T scale = T{ 1 } / static_cast<T>(std::sqrt(lengthSquared));
+            m_X *= scale;
+            m_Y *= scale;
+            m_Z *= scale;
+            m_W *= scale;
+        }
+
+        constexpr bool IsNormalized(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(LengthSquared(), T{ 1 }, tolerance);
+        }
+
+        constexpr bool IsUnit(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNormalized(tolerance);
         }
 
         constexpr TQuat Conjugated() const noexcept
@@ -146,6 +192,11 @@ namespace Ant::Math
                 conjugate.m_Y / lengthSquared,
                 conjugate.m_Z / lengthSquared,
                 conjugate.m_W / lengthSquared);
+        }
+
+        TQuat Inverse() const noexcept
+        {
+            return Inversed();
         }
 
         constexpr T Dot(const TQuat& other) const noexcept
@@ -351,6 +402,11 @@ namespace Ant::Math
                 && Ant::Math::RealNearlyEqual(m_Z, -other.m_Z, tolerance)
                 && Ant::Math::RealNearlyEqual(m_W, -other.m_W, tolerance);
             return direct || negated;
+        }
+
+        constexpr bool Equals(const TQuat& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyEqual(other, tolerance);
         }
 
         template <SupportedReal U>

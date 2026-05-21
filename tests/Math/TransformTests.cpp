@@ -55,6 +55,29 @@ TEST_CASE("Transform constructor and setters expose position rotation and scale"
     CheckVector3(transform.GetScale(), 5.0f, 6.0f, 7.0f);
 }
 
+TEST_CASE("Transform exposes location translation scale and inverse synonyms", "[Math][Transform]")
+{
+    const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);
+    Ant::Math::Transform transform(Ant::Math::Vector3(1.0f, 2.0f, 3.0f), yaw90, Ant::Math::Vector3(2.0f, 2.0f, 2.0f));
+
+    CheckVector3(transform.GetLocation(), 1.0f, 2.0f, 3.0f);
+    CheckVector3(transform.GetTranslation(), 1.0f, 2.0f, 3.0f);
+    CheckVector3(transform.GetScale3D(), 2.0f, 2.0f, 2.0f);
+
+    transform.SetLocation(Ant::Math::Vector3(4.0f, 5.0f, 6.0f));
+    transform.SetTranslation(Ant::Math::Vector3(7.0f, 8.0f, 9.0f));
+    transform.SetScale3D(Ant::Math::Vector3(3.0f, 3.0f, 3.0f));
+
+    CheckVector3(transform.GetPosition(), 7.0f, 8.0f, 9.0f);
+    CheckVector3(transform.GetScale(), 3.0f, 3.0f, 3.0f);
+
+    const Ant::Math::Vector3 point(1.0f, 0.0f, 0.0f);
+    const Ant::Math::Vector3 transformed = transform.TransformPosition(point);
+    CheckVector3(transform.InverseTransformPosition(transformed), 1.0f, 0.0f, 0.0f);
+    CHECK(transform.Inverse().TransformPoint(transform.TransformPoint(point)).IsNearlyEqual(point, 0.00001f));
+    CHECK(transform.Equals(transform));
+}
+
 TEST_CASE("Transform applies scale rotation and translation to points and vectors", "[Math][Transform]")
 {
     const Ant::Math::Quaternion yaw90 = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3(0.0f, 0.0f, 1.0f), 90.0f);

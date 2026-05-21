@@ -105,6 +105,7 @@ namespace Ant::Math
         TVector3<T> RotateVector(const TVector3<T>& vector) const noexcept;
         TVector3<T> UnrotateVector(const TVector3<T>& vector) const noexcept;
         TRotator GetInverse() const noexcept;
+        TRotator Inverse() const noexcept { return GetInverse(); }
 
         TRotator GridSnap(const TRotator& rotGrid) const noexcept
         {

@@ -90,6 +90,26 @@ namespace Ant::Math
             return (*this - other).Length();
         }
 
+        T Size() const noexcept
+        {
+            return Length();
+        }
+
+        constexpr T SizeSquared() const noexcept
+        {
+            return LengthSquared();
+        }
+
+        static T Dist(const TVector2& a, const TVector2& b) noexcept
+        {
+            return a.DistanceTo(b);
+        }
+
+        static constexpr T DistSquared(const TVector2& a, const TVector2& b) noexcept
+        {
+            return (a - b).LengthSquared();
+        }
+
         constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
             return Ant::Math::RealNearlyZero(m_X, tolerance) && Ant::Math::RealNearlyZero(m_Y, tolerance);
@@ -99,6 +119,53 @@ namespace Ant::Math
         {
             return Ant::Math::RealNearlyEqual(m_X, other.m_X, tolerance)
                 && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance);
+        }
+
+        constexpr bool Equals(const TVector2& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyEqual(other, tolerance);
+        }
+
+        constexpr bool IsZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyZero(tolerance);
+        }
+
+        constexpr bool IsUnit(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(LengthSquared(), T{ 1 }, tolerance);
+        }
+
+        TVector2 GetSafeNormal(T tolerance = RealTraits<T>::SmallNumber, const TVector2& resultIfZero = TVector2()) const noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                return resultIfZero;
+            }
+
+            return *this / static_cast<T>(std::sqrt(squareSum));
+        }
+
+        bool Normalize(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                m_X = T{};
+                m_Y = T{};
+                return false;
+            }
+
+            const T scale = T{ 1 } / static_cast<T>(std::sqrt(squareSum));
+            m_X *= scale;
+            m_Y *= scale;
+            return true;
+        }
+
+        constexpr bool AllComponentsEqual(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(m_X, m_Y, tolerance);
         }
 
         bool ContainsNaN() const noexcept
@@ -223,6 +290,26 @@ namespace Ant::Math
         T DistanceTo(const TVector3& other) const noexcept
         {
             return (*this - other).Length();
+        }
+
+        T Size() const noexcept
+        {
+            return Length();
+        }
+
+        constexpr T SizeSquared() const noexcept
+        {
+            return LengthSquared();
+        }
+
+        static T Dist(const TVector3& a, const TVector3& b) noexcept
+        {
+            return a.DistanceTo(b);
+        }
+
+        static constexpr T DistSquared(const TVector3& a, const TVector3& b) noexcept
+        {
+            return (a - b).LengthSquared();
         }
 
         TVector3 GridSnap(T gridSize) const noexcept
@@ -402,6 +489,56 @@ namespace Ant::Math
                 && Ant::Math::RealNearlyEqual(m_Z, other.m_Z, tolerance);
         }
 
+        constexpr bool Equals(const TVector3& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyEqual(other, tolerance);
+        }
+
+        constexpr bool IsZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyZero(tolerance);
+        }
+
+        constexpr bool IsUnit(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(LengthSquared(), T{ 1 }, tolerance);
+        }
+
+        TVector3 GetSafeNormal(T tolerance = RealTraits<T>::SmallNumber, const TVector3& resultIfZero = TVector3()) const noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                return resultIfZero;
+            }
+
+            return *this / static_cast<T>(std::sqrt(squareSum));
+        }
+
+        bool Normalize(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                m_X = T{};
+                m_Y = T{};
+                m_Z = T{};
+                return false;
+            }
+
+            const T scale = T{ 1 } / static_cast<T>(std::sqrt(squareSum));
+            m_X *= scale;
+            m_Y *= scale;
+            m_Z *= scale;
+            return true;
+        }
+
+        constexpr bool AllComponentsEqual(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(m_X, m_Y, tolerance)
+                && Ant::Math::RealNearlyEqual(m_X, m_Z, tolerance);
+        }
+
         template <SupportedReal U>
         constexpr TVector3<U> Cast() const noexcept
         {
@@ -571,6 +708,26 @@ namespace Ant::Math
             return (*this - other).Length();
         }
 
+        T Size() const noexcept
+        {
+            return Length();
+        }
+
+        constexpr T SizeSquared() const noexcept
+        {
+            return LengthSquared();
+        }
+
+        static T Dist(const TVector4& a, const TVector4& b) noexcept
+        {
+            return a.DistanceTo(b);
+        }
+
+        static constexpr T DistSquared(const TVector4& a, const TVector4& b) noexcept
+        {
+            return (a - b).LengthSquared();
+        }
+
         constexpr bool IsNearlyZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
         {
             return Ant::Math::RealNearlyZero(m_X, tolerance)
@@ -585,6 +742,59 @@ namespace Ant::Math
                 && Ant::Math::RealNearlyEqual(m_Y, other.m_Y, tolerance)
                 && Ant::Math::RealNearlyEqual(m_Z, other.m_Z, tolerance)
                 && Ant::Math::RealNearlyEqual(m_W, other.m_W, tolerance);
+        }
+
+        constexpr bool Equals(const TVector4& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyEqual(other, tolerance);
+        }
+
+        constexpr bool IsZero(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyZero(tolerance);
+        }
+
+        constexpr bool IsUnit(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(LengthSquared(), T{ 1 }, tolerance);
+        }
+
+        TVector4 GetSafeNormal(T tolerance = RealTraits<T>::SmallNumber, const TVector4& resultIfZero = TVector4()) const noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                return resultIfZero;
+            }
+
+            return *this / static_cast<T>(std::sqrt(squareSum));
+        }
+
+        bool Normalize(T tolerance = RealTraits<T>::SmallNumber) noexcept
+        {
+            const T squareSum = LengthSquared();
+            if (squareSum <= (tolerance * tolerance))
+            {
+                m_X = T{};
+                m_Y = T{};
+                m_Z = T{};
+                m_W = T{};
+                return false;
+            }
+
+            const T scale = T{ 1 } / static_cast<T>(std::sqrt(squareSum));
+            m_X *= scale;
+            m_Y *= scale;
+            m_Z *= scale;
+            m_W *= scale;
+            return true;
+        }
+
+        constexpr bool AllComponentsEqual(T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return Ant::Math::RealNearlyEqual(m_X, m_Y, tolerance)
+                && Ant::Math::RealNearlyEqual(m_X, m_Z, tolerance)
+                && Ant::Math::RealNearlyEqual(m_X, m_W, tolerance);
         }
 
         bool ContainsNaN() const noexcept

@@ -36,6 +36,9 @@ namespace Ant::Math
         constexpr const TVector3<T>& GetPosition() const noexcept { return m_Position; }
         constexpr const TQuat<T>& GetRotation() const noexcept { return m_Rotation; }
         constexpr const TVector3<T>& GetScale() const noexcept { return m_Scale; }
+        constexpr const TVector3<T>& GetLocation() const noexcept { return GetPosition(); }
+        constexpr const TVector3<T>& GetTranslation() const noexcept { return GetPosition(); }
+        constexpr const TVector3<T>& GetScale3D() const noexcept { return GetScale(); }
 
         constexpr void SetPosition(const TVector3<T>& position) noexcept
         {
@@ -47,6 +50,16 @@ namespace Ant::Math
             }
 
             m_Position = position;
+        }
+
+        constexpr void SetLocation(const TVector3<T>& location) noexcept
+        {
+            SetPosition(location);
+        }
+
+        constexpr void SetTranslation(const TVector3<T>& translation) noexcept
+        {
+            SetPosition(translation);
         }
 
         constexpr void SetRotation(const TQuat<T>& rotation) noexcept
@@ -61,6 +74,11 @@ namespace Ant::Math
             m_Scale = scale;
         }
 
+        constexpr void SetScale3D(const TVector3<T>& scale) noexcept
+        {
+            SetScale(scale);
+        }
+
         TVector3<T> TransformPoint(const TVector3<T>& point) const noexcept
         {
             if (m_bHasMatrixOverride)
@@ -69,6 +87,11 @@ namespace Ant::Math
             }
 
             return TransformVector(point) + m_Position;
+        }
+
+        TVector3<T> TransformPosition(const TVector3<T>& position) const noexcept
+        {
+            return TransformPoint(position);
         }
 
         TVector3<T> TransformVector(const TVector3<T>& vector) const noexcept
@@ -89,6 +112,11 @@ namespace Ant::Math
             }
 
             return InverseTransformVector(point - m_Position);
+        }
+
+        TVector3<T> InverseTransformPosition(const TVector3<T>& position) const noexcept
+        {
+            return InverseTransformPoint(position);
         }
 
         TVector3<T> InverseTransformVector(const TVector3<T>& vector) const noexcept
@@ -146,6 +174,11 @@ namespace Ant::Math
         TTransform Inversed() const noexcept
         {
             return FromMatrix(InverseAffineMatrix(ToMatrix()));
+        }
+
+        TTransform Inverse() const noexcept
+        {
+            return Inversed();
         }
 
         TTransform GetRelativeTransform(const TTransform& other) const noexcept
@@ -305,6 +338,11 @@ namespace Ant::Math
             return m_Position.IsNearlyEqual(other.m_Position, tolerance)
                 && m_Rotation.IsNearlyEqual(other.m_Rotation, tolerance)
                 && m_Scale.IsNearlyEqual(other.m_Scale, tolerance);
+        }
+
+        bool Equals(const TTransform& other, T tolerance = RealTraits<T>::KindaSmallNumber) const noexcept
+        {
+            return IsNearlyEqual(other, tolerance);
         }
 
         template <SupportedReal U>

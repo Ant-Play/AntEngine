@@ -70,3 +70,20 @@ TEST_CASE("Quaternion deep parity decomposes swing and twist", "[Math][Quat][Dee
     CHECK(outTwist.RotateVector(Ant::Math::Vector3::UnitZ()).IsNearlyEqual(Ant::Math::Vector3::UnitZ(), 1.0e-8));
     CHECK(combined.GetTwistAngle(Ant::Math::Vector3::UnitZ()) == Catch::Approx(Ant::Math::ToRadians(45.0)).margin(1.0e-8));
 }
+
+TEST_CASE("Quaternion deep parity exposes normalization and inverse synonyms", "[Math][Quat][DeepParity]")
+{
+    Ant::Math::Quaternion quat(0.0, 0.0, 2.0, 0.0);
+    CHECK(quat.SizeSquared() == Catch::Approx(4.0));
+    CHECK(quat.Size() == Catch::Approx(2.0));
+    CHECK(quat.GetNormalized().IsUnit(1.0e-8));
+
+    quat.Normalize();
+    CHECK(quat.IsNormalized(1.0e-8));
+    CHECK(quat.IsUnit(1.0e-8));
+
+    const Ant::Math::Quaternion yaw = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3::UnitZ(), 90.0);
+    CHECK(yaw.Inverse().RotateVector(Ant::Math::Vector3::UnitY()).IsNearlyEqual(Ant::Math::Vector3::UnitX(), 1.0e-8));
+    CHECK(yaw.Rotator().Yaw() == Catch::Approx(90.0).margin(1.0e-8));
+    CHECK(yaw.Equals(Ant::Math::Quaternion(-yaw.X(), -yaw.Y(), -yaw.Z(), -yaw.W()), 1.0e-8));
+}

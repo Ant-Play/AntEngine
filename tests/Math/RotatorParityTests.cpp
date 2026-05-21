@@ -33,6 +33,7 @@ TEST_CASE("Rotator parity covers vector, quat, euler and closest representation"
     const Ant::Math::Vector3 rotated = yaw90.RotateVector(Ant::Math::Vector3(1.0, 0.0, 0.0));
     CHECK(rotated.IsNearlyEqual(Ant::Math::Vector3(0.0, 1.0, 0.0), 0.000001));
     CHECK(yaw90.UnrotateVector(rotated).IsNearlyEqual(Ant::Math::Vector3(1.0, 0.0, 0.0), 0.000001));
+    CHECK(yaw90.Inverse().RotateVector(rotated).IsNearlyEqual(Ant::Math::Vector3(1.0, 0.0, 0.0), 0.000001));
 
     const Ant::Math::Quaternion quat = yaw90.Quaternion();
     CHECK(quat.RotateVector(Ant::Math::Vector3(1.0, 0.0, 0.0)).IsNearlyEqual(Ant::Math::Vector3(0.0, 1.0, 0.0), 0.000001));
