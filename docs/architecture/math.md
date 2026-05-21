@@ -53,7 +53,9 @@ New work should be named by stage number and track, not by `P0`/`P1`/`P2`.
 
 ### Stage 0: Foundation Baseline
 
-The first Math foundation is intentionally float-first and scalar. It includes:
+The first Math foundation started as a scalar surface. Current unsuffixed
+spatial aliases have since moved to `WorldReal`; the delivered baseline
+includes:
 
 - `MathCommon.h`: constants, angle conversion, `Min`, `Max`, `Clamp`, `Abs`,
   `Lerp`, nearly-equal, and nearly-zero helpers.
@@ -329,14 +331,14 @@ Later stages should be driven by real consumers rather than API imitation:
 
 ### Scalar Policy
 
-The current public surface remains float-first for source compatibility at the
-unsuffixed alias layer. The implementation underneath the core spatial types is
-template-first and constrained to Ant's supported real scalar family: `float`
-and `double`.
+The current public spatial surface uses `WorldReal` for unsuffixed aliases, and
+`WorldReal` is currently `double`. The implementation underneath the core
+spatial types is template-first and constrained to Ant's supported real scalar
+family: `float` and `double`.
 
-Public scalar helpers may stay scalar when they are simple utility functions,
-but type-owned math should preserve the scalar of its `T*<T>` type. New double
-math should not add separate hand-written double classes.
+Standalone scalar helpers may keep narrow overloads when they are simple utility
+functions, but type-owned math should preserve the scalar of its `T*<T>` type.
+New double math should not add separate hand-written double classes.
 
 ### Angle Policy
 

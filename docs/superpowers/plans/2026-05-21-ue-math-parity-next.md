@@ -273,6 +273,7 @@ Build and run `AntMathTests`, then commit the synonym-depth slice.
 - [x] **Step 1: Write failing tests**
 
 Add tests for `TBounds<T>` as a compact center/extent-style helper and for lightweight UE-shaped aliases that do not duplicate GeometryCore primitives.
+Also add compile-time checks that the existing `TRay<T>`, `TPlane<T>`, `TSphere<T>`, and `TBox<T>` geometry aliases follow the world/render/double scalar policy.
 
 - [x] **Step 2: Verify RED**
 
@@ -281,6 +282,7 @@ Build `AntMathTests`. Expected: compile fails on missing `TBounds` and aliases.
 - [x] **Step 3: Implement Core-only shape helpers**
 
 Keep Core Math free of GeometryCore dependencies. If a shape already belongs in GeometryCore, add only a forward alias or documentation; do not move broad query code into Core.
+For this pass, keep the existing Core geometry primitives as the shape surface and add only the missing `TBounds<T, TExtent>` alias family.
 
 - [x] **Step 4: Verify GREEN and commit**
 

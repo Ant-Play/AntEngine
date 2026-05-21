@@ -2,6 +2,27 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <type_traits>
+
+TEST_CASE("Geometry aliases follow the world render double scalar policy", "[Math][Geometry]")
+{
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Ray, Ant::Math::TRay<Ant::Math::WorldReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Rayf, Ant::Math::TRay<Ant::Math::RenderReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Rayd, Ant::Math::TRay<double>>);
+
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Plane, Ant::Math::TPlane<Ant::Math::WorldReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Planef, Ant::Math::TPlane<Ant::Math::RenderReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Planed, Ant::Math::TPlane<double>>);
+
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Sphere, Ant::Math::TSphere<Ant::Math::WorldReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Spheref, Ant::Math::TSphere<Ant::Math::RenderReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Sphered, Ant::Math::TSphere<double>>);
+
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Box, Ant::Math::TBox<Ant::Math::WorldReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Boxf, Ant::Math::TBox<Ant::Math::RenderReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Boxd, Ant::Math::TBox<double>>);
+}
+
 TEST_CASE("Ray normalizes direction and evaluates points by distance", "[Math][Geometry][Ray]")
 {
     const Ant::Math::Ray ray(
