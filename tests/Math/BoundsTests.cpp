@@ -12,7 +12,7 @@ namespace
     {
         const Ant::Math::TBox2<T> box(Ant::Math::TVector2<T>(T{ 10 }, T{ 20 }), Ant::Math::TVector2<T>(T{ -2 }, T{ 4 }));
 
-        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBox2<T>::FReal, T>);
+        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBox2<T>::RealType, T>);
         STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBox2<T>::VectorType, Ant::Math::TVector2<T>>);
         CHECK_FALSE(box.IsEmpty());
         CHECK(box.Min().X() == Catch::Approx(T{ -2 }));
@@ -79,8 +79,8 @@ namespace
             TExtent{ 2 });
         const Ant::Math::TBoxSphereBounds<T, TExtent> expanded = a.Expanded(TExtent{ 1.5 });
 
-        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::FReal, T>);
-        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::FExtentReal, TExtent>);
+        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::RealType, T>);
+        STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::ExtentRealType, TExtent>);
         STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::VectorType, Ant::Math::TVector3<T>>);
         STATIC_REQUIRE(std::is_same_v<typename Ant::Math::TBoxSphereBounds<T, TExtent>::ExtentVectorType, Ant::Math::TVector3<TExtent>>);
         CHECK(fromBox.Origin().IsNearlyEqual(Ant::Math::TVector3<T>(T{ 1 }, T{ 2 }, T{ 3 })));
@@ -105,6 +105,10 @@ TEST_CASE("TBox2 supports double and float scalar storage", "[Math][Bounds]")
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2D, Ant::Math::TBox2<Ant::Math::WorldReal>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2Df, Ant::Math::TBox2<float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2Dd, Ant::Math::TBox2<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2, Ant::Math::Box2D>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2f, Ant::Math::Box2Df>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2d, Ant::Math::Box2Dd>);
+
     CheckBox2NormalizesEndpoints<double>();
     CheckBox2NormalizesEndpoints<float>();
     CheckBox2Operations<double>();
@@ -123,6 +127,8 @@ TEST_CASE("TBoxSphereBounds supports world render and compact extent storage", "
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3f, Ant::Math::TBoxSphereBounds<float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3d, Ant::Math::TBoxSphereBounds<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::CompactBoxSphereBounds3d, Ant::Math::TBoxSphereBounds<double, float>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphere, Ant::Math::BoxSphereBounds>);
+
     CheckBoxSphereBoundsOperations<double, double>();
     CheckBoxSphereBoundsOperations<float, float>();
     CheckBoxSphereBoundsOperations<double, float>();

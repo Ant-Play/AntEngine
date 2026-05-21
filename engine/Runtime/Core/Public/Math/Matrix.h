@@ -20,7 +20,7 @@ namespace Ant::Math
     class TMatrix3x3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 
@@ -106,7 +106,7 @@ namespace Ant::Math
     class TMatrix4x4
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 

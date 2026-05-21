@@ -10,7 +10,7 @@ namespace Ant::Math
     class TBox2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector2<T>;
 
@@ -151,8 +151,8 @@ namespace Ant::Math
     class TBoxSphereBounds
     {
     public:
-        using FReal = T;
-        using FExtentReal = TExtent;
+        using RealType = T;
+        using ExtentRealType = TExtent;
         using ValueType = T;
         using ExtentValueType = TExtent;
         using VectorType = TVector3<T>;

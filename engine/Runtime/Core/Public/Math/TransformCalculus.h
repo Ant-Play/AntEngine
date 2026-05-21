@@ -11,7 +11,7 @@ namespace Ant::Math
     class TTranslationTransform3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using TransformType = TTransform<T>;
         using VectorType = TVector3<T>;
 
@@ -70,7 +70,7 @@ namespace Ant::Math
     class TScaleTransform3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using TransformType = TTransform<T>;
         using VectorType = TVector3<T>;
 
@@ -144,7 +144,7 @@ namespace Ant::Math
     class TRotationTransform3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using QuatType = TQuat<T>;
         using TransformType = TTransform<T>;
         using VectorType = TVector3<T>;
@@ -204,7 +204,7 @@ namespace Ant::Math
     class TRigidTransform3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using QuatType = TQuat<T>;
         using TransformType = TTransform<T>;
         using VectorType = TVector3<T>;

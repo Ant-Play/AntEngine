@@ -30,31 +30,31 @@ TEST_CASE("Matrix wrapper aliases default to double and expose explicit float al
     STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrix, Ant::Math::TOrthoMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrix, Ant::Math::TMirrorMatrix<double>>);
 
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixf::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixf::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixf::RealType, float>);
 
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixd::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixd::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixd::RealType, double>);
 }
 
 TEST_CASE("Matrix wrapper types match Matrix4x4 construction helpers", "[Math][MatrixTypes]")

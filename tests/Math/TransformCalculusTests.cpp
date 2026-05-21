@@ -22,15 +22,15 @@ TEST_CASE("Transform calculus aliases default to double and expose explicit floa
     STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTransform3, Ant::Math::TRotationTransform3<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::RigidTransform3, Ant::Math::TRigidTransform3<double>>);
 
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationTransform3f::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleTransform3f::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTransform3f::FReal, float>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RigidTransform3f::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationTransform3f::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleTransform3f::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTransform3f::RealType, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RigidTransform3f::RealType, float>);
 
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationTransform3d::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleTransform3d::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTransform3d::FReal, double>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::RigidTransform3d::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationTransform3d::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleTransform3d::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTransform3d::RealType, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RigidTransform3d::RealType, double>);
 }
 
 TEST_CASE("TranslationTransform3 offsets points but not vectors", "[Math][TransformCalculus]")

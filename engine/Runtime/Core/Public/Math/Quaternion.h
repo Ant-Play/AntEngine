@@ -13,7 +13,7 @@ namespace Ant::Math
     class TQuat
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
         using RotatorType = TRotator<T>;

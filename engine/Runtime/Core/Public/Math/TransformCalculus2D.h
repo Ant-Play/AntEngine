@@ -12,7 +12,7 @@ namespace Ant::Math
     class TMatrix2x2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector2<T>;
 
@@ -118,7 +118,7 @@ namespace Ant::Math
     class TScale2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using VectorType = TVector2<T>;
 
         constexpr TScale2() noexcept = default;
@@ -168,7 +168,7 @@ namespace Ant::Math
     class TShear2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using VectorType = TVector2<T>;
 
         constexpr TShear2() noexcept = default;
@@ -213,7 +213,7 @@ namespace Ant::Math
     class TQuat2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using VectorType = TVector2<T>;
 
         constexpr TQuat2() noexcept = default;
@@ -269,7 +269,7 @@ namespace Ant::Math
     class TTransform2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using VectorType = TVector2<T>;
         using MatrixType = TMatrix2x2<T>;
         using QuatType = TQuat2<T>;

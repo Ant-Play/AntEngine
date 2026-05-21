@@ -52,34 +52,32 @@ TEST_CASE("Template math surface exposes LWC world defaults and render aliases",
     STATIC_CHECK(std::is_same_v<Ant::Math::Boxd, Ant::Math::TBox<double>>);
 }
 
-TEST_CASE("MathFwd exposes Ant-owned LWC aliases", "[Math][Templates][MathFwd]")
+TEST_CASE("MathFwd exposes Ant-style LWC aliases", "[Math][Templates][MathFwd]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3, Ant::Math::TVector3<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector2, Ant::Math::TVector2<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector4, Ant::Math::TVector4<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Quaternion, Ant::Math::TQuat<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4, Ant::Math::TMatrix4x4<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Plane, Ant::Math::TPlane<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Transform, Ant::Math::TTransform<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Sphere, Ant::Math::TSphere<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Box, Ant::Math::TBox<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Rotator, Ant::Math::TRotator<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Ray, Ant::Math::TRay<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector, Ant::Math::TVector3<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Vector2D, Ant::Math::TVector2<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Quat, Ant::Math::TQuat<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix, Ant::Math::TMatrix4x4<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Transform3D, Ant::Math::TTransform<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Sphere3D, Ant::Math::TSphere<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Box3D, Ant::Math::TBox<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Box2, Ant::Math::TBox2<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::BoxSphere, Ant::Math::TBoxSphereBounds<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Rotator3D, Ant::Math::TRotator<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Ray3D, Ant::Math::TRay<double>>);
 
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3f, Ant::Math::TVector3<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Vector3d, Ant::Math::TVector3<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4f, Ant::Math::TMatrix4x4<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix4x4d, Ant::Math::TMatrix4x4<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Transform3f, Ant::Math::TTransform<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Transform3d, Ant::Math::TTransform<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Boxf, Ant::Math::TBox<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Boxd, Ant::Math::TBox<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Spheref, Ant::Math::TSphere<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Sphered, Ant::Math::TSphere<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Planef, Ant::Math::TPlane<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Planed, Ant::Math::TPlane<double>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Rayf, Ant::Math::TRay<float>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Rayd, Ant::Math::TRay<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Quat4f, Ant::Math::TQuat<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Quat4d, Ant::Math::TQuat<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix44f, Ant::Math::TMatrix4x4<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Matrix44d, Ant::Math::TMatrix4x4<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Box3f, Ant::Math::TBox<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Box3d, Ant::Math::TBox<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Sphere3f, Ant::Math::TSphere<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Sphere3d, Ant::Math::TSphere<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Plane4f, Ant::Math::TPlane<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Plane4d, Ant::Math::TPlane<double>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Ray3f, Ant::Math::TRay<float>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Ray3d, Ant::Math::TRay<double>>);
 }
 
 TEST_CASE("Template vectors and matrices preserve double precision behavior", "[Math][Templates]")

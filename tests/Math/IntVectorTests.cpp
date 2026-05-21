@@ -2,7 +2,30 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <cstdint>
 #include <limits>
+#include <type_traits>
+
+TEST_CASE("Integer coordinate types expose UE-style templates", "[Math][IntVector][Templates]")
+{
+    STATIC_CHECK(std::is_same_v<Ant::Math::TIntPoint<std::int32_t>, Ant::Math::IntPoint>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::TIntRect<std::int32_t>, Ant::Math::IntRect>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector2<std::int32_t>, Ant::Math::IntVector2>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector3<std::int32_t>, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector4<std::int32_t>, Ant::Math::IntVector4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
+
+    const Ant::Math::TIntVector3<std::int64_t> large(5'000'000'000ll, -6'000'000'000ll, 7'000'000'000ll);
+    CHECK(large.X() == 5'000'000'000ll);
+    CHECK(large.Y() == -6'000'000'000ll);
+    CHECK(large.Z() == 7'000'000'000ll);
+
+    const Ant::Math::TIntVector3<std::uint32_t> unsignedValue(1u, 2u, 3u);
+    CHECK((unsignedValue * 2u).Z() == 6u);
+}
 
 TEST_CASE("IntPoint supports construction arithmetic and clamping", "[Math][IntPoint]")
 {

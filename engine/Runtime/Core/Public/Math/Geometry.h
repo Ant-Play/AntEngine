@@ -9,7 +9,7 @@ namespace Ant::Math
     class TRay
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 
@@ -44,7 +44,7 @@ namespace Ant::Math
     class TPlane
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 
@@ -103,7 +103,7 @@ namespace Ant::Math
     class TSphere
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 
@@ -153,7 +153,7 @@ namespace Ant::Math
     class TBox
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
         using VectorType = TVector3<T>;
 

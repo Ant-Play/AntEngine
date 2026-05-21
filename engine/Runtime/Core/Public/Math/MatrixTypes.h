@@ -42,7 +42,7 @@ namespace Ant::Math
     class TTranslationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -63,7 +63,7 @@ namespace Ant::Math
     class TScaleMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -84,7 +84,7 @@ namespace Ant::Math
     class TRotationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -112,7 +112,7 @@ namespace Ant::Math
     class TRotationTranslationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using RotatorType = TRotator<T>;
         using VectorType = TVector3<T>;
@@ -134,7 +134,7 @@ namespace Ant::Math
     class TScaleRotationTranslationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using RotatorType = TRotator<T>;
         using VectorType = TVector3<T>;
@@ -156,7 +156,7 @@ namespace Ant::Math
     class TQuatRotationTranslationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using QuatType = TQuat<T>;
         using VectorType = TVector3<T>;
@@ -178,7 +178,7 @@ namespace Ant::Math
     class TQuatRotationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using QuatType = TQuat<T>;
         using VectorType = TVector3<T>;
@@ -200,7 +200,7 @@ namespace Ant::Math
     class TInverseRotationMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using RotatorType = TRotator<T>;
         using VectorType = TVector3<T>;
@@ -222,7 +222,7 @@ namespace Ant::Math
     class TRotationAboutPointMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using RotatorType = TRotator<T>;
         using VectorType = TVector3<T>;
@@ -244,7 +244,7 @@ namespace Ant::Math
     class TPerspectiveMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -265,7 +265,7 @@ namespace Ant::Math
     class TReversedZPerspectiveMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -286,7 +286,7 @@ namespace Ant::Math
     class TOrthoMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -307,7 +307,7 @@ namespace Ant::Math
     class TReversedZOrthoMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using VectorType = TVector3<T>;
 
@@ -333,7 +333,7 @@ namespace Ant::Math
     class TMirrorMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using PlaneType = TPlane<T>;
         using VectorType = TVector3<T>;
@@ -370,7 +370,7 @@ namespace Ant::Math
     class TClipProjectionMatrix
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using MatrixType = TMatrix4x4<T>;
         using PlaneType = TPlane<T>;
         using VectorType = TVector3<T>;

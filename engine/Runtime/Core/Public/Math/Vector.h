@@ -21,7 +21,7 @@ namespace Ant::Math
     class TVector2
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
 
         constexpr TVector2() noexcept = default;
@@ -213,7 +213,7 @@ namespace Ant::Math
     class TVector3
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
 
         constexpr TVector3() noexcept = default;
@@ -635,7 +635,7 @@ namespace Ant::Math
     class TVector4
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
 
         constexpr TVector4() noexcept = default;

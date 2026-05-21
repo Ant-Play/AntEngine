@@ -17,7 +17,7 @@ namespace Ant::Math
     class TRotator
     {
     public:
-        using FReal = T;
+        using RealType = T;
         using ValueType = T;
 
         constexpr TRotator() noexcept = default;
