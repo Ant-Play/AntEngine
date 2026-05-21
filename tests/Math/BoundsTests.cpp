@@ -117,6 +117,12 @@ TEST_CASE("TBox2 supports double and float scalar storage", "[Math][Bounds]")
 
 TEST_CASE("TBoxSphereBounds supports world render and compact extent storage", "[Math][Bounds]")
 {
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TBounds<float>, Ant::Math::TBoxSphereBounds<float>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::TBounds<double, float>, Ant::Math::TBoxSphereBounds<double, float>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Bounds, Ant::Math::TBounds<Ant::Math::WorldReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Bounds3f, Ant::Math::TBounds<Ant::Math::RenderReal>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::Bounds3d, Ant::Math::TBounds<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::CompactBounds3d, Ant::Math::TBounds<double, float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds, Ant::Math::TBoxSphereBounds<Ant::Math::WorldReal>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3f, Ant::Math::TBoxSphereBounds<float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3d, Ant::Math::TBoxSphereBounds<double>>);

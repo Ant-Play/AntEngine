@@ -270,19 +270,19 @@ Build and run `AntMathTests`, then commit the synonym-depth slice.
 - Modify: `tests/Math/BoundsTests.cpp`
 - Modify: `tests/Math/GeometryTests.cpp`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for `TBounds<T>` as a compact center/extent-style helper and for lightweight UE-shaped aliases that do not duplicate GeometryCore primitives.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Build `AntMathTests`. Expected: compile fails on missing `TBounds` and aliases.
 
-- [ ] **Step 3: Implement Core-only shape helpers**
+- [x] **Step 3: Implement Core-only shape helpers**
 
 Keep Core Math free of GeometryCore dependencies. If a shape already belongs in GeometryCore, add only a forward alias or documentation; do not move broad query code into Core.
 
-- [ ] **Step 4: Verify GREEN and commit**
+- [x] **Step 4: Verify GREEN and commit**
 
 Build and run `AntMathTests`, then commit the bounds/shape slice.
 

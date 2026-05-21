@@ -223,6 +223,9 @@ namespace Ant::Math
         TExtent m_SphereRadius = TExtent{};
     };
 
+    template <SupportedReal T, SupportedReal TExtent = T>
+    using TBounds = TBoxSphereBounds<T, TExtent>;
+
     using Box2D = TBox2<WorldReal>;
     using Box2Df = TBox2<RenderReal>;
     using Box2Dd = TBox2<double>;
@@ -231,4 +234,9 @@ namespace Ant::Math
     using BoxSphereBounds3f = TBoxSphereBounds<RenderReal>;
     using BoxSphereBounds3d = TBoxSphereBounds<double>;
     using CompactBoxSphereBounds3d = TBoxSphereBounds<double, float>;
+
+    using Bounds = TBounds<WorldReal>;
+    using Bounds3f = TBounds<RenderReal>;
+    using Bounds3d = TBounds<double>;
+    using CompactBounds3d = TBounds<double, float>;
 }
