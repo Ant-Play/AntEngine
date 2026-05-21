@@ -16,12 +16,12 @@
 - `WorldReal` is `double` and `RenderReal` is `float`; unsuffixed core spatial aliases are double-backed.
 - Core spatial math is template-first for `TVector*`, `TMatrix*`, `TQuat`, `TRotator`, `TTransform`, `TRay`, `TPlane`, `TSphere`, `TBox`, `TBox2`, and `TBoxSphereBounds`.
 - Historical `DoubleMath.h`, `DoubleVector*`, and `DoubleMatrix*` compatibility types are gone from live engine and test code.
-- UE 5.7 still has broader public shape around int aliases, 2D transform calculus, matrix-builder families, API synonyms/depth, platform SIMD, and serialization/editor/network integration.
+- UE 5.7 still has broader public shape around 2D transform calculus, matrix-builder families, API synonyms/depth, platform SIMD, and serialization/editor/network integration.
 
 ## File Map
 
-- Modify `engine/Runtime/Core/Public/Math/MathFwd.h`: include the Ant-owned integer vector surface without adding new `F*` aliases.
-- Modify `engine/Runtime/Core/Public/Math/IntVector.h`: promote concrete int types to template-backed aliases and expose Ant-style fixed-width names.
+- Modify `engine/Runtime/Core/Public/Math/MathFwd.h`: include the Ant-owned integer vector surface and do not define UE-style `F*` aliases.
+- Keep `engine/Runtime/Core/Public/Math/IntVector.h`: preserve the existing Ant-owned concrete `IntPoint`, `IntRect`, and `IntVector*` names.
 - Modify `engine/Runtime/Core/Public/Math/Math.h`: include new public headers when added.
 - Create `engine/Runtime/Core/Public/Math/TransformCalculus2D.h`: add 2D scale/shear/rotation/matrix/transform calculus.
 - Modify `engine/Runtime/Core/Public/Math/MatrixTypes.h`: add missing named matrix builder families that fit current row-vector semantics.
@@ -29,26 +29,22 @@
 - Modify `docs/architecture/math.md`: keep the delivered-surface and known-gap sections current.
 - Add or modify tests under `tests/Math`.
 
-## Task 1: MathFwd Int Include Bridge And Doc Correction
+## Task 1: MathFwd Include Bridge And Doc Correction
 
 **Files:**
 - Modify: `tests/Math/MathFwdTests.cpp`
 - Modify: `engine/Runtime/Core/Public/Math/MathFwd.h`
 - Modify: `docs/architecture/math.md`
 
-- [x] **Step 1: Write the failing alias test**
+- [x] **Step 1: Write the include bridge test**
 
-Add checks in `tests/Math/MathFwdTests.cpp` that `MathFwd.h` exposes Ant-style integer names through its public include set:
+Add checks in `tests/Math/MathFwdTests.cpp` that `MathFwd.h` exposes Ant-owned public names through its include set without introducing UE-style `F*` aliases:
 
 ```cpp
-TEST_CASE("MathFwd exposes Ant-style integer aliases", "[Math][MathFwd][Int]")
+TEST_CASE("MathFwd includes Ant-owned public math types", "[Math][MathFwd]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Point, Ant::Math::IntPoint>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Rect, Ant::Math::IntRect>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector2, Ant::Math::IntVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector3, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector4, Ant::Math::IntVector4>);
+    const Ant::Math::Vector3 value(1.0, 2.0, 3.0);
+    const Ant::Math::IntPoint point(1, 2);
 }
 ```
 
@@ -60,22 +56,11 @@ Run:
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntMathTests
 ```
 
-Expected: compile fails because `Int32Point`, `Int32Rect`, and `Int32Vector*` are not declared in `Ant::Math`.
+Expected: compile fails before the include bridge if `IntPoint` is not visible through `MathFwd.h`.
 
 - [x] **Step 3: Add the minimal include bridge**
 
-Update `engine/Runtime/Core/Public/Math/MathFwd.h` so it includes `Math/IntVector.h`. Define the fixed-width integer aliases in `IntVector.h`, not as new `F*` aliases:
-
-```cpp
-using Int32Point = TIntPoint<std::int32_t>;
-using Int32Rect = TIntRect<std::int32_t>;
-using Int32Vector2 = TIntVector2<std::int32_t>;
-using Int32Vector3 = TIntVector3<std::int32_t>;
-using Int32Vector4 = TIntVector4<std::int32_t>;
-using Int32Vector = Int32Vector3;
-```
-
-Do not add new `FInt*` or `FUint*` aliases. Existing older `FVector`-style aliases remain compatibility surface, but new Ant-owned types should follow the `PascalCase` style from `docs/architecture/coding-style.md`.
+Update `engine/Runtime/Core/Public/Math/MathFwd.h` so it includes `Math/IntVector.h`. Do not define `FVector`, `FMatrix`, `FInt*`, or other `F*` aliases in this header; consumers should use Ant-owned names such as `Vector3`, `Matrix4x4`, `IntPoint`, and `IntVector3`.
 
 - [x] **Step 4: Correct the stale architecture wording**
 
@@ -105,59 +90,34 @@ Expected: build succeeds and `AntMathTests` passes.
 
 ```powershell
 git add tests/Math/MathFwdTests.cpp engine/Runtime/Core/Public/Math/MathFwd.h docs/architecture/math.md docs/superpowers/plans/2026-05-21-ue-math-parity-next.md
-git commit -m "feat: add math fwd int aliases"
+git commit -m "fix: align math fwd naming"
 ```
 
-## Task 2: Template-Backed Integer Coordinate Types
+## Task 2: Preserve Ant Integer Coordinate Names
 
 **Files:**
 - Modify: `engine/Runtime/Core/Public/Math/IntVector.h`
-- Modify: `engine/Runtime/Core/Public/Math/MathFwd.h`
 - Modify: `tests/Math/IntVectorTests.cpp`
-- Modify: `tests/Math/MathFwdTests.cpp`
 
-- [x] **Step 1: Write failing type-surface tests**
+- [x] **Step 1: Verify existing concrete integer surface**
 
-Add compile-time checks for the UE-style template names and Ant-style signed/unsigned aliases:
+Keep `IntPoint`, `IntRect`, `IntVector2`, `IntVector3`, and `IntVector4` as the concrete Ant-owned public names. The existing behavior tests cover construction, arithmetic, clamping, rectangle normalization, containment, intersection, union, and saturation.
 
-```cpp
-STATIC_CHECK(std::is_same_v<Ant::Math::TIntPoint<std::int32_t>, Ant::Math::IntPoint>);
-STATIC_CHECK(std::is_same_v<Ant::Math::TIntRect<std::int32_t>, Ant::Math::IntRect>);
-STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector3<std::int32_t>, Ant::Math::IntVector3>);
-STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
-STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
-STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
-```
+- [x] **Step 2: Do not add template-backed integer aliases**
 
-- [x] **Step 2: Verify RED**
+The `TInt*`, `Int32*`, `Int64*`, and `Uint*` aliases are not needed for the current Ant surface and should not replace the normal `IntPoint` family.
 
-Run the `AntMathTests` build target. Expected: compile fails on missing `TInt*`, `Int64*`, and `Uint*` names.
+- [x] **Step 3: Remove the mistaken template/alias experiment**
 
-- [x] **Step 3: Promote concrete int types to templates**
+Restore `IntVector.h` to concrete `int` coordinate types, with `std::numeric_limits<int>` based saturation helpers.
 
-Refactor `IntPoint`, `IntRect`, and `IntVector2/3/4` so the implementation classes are `TIntPoint<IntType>`, `TIntRect<IntType>`, and `TIntVector2/3/4<IntType>`. Keep current `int` aliases:
+- [x] **Step 4: Verify GREEN**
 
-```cpp
-using IntPoint = TIntPoint<std::int32_t>;
-using IntRect = TIntRect<std::int32_t>;
-using IntVector2 = TIntVector2<std::int32_t>;
-using IntVector3 = TIntVector3<std::int32_t>;
-using IntVector4 = TIntVector4<std::int32_t>;
-```
+Build and run `AntMathTests`. Expected: the existing integer behavior tests still pass and no `TInt*`/fixed-width integer aliases remain in the public Core Math headers.
 
-Use `std::numeric_limits<IntType>` inside the saturation helpers and constrain helper arithmetic to integral types.
+- [x] **Step 5: Commit**
 
-- [x] **Step 4: Add full fixed-width integer aliases**
-
-Expose `Int64Point`, `Uint32Point`, `Uint64Point`, `Int64Rect`, `Uint32Rect`, `Uint64Rect`, and the matching vector aliases in `IntVector.h`. Keep `MathFwd.h` as an include bridge for those names.
-
-- [x] **Step 5: Verify GREEN**
-
-Build and run `AntMathTests`. Expected: all existing integer tests still pass, and the new template alias tests pass.
-
-- [x] **Step 6: Commit**
-
-Commit only the int-template and alias changes.
+Commit only the integer naming correction.
 
 ## Task 3: 2D Transform Calculus Core
 

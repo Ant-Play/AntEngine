@@ -105,10 +105,6 @@ TEST_CASE("TBox2 supports double and float scalar storage", "[Math][Bounds]")
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2D, Ant::Math::TBox2<Ant::Math::WorldReal>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2Df, Ant::Math::TBox2<float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::Box2Dd, Ant::Math::TBox2<double>>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBox2D, Ant::Math::Box2D>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBox2f, Ant::Math::Box2Df>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBox2d, Ant::Math::Box2Dd>);
-
     CheckBox2NormalizesEndpoints<double>();
     CheckBox2NormalizesEndpoints<float>();
     CheckBox2Operations<double>();
@@ -127,11 +123,6 @@ TEST_CASE("TBoxSphereBounds supports world render and compact extent storage", "
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3f, Ant::Math::TBoxSphereBounds<float>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::BoxSphereBounds3d, Ant::Math::TBoxSphereBounds<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::CompactBoxSphereBounds3d, Ant::Math::TBoxSphereBounds<double, float>>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBoxSphereBounds, Ant::Math::BoxSphereBounds>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBoxSphereBounds3f, Ant::Math::BoxSphereBounds3f>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FBoxSphereBounds3d, Ant::Math::BoxSphereBounds3d>);
-    STATIC_REQUIRE(std::is_same_v<Ant::Math::FCompactBoxSphereBounds3d, Ant::Math::CompactBoxSphereBounds3d>);
-
     CheckBoxSphereBoundsOperations<double, double>();
     CheckBoxSphereBoundsOperations<float, float>();
     CheckBoxSphereBoundsOperations<double, float>();

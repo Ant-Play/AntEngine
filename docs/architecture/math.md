@@ -161,7 +161,8 @@ Stage 6 delivered the former `P2` backlog:
 Stage 7 added a stable precision naming and conversion bridge:
 
 - `RealTypes.h`: `Real32`, `Real64`, real traits, and scalar helper wrappers.
-- `MathFwd.h`: canonical float and double aliases for existing Ant Math types.
+- `MathFwd.h`: an include bridge for Ant-owned public Math names without
+  UE-style `F*` aliases.
 - `PrecisionCast.h`: explicit widening and narrowing helpers for vector and
   matrix families.
 
