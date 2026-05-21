@@ -2,240 +2,289 @@
 
 #include "Math/MathCommon.h"
 
+#include <concepts>
+#include <cstdint>
 #include <limits>
+#include <type_traits>
 
 namespace Ant::Math
 {
     namespace Detail
     {
-        constexpr int SaturatingAdd(int value, int amount) noexcept
+        template <std::integral IntType>
+        constexpr IntType SaturatingAdd(IntType value, IntType amount) noexcept
         {
-            if ((amount > 0) && (value > (std::numeric_limits<int>::max() - amount)))
+            if constexpr (std::is_unsigned_v<IntType>)
             {
-                return std::numeric_limits<int>::max();
-            }
+                if (value > (std::numeric_limits<IntType>::max() - amount))
+                {
+                    return std::numeric_limits<IntType>::max();
+                }
 
-            if ((amount < 0) && (value < (std::numeric_limits<int>::lowest() - amount)))
+                return value + amount;
+            }
+            else
             {
-                return std::numeric_limits<int>::lowest();
-            }
+                if ((amount > IntType{}) && (value > (std::numeric_limits<IntType>::max() - amount)))
+                {
+                    return std::numeric_limits<IntType>::max();
+                }
 
-            return value + amount;
+                if ((amount < IntType{}) && (value < (std::numeric_limits<IntType>::lowest() - amount)))
+                {
+                    return std::numeric_limits<IntType>::lowest();
+                }
+
+                return value + amount;
+            }
         }
 
-        constexpr int SaturatingSubtract(int value, int amount) noexcept
+        template <std::integral IntType>
+        constexpr IntType SaturatingSubtract(IntType value, IntType amount) noexcept
         {
-            if ((amount > 0) && (value < (std::numeric_limits<int>::lowest() + amount)))
+            if constexpr (std::is_unsigned_v<IntType>)
             {
-                return std::numeric_limits<int>::lowest();
-            }
+                if (value < amount)
+                {
+                    return IntType{};
+                }
 
-            if ((amount < 0) && (value > (std::numeric_limits<int>::max() + amount)))
+                return value - amount;
+            }
+            else
             {
-                return std::numeric_limits<int>::max();
-            }
+                if ((amount > IntType{}) && (value < (std::numeric_limits<IntType>::lowest() + amount)))
+                {
+                    return std::numeric_limits<IntType>::lowest();
+                }
 
-            return value - amount;
+                if ((amount < IntType{}) && (value > (std::numeric_limits<IntType>::max() + amount)))
+                {
+                    return std::numeric_limits<IntType>::max();
+                }
+
+                return value - amount;
+            }
         }
 
-        constexpr int SaturatingDistance(int minValue, int maxValue) noexcept
+        template <std::integral IntType>
+        constexpr IntType SaturatingDistance(IntType minValue, IntType maxValue) noexcept
         {
             if (maxValue < minValue)
             {
-                return 0;
+                return IntType{};
             }
 
-            if ((minValue < 0) && (maxValue > (std::numeric_limits<int>::max() + minValue)))
+            if constexpr (std::is_unsigned_v<IntType>)
             {
-                return std::numeric_limits<int>::max();
+                return maxValue - minValue;
             }
+            else
+            {
+                if ((minValue < IntType{}) && (maxValue > (std::numeric_limits<IntType>::max() + minValue)))
+                {
+                    return std::numeric_limits<IntType>::max();
+                }
 
-            return maxValue - minValue;
+                return maxValue - minValue;
+            }
         }
     }
 
-    class IntPoint
+    template <std::integral T>
+    class TIntPoint
     {
     public:
-        constexpr IntPoint() noexcept = default;
-        constexpr IntPoint(int x, int y) noexcept
+        using IntType = T;
+
+        constexpr TIntPoint() noexcept = default;
+        constexpr TIntPoint(T x, T y) noexcept
             : m_X(x)
             , m_Y(y)
         {
         }
 
-        constexpr int X() const noexcept { return m_X; }
-        constexpr int Y() const noexcept { return m_Y; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
 
-        constexpr IntPoint operator+(const IntPoint& other) const noexcept
+        constexpr TIntPoint operator+(const TIntPoint& other) const noexcept
         {
-            return IntPoint(m_X + other.m_X, m_Y + other.m_Y);
+            return TIntPoint(m_X + other.m_X, m_Y + other.m_Y);
         }
 
-        constexpr IntPoint operator-(const IntPoint& other) const noexcept
+        constexpr TIntPoint operator-(const TIntPoint& other) const noexcept
         {
-            return IntPoint(m_X - other.m_X, m_Y - other.m_Y);
+            return TIntPoint(m_X - other.m_X, m_Y - other.m_Y);
         }
 
-        constexpr IntPoint operator*(int scalar) const noexcept
+        constexpr TIntPoint operator*(T scalar) const noexcept
         {
-            return IntPoint(m_X * scalar, m_Y * scalar);
+            return TIntPoint(m_X * scalar, m_Y * scalar);
         }
 
-        constexpr IntPoint operator-() const noexcept
+        constexpr TIntPoint operator-() const noexcept
         {
-            return IntPoint(-m_X, -m_Y);
+            return TIntPoint(-m_X, -m_Y);
         }
 
-        constexpr int Dot(const IntPoint& other) const noexcept
+        constexpr T Dot(const TIntPoint& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y);
         }
 
-        constexpr IntPoint Clamp(const IntPoint& minValue, const IntPoint& maxValue) const noexcept
+        constexpr TIntPoint Clamp(const TIntPoint& minValue, const TIntPoint& maxValue) const noexcept
         {
-            return IntPoint(
+            return TIntPoint(
                 Ant::Math::Clamp(m_X, Ant::Math::Min(minValue.m_X, maxValue.m_X), Ant::Math::Max(minValue.m_X, maxValue.m_X)),
                 Ant::Math::Clamp(m_Y, Ant::Math::Min(minValue.m_Y, maxValue.m_Y), Ant::Math::Max(minValue.m_Y, maxValue.m_Y)));
         }
 
-        static constexpr IntPoint Zero() noexcept
+        static constexpr TIntPoint Zero() noexcept
         {
-            return IntPoint(0, 0);
+            return TIntPoint(T{}, T{});
         }
 
     private:
-        int m_X = 0;
-        int m_Y = 0;
+        T m_X = T{};
+        T m_Y = T{};
     };
 
-    class IntVector2
+    template <std::integral T>
+    class TIntVector2
     {
     public:
-        constexpr IntVector2() noexcept = default;
-        constexpr IntVector2(int x, int y) noexcept
+        using IntType = T;
+
+        constexpr TIntVector2() noexcept = default;
+        constexpr TIntVector2(T x, T y) noexcept
             : m_X(x)
             , m_Y(y)
         {
         }
 
-        constexpr int X() const noexcept { return m_X; }
-        constexpr int Y() const noexcept { return m_Y; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
 
-        constexpr IntVector2 operator+(const IntVector2& other) const noexcept
+        constexpr TIntVector2 operator+(const TIntVector2& other) const noexcept
         {
-            return IntVector2(m_X + other.m_X, m_Y + other.m_Y);
+            return TIntVector2(m_X + other.m_X, m_Y + other.m_Y);
         }
 
-        constexpr IntVector2 operator-(const IntVector2& other) const noexcept
+        constexpr TIntVector2 operator-(const TIntVector2& other) const noexcept
         {
-            return IntVector2(m_X - other.m_X, m_Y - other.m_Y);
+            return TIntVector2(m_X - other.m_X, m_Y - other.m_Y);
         }
 
-        constexpr IntVector2 operator*(int scalar) const noexcept
+        constexpr TIntVector2 operator*(T scalar) const noexcept
         {
-            return IntVector2(m_X * scalar, m_Y * scalar);
+            return TIntVector2(m_X * scalar, m_Y * scalar);
         }
 
-        constexpr IntVector2 operator-() const noexcept
+        constexpr TIntVector2 operator-() const noexcept
         {
-            return IntVector2(-m_X, -m_Y);
+            return TIntVector2(-m_X, -m_Y);
         }
 
-        constexpr int Dot(const IntVector2& other) const noexcept
+        constexpr T Dot(const TIntVector2& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y);
         }
 
-        constexpr IntVector2 Clamp(const IntVector2& minValue, const IntVector2& maxValue) const noexcept
+        constexpr TIntVector2 Clamp(const TIntVector2& minValue, const TIntVector2& maxValue) const noexcept
         {
-            return IntVector2(
+            return TIntVector2(
                 Ant::Math::Clamp(m_X, Ant::Math::Min(minValue.m_X, maxValue.m_X), Ant::Math::Max(minValue.m_X, maxValue.m_X)),
                 Ant::Math::Clamp(m_Y, Ant::Math::Min(minValue.m_Y, maxValue.m_Y), Ant::Math::Max(minValue.m_Y, maxValue.m_Y)));
         }
 
-        static constexpr IntVector2 Zero() noexcept
+        static constexpr TIntVector2 Zero() noexcept
         {
-            return IntVector2(0, 0);
+            return TIntVector2(T{}, T{});
         }
 
     private:
-        int m_X = 0;
-        int m_Y = 0;
+        T m_X = T{};
+        T m_Y = T{};
     };
 
-    class IntVector3
+    template <std::integral T>
+    class TIntVector3
     {
     public:
-        constexpr IntVector3() noexcept = default;
-        constexpr IntVector3(int x, int y, int z) noexcept
+        using IntType = T;
+
+        constexpr TIntVector3() noexcept = default;
+        constexpr TIntVector3(T x, T y, T z) noexcept
             : m_X(x)
             , m_Y(y)
             , m_Z(z)
         {
         }
 
-        constexpr int X() const noexcept { return m_X; }
-        constexpr int Y() const noexcept { return m_Y; }
-        constexpr int Z() const noexcept { return m_Z; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
+        constexpr T Z() const noexcept { return m_Z; }
 
-        constexpr IntVector3 operator+(const IntVector3& other) const noexcept
+        constexpr TIntVector3 operator+(const TIntVector3& other) const noexcept
         {
-            return IntVector3(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z);
+            return TIntVector3(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z);
         }
 
-        constexpr IntVector3 operator-(const IntVector3& other) const noexcept
+        constexpr TIntVector3 operator-(const TIntVector3& other) const noexcept
         {
-            return IntVector3(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z);
+            return TIntVector3(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z);
         }
 
-        constexpr IntVector3 operator*(int scalar) const noexcept
+        constexpr TIntVector3 operator*(T scalar) const noexcept
         {
-            return IntVector3(m_X * scalar, m_Y * scalar, m_Z * scalar);
+            return TIntVector3(m_X * scalar, m_Y * scalar, m_Z * scalar);
         }
 
-        constexpr IntVector3 operator-() const noexcept
+        constexpr TIntVector3 operator-() const noexcept
         {
-            return IntVector3(-m_X, -m_Y, -m_Z);
+            return TIntVector3(-m_X, -m_Y, -m_Z);
         }
 
-        constexpr int Dot(const IntVector3& other) const noexcept
+        constexpr T Dot(const TIntVector3& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y) + (m_Z * other.m_Z);
         }
 
-        constexpr IntVector3 Cross(const IntVector3& other) const noexcept
+        constexpr TIntVector3 Cross(const TIntVector3& other) const noexcept
         {
-            return IntVector3(
+            return TIntVector3(
                 (m_Y * other.m_Z) - (m_Z * other.m_Y),
                 (m_Z * other.m_X) - (m_X * other.m_Z),
                 (m_X * other.m_Y) - (m_Y * other.m_X));
         }
 
-        constexpr IntVector3 Clamp(const IntVector3& minValue, const IntVector3& maxValue) const noexcept
+        constexpr TIntVector3 Clamp(const TIntVector3& minValue, const TIntVector3& maxValue) const noexcept
         {
-            return IntVector3(
+            return TIntVector3(
                 Ant::Math::Clamp(m_X, Ant::Math::Min(minValue.m_X, maxValue.m_X), Ant::Math::Max(minValue.m_X, maxValue.m_X)),
                 Ant::Math::Clamp(m_Y, Ant::Math::Min(minValue.m_Y, maxValue.m_Y), Ant::Math::Max(minValue.m_Y, maxValue.m_Y)),
                 Ant::Math::Clamp(m_Z, Ant::Math::Min(minValue.m_Z, maxValue.m_Z), Ant::Math::Max(minValue.m_Z, maxValue.m_Z)));
         }
 
-        static constexpr IntVector3 Zero() noexcept
+        static constexpr TIntVector3 Zero() noexcept
         {
-            return IntVector3(0, 0, 0);
+            return TIntVector3(T{}, T{}, T{});
         }
 
     private:
-        int m_X = 0;
-        int m_Y = 0;
-        int m_Z = 0;
+        T m_X = T{};
+        T m_Y = T{};
+        T m_Z = T{};
     };
 
-    class IntVector4
+    template <std::integral T>
+    class TIntVector4
     {
     public:
-        constexpr IntVector4() noexcept = default;
-        constexpr IntVector4(int x, int y, int z, int w) noexcept
+        using IntType = T;
+
+        constexpr TIntVector4() noexcept = default;
+        constexpr TIntVector4(T x, T y, T z, T w) noexcept
             : m_X(x)
             , m_Y(y)
             , m_Z(z)
@@ -243,72 +292,76 @@ namespace Ant::Math
         {
         }
 
-        constexpr int X() const noexcept { return m_X; }
-        constexpr int Y() const noexcept { return m_Y; }
-        constexpr int Z() const noexcept { return m_Z; }
-        constexpr int W() const noexcept { return m_W; }
+        constexpr T X() const noexcept { return m_X; }
+        constexpr T Y() const noexcept { return m_Y; }
+        constexpr T Z() const noexcept { return m_Z; }
+        constexpr T W() const noexcept { return m_W; }
 
-        constexpr IntVector4 operator+(const IntVector4& other) const noexcept
+        constexpr TIntVector4 operator+(const TIntVector4& other) const noexcept
         {
-            return IntVector4(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z, m_W + other.m_W);
+            return TIntVector4(m_X + other.m_X, m_Y + other.m_Y, m_Z + other.m_Z, m_W + other.m_W);
         }
 
-        constexpr IntVector4 operator-(const IntVector4& other) const noexcept
+        constexpr TIntVector4 operator-(const TIntVector4& other) const noexcept
         {
-            return IntVector4(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z, m_W - other.m_W);
+            return TIntVector4(m_X - other.m_X, m_Y - other.m_Y, m_Z - other.m_Z, m_W - other.m_W);
         }
 
-        constexpr IntVector4 operator*(int scalar) const noexcept
+        constexpr TIntVector4 operator*(T scalar) const noexcept
         {
-            return IntVector4(m_X * scalar, m_Y * scalar, m_Z * scalar, m_W * scalar);
+            return TIntVector4(m_X * scalar, m_Y * scalar, m_Z * scalar, m_W * scalar);
         }
 
-        constexpr IntVector4 operator-() const noexcept
+        constexpr TIntVector4 operator-() const noexcept
         {
-            return IntVector4(-m_X, -m_Y, -m_Z, -m_W);
+            return TIntVector4(-m_X, -m_Y, -m_Z, -m_W);
         }
 
-        constexpr int Dot(const IntVector4& other) const noexcept
+        constexpr T Dot(const TIntVector4& other) const noexcept
         {
             return (m_X * other.m_X) + (m_Y * other.m_Y) + (m_Z * other.m_Z) + (m_W * other.m_W);
         }
 
-        constexpr IntVector4 Clamp(const IntVector4& minValue, const IntVector4& maxValue) const noexcept
+        constexpr TIntVector4 Clamp(const TIntVector4& minValue, const TIntVector4& maxValue) const noexcept
         {
-            return IntVector4(
+            return TIntVector4(
                 Ant::Math::Clamp(m_X, Ant::Math::Min(minValue.m_X, maxValue.m_X), Ant::Math::Max(minValue.m_X, maxValue.m_X)),
                 Ant::Math::Clamp(m_Y, Ant::Math::Min(minValue.m_Y, maxValue.m_Y), Ant::Math::Max(minValue.m_Y, maxValue.m_Y)),
                 Ant::Math::Clamp(m_Z, Ant::Math::Min(minValue.m_Z, maxValue.m_Z), Ant::Math::Max(minValue.m_Z, maxValue.m_Z)),
                 Ant::Math::Clamp(m_W, Ant::Math::Min(minValue.m_W, maxValue.m_W), Ant::Math::Max(minValue.m_W, maxValue.m_W)));
         }
 
-        static constexpr IntVector4 Zero() noexcept
+        static constexpr TIntVector4 Zero() noexcept
         {
-            return IntVector4(0, 0, 0, 0);
+            return TIntVector4(T{}, T{}, T{}, T{});
         }
 
     private:
-        int m_X = 0;
-        int m_Y = 0;
-        int m_Z = 0;
-        int m_W = 0;
+        T m_X = T{};
+        T m_Y = T{};
+        T m_Z = T{};
+        T m_W = T{};
     };
 
-    class IntRect
+    template <std::integral T>
+    class TIntRect
     {
     public:
-        constexpr IntRect() noexcept = default;
+        using IntType = T;
+        using PointType = TIntPoint<T>;
 
-        constexpr IntRect(const IntPoint& first, const IntPoint& second) noexcept
+        constexpr TIntRect() noexcept = default;
+
+        constexpr TIntRect(const PointType& first, const PointType& second) noexcept
             : m_Min(Ant::Math::Min(first.X(), second.X()), Ant::Math::Min(first.Y(), second.Y()))
             , m_Max(Ant::Math::Max(first.X(), second.X()), Ant::Math::Max(first.Y(), second.Y()))
             , m_IsEmpty(false)
         {
         }
 
-        static constexpr IntRect Empty() noexcept
+        static constexpr TIntRect Empty() noexcept
         {
-            return IntRect();
+            return TIntRect();
         }
 
         constexpr bool IsEmpty() const noexcept
@@ -316,44 +369,44 @@ namespace Ant::Math
             return m_IsEmpty;
         }
 
-        constexpr const IntPoint& Min() const noexcept { return m_Min; }
-        constexpr const IntPoint& Max() const noexcept { return m_Max; }
+        constexpr const PointType& Min() const noexcept { return m_Min; }
+        constexpr const PointType& Max() const noexcept { return m_Max; }
 
-        constexpr int Width() const noexcept
+        constexpr T Width() const noexcept
         {
-            return m_IsEmpty ? 0 : Detail::SaturatingDistance(m_Min.X(), m_Max.X());
+            return m_IsEmpty ? T{} : Detail::SaturatingDistance(m_Min.X(), m_Max.X());
         }
 
-        constexpr int Height() const noexcept
+        constexpr T Height() const noexcept
         {
-            return m_IsEmpty ? 0 : Detail::SaturatingDistance(m_Min.Y(), m_Max.Y());
+            return m_IsEmpty ? T{} : Detail::SaturatingDistance(m_Min.Y(), m_Max.Y());
         }
 
-        constexpr IntPoint Size() const noexcept
+        constexpr PointType Size() const noexcept
         {
-            return IntPoint(Width(), Height());
+            return PointType(Width(), Height());
         }
 
-        constexpr bool Contains(const IntPoint& point) const noexcept
+        constexpr bool Contains(const PointType& point) const noexcept
         {
             return !m_IsEmpty
                 && point.X() >= m_Min.X() && point.X() <= m_Max.X()
                 && point.Y() >= m_Min.Y() && point.Y() <= m_Max.Y();
         }
 
-        constexpr bool Contains(const IntRect& other) const noexcept
+        constexpr bool Contains(const TIntRect& other) const noexcept
         {
             return other.m_IsEmpty || (!m_IsEmpty && Contains(other.m_Min) && Contains(other.m_Max));
         }
 
-        constexpr bool Intersects(const IntRect& other) const noexcept
+        constexpr bool Intersects(const TIntRect& other) const noexcept
         {
             return !m_IsEmpty && !other.m_IsEmpty
                 && m_Min.X() <= other.m_Max.X() && m_Max.X() >= other.m_Min.X()
                 && m_Min.Y() <= other.m_Max.Y() && m_Max.Y() >= other.m_Min.Y();
         }
 
-        constexpr IntRect Intersected(const IntRect& other) const noexcept
+        constexpr TIntRect Intersected(const TIntRect& other) const noexcept
         {
             if (!Intersects(other))
             {
@@ -361,11 +414,11 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                IntPoint(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
-                IntPoint(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
+                PointType(Ant::Math::Max(m_Min.X(), other.m_Min.X()), Ant::Math::Max(m_Min.Y(), other.m_Min.Y())),
+                PointType(Ant::Math::Min(m_Max.X(), other.m_Max.X()), Ant::Math::Min(m_Max.Y(), other.m_Max.Y())));
         }
 
-        constexpr IntRect Unioned(const IntRect& other) const noexcept
+        constexpr TIntRect Unioned(const TIntRect& other) const noexcept
         {
             if (m_IsEmpty)
             {
@@ -378,11 +431,11 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                IntPoint(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
-                IntPoint(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
+                PointType(Ant::Math::Min(m_Min.X(), other.m_Min.X()), Ant::Math::Min(m_Min.Y(), other.m_Min.Y())),
+                PointType(Ant::Math::Max(m_Max.X(), other.m_Max.X()), Ant::Math::Max(m_Max.Y(), other.m_Max.Y())));
         }
 
-        constexpr IntRect Expanded(int amount) const noexcept
+        constexpr TIntRect Expanded(T amount) const noexcept
         {
             if (m_IsEmpty)
             {
@@ -390,27 +443,33 @@ namespace Ant::Math
             }
 
             return FromOrdered(
-                IntPoint(Detail::SaturatingSubtract(m_Min.X(), amount), Detail::SaturatingSubtract(m_Min.Y(), amount)),
-                IntPoint(Detail::SaturatingAdd(m_Max.X(), amount), Detail::SaturatingAdd(m_Max.Y(), amount)));
+                PointType(Detail::SaturatingSubtract(m_Min.X(), amount), Detail::SaturatingSubtract(m_Min.Y(), amount)),
+                PointType(Detail::SaturatingAdd(m_Max.X(), amount), Detail::SaturatingAdd(m_Max.Y(), amount)));
         }
 
     private:
-        static constexpr IntRect FromOrdered(const IntPoint& min, const IntPoint& max) noexcept
+        static constexpr TIntRect FromOrdered(const PointType& min, const PointType& max) noexcept
         {
             if (max.X() < min.X() || max.Y() < min.Y())
             {
                 return Empty();
             }
 
-            IntRect rect;
+            TIntRect rect;
             rect.m_Min = min;
             rect.m_Max = max;
             rect.m_IsEmpty = false;
             return rect;
         }
 
-        IntPoint m_Min = IntPoint::Zero();
-        IntPoint m_Max = IntPoint::Zero();
+        PointType m_Min = PointType::Zero();
+        PointType m_Max = PointType::Zero();
         bool m_IsEmpty = true;
     };
+
+    using IntPoint = TIntPoint<std::int32_t>;
+    using IntVector2 = TIntVector2<std::int32_t>;
+    using IntVector3 = TIntVector3<std::int32_t>;
+    using IntVector4 = TIntVector4<std::int32_t>;
+    using IntRect = TIntRect<std::int32_t>;
 }

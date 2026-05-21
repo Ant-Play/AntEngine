@@ -36,7 +36,7 @@
 - Modify: `engine/Runtime/Core/Public/Math/MathFwd.h`
 - Modify: `docs/architecture/math.md`
 
-- [ ] **Step 1: Write the failing alias test**
+- [x] **Step 1: Write the failing alias test**
 
 Add this block to `tests/Math/MathFwdTests.cpp`:
 
@@ -56,7 +56,7 @@ TEST_CASE("MathFwd exposes UE-style int aliases for current int32 types", "[Math
 }
 ```
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run:
 
@@ -66,7 +66,7 @@ Run:
 
 Expected: compile fails because `FIntPoint`, `FIntRect`, `FIntVector*`, and `FInt32Vector*` are not declared in `Ant::Math`.
 
-- [ ] **Step 3: Add the minimal alias surface**
+- [x] **Step 3: Add the minimal alias surface**
 
 Update `engine/Runtime/Core/Public/Math/MathFwd.h` so it includes `Math/IntVector.h` and exposes the aliases:
 
@@ -85,7 +85,7 @@ using FInt32Vector = FInt32Vector3;
 
 Do not add `FInt64*` or `FUint*` aliases in this task; those need real template-backed integer types from Task 2.
 
-- [ ] **Step 4: Correct the stale architecture wording**
+- [x] **Step 4: Correct the stale architecture wording**
 
 In `docs/architecture/math.md`, replace the sentence that says unsuffixed public names remain float aliases with wording that matches live code:
 
@@ -98,7 +98,7 @@ double, such as `Vector3f`, `Vector3d`, `Matrix4x4f`, `Matrix4x4d`,
 `Quaternionf`, `Quaterniond`, `Transform3f`, and `Transform3d`.
 ```
 
-- [ ] **Step 5: Verify GREEN**
+- [x] **Step 5: Verify GREEN**
 
 Run:
 
@@ -109,7 +109,7 @@ Run:
 
 Expected: build succeeds and `AntMathTests` passes.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add tests/Math/MathFwdTests.cpp engine/Runtime/Core/Public/Math/MathFwd.h docs/architecture/math.md docs/superpowers/plans/2026-05-21-ue-math-parity-next.md
@@ -124,7 +124,7 @@ git commit -m "feat: add ue-style math fwd int aliases"
 - Modify: `tests/Math/IntVectorTests.cpp`
 - Modify: `tests/Math/MathFwdTests.cpp`
 
-- [ ] **Step 1: Write failing type-surface tests**
+- [x] **Step 1: Write failing type-surface tests**
 
 Add compile-time checks for the UE-style template names and signed/unsigned aliases:
 
@@ -137,33 +137,33 @@ STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector3, Ant::Math::TIntVector3<st
 STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
 ```
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Run the `AntMathTests` build target. Expected: compile fails on missing `TInt*`, `FInt64*`, and `FUint*` names.
 
-- [ ] **Step 3: Promote concrete int types to templates**
+- [x] **Step 3: Promote concrete int types to templates**
 
 Refactor `IntPoint`, `IntRect`, and `IntVector2/3/4` so the implementation classes are `TIntPoint<IntType>`, `TIntRect<IntType>`, and `TIntVector2/3/4<IntType>`. Keep current `int` aliases:
 
 ```cpp
-using IntPoint = TIntPoint<int>;
-using IntRect = TIntRect<int>;
-using IntVector2 = TIntVector2<int>;
-using IntVector3 = TIntVector3<int>;
-using IntVector4 = TIntVector4<int>;
+using IntPoint = TIntPoint<std::int32_t>;
+using IntRect = TIntRect<std::int32_t>;
+using IntVector2 = TIntVector2<std::int32_t>;
+using IntVector3 = TIntVector3<std::int32_t>;
+using IntVector4 = TIntVector4<std::int32_t>;
 ```
 
 Use `std::numeric_limits<IntType>` inside the saturation helpers and constrain helper arithmetic to integral types.
 
-- [ ] **Step 4: Add full MathFwd aliases**
+- [x] **Step 4: Add full MathFwd aliases**
 
 Expose `FInt64Point`, `FUint32Point`, `FUint64Point`, `FInt64Rect`, `FUint32Rect`, `FUint64Rect`, and the matching vector aliases in `MathFwd.h`.
 
-- [ ] **Step 5: Verify GREEN**
+- [x] **Step 5: Verify GREEN**
 
 Build and run `AntMathTests`. Expected: all existing integer tests still pass, and the new template alias tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 Commit only the int-template and alias changes.
 
