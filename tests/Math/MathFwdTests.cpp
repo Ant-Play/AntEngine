@@ -52,45 +52,32 @@ TEST_CASE("MathFwd exposes UE-style aliases for world and render precision", "[M
     CHECK(doubleValue.Z() == Catch::Approx(3.0));
 }
 
-TEST_CASE("MathFwd exposes UE-style int aliases for current int32 types", "[Math][MathFwd][Int]")
+TEST_CASE("MathFwd exposes Ant-style integer aliases", "[Math][MathFwd][Int]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntPoint, Ant::Math::IntPoint>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntRect, Ant::Math::IntRect>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector2, Ant::Math::IntVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector3, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector4, Ant::Math::IntVector4>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector2, Ant::Math::IntVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector3, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector4, Ant::Math::IntVector4>);
-}
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Point, Ant::Math::IntPoint>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Point, Ant::Math::TIntPoint<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Point, Ant::Math::TIntPoint<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Point, Ant::Math::TIntPoint<std::uint64_t>>);
 
-TEST_CASE("MathFwd exposes UE-style 64-bit and unsigned integer aliases", "[Math][MathFwd][Int]")
-{
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Point, Ant::Math::TIntPoint<std::int64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Point, Ant::Math::TIntPoint<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Point, Ant::Math::TIntPoint<std::uint64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Rect, Ant::Math::IntRect>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Rect, Ant::Math::TIntRect<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Rect, Ant::Math::TIntRect<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Rect, Ant::Math::TIntRect<std::uint64_t>>);
 
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Rect, Ant::Math::TIntRect<std::int64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Rect, Ant::Math::TIntRect<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Rect, Ant::Math::TIntRect<std::uint64_t>>);
-
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Vector, Ant::Math::TIntVector3<std::int64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Vector2, Ant::Math::TIntVector2<std::int64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Vector4, Ant::Math::TIntVector4<std::int64_t>>);
-
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUintVector, Ant::Math::TIntVector3<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUintVector2, Ant::Math::TIntVector2<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUintVector3, Ant::Math::TIntVector3<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUintVector4, Ant::Math::TIntVector4<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector, Ant::Math::TIntVector3<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector2, Ant::Math::TIntVector2<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector4, Ant::Math::TIntVector4<std::uint32_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector, Ant::Math::TIntVector3<std::uint64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector2, Ant::Math::TIntVector2<std::uint64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector4, Ant::Math::TIntVector4<std::uint64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector2, Ant::Math::IntVector2>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector4, Ant::Math::IntVector4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector, Ant::Math::TIntVector3<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector2, Ant::Math::TIntVector2<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector4, Ant::Math::TIntVector4<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector, Ant::Math::TIntVector3<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector2, Ant::Math::TIntVector2<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector4, Ant::Math::TIntVector4<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector, Ant::Math::TIntVector3<std::uint64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector2, Ant::Math::TIntVector2<std::uint64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector4, Ant::Math::TIntVector4<std::uint64_t>>);
 }

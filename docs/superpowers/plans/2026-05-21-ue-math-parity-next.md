@@ -20,8 +20,8 @@
 
 ## File Map
 
-- Modify `engine/Runtime/Core/Public/Math/MathFwd.h`: add low-risk UE-style int aliases and later precision aliases as types become available.
-- Modify `engine/Runtime/Core/Public/Math/IntVector.h`: later promote concrete int types to template-backed aliases.
+- Modify `engine/Runtime/Core/Public/Math/MathFwd.h`: include the Ant-owned integer vector surface without adding new `F*` aliases.
+- Modify `engine/Runtime/Core/Public/Math/IntVector.h`: promote concrete int types to template-backed aliases and expose Ant-style fixed-width names.
 - Modify `engine/Runtime/Core/Public/Math/Math.h`: include new public headers when added.
 - Create `engine/Runtime/Core/Public/Math/TransformCalculus2D.h`: add 2D scale/shear/rotation/matrix/transform calculus.
 - Modify `engine/Runtime/Core/Public/Math/MatrixTypes.h`: add missing named matrix builder families that fit current row-vector semantics.
@@ -29,7 +29,7 @@
 - Modify `docs/architecture/math.md`: keep the delivered-surface and known-gap sections current.
 - Add or modify tests under `tests/Math`.
 
-## Task 1: MathFwd Int Alias Bridge And Doc Correction
+## Task 1: MathFwd Int Include Bridge And Doc Correction
 
 **Files:**
 - Modify: `tests/Math/MathFwdTests.cpp`
@@ -38,21 +38,17 @@
 
 - [x] **Step 1: Write the failing alias test**
 
-Add this block to `tests/Math/MathFwdTests.cpp`:
+Add checks in `tests/Math/MathFwdTests.cpp` that `MathFwd.h` exposes Ant-style integer names through its public include set:
 
 ```cpp
-TEST_CASE("MathFwd exposes UE-style int aliases for current int32 types", "[Math][MathFwd][Int]")
+TEST_CASE("MathFwd exposes Ant-style integer aliases", "[Math][MathFwd][Int]")
 {
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntPoint, Ant::Math::IntPoint>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntRect, Ant::Math::IntRect>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector2, Ant::Math::IntVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector3, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector4, Ant::Math::IntVector4>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector2, Ant::Math::IntVector2>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector3, Ant::Math::IntVector3>);
-    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector4, Ant::Math::IntVector4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Point, Ant::Math::IntPoint>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Rect, Ant::Math::IntRect>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector2, Ant::Math::IntVector2>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector4, Ant::Math::IntVector4>);
 }
 ```
 
@@ -64,26 +60,22 @@ Run:
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntMathTests
 ```
 
-Expected: compile fails because `FIntPoint`, `FIntRect`, `FIntVector*`, and `FInt32Vector*` are not declared in `Ant::Math`.
+Expected: compile fails because `Int32Point`, `Int32Rect`, and `Int32Vector*` are not declared in `Ant::Math`.
 
-- [x] **Step 3: Add the minimal alias surface**
+- [x] **Step 3: Add the minimal include bridge**
 
-Update `engine/Runtime/Core/Public/Math/MathFwd.h` so it includes `Math/IntVector.h` and exposes the aliases:
+Update `engine/Runtime/Core/Public/Math/MathFwd.h` so it includes `Math/IntVector.h`. Define the fixed-width integer aliases in `IntVector.h`, not as new `F*` aliases:
 
 ```cpp
-using FIntPoint = IntPoint;
-using FIntRect = IntRect;
-using FIntVector2 = IntVector2;
-using FIntVector3 = IntVector3;
-using FIntVector4 = IntVector4;
-using FIntVector = FIntVector3;
-using FInt32Vector2 = IntVector2;
-using FInt32Vector3 = IntVector3;
-using FInt32Vector4 = IntVector4;
-using FInt32Vector = FInt32Vector3;
+using Int32Point = TIntPoint<std::int32_t>;
+using Int32Rect = TIntRect<std::int32_t>;
+using Int32Vector2 = TIntVector2<std::int32_t>;
+using Int32Vector3 = TIntVector3<std::int32_t>;
+using Int32Vector4 = TIntVector4<std::int32_t>;
+using Int32Vector = Int32Vector3;
 ```
 
-Do not add `FInt64*` or `FUint*` aliases in this task; those need real template-backed integer types from Task 2.
+Do not add new `FInt*` or `FUint*` aliases. Existing older `FVector`-style aliases remain compatibility surface, but new Ant-owned types should follow the `PascalCase` style from `docs/architecture/coding-style.md`.
 
 - [x] **Step 4: Correct the stale architecture wording**
 
@@ -113,7 +105,7 @@ Expected: build succeeds and `AntMathTests` passes.
 
 ```powershell
 git add tests/Math/MathFwdTests.cpp engine/Runtime/Core/Public/Math/MathFwd.h docs/architecture/math.md docs/superpowers/plans/2026-05-21-ue-math-parity-next.md
-git commit -m "feat: add ue-style math fwd int aliases"
+git commit -m "feat: add math fwd int aliases"
 ```
 
 ## Task 2: Template-Backed Integer Coordinate Types
@@ -126,20 +118,20 @@ git commit -m "feat: add ue-style math fwd int aliases"
 
 - [x] **Step 1: Write failing type-surface tests**
 
-Add compile-time checks for the UE-style template names and signed/unsigned aliases:
+Add compile-time checks for the UE-style template names and Ant-style signed/unsigned aliases:
 
 ```cpp
 STATIC_CHECK(std::is_same_v<Ant::Math::TIntPoint<std::int32_t>, Ant::Math::IntPoint>);
 STATIC_CHECK(std::is_same_v<Ant::Math::TIntRect<std::int32_t>, Ant::Math::IntRect>);
 STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector3<std::int32_t>, Ant::Math::IntVector3>);
-STATIC_CHECK(std::is_same_v<Ant::Math::FInt64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
-STATIC_CHECK(std::is_same_v<Ant::Math::FUint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
-STATIC_CHECK(std::is_same_v<Ant::Math::FUint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
+STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
+STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
+STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
 ```
 
 - [x] **Step 2: Verify RED**
 
-Run the `AntMathTests` build target. Expected: compile fails on missing `TInt*`, `FInt64*`, and `FUint*` names.
+Run the `AntMathTests` build target. Expected: compile fails on missing `TInt*`, `Int64*`, and `Uint*` names.
 
 - [x] **Step 3: Promote concrete int types to templates**
 
@@ -155,9 +147,9 @@ using IntVector4 = TIntVector4<std::int32_t>;
 
 Use `std::numeric_limits<IntType>` inside the saturation helpers and constrain helper arithmetic to integral types.
 
-- [x] **Step 4: Add full MathFwd aliases**
+- [x] **Step 4: Add full fixed-width integer aliases**
 
-Expose `FInt64Point`, `FUint32Point`, `FUint64Point`, `FInt64Rect`, `FUint32Rect`, `FUint64Rect`, and the matching vector aliases in `MathFwd.h`.
+Expose `Int64Point`, `Uint32Point`, `Uint64Point`, `Int64Rect`, `Uint32Rect`, `Uint64Rect`, and the matching vector aliases in `IntVector.h`. Keep `MathFwd.h` as an include bridge for those names.
 
 - [x] **Step 5: Verify GREEN**
 

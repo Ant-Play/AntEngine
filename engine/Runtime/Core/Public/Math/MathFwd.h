@@ -10,8 +10,6 @@
 #include "Math/Transform.h"
 #include "Math/Vector.h"
 
-#include <cstdint>
-
 namespace Ant::Math
 {
     using FVector = Vector3;
@@ -58,43 +56,4 @@ namespace Ant::Math
     using FRotator3d = Rotatord;
     using FRay3f = Rayf;
     using FRay3d = Rayd;
-
-    using FIntPoint = IntPoint;
-    using FInt32Point = IntPoint;
-    using FInt64Point = TIntPoint<std::int64_t>;
-    using FUintPoint = TIntPoint<std::uint32_t>;
-    using FUint32Point = TIntPoint<std::uint32_t>;
-    using FUint64Point = TIntPoint<std::uint64_t>;
-
-    using FIntRect = IntRect;
-    using FInt32Rect = IntRect;
-    using FInt64Rect = TIntRect<std::int64_t>;
-    using FUintRect = TIntRect<std::uint32_t>;
-    using FUint32Rect = TIntRect<std::uint32_t>;
-    using FUint64Rect = TIntRect<std::uint64_t>;
-
-    using FIntVector2 = IntVector2;
-    using FIntVector3 = IntVector3;
-    using FIntVector4 = IntVector4;
-    using FIntVector = FIntVector3;
-    using FInt32Vector2 = IntVector2;
-    using FInt32Vector3 = IntVector3;
-    using FInt32Vector4 = IntVector4;
-    using FInt32Vector = FInt32Vector3;
-    using FInt64Vector2 = TIntVector2<std::int64_t>;
-    using FInt64Vector3 = TIntVector3<std::int64_t>;
-    using FInt64Vector4 = TIntVector4<std::int64_t>;
-    using FInt64Vector = FInt64Vector3;
-    using FUintVector2 = TIntVector2<std::uint32_t>;
-    using FUintVector3 = TIntVector3<std::uint32_t>;
-    using FUintVector4 = TIntVector4<std::uint32_t>;
-    using FUintVector = FUintVector3;
-    using FUint32Vector2 = TIntVector2<std::uint32_t>;
-    using FUint32Vector3 = TIntVector3<std::uint32_t>;
-    using FUint32Vector4 = TIntVector4<std::uint32_t>;
-    using FUint32Vector = FUint32Vector3;
-    using FUint64Vector2 = TIntVector2<std::uint64_t>;
-    using FUint64Vector3 = TIntVector3<std::uint64_t>;
-    using FUint64Vector4 = TIntVector4<std::uint64_t>;
-    using FUint64Vector = FUint64Vector3;
 }

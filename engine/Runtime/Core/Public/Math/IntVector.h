@@ -467,9 +467,36 @@ namespace Ant::Math
         bool m_IsEmpty = true;
     };
 
-    using IntPoint = TIntPoint<std::int32_t>;
-    using IntVector2 = TIntVector2<std::int32_t>;
-    using IntVector3 = TIntVector3<std::int32_t>;
-    using IntVector4 = TIntVector4<std::int32_t>;
-    using IntRect = TIntRect<std::int32_t>;
+    using Int32Point = TIntPoint<std::int32_t>;
+    using Int64Point = TIntPoint<std::int64_t>;
+    using Uint32Point = TIntPoint<std::uint32_t>;
+    using Uint64Point = TIntPoint<std::uint64_t>;
+
+    using Int32Vector2 = TIntVector2<std::int32_t>;
+    using Int32Vector3 = TIntVector3<std::int32_t>;
+    using Int32Vector4 = TIntVector4<std::int32_t>;
+    using Int32Vector = Int32Vector3;
+    using Int64Vector2 = TIntVector2<std::int64_t>;
+    using Int64Vector3 = TIntVector3<std::int64_t>;
+    using Int64Vector4 = TIntVector4<std::int64_t>;
+    using Int64Vector = Int64Vector3;
+    using Uint32Vector2 = TIntVector2<std::uint32_t>;
+    using Uint32Vector3 = TIntVector3<std::uint32_t>;
+    using Uint32Vector4 = TIntVector4<std::uint32_t>;
+    using Uint32Vector = Uint32Vector3;
+    using Uint64Vector2 = TIntVector2<std::uint64_t>;
+    using Uint64Vector3 = TIntVector3<std::uint64_t>;
+    using Uint64Vector4 = TIntVector4<std::uint64_t>;
+    using Uint64Vector = Uint64Vector3;
+
+    using Int32Rect = TIntRect<std::int32_t>;
+    using Int64Rect = TIntRect<std::int64_t>;
+    using Uint32Rect = TIntRect<std::uint32_t>;
+    using Uint64Rect = TIntRect<std::uint64_t>;
+
+    using IntPoint = Int32Point;
+    using IntVector2 = Int32Vector2;
+    using IntVector3 = Int32Vector3;
+    using IntVector4 = Int32Vector4;
+    using IntRect = Int32Rect;
 }

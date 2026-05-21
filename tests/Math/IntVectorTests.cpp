@@ -13,6 +13,10 @@ TEST_CASE("Integer coordinate types expose UE-style templates", "[Math][IntVecto
     STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector2<std::int32_t>, Ant::Math::IntVector2>);
     STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector3<std::int32_t>, Ant::Math::IntVector3>);
     STATIC_CHECK(std::is_same_v<Ant::Math::TIntVector4<std::int32_t>, Ant::Math::IntVector4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int32Vector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Int64Vector3, Ant::Math::TIntVector3<std::int64_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint32Vector3, Ant::Math::TIntVector3<std::uint32_t>>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::Uint64Vector3, Ant::Math::TIntVector3<std::uint64_t>>);
 
     const Ant::Math::TIntVector3<std::int64_t> large(5'000'000'000ll, -6'000'000'000ll, 7'000'000'000ll);
     CHECK(large.X() == 5'000'000'000ll);
