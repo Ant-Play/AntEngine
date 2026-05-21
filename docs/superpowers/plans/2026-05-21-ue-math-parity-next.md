@@ -167,15 +167,15 @@ Commit only the int-template and alias changes.
 - Modify: `tests/CMakeLists.txt`
 - Create: `tests/Math/TransformCalculus2DTests.cpp`
 
-- [ ] **Step 1: Write failing tests for the 2D public surface**
+- [x] **Step 1: Write failing tests for the 2D public surface**
 
 Cover `TScale2<T>`, `TShear2<T>`, `TQuat2<T>`, `TMatrix2x2<T>`, and `TTransform2<T>` with float/double aliases. Tests should assert scale, shear, rotation, matrix transform, inverse, and transform composition on `TVector2<T>`.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Build `AntMathTests`. Expected: compile fails because `Math/TransformCalculus2D.h` and the `T*2` types do not exist.
 
-- [ ] **Step 3: Implement the minimal 2D calculus header**
+- [x] **Step 3: Implement the minimal 2D calculus header**
 
 Implement row-vector semantics to match the existing matrix/transform style. Keep the first pass small:
 
@@ -198,11 +198,11 @@ using Transform2f = TTransform2<RenderReal>;
 using Transform2d = TTransform2<double>;
 ```
 
-- [ ] **Step 4: Add umbrella include and test list entry**
+- [x] **Step 4: Add umbrella include and test list entry**
 
 Include `Math/TransformCalculus2D.h` from `Math.h` and add `Math/TransformCalculus2DTests.cpp` to `AntMathTests`.
 
-- [ ] **Step 5: Verify GREEN and commit**
+- [x] **Step 5: Verify GREEN and commit**
 
 Build and run `AntMathTests`, then commit the 2D calculus slice.
 

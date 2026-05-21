@@ -38,6 +38,7 @@
 #include "Math/Statistics.h"
 #include "Math/Transform.h"
 #include "Math/TransformCalculus.h"
+#include "Math/TransformCalculus2D.h"
 #include "Math/TransformVectorized.h"
 #include "Math/UnitConversion.h"
 #include "Math/Vector.h"

@@ -89,6 +89,7 @@ ant_add_test_executable(AntMathTests
   Math/TransformRelativeTests.cpp
   Math/TransformTests.cpp
   Math/TransformCalculusTests.cpp
+  Math/TransformCalculus2DTests.cpp
   Math/TransformVectorizedTests.cpp
   Math/TypedInterpolationTests.cpp
   Math/VectorDeepParityTests.cpp
