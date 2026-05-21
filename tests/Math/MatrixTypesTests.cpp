@@ -20,6 +20,12 @@ TEST_CASE("Matrix wrapper aliases default to double and expose explicit float al
     STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrix, Ant::Math::TTranslationMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrix, Ant::Math::TScaleMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrix, Ant::Math::TRotationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrix, Ant::Math::TRotationTranslationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrix, Ant::Math::TScaleRotationTranslationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrix, Ant::Math::TQuatRotationTranslationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrix, Ant::Math::TQuatRotationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrix, Ant::Math::TInverseRotationMatrix<double>>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrix, Ant::Math::TRotationAboutPointMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrix, Ant::Math::TPerspectiveMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrix, Ant::Math::TOrthoMatrix<double>>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrix, Ant::Math::TMirrorMatrix<double>>);
@@ -27,6 +33,12 @@ TEST_CASE("Matrix wrapper aliases default to double and expose explicit float al
     STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixf::FReal, float>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixf::FReal, float>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixf::FReal, float>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixf::FReal, float>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixf::FReal, float>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixf::FReal, float>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixf::FReal, float>);
@@ -34,6 +46,12 @@ TEST_CASE("Matrix wrapper aliases default to double and expose explicit float al
     STATIC_REQUIRE(std::is_same_v<Ant::Math::TranslationMatrixd::FReal, double>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleMatrixd::FReal, double>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationTranslationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::ScaleRotationTranslationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationTranslationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::QuatRotationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::InverseRotationMatrixd::FReal, double>);
+    STATIC_REQUIRE(std::is_same_v<Ant::Math::RotationAboutPointMatrixd::FReal, double>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::PerspectiveMatrixd::FReal, double>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::OrthoMatrixd::FReal, double>);
     STATIC_REQUIRE(std::is_same_v<Ant::Math::MirrorMatrixd::FReal, double>);
@@ -69,6 +87,39 @@ TEST_CASE("Float matrix wrapper aliases preserve render-space behavior", "[Math]
     CheckVector3(translation.ToMatrix4x4().TransformPoint(point), 11.0f, 22.0f, 33.0f);
     CheckVector3(scale.TransformVector(point), 2.0f, 6.0f, 12.0f);
     CheckVector3(rotation.TransformVector(Ant::Math::Vector3f(1.0f, 0.0f, 0.0f)), 0.0f, 1.0f, 0.0f);
+}
+
+TEST_CASE("Named transform matrix builders follow row-vector TRS order", "[Math][MatrixTypes]")
+{
+    const Ant::Math::Rotator rotation(0.0, 90.0, 0.0);
+    const Ant::Math::Quaternion quat = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3::UnitZ(), 90.0);
+    const Ant::Math::Vector3 translation(10.0, 20.0, 30.0);
+    const Ant::Math::Vector3 point(1.0, 0.0, 0.0);
+
+    const Ant::Math::RotationTranslationMatrix rotationTranslation(rotation, translation);
+    const Ant::Math::ScaleRotationTranslationMatrix scaleRotationTranslation(
+        Ant::Math::Vector3(2.0, 3.0, 4.0),
+        rotation,
+        translation);
+    const Ant::Math::QuatRotationTranslationMatrix quatRotationTranslation(quat, translation);
+
+    CheckVector3(rotationTranslation.TransformPoint(point), 10.0, 21.0, 30.0);
+    CheckVector3(scaleRotationTranslation.TransformPoint(point), 10.0, 22.0, 30.0);
+    CheckVector3(quatRotationTranslation.TransformPoint(point), 10.0, 21.0, 30.0);
+}
+
+TEST_CASE("Named rotation matrix builders expose quat inverse and pivot helpers", "[Math][MatrixTypes]")
+{
+    const Ant::Math::Rotator yaw(0.0, 90.0, 0.0);
+    const Ant::Math::Quaternion quat = Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3::UnitZ(), 90.0);
+
+    const Ant::Math::QuatRotationMatrix quatRotation(quat);
+    const Ant::Math::InverseRotationMatrix inverseRotation(yaw);
+    const Ant::Math::RotationAboutPointMatrix aboutPoint(yaw, Ant::Math::Vector3(10.0, 0.0, 0.0));
+
+    CheckVector3(quatRotation.TransformVector(Ant::Math::Vector3(1.0, 0.0, 0.0)), 0.0, 1.0, 0.0);
+    CheckVector3(inverseRotation.TransformVector(Ant::Math::Vector3(0.0, 1.0, 0.0)), 1.0, 0.0, 0.0);
+    CheckVector3(aboutPoint.TransformPoint(Ant::Math::Vector3(11.0, 0.0, 0.0)), 10.0, 1.0, 0.0);
 }
 
 TEST_CASE("Projection matrix wrappers expose D3D left handed matrices", "[Math][MatrixTypes]")

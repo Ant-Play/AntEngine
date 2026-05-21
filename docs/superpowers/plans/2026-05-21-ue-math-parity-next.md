@@ -212,23 +212,23 @@ Build and run `AntMathTests`, then commit the 2D calculus slice.
 - Modify: `engine/Runtime/Core/Public/Math/MatrixTypes.h`
 - Modify: `tests/Math/MatrixTypesTests.cpp`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Add tests for `TRotationTranslationMatrix<T>`, `TScaleRotationTranslationMatrix<T>`, `TQuatRotationTranslationMatrix<T>`, `TQuatRotationMatrix<T>`, `TInverseRotationMatrix<T>`, and `TRotationAboutPointMatrix<T>`.
 
-- [ ] **Step 2: Verify RED**
+- [x] **Step 2: Verify RED**
 
 Build `AntMathTests`. Expected: compile fails on missing matrix builder names.
 
-- [ ] **Step 3: Implement builders as thin wrappers around existing `TMatrix4x4<T>` factories**
+- [x] **Step 3: Implement builders as thin wrappers around existing `TMatrix4x4<T>` factories**
 
 Use the same row-vector multiplication order as `TTransform<T>::ToMatrixWithScale()` and existing `TMatrix4x4<T>` helpers. Do not add UE-only memory layout promises.
 
-- [ ] **Step 4: Add aliases**
+- [x] **Step 4: Add aliases**
 
 Add world/render/double aliases for each builder, such as `RotationTranslationMatrix`, `RotationTranslationMatrixf`, and `RotationTranslationMatrixd`.
 
-- [ ] **Step 5: Verify GREEN and commit**
+- [x] **Step 5: Verify GREEN and commit**
 
 Build and run `AntMathTests`, then commit the matrix builder slice.
 

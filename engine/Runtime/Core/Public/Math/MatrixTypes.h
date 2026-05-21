@@ -2,10 +2,42 @@
 
 #include "Math/Geometry.h"
 #include "Math/Matrix.h"
+#include "Math/Quaternion.h"
+#include "Math/Rotator.h"
 #include "Math/Vector.h"
 
 namespace Ant::Math
 {
+    namespace Detail
+    {
+        template <SupportedReal T>
+        TMatrix4x4<T> BuildQuatRotationMatrix(const TQuat<T>& rotation) noexcept
+        {
+            const TQuat<T> q = rotation.Normalized();
+            const T xx = q.X() * q.X();
+            const T yy = q.Y() * q.Y();
+            const T zz = q.Z() * q.Z();
+            const T xy = q.X() * q.Y();
+            const T xz = q.X() * q.Z();
+            const T yz = q.Y() * q.Z();
+            const T wx = q.W() * q.X();
+            const T wy = q.W() * q.Y();
+            const T wz = q.W() * q.Z();
+
+            return TMatrix4x4<T>(
+                T{ 1 } - (T{ 2 } * (yy + zz)), T{ 2 } * (xy + wz), T{ 2 } * (xz - wy), T{},
+                T{ 2 } * (xy - wz), T{ 1 } - (T{ 2 } * (xx + zz)), T{ 2 } * (yz + wx), T{},
+                T{ 2 } * (xz + wy), T{ 2 } * (yz - wx), T{ 1 } - (T{ 2 } * (xx + yy)), T{},
+                T{}, T{}, T{}, T{ 1 });
+        }
+
+        template <SupportedReal T>
+        TMatrix4x4<T> BuildRotatorMatrix(const TRotator<T>& rotation) noexcept
+        {
+            return BuildQuatRotationMatrix(rotation.Quaternion());
+        }
+    }
+
     template <SupportedReal T>
     class TTranslationMatrix
     {
@@ -73,6 +105,138 @@ namespace Ant::Math
         {
         }
 
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TRotationTranslationMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using RotatorType = TRotator<T>;
+        using VectorType = TVector3<T>;
+
+        TRotationTranslationMatrix(const RotatorType& rotation, const VectorType& translation) noexcept
+            : m_Matrix(Detail::BuildRotatorMatrix(rotation) * MatrixType::Translation(translation))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TScaleRotationTranslationMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using RotatorType = TRotator<T>;
+        using VectorType = TVector3<T>;
+
+        TScaleRotationTranslationMatrix(const VectorType& scale, const RotatorType& rotation, const VectorType& translation) noexcept
+            : m_Matrix(MatrixType::Scale(scale) * Detail::BuildRotatorMatrix(rotation) * MatrixType::Translation(translation))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TQuatRotationTranslationMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using QuatType = TQuat<T>;
+        using VectorType = TVector3<T>;
+
+        TQuatRotationTranslationMatrix(const QuatType& rotation, const VectorType& translation) noexcept
+            : m_Matrix(Detail::BuildQuatRotationMatrix(rotation) * MatrixType::Translation(translation))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TQuatRotationMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using QuatType = TQuat<T>;
+        using VectorType = TVector3<T>;
+
+        explicit TQuatRotationMatrix(const QuatType& rotation) noexcept
+            : m_Matrix(Detail::BuildQuatRotationMatrix(rotation))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TInverseRotationMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using RotatorType = TRotator<T>;
+        using VectorType = TVector3<T>;
+
+        explicit TInverseRotationMatrix(const RotatorType& rotation) noexcept
+            : m_Matrix(Detail::BuildRotatorMatrix(rotation).Transposed())
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
+        MatrixType m_Matrix = MatrixType::Identity();
+    };
+
+    template <SupportedReal T>
+    class TRotationAboutPointMatrix
+    {
+    public:
+        using FReal = T;
+        using MatrixType = TMatrix4x4<T>;
+        using RotatorType = TRotator<T>;
+        using VectorType = TVector3<T>;
+
+        TRotationAboutPointMatrix(const RotatorType& rotation, const VectorType& point) noexcept
+            : m_Matrix(MatrixType::Translation(-point) * Detail::BuildRotatorMatrix(rotation) * MatrixType::Translation(point))
+        {
+        }
+
+        constexpr MatrixType ToMatrix4x4() const noexcept { return m_Matrix; }
+        constexpr VectorType TransformPoint(const VectorType& point) const noexcept { return m_Matrix.TransformPoint(point); }
+        constexpr VectorType TransformVector(const VectorType& vector) const noexcept { return m_Matrix.TransformVector(vector); }
+
+    private:
         MatrixType m_Matrix = MatrixType::Identity();
     };
 
@@ -266,6 +430,30 @@ namespace Ant::Math
     using RotationMatrix = TRotationMatrix<WorldReal>;
     using RotationMatrixf = TRotationMatrix<RenderReal>;
     using RotationMatrixd = TRotationMatrix<double>;
+
+    using RotationTranslationMatrix = TRotationTranslationMatrix<WorldReal>;
+    using RotationTranslationMatrixf = TRotationTranslationMatrix<RenderReal>;
+    using RotationTranslationMatrixd = TRotationTranslationMatrix<double>;
+
+    using ScaleRotationTranslationMatrix = TScaleRotationTranslationMatrix<WorldReal>;
+    using ScaleRotationTranslationMatrixf = TScaleRotationTranslationMatrix<RenderReal>;
+    using ScaleRotationTranslationMatrixd = TScaleRotationTranslationMatrix<double>;
+
+    using QuatRotationTranslationMatrix = TQuatRotationTranslationMatrix<WorldReal>;
+    using QuatRotationTranslationMatrixf = TQuatRotationTranslationMatrix<RenderReal>;
+    using QuatRotationTranslationMatrixd = TQuatRotationTranslationMatrix<double>;
+
+    using QuatRotationMatrix = TQuatRotationMatrix<WorldReal>;
+    using QuatRotationMatrixf = TQuatRotationMatrix<RenderReal>;
+    using QuatRotationMatrixd = TQuatRotationMatrix<double>;
+
+    using InverseRotationMatrix = TInverseRotationMatrix<WorldReal>;
+    using InverseRotationMatrixf = TInverseRotationMatrix<RenderReal>;
+    using InverseRotationMatrixd = TInverseRotationMatrix<double>;
+
+    using RotationAboutPointMatrix = TRotationAboutPointMatrix<WorldReal>;
+    using RotationAboutPointMatrixf = TRotationAboutPointMatrix<RenderReal>;
+    using RotationAboutPointMatrixd = TRotationAboutPointMatrix<double>;
 
     using PerspectiveMatrix = TPerspectiveMatrix<WorldReal>;
     using PerspectiveMatrixf = TPerspectiveMatrix<RenderReal>;
