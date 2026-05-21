@@ -50,3 +50,17 @@ TEST_CASE("MathFwd exposes UE-style aliases for world and render precision", "[M
     CHECK(floatValue.Z() == Catch::Approx(3.0f));
     CHECK(doubleValue.Z() == Catch::Approx(3.0));
 }
+
+TEST_CASE("MathFwd exposes UE-style int aliases for current int32 types", "[Math][MathFwd][Int]")
+{
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntPoint, Ant::Math::IntPoint>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntRect, Ant::Math::IntRect>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector2, Ant::Math::IntVector2>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FIntVector4, Ant::Math::IntVector4>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector2, Ant::Math::IntVector2>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector3, Ant::Math::IntVector3>);
+    STATIC_CHECK(std::is_same_v<Ant::Math::FInt32Vector4, Ant::Math::IntVector4>);
+}

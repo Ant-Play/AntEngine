@@ -2,6 +2,7 @@
 
 #include "Math/Bounds.h"
 #include "Math/Geometry.h"
+#include "Math/IntVector.h"
 #include "Math/Matrix.h"
 #include "Math/Quaternion.h"
 #include "Math/RealTypes.h"
@@ -55,4 +56,15 @@ namespace Ant::Math
     using FRotator3d = Rotatord;
     using FRay3f = Rayf;
     using FRay3d = Rayd;
+
+    using FIntPoint = IntPoint;
+    using FIntRect = IntRect;
+    using FIntVector2 = IntVector2;
+    using FIntVector3 = IntVector3;
+    using FIntVector4 = IntVector4;
+    using FIntVector = FIntVector3;
+    using FInt32Vector2 = IntVector2;
+    using FInt32Vector3 = IntVector3;
+    using FInt32Vector4 = IntVector4;
+    using FInt32Vector = FInt32Vector3;
 }

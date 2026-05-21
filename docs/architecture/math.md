@@ -179,9 +179,10 @@ The Math core now uses a UE-style template-first spatial type family:
 - `TRay<T>`, `TPlane<T>`, `TSphere<T>`, and `TBox<T>` for the core geometry
   primitives.
 
-Unsuffixed public names remain float aliases for now: `Vector3`, `Matrix4x4`,
-`Quaternion`, `Rotator`, `Transform`, `Ray`, `Plane`, `Sphere`, and `Box`.
-Precision-specific aliases are available for both float and double, such as
+Unsuffixed public names now follow the large-world default: `Vector3`,
+`Matrix4x4`, `Quaternion`, `Rotator`, `Transform`, `Ray`, `Plane`, `Sphere`,
+and `Box` are `WorldReal` aliases, and `WorldReal` is currently `double`.
+Precision-specific aliases remain available for both float and double, such as
 `Vector3f`, `Vector3d`, `Matrix4x4f`, `Matrix4x4d`, `Quaternionf`,
 `Quaterniond`, `Transform3f`, and `Transform3d`.
 
