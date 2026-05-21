@@ -292,15 +292,15 @@ Build and run `AntMathTests`, then commit the bounds/shape slice.
 - Modify: `docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md`
 - Modify: `docs/architecture/math.md`
 
-- [ ] **Step 1: Review the existing SIMD plan against current code**
+- [x] **Step 1: Review the existing SIMD plan against current code**
 
 Confirm what is already covered by `VectorRegister4f`, `VectorRegister4d`, `VectorRegister4i`, `TransformVectorized`, and `VectorizedMath`.
 
-- [ ] **Step 2: Write the next SIMD-specific task plan**
+- [x] **Step 2: Write the next SIMD-specific task plan**
 
 Keep this as a separate plan because it touches backend behavior, platform dispatch, and performance-sensitive code.
 
-- [ ] **Step 3: Commit the SIMD follow-up plan**
+- [x] **Step 3: Commit the SIMD follow-up plan**
 
 Commit the plan update separately from behavior changes.
 

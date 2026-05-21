@@ -12,7 +12,7 @@
 
 **Architecture:** Keep scalar implementations as the canonical behavior and make every SIMD backend prove lane-for-lane parity against scalar tests. Extend `VectorRegister.h` in small steps before splitting backend files, because the current Ant API is still compact and easy to validate. Do not introduce ISPC as a required build dependency in this stage; add SoA and ISPC-shaped headers as optional seeds only.
 
-**Tech Stack:** C++20 header-first Runtime Math APIs, Catch2 tests through `AntMathTests`, optional compiler feature gates for SSE2/NEON, and documentation-only ISPC/SoA planning until a later build-system stage.
+**Tech Stack:** C++20 header-first Runtime Math APIs, Catch2 tests through `AntMathTests`, optional compiler feature gates for SSE2/NEON, scalar/register-backed SoA seeds, and documentation-only ISPC planning until a later build-system stage.
 
 ---
 
@@ -25,26 +25,44 @@ UE coverage found in this area:
 - `TransformVectorized.h/.cpp` stores transform data in persistent vector registers and implements transform multiply, inverse, relative transform, blend, and matrix conversion on top of register operations.
 - `Math/*.isph`, `Aossoa.isph`, `Soaaos.isph`, and runtime `.ispc` files provide a second batch/SoA path used by animation, skinning, Chaos, and math-heavy systems.
 
-Ant already has:
-- `VectorRegister4f` selecting SSE2 on x86/x64 and scalar fallback otherwise.
-- `ScalarVectorRegister4f` with basic load/store, lane access, arithmetic, sqrt/rsqrt, min/max, multiply-add, compare/select, cross, normalize, dot3, and dot4.
-- `ScalarVectorRegister4d` as the public `VectorRegister4d`, with arithmetic, sqrt/rsqrt, min/max, multiply-add, dot3, and dot4.
-- `PlatformMath` as a thin `std::` facade plus bit operations and power-of-two helpers.
-- Focused tests for `VectorRegister4f`, `VectorRegister4d`, and `PlatformMath`.
+Ant now has:
+- `SimdDetection.h` with compile-time SSE2 and NEON feature gates, plus
+  `PlatformMathCapabilities` reporting those gates through `PlatformMath`.
+- `VectorRegister4f` selecting SSE2 on x86/x64 and scalar fallback otherwise;
+  `VectorRegisterBackend` reports `Scalar`, `Sse2`, or `NeonScalar`.
+- Scalar reference coverage for `VectorRegister4f`, `VectorRegister4d`, and
+  `VectorRegister4i`, including load/store, load1/load2/load3/load3w1,
+  replicate, swizzle, shuffle, arithmetic, min/max, multiply-add, compare,
+  select, dot/cross/normalize where type-appropriate, and bitwise helpers for
+  float/int lanes.
+- Explicit `VectorMask4f` and `VectorMask4d` all-bits mask helpers.
+- Focused tests for vector registers, masks, backend naming, platform
+  capability reporting, vectorized matrix/quaternion helpers, vectorized
+  transform helpers, and four-wide SoA helpers.
+- `VectorizedMath.h`, `TransformVectorized.h`, and `SoAMath.h` as opt-in
+  correctness seeds that bridge register data through the canonical scalar
+  math types.
 
-Current missing pieces:
-- No NEON backend or backend enum value.
-- No standalone SIMD/platform detection header; `VectorRegister.h` still owns
-  compiler feature probing directly.
-- No integer register, explicit mask register, bitwise API, or typed mask constants.
-- No complete load/store family, replicate, swizzle, shuffle, or permute helpers.
-- No `VectorRegister4d` compare/select/cross/normalize parity with `VectorRegister4f`.
-- No persistent register, `VectorRegister2d`, `VectorRegister2i64`,
-  `VectorRegister4x4f`, or `TVectorRegisterType<T>` mapping layer comparable
-  to UE.
-- No vectorized Matrix/Quat/Transform helper layer.
-- No SoA/AoS batch math or ISPC-shaped path.
-- No platform math type split comparable to UE's generic/platform/compiler headers.
+Current remaining pieces:
+- NEON is detected but still scalar-backed through `NeonScalar`; there is no
+  dedicated ARM intrinsic backend yet.
+- SSE2 is the only real intrinsic backend. There are no SSE4/FMA/AVX
+  specializations or runtime CPU feature dispatch layers.
+- `VectorRegister4d` and `VectorRegister4i` are scalar reference types, not
+  production SIMD backends.
+- Ant still lacks UE-like persistent aligned register wrappers,
+  `VectorRegister2d`, `VectorRegister2i64`, `VectorRegister4x4f`,
+  `TVectorRegisterType<T>`, broad constant sets, and a formal SIMD alignment
+  policy surface.
+- Vector register helpers remain narrower than UE for conversion loads/stores,
+  streamed and partial stores, abs/negate/NMSUB variants, control-register and
+  flush-to-zero helpers, richer compare/test APIs, vector trig/log/exp, and
+  wider permute/shuffle families.
+- `VectorizedMath.h` and `TransformVectorized.h` are correctness bridges, not
+  hot-path replacements for scalar Matrix/Quaternion/Transform behavior.
+- `SoAMath.h` is a four-wide C++ portability baseline, not a full UE-style ISPC
+  AoS/SoA target-width system.
+- Platform math still lacks UE's generic/platform/compiler override hierarchy.
 
 ## Subagent Review Notes
 
@@ -243,7 +261,7 @@ struct PlatformMathCapabilities
 ```
 
 - [x] Add `PlatformMath::GetCapabilities()` and test that the returned flags match compile-time backend selection.
-- [x] Add `VectorRegisterBackend::Neon` and `ANT_MATH_VECTOR_REGISTER_HAS_NEON` detection for ARM/ARM64 compilers, but keep NEON mapped to scalar until a dedicated backend is implemented.
+- [x] Add `VectorRegisterBackend::NeonScalar` and `ANT_MATH_SIMD_HAS_NEON` detection for ARM/ARM64 compilers, but keep NEON mapped to scalar until a dedicated backend is implemented.
 - [x] Add a `GetVectorRegisterBackendName()` test that accepts `"Scalar"`, `"SSE2"`, or `"NEON-Scalar"` depending on compile-time gates.
 - [x] Run the same build and `ctest` commands from Task 1.
 - [x] Commit:
@@ -353,6 +371,24 @@ Remaining SIMD/Platform gaps after this pass:
 - Vector register helpers remain partial versus UE: constants, abs/negate/NMSUB-style operations, streamed/partial stores, float/double conversion stores, control-register/FTZ helpers, vector trig/log/exp, richer compare/test helpers, and more permute/shuffle variants are still missing.
 - `VectorizedMath.h` and `TransformVectorized.h` are bridges through canonical scalar types, not true vectorized hot paths. `TransformVectorized` stores TRS only and does not preserve scalar `Transform` matrix override/shear state.
 - `SoAMath.h` is a four-wide C++ portability baseline, not a full UE-style ISPC AoS/SoA target-width system.
+
+Recommended next SIMD-specific implementation order:
+
+1. Build a real NEON `VectorRegister4f` backend behind the existing
+   `ANT_MATH_SIMD_HAS_NEON` gate and run the existing scalar parity tests
+   against it before adding new API.
+2. Add the missing register taxonomy and constants: persistent aligned
+   registers, `VectorRegister2d`, `VectorRegister2i64`, `VectorRegister4x4f`,
+   `TVectorRegisterType<T>`, and typed constant families.
+3. Expand the register API in parity-tested slices: conversion stores,
+   streamed/partial stores, abs/negate/NMSUB helpers, richer compare/test
+   helpers, and vector trig/log/exp wrappers.
+4. Turn the Matrix/Quaternion/Transform helpers into real hot-path candidates
+   only after a consumer appears. The first consumer-driven pass should cover
+   transform inverse, relative transform, matrix conversion, and matrix
+   override/shear preservation.
+5. Introduce ISPC build integration only with a concrete animation, physics, or
+   renderer consumer and matching scalar/register behavior tests.
 
 - [x] Commit:
 

@@ -263,9 +263,18 @@ Candidate deliverables:
 
 Current Stage 11 implementation direction:
 
-- `VectorRegister.h` owns the scalar reference behavior and the SSE2 pilot
-  backend. NEON-shaped platform detection is present, but maps to scalar until
-  an ARM backend has matching tests.
+- `SimdDetection.h` owns compile-time SSE2/NEON feature gates, and
+  `PlatformMathCapabilities` reports those gates through `PlatformMath`.
+- `VectorRegister.h` owns the scalar reference behavior and the SSE2 float
+  backend. NEON-shaped platform detection is present, but maps to
+  `NeonScalar` until an ARM backend has matching tests.
+- `VectorRegister4f`, `VectorRegister4d`, and `VectorRegister4i` share a
+  UE-shaped load/store, replicate, swizzle, shuffle, arithmetic, compare,
+  select, dot/cross/normalize, and bitwise surface where the operation makes
+  sense for the lane type. Double and int registers are still scalar reference
+  types.
+- `VectorMask4f` and `VectorMask4d` provide explicit all-bits mask storage for
+  compare/select parity tests.
 - `VectorizedMath.h` and `TransformVectorized.h` are opt-in helper seeds that
   bridge register data to the canonical template value types. They do not
   replace `TMatrix4x4<T>`, `TQuat<T>`, or `TTransform<T>`.
@@ -353,15 +362,17 @@ the compiler.
 
 ### SIMD Policy
 
-The scalar path remains the reference behavior for Runtime Math. Stage 3 added a
-narrow `VectorRegister4f` pilot that may use SSE2 on supported targets. Future
-SIMD expansion must keep scalar reference tests and avoid changing ordinary
-vector/matrix semantics.
+The scalar path remains the reference behavior for Runtime Math. The current
+SIMD surface has a real SSE2-backed `VectorRegister4f` path, scalar reference
+`VectorRegister4d` and `VectorRegister4i` paths, explicit mask helpers, and
+opt-in Matrix/Quaternion/Transform/SoA seeds. Future SIMD expansion must keep
+scalar reference tests and avoid changing ordinary vector/matrix semantics.
 
 The SIMD parity route is tracked in
-`docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md`. The first
-implementation pass should grow the register taxonomy before moving behavior
-into high-level Matrix, Quaternion, Transform, SoA, or ISPC-facing helpers.
+`docs/superpowers/plans/2026-05-20-ue-simd-platform-parity.md`. The next
+implementation pass should grow real backend breadth and register taxonomy
+before replacing high-level Matrix, Quaternion, Transform, SoA, or ISPC-facing
+behavior.
 
 ### Dependency Boundaries
 
@@ -389,7 +400,10 @@ remaining gaps are:
 
 - the core templated float/double spatial type family is now present, but broad
   large-world coordinate integration is still incomplete.
-- broad platform math and SIMD backends beyond the first SSE2 pilot.
+- broad platform math and SIMD backends beyond the current SSE2 float backend,
+  including real NEON, higher x86 instruction-set specializations, double/int
+  SIMD backends, persistent/aligned register wrappers, and ISPC integration
+  with real consumers.
 - production geometry query matrices and robust degeneracy handling.
 - dynamic spatial structures, collision query result types, and filter
   pipelines.
