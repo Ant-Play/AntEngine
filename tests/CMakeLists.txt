@@ -108,6 +108,19 @@ target_link_libraries(AntMathTests PRIVATE
   Ant::RenderCore
 )
 
+ant_add_test_executable(AntAssetTests
+  Asset/AntMeshLoaderTests.cpp
+)
+
+target_compile_definitions(AntAssetTests PRIVATE
+  ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
+  ANT_ASSET_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Asset/Public"
+)
+
+target_link_libraries(AntAssetTests PRIVATE
+  Ant::Asset
+)
+
 ant_add_test_executable(AntApplicationTests
   Application/EngineLoopTests.cpp
   Application/InputEventTests.cpp

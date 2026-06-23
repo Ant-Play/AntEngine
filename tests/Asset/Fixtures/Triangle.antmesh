@@ -1,0 +1,8 @@
+ANTMESH 1
+positions 3
+0 0 0
+1 0 0
+0 1 0
+indices 3
+0 1 2
+end
