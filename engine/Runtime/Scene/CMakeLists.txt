@@ -3,10 +3,12 @@ add_library(AntScene STATIC
   Public/ActorComponent.h
   Public/ActorHandle.h
   Public/Level.h
+  Public/SceneComponent.h
   Public/World.h
   Private/Actor.cpp
   Private/ActorComponent.cpp
   Private/Level.cpp
+  Private/SceneComponent.cpp
   Private/World.cpp
 )
 

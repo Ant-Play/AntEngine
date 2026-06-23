@@ -1,5 +1,7 @@
 #include "Actor.h"
 
+#include "SceneComponent.h"
+
 #include <utility>
 
 namespace Ant::Scene
@@ -48,6 +50,70 @@ namespace Ant::Scene
     bool Actor::IsPendingKill() const noexcept
     {
         return m_bPendingKill;
+    }
+
+    SceneComponent* Actor::GetRootComponent() noexcept
+    {
+        return m_RootComponent;
+    }
+
+    const SceneComponent* Actor::GetRootComponent() const noexcept
+    {
+        return m_RootComponent;
+    }
+
+    void Actor::SetRootComponent(SceneComponent* rootComponent)
+    {
+        if (rootComponent == nullptr)
+        {
+            m_RootComponent = nullptr;
+            return;
+        }
+
+        ANT_CHECKF(rootComponent->GetOwner() == this, "Cannot set a root SceneComponent owned by another actor");
+
+        rootComponent->DetachFromParent();
+        m_RootComponent = rootComponent;
+    }
+
+    Ant::Math::Transform Actor::GetActorTransform() const
+    {
+        if (m_RootComponent == nullptr)
+        {
+            return Ant::Math::Transform::Identity();
+        }
+
+        return m_RootComponent->GetWorldTransform();
+    }
+
+    void Actor::SetActorTransform(const Ant::Math::Transform& transform)
+    {
+        if (m_RootComponent == nullptr)
+        {
+            return;
+        }
+
+        m_RootComponent->SetRelativeTransform(transform);
+    }
+
+    Ant::Math::Vector3 Actor::GetActorLocation() const
+    {
+        if (m_RootComponent == nullptr)
+        {
+            return Ant::Math::Vector3::Zero();
+        }
+
+        return m_RootComponent->GetWorldLocation();
+    }
+
+    void Actor::SetActorLocation(const Ant::Math::Vector3& location)
+    {
+        if (m_RootComponent == nullptr)
+        {
+            return;
+        }
+
+        m_RootComponent->SetRelativeLocation(location);
     }
 
     std::size_t Actor::GetComponentCount() const noexcept
@@ -133,6 +199,15 @@ namespace Ant::Scene
             if (ActorComponent* component = m_Components[componentIndex].get())
             {
                 component->DispatchUnregister();
+            }
+        }
+
+        m_RootComponent = nullptr;
+
+        for (std::size_t componentIndex = 0; componentIndex < m_Components.size(); ++componentIndex)
+        {
+            if (ActorComponent* component = m_Components[componentIndex].get())
+            {
                 component->ResetOwnerAndHandle();
             }
         }

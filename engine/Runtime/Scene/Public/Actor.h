@@ -2,6 +2,7 @@
 
 #include "ActorComponent.h"
 #include "ActorHandle.h"
+#include "Math/Transform.h"
 #include "Misc/Assert.h"
 
 #include <cstddef>
@@ -14,6 +15,7 @@
 
 namespace Ant::Scene
 {
+    class SceneComponent;
     class World;
 
     class Actor
@@ -35,6 +37,13 @@ namespace Ant::Scene
         const World* GetWorld() const noexcept;
         ActorHandle GetHandle() const noexcept;
         bool IsPendingKill() const noexcept;
+        SceneComponent* GetRootComponent() noexcept;
+        const SceneComponent* GetRootComponent() const noexcept;
+        void SetRootComponent(SceneComponent* rootComponent);
+        Ant::Math::Transform GetActorTransform() const;
+        void SetActorTransform(const Ant::Math::Transform& transform);
+        Ant::Math::Vector3 GetActorLocation() const;
+        void SetActorLocation(const Ant::Math::Vector3& location);
 
         template <typename TComponent, typename... TArgs>
         TComponent& AddComponent(TArgs&&... args)
@@ -117,6 +126,7 @@ namespace Ant::Scene
         World* m_World = nullptr;
         ActorHandle m_Handle;
         std::vector<std::unique_ptr<ActorComponent>> m_Components;
+        SceneComponent* m_RootComponent = nullptr;
         bool m_bPendingKill = false;
         bool m_bHasBegunPlay = false;
     };

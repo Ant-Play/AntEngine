@@ -1,7 +1,9 @@
 #include "Actor.h"
 #include "ActorComponent.h"
 #include "ActorHandle.h"
+#include "Math/Transform.h"
 #include "Misc/Assert.h"
+#include "SceneComponent.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
@@ -11,6 +13,7 @@
 #include <utility>
 
 static_assert(!std::is_constructible_v<Ant::Scene::Level, Ant::Scene::World&>);
+static_assert(std::is_base_of_v<Ant::Scene::ActorComponent, Ant::Scene::SceneComponent>);
 
 namespace
 {
@@ -25,9 +28,23 @@ namespace
         int m_ComponentRegisterWithWorldCount = 0;
     };
 
+    struct SceneUnregisterObservations
+    {
+        int m_RootSawOwnerRootCount = 0;
+        int m_ChildSawParentOwnerCount = 0;
+        int m_ChildSawOwnerRootCount = 0;
+    };
+
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
     {
         throw Ant::Core::AssertionException(context.Message);
+    }
+
+    void CheckVector3(const Ant::Math::Vector3& value, double x, double y, double z, double tolerance = 1.0e-8)
+    {
+        CHECK(value.X() == Catch::Approx(x).margin(tolerance));
+        CHECK(value.Y() == Catch::Approx(y).margin(tolerance));
+        CHECK(value.Z() == Catch::Approx(z).margin(tolerance));
     }
 
     struct ScopedThrowingAssertHandler
@@ -153,6 +170,292 @@ namespace
     private:
         LifecycleCounts& m_Counts;
     };
+
+    class CountingSceneComponent final : public Ant::Scene::SceneComponent
+    {
+    public:
+        explicit CountingSceneComponent(LifecycleCounts& counts)
+            : m_Counts(counts)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            ++m_Counts.m_ComponentUnregisterCount;
+        }
+
+    private:
+        LifecycleCounts& m_Counts;
+    };
+
+    class ObservingSceneComponent final : public Ant::Scene::SceneComponent
+    {
+    public:
+        enum class Role
+        {
+            Root,
+            Child
+        };
+
+        ObservingSceneComponent(SceneUnregisterObservations& observations, Role role)
+            : m_Observations(observations)
+            , m_Role(role)
+        {
+        }
+
+        void SetExpectedRoot(const Ant::Scene::SceneComponent& root) noexcept
+        {
+            m_ExpectedRoot = &root;
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            if (m_Role == Role::Root)
+            {
+                if (GetOwner() != nullptr && GetOwner()->GetRootComponent() == this)
+                {
+                    ++m_Observations.m_RootSawOwnerRootCount;
+                }
+                return;
+            }
+
+            if (GetAttachParent() != nullptr && GetAttachParent()->GetOwner() == GetOwner())
+            {
+                ++m_Observations.m_ChildSawParentOwnerCount;
+            }
+
+            if (GetOwner() != nullptr && GetOwner()->GetRootComponent() == m_ExpectedRoot)
+            {
+                ++m_Observations.m_ChildSawOwnerRootCount;
+            }
+        }
+
+    private:
+        SceneUnregisterObservations& m_Observations;
+        Role m_Role;
+        const Ant::Scene::SceneComponent* m_ExpectedRoot = nullptr;
+    };
+}
+
+TEST_CASE("Actor transform facade is identity until a root SceneComponent is set", "[Scene]")
+{
+    Ant::Scene::Actor actor("Rootless");
+    Ant::Scene::SceneComponent& component = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    component.SetRelativeLocation(Ant::Math::Vector3(5.0, 6.0, 7.0));
+    actor.SetActorLocation(Ant::Math::Vector3(10.0, 11.0, 12.0));
+
+    CHECK(actor.GetRootComponent() == nullptr);
+    CHECK(actor.GetActorTransform().IsNearlyEqual(Ant::Math::Transform::Identity()));
+    CheckVector3(actor.GetActorLocation(), 0.0, 0.0, 0.0);
+    CheckVector3(component.GetRelativeLocation(), 5.0, 6.0, 7.0);
+}
+
+TEST_CASE("Actor root transform facade delegates to the root SceneComponent", "[Scene]")
+{
+    Ant::Scene::Actor actor("RootOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    actor.SetRootComponent(&root);
+    actor.SetActorLocation(Ant::Math::Vector3(2.0, 3.0, 4.0));
+
+    CHECK(actor.GetRootComponent() == &root);
+    CheckVector3(root.GetRelativeLocation(), 2.0, 3.0, 4.0);
+    CheckVector3(actor.GetActorLocation(), 2.0, 3.0, 4.0);
+
+    const Ant::Math::Transform transform(
+        Ant::Math::Vector3(7.0, 8.0, 9.0),
+        Ant::Math::Quaternion::Identity(),
+        Ant::Math::Vector3(2.0, 2.0, 2.0));
+
+    actor.SetActorTransform(transform);
+
+    CHECK(root.GetRelativeTransform().IsNearlyEqual(transform));
+    CHECK(actor.GetActorTransform().IsNearlyEqual(transform));
+}
+
+TEST_CASE("SceneComponent world transform composes through its parent hierarchy", "[Scene]")
+{
+    Ant::Scene::Actor actor("HierarchyOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    actor.SetRootComponent(&root);
+    root.SetRelativeLocation(Ant::Math::Vector3(10.0, 0.0, 0.0));
+    child.SetRelativeLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    child.AttachTo(root);
+
+    CheckVector3(root.GetWorldLocation(), 10.0, 0.0, 0.0);
+    CheckVector3(child.GetWorldLocation(), 11.0, 2.0, 3.0);
+}
+
+TEST_CASE("SceneComponent world transform composes rotation and scale", "[Scene]")
+{
+    Ant::Scene::Actor actor("RotatedHierarchyOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    const Ant::Math::Transform rootTransform(
+        Ant::Math::Vector3(10.0, 20.0, 30.0),
+        Ant::Math::Quaternion::FromAxisAngleDegrees(Ant::Math::Vector3::UpVector(), 90.0),
+        Ant::Math::Vector3(2.0, 2.0, 2.0));
+    const Ant::Math::Transform childTransform(
+        Ant::Math::Vector3(1.0, 0.0, 0.0),
+        Ant::Math::Quaternion::Identity(),
+        Ant::Math::Vector3(1.0, 1.0, 1.0));
+
+    root.SetRelativeTransform(rootTransform);
+    child.SetRelativeTransform(childTransform);
+    child.AttachTo(root);
+
+    CHECK(child.GetWorldTransform().IsNearlyEqual(rootTransform * childTransform));
+}
+
+TEST_CASE("SceneComponent reparent and detach update non-owning hierarchy links", "[Scene]")
+{
+    Ant::Scene::Actor actor("ReparentOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& branch = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    child.AttachTo(root);
+
+    CHECK(child.GetAttachParent() == &root);
+    REQUIRE(root.GetAttachChildCount() == 1);
+    CHECK(root.GetAttachChild(0) == &child);
+
+    child.AttachTo(branch);
+
+    CHECK(child.GetAttachParent() == &branch);
+    CHECK(root.GetAttachChildCount() == 0);
+    REQUIRE(branch.GetAttachChildCount() == 1);
+    CHECK(branch.GetAttachChild(0) == &child);
+
+    child.DetachFromParent();
+
+    CHECK(child.GetAttachParent() == nullptr);
+    CHECK(branch.GetAttachChildCount() == 0);
+    CHECK(actor.GetComponentCount() == 3);
+    CHECK(child.GetOwner() == &actor);
+}
+
+TEST_CASE("SceneComponent rejects indirect attachment cycles", "[Scene]")
+{
+    Ant::Scene::Actor actor("CycleOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& branch = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& leaf = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    branch.AttachTo(root);
+    leaf.AttachTo(branch);
+
+    ScopedThrowingAssertHandler assertHandler;
+
+    CHECK_THROWS_AS(root.AttachTo(leaf), Ant::Core::AssertionException);
+    CHECK(root.GetAttachParent() == nullptr);
+    CHECK(leaf.GetAttachChildCount() == 0);
+}
+
+TEST_CASE("SceneComponent rejects cross actor and self hierarchy preconditions", "[Scene]")
+{
+    Ant::Scene::Actor firstActor("First");
+    Ant::Scene::Actor secondActor("Second");
+    Ant::Scene::SceneComponent& first = firstActor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& second = secondActor.AddComponent<Ant::Scene::SceneComponent>();
+
+    ScopedThrowingAssertHandler assertHandler;
+
+    CHECK_THROWS_AS(firstActor.SetRootComponent(&second), Ant::Core::AssertionException);
+    CHECK(firstActor.GetRootComponent() == nullptr);
+    CHECK_THROWS_AS(first.AttachTo(second), Ant::Core::AssertionException);
+    CHECK_THROWS_AS(first.AttachTo(first), Ant::Core::AssertionException);
+    CHECK(first.GetAttachParent() == nullptr);
+    CHECK(second.GetAttachChildCount() == 0);
+}
+
+TEST_CASE("SceneComponent rejects attaching the actor root below another component", "[Scene]")
+{
+    Ant::Scene::Actor actor("RootInvariant");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& branch = actor.AddComponent<Ant::Scene::SceneComponent>();
+    actor.SetRootComponent(&root);
+
+    ScopedThrowingAssertHandler assertHandler;
+
+    CHECK_THROWS_AS(root.AttachTo(branch), Ant::Core::AssertionException);
+    CHECK(root.GetAttachParent() == nullptr);
+    CHECK(branch.GetAttachChildCount() == 0);
+    CHECK(actor.GetRootComponent() == &root);
+}
+
+TEST_CASE("Clearing actor root leaves owned SceneComponent hierarchy intact", "[Scene]")
+{
+    Ant::Scene::Actor actor("ClearRootOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    root.SetRelativeLocation(Ant::Math::Vector3(4.0, 5.0, 6.0));
+    child.AttachTo(root);
+    actor.SetRootComponent(&root);
+
+    actor.SetRootComponent(nullptr);
+
+    CHECK(actor.GetRootComponent() == nullptr);
+    CHECK(child.GetAttachParent() == &root);
+    CHECK(root.GetAttachChildCount() == 1);
+    CHECK(root.GetOwner() == &actor);
+    CHECK(child.GetOwner() == &actor);
+    CHECK(actor.GetActorTransform().IsNearlyEqual(Ant::Math::Transform::Identity()));
+    CheckVector3(actor.GetActorLocation(), 0.0, 0.0, 0.0);
+    CheckVector3(child.GetWorldLocation(), 4.0, 5.0, 6.0);
+}
+
+TEST_CASE("Destroying an actor unregisters SceneComponents without transferring ownership", "[Scene]")
+{
+    LifecycleCounts counts;
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle handle = world.SpawnActor("SceneOwner");
+    Ant::Scene::Actor* actor = world.ResolveActor(handle);
+    REQUIRE(actor != nullptr);
+
+    Ant::Scene::SceneComponent& root = actor->AddComponent<CountingSceneComponent>(counts);
+    Ant::Scene::SceneComponent& child = actor->AddComponent<CountingSceneComponent>(counts);
+    actor->SetRootComponent(&root);
+    child.AttachTo(root);
+
+    REQUIRE(world.DestroyActor(handle));
+    world.ProcessPendingDestroy();
+
+    CHECK(world.ResolveActor(handle) == nullptr);
+    CHECK(counts.m_ComponentUnregisterCount == 2);
+}
+
+TEST_CASE("Actor unregisters SceneComponents before tearing down hierarchy ownership", "[Scene]")
+{
+    SceneUnregisterObservations observations;
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle handle = world.SpawnActor("ObservedSceneOwner");
+    Ant::Scene::Actor* actor = world.ResolveActor(handle);
+    REQUIRE(actor != nullptr);
+
+    ObservingSceneComponent& root = actor->AddComponent<ObservingSceneComponent>(
+        observations,
+        ObservingSceneComponent::Role::Root);
+    ObservingSceneComponent& child = actor->AddComponent<ObservingSceneComponent>(
+        observations,
+        ObservingSceneComponent::Role::Child);
+    actor->SetRootComponent(&root);
+    child.SetExpectedRoot(root);
+    child.AttachTo(root);
+
+    REQUIRE(world.DestroyActor(handle));
+    world.ProcessPendingDestroy();
+
+    CHECK(observations.m_RootSawOwnerRootCount == 1);
+    CHECK(observations.m_ChildSawParentOwnerCount == 1);
+    CHECK(observations.m_ChildSawOwnerRootCount == 1);
 }
 
 TEST_CASE("World spawns actors with stable identity", "[Scene]")
