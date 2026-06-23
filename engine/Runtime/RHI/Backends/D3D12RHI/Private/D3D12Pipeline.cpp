@@ -1,5 +1,6 @@
 #include "D3D12Pipeline.h"
 
+#include "D3D12Buffer.h"
 #include "D3D12SwapChain.h"
 
 #include <d3dcompiler.h>
@@ -46,6 +47,30 @@ PSInput VSMain(VSInput input)
 float4 PSMain(PSInput input) : SV_TARGET
 {
     return input.Color;
+}
+)";
+
+        constexpr const char* MeshShaderSource = R"(
+struct VSInput
+{
+    float3 Position : POSITION;
+};
+
+struct PSInput
+{
+    float4 Position : SV_POSITION;
+};
+
+PSInput VSMain(VSInput input)
+{
+    PSInput output;
+    output.Position = float4(input.Position, 1.0f);
+    return output;
+}
+
+float4 PSMain(PSInput input) : SV_TARGET
+{
+    return float4(1.0f, 0.85f, 0.25f, 1.0f);
 }
 )";
 
@@ -177,6 +202,79 @@ float4 PSMain(PSInput input) : SV_TARGET
 
             return vertexBuffer;
         }
+
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeBasePipelineDesc(
+            ID3D12RootSignature* rootSignature,
+            ID3DBlob* vertexShader,
+            ID3DBlob* pixelShader,
+            DXGI_FORMAT renderTargetFormat)
+        {
+            D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{};
+            pipelineDesc.pRootSignature = rootSignature;
+            pipelineDesc.VS = {vertexShader->GetBufferPointer(), vertexShader->GetBufferSize()};
+            pipelineDesc.PS = {pixelShader->GetBufferPointer(), pixelShader->GetBufferSize()};
+            pipelineDesc.BlendState.AlphaToCoverageEnable = FALSE;
+            pipelineDesc.BlendState.IndependentBlendEnable = FALSE;
+            const D3D12_RENDER_TARGET_BLEND_DESC defaultRenderTargetBlendDesc = {
+                FALSE,
+                FALSE,
+                D3D12_BLEND_ONE,
+                D3D12_BLEND_ZERO,
+                D3D12_BLEND_OP_ADD,
+                D3D12_BLEND_ONE,
+                D3D12_BLEND_ZERO,
+                D3D12_BLEND_OP_ADD,
+                D3D12_LOGIC_OP_NOOP,
+                D3D12_COLOR_WRITE_ENABLE_ALL,
+            };
+            for (D3D12_RENDER_TARGET_BLEND_DESC& renderTargetBlendDesc : pipelineDesc.BlendState.RenderTarget)
+            {
+                renderTargetBlendDesc = defaultRenderTargetBlendDesc;
+            }
+            pipelineDesc.SampleMask = std::numeric_limits<UINT>::max();
+            pipelineDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
+            pipelineDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+            pipelineDesc.RasterizerState.FrontCounterClockwise = FALSE;
+            pipelineDesc.RasterizerState.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
+            pipelineDesc.RasterizerState.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
+            pipelineDesc.RasterizerState.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
+            pipelineDesc.RasterizerState.DepthClipEnable = TRUE;
+            pipelineDesc.RasterizerState.MultisampleEnable = FALSE;
+            pipelineDesc.RasterizerState.AntialiasedLineEnable = FALSE;
+            pipelineDesc.RasterizerState.ForcedSampleCount = 0;
+            pipelineDesc.RasterizerState.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
+            pipelineDesc.DepthStencilState.DepthEnable = FALSE;
+            pipelineDesc.DepthStencilState.StencilEnable = FALSE;
+            pipelineDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            pipelineDesc.NumRenderTargets = 1;
+            pipelineDesc.RTVFormats[0] = renderTargetFormat;
+            pipelineDesc.SampleDesc.Count = 1;
+            pipelineDesc.SampleDesc.Quality = 0;
+            return pipelineDesc;
+        }
+
+        void SetViewportAndScissor(
+            ID3D12GraphicsCommandList* commandList,
+            std::uint32_t width,
+            std::uint32_t height)
+        {
+            D3D12_VIEWPORT viewport{};
+            viewport.TopLeftX = 0.0f;
+            viewport.TopLeftY = 0.0f;
+            viewport.Width = static_cast<float>(width);
+            viewport.Height = static_cast<float>(height);
+            viewport.MinDepth = 0.0f;
+            viewport.MaxDepth = 1.0f;
+
+            D3D12_RECT scissorRect{};
+            scissorRect.left = 0;
+            scissorRect.top = 0;
+            scissorRect.right = static_cast<LONG>(width);
+            scissorRect.bottom = static_cast<LONG>(height);
+
+            commandList->RSSetViewports(1, &viewport);
+            commandList->RSSetScissorRects(1, &scissorRect);
+        }
     }
 
     D3D12Pipeline::D3D12Pipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
@@ -206,48 +304,12 @@ float4 PSMain(PSInput input) : SV_TARGET
             },
         };
 
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{};
-        pipelineDesc.pRootSignature = m_RootSignature.Get();
-        pipelineDesc.VS = {vertexShader->GetBufferPointer(), vertexShader->GetBufferSize()};
-        pipelineDesc.PS = {pixelShader->GetBufferPointer(), pixelShader->GetBufferSize()};
-        pipelineDesc.BlendState.AlphaToCoverageEnable = FALSE;
-        pipelineDesc.BlendState.IndependentBlendEnable = FALSE;
-        const D3D12_RENDER_TARGET_BLEND_DESC defaultRenderTargetBlendDesc = {
-            FALSE,
-            FALSE,
-            D3D12_BLEND_ONE,
-            D3D12_BLEND_ZERO,
-            D3D12_BLEND_OP_ADD,
-            D3D12_BLEND_ONE,
-            D3D12_BLEND_ZERO,
-            D3D12_BLEND_OP_ADD,
-            D3D12_LOGIC_OP_NOOP,
-            D3D12_COLOR_WRITE_ENABLE_ALL,
-        };
-        for (D3D12_RENDER_TARGET_BLEND_DESC& renderTargetBlendDesc : pipelineDesc.BlendState.RenderTarget)
-        {
-            renderTargetBlendDesc = defaultRenderTargetBlendDesc;
-        }
-        pipelineDesc.SampleMask = std::numeric_limits<UINT>::max();
-        pipelineDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
-        pipelineDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
-        pipelineDesc.RasterizerState.FrontCounterClockwise = FALSE;
-        pipelineDesc.RasterizerState.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
-        pipelineDesc.RasterizerState.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
-        pipelineDesc.RasterizerState.SlopeScaledDepthBias = D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS;
-        pipelineDesc.RasterizerState.DepthClipEnable = TRUE;
-        pipelineDesc.RasterizerState.MultisampleEnable = FALSE;
-        pipelineDesc.RasterizerState.AntialiasedLineEnable = FALSE;
-        pipelineDesc.RasterizerState.ForcedSampleCount = 0;
-        pipelineDesc.RasterizerState.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
-        pipelineDesc.DepthStencilState.DepthEnable = FALSE;
-        pipelineDesc.DepthStencilState.StencilEnable = FALSE;
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
+            m_RootSignature.Get(),
+            vertexShader.Get(),
+            pixelShader.Get(),
+            renderTargetFormat);
         pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
-        pipelineDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-        pipelineDesc.NumRenderTargets = 1;
-        pipelineDesc.RTVFormats[0] = renderTargetFormat;
-        pipelineDesc.SampleDesc.Count = 1;
-        pipelineDesc.SampleDesc.Quality = 0;
 
         ThrowIfFailed(
             device->CreateGraphicsPipelineState(&pipelineDesc, IID_PPV_ARGS(&m_PipelineState)),
@@ -268,26 +330,75 @@ float4 PSMain(PSInput input) : SV_TARGET
         ID3D12GraphicsCommandList* commandList,
         const D3D12SwapChain& swapChain) const
     {
-        D3D12_VIEWPORT viewport{};
-        viewport.TopLeftX = 0.0f;
-        viewport.TopLeftY = 0.0f;
-        viewport.Width = static_cast<float>(swapChain.GetWidth());
-        viewport.Height = static_cast<float>(swapChain.GetHeight());
-        viewport.MinDepth = 0.0f;
-        viewport.MaxDepth = 1.0f;
-
-        D3D12_RECT scissorRect{};
-        scissorRect.left = 0;
-        scissorRect.top = 0;
-        scissorRect.right = static_cast<LONG>(swapChain.GetWidth());
-        scissorRect.bottom = static_cast<LONG>(swapChain.GetHeight());
-
-        commandList->RSSetViewports(1, &viewport);
-        commandList->RSSetScissorRects(1, &scissorRect);
+        SetViewportAndScissor(commandList, swapChain.GetWidth(), swapChain.GetHeight());
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
         commandList->SetPipelineState(m_PipelineState.Get());
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         commandList->IASetVertexBuffers(0, 1, &m_VertexBufferView);
         commandList->DrawInstanced(3, 1, 0, 0);
+    }
+
+    D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
+        : m_RootSignature(CreateRootSignature(device))
+    {
+        const ComPtr<ID3DBlob> vertexShader = CompileShader(MeshShaderSource, "VSMain", "vs_5_0");
+        const ComPtr<ID3DBlob> pixelShader = CompileShader(MeshShaderSource, "PSMain", "ps_5_0");
+
+        const std::array<D3D12_INPUT_ELEMENT_DESC, 1> inputElements = {
+            D3D12_INPUT_ELEMENT_DESC{
+                "POSITION",
+                0,
+                DXGI_FORMAT_R32G32B32_FLOAT,
+                0,
+                0,
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
+                0,
+            },
+        };
+
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
+            m_RootSignature.Get(),
+            vertexShader.Get(),
+            pixelShader.Get(),
+            renderTargetFormat);
+        pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
+
+        ThrowIfFailed(
+            device->CreateGraphicsPipelineState(&pipelineDesc, IID_PPV_ARGS(&m_PipelineState)),
+            "Create mesh pipeline state");
+    }
+
+    void D3D12MeshPipeline::DrawMesh(
+        ID3D12GraphicsCommandList* commandList,
+        std::uint32_t renderTargetWidth,
+        std::uint32_t renderTargetHeight,
+        const Ant::RHI::DrawMeshDesc& desc,
+        const D3D12Buffer& vertexBuffer,
+        const D3D12Buffer& indexBuffer) const
+    {
+        SetViewportAndScissor(commandList, renderTargetWidth, renderTargetHeight);
+        commandList->SetGraphicsRootSignature(m_RootSignature.Get());
+        commandList->SetPipelineState(m_PipelineState.Get());
+        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+
+        const D3D12_VERTEX_BUFFER_VIEW vertexBufferView{
+            .BufferLocation = vertexBuffer.GetNativeResource()->GetGPUVirtualAddress(),
+            .SizeInBytes = static_cast<UINT>(vertexBuffer.GetDesc().m_SizeInBytes),
+            .StrideInBytes = desc.m_VertexStrideInBytes,
+        };
+        const D3D12_INDEX_BUFFER_VIEW indexBufferView{
+            .BufferLocation = indexBuffer.GetNativeResource()->GetGPUVirtualAddress(),
+            .SizeInBytes = static_cast<UINT>(indexBuffer.GetDesc().m_SizeInBytes),
+            .Format = DXGI_FORMAT_R32_UINT,
+        };
+
+        commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
+        commandList->IASetIndexBuffer(&indexBufferView);
+        commandList->DrawIndexedInstanced(
+            desc.m_IndexCount,
+            1,
+            desc.m_StartIndex,
+            desc.m_BaseVertex,
+            0);
     }
 }

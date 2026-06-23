@@ -9,12 +9,30 @@
 #endif
 
 #include <exception>
+#include <cstdint>
+#include <iterator>
 #include <utility>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogFirstLightRenderer, Log, VeryVerbose);
 
 namespace Ant::Render
 {
+    namespace
+    {
+        struct DemoMeshVertex
+        {
+            float m_Position[3];
+        };
+
+        constexpr DemoMeshVertex DemoMeshVertices[] = {
+            DemoMeshVertex{{-0.25f, -0.82f, 0.0f}},
+            DemoMeshVertex{{0.25f, -0.82f, 0.0f}},
+            DemoMeshVertex{{0.0f, -0.38f, 0.0f}},
+        };
+
+        constexpr std::uint32_t DemoMeshIndices[] = {2u, 1u, 0u};
+    }
+
     FirstLightRenderer::~FirstLightRenderer()
     {
         Shutdown();
@@ -65,6 +83,38 @@ namespace Ant::Render
             {
                 m_SwapChain = m_Device->CreateSwapChain(swapChainDesc);
                 m_CommandList = m_Device->CreateCommandList();
+                const Ant::RHI::BufferInitialData vertexInitialData{
+                    .m_Data = DemoMeshVertices,
+                    .m_SizeInBytes = sizeof(DemoMeshVertices),
+                };
+                m_DemoVertexBuffer = m_Device->CreateBuffer(
+                    Ant::RHI::BufferDesc{
+                        .m_SizeInBytes = sizeof(DemoMeshVertices),
+                        .m_Usage = Ant::RHI::BufferUsage::Vertex,
+                        .m_DebugName = "FirstLightDemoMeshVertices",
+                    },
+                    &vertexInitialData);
+
+                const Ant::RHI::BufferInitialData indexInitialData{
+                    .m_Data = DemoMeshIndices,
+                    .m_SizeInBytes = sizeof(DemoMeshIndices),
+                };
+                m_DemoIndexBuffer = m_Device->CreateBuffer(
+                    Ant::RHI::BufferDesc{
+                        .m_SizeInBytes = sizeof(DemoMeshIndices),
+                        .m_Usage = Ant::RHI::BufferUsage::Index,
+                        .m_DebugName = "FirstLightDemoMeshIndices",
+                    },
+                    &indexInitialData);
+
+                m_DemoMesh = Ant::Render::RenderMesh{
+                    .m_VertexBuffer = m_DemoVertexBuffer.get(),
+                    .m_IndexBuffer = m_DemoIndexBuffer.get(),
+                    .m_VertexStrideInBytes = sizeof(DemoMeshVertex),
+                    .m_VertexCount = static_cast<std::uint32_t>(std::size(DemoMeshVertices)),
+                    .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+                    .m_IndexCount = static_cast<std::uint32_t>(std::size(DemoMeshIndices)),
+                };
             }
             catch (const std::exception& exception)
             {
@@ -110,11 +160,17 @@ namespace Ant::Render
         m_CommandList->Begin();
         m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, m_Desc.m_ClearColor);
 #if defined(_WIN32)
-        if (Ant::D3D12::IFirstLightD3D12Device* firstLightDevice =
-                Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
+        if (m_Desc.m_bDrawLegacyFirstLightTriangle)
         {
-            firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
+            if (Ant::D3D12::IFirstLightD3D12Device* firstLightDevice =
+                    Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
+            {
+                firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
+            }
         }
+
+        ANT_CHECK(m_DemoMesh.IsValid());
+        m_CommandList->DrawMesh(m_DemoMesh.ToDrawMeshDesc());
 
         if (imguiBridge != nullptr)
         {
@@ -174,6 +230,9 @@ namespace Ant::Render
         }
 
         ShutdownImGui();
+        m_DemoMesh = {};
+        m_DemoIndexBuffer.reset();
+        m_DemoVertexBuffer.reset();
         m_CommandList.reset();
         m_SwapChain.reset();
         m_Device.reset();

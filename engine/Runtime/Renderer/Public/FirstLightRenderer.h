@@ -3,6 +3,7 @@
 #include "Window.h"
 #include "RHI.h"
 #include "RenderFrame.h"
+#include "RenderMesh.h"
 
 #include <cstdint>
 #include <memory>
@@ -14,6 +15,7 @@ namespace Ant::Render
     {
         bool m_bEnableDebugLayer = true;
         bool m_bEnableVSync = true;
+        bool m_bDrawLegacyFirstLightTriangle = false;
         Ant::RHI::ClearColor m_ClearColor = Ant::RHI::ClearColor(0.02f, 0.04f, 0.08f, 1.0f);
     };
 
@@ -45,6 +47,9 @@ namespace Ant::Render
         std::unique_ptr<Ant::RHI::IRHIDevice> m_Device;
         std::unique_ptr<Ant::RHI::IRHISwapChain> m_SwapChain;
         std::unique_ptr<Ant::RHI::IRHICommandList> m_CommandList;
+        std::unique_ptr<Ant::RHI::IRHIBuffer> m_DemoVertexBuffer;
+        std::unique_ptr<Ant::RHI::IRHIBuffer> m_DemoIndexBuffer;
+        Ant::Render::RenderMesh m_DemoMesh;
         Ant::Render::RenderFrame m_RenderFrame;
         std::string m_AdapterName;
         bool m_bInitialized = false;
