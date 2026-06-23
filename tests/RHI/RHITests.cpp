@@ -2,8 +2,28 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <memory>
+#include <stdexcept>
+#include <utility>
+#include <vector>
+
 namespace
 {
+    class TestBuffer final : public Ant::RHI::IRHIBuffer
+    {
+    public:
+        explicit TestBuffer(Ant::RHI::BufferDesc desc, std::vector<std::uint8_t> bytes = {})
+            : m_Desc(std::move(desc))
+            , m_Bytes(std::move(bytes))
+        {
+        }
+
+        const Ant::RHI::BufferDesc& GetDesc() const noexcept override { return m_Desc; }
+
+        Ant::RHI::BufferDesc m_Desc;
+        std::vector<std::uint8_t> m_Bytes;
+    };
+
     class TestSwapChain final : public Ant::RHI::IRHISwapChain
     {
     public:
@@ -24,12 +44,72 @@ namespace
         {
             m_bRenderPassActive = false;
         }
+        void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
+        {
+            m_LastDraw = desc;
+            ++m_DrawCount;
+        }
         void End() override { m_bEnded = true; }
 
         bool m_bBegan = false;
         bool m_bRenderPassActive = false;
         bool m_bEnded = false;
+        std::uint32_t m_DrawCount = 0;
+        Ant::RHI::DrawMeshDesc m_LastDraw;
     };
+
+    class TestDevice final : public Ant::RHI::IRHIDevice
+    {
+    public:
+        std::string GetAdapterName() const override { return "TestDevice"; }
+        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        {
+            return std::make_unique<TestSwapChain>();
+        }
+        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        {
+            return std::make_unique<TestCommandList>();
+        }
+        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+            const Ant::RHI::BufferDesc& desc,
+            const Ant::RHI::BufferInitialData* initialData) override
+        {
+            std::vector<std::uint8_t> bytes;
+            if (initialData != nullptr && initialData->m_Data != nullptr && initialData->m_SizeInBytes > 0)
+            {
+                if (initialData->m_SizeInBytes != desc.m_SizeInBytes)
+                {
+                    throw std::runtime_error("initial data size mismatch");
+                }
+
+                const auto* first = static_cast<const std::uint8_t*>(initialData->m_Data);
+                bytes.assign(first, first + initialData->m_SizeInBytes);
+            }
+
+            return std::make_unique<TestBuffer>(desc, std::move(bytes));
+        }
+        Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
+        {
+            throw std::runtime_error("TestDevice does not expose a command queue");
+        }
+    };
+}
+
+TEST_CASE("RHI buffer creation rejects mismatched initial data sizes", "[RHI]")
+{
+    TestDevice device;
+    const std::uint32_t indices[] = {0u, 1u, 2u};
+    const Ant::RHI::BufferDesc desc{
+        .m_SizeInBytes = sizeof(indices) - 1,
+        .m_Usage = Ant::RHI::BufferUsage::Index,
+        .m_DebugName = "BadIndices",
+    };
+    const Ant::RHI::BufferInitialData initialData{
+        .m_Data = indices,
+        .m_SizeInBytes = sizeof(indices),
+    };
+
+    CHECK_THROWS_AS(device.CreateBuffer(desc, &initialData), std::runtime_error);
 }
 
 TEST_CASE("RHI format metadata describes back buffer formats", "[RHI]")
@@ -74,4 +154,64 @@ TEST_CASE("RHI command list exposes swap-chain render pass boundaries", "[RHI]")
 
     CHECK_FALSE(commandList.m_bRenderPassActive);
     CHECK(commandList.m_bEnded);
+}
+
+TEST_CASE("RHI buffers describe CPU-to-GPU mesh data", "[RHI]")
+{
+    TestDevice device;
+    const std::uint32_t indices[] = {0u, 1u, 2u};
+    const Ant::RHI::BufferDesc desc{
+        .m_SizeInBytes = sizeof(indices),
+        .m_Usage = Ant::RHI::BufferUsage::Index,
+        .m_DebugName = "TriangleIndices",
+    };
+    const Ant::RHI::BufferInitialData initialData{
+        .m_Data = indices,
+        .m_SizeInBytes = sizeof(indices),
+    };
+
+    std::unique_ptr<Ant::RHI::IRHIBuffer> buffer = device.CreateBuffer(desc, &initialData);
+
+    REQUIRE(buffer != nullptr);
+    CHECK(buffer->GetDesc().m_SizeInBytes == sizeof(indices));
+    CHECK(buffer->GetDesc().m_Usage == Ant::RHI::BufferUsage::Index);
+    CHECK(buffer->GetDesc().m_DebugName == "TriangleIndices");
+
+    const auto* testBuffer = dynamic_cast<const TestBuffer*>(buffer.get());
+    REQUIRE(testBuffer != nullptr);
+    CHECK(testBuffer->m_Bytes.size() == sizeof(indices));
+}
+
+TEST_CASE("RHI command list records generic mesh draw descriptions", "[RHI]")
+{
+    TestBuffer vertices(
+        Ant::RHI::BufferDesc{
+            .m_SizeInBytes = 36,
+            .m_Usage = Ant::RHI::BufferUsage::Vertex,
+            .m_DebugName = "TriangleVertices",
+        });
+    TestBuffer indices(
+        Ant::RHI::BufferDesc{
+            .m_SizeInBytes = 12,
+            .m_Usage = Ant::RHI::BufferUsage::Index,
+            .m_DebugName = "TriangleIndices",
+        });
+    TestCommandList commandList;
+    const Ant::RHI::DrawMeshDesc desc{
+        .m_VertexBuffer = &vertices,
+        .m_IndexBuffer = &indices,
+        .m_VertexStrideInBytes = 12,
+        .m_VertexCount = 3,
+        .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+        .m_IndexCount = 3,
+    };
+
+    commandList.DrawMesh(desc);
+
+    CHECK(commandList.m_DrawCount == 1);
+    CHECK(commandList.m_LastDraw.m_VertexBuffer == &vertices);
+    CHECK(commandList.m_LastDraw.m_IndexBuffer == &indices);
+    CHECK(commandList.m_LastDraw.m_VertexStrideInBytes == 12);
+    CHECK(commandList.m_LastDraw.m_IndexFormat == Ant::RHI::IndexFormat::Uint32);
+    CHECK(commandList.m_LastDraw.m_IndexCount == 3);
 }

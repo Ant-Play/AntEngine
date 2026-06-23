@@ -1,5 +1,6 @@
 #include "D3D12Device.h"
 
+#include "D3D12Buffer.h"
 #include "D3D12Pipeline.h"
 #include "D3D12SwapChain.h"
 
@@ -51,6 +52,13 @@ namespace Ant::D3D12
     std::unique_ptr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
     {
         return std::make_unique<D3D12CommandList>(m_Device.Get());
+    }
+
+    std::unique_ptr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
+        const Ant::RHI::BufferDesc& desc,
+        const Ant::RHI::BufferInitialData* initialData)
+    {
+        return std::make_unique<D3D12Buffer>(m_Device.Get(), desc, initialData);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()

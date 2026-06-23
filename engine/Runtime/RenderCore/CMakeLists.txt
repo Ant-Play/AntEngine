@@ -1,6 +1,8 @@
 add_library(AntRenderCore STATIC
   Public/FrameRenderContext.h
+  Public/RenderCamera.h
   Public/RenderFrame.h
+  Public/RenderMesh.h
   Public/RenderRelativeMatrix.h
   Private/RenderFrame.cpp
 )

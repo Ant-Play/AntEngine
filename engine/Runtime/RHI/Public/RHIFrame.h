@@ -4,6 +4,8 @@
 
 namespace Ant::RHI
 {
+    class IRHIBuffer;
+
     enum class Format
     {
         Unknown,
@@ -70,5 +72,24 @@ namespace Ant::RHI
     {
         std::uint64_t m_FrameIndex = 0;
         std::uint32_t m_BackBufferIndex = 0;
+    };
+
+    enum class IndexFormat
+    {
+        Uint32,
+    };
+
+    struct DrawMeshDesc
+    {
+        // Borrowed buffers must outlive command recording and GPU execution.
+        IRHIBuffer* m_VertexBuffer = nullptr;
+        IRHIBuffer* m_IndexBuffer = nullptr;
+        std::uint32_t m_VertexStrideInBytes = 0;
+        std::uint32_t m_VertexCount = 0;
+        // Task 4 only defines uint32 indexed triangle-list draw packets.
+        IndexFormat m_IndexFormat = IndexFormat::Uint32;
+        std::uint32_t m_IndexCount = 0;
+        std::uint32_t m_StartIndex = 0;
+        std::int32_t m_BaseVertex = 0;
     };
 }

@@ -106,6 +106,18 @@ namespace Ant::D3D12
         m_CommandList->ResourceBarrier(1, &barrier);
     }
 
+    void D3D12CommandList::DrawMesh(const Ant::RHI::DrawMeshDesc&)
+    {
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("DrawMesh called before command list Begin");
+        }
+
+        // The generic command is declared in Task 4 so higher layers can pass mesh packets through RHI.
+        // Task 5 is responsible for the D3D12 mesh pipeline and will replace this guard with real draw calls.
+        throw std::runtime_error("D3D12 DrawMesh pipeline is not implemented yet");
+    }
+
     void D3D12CommandList::End()
     {
         if (!m_bOpen)

@@ -17,6 +17,7 @@ namespace Ant::D3D12
             Ant::RHI::IRHISwapChain& swapChain,
             const Ant::RHI::ClearColor& clearColor) override;
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain& swapChain) override;
+        void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override;
         void End() override;
 
         ID3D12GraphicsCommandList* GetNativeCommandList() const noexcept;

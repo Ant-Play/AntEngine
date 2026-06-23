@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RHIFrame.h"
+#include "RHIResource.h"
 #include "RHISwapChain.h"
 
 #include <memory>
@@ -23,6 +24,7 @@ namespace Ant::RHI
             IRHISwapChain& swapChain,
             const ClearColor& clearColor) = 0;
         virtual void EndSwapChainRenderPass(IRHISwapChain& swapChain) = 0;
+        virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
         virtual void End() = 0;
     };
 
@@ -41,6 +43,9 @@ namespace Ant::RHI
         virtual std::string GetAdapterName() const = 0;
         virtual std::unique_ptr<IRHISwapChain> CreateSwapChain(const SwapChainDesc& desc) = 0;
         virtual std::unique_ptr<IRHICommandList> CreateCommandList() = 0;
+        virtual std::unique_ptr<IRHIBuffer> CreateBuffer(
+            const BufferDesc& desc,
+            const BufferInitialData* initialData = nullptr) = 0;
         virtual IRHICommandQueue& GetGraphicsQueue() = 0;
     };
 }

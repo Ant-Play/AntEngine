@@ -27,6 +27,9 @@ namespace Ant::D3D12
         std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(
             const Ant::RHI::SwapChainDesc& desc) override;
         std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override;
+        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+            const Ant::RHI::BufferDesc& desc,
+            const Ant::RHI::BufferInitialData* initialData = nullptr) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
         void DrawFirstLightTriangle(
             Ant::RHI::IRHICommandList& commandList,

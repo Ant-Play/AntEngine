@@ -1,5 +1,7 @@
 add_library(AntD3D12RHI STATIC
   Public/D3D12RHI.h
+  Private/D3D12Buffer.cpp
+  Private/D3D12Buffer.h
   Private/D3D12CommandQueue.cpp
   Private/D3D12CommandQueue.h
   Private/D3D12Device.cpp
