@@ -1,0 +1,207 @@
+#include "RHIDevice.h"
+#include "StaticMeshAsset.h"
+#include "StaticMeshRenderResource.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+static_assert(!std::is_copy_constructible_v<Ant::Render::StaticMeshRenderResource>);
+static_assert(!std::is_copy_assignable_v<Ant::Render::StaticMeshRenderResource>);
+static_assert(!std::is_move_constructible_v<Ant::Render::StaticMeshRenderResource>);
+static_assert(!std::is_move_assignable_v<Ant::Render::StaticMeshRenderResource>);
+
+namespace
+{
+    class TestBuffer final : public Ant::RHI::IRHIBuffer
+    {
+    public:
+        TestBuffer(Ant::RHI::BufferDesc desc, const Ant::RHI::BufferInitialData* initialData)
+            : m_Desc(std::move(desc))
+        {
+            if (initialData != nullptr && initialData->m_Data != nullptr && initialData->m_SizeInBytes > 0)
+            {
+                const auto* begin = static_cast<const std::uint8_t*>(initialData->m_Data);
+                m_Bytes.assign(begin, begin + initialData->m_SizeInBytes);
+            }
+        }
+
+        const Ant::RHI::BufferDesc& GetDesc() const noexcept override { return m_Desc; }
+        const std::vector<std::uint8_t>& GetBytes() const noexcept { return m_Bytes; }
+
+    private:
+        Ant::RHI::BufferDesc m_Desc;
+        std::vector<std::uint8_t> m_Bytes;
+    };
+
+    class TestSwapChain final : public Ant::RHI::IRHISwapChain
+    {
+    public:
+        std::uint32_t GetCurrentBackBufferIndex() const override { return 0; }
+        void Resize(std::uint32_t, std::uint32_t) override {}
+        void Present(bool) override {}
+    };
+
+    class TestCommandList final : public Ant::RHI::IRHICommandList
+    {
+    public:
+        void Begin() override {}
+        void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
+        void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
+        void End() override {}
+    };
+
+    class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
+    {
+    public:
+        void Execute(Ant::RHI::IRHICommandList&) override {}
+        void WaitForIdle() override {}
+    };
+
+    class TestDevice final : public Ant::RHI::IRHIDevice
+    {
+    public:
+        std::string GetAdapterName() const override { return "TestDevice"; }
+
+        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        {
+            return std::make_unique<TestSwapChain>();
+        }
+
+        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        {
+            return std::make_unique<TestCommandList>();
+        }
+
+        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+            const Ant::RHI::BufferDesc& desc,
+            const Ant::RHI::BufferInitialData* initialData) override
+        {
+            ++m_CreateBufferCount;
+            if (m_ThrowOnCreateBufferCall == m_CreateBufferCount)
+            {
+                throw std::runtime_error("Injected CreateBuffer failure");
+            }
+
+            return std::make_unique<TestBuffer>(desc, initialData);
+        }
+
+        Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
+        {
+            return m_Queue;
+        }
+
+        int m_CreateBufferCount = 0;
+        int m_ThrowOnCreateBufferCall = 0;
+
+    private:
+        TestCommandQueue m_Queue;
+    };
+
+    struct PackedPosition
+    {
+        float m_X = 0.0f;
+        float m_Y = 0.0f;
+        float m_Z = 0.0f;
+    };
+
+    PackedPosition ReadPosition(const TestBuffer& buffer, std::size_t index)
+    {
+        PackedPosition position;
+        std::memcpy(
+            &position,
+            buffer.GetBytes().data() + (index * sizeof(PackedPosition)),
+            sizeof(PackedPosition));
+        return position;
+    }
+}
+
+TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mesh buffers", "[Renderer]")
+{
+    Ant::Asset::StaticMeshAsset asset(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 3.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    TestDevice device;
+    Ant::Render::StaticMeshRenderResource resource;
+
+    REQUIRE(resource.Init(device, asset, "Triangle"));
+    REQUIRE(resource.IsValid());
+    CHECK(device.m_CreateBufferCount == 2);
+
+    const Ant::Render::RenderMesh& mesh = resource.GetRenderMesh();
+    REQUIRE(mesh.IsValid());
+    CHECK(mesh.m_VertexStrideInBytes == sizeof(PackedPosition));
+    CHECK(mesh.m_VertexCount == 3);
+    CHECK(mesh.m_IndexFormat == Ant::RHI::IndexFormat::Uint32);
+    CHECK(mesh.m_IndexCount == 3);
+
+    const auto* vertexBuffer = dynamic_cast<const TestBuffer*>(mesh.m_VertexBuffer);
+    const auto* indexBuffer = dynamic_cast<const TestBuffer*>(mesh.m_IndexBuffer);
+    REQUIRE(vertexBuffer != nullptr);
+    REQUIRE(indexBuffer != nullptr);
+
+    CHECK(vertexBuffer->GetDesc().m_Usage == Ant::RHI::BufferUsage::Vertex);
+    CHECK(vertexBuffer->GetDesc().m_SizeInBytes == sizeof(PackedPosition) * 3);
+    CHECK(vertexBuffer->GetDesc().m_DebugName == "Triangle.Vertices");
+    CHECK(indexBuffer->GetDesc().m_Usage == Ant::RHI::BufferUsage::Index);
+    CHECK(indexBuffer->GetDesc().m_SizeInBytes == sizeof(std::uint32_t) * 3);
+    CHECK(indexBuffer->GetDesc().m_DebugName == "Triangle.Indices");
+
+    const PackedPosition second = ReadPosition(*vertexBuffer, 1);
+    CHECK(second.m_X == Catch::Approx(2.0f));
+    CHECK(second.m_Y == Catch::Approx(0.0f));
+    CHECK(second.m_Z == Catch::Approx(0.0f));
+
+    std::uint32_t uploadedIndices[3] = {};
+    std::memcpy(uploadedIndices, indexBuffer->GetBytes().data(), sizeof(uploadedIndices));
+    CHECK(uploadedIndices[0] == 0u);
+    CHECK(uploadedIndices[1] == 1u);
+    CHECK(uploadedIndices[2] == 2u);
+}
+
+TEST_CASE("StaticMeshRenderResource rejects invalid assets before creating RHI buffers", "[Renderer]")
+{
+    TestDevice device;
+    Ant::Render::StaticMeshRenderResource resource;
+
+    CHECK_FALSE(resource.Init(device, Ant::Asset::StaticMeshAsset(), "Invalid"));
+    CHECK_FALSE(resource.IsValid());
+    CHECK(device.m_CreateBufferCount == 0);
+}
+
+TEST_CASE("StaticMeshRenderResource preserves the previous mesh when reinitialization throws", "[Renderer]")
+{
+    Ant::Asset::StaticMeshAsset asset(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    TestDevice device;
+    Ant::Render::StaticMeshRenderResource resource;
+    REQUIRE(resource.Init(device, asset, "Initial"));
+    const Ant::RHI::IRHIBuffer* initialVertexBuffer = resource.GetRenderMesh().m_VertexBuffer;
+    const Ant::RHI::IRHIBuffer* initialIndexBuffer = resource.GetRenderMesh().m_IndexBuffer;
+
+    device.m_ThrowOnCreateBufferCall = device.m_CreateBufferCount + 2;
+
+    CHECK_THROWS_AS(resource.Init(device, asset, "Replacement"), std::runtime_error);
+    REQUIRE(resource.IsValid());
+    CHECK(resource.GetRenderMesh().m_VertexBuffer == initialVertexBuffer);
+    CHECK(resource.GetRenderMesh().m_IndexBuffer == initialIndexBuffer);
+}

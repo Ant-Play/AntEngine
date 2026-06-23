@@ -2,6 +2,8 @@
 
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
+#include "StaticMeshAsset.h"
+#include "StaticMeshRenderResource.h"
 
 #if defined(_WIN32)
 #include "D3D12RHI.h"
@@ -10,8 +12,8 @@
 
 #include <exception>
 #include <cstdint>
-#include <iterator>
 #include <utility>
+#include <vector>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogFirstLightRenderer, Log, VeryVerbose);
 
@@ -19,19 +21,19 @@ namespace Ant::Render
 {
     namespace
     {
-        struct DemoMeshVertex
+        Ant::Asset::StaticMeshAsset MakeDemoMeshAsset()
         {
-            float m_Position[3];
-        };
-
-        constexpr DemoMeshVertex DemoMeshVertices[] = {
-            DemoMeshVertex{{-0.25f, -0.82f, 0.0f}},
-            DemoMeshVertex{{0.25f, -0.82f, 0.0f}},
-            DemoMeshVertex{{0.0f, -0.38f, 0.0f}},
-        };
-
-        constexpr std::uint32_t DemoMeshIndices[] = {2u, 1u, 0u};
+            return Ant::Asset::StaticMeshAsset(
+                std::vector<Ant::Asset::StaticMeshVertex>{
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(-0.25, -0.82, 0.0) },
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.25, -0.82, 0.0) },
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, -0.38, 0.0) },
+                },
+                std::vector<std::uint32_t>{ 2u, 1u, 0u });
+        }
     }
+
+    FirstLightRenderer::FirstLightRenderer() = default;
 
     FirstLightRenderer::~FirstLightRenderer()
     {
@@ -83,38 +85,13 @@ namespace Ant::Render
             {
                 m_SwapChain = m_Device->CreateSwapChain(swapChainDesc);
                 m_CommandList = m_Device->CreateCommandList();
-                const Ant::RHI::BufferInitialData vertexInitialData{
-                    .m_Data = DemoMeshVertices,
-                    .m_SizeInBytes = sizeof(DemoMeshVertices),
-                };
-                m_DemoVertexBuffer = m_Device->CreateBuffer(
-                    Ant::RHI::BufferDesc{
-                        .m_SizeInBytes = sizeof(DemoMeshVertices),
-                        .m_Usage = Ant::RHI::BufferUsage::Vertex,
-                        .m_DebugName = "FirstLightDemoMeshVertices",
-                    },
-                    &vertexInitialData);
-
-                const Ant::RHI::BufferInitialData indexInitialData{
-                    .m_Data = DemoMeshIndices,
-                    .m_SizeInBytes = sizeof(DemoMeshIndices),
-                };
-                m_DemoIndexBuffer = m_Device->CreateBuffer(
-                    Ant::RHI::BufferDesc{
-                        .m_SizeInBytes = sizeof(DemoMeshIndices),
-                        .m_Usage = Ant::RHI::BufferUsage::Index,
-                        .m_DebugName = "FirstLightDemoMeshIndices",
-                    },
-                    &indexInitialData);
-
-                m_DemoMesh = Ant::Render::RenderMesh{
-                    .m_VertexBuffer = m_DemoVertexBuffer.get(),
-                    .m_IndexBuffer = m_DemoIndexBuffer.get(),
-                    .m_VertexStrideInBytes = sizeof(DemoMeshVertex),
-                    .m_VertexCount = static_cast<std::uint32_t>(std::size(DemoMeshVertices)),
-                    .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
-                    .m_IndexCount = static_cast<std::uint32_t>(std::size(DemoMeshIndices)),
-                };
+                m_DemoMeshResource = std::make_unique<Ant::Render::StaticMeshRenderResource>();
+                if (!m_DemoMeshResource->Init(*m_Device, MakeDemoMeshAsset(), "FirstLightDemoMesh"))
+                {
+                    ANT_LOG(LogFirstLightRenderer, Error, "Failed to create first-light demo mesh resource");
+                    Shutdown();
+                    return false;
+                }
             }
             catch (const std::exception& exception)
             {
@@ -169,8 +146,9 @@ namespace Ant::Render
             }
         }
 
-        ANT_CHECK(m_DemoMesh.IsValid());
-        m_CommandList->DrawMesh(m_DemoMesh.ToDrawMeshDesc());
+        ANT_CHECK(m_DemoMeshResource != nullptr);
+        ANT_CHECK(m_DemoMeshResource->IsValid());
+        m_CommandList->DrawMesh(m_DemoMeshResource->GetRenderMesh().ToDrawMeshDesc());
 
         if (imguiBridge != nullptr)
         {
@@ -230,9 +208,11 @@ namespace Ant::Render
         }
 
         ShutdownImGui();
-        m_DemoMesh = {};
-        m_DemoIndexBuffer.reset();
-        m_DemoVertexBuffer.reset();
+        if (m_DemoMeshResource != nullptr)
+        {
+            m_DemoMeshResource->Reset();
+        }
+        m_DemoMeshResource.reset();
         m_CommandList.reset();
         m_SwapChain.reset();
         m_Device.reset();

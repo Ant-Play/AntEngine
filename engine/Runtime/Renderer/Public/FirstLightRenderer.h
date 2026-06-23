@@ -3,7 +3,6 @@
 #include "Window.h"
 #include "RHI.h"
 #include "RenderFrame.h"
-#include "RenderMesh.h"
 
 #include <cstdint>
 #include <memory>
@@ -11,6 +10,8 @@
 
 namespace Ant::Render
 {
+    class StaticMeshRenderResource;
+
     struct FirstLightRendererDesc
     {
         bool m_bEnableDebugLayer = true;
@@ -22,7 +23,7 @@ namespace Ant::Render
     class FirstLightRenderer final
     {
     public:
-        FirstLightRenderer() = default;
+        FirstLightRenderer();
         ~FirstLightRenderer();
 
         bool Init(Ant::Application::IWindow& window, const FirstLightRendererDesc& desc);
@@ -47,9 +48,7 @@ namespace Ant::Render
         std::unique_ptr<Ant::RHI::IRHIDevice> m_Device;
         std::unique_ptr<Ant::RHI::IRHISwapChain> m_SwapChain;
         std::unique_ptr<Ant::RHI::IRHICommandList> m_CommandList;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_DemoVertexBuffer;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_DemoIndexBuffer;
-        Ant::Render::RenderMesh m_DemoMesh;
+        std::unique_ptr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
         Ant::Render::RenderFrame m_RenderFrame;
         std::string m_AdapterName;
         bool m_bInitialized = false;

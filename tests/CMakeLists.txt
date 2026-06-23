@@ -153,6 +153,16 @@ ant_add_test_executable(AntSceneTests
 target_link_libraries(AntSceneTests PRIVATE
   Ant::Core
   Ant::Scene
+  Ant::Asset
+)
+
+ant_add_test_executable(AntRendererTests
+  Renderer/StaticMeshRenderResourceTests.cpp
+)
+
+target_link_libraries(AntRendererTests PRIVATE
+  Ant::Renderer
+  Ant::Asset
 )
 
 ant_add_test_executable(AntSandboxModeTests

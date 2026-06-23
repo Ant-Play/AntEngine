@@ -1,19 +1,28 @@
 #include "Actor.h"
 #include "ActorComponent.h"
 #include "ActorHandle.h"
+#include "CameraComponent.h"
 #include "Math/Transform.h"
 #include "Misc/Assert.h"
 #include "SceneComponent.h"
+#include "StaticMeshAsset.h"
+#include "StaticMeshComponent.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
 
+#include <cstdint>
+#include <limits>
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 static_assert(!std::is_constructible_v<Ant::Scene::Level, Ant::Scene::World&>);
 static_assert(std::is_base_of_v<Ant::Scene::ActorComponent, Ant::Scene::SceneComponent>);
+static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::CameraComponent>);
+static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::StaticMeshComponent>);
 
 namespace
 {
@@ -356,6 +365,102 @@ TEST_CASE("SceneComponent rejects indirect attachment cycles", "[Scene]")
     CHECK_THROWS_AS(root.AttachTo(leaf), Ant::Core::AssertionException);
     CHECK(root.GetAttachParent() == nullptr);
     CHECK(leaf.GetAttachChildCount() == 0);
+}
+
+TEST_CASE("CameraComponent keeps camera data on the component transform", "[Scene]")
+{
+    Ant::Scene::Actor actor("CameraOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::CameraComponent& camera = actor.AddComponent<Ant::Scene::CameraComponent>();
+    actor.SetRootComponent(&root);
+    camera.AttachTo(root);
+
+    root.SetRelativeLocation(Ant::Math::Vector3(10.0, 20.0, 30.0));
+    camera.SetRelativeLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    camera.SetPerspective(75.0, 16.0 / 9.0, 0.25, 500.0);
+
+    CHECK(camera.GetFieldOfViewYDegrees() == Catch::Approx(75.0));
+    CHECK(camera.GetAspectRatio() == Catch::Approx(16.0 / 9.0));
+    CHECK(camera.GetNearClipPlane() == Catch::Approx(0.25));
+    CHECK(camera.GetFarClipPlane() == Catch::Approx(500.0));
+    CheckVector3(camera.GetWorldLocation(), 11.0, 22.0, 33.0);
+
+    const Ant::Math::Matrix4x4 expectedProjection =
+        Ant::Math::Matrix4x4::PerspectiveFovLH(75.0, 16.0 / 9.0, 0.25, 500.0);
+    const Ant::Math::Matrix4x4 expectedView =
+        camera.GetWorldTransform().ToInverseMatrixWithScale();
+
+    CHECK(camera.BuildProjectionMatrix().IsNearlyEqual(expectedProjection));
+    CHECK(camera.BuildViewMatrix().IsNearlyEqual(expectedView));
+    CHECK(camera.BuildViewProjectionMatrix().IsNearlyEqual(expectedView * expectedProjection));
+}
+
+TEST_CASE("CameraComponent rejects non-finite perspective parameters", "[Scene]")
+{
+    Ant::Scene::Actor actor("InvalidCameraOwner");
+    Ant::Scene::CameraComponent& camera = actor.AddComponent<Ant::Scene::CameraComponent>();
+
+    ScopedThrowingAssertHandler assertHandler;
+
+    CHECK_THROWS_AS(
+        camera.SetPerspective(
+            std::numeric_limits<double>::infinity(),
+            16.0 / 9.0,
+            0.1,
+            1000.0),
+        Ant::Core::AssertionException);
+    CHECK_THROWS_AS(
+        camera.SetPerspective(
+            60.0,
+            std::numeric_limits<double>::infinity(),
+            0.1,
+            1000.0),
+        Ant::Core::AssertionException);
+    CHECK_THROWS_AS(
+        camera.SetPerspective(
+            60.0,
+            16.0 / 9.0,
+            std::numeric_limits<double>::quiet_NaN(),
+            1000.0),
+        Ant::Core::AssertionException);
+    CHECK_THROWS_AS(
+        camera.SetPerspective(
+            60.0,
+            16.0 / 9.0,
+            0.1,
+            std::numeric_limits<double>::infinity()),
+        Ant::Core::AssertionException);
+}
+
+TEST_CASE("StaticMeshComponent references mesh assets without putting render resources on Actor", "[Scene]")
+{
+    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    Ant::Scene::Actor actor("MeshOwner");
+    Ant::Scene::StaticMeshComponent& staticMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+
+    CHECK_FALSE(staticMesh.HasStaticMesh());
+    CHECK(staticMesh.GetStaticMesh() == nullptr);
+
+    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetRelativeLocation(Ant::Math::Vector3(4.0, 5.0, 6.0));
+
+    REQUIRE(staticMesh.HasStaticMesh());
+    CHECK(staticMesh.GetStaticMesh() == mesh);
+    CHECK(staticMesh.GetStaticMesh()->GetIndexCount() == 3);
+    CheckVector3(staticMesh.GetWorldLocation(), 4.0, 5.0, 6.0);
+    CHECK(actor.GetComponent<Ant::Scene::StaticMeshComponent>() == &staticMesh);
+    CHECK(actor.GetComponentCount() == 1);
+
+    staticMesh.SetStaticMesh(nullptr);
+    CHECK_FALSE(staticMesh.HasStaticMesh());
+    CHECK(staticMesh.GetStaticMesh() == nullptr);
 }
 
 TEST_CASE("SceneComponent rejects cross actor and self hierarchy preconditions", "[Scene]")

@@ -1,6 +1,8 @@
 add_library(AntRenderer STATIC
   Public/FirstLightRenderer.h
+  Public/StaticMeshRenderResource.h
   Private/FirstLightRenderer.cpp
+  Private/StaticMeshRenderResource.cpp
 )
 
 add_library(Ant::Renderer ALIAS AntRenderer)
@@ -12,11 +14,14 @@ target_include_directories(AntRenderer
     Private
 )
 
-target_link_libraries(AntRenderer PUBLIC
+target_link_libraries(AntRenderer
+  PUBLIC
   Ant::Application
   Ant::Core
   Ant::RHI
   Ant::RenderCore
+  PRIVATE
+  Ant::Asset
 )
 
 if(WIN32)

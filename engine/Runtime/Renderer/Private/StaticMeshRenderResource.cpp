@@ -1,0 +1,151 @@
+#include "StaticMeshRenderResource.h"
+
+#include "StaticMeshAsset.h"
+
+#include <cmath>
+#include <cstdint>
+#include <limits>
+#include <utility>
+#include <vector>
+
+namespace Ant::Render
+{
+    namespace
+    {
+        struct PackedStaticMeshVertex
+        {
+            float m_Position[3];
+        };
+
+        bool BuildPackedVertices(
+            const Ant::Asset::StaticMeshAsset& asset,
+            std::vector<PackedStaticMeshVertex>& outVertices)
+        {
+            outVertices.clear();
+            outVertices.reserve(asset.GetVertexCount());
+
+            for (const Ant::Asset::StaticMeshVertex& sourceVertex : asset.GetVertices())
+            {
+                const float x = static_cast<float>(sourceVertex.m_Position.X());
+                const float y = static_cast<float>(sourceVertex.m_Position.Y());
+                const float z = static_cast<float>(sourceVertex.m_Position.Z());
+                if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+                {
+                    return false;
+                }
+
+                outVertices.push_back(PackedStaticMeshVertex{ { x, y, z } });
+            }
+
+            return true;
+        }
+
+        bool CanRepresentAsBufferSize(std::size_t count, std::size_t stride) noexcept
+        {
+            return count <= (std::numeric_limits<std::uint64_t>::max() / stride);
+        }
+
+        bool CanRepresentAsDrawCount(std::size_t count) noexcept
+        {
+            return count <= static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max());
+        }
+    }
+
+    bool StaticMeshRenderResource::Init(
+        Ant::RHI::IRHIDevice& device,
+        const Ant::Asset::StaticMeshAsset& asset,
+        std::string debugName)
+    {
+        const Ant::Asset::MeshValidationResult validation = asset.Validate();
+        if (!validation.IsValid())
+        {
+            return false;
+        }
+
+        std::vector<PackedStaticMeshVertex> vertices;
+        if (!BuildPackedVertices(asset, vertices))
+        {
+            return false;
+        }
+
+        const std::size_t indexCount = asset.GetIndices().size();
+        if (!CanRepresentAsDrawCount(vertices.size()) ||
+            !CanRepresentAsDrawCount(indexCount) ||
+            !CanRepresentAsBufferSize(vertices.size(), sizeof(PackedStaticMeshVertex)) ||
+            !CanRepresentAsBufferSize(indexCount, sizeof(std::uint32_t)))
+        {
+            return false;
+        }
+
+        const Ant::RHI::BufferInitialData vertexInitialData{
+            .m_Data = vertices.data(),
+            .m_SizeInBytes = sizeof(PackedStaticMeshVertex) * vertices.size(),
+        };
+        std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer = device.CreateBuffer(
+            Ant::RHI::BufferDesc{
+                .m_SizeInBytes = vertexInitialData.m_SizeInBytes,
+                .m_Usage = Ant::RHI::BufferUsage::Vertex,
+                .m_DebugName = debugName + ".Vertices",
+            },
+            &vertexInitialData);
+
+        const Ant::RHI::BufferInitialData indexInitialData{
+            .m_Data = asset.GetIndices().data(),
+            .m_SizeInBytes = sizeof(std::uint32_t) * indexCount,
+        };
+        std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer = device.CreateBuffer(
+            Ant::RHI::BufferDesc{
+                .m_SizeInBytes = indexInitialData.m_SizeInBytes,
+                .m_Usage = Ant::RHI::BufferUsage::Index,
+                .m_DebugName = debugName + ".Indices",
+            },
+            &indexInitialData);
+
+        RenderMesh renderMesh{
+            .m_VertexBuffer = vertexBuffer.get(),
+            .m_IndexBuffer = indexBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(PackedStaticMeshVertex),
+            .m_VertexCount = static_cast<std::uint32_t>(vertices.size()),
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = static_cast<std::uint32_t>(indexCount),
+        };
+
+        if (!renderMesh.IsValid())
+        {
+            return false;
+        }
+
+        Reset();
+        m_VertexBuffer = std::move(vertexBuffer);
+        m_IndexBuffer = std::move(indexBuffer);
+        m_RenderMesh = RenderMesh{
+            .m_VertexBuffer = m_VertexBuffer.get(),
+            .m_IndexBuffer = m_IndexBuffer.get(),
+            .m_VertexStrideInBytes = renderMesh.m_VertexStrideInBytes,
+            .m_VertexCount = renderMesh.m_VertexCount,
+            .m_IndexFormat = renderMesh.m_IndexFormat,
+            .m_IndexCount = renderMesh.m_IndexCount,
+            .m_StartIndex = renderMesh.m_StartIndex,
+            .m_BaseVertex = renderMesh.m_BaseVertex,
+        };
+
+        return true;
+    }
+
+    void StaticMeshRenderResource::Reset() noexcept
+    {
+        m_RenderMesh = {};
+        m_IndexBuffer.reset();
+        m_VertexBuffer.reset();
+    }
+
+    bool StaticMeshRenderResource::IsValid() const noexcept
+    {
+        return m_RenderMesh.IsValid();
+    }
+
+    const RenderMesh& StaticMeshRenderResource::GetRenderMesh() const noexcept
+    {
+        return m_RenderMesh;
+    }
+}
