@@ -1,6 +1,10 @@
 #include "RHIDevice.h"
+#include "CameraComponent.h"
+#include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
+#include "StaticMeshComponent.h"
 #include "StaticMeshRenderResource.h"
+#include "World.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -55,8 +59,15 @@ namespace
         void Begin() override {}
         void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
-        void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
+        void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
+        {
+            ++m_DrawMeshCount;
+            m_LastDraw = desc;
+        }
         void End() override {}
+
+        int m_DrawMeshCount = 0;
+        Ant::RHI::DrawMeshDesc m_LastDraw;
     };
 
     class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
@@ -204,4 +215,44 @@ TEST_CASE("StaticMeshRenderResource preserves the previous mesh when reinitializ
     REQUIRE(resource.IsValid());
     CHECK(resource.GetRenderMesh().m_VertexBuffer == initialVertexBuffer);
     CHECK(resource.GetRenderMesh().m_IndexBuffer == initialIndexBuffer);
+}
+
+TEST_CASE("SceneRenderer extracts camera and static mesh components into drawable render resources", "[Renderer]")
+{
+    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("Camera");
+    const Ant::Scene::ActorHandle meshHandle = world.SpawnActor("Mesh");
+    Ant::Scene::Actor* cameraActor = world.ResolveActor(cameraHandle);
+    Ant::Scene::Actor* meshActor = world.ResolveActor(meshHandle);
+    REQUIRE(cameraActor != nullptr);
+    REQUIRE(meshActor != nullptr);
+
+    Ant::Scene::CameraComponent& camera = cameraActor->AddComponent<Ant::Scene::CameraComponent>();
+    camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
+    Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetStaticMesh(mesh);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+
+    REQUIRE(sceneRenderer.Build(device, world));
+    CHECK(sceneRenderer.HasCamera());
+    CHECK(sceneRenderer.GetStaticMeshDrawCount() == 1);
+    REQUIRE(sceneRenderer.GetCamera() != nullptr);
+    CHECK(sceneRenderer.GetCamera()->m_ViewProjectionMatrix.IsNearlyEqual(camera.BuildViewProjectionMatrix()));
+
+    TestCommandList commandList;
+    sceneRenderer.Draw(commandList);
+
+    CHECK(commandList.m_DrawMeshCount == 1);
+    CHECK(commandList.m_LastDraw.m_VertexCount == 3);
+    CHECK(commandList.m_LastDraw.m_IndexCount == 3);
 }

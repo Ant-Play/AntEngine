@@ -1,7 +1,9 @@
 add_library(AntRenderer STATIC
   Public/FirstLightRenderer.h
+  Public/SceneRenderer.h
   Public/StaticMeshRenderResource.h
   Private/FirstLightRenderer.cpp
+  Private/SceneRenderer.cpp
   Private/StaticMeshRenderResource.cpp
 )
 
@@ -22,6 +24,7 @@ target_link_libraries(AntRenderer
   Ant::RenderCore
   PRIVATE
   Ant::Asset
+  Ant::Scene
 )
 
 if(WIN32)

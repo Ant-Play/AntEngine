@@ -2,7 +2,11 @@
 #include "Logging/Log.h"
 #include "Misc/Version.h"
 #include "Math/Vector.h"
+#include "CameraComponent.h"
 #include "FirstLightRenderer.h"
+#include "StaticMeshAsset.h"
+#include "StaticMeshComponent.h"
+#include "World.h"
 
 #include "SandboxRunMode.h"
 
@@ -10,6 +14,7 @@
 #include <exception>
 #include <iostream>
 #include <memory>
+#include <vector>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, VeryVerbose);
 
@@ -85,6 +90,7 @@ namespace
             m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_World = &m_World;
             if (!m_Renderer->Init(*mainWindow, rendererDesc))
             {
                 ANT_LOG(LogSandbox, Error, "Failed to initialize first-light renderer");
@@ -107,6 +113,10 @@ namespace
                 Ant::Core::GetEngineVersion());
             ANT_LOG(LogSandbox, Display, "Vector3 dot: {}", left.Dot(right));
 
+            if (m_bEnableRenderer)
+            {
+                BuildDemoScene();
+            }
             OnInitRender(loop);
         }
 
@@ -116,6 +126,38 @@ namespace
         }
 
     private:
+        void BuildDemoScene()
+        {
+            m_DemoMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
+                std::vector<Ant::Asset::StaticMeshVertex>{
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(-0.25, -0.82, 0.0) },
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.25, -0.82, 0.0) },
+                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, -0.38, 0.0) },
+                },
+                std::vector<std::uint32_t>{ 2u, 1u, 0u });
+
+            const Ant::Scene::ActorHandle cameraHandle = m_World.SpawnActor("SandboxCamera");
+            const Ant::Scene::ActorHandle meshHandle = m_World.SpawnActor("SandboxTriangle");
+
+            if (Ant::Scene::Actor* cameraActor = m_World.ResolveActor(cameraHandle))
+            {
+                Ant::Scene::CameraComponent& camera =
+                    cameraActor->AddComponent<Ant::Scene::CameraComponent>();
+                camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
+                cameraActor->SetRootComponent(&camera);
+            }
+
+            if (Ant::Scene::Actor* meshActor = m_World.ResolveActor(meshHandle))
+            {
+                Ant::Scene::StaticMeshComponent& staticMesh =
+                    meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+                staticMesh.SetStaticMesh(m_DemoMeshAsset);
+                meshActor->SetRootComponent(&staticMesh);
+            }
+        }
+
+        Ant::Scene::World m_World;
+        std::shared_ptr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
         bool m_bEnableRenderer = true;
         bool m_bRenderInitializationFailed = false;

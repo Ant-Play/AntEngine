@@ -12,6 +12,7 @@
 #include <catch_amalgamated.hpp>
 
 #include <cstdint>
+#include <concepts>
 #include <limits>
 #include <memory>
 #include <string>
@@ -23,6 +24,10 @@ static_assert(!std::is_constructible_v<Ant::Scene::Level, Ant::Scene::World&>);
 static_assert(std::is_base_of_v<Ant::Scene::ActorComponent, Ant::Scene::SceneComponent>);
 static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::CameraComponent>);
 static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::StaticMeshComponent>);
+static_assert(std::invocable<decltype([](const Ant::Scene::Actor&) {}), const Ant::Scene::Actor&>);
+static_assert(!std::invocable<decltype([](Ant::Scene::Actor&) {}), const Ant::Scene::Actor&>);
+static_assert(std::invocable<decltype([](const Ant::Scene::ActorComponent&) {}), const Ant::Scene::ActorComponent&>);
+static_assert(!std::invocable<decltype([](Ant::Scene::ActorComponent&) {}), const Ant::Scene::ActorComponent&>);
 
 namespace
 {
@@ -461,6 +466,38 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
     staticMesh.SetStaticMesh(nullptr);
     CHECK_FALSE(staticMesh.HasStaticMesh());
     CHECK(staticMesh.GetStaticMesh() == nullptr);
+}
+
+TEST_CASE("World and Actor expose read-only traversal for scene extraction", "[Scene]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle firstHandle = world.SpawnActor("First");
+    const Ant::Scene::ActorHandle secondHandle = world.SpawnActor("Second");
+    Ant::Scene::Actor* first = world.ResolveActor(firstHandle);
+    Ant::Scene::Actor* second = world.ResolveActor(secondHandle);
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+
+    first->AddComponent<Ant::Scene::SceneComponent>();
+    first->AddComponent<Ant::Scene::CameraComponent>();
+    second->AddComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(world.DestroyActor(secondHandle));
+
+    int actorCount = 0;
+    int firstComponentCount = 0;
+    world.ForEachActor(
+        [&](const Ant::Scene::Actor& actor)
+        {
+            ++actorCount;
+            actor.ForEachComponent(
+                [&](const Ant::Scene::ActorComponent&)
+                {
+                    ++firstComponentCount;
+                });
+        });
+
+    CHECK(actorCount == 1);
+    CHECK(firstComponentCount == 2);
 }
 
 TEST_CASE("SceneComponent rejects cross actor and self hierarchy preconditions", "[Scene]")

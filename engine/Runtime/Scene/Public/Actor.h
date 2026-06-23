@@ -103,6 +103,18 @@ namespace Ant::Scene
             return nullptr;
         }
 
+        template <typename TVisitor>
+        void ForEachComponent(TVisitor&& visitor) const
+        {
+            for (const std::unique_ptr<ActorComponent>& component : m_Components)
+            {
+                if (component != nullptr)
+                {
+                    visitor(static_cast<const ActorComponent&>(*component));
+                }
+            }
+        }
+
         std::size_t GetComponentCount() const noexcept;
 
     protected:

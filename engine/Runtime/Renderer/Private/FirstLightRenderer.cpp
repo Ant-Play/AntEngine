@@ -2,6 +2,7 @@
 
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
+#include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshRenderResource.h"
 
@@ -85,12 +86,32 @@ namespace Ant::Render
             {
                 m_SwapChain = m_Device->CreateSwapChain(swapChainDesc);
                 m_CommandList = m_Device->CreateCommandList();
-                m_DemoMeshResource = std::make_unique<Ant::Render::StaticMeshRenderResource>();
-                if (!m_DemoMeshResource->Init(*m_Device, MakeDemoMeshAsset(), "FirstLightDemoMesh"))
+                if (desc.m_World == nullptr)
                 {
-                    ANT_LOG(LogFirstLightRenderer, Error, "Failed to create first-light demo mesh resource");
-                    Shutdown();
-                    return false;
+                    m_DemoMeshResource = std::make_unique<Ant::Render::StaticMeshRenderResource>();
+                    if (!m_DemoMeshResource->Init(*m_Device, MakeDemoMeshAsset(), "FirstLightDemoMesh"))
+                    {
+                        ANT_LOG(LogFirstLightRenderer, Error, "Failed to create first-light demo mesh resource");
+                        Shutdown();
+                        return false;
+                    }
+                }
+
+                if (desc.m_World != nullptr)
+                {
+                    m_SceneRenderer = std::make_unique<Ant::Render::SceneRenderer>();
+                    if (!m_SceneRenderer->Build(*m_Device, *desc.m_World))
+                    {
+                        ANT_LOG(LogFirstLightRenderer, Error, "Failed to build scene renderer resources");
+                        Shutdown();
+                        return false;
+                    }
+
+                    ANT_LOG(
+                        LogFirstLightRenderer,
+                        Display,
+                        "Scene renderer built {} static mesh draws",
+                        m_SceneRenderer->GetStaticMeshDrawCount());
                 }
             }
             catch (const std::exception& exception)
@@ -146,9 +167,16 @@ namespace Ant::Render
             }
         }
 
-        ANT_CHECK(m_DemoMeshResource != nullptr);
-        ANT_CHECK(m_DemoMeshResource->IsValid());
-        m_CommandList->DrawMesh(m_DemoMeshResource->GetRenderMesh().ToDrawMeshDesc());
+        if (m_SceneRenderer != nullptr)
+        {
+            m_SceneRenderer->Draw(*m_CommandList);
+        }
+        else
+        {
+            ANT_CHECK(m_DemoMeshResource != nullptr);
+            ANT_CHECK(m_DemoMeshResource->IsValid());
+            m_CommandList->DrawMesh(m_DemoMeshResource->GetRenderMesh().ToDrawMeshDesc());
+        }
 
         if (imguiBridge != nullptr)
         {
@@ -208,6 +236,11 @@ namespace Ant::Render
         }
 
         ShutdownImGui();
+        if (m_SceneRenderer != nullptr)
+        {
+            m_SceneRenderer->Reset();
+        }
+        m_SceneRenderer.reset();
         if (m_DemoMeshResource != nullptr)
         {
             m_DemoMeshResource->Reset();

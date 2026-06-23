@@ -35,6 +35,13 @@ namespace Ant::Scene
 
         Actor* ResolveActor(ActorHandle handle) noexcept;
         const Actor* ResolveActor(ActorHandle handle) const noexcept;
+
+        template <typename TVisitor>
+        void ForEachActor(TVisitor&& visitor) const
+        {
+            m_PersistentLevel.ForEachActor(std::forward<TVisitor>(visitor));
+        }
+
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();
         void EndFrame();

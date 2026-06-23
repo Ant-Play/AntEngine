@@ -163,6 +163,7 @@ ant_add_test_executable(AntRendererTests
 target_link_libraries(AntRendererTests PRIVATE
   Ant::Renderer
   Ant::Asset
+  Ant::Scene
 )
 
 ant_add_test_executable(AntSandboxModeTests

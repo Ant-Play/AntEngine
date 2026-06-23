@@ -25,6 +25,18 @@ namespace Ant::Scene
         const Actor* ResolveActor(ActorHandle handle) const noexcept;
         std::size_t GetActorCount() const noexcept;
 
+        template <typename TVisitor>
+        void ForEachActor(TVisitor&& visitor) const
+        {
+            for (const auto& slot : m_ActorSlots)
+            {
+                if (slot.m_Actor != nullptr && !slot.m_Actor->IsPendingKill())
+                {
+                    visitor(static_cast<const Actor&>(*slot.m_Actor));
+                }
+            }
+        }
+
     private:
         friend class World;
 
