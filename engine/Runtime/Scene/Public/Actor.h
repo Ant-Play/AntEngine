@@ -1,0 +1,123 @@
+#pragma once
+
+#include "ActorComponent.h"
+#include "ActorHandle.h"
+#include "Misc/Assert.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+namespace Ant::Scene
+{
+    class World;
+
+    class Actor
+    {
+    public:
+        explicit Actor(std::string name);
+        virtual ~Actor();
+
+        Actor(const Actor&) = delete;
+        Actor& operator=(const Actor&) = delete;
+        Actor(Actor&&) = delete;
+        Actor& operator=(Actor&&) = delete;
+
+        const std::string& GetName() const noexcept;
+        const std::string& GetDebugLabel() const noexcept;
+        void SetDebugLabel(std::string debugLabel);
+
+        World* GetWorld() noexcept;
+        const World* GetWorld() const noexcept;
+        ActorHandle GetHandle() const noexcept;
+        bool IsPendingKill() const noexcept;
+
+        template <typename TComponent, typename... TArgs>
+        TComponent& AddComponent(TArgs&&... args)
+        {
+            static_assert(std::is_base_of_v<ActorComponent, TComponent>, "TComponent must derive from ActorComponent");
+            ANT_CHECKF(!m_bPendingKill, "Cannot add component to pending kill actor '{}'", m_Name);
+
+            auto component = std::make_unique<TComponent>(std::forward<TArgs>(args)...);
+            TComponent& componentRef = *component;
+            const ComponentHandle handle(
+                static_cast<std::uint32_t>(m_Components.size()),
+                1);
+
+            componentRef.SetOwnerAndHandle(this, handle);
+            m_Components.emplace_back(std::move(component));
+            if (m_World != nullptr && m_Handle.IsValid())
+            {
+                componentRef.DispatchRegister();
+                if (m_bHasBegunPlay)
+                {
+                    componentRef.DispatchOwnerBeginPlay();
+                }
+            }
+
+            return componentRef;
+        }
+
+        template <typename TComponent>
+        TComponent* GetComponent() noexcept
+        {
+            static_assert(std::is_base_of_v<ActorComponent, TComponent>, "TComponent must derive from ActorComponent");
+
+            for (const std::unique_ptr<ActorComponent>& component : m_Components)
+            {
+                if (TComponent* typedComponent = dynamic_cast<TComponent*>(component.get()))
+                {
+                    return typedComponent;
+                }
+            }
+
+            return nullptr;
+        }
+
+        template <typename TComponent>
+        const TComponent* GetComponent() const noexcept
+        {
+            static_assert(std::is_base_of_v<ActorComponent, TComponent>, "TComponent must derive from ActorComponent");
+
+            for (const std::unique_ptr<ActorComponent>& component : m_Components)
+            {
+                if (const TComponent* typedComponent = dynamic_cast<const TComponent*>(component.get()))
+                {
+                    return typedComponent;
+                }
+            }
+
+            return nullptr;
+        }
+
+        std::size_t GetComponentCount() const noexcept;
+
+    protected:
+        virtual void OnBeginPlay() {}
+        virtual void OnEndPlay() {}
+
+    private:
+        friend class Level;
+        friend class World;
+
+        void SetWorldAndHandle(World* world, ActorHandle handle) noexcept;
+        void ResetWorldAndHandle() noexcept;
+        void MarkPendingKill() noexcept;
+        void RegisterComponents();
+        void DispatchBeginPlay();
+        void DispatchEndPlay();
+        void Shutdown();
+
+        std::string m_Name;
+        std::string m_DebugLabel;
+        World* m_World = nullptr;
+        ActorHandle m_Handle;
+        std::vector<std::unique_ptr<ActorComponent>> m_Components;
+        bool m_bPendingKill = false;
+        bool m_bHasBegunPlay = false;
+    };
+}

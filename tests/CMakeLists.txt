@@ -133,6 +133,15 @@ target_link_libraries(AntRenderCoreTests PRIVATE
   Ant::RenderCore
 )
 
+ant_add_test_executable(AntSceneTests
+  Scene/SceneLifecycleTests.cpp
+)
+
+target_link_libraries(AntSceneTests PRIVATE
+  Ant::Core
+  Ant::Scene
+)
+
 ant_add_test_executable(AntSandboxModeTests
   Sandbox/SandboxModeTests.cpp
 )

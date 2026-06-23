@@ -1,0 +1,53 @@
+#pragma once
+
+#include "Actor.h"
+#include "ActorHandle.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace Ant::Scene
+{
+    class World;
+
+    class Level final
+    {
+    public:
+        ~Level();
+
+        Level(const Level&) = delete;
+        Level& operator=(const Level&) = delete;
+        Level(Level&&) = delete;
+        Level& operator=(Level&&) = delete;
+
+        const Actor* ResolveActor(ActorHandle handle) const noexcept;
+        std::size_t GetActorCount() const noexcept;
+
+    private:
+        friend class World;
+
+        struct ActorSlot
+        {
+            std::unique_ptr<Actor> m_Actor;
+            std::uint32_t m_Generation = 1;
+        };
+
+        explicit Level(World& world) noexcept;
+        ActorHandle AddActor(std::unique_ptr<Actor> actor);
+        Actor* ResolveActor(ActorHandle handle) noexcept;
+        bool DestroyActor(ActorHandle handle);
+        void ProcessPendingDestroy();
+        void BeginPlay();
+        void EndPlay();
+        void Clear();
+
+        static void AdvanceGeneration(std::uint32_t& generation) noexcept;
+
+        World& m_World;
+        std::vector<ActorSlot> m_ActorSlots;
+        std::vector<std::uint32_t> m_FreeActorSlots;
+        std::size_t m_ActorCount = 0;
+    };
+}

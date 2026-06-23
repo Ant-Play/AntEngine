@@ -22,6 +22,7 @@ add_subdirectory(engine/Runtime/Core)
 add_subdirectory(engine/Runtime/GeometryCore)
 add_subdirectory(engine/Runtime/Application)
 add_subdirectory(engine/Runtime/RHI)
+add_subdirectory(engine/Runtime/Scene)
 
 if(WIN32)
   add_subdirectory(third_party/ImGui/v1.92.8)
