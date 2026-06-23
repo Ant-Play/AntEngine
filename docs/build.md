@@ -78,14 +78,16 @@ Run the bounded D3D12 first-light render smoke:
 Expected output includes:
 
 ```text
+[Display][LogFirstLightRenderer] Scene renderer built 1 static mesh draws
 [Display][LogFirstLightRenderer] ImGui overlay initialized
 [Display][LogFirstLightRenderer] D3D12 adapter:
 [Display][LogFirstLightRenderer] Rendered first-light frame
 ```
 
 For manual visual inspection, run `AntSandbox` without arguments from Visual
-Studio or from the command line. The `--smoke-render` argument is only the
-bounded automated render check.
+Studio or from the command line. It creates a tiny `World` with camera and
+static mesh components, then renders the extracted scene mesh. The
+`--smoke-render` argument is only the bounded automated render check.
 
 ## Build Output
 

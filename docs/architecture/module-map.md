@@ -1,6 +1,6 @@
 # Module Map
 
-Milestone 2 adds the first rendering stack while keeping Runtime organized by
+Milestone 3 adds the first minimal game-runtime path while keeping Runtime organized by
 large domains. Runtime modules use UE-like `Public` and `Private` boundaries,
 with public headers grouped by feature instead of an extra module-name folder.
 Graphics API implementations live under `RHI/Backends` instead of standing
@@ -60,6 +60,7 @@ Responsibilities:
 
 - API-neutral graphics contracts for devices, swap chains, command lists,
   queues, frame data, resources, formats, clear colors, and viewports
+- generic indexed mesh draw packet contracts through `DrawMeshDesc`
 - public headers that compile without Windows, D3D12, DXGI, WRL, or ImGui
 - backend-neutral ownership boundaries consumed by renderer code
 
@@ -87,9 +88,38 @@ Responsibilities:
 
 - frame-level render helpers such as `RenderFrame` and `FrameRenderContext`
 - render-facing large-world helpers such as `RenderRelativeMatrix`
+- scene-free render packets such as `RenderCamera` and `RenderMesh`
 - future render resources, pass helpers, and render graph foundations
 - depends on Core and RHI
 - does not depend on D3D12RHI, Renderer, Application, scene, editor, or gameplay
+
+### Asset
+
+Path: `engine/Runtime/Asset`
+
+Responsibilities:
+
+- CPU-side asset data that can be consumed by runtime systems
+- `StaticMeshAsset` position/index data and validation
+- `.antmesh` text loader for small milestone meshes
+- depends on Core
+- no dependency on Scene, Renderer, RenderCore, RHI, Application, editor, or
+  gameplay modules
+
+### Scene
+
+Path: `engine/Runtime/Scene`
+
+Responsibilities:
+
+- minimal `World`, `Level`, `Actor`, and component lifecycle
+- thin actors that own components and expose root transform facade only
+- `SceneComponent` transform hierarchy and attachment constraints
+- `CameraComponent` and `StaticMeshComponent` data components
+- const traversal used by renderer-side scene extraction
+- depends on Core
+- no dependency on Renderer, RenderCore, RHI, Application, editor, or gameplay
+  modules
 
 ### Renderer
 
@@ -97,14 +127,18 @@ Path: `engine/Runtime/Renderer`
 
 Responsibilities:
 
-- first-light drawing policy for clear, triangle, and overlay content
+- first-light and minimal scene drawing policy for clear, mesh draws, and
+  overlay content
+- `SceneRenderer` extraction from Scene components into renderer-owned resources
+- `StaticMeshRenderResource` upload from CPU mesh assets to RHI buffers
 - user-facing render orchestration for Sandbox
 - public API that stays D3D12-free and ImGui-free
-- depends on Application, Core, RHI, and RenderCore
+- depends publicly on Application, Core, RHI, and RenderCore
+- uses Asset, Scene, D3D12RHI, and ImGui privately
 
 Renderer private implementation may temporarily consume D3D12RHI extension hooks
-for Milestone 2. Longer term, DebugUI and backend adapters should absorb ImGui
-and native backend binding details.
+for early milestones. Longer term, DebugUI and backend adapters should absorb
+ImGui and native backend binding details.
 
 ### DebugUI
 
