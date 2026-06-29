@@ -10,6 +10,7 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12Fence.h
   Private/D3D12Helpers.cpp
   Private/D3D12Helpers.h
+  Private/D3D12MeshTransformState.h
   Private/D3D12Pipeline.cpp
   Private/D3D12Pipeline.h
   Private/D3D12SwapChain.cpp

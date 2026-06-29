@@ -138,6 +138,20 @@ target_link_libraries(AntRHITests PRIVATE
   Ant::RHI
 )
 
+if(WIN32)
+  ant_add_test_executable(AntD3D12RHITests
+    RHI/D3D12MeshTransformStateTests.cpp
+  )
+
+  target_include_directories(AntD3D12RHITests PRIVATE
+    ${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private
+  )
+
+  target_link_libraries(AntD3D12RHITests PRIVATE
+    Ant::D3D12RHI
+  )
+endif()
+
 ant_add_test_executable(AntRenderCoreTests
   RenderCore/RenderFrameTests.cpp
 )

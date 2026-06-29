@@ -1,6 +1,7 @@
 #pragma once
 
 #include "D3D12Fence.h"
+#include "D3D12MeshTransformState.h"
 
 #include "RHIDevice.h"
 
@@ -32,6 +33,7 @@ namespace Ant::D3D12
         ComPtr<ID3D12CommandAllocator> m_CommandAllocator;
         ComPtr<ID3D12GraphicsCommandList> m_CommandList;
         std::unique_ptr<D3D12MeshPipeline> m_MeshPipeline;
+        D3D12MeshTransformState m_MeshTransformState;
         DXGI_FORMAT m_MeshPipelineFormat = DXGI_FORMAT_UNKNOWN;
         DXGI_FORMAT m_CurrentRenderTargetFormat = DXGI_FORMAT_UNKNOWN;
         std::uint32_t m_CurrentRenderTargetWidth = 0;

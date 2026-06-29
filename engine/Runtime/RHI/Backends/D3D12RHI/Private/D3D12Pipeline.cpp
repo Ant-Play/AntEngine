@@ -51,6 +51,12 @@ float4 PSMain(PSInput input) : SV_TARGET
 )";
 
         constexpr const char* MeshShaderSource = R"(
+cbuffer MeshTransformConstants : register(b0)
+{
+    row_major float4x4 LocalToWorld;
+    row_major float4x4 ViewProjection;
+};
+
 struct VSInput
 {
     float3 Position : POSITION;
@@ -64,7 +70,7 @@ struct PSInput
 PSInput VSMain(VSInput input)
 {
     PSInput output;
-    output.Position = float4(input.Position, 1.0f);
+    output.Position = mul(mul(float4(input.Position, 1.0f), LocalToWorld), ViewProjection);
     return output;
 }
 
@@ -115,11 +121,15 @@ float4 PSMain(PSInput input) : SV_TARGET
             return shader;
         }
 
-        ComPtr<ID3D12RootSignature> CreateRootSignature(ID3D12Device* device)
+        ComPtr<ID3D12RootSignature> CreateRootSignature(
+            ID3D12Device* device,
+            const D3D12_ROOT_PARAMETER* rootParameters,
+            UINT rootParameterCount,
+            const char* debugName)
         {
             D3D12_ROOT_SIGNATURE_DESC rootSignatureDesc{};
-            rootSignatureDesc.NumParameters = 0;
-            rootSignatureDesc.pParameters = nullptr;
+            rootSignatureDesc.NumParameters = rootParameterCount;
+            rootSignatureDesc.pParameters = rootParameters;
             rootSignatureDesc.NumStaticSamplers = 0;
             rootSignatureDesc.pStaticSamplers = nullptr;
             rootSignatureDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
@@ -134,6 +144,11 @@ float4 PSMain(PSInput input) : SV_TARGET
             if (FAILED(serializeResult))
             {
                 std::string message = "Serialize root signature";
+                if (debugName != nullptr)
+                {
+                    message += " ";
+                    message += debugName;
+                }
                 if (errors != nullptr)
                 {
                     message += ": ";
@@ -151,8 +166,25 @@ float4 PSMain(PSInput input) : SV_TARGET
                     signature->GetBufferPointer(),
                     signature->GetBufferSize(),
                     IID_PPV_ARGS(&rootSignature)),
-                "Create first-light root signature");
+                debugName);
             return rootSignature;
+        }
+
+        ComPtr<ID3D12RootSignature> CreateEmptyRootSignature(ID3D12Device* device)
+        {
+            return CreateRootSignature(device, nullptr, 0, "Create first-light root signature");
+        }
+
+        ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device)
+        {
+            D3D12_ROOT_PARAMETER rootParameter{};
+            rootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+            rootParameter.Constants.ShaderRegister = 0;
+            rootParameter.Constants.RegisterSpace = 0;
+            rootParameter.Constants.Num32BitValues = 32;
+            rootParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+            return CreateRootSignature(device, &rootParameter, 1, "Create mesh root signature");
         }
 
         ComPtr<ID3D12Resource> CreateVertexBuffer(
@@ -278,7 +310,7 @@ float4 PSMain(PSInput input) : SV_TARGET
     }
 
     D3D12Pipeline::D3D12Pipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
-        : m_RootSignature(CreateRootSignature(device))
+        : m_RootSignature(CreateEmptyRootSignature(device))
     {
         const ComPtr<ID3DBlob> vertexShader = CompileShader(FirstLightShaderSource, "VSMain", "vs_5_0");
         const ComPtr<ID3DBlob> pixelShader = CompileShader(FirstLightShaderSource, "PSMain", "ps_5_0");
@@ -339,7 +371,7 @@ float4 PSMain(PSInput input) : SV_TARGET
     }
 
     D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
-        : m_RootSignature(CreateRootSignature(device))
+        : m_RootSignature(CreateMeshRootSignature(device))
     {
         const ComPtr<ID3DBlob> vertexShader = CompileShader(MeshShaderSource, "VSMain", "vs_5_0");
         const ComPtr<ID3DBlob> pixelShader = CompileShader(MeshShaderSource, "PSMain", "ps_5_0");
@@ -373,12 +405,15 @@ float4 PSMain(PSInput input) : SV_TARGET
         std::uint32_t renderTargetWidth,
         std::uint32_t renderTargetHeight,
         const Ant::RHI::DrawMeshDesc& desc,
+        const Ant::RHI::MeshTransformConstants& constants,
         const D3D12Buffer& vertexBuffer,
         const D3D12Buffer& indexBuffer) const
     {
         SetViewportAndScissor(commandList, renderTargetWidth, renderTargetHeight);
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
         commandList->SetPipelineState(m_PipelineState.Get());
+        commandList->SetGraphicsRoot32BitConstants(0, 16, constants.m_LocalToWorld, 0);
+        commandList->SetGraphicsRoot32BitConstants(0, 16, constants.m_ViewProjection, 16);
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
         const D3D12_VERTEX_BUFFER_VIEW vertexBufferView{

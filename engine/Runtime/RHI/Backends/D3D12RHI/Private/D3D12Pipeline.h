@@ -35,6 +35,7 @@ namespace Ant::D3D12
             std::uint32_t renderTargetWidth,
             std::uint32_t renderTargetHeight,
             const Ant::RHI::DrawMeshDesc& desc,
+            const Ant::RHI::MeshTransformConstants& constants,
             const D3D12Buffer& vertexBuffer,
             const D3D12Buffer& indexBuffer) const;
 

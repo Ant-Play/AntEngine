@@ -72,6 +72,7 @@ namespace Ant::D3D12
         m_CurrentRenderTargetFormat = DXGI_FORMAT_UNKNOWN;
         m_CurrentRenderTargetWidth = 0;
         m_CurrentRenderTargetHeight = 0;
+        m_MeshTransformState.Reset();
     }
 
     void D3D12CommandList::BeginSwapChainRenderPass(
@@ -131,11 +132,11 @@ namespace Ant::D3D12
 
     void D3D12CommandList::SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants)
     {
-        (void)constants;
         if (!m_bOpen)
         {
             throw std::runtime_error("SetMeshTransformConstants called before command list Begin");
         }
+        m_MeshTransformState.Set(constants);
     }
 
     void D3D12CommandList::DrawMesh(const Ant::RHI::DrawMeshDesc& desc)
@@ -212,11 +213,13 @@ namespace Ant::D3D12
             m_MeshPipelineFormat = m_CurrentRenderTargetFormat;
         }
 
+        const Ant::RHI::MeshTransformConstants& constants = m_MeshTransformState.GetForDraw();
         m_MeshPipeline->DrawMesh(
             m_CommandList.Get(),
             m_CurrentRenderTargetWidth,
             m_CurrentRenderTargetHeight,
             desc,
+            constants,
             *vertexBuffer,
             *indexBuffer);
     }
