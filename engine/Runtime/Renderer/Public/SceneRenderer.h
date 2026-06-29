@@ -3,6 +3,8 @@
 #include "RenderCamera.h"
 #include "RHIDevice.h"
 
+#include "Math/Matrix.h"
+
 #include <cstddef>
 #include <memory>
 #include <vector>
@@ -37,6 +39,7 @@ namespace Ant::Render
 
     private:
         std::vector<std::unique_ptr<StaticMeshRenderResource>> m_StaticMeshResources;
+        std::vector<Ant::Math::Matrix4x4> m_StaticMeshLocalToWorld;
         RenderCamera m_Camera;
         bool m_bHasCamera = false;
     };

@@ -175,7 +175,10 @@ namespace Ant::Render
         {
             ANT_CHECK(m_DemoMeshResource != nullptr);
             ANT_CHECK(m_DemoMeshResource->IsValid());
-            m_CommandList->DrawMesh(m_DemoMeshResource->GetRenderMesh().ToDrawMeshDesc());
+            Ant::Render::RenderMesh mesh = m_DemoMeshResource->GetRenderMesh();
+            Ant::Render::RenderCamera camera;
+            m_CommandList->SetMeshTransformConstants(mesh.ToMeshTransformConstants(camera));
+            m_CommandList->DrawMesh(mesh.ToDrawMeshDesc());
         }
 
         if (imguiBridge != nullptr)

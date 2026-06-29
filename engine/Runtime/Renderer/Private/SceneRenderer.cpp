@@ -21,6 +21,7 @@ namespace Ant::Render
     bool SceneRenderer::Build(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world)
     {
         std::vector<std::unique_ptr<StaticMeshRenderResource>> staticMeshResources;
+        std::vector<Ant::Math::Matrix4x4> staticMeshLocalToWorld;
         RenderCamera camera;
         bool bHasCamera = false;
         bool bSuccess = true;
@@ -64,6 +65,8 @@ namespace Ant::Render
                         auto resource = std::make_unique<StaticMeshRenderResource>();
                         const std::string debugName =
                             actor.GetDebugLabel() + ".StaticMesh" + std::to_string(staticMeshIndex);
+                        const Ant::Math::Matrix4x4 localToWorld =
+                            staticMeshComponent->GetWorldTransform().ToMatrixWithScale();
                         if (!resource->Init(device, *meshAsset, debugName))
                         {
                             bSuccess = false;
@@ -71,6 +74,7 @@ namespace Ant::Render
                         }
 
                         ++staticMeshIndex;
+                        staticMeshLocalToWorld.push_back(localToWorld);
                         staticMeshResources.push_back(std::move(resource));
                     });
             });
@@ -82,6 +86,7 @@ namespace Ant::Render
 
         Reset();
         m_StaticMeshResources = std::move(staticMeshResources);
+        m_StaticMeshLocalToWorld = std::move(staticMeshLocalToWorld);
         m_Camera = camera;
         m_bHasCamera = bHasCamera;
         return true;
@@ -90,17 +95,25 @@ namespace Ant::Render
     void SceneRenderer::Reset() noexcept
     {
         m_StaticMeshResources.clear();
+        m_StaticMeshLocalToWorld.clear();
         m_Camera = RenderCamera();
         m_bHasCamera = false;
     }
 
     void SceneRenderer::Draw(Ant::RHI::IRHICommandList& commandList) const
     {
-        for (const std::unique_ptr<StaticMeshRenderResource>& resource : m_StaticMeshResources)
+        for (std::size_t index = 0; index < m_StaticMeshResources.size(); ++index)
         {
+            const std::unique_ptr<StaticMeshRenderResource>& resource = m_StaticMeshResources[index];
             if (resource != nullptr && resource->IsValid())
             {
-                commandList.DrawMesh(resource->GetRenderMesh().ToDrawMeshDesc());
+                RenderMesh mesh = resource->GetRenderMesh();
+                if (index < m_StaticMeshLocalToWorld.size())
+                {
+                    mesh.m_LocalToWorld = m_StaticMeshLocalToWorld[index];
+                }
+                commandList.SetMeshTransformConstants(mesh.ToMeshTransformConstants(m_Camera));
+                commandList.DrawMesh(mesh.ToDrawMeshDesc());
             }
         }
     }

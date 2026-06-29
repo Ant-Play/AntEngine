@@ -59,6 +59,10 @@ namespace
         void Begin() override {}
         void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override
+        {
+            m_MeshTransformConstants.push_back(constants);
+        }
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
         {
             ++m_DrawMeshCount;
@@ -68,6 +72,7 @@ namespace
 
         int m_DrawMeshCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
+        std::vector<Ant::RHI::MeshTransformConstants> m_MeshTransformConstants;
     };
 
     class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
@@ -238,6 +243,7 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     Ant::Scene::CameraComponent& camera = cameraActor->AddComponent<Ant::Scene::CameraComponent>();
     camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetRelativeLocation(Ant::Math::Vector3(4.0, 5.0, 6.0));
     staticMesh.SetStaticMesh(mesh);
 
     TestDevice device;
@@ -255,4 +261,10 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     CHECK(commandList.m_DrawMeshCount == 1);
     CHECK(commandList.m_LastDraw.m_VertexCount == 3);
     CHECK(commandList.m_LastDraw.m_IndexCount == 3);
+    REQUIRE(commandList.m_MeshTransformConstants.size() == 1);
+    CHECK(commandList.m_MeshTransformConstants[0].m_LocalToWorld[12] == Catch::Approx(4.0f));
+    CHECK(commandList.m_MeshTransformConstants[0].m_LocalToWorld[13] == Catch::Approx(5.0f));
+    CHECK(commandList.m_MeshTransformConstants[0].m_LocalToWorld[14] == Catch::Approx(6.0f));
+    CHECK(commandList.m_MeshTransformConstants[0].m_ViewProjection[0] ==
+        Catch::Approx(static_cast<float>(sceneRenderer.GetCamera()->m_ViewProjectionMatrix.At(0, 0))));
 }

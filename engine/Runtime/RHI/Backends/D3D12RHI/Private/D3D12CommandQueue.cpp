@@ -129,6 +129,15 @@ namespace Ant::D3D12
         m_bRenderPassActive = false;
     }
 
+    void D3D12CommandList::SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants)
+    {
+        (void)constants;
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("SetMeshTransformConstants called before command list Begin");
+        }
+    }
+
     void D3D12CommandList::DrawMesh(const Ant::RHI::DrawMeshDesc& desc)
     {
         if (!m_bOpen)
