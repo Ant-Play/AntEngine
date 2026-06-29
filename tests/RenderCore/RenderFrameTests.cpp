@@ -23,6 +23,7 @@ namespace
         void Begin() override {}
         void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
     };
@@ -86,7 +87,7 @@ TEST_CASE("RenderMesh converts plain render packet data to an RHI draw", "[Rende
             .m_DebugName = "RenderMeshIndices",
         });
 
-    const Ant::Render::RenderMesh mesh{
+    Ant::Render::RenderMesh mesh{
         .m_VertexBuffer = &vertices,
         .m_IndexBuffer = &indices,
         .m_VertexStrideInBytes = 12,
@@ -94,6 +95,7 @@ TEST_CASE("RenderMesh converts plain render packet data to an RHI draw", "[Rende
         .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
         .m_IndexCount = 3,
     };
+    mesh.m_LocalToWorld = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(10.0, 20.0, 30.0));
 
     REQUIRE(mesh.IsValid());
     const Ant::RHI::DrawMeshDesc draw = mesh.ToDrawMeshDesc();
@@ -104,6 +106,21 @@ TEST_CASE("RenderMesh converts plain render packet data to an RHI draw", "[Rende
     CHECK(draw.m_VertexCount == 3);
     CHECK(draw.m_IndexFormat == Ant::RHI::IndexFormat::Uint32);
     CHECK(draw.m_IndexCount == 3);
+
+    Ant::Render::RenderCamera camera;
+    camera.m_ViewProjectionMatrix = Ant::Math::Matrix4x4(
+        2.0, 0.0, 0.0, 0.0,
+        0.0, 3.0, 0.0, 0.0,
+        0.0, 0.0, 4.0, 0.0,
+        5.0, 6.0, 7.0, 1.0);
+
+    const Ant::RHI::MeshTransformConstants constants = mesh.ToMeshTransformConstants(camera);
+
+    CHECK(constants.m_LocalToWorld[12] == Catch::Approx(10.0f));
+    CHECK(constants.m_LocalToWorld[13] == Catch::Approx(20.0f));
+    CHECK(constants.m_LocalToWorld[14] == Catch::Approx(30.0f));
+    CHECK(constants.m_ViewProjection[0] == Catch::Approx(2.0f));
+    CHECK(constants.m_ViewProjection[5] == Catch::Approx(3.0f));
 }
 
 TEST_CASE("RenderMesh validates indexed uint32 triangle buffer metadata", "[RenderCore]")

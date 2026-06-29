@@ -79,6 +79,22 @@ namespace Ant::RHI
         Uint32,
     };
 
+    struct MeshTransformConstants
+    {
+        float m_LocalToWorld[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_ViewProjection[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+    };
+
     struct DrawMeshDesc
     {
         // Borrowed buffers must outlive command recording and GPU execution.

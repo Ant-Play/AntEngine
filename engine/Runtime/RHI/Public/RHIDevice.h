@@ -24,6 +24,7 @@ namespace Ant::RHI
             IRHISwapChain& swapChain,
             const ClearColor& clearColor) = 0;
         virtual void EndSwapChainRenderPass(IRHISwapChain& swapChain) = 0;
+        virtual void SetMeshTransformConstants(const MeshTransformConstants& constants) = 0;
         virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
         virtual void End() = 0;
     };

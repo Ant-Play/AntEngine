@@ -49,13 +49,20 @@ namespace
             m_LastDraw = desc;
             ++m_DrawCount;
         }
+        void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override
+        {
+            m_LastMeshTransformConstants = constants;
+            m_bHasMeshTransformConstants = true;
+        }
         void End() override { m_bEnded = true; }
 
         bool m_bBegan = false;
         bool m_bRenderPassActive = false;
         bool m_bEnded = false;
+        bool m_bHasMeshTransformConstants = false;
         std::uint32_t m_DrawCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
+        Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
     };
 
     class TestDevice final : public Ant::RHI::IRHIDevice
@@ -214,4 +221,18 @@ TEST_CASE("RHI command list records generic mesh draw descriptions", "[RHI]")
     CHECK(commandList.m_LastDraw.m_VertexStrideInBytes == 12);
     CHECK(commandList.m_LastDraw.m_IndexFormat == Ant::RHI::IndexFormat::Uint32);
     CHECK(commandList.m_LastDraw.m_IndexCount == 3);
+}
+
+TEST_CASE("RHI command list records mesh transform constants", "[RHI]")
+{
+    TestCommandList commandList;
+    Ant::RHI::MeshTransformConstants constants;
+    constants.m_LocalToWorld[12] = 10.0f;
+    constants.m_ViewProjection[0] = 2.0f;
+
+    commandList.SetMeshTransformConstants(constants);
+
+    REQUIRE(commandList.m_bHasMeshTransformConstants);
+    CHECK(commandList.m_LastMeshTransformConstants.m_LocalToWorld[12] == Catch::Approx(10.0f));
+    CHECK(commandList.m_LastMeshTransformConstants.m_ViewProjection[0] == Catch::Approx(2.0f));
 }

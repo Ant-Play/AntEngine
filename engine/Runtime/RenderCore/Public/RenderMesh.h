@@ -1,7 +1,10 @@
 #pragma once
 
+#include "RenderCamera.h"
 #include "RHIFrame.h"
 #include "RHIResource.h"
+
+#include "Math/Matrix.h"
 
 #include <cstdint>
 
@@ -18,6 +21,7 @@ namespace Ant::Render
         std::uint32_t m_IndexCount = 0;
         std::uint32_t m_StartIndex = 0;
         std::int32_t m_BaseVertex = 0;
+        Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
 
         bool IsValid() const noexcept
         {
@@ -47,6 +51,26 @@ namespace Ant::Render
                 .m_StartIndex = m_StartIndex,
                 .m_BaseVertex = m_BaseVertex,
             };
+        }
+
+        Ant::RHI::MeshTransformConstants ToMeshTransformConstants(const RenderCamera& camera) const noexcept
+        {
+            Ant::RHI::MeshTransformConstants constants;
+            CopyMatrixToFloatArray(m_LocalToWorld, constants.m_LocalToWorld);
+            CopyMatrixToFloatArray(camera.m_ViewProjectionMatrix, constants.m_ViewProjection);
+            return constants;
+        }
+
+    private:
+        static void CopyMatrixToFloatArray(const Ant::Math::Matrix4x4& matrix, float* outValues) noexcept
+        {
+            for (int row = 0; row < 4; ++row)
+            {
+                for (int column = 0; column < 4; ++column)
+                {
+                    outValues[(row * 4) + column] = static_cast<float>(matrix.At(row, column));
+                }
+            }
         }
     };
 }
