@@ -22,7 +22,10 @@ The current end-to-end Sandbox render path is:
    renderer-owned `StaticMeshRenderResource` objects.
 6. `StaticMeshRenderResource` uploads position/index data into RHI buffers and
    exposes a borrowed `RenderMesh` draw packet.
-7. D3D12 executes `IRHICommandList::DrawMesh` for the extracted mesh.
+7. `SceneRenderer` binds per-mesh `LocalToWorld` and camera `ViewProjection`
+   constants through `IRHICommandList::SetMeshTransformConstants`.
+8. D3D12 executes `IRHICommandList::DrawMesh` for the extracted mesh and uses
+   root constants in the mesh vertex shader.
 
 If no world is supplied, `FirstLightRenderer` keeps its internal demo mesh path
 for low-level renderer smoke testing. If a world is supplied, it uses the world
@@ -55,13 +58,14 @@ Renderer data belongs to renderer code:
 
 ## Current Limitations
 
-Milestone 3 proves the data path, not a full material or transform pipeline.
+Milestone 3 proves the data path and the first camera-driven mesh transform
+path, not a full material or renderer resource-management pipeline.
 
 - Mesh vertex data is position-only and packed as `float3 POSITION`.
-- The D3D12 mesh shader currently writes input positions directly to
-  `SV_POSITION`.
-- `CameraComponent` and `StaticMeshComponent` transforms are extracted and
-  tested, but they do not yet drive GPU object/world/view/projection constants.
+- Mesh rendering binds a minimal per-draw `LocalToWorld` plus `ViewProjection`
+  constant path. It is intentionally implemented as D3D12 root constants
+  through the RHI command list, not as the final uniform-buffer or
+  descriptor-heap allocator.
 - There is no asset manager or asset handle system; Sandbox holds the shared
   mesh asset lifetime explicitly.
 - `SceneRenderer` rebuilds mesh resources when `Build` is called; it is not a
@@ -70,8 +74,8 @@ Milestone 3 proves the data path, not a full material or transform pipeline.
   graphics queue to idle every frame.
 
 These are deliberate Milestone 3 boundaries. The next rendering step should add
-a mesh constant path before claiming camera-driven or transform-driven scene
-rendering.
+dynamic scene updates or a real per-frame uniform/descriptor allocation path,
+not another one-off transform binding.
 
 ## Verification
 
@@ -79,6 +83,11 @@ The current verification surface is:
 
 - `AntSceneTests`: actor/component lifecycle, transform hierarchy, camera and
   static mesh components, const traversal.
-- `AntRendererTests`: static mesh resource upload and scene extraction/draw.
+- `AntRenderCoreTests`: render mesh conversion into RHI mesh transform
+  constants.
+- `AntRendererTests`: static mesh resource upload, scene extraction, and
+  per-draw mesh constants binding.
+- `AntD3D12RHITests`: D3D12 private mesh transform state rejects missing or
+  non-finite constants.
 - `AntSandboxRenderSmoke`: bounded D3D12 render smoke that now requires the
   scene path log `Scene renderer built 1 static mesh draws`.
