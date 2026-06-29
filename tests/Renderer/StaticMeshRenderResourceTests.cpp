@@ -56,15 +56,23 @@ namespace
     class TestCommandList final : public Ant::RHI::IRHICommandList
     {
     public:
+        enum class CommandEvent
+        {
+            SetMeshTransformConstants,
+            DrawMesh,
+        };
+
         void Begin() override {}
         void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override
         {
+            m_Events.push_back(CommandEvent::SetMeshTransformConstants);
             m_MeshTransformConstants.push_back(constants);
         }
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
         {
+            m_Events.push_back(CommandEvent::DrawMesh);
             ++m_DrawMeshCount;
             m_LastDraw = desc;
         }
@@ -73,6 +81,7 @@ namespace
         int m_DrawMeshCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
         std::vector<Ant::RHI::MeshTransformConstants> m_MeshTransformConstants;
+        std::vector<CommandEvent> m_Events;
     };
 
     class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
@@ -258,6 +267,9 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     TestCommandList commandList;
     sceneRenderer.Draw(commandList);
 
+    REQUIRE(commandList.m_Events.size() == 2);
+    CHECK(commandList.m_Events[0] == TestCommandList::CommandEvent::SetMeshTransformConstants);
+    CHECK(commandList.m_Events[1] == TestCommandList::CommandEvent::DrawMesh);
     CHECK(commandList.m_DrawMeshCount == 1);
     CHECK(commandList.m_LastDraw.m_VertexCount == 3);
     CHECK(commandList.m_LastDraw.m_IndexCount == 3);

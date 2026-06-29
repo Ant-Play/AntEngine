@@ -207,13 +207,13 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 DrawMesh received buffer sizes that cannot contain the draw");
         }
 
+        const Ant::RHI::MeshTransformConstants& constants = m_MeshTransformState.GetForDraw();
         if (m_MeshPipeline == nullptr || m_MeshPipelineFormat != m_CurrentRenderTargetFormat)
         {
             m_MeshPipeline = std::make_unique<D3D12MeshPipeline>(m_Device, m_CurrentRenderTargetFormat);
             m_MeshPipelineFormat = m_CurrentRenderTargetFormat;
         }
 
-        const Ant::RHI::MeshTransformConstants& constants = m_MeshTransformState.GetForDraw();
         m_MeshPipeline->DrawMesh(
             m_CommandList.Get(),
             m_CurrentRenderTargetWidth,
