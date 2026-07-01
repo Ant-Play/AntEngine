@@ -4,6 +4,7 @@
 #include "Math/Transform.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 namespace Ant::Scene
@@ -18,6 +19,7 @@ namespace Ant::Scene
         void SetRelativeTransform(const Ant::Math::Transform& transform) noexcept;
         const Ant::Math::Vector3& GetRelativeLocation() const noexcept;
         void SetRelativeLocation(const Ant::Math::Vector3& location) noexcept;
+        std::uint64_t GetTransformRevision() const noexcept;
 
         Ant::Math::Transform GetWorldTransform() const noexcept;
         Ant::Math::Vector3 GetWorldLocation() const noexcept;
@@ -33,10 +35,13 @@ namespace Ant::Scene
 
     private:
         bool IsDescendantOf(const SceneComponent& ancestor) const noexcept;
+        void AdvanceTransformRevision() noexcept;
+        void AdvanceTransformRevisionTree() noexcept;
         void RemoveAttachChild(SceneComponent& child) noexcept;
 
         Ant::Math::Transform m_RelativeTransform = Ant::Math::Transform::Identity();
         SceneComponent* m_Parent = nullptr;
         std::vector<SceneComponent*> m_Children;
+        std::uint64_t m_TransformRevision = 0;
     };
 }

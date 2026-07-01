@@ -2,19 +2,18 @@
 #include "Logging/Log.h"
 #include "Misc/Version.h"
 #include "Math/Vector.h"
-#include "CameraComponent.h"
 #include "FirstLightRenderer.h"
 #include "StaticMeshAsset.h"
-#include "StaticMeshComponent.h"
 #include "World.h"
 
+#include "SandboxDemoScene.h"
+#include "SandboxDynamicScene.h"
 #include "SandboxRunMode.h"
 
 #include <cstdint>
 #include <exception>
 #include <iostream>
 #include <memory>
-#include <vector>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, VeryVerbose);
 
@@ -23,15 +22,20 @@ namespace
     class SandboxListener final : public Ant::Application::IEngineLoopListener
     {
     public:
-        explicit SandboxListener(bool bEnableRenderer)
+        SandboxListener(bool bEnableRenderer, bool bEnableDynamicScene)
             : m_bEnableRenderer(bEnableRenderer)
+            , m_bEnableDynamicScene(bEnableDynamicScene)
         {
         }
 
-        void Tick(Ant::Application::EngineLoop&, double) override
+        void Tick(Ant::Application::EngineLoop&, double deltaSeconds) override
         {
             if (m_Renderer)
             {
+                if (m_bEnableDynamicScene)
+                {
+                    Ant::Sandbox::TickSandboxDynamicScene(m_World, m_DynamicSceneState, deltaSeconds);
+                }
                 m_Renderer->RenderFrame();
             }
         }
@@ -128,38 +132,15 @@ namespace
     private:
         void BuildDemoScene()
         {
-            m_DemoMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
-                std::vector<Ant::Asset::StaticMeshVertex>{
-                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(-0.25, -0.82, 0.0) },
-                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.25, -0.82, 0.0) },
-                    Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, -0.38, 0.0) },
-                },
-                std::vector<std::uint32_t>{ 2u, 1u, 0u });
-
-            const Ant::Scene::ActorHandle cameraHandle = m_World.SpawnActor("SandboxCamera");
-            const Ant::Scene::ActorHandle meshHandle = m_World.SpawnActor("SandboxTriangle");
-
-            if (Ant::Scene::Actor* cameraActor = m_World.ResolveActor(cameraHandle))
-            {
-                Ant::Scene::CameraComponent& camera =
-                    cameraActor->AddComponent<Ant::Scene::CameraComponent>();
-                camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
-                cameraActor->SetRootComponent(&camera);
-            }
-
-            if (Ant::Scene::Actor* meshActor = m_World.ResolveActor(meshHandle))
-            {
-                Ant::Scene::StaticMeshComponent& staticMesh =
-                    meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-                staticMesh.SetStaticMesh(m_DemoMeshAsset);
-                meshActor->SetRootComponent(&staticMesh);
-            }
+            m_DemoMeshAsset = Ant::Sandbox::BuildSandboxDemoScene(m_World, m_DynamicSceneState);
         }
 
         Ant::Scene::World m_World;
+        Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
         std::shared_ptr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
         bool m_bEnableRenderer = true;
+        bool m_bEnableDynamicScene = false;
         bool m_bRenderInitializationFailed = false;
     };
 }
@@ -169,7 +150,7 @@ int main(int argc, char** argv)
     try
     {
         const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
-        SandboxListener listener(runMode.m_bEnableRenderer);
+        SandboxListener listener(runMode.m_bEnableRenderer, runMode.m_bEnableDynamicScene);
 
         Ant::Application::EngineLoopDesc desc;
         desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";

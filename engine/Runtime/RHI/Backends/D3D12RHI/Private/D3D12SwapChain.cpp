@@ -1,9 +1,12 @@
 #include "D3D12SwapChain.h"
 
+#include "D3D12CommandQueue.h"
+
 #include <Windows.h>
 
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace Ant::D3D12
 {
@@ -15,9 +18,10 @@ namespace Ant::D3D12
     D3D12SwapChain::D3D12SwapChain(
         IDXGIFactory4* factory,
         ID3D12Device* device,
-        ID3D12CommandQueue* commandQueue,
+        std::shared_ptr<D3D12CommandQueue> commandQueue,
         const Ant::RHI::SwapChainDesc& desc)
         : m_Device(device)
+        , m_CommandQueue(std::move(commandQueue))
         , m_BackBufferCount(std::max(desc.m_BackBufferCount, MinBackBufferCount))
         , m_Width(std::max(desc.m_Width, 1u))
         , m_Height(std::max(desc.m_Height, 1u))
@@ -26,6 +30,11 @@ namespace Ant::D3D12
         if (desc.m_NativeWindowHandle == nullptr)
         {
             throw std::runtime_error("D3D12 swap chain requires a native window handle");
+        }
+
+        if (m_CommandQueue == nullptr)
+        {
+            throw std::runtime_error("D3D12 swap chain requires a command queue owner");
         }
 
         if (m_Format == DXGI_FORMAT_UNKNOWN)
@@ -47,7 +56,7 @@ namespace Ant::D3D12
         ComPtr<IDXGISwapChain1> swapChain;
         ThrowIfFailed(
             factory->CreateSwapChainForHwnd(
-                commandQueue,
+                m_CommandQueue->GetNativeQueue(),
                 static_cast<HWND>(desc.m_NativeWindowHandle),
                 &swapChainDesc,
                 nullptr,
@@ -80,11 +89,16 @@ namespace Ant::D3D12
         m_Width = std::max(width, 1u);
         m_Height = std::max(height, 1u);
 
+        m_CommandQueue->WaitForIdle();
         ReleaseBackBuffers();
         ThrowIfFailed(
             m_SwapChain->ResizeBuffers(m_BackBufferCount, m_Width, m_Height, m_Format, 0),
             "Resize swap-chain buffers");
         CreateRenderTargetViews();
+        if (m_DepthBuffer.IsValid())
+        {
+            m_DepthBuffer.Resize(m_Width, m_Height);
+        }
     }
 
     void D3D12SwapChain::Present(bool bEnableVSync)
@@ -102,6 +116,27 @@ namespace Ant::D3D12
         D3D12_CPU_DESCRIPTOR_HANDLE handle = m_RtvHeap->GetCPUDescriptorHandleForHeapStart();
         handle.ptr += static_cast<SIZE_T>(GetCurrentBackBufferIndex()) * m_RtvDescriptorSize;
         return handle;
+    }
+
+    D3D12DepthBuffer& D3D12SwapChain::GetOrCreateDepthBuffer(
+        const Ant::RHI::DepthAttachmentDesc& desc)
+    {
+        const DXGI_FORMAT depthFormat = ToDxgiFormat(desc.m_Format);
+        if (!m_DepthBuffer.IsValid() || m_DepthBuffer.GetFormat() != depthFormat)
+        {
+            m_DepthBuffer.Init(
+                m_Device.Get(),
+                m_Width,
+                m_Height,
+                desc.m_Format,
+                "SwapChainDepth");
+        }
+        else
+        {
+            m_DepthBuffer.Resize(m_Width, m_Height);
+        }
+
+        return m_DepthBuffer;
     }
 
     DXGI_FORMAT D3D12SwapChain::GetFormat() const noexcept

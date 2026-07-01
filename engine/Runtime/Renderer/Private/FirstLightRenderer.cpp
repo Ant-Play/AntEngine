@@ -155,8 +155,28 @@ namespace Ant::Render
         }
 #endif
 
+        if (m_SceneRenderer != nullptr && m_Desc.m_World != nullptr)
+        {
+            try
+            {
+                if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World))
+                {
+                    ANT_LOG(LogFirstLightRenderer, Error, "Failed to synchronize scene renderer resources");
+                    return;
+                }
+            }
+            catch (const std::exception& exception)
+            {
+                ANT_LOG(LogFirstLightRenderer, Error, "Scene renderer sync failed: {}", exception.what());
+                return;
+            }
+        }
+
         m_CommandList->Begin();
-        m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, m_Desc.m_ClearColor);
+        Ant::RHI::SwapChainRenderPassDesc renderPassDesc;
+        renderPassDesc.m_ColorClear = m_Desc.m_ClearColor;
+        renderPassDesc.m_DepthAttachment.m_bEnabled = true;
+        m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc);
 #if defined(_WIN32)
         if (m_Desc.m_bDrawLegacyFirstLightTriangle)
         {
@@ -190,9 +210,9 @@ namespace Ant::Render
         m_CommandList->End();
 
         Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
-        graphicsQueue.Execute(*m_CommandList);
+        const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
+        (void)submittedFenceValue;
         m_SwapChain->Present(m_Desc.m_bEnableVSync);
-        graphicsQueue.WaitForIdle();
 
         m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
         ANT_LOG(LogFirstLightRenderer, Display, "Rendered first-light frame");

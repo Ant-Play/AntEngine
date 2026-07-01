@@ -4,6 +4,18 @@
 
 namespace Ant::Scene
 {
+    namespace
+    {
+        void AdvanceRevision(std::uint64_t& revision) noexcept
+        {
+            ++revision;
+            if (revision == 0)
+            {
+                revision = 1;
+            }
+        }
+    }
+
     std::shared_ptr<const Ant::Asset::StaticMeshAsset> StaticMeshComponent::GetStaticMesh() const noexcept
     {
         return m_StaticMesh;
@@ -16,6 +28,38 @@ namespace Ant::Scene
 
     void StaticMeshComponent::SetStaticMesh(std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
     {
+        if (m_StaticMesh == staticMesh)
+        {
+            return;
+        }
+
         m_StaticMesh = std::move(staticMesh);
+        AdvanceRevision(m_StaticMeshRevision);
+    }
+
+    std::uint64_t StaticMeshComponent::GetStaticMeshRevision() const noexcept
+    {
+        return m_StaticMeshRevision;
+    }
+
+    const Ant::Math::LinearColor& StaticMeshComponent::GetMaterialBaseColor() const noexcept
+    {
+        return m_MaterialBaseColor;
+    }
+
+    void StaticMeshComponent::SetMaterialBaseColor(const Ant::Math::LinearColor& baseColor) noexcept
+    {
+        if (m_MaterialBaseColor.IsNearlyEqual(baseColor))
+        {
+            return;
+        }
+
+        m_MaterialBaseColor = baseColor;
+        AdvanceRevision(m_MaterialRevision);
+    }
+
+    std::uint64_t StaticMeshComponent::GetMaterialRevision() const noexcept
+    {
+        return m_MaterialRevision;
     }
 }

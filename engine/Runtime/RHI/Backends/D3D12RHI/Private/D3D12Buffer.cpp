@@ -1,7 +1,10 @@
 #include "D3D12Buffer.h"
 
+#include "D3D12CommandQueue.h"
+
 #include <cstring>
 #include <stdexcept>
+#include <utility>
 
 namespace Ant::D3D12
 {
@@ -27,9 +30,11 @@ namespace Ant::D3D12
 
     D3D12Buffer::D3D12Buffer(
         ID3D12Device* device,
+        std::shared_ptr<D3D12CommandQueue> ownerQueue,
         const Ant::RHI::BufferDesc& desc,
         const Ant::RHI::BufferInitialData* initialData)
         : m_Desc(desc)
+        , m_OwnerQueue(std::move(ownerQueue))
     {
         if (device == nullptr)
         {
@@ -84,6 +89,16 @@ namespace Ant::D3D12
         }
     }
 
+    D3D12Buffer::~D3D12Buffer()
+    {
+        if (m_Resource != nullptr && m_OwnerQueue != nullptr)
+        {
+            ComPtr<IUnknown> object;
+            object.Attach(m_Resource.Detach());
+            m_OwnerQueue->DeferredDelete(std::move(object));
+        }
+    }
+
     const Ant::RHI::BufferDesc& D3D12Buffer::GetDesc() const noexcept
     {
         return m_Desc;
@@ -92,5 +107,10 @@ namespace Ant::D3D12
     ID3D12Resource* D3D12Buffer::GetNativeResource() const noexcept
     {
         return m_Resource.Get();
+    }
+
+    ComPtr<ID3D12Resource> D3D12Buffer::GetNativeResourceRef() const noexcept
+    {
+        return m_Resource;
     }
 }

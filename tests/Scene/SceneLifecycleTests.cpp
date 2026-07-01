@@ -2,6 +2,7 @@
 #include "ActorComponent.h"
 #include "ActorHandle.h"
 #include "CameraComponent.h"
+#include "Math/Color.h"
 #include "Math/Transform.h"
 #include "Misc/Assert.h"
 #include "SceneComponent.h"
@@ -355,6 +356,74 @@ TEST_CASE("SceneComponent reparent and detach update non-owning hierarchy links"
     CHECK(child.GetOwner() == &actor);
 }
 
+TEST_CASE("SceneComponent transform revision tracks local and hierarchy changes", "[Scene]")
+{
+    Ant::Scene::Actor actor("RevisionOwner");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& branch = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+
+    CHECK(child.GetTransformRevision() == 0);
+
+    child.SetRelativeLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    CHECK(child.GetTransformRevision() == 1);
+
+    child.SetRelativeLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    CHECK(child.GetTransformRevision() == 1);
+
+    child.AttachTo(root);
+    CHECK(child.GetTransformRevision() == 2);
+
+    child.AttachTo(root);
+    CHECK(child.GetTransformRevision() == 2);
+
+    child.AttachTo(branch);
+    CHECK(child.GetTransformRevision() == 3);
+
+    child.DetachFromParent();
+    CHECK(child.GetTransformRevision() == 4);
+
+    child.DetachFromParent();
+    CHECK(child.GetTransformRevision() == 4);
+}
+
+TEST_CASE("SceneComponent transform revision propagates through attached children", "[Scene]")
+{
+    Ant::Scene::Actor actor("ParentRevisionActor");
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& child = actor.AddComponent<Ant::Scene::SceneComponent>();
+    Ant::Scene::SceneComponent& grandChild = actor.AddComponent<Ant::Scene::SceneComponent>();
+    actor.SetRootComponent(&root);
+    child.AttachTo(root);
+    grandChild.AttachTo(child);
+
+    const std::uint64_t rootRevision = root.GetTransformRevision();
+    const std::uint64_t childRevision = child.GetTransformRevision();
+    const std::uint64_t grandChildRevision = grandChild.GetTransformRevision();
+
+    root.SetRelativeLocation(Ant::Math::Vector3(10.0, 0.0, 0.0));
+
+    CHECK(root.GetTransformRevision() > rootRevision);
+    CHECK(child.GetTransformRevision() > childRevision);
+    CHECK(grandChild.GetTransformRevision() > grandChildRevision);
+}
+
+TEST_CASE("SceneComponent transform revision tracks full relative transform changes", "[Scene]")
+{
+    Ant::Scene::Actor actor("TransformRevisionOwner");
+    Ant::Scene::SceneComponent& component = actor.AddComponent<Ant::Scene::SceneComponent>();
+    const Ant::Math::Transform transform(
+        Ant::Math::Vector3(7.0, 8.0, 9.0),
+        Ant::Math::Quaternion::Identity(),
+        Ant::Math::Vector3(2.0, 2.0, 2.0));
+
+    component.SetRelativeTransform(transform);
+    CHECK(component.GetTransformRevision() == 1);
+
+    component.SetRelativeTransform(transform);
+    CHECK(component.GetTransformRevision() == 1);
+}
+
 TEST_CASE("SceneComponent rejects indirect attachment cycles", "[Scene]")
 {
     Ant::Scene::Actor actor("CycleOwner");
@@ -452,12 +521,36 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
 
     CHECK_FALSE(staticMesh.HasStaticMesh());
     CHECK(staticMesh.GetStaticMesh() == nullptr);
+    CHECK(staticMesh.GetStaticMeshRevision() == 0);
+    CHECK(staticMesh.GetMaterialRevision() == 0);
+    CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f)));
 
     staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
     staticMesh.SetRelativeLocation(Ant::Math::Vector3(4.0, 5.0, 6.0));
 
     REQUIRE(staticMesh.HasStaticMesh());
     CHECK(staticMesh.GetStaticMesh() == mesh);
+    CHECK(staticMesh.GetStaticMeshRevision() == 1);
+    CHECK(staticMesh.GetMaterialRevision() == 1);
+    CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f)));
+
+    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
+    CHECK(staticMesh.GetStaticMeshRevision() == 1);
+    CHECK(staticMesh.GetMaterialRevision() == 1);
+
+    auto replacementMesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 2.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    staticMesh.SetStaticMesh(replacementMesh);
+    CHECK(staticMesh.GetStaticMeshRevision() == 2);
+
     CHECK(staticMesh.GetStaticMesh()->GetIndexCount() == 3);
     CheckVector3(staticMesh.GetWorldLocation(), 4.0, 5.0, 6.0);
     CHECK(actor.GetComponent<Ant::Scene::StaticMeshComponent>() == &staticMesh);
@@ -466,6 +559,8 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
     staticMesh.SetStaticMesh(nullptr);
     CHECK_FALSE(staticMesh.HasStaticMesh());
     CHECK(staticMesh.GetStaticMesh() == nullptr);
+    CHECK(staticMesh.GetStaticMeshRevision() == 3);
+    CHECK(staticMesh.GetMaterialRevision() == 1);
 }
 
 TEST_CASE("World and Actor expose read-only traversal for scene extraction", "[Scene]")

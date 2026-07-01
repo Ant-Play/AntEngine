@@ -16,6 +16,7 @@ namespace Ant::Scene
             if (child != nullptr && child->m_Parent == this)
             {
                 child->m_Parent = nullptr;
+                child->AdvanceTransformRevisionTree();
             }
         }
         m_Children.clear();
@@ -28,7 +29,13 @@ namespace Ant::Scene
 
     void SceneComponent::SetRelativeTransform(const Ant::Math::Transform& transform) noexcept
     {
+        if (m_RelativeTransform.IsNearlyEqual(transform))
+        {
+            return;
+        }
+
         m_RelativeTransform = transform;
+        AdvanceTransformRevisionTree();
     }
 
     const Ant::Math::Vector3& SceneComponent::GetRelativeLocation() const noexcept
@@ -38,7 +45,18 @@ namespace Ant::Scene
 
     void SceneComponent::SetRelativeLocation(const Ant::Math::Vector3& location) noexcept
     {
+        if (m_RelativeTransform.GetLocation().IsNearlyEqual(location))
+        {
+            return;
+        }
+
         m_RelativeTransform.SetLocation(location);
+        AdvanceTransformRevisionTree();
+    }
+
+    std::uint64_t SceneComponent::GetTransformRevision() const noexcept
+    {
+        return m_TransformRevision;
     }
 
     Ant::Math::Transform SceneComponent::GetWorldTransform() const noexcept
@@ -97,9 +115,16 @@ namespace Ant::Scene
             return;
         }
 
-        DetachFromParent();
+        if (m_Parent != nullptr)
+        {
+            SceneComponent* previousParent = m_Parent;
+            m_Parent = nullptr;
+            previousParent->RemoveAttachChild(*this);
+        }
+
         m_Parent = &parent;
         parent.m_Children.push_back(this);
+        AdvanceTransformRevisionTree();
     }
 
     void SceneComponent::DetachFromParent() noexcept
@@ -112,6 +137,7 @@ namespace Ant::Scene
         SceneComponent* previousParent = m_Parent;
         m_Parent = nullptr;
         previousParent->RemoveAttachChild(*this);
+        AdvanceTransformRevisionTree();
     }
 
     bool SceneComponent::IsDescendantOf(const SceneComponent& ancestor) const noexcept
@@ -133,6 +159,27 @@ namespace Ant::Scene
         if (childIt != m_Children.end())
         {
             m_Children.erase(childIt);
+        }
+    }
+
+    void SceneComponent::AdvanceTransformRevision() noexcept
+    {
+        ++m_TransformRevision;
+        if (m_TransformRevision == 0)
+        {
+            m_TransformRevision = 1;
+        }
+    }
+
+    void SceneComponent::AdvanceTransformRevisionTree() noexcept
+    {
+        AdvanceTransformRevision();
+        for (SceneComponent* child : m_Children)
+        {
+            if (child != nullptr && child->m_Parent == this)
+            {
+                child->AdvanceTransformRevisionTree();
+            }
         }
     }
 }

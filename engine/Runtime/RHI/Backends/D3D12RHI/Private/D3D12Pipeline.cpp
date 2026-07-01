@@ -1,6 +1,7 @@
 #include "D3D12Pipeline.h"
 
 #include "D3D12Buffer.h"
+#include "D3D12MeshUniformUpload.h"
 #include "D3D12SwapChain.h"
 
 #include <d3dcompiler.h>
@@ -9,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <functional>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -51,10 +53,26 @@ float4 PSMain(PSInput input) : SV_TARGET
 )";
 
         constexpr const char* MeshShaderSource = R"(
-cbuffer MeshTransformConstants : register(b0)
+cbuffer MeshPrimitiveUniformData : register(b0)
 {
     row_major float4x4 LocalToWorld;
+    row_major float4x4 PreviousLocalToWorld;
+    float4 BoundsOrigin;
+    float4 BoundsExtent;
+    float4 BoundsRadiusAndPadding;
+    float4 MaterialBaseColor;
+    uint4 PrimitiveIds;
+};
+
+cbuffer MeshViewUniformData : register(b1)
+{
+    row_major float4x4 View;
+    row_major float4x4 Projection;
     row_major float4x4 ViewProjection;
+    row_major float4x4 PreviousViewProjection;
+    float4 CameraWorldPosition;
+    float4 ViewportSize;
+    float4 TemporalJitter;
 };
 
 struct VSInput
@@ -76,7 +94,7 @@ PSInput VSMain(VSInput input)
 
 float4 PSMain(PSInput input) : SV_TARGET
 {
-    return float4(1.0f, 0.85f, 0.25f, 1.0f);
+    return MaterialBaseColor;
 }
 )";
 
@@ -177,14 +195,22 @@ float4 PSMain(PSInput input) : SV_TARGET
 
         ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device)
         {
-            D3D12_ROOT_PARAMETER rootParameter{};
-            rootParameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
-            rootParameter.Constants.ShaderRegister = 0;
-            rootParameter.Constants.RegisterSpace = 0;
-            rootParameter.Constants.Num32BitValues = 32;
-            rootParameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+            std::array<D3D12_ROOT_PARAMETER, 2> rootParameters{};
+            rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+            rootParameters[0].Descriptor.ShaderRegister = 0;
+            rootParameters[0].Descriptor.RegisterSpace = 0;
+            rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
 
-            return CreateRootSignature(device, &rootParameter, 1, "Create mesh root signature");
+            rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+            rootParameters[1].Descriptor.ShaderRegister = 1;
+            rootParameters[1].Descriptor.RegisterSpace = 0;
+            rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+
+            return CreateRootSignature(
+                device,
+                rootParameters.data(),
+                static_cast<UINT>(rootParameters.size()),
+                "Create mesh root signature");
         }
 
         ComPtr<ID3D12Resource> CreateVertexBuffer(
@@ -239,7 +265,7 @@ float4 PSMain(PSInput input) : SV_TARGET
             ID3D12RootSignature* rootSignature,
             ID3DBlob* vertexShader,
             ID3DBlob* pixelShader,
-            DXGI_FORMAT renderTargetFormat)
+            const D3D12MeshPipelineKey& key)
         {
             D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{};
             pipelineDesc.pRootSignature = rootSignature;
@@ -275,11 +301,11 @@ float4 PSMain(PSInput input) : SV_TARGET
             pipelineDesc.RasterizerState.AntialiasedLineEnable = FALSE;
             pipelineDesc.RasterizerState.ForcedSampleCount = 0;
             pipelineDesc.RasterizerState.ConservativeRaster = D3D12_CONSERVATIVE_RASTERIZATION_MODE_OFF;
-            pipelineDesc.DepthStencilState.DepthEnable = FALSE;
-            pipelineDesc.DepthStencilState.StencilEnable = FALSE;
+            pipelineDesc.DepthStencilState = MakeD3D12DepthStencilStateDesc(key);
             pipelineDesc.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             pipelineDesc.NumRenderTargets = 1;
-            pipelineDesc.RTVFormats[0] = renderTargetFormat;
+            pipelineDesc.RTVFormats[0] = key.m_RenderTargetFormat;
+            pipelineDesc.DSVFormat = key.m_bDepthEnabled ? key.m_DepthStencilFormat : DXGI_FORMAT_UNKNOWN;
             pipelineDesc.SampleDesc.Count = 1;
             pipelineDesc.SampleDesc.Quality = 0;
             return pipelineDesc;
@@ -309,6 +335,43 @@ float4 PSMain(PSInput input) : SV_TARGET
         }
     }
 
+    std::size_t D3D12MeshPipelineKeyHash::operator()(
+        const D3D12MeshPipelineKey& key) const noexcept
+    {
+        std::size_t seed = 0;
+        const auto combine = [&seed](std::size_t value)
+        {
+            seed ^= value + 0x9e3779b97f4a7c15ull + (seed << 6u) + (seed >> 2u);
+        };
+
+        combine(std::hash<int>{}(static_cast<int>(key.m_RenderTargetFormat)));
+        combine(std::hash<int>{}(static_cast<int>(key.m_DepthStencilFormat)));
+        combine(std::hash<bool>{}(key.m_bDepthEnabled));
+        combine(std::hash<bool>{}(key.m_bDepthWriteEnabled));
+        combine(std::hash<int>{}(static_cast<int>(key.m_DepthFunc)));
+        return seed;
+    }
+
+    D3D12_DEPTH_STENCIL_DESC MakeD3D12DepthStencilStateDesc(
+        const D3D12MeshPipelineKey& key) noexcept
+    {
+        D3D12_DEPTH_STENCIL_DESC desc{};
+        desc.DepthEnable = key.m_bDepthEnabled ? TRUE : FALSE;
+        desc.DepthWriteMask = key.m_bDepthEnabled && key.m_bDepthWriteEnabled
+            ? D3D12_DEPTH_WRITE_MASK_ALL
+            : D3D12_DEPTH_WRITE_MASK_ZERO;
+        desc.DepthFunc = key.m_DepthFunc;
+        desc.StencilEnable = FALSE;
+        desc.StencilReadMask = D3D12_DEFAULT_STENCIL_READ_MASK;
+        desc.StencilWriteMask = D3D12_DEFAULT_STENCIL_WRITE_MASK;
+        desc.FrontFace.StencilFailOp = D3D12_STENCIL_OP_KEEP;
+        desc.FrontFace.StencilDepthFailOp = D3D12_STENCIL_OP_KEEP;
+        desc.FrontFace.StencilPassOp = D3D12_STENCIL_OP_KEEP;
+        desc.FrontFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+        desc.BackFace = desc.FrontFace;
+        return desc;
+    }
+
     D3D12Pipeline::D3D12Pipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
         : m_RootSignature(CreateEmptyRootSignature(device))
     {
@@ -336,11 +399,14 @@ float4 PSMain(PSInput input) : SV_TARGET
             },
         };
 
+        const D3D12MeshPipelineKey key{
+            .m_RenderTargetFormat = renderTargetFormat,
+        };
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
             m_RootSignature.Get(),
             vertexShader.Get(),
             pixelShader.Get(),
-            renderTargetFormat);
+            key);
         pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
 
         ThrowIfFailed(
@@ -370,8 +436,9 @@ float4 PSMain(PSInput input) : SV_TARGET
         commandList->DrawInstanced(3, 1, 0, 0);
     }
 
-    D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
-        : m_RootSignature(CreateMeshRootSignature(device))
+    D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key)
+        : m_Key(key)
+        , m_RootSignature(CreateMeshRootSignature(device))
     {
         const ComPtr<ID3DBlob> vertexShader = CompileShader(MeshShaderSource, "VSMain", "vs_5_0");
         const ComPtr<ID3DBlob> pixelShader = CompileShader(MeshShaderSource, "PSMain", "ps_5_0");
@@ -392,7 +459,7 @@ float4 PSMain(PSInput input) : SV_TARGET
             m_RootSignature.Get(),
             vertexShader.Get(),
             pixelShader.Get(),
-            renderTargetFormat);
+            m_Key);
         pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
 
         ThrowIfFailed(
@@ -405,15 +472,15 @@ float4 PSMain(PSInput input) : SV_TARGET
         std::uint32_t renderTargetWidth,
         std::uint32_t renderTargetHeight,
         const Ant::RHI::DrawMeshDesc& desc,
-        const Ant::RHI::MeshTransformConstants& constants,
+        const D3D12MeshUniformGpuBindings& uniformBindings,
         const D3D12Buffer& vertexBuffer,
         const D3D12Buffer& indexBuffer) const
     {
         SetViewportAndScissor(commandList, renderTargetWidth, renderTargetHeight);
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
         commandList->SetPipelineState(m_PipelineState.Get());
-        commandList->SetGraphicsRoot32BitConstants(0, 16, constants.m_LocalToWorld, 0);
-        commandList->SetGraphicsRoot32BitConstants(0, 16, constants.m_ViewProjection, 16);
+        commandList->SetGraphicsRootConstantBufferView(0, uniformBindings.m_PrimitiveConstantBuffer);
+        commandList->SetGraphicsRootConstantBufferView(1, uniformBindings.m_ViewConstantBuffer);
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
         const D3D12_VERTEX_BUFFER_VIEW vertexBufferView{

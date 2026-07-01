@@ -35,9 +35,14 @@ namespace
     class TestCommandList final : public Ant::RHI::IRHICommandList
     {
     public:
+        using Ant::RHI::IRHICommandList::BeginSwapChainRenderPass;
+
         void Begin() override { m_bBegan = true; }
-        void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override
+        void BeginSwapChainRenderPass(
+            Ant::RHI::IRHISwapChain&,
+            const Ant::RHI::SwapChainRenderPassDesc& desc) override
         {
+            m_LastRenderPassDesc = desc;
             m_bRenderPassActive = true;
         }
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override
@@ -54,15 +59,47 @@ namespace
             m_LastMeshTransformConstants = constants;
             m_bHasMeshTransformConstants = true;
         }
+        void SetMeshUniformData(const Ant::RHI::MeshUniformData& uniformData) override
+        {
+            m_LastMeshUniformData = uniformData;
+            m_bHasMeshUniformData = true;
+        }
         void End() override { m_bEnded = true; }
 
         bool m_bBegan = false;
         bool m_bRenderPassActive = false;
         bool m_bEnded = false;
         bool m_bHasMeshTransformConstants = false;
+        bool m_bHasMeshUniformData = false;
         std::uint32_t m_DrawCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
+        Ant::RHI::SwapChainRenderPassDesc m_LastRenderPassDesc;
         Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
+        Ant::RHI::MeshUniformData m_LastMeshUniformData;
+    };
+
+    class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
+    {
+    public:
+        std::uint64_t Execute(Ant::RHI::IRHICommandList&) override
+        {
+            m_LastSubmittedFenceValue = m_NextFenceValue++;
+            return m_LastSubmittedFenceValue;
+        }
+
+        std::uint64_t GetCompletedFenceValue() const override
+        {
+            return m_CompletedFenceValue;
+        }
+
+        void WaitForIdle() override
+        {
+            m_CompletedFenceValue = m_LastSubmittedFenceValue;
+        }
+
+        std::uint64_t m_NextFenceValue = 1;
+        std::uint64_t m_LastSubmittedFenceValue = 0;
+        std::uint64_t m_CompletedFenceValue = 0;
     };
 
     class TestDevice final : public Ant::RHI::IRHIDevice
@@ -146,6 +183,30 @@ TEST_CASE("RHI clear color stores normalized rgba values", "[RHI]")
     CHECK(color.m_A == Catch::Approx(1.0f));
 }
 
+TEST_CASE("RHI depth clear value defaults to a far plane clear", "[RHI]")
+{
+    const Ant::RHI::ClearDepthStencil clear;
+
+    CHECK(clear.m_Depth == Catch::Approx(1.0f));
+    CHECK(clear.m_Stencil == 0u);
+}
+
+TEST_CASE("RHI swap-chain render pass desc supports optional depth", "[RHI]")
+{
+    Ant::RHI::SwapChainRenderPassDesc desc;
+    desc.m_ColorClear = Ant::RHI::ClearColor(0.2f, 0.3f, 0.4f, 1.0f);
+
+    CHECK(desc.m_ColorClear.m_G == Catch::Approx(0.3f));
+    CHECK_FALSE(desc.m_DepthAttachment.m_bEnabled);
+    CHECK(desc.m_DepthAttachment.m_Format == Ant::RHI::Format::D24UnormS8Uint);
+
+    desc.m_DepthAttachment.m_bEnabled = true;
+    desc.m_DepthAttachment.m_Clear.m_Depth = 0.5f;
+
+    CHECK(desc.m_DepthAttachment.m_bEnabled);
+    CHECK(desc.m_DepthAttachment.m_Clear.m_Depth == Catch::Approx(0.5f));
+}
+
 TEST_CASE("RHI command list exposes swap-chain render pass boundaries", "[RHI]")
 {
     TestSwapChain swapChain;
@@ -161,6 +222,21 @@ TEST_CASE("RHI command list exposes swap-chain render pass boundaries", "[RHI]")
 
     CHECK_FALSE(commandList.m_bRenderPassActive);
     CHECK(commandList.m_bEnded);
+}
+
+TEST_CASE("RHI legacy swap-chain render pass API adapts to render pass desc", "[RHI]")
+{
+    TestSwapChain swapChain;
+    TestCommandList commandList;
+
+    commandList.BeginSwapChainRenderPass(
+        swapChain,
+        Ant::RHI::ClearColor(0.3f, 0.4f, 0.5f, 1.0f));
+
+    CHECK(commandList.m_bRenderPassActive);
+    CHECK(commandList.m_LastRenderPassDesc.m_ColorClear.m_R == Catch::Approx(0.3f));
+    CHECK(commandList.m_LastRenderPassDesc.m_ColorClear.m_G == Catch::Approx(0.4f));
+    CHECK_FALSE(commandList.m_LastRenderPassDesc.m_DepthAttachment.m_bEnabled);
 }
 
 TEST_CASE("RHI buffers describe CPU-to-GPU mesh data", "[RHI]")
@@ -235,4 +311,49 @@ TEST_CASE("RHI command list records mesh transform constants", "[RHI]")
     REQUIRE(commandList.m_bHasMeshTransformConstants);
     CHECK(commandList.m_LastMeshTransformConstants.m_LocalToWorld[12] == Catch::Approx(10.0f));
     CHECK(commandList.m_LastMeshTransformConstants.m_ViewProjection[0] == Catch::Approx(2.0f));
+}
+
+TEST_CASE("RHI command list records split mesh uniform data", "[RHI]")
+{
+    TestCommandList commandList;
+    Ant::RHI::MeshUniformData uniformData;
+    uniformData.m_View.m_ViewProjection[0] = 2.0f;
+    uniformData.m_Primitive.m_LocalToWorld[12] = 10.0f;
+    uniformData.m_Primitive.m_PreviousLocalToWorld[12] = 5.0f;
+    uniformData.m_Primitive.m_MaterialBaseColor[0] = 0.25f;
+    uniformData.m_Primitive.m_MaterialBaseColor[1] = 0.50f;
+    uniformData.m_Primitive.m_MaterialBaseColor[2] = 0.75f;
+    uniformData.m_Primitive.m_MaterialBaseColor[3] = 1.00f;
+    uniformData.m_Primitive.m_PrimitiveIndex = 4u;
+    uniformData.m_Primitive.m_PrimitiveGeneration = 2u;
+
+    commandList.SetMeshUniformData(uniformData);
+
+    REQUIRE(commandList.m_bHasMeshUniformData);
+    CHECK(commandList.m_LastMeshUniformData.m_View.m_ViewProjection[0] == Catch::Approx(2.0f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_LocalToWorld[12] == Catch::Approx(10.0f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PreviousLocalToWorld[12] == Catch::Approx(5.0f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[0] == Catch::Approx(0.25f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.50f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.75f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.00f));
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveIndex == 4u);
+    CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveGeneration == 2u);
+}
+
+TEST_CASE("RHI command queue reports submitted and completed fence values", "[RHI]")
+{
+    TestCommandList commandList;
+    TestCommandQueue commandQueue;
+
+    const std::uint64_t firstFence = commandQueue.Execute(commandList);
+    const std::uint64_t secondFence = commandQueue.Execute(commandList);
+
+    CHECK(firstFence == 1u);
+    CHECK(secondFence == 2u);
+    CHECK(commandQueue.GetCompletedFenceValue() == 0u);
+
+    commandQueue.WaitForIdle();
+
+    CHECK(commandQueue.GetCompletedFenceValue() == secondFence);
 }

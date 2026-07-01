@@ -31,6 +31,7 @@ namespace Ant::D3D12
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData = nullptr) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
+        ID3D12Device* GetNativeDevice() const noexcept;
         void DrawFirstLightTriangle(
             Ant::RHI::IRHICommandList& commandList,
             Ant::RHI::IRHISwapChain& swapChain) override;
@@ -64,7 +65,7 @@ namespace Ant::D3D12
         ComPtr<IDXGIFactory4> m_Factory;
         ComPtr<IDXGIAdapter1> m_Adapter;
         ComPtr<ID3D12Device> m_Device;
-        std::unique_ptr<D3D12CommandQueue> m_GraphicsQueue;
+        std::shared_ptr<D3D12CommandQueue> m_GraphicsQueue;
         std::unique_ptr<D3D12Pipeline> m_FirstLightPipeline;
         ComPtr<ID3D12DescriptorHeap> m_ImGuiSrvDescriptorHeap;
         std::array<bool, ImGuiSrvDescriptorCount> m_ImGuiSrvDescriptorUsed{};

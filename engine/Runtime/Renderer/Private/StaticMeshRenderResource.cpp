@@ -2,6 +2,8 @@
 
 #include "StaticMeshAsset.h"
 
+#include "Math/Bounds.h"
+
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -38,6 +40,22 @@ namespace Ant::Render
             }
 
             return true;
+        }
+
+        Ant::Math::Bounds ComputeLocalBounds(const Ant::Asset::StaticMeshAsset& asset) noexcept
+        {
+            const std::vector<Ant::Asset::StaticMeshVertex>& vertices = asset.GetVertices();
+            if (vertices.empty())
+            {
+                return Ant::Math::Bounds();
+            }
+
+            Ant::Math::Box box(vertices.front().m_Position, vertices.front().m_Position);
+            for (const Ant::Asset::StaticMeshVertex& vertex : vertices)
+            {
+                box.Include(vertex.m_Position);
+            }
+            return Ant::Math::Bounds::FromBox(box);
         }
 
         bool CanRepresentAsBufferSize(std::size_t count, std::size_t stride) noexcept
@@ -77,6 +95,7 @@ namespace Ant::Render
             return false;
         }
 
+        const Ant::Math::Bounds localBounds = ComputeLocalBounds(asset);
         const Ant::RHI::BufferInitialData vertexInitialData{
             .m_Data = vertices.data(),
             .m_SizeInBytes = sizeof(PackedStaticMeshVertex) * vertices.size(),
@@ -128,6 +147,7 @@ namespace Ant::Render
             .m_StartIndex = renderMesh.m_StartIndex,
             .m_BaseVertex = renderMesh.m_BaseVertex,
         };
+        m_LocalBounds = localBounds;
 
         return true;
     }
@@ -135,6 +155,7 @@ namespace Ant::Render
     void StaticMeshRenderResource::Reset() noexcept
     {
         m_RenderMesh = {};
+        m_LocalBounds = Ant::Math::Bounds();
         m_IndexBuffer.reset();
         m_VertexBuffer.reset();
     }
@@ -147,5 +168,10 @@ namespace Ant::Render
     const RenderMesh& StaticMeshRenderResource::GetRenderMesh() const noexcept
     {
         return m_RenderMesh;
+    }
+
+    const Ant::Math::Bounds& StaticMeshRenderResource::GetLocalBounds() const noexcept
+    {
+        return m_LocalBounds;
     }
 }

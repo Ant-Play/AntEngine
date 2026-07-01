@@ -140,11 +140,25 @@ target_link_libraries(AntRHITests PRIVATE
 
 if(WIN32)
   ant_add_test_executable(AntD3D12RHITests
+    RHI/D3D12CommandSubmissionTests.cpp
+    RHI/D3D12DepthBufferTests.cpp
+    RHI/D3D12DeferredDeletionQueueTests.cpp
+    RHI/D3D12FrameResourceTests.cpp
+    RHI/D3D12LifetimeSourceTests.cpp
+    RHI/D3D12MeshUniformUploadTests.cpp
     RHI/D3D12MeshTransformStateTests.cpp
+    RHI/D3D12PipelineKeyTests.cpp
+    RHI/D3D12RenderPassSourceTests.cpp
   )
 
   target_include_directories(AntD3D12RHITests PRIVATE
     ${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private
+  )
+
+  target_compile_definitions(AntD3D12RHITests PRIVATE
+    ANT_D3D12_RHI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private"
+    NOMINMAX
+    WIN32_LEAN_AND_MEAN
   )
 
   target_link_libraries(AntD3D12RHITests PRIVATE
@@ -171,7 +185,14 @@ target_link_libraries(AntSceneTests PRIVATE
 )
 
 ant_add_test_executable(AntRendererTests
+  Renderer/BasePassProcessorTests.cpp
+  Renderer/FirstLightRendererLifetimeTests.cpp
+  Renderer/RenderSceneTests.cpp
   Renderer/StaticMeshRenderResourceTests.cpp
+)
+
+target_compile_definitions(AntRendererTests PRIVATE
+  ANT_RENDERER_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Private"
 )
 
 target_link_libraries(AntRendererTests PRIVATE
@@ -186,4 +207,9 @@ ant_add_test_executable(AntSandboxModeTests
 
 target_include_directories(AntSandboxModeTests PRIVATE
   ${PROJECT_SOURCE_DIR}/programs/Sandbox/src
+)
+
+target_link_libraries(AntSandboxModeTests PRIVATE
+  Ant::Asset
+  Ant::Scene
 )

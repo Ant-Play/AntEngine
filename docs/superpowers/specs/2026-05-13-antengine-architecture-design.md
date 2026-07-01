@@ -659,6 +659,11 @@ Requirements:
 
 ## 12. Milestones
 
+Milestone 4 was updated after the Milestone 3 runtime slice landed. The Mini
+Editor remains part of the roadmap, but it now follows the live renderer
+foundation so editor panels can drive and inspect a scene that updates every
+frame.
+
 ### Milestone 0: Repository And Build Skeleton
 
 - Initialize Git.
@@ -697,7 +702,19 @@ Requirements:
 - Add mesh rendering.
 - Add basic asset loading.
 
-### Milestone 4: Mini Editor
+### Milestone 4: Dynamic Scene Rendering And Frame Resources
+
+- Add scene-side revision counters for transform and static mesh changes.
+- Add a renderer-owned `RenderScene` with stable `RenderPrimitive` records.
+- Add per-frame `SceneRenderer::SyncWorld` for add, update, and removal.
+- Add explicit `ViewUniformData` and `PrimitiveUniformData`.
+- Add a minimal `MeshBatch` and base pass processor boundary.
+- Add a conservative transient uniform upload/binding path.
+- Prove dynamic camera or mesh changes in Sandbox.
+
+See `docs/architecture/milestone-4-dynamic-scene-rendering.md`.
+
+### Milestone 5: Mini Editor
 
 - Add a first editor shell; Dear ImGui may be used as scaffolding, not as the
   final retained UI architecture.
@@ -707,14 +724,14 @@ Requirements:
 - Add inspector.
 - Add asset browser prototype.
 
-### Milestone 5: RHI And Renderer Growth
+### Milestone 6: RHI And Renderer Growth
 
 - Remove D3D12 leaks from renderer APIs.
 - Add render resource lifetime tracking.
 - Add basic render graph or frame graph.
 - Prepare for a second backend such as Vulkan or NullRHI.
 
-### Milestone 6: Reflection, Serialization, And Script Prototype
+### Milestone 7: Reflection, Serialization, And Script Prototype
 
 - Add reflection metadata.
 - Add serialization for scene/components/assets.

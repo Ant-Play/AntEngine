@@ -1,0 +1,158 @@
+#include "D3D12FrameResources.h"
+
+#include <stdexcept>
+
+namespace Ant::D3D12
+{
+    D3D12FrameResourceRingState::D3D12FrameResourceRingState(std::size_t frameCount)
+        : m_SubmittedFenceValues(frameCount, 0)
+    {
+        if (frameCount == 0)
+        {
+            throw std::runtime_error("D3D12 frame resource ring requires at least one frame");
+        }
+    }
+
+    std::size_t D3D12FrameResourceRingState::GetFrameCount() const noexcept
+    {
+        return m_SubmittedFenceValues.size();
+    }
+
+    std::size_t D3D12FrameResourceRingState::GetNextFrameIndex() const noexcept
+    {
+        return m_NextFrameIndex;
+    }
+
+    std::uint64_t D3D12FrameResourceRingState::GetLastSubmittedFenceValue() const noexcept
+    {
+        std::uint64_t lastSubmittedFenceValue = 0;
+        for (const std::uint64_t fenceValue : m_SubmittedFenceValues)
+        {
+            if (fenceValue > lastSubmittedFenceValue)
+            {
+                lastSubmittedFenceValue = fenceValue;
+            }
+        }
+        return lastSubmittedFenceValue;
+    }
+
+    std::uint64_t D3D12FrameResourceRingState::GetFenceToWaitBeforeAcquire(
+        std::uint64_t completedFenceValue) const noexcept
+    {
+        const std::uint64_t submittedFenceValue = m_SubmittedFenceValues[m_NextFrameIndex];
+        return submittedFenceValue > completedFenceValue ? submittedFenceValue : 0;
+    }
+
+    std::size_t D3D12FrameResourceRingState::Acquire(std::uint64_t completedFenceValue)
+    {
+        const std::uint64_t fenceToWait = GetFenceToWaitBeforeAcquire(completedFenceValue);
+        if (fenceToWait != 0)
+        {
+            throw std::runtime_error("D3D12 frame resource acquired before its fence completed");
+        }
+
+        const std::size_t frameIndex = m_NextFrameIndex;
+        m_SubmittedFenceValues[frameIndex] = 0;
+        m_NextFrameIndex = (m_NextFrameIndex + 1) % m_SubmittedFenceValues.size();
+        return frameIndex;
+    }
+
+    void D3D12FrameResourceRingState::MarkSubmitted(
+        std::size_t frameIndex,
+        std::uint64_t fenceValue)
+    {
+        if (frameIndex >= m_SubmittedFenceValues.size())
+        {
+            throw std::out_of_range("D3D12 frame resource submission index is out of range");
+        }
+
+        if (fenceValue == 0)
+        {
+            throw std::runtime_error("D3D12 frame resource submission requires a non-zero fence value");
+        }
+
+        m_SubmittedFenceValues[frameIndex] = fenceValue;
+    }
+
+    D3D12FrameContext::D3D12FrameContext(ID3D12Device* device)
+    {
+        if (device == nullptr)
+        {
+            throw std::runtime_error("D3D12 frame context requires a valid device");
+        }
+
+        ThrowIfFailed(
+            device->CreateCommandAllocator(
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                IID_PPV_ARGS(&m_CommandAllocator)),
+            "Create D3D12 frame command allocator");
+    }
+
+    ID3D12CommandAllocator* D3D12FrameContext::GetCommandAllocator() const noexcept
+    {
+        return m_CommandAllocator.Get();
+    }
+
+    D3D12TransientUniformAllocator& D3D12FrameContext::GetTransientUniformAllocator() noexcept
+    {
+        return m_TransientUniformAllocator;
+    }
+
+    void D3D12FrameContext::ResetForRecording()
+    {
+        ThrowIfFailed(m_CommandAllocator->Reset(), "Reset D3D12 frame command allocator");
+        m_TransientUniformAllocator.Reset();
+    }
+
+    D3D12FrameResourceRing::D3D12FrameResourceRing(
+        ID3D12Device* device,
+        std::size_t frameCount)
+        : m_State(frameCount)
+    {
+        m_FrameContexts.reserve(frameCount);
+        for (std::size_t frameIndex = 0; frameIndex < frameCount; ++frameIndex)
+        {
+            m_FrameContexts.push_back(std::make_unique<D3D12FrameContext>(device));
+        }
+    }
+
+    std::uint64_t D3D12FrameResourceRing::GetFenceToWaitBeforeAcquire(
+        std::uint64_t completedFenceValue) const noexcept
+    {
+        return m_State.GetFenceToWaitBeforeAcquire(completedFenceValue);
+    }
+
+    std::uint64_t D3D12FrameResourceRing::GetLastSubmittedFenceValue() const noexcept
+    {
+        return m_State.GetLastSubmittedFenceValue();
+    }
+
+    D3D12FrameContext& D3D12FrameResourceRing::Acquire(std::uint64_t completedFenceValue)
+    {
+        const std::size_t frameIndex = m_State.Acquire(completedFenceValue);
+        D3D12FrameContext& frameContext = *m_FrameContexts[frameIndex];
+        frameContext.ResetForRecording();
+        return frameContext;
+    }
+
+    D3D12FrameContext& D3D12FrameResourceRing::GetInitialFrameContext() const
+    {
+        return *m_FrameContexts.front();
+    }
+
+    void D3D12FrameResourceRing::MarkSubmitted(
+        const D3D12FrameContext& frameContext,
+        std::uint64_t fenceValue)
+    {
+        for (std::size_t frameIndex = 0; frameIndex < m_FrameContexts.size(); ++frameIndex)
+        {
+            if (m_FrameContexts[frameIndex].get() == &frameContext)
+            {
+                m_State.MarkSubmitted(frameIndex, fenceValue);
+                return;
+            }
+        }
+
+        throw std::runtime_error("D3D12 frame resource submission used an unknown frame context");
+    }
+}

@@ -22,9 +22,18 @@ namespace Ant::RHI
         virtual void Begin() = 0;
         virtual void BeginSwapChainRenderPass(
             IRHISwapChain& swapChain,
-            const ClearColor& clearColor) = 0;
+            const SwapChainRenderPassDesc& desc) = 0;
+        virtual void BeginSwapChainRenderPass(
+            IRHISwapChain& swapChain,
+            const ClearColor& clearColor)
+        {
+            SwapChainRenderPassDesc desc;
+            desc.m_ColorClear = clearColor;
+            BeginSwapChainRenderPass(swapChain, desc);
+        }
         virtual void EndSwapChainRenderPass(IRHISwapChain& swapChain) = 0;
         virtual void SetMeshTransformConstants(const MeshTransformConstants& constants) = 0;
+        virtual void SetMeshUniformData(const MeshUniformData& uniformData) = 0;
         virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
         virtual void End() = 0;
     };
@@ -33,7 +42,8 @@ namespace Ant::RHI
     {
     public:
         virtual ~IRHICommandQueue() = default;
-        virtual void Execute(IRHICommandList& commandList) = 0;
+        virtual std::uint64_t Execute(IRHICommandList& commandList) = 0;
+        virtual std::uint64_t GetCompletedFenceValue() const = 0;
         virtual void WaitForIdle() = 0;
     };
 

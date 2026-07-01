@@ -4,13 +4,21 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12Buffer.h
   Private/D3D12CommandQueue.cpp
   Private/D3D12CommandQueue.h
+  Private/D3D12DeferredDeletionQueue.cpp
+  Private/D3D12DeferredDeletionQueue.h
+  Private/D3D12DepthBuffer.cpp
+  Private/D3D12DepthBuffer.h
   Private/D3D12Device.cpp
   Private/D3D12Device.h
   Private/D3D12Fence.cpp
   Private/D3D12Fence.h
+  Private/D3D12FrameResources.cpp
+  Private/D3D12FrameResources.h
   Private/D3D12Helpers.cpp
   Private/D3D12Helpers.h
   Private/D3D12MeshTransformState.h
+  Private/D3D12MeshUniformUpload.cpp
+  Private/D3D12MeshUniformUpload.h
   Private/D3D12Pipeline.cpp
   Private/D3D12Pipeline.h
   Private/D3D12SwapChain.cpp

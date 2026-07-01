@@ -51,6 +51,32 @@ namespace Ant::RHI
         float m_A = 1.0f;
     };
 
+    struct ClearDepthStencil
+    {
+        constexpr ClearDepthStencil() noexcept = default;
+        constexpr ClearDepthStencil(float depth, std::uint8_t stencil = 0) noexcept
+            : m_Depth(depth)
+            , m_Stencil(stencil)
+        {
+        }
+
+        float m_Depth = 1.0f;
+        std::uint8_t m_Stencil = 0;
+    };
+
+    struct DepthAttachmentDesc
+    {
+        bool m_bEnabled = false;
+        Format m_Format = Format::D24UnormS8Uint;
+        ClearDepthStencil m_Clear;
+    };
+
+    struct SwapChainRenderPassDesc
+    {
+        ClearColor m_ColorClear;
+        DepthAttachmentDesc m_DepthAttachment;
+    };
+
     struct ViewportDesc
     {
         constexpr ViewportDesc() noexcept = default;
@@ -93,6 +119,66 @@ namespace Ant::RHI
             0.0f, 0.0f, 1.0f, 0.0f,
             0.0f, 0.0f, 0.0f, 1.0f,
         };
+    };
+
+    struct MeshViewUniformData
+    {
+        float m_View[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_Projection[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_ViewProjection[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_PreviousViewProjection[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_CameraWorldPosition[4] = {};
+        float m_ViewportSize[4] = {};
+        float m_TemporalJitter[4] = {};
+    };
+
+    struct MeshPrimitiveUniformData
+    {
+        float m_LocalToWorld[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_PreviousLocalToWorld[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_BoundsOrigin[4] = {};
+        float m_BoundsExtent[4] = {};
+        float m_BoundsRadius = 0.0f;
+        float m_MaterialBaseColor[4] = {1.0f, 0.85f, 0.25f, 1.0f};
+        std::uint32_t m_PrimitiveIndex = 0;
+        std::uint32_t m_PrimitiveGeneration = 0;
+        std::uint32_t m_Flags = 0;
+    };
+
+    struct MeshUniformData
+    {
+        MeshViewUniformData m_View;
+        MeshPrimitiveUniformData m_Primitive;
     };
 
     struct DrawMeshDesc

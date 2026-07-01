@@ -4,6 +4,8 @@
 #include "RHIDevice.h"
 #include "RHIResource.h"
 
+#include "Math/Bounds.h"
+
 #include <memory>
 #include <string>
 
@@ -33,10 +35,12 @@ namespace Ant::Render
 
         bool IsValid() const noexcept;
         const RenderMesh& GetRenderMesh() const noexcept;
+        const Ant::Math::Bounds& GetLocalBounds() const noexcept;
 
     private:
         std::unique_ptr<Ant::RHI::IRHIBuffer> m_VertexBuffer;
         std::unique_ptr<Ant::RHI::IRHIBuffer> m_IndexBuffer;
         RenderMesh m_RenderMesh;
+        Ant::Math::Bounds m_LocalBounds;
     };
 }

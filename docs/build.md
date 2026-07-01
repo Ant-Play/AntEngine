@@ -78,7 +78,7 @@ Run the bounded D3D12 first-light render smoke:
 Expected output includes:
 
 ```text
-[Display][LogFirstLightRenderer] Scene renderer built 1 static mesh draws
+[Display][LogFirstLightRenderer] Scene renderer built 2 static mesh draws
 [Display][LogFirstLightRenderer] ImGui overlay initialized
 [Display][LogFirstLightRenderer] D3D12 adapter:
 [Display][LogFirstLightRenderer] Rendered first-light frame

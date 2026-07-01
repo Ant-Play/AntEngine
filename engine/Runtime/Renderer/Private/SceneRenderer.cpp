@@ -2,26 +2,132 @@
 
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "BasePassProcessor.h"
 #include "CameraComponent.h"
+#include "MeshBatch.h"
+#include "PrimitiveUniformData.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
 #include "StaticMeshRenderResource.h"
+#include "ViewUniformData.h"
 #include "World.h"
 
+#include "Math/Bounds.h"
+
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace Ant::Render
 {
+    namespace
+    {
+        struct RenderFrustum
+        {
+            std::array<Ant::Math::Plane, 6> m_Planes;
+            std::size_t m_PlaneCount = 0;
+        };
+
+        struct VisiblePrimitive
+        {
+            const RenderPrimitive* m_Primitive = nullptr;
+            Ant::Math::Bounds m_WorldBounds;
+        };
+
+        Ant::Math::Bounds TransformBounds(
+            const Ant::Math::Bounds& localBounds,
+            const Ant::Math::Matrix4x4& localToWorld) noexcept
+        {
+            const Ant::Math::Box localBox = localBounds.ToBox();
+            const Ant::Math::Vector3 min = localBox.Min();
+            const Ant::Math::Vector3 max = localBox.Max();
+            const std::array<Ant::Math::Vector3, 8> corners = {
+                Ant::Math::Vector3(min.X(), min.Y(), min.Z()),
+                Ant::Math::Vector3(max.X(), min.Y(), min.Z()),
+                Ant::Math::Vector3(min.X(), max.Y(), min.Z()),
+                Ant::Math::Vector3(max.X(), max.Y(), min.Z()),
+                Ant::Math::Vector3(min.X(), min.Y(), max.Z()),
+                Ant::Math::Vector3(max.X(), min.Y(), max.Z()),
+                Ant::Math::Vector3(min.X(), max.Y(), max.Z()),
+                Ant::Math::Vector3(max.X(), max.Y(), max.Z()),
+            };
+
+            Ant::Math::Box worldBox(
+                localToWorld.TransformPoint(corners.front()),
+                localToWorld.TransformPoint(corners.front()));
+            for (const Ant::Math::Vector3& corner : corners)
+            {
+                worldBox.Include(localToWorld.TransformPoint(corner));
+            }
+
+            return Ant::Math::Bounds::FromBox(worldBox);
+        }
+
+        RenderFrustum BuildRenderFrustum(const Ant::Math::Matrix4x4& viewProjection) noexcept
+        {
+            RenderFrustum frustum;
+            Ant::Math::Plane plane;
+            if (viewProjection.GetFrustumLeftPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+            if (viewProjection.GetFrustumRightPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+            if (viewProjection.GetFrustumTopPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+            if (viewProjection.GetFrustumBottomPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+            if (viewProjection.GetFrustumNearPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+            if (viewProjection.GetFrustumFarPlane(plane))
+            {
+                frustum.m_Planes[frustum.m_PlaneCount++] = plane;
+            }
+
+            return frustum;
+        }
+
+        bool IntersectsFrustum(
+            const RenderFrustum& frustum,
+            const Ant::Math::Bounds& bounds) noexcept
+        {
+            const Ant::Math::Vector3& origin = bounds.Origin();
+            const double radius = static_cast<double>(bounds.SphereRadius());
+            for (std::size_t planeIndex = 0; planeIndex < frustum.m_PlaneCount; ++planeIndex)
+            {
+                if (frustum.m_Planes[planeIndex].SignedDistanceTo(origin) < -radius)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+
     SceneRenderer::SceneRenderer() = default;
 
     SceneRenderer::~SceneRenderer() = default;
 
     bool SceneRenderer::Build(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world)
     {
-        std::vector<std::unique_ptr<StaticMeshRenderResource>> staticMeshResources;
-        std::vector<Ant::Math::Matrix4x4> staticMeshLocalToWorld;
+        Reset();
+        return SyncWorld(device, world);
+    }
+
+    bool SceneRenderer::SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world)
+    {
+        const std::uint64_t syncSerial = m_RenderScene.BeginSync();
         RenderCamera camera;
         bool bHasCamera = false;
         bool bSuccess = true;
@@ -43,7 +149,11 @@ namespace Ant::Render
                             if (const auto* cameraComponent = dynamic_cast<const Ant::Scene::CameraComponent*>(&component))
                             {
                                 camera.m_WorldTransform = cameraComponent->GetWorldTransform();
-                                camera.m_ViewProjectionMatrix = cameraComponent->BuildViewProjectionMatrix();
+                                camera.m_ViewMatrix = cameraComponent->BuildViewMatrix();
+                                camera.m_ProjectionMatrix = cameraComponent->BuildProjectionMatrix();
+                                camera.m_ViewProjectionMatrix = camera.m_ViewMatrix * camera.m_ProjectionMatrix;
+                                camera.m_PreviousViewProjectionMatrix =
+                                    m_bHasCamera ? m_Camera.m_ViewProjectionMatrix : camera.m_ViewProjectionMatrix;
                                 bHasCamera = true;
                                 return;
                             }
@@ -62,20 +172,64 @@ namespace Ant::Render
                             return;
                         }
 
-                        auto resource = std::make_unique<StaticMeshRenderResource>();
+                        const RenderPrimitiveKey key{
+                            .m_Actor = actor.GetHandle(),
+                            .m_Component = staticMeshComponent->GetHandle(),
+                        };
                         const std::string debugName =
                             actor.GetDebugLabel() + ".StaticMesh" + std::to_string(staticMeshIndex);
                         const Ant::Math::Matrix4x4 localToWorld =
                             staticMeshComponent->GetWorldTransform().ToMatrixWithScale();
-                        if (!resource->Init(device, *meshAsset, debugName))
+
+                        RenderPrimitive* primitive = m_RenderScene.FindPrimitive(key);
+                        if (primitive == nullptr)
                         {
-                            bSuccess = false;
-                            return;
+                            auto resource = std::make_unique<StaticMeshRenderResource>();
+                            if (!resource->Init(device, *meshAsset, debugName))
+                            {
+                                bSuccess = false;
+                                return;
+                            }
+
+                            primitive = &m_RenderScene.AddPrimitive(key);
+                            primitive->m_StaticMesh = meshAsset;
+                            primitive->m_Resource = std::move(resource);
+                            primitive->m_LocalToWorld = localToWorld;
+                            primitive->m_PreviousLocalToWorld = localToWorld;
+                            primitive->m_MaterialBaseColor = staticMeshComponent->GetMaterialBaseColor();
+                            primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
+                            primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
+                            primitive->m_MaterialRevision = staticMeshComponent->GetMaterialRevision();
+                        }
+                        else
+                        {
+                            const bool bNeedsResourceRebuild =
+                                primitive->m_StaticMesh != meshAsset ||
+                                primitive->m_StaticMeshRevision != staticMeshComponent->GetStaticMeshRevision() ||
+                                primitive->m_Resource == nullptr ||
+                                !primitive->m_Resource->IsValid();
+                            if (bNeedsResourceRebuild)
+                            {
+                                auto resource = std::make_unique<StaticMeshRenderResource>();
+                                if (!resource->Init(device, *meshAsset, debugName))
+                                {
+                                    bSuccess = false;
+                                    return;
+                                }
+
+                                primitive->SetStaticMesh(meshAsset);
+                                primitive->m_Resource = std::move(resource);
+                                primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
+                            }
+
+                            primitive->SetLocalToWorld(localToWorld);
+                            primitive->m_MaterialBaseColor = staticMeshComponent->GetMaterialBaseColor();
+                            primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
+                            primitive->m_MaterialRevision = staticMeshComponent->GetMaterialRevision();
                         }
 
+                        m_RenderScene.MarkSeen(*primitive, syncSerial);
                         ++staticMeshIndex;
-                        staticMeshLocalToWorld.push_back(localToWorld);
-                        staticMeshResources.push_back(std::move(resource));
                     });
             });
 
@@ -84,9 +238,7 @@ namespace Ant::Render
             return false;
         }
 
-        Reset();
-        m_StaticMeshResources = std::move(staticMeshResources);
-        m_StaticMeshLocalToWorld = std::move(staticMeshLocalToWorld);
+        m_RenderScene.RemoveUnseen(syncSerial);
         m_Camera = camera;
         m_bHasCamera = bHasCamera;
         return true;
@@ -94,26 +246,66 @@ namespace Ant::Render
 
     void SceneRenderer::Reset() noexcept
     {
-        m_StaticMeshResources.clear();
-        m_StaticMeshLocalToWorld.clear();
+        m_RenderScene.Reset();
         m_Camera = RenderCamera();
+        m_LastRenderStats = SceneRenderStats();
         m_bHasCamera = false;
     }
 
     void SceneRenderer::Draw(Ant::RHI::IRHICommandList& commandList) const
     {
-        for (std::size_t index = 0; index < m_StaticMeshResources.size(); ++index)
-        {
-            const std::unique_ptr<StaticMeshRenderResource>& resource = m_StaticMeshResources[index];
-            if (resource != nullptr && resource->IsValid())
+        const BasePassProcessor basePassProcessor;
+        const ViewUniformData viewUniformData = ViewUniformData::FromCamera(m_Camera);
+        const RenderFrustum frustum = BuildRenderFrustum(m_Camera.m_ViewProjectionMatrix);
+        std::vector<VisiblePrimitive> visiblePrimitives;
+
+        m_LastRenderStats = SceneRenderStats();
+        m_LastRenderStats.m_PrimitiveCount = m_RenderScene.GetPrimitiveCount();
+        m_RenderScene.ForEachPrimitive(
+            [&](const RenderPrimitive& primitive)
             {
-                RenderMesh mesh = resource->GetRenderMesh();
-                if (index < m_StaticMeshLocalToWorld.size())
+                if (primitive.m_Resource != nullptr && primitive.m_Resource->IsValid())
                 {
-                    mesh.m_LocalToWorld = m_StaticMeshLocalToWorld[index];
+                    const Ant::Math::Bounds worldBounds =
+                        TransformBounds(primitive.m_Resource->GetLocalBounds(), primitive.m_LocalToWorld);
+                    if (!m_bHasCamera || IntersectsFrustum(frustum, worldBounds))
+                    {
+                        visiblePrimitives.push_back(VisiblePrimitive{
+                            .m_Primitive = &primitive,
+                            .m_WorldBounds = worldBounds,
+                        });
+                    }
                 }
-                commandList.SetMeshTransformConstants(mesh.ToMeshTransformConstants(m_Camera));
-                commandList.DrawMesh(mesh.ToDrawMeshDesc());
+            });
+
+        m_LastRenderStats.m_VisiblePrimitiveCount = visiblePrimitives.size();
+        for (const VisiblePrimitive& visiblePrimitive : visiblePrimitives)
+        {
+            const RenderPrimitive& primitive = *visiblePrimitive.m_Primitive;
+            RenderMesh mesh = primitive.m_Resource->GetRenderMesh();
+            mesh.m_LocalToWorld = primitive.m_LocalToWorld;
+            const PrimitiveUniformData primitiveUniformData{
+                .m_LocalToWorld = primitive.m_LocalToWorld,
+                .m_PreviousLocalToWorld = primitive.m_PreviousLocalToWorld,
+                .m_BoundsOrigin = visiblePrimitive.m_WorldBounds.Origin(),
+                .m_BoundsExtent = visiblePrimitive.m_WorldBounds.BoxExtent(),
+                .m_BoundsRadius = static_cast<float>(visiblePrimitive.m_WorldBounds.SphereRadius()),
+                .m_PrimitiveIndex = primitive.m_Id.m_Index,
+                .m_PrimitiveGeneration = primitive.m_Id.m_Generation,
+            };
+            const MeshMaterialData material{
+                .m_BaseColor = primitive.m_MaterialBaseColor,
+            };
+            const MeshBatch batch{
+                .m_Mesh = &mesh,
+                .m_PrimitiveUniformData = &primitiveUniformData,
+                .m_Material = &material,
+                .m_PassFlags = MeshPassFlags::BasePass,
+            };
+            if (basePassProcessor.Submit(commandList, viewUniformData, batch))
+            {
+                ++m_LastRenderStats.m_DrawCount;
+                m_LastRenderStats.m_UniformUploadBytes += sizeof(Ant::RHI::MeshUniformData);
             }
         }
     }
@@ -130,6 +322,11 @@ namespace Ant::Render
 
     std::size_t SceneRenderer::GetStaticMeshDrawCount() const noexcept
     {
-        return m_StaticMeshResources.size();
+        return m_RenderScene.GetPrimitiveCount();
+    }
+
+    const SceneRenderStats& SceneRenderer::GetLastRenderStats() const noexcept
+    {
+        return m_LastRenderStats;
     }
 }

@@ -1,7 +1,12 @@
 #include "FrameRenderContext.h"
+#include "MeshBatch.h"
+#include "PrimitiveUniformData.h"
 #include "RenderCamera.h"
 #include "RenderFrame.h"
 #include "RenderMesh.h"
+#include "ViewUniformData.h"
+
+#include "Math/Color.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -21,9 +26,12 @@ namespace
     {
     public:
         void Begin() override {}
-        void BeginSwapChainRenderPass(Ant::RHI::IRHISwapChain&, const Ant::RHI::ClearColor&) override {}
+        void BeginSwapChainRenderPass(
+            Ant::RHI::IRHISwapChain&,
+            const Ant::RHI::SwapChainRenderPassDesc&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
+        void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
     };
@@ -163,7 +171,112 @@ TEST_CASE("RenderCamera is a Scene-free render packet", "[RenderCore]")
 {
     Ant::Render::RenderCamera camera;
     camera.m_WorldTransform.SetLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    camera.m_ViewMatrix = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(4.0, 5.0, 6.0));
+    camera.m_ProjectionMatrix = Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 3.0, 4.0));
+    camera.m_PreviousViewProjectionMatrix = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(-1.0, -2.0, -3.0));
+    camera.m_ViewportWidth = 1920.0f;
+    camera.m_ViewportHeight = 1080.0f;
+    camera.m_TemporalJitterX = 0.25f;
+    camera.m_TemporalJitterY = -0.5f;
 
     CHECK(camera.m_WorldTransform.GetLocation().IsNearlyEqual(Ant::Math::Vector3(1.0, 2.0, 3.0)));
     CHECK(camera.m_ViewProjectionMatrix.IsNearlyEqual(Ant::Math::Matrix4x4::Identity()));
+    CHECK(camera.m_ViewMatrix.IsNearlyEqual(Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(4.0, 5.0, 6.0))));
+    CHECK(camera.m_ProjectionMatrix.IsNearlyEqual(Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 3.0, 4.0))));
+    CHECK(camera.m_PreviousViewProjectionMatrix.At(3, 0) == Catch::Approx(-1.0));
+    CHECK(camera.m_ViewportWidth == Catch::Approx(1920.0f));
+    CHECK(camera.m_ViewportHeight == Catch::Approx(1080.0f));
+    CHECK(camera.m_TemporalJitterX == Catch::Approx(0.25f));
+    CHECK(camera.m_TemporalJitterY == Catch::Approx(-0.5f));
+}
+
+TEST_CASE("ViewUniformData captures camera matrices and viewport state", "[RenderCore]")
+{
+    Ant::Render::RenderCamera camera;
+    camera.m_WorldTransform.SetLocation(Ant::Math::Vector3(11.0, 12.0, 13.0));
+    camera.m_ViewProjectionMatrix = Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 3.0, 4.0));
+    camera.m_PreviousViewProjectionMatrix =
+        Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(5.0, 6.0, 7.0));
+    camera.m_ViewportWidth = 1280.0f;
+    camera.m_ViewportHeight = 720.0f;
+    camera.m_TemporalJitterX = 0.125f;
+    camera.m_TemporalJitterY = -0.25f;
+
+    const Ant::Render::ViewUniformData uniform = Ant::Render::ViewUniformData::FromCamera(camera);
+    const Ant::RHI::MeshViewUniformData rhi = uniform.ToRHI();
+
+    CHECK(uniform.m_ViewProjectionMatrix.IsNearlyEqual(camera.m_ViewProjectionMatrix));
+    CHECK(uniform.m_PreviousViewProjectionMatrix.IsNearlyEqual(camera.m_PreviousViewProjectionMatrix));
+    CHECK(uniform.m_CameraWorldPosition.IsNearlyEqual(Ant::Math::Vector3(11.0, 12.0, 13.0)));
+    CHECK(uniform.m_ViewportWidth == Catch::Approx(1280.0f));
+    CHECK(uniform.m_ViewportHeight == Catch::Approx(720.0f));
+    CHECK(uniform.m_TemporalJitterX == Catch::Approx(0.125f));
+    CHECK(uniform.m_TemporalJitterY == Catch::Approx(-0.25f));
+    CHECK(rhi.m_ViewProjection[0] == Catch::Approx(2.0f));
+    CHECK(rhi.m_PreviousViewProjection[12] == Catch::Approx(5.0f));
+    CHECK(rhi.m_CameraWorldPosition[0] == Catch::Approx(11.0f));
+    CHECK(rhi.m_ViewportSize[0] == Catch::Approx(1280.0f));
+    CHECK(rhi.m_TemporalJitter[1] == Catch::Approx(-0.25f));
+}
+
+TEST_CASE("PrimitiveUniformData preserves current and previous primitive transforms", "[RenderCore]")
+{
+    Ant::Render::PrimitiveUniformData primitive;
+    primitive.m_LocalToWorld = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(1.0, 2.0, 3.0));
+    primitive.m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(-1.0, -2.0, -3.0));
+    primitive.m_MaterialBaseColor = Ant::Math::LinearColor(0.2f, 0.4f, 0.6f, 0.8f);
+    primitive.m_PrimitiveIndex = 7;
+    primitive.m_PrimitiveGeneration = 3;
+    primitive.m_Flags = 0x10u;
+    primitive.m_BoundsRadius = 4.5f;
+
+    const Ant::RHI::MeshPrimitiveUniformData rhi = primitive.ToRHI();
+
+    CHECK(rhi.m_LocalToWorld[12] == Catch::Approx(1.0f));
+    CHECK(rhi.m_LocalToWorld[13] == Catch::Approx(2.0f));
+    CHECK(rhi.m_LocalToWorld[14] == Catch::Approx(3.0f));
+    CHECK(rhi.m_PreviousLocalToWorld[12] == Catch::Approx(-1.0f));
+    CHECK(rhi.m_MaterialBaseColor[0] == Catch::Approx(0.2f));
+    CHECK(rhi.m_MaterialBaseColor[1] == Catch::Approx(0.4f));
+    CHECK(rhi.m_MaterialBaseColor[2] == Catch::Approx(0.6f));
+    CHECK(rhi.m_MaterialBaseColor[3] == Catch::Approx(0.8f));
+    CHECK(rhi.m_PrimitiveIndex == 7u);
+    CHECK(rhi.m_PrimitiveGeneration == 3u);
+    CHECK(rhi.m_Flags == 0x10u);
+    CHECK(rhi.m_BoundsRadius == Catch::Approx(4.5f));
+}
+
+TEST_CASE("MeshBatch validates base pass mesh payloads", "[RenderCore]")
+{
+    TestBuffer vertices(
+        Ant::RHI::BufferDesc{
+            .m_SizeInBytes = 36,
+            .m_Usage = Ant::RHI::BufferUsage::Vertex,
+            .m_DebugName = "BatchVertices",
+        });
+    TestBuffer indices(
+        Ant::RHI::BufferDesc{
+            .m_SizeInBytes = 12,
+            .m_Usage = Ant::RHI::BufferUsage::Index,
+            .m_DebugName = "BatchIndices",
+        });
+    const Ant::Render::RenderMesh mesh{
+        .m_VertexBuffer = &vertices,
+        .m_IndexBuffer = &indices,
+        .m_VertexStrideInBytes = 12,
+        .m_VertexCount = 3,
+        .m_IndexCount = 3,
+    };
+    const Ant::Render::PrimitiveUniformData primitive;
+
+    Ant::Render::MeshBatch batch{
+        .m_Mesh = &mesh,
+        .m_PrimitiveUniformData = &primitive,
+        .m_PassFlags = Ant::Render::MeshPassFlags::BasePass,
+        .m_DebugLabel = "Triangle",
+    };
+
+    CHECK(batch.IsValid());
+    batch.m_PrimitiveUniformData = nullptr;
+    CHECK_FALSE(batch.IsValid());
 }

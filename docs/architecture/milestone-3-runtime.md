@@ -73,9 +73,11 @@ path, not a full material or renderer resource-management pipeline.
 - Resource lifetime is conservative because `FirstLightRenderer` waits for the
   graphics queue to idle every frame.
 
-These are deliberate Milestone 3 boundaries. The next rendering step should add
-dynamic scene updates or a real per-frame uniform/descriptor allocation path,
-not another one-off transform binding.
+These are deliberate Milestone 3 boundaries. The next rendering step is
+Milestone 4 dynamic scene rendering: add live scene updates, renderer-owned
+primitive state, explicit view and primitive uniforms, and a real per-frame
+uniform allocation or binding path instead of another one-off transform
+binding. See `docs/architecture/milestone-4-dynamic-scene-rendering.md`.
 
 ## Verification
 

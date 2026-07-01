@@ -1,0 +1,166 @@
+#pragma once
+
+#include "ActorHandle.h"
+
+#include "Math/Color.h"
+#include "Math/Matrix.h"
+
+#include <cstdint>
+#include <memory>
+#include <vector>
+
+namespace Ant::Asset
+{
+    class StaticMeshAsset;
+}
+
+namespace Ant::Render
+{
+    class StaticMeshRenderResource;
+
+    struct RenderPrimitiveKey
+    {
+        Ant::Scene::ActorHandle m_Actor;
+        Ant::Scene::ComponentHandle m_Component;
+
+        friend constexpr bool operator==(const RenderPrimitiveKey&, const RenderPrimitiveKey&) noexcept = default;
+    };
+
+    struct RenderPrimitiveId
+    {
+        std::uint32_t m_Index = 0;
+        std::uint32_t m_Generation = 0;
+
+        constexpr bool IsValid() const noexcept
+        {
+            return m_Generation != 0;
+        }
+
+        friend constexpr bool operator==(const RenderPrimitiveId&, const RenderPrimitiveId&) noexcept = default;
+    };
+
+    enum class RenderPrimitiveDirtyFlags : std::uint8_t
+    {
+        None = 0,
+        Added = 1 << 0,
+        Transform = 1 << 1,
+        Resource = 1 << 2,
+        Removed = 1 << 3,
+    };
+
+    constexpr RenderPrimitiveDirtyFlags operator|(
+        RenderPrimitiveDirtyFlags lhs,
+        RenderPrimitiveDirtyFlags rhs) noexcept
+    {
+        return static_cast<RenderPrimitiveDirtyFlags>(
+            static_cast<std::uint8_t>(lhs) | static_cast<std::uint8_t>(rhs));
+    }
+
+    constexpr RenderPrimitiveDirtyFlags operator&(
+        RenderPrimitiveDirtyFlags lhs,
+        RenderPrimitiveDirtyFlags rhs) noexcept
+    {
+        return static_cast<RenderPrimitiveDirtyFlags>(
+            static_cast<std::uint8_t>(lhs) & static_cast<std::uint8_t>(rhs));
+    }
+
+    constexpr bool HasDirtyFlag(
+        RenderPrimitiveDirtyFlags flags,
+        RenderPrimitiveDirtyFlags flag) noexcept
+    {
+        return (flags & flag) != RenderPrimitiveDirtyFlags::None;
+    }
+
+    struct RenderPrimitive
+    {
+        RenderPrimitive();
+        ~RenderPrimitive();
+
+        RenderPrimitive(const RenderPrimitive&) = delete;
+        RenderPrimitive& operator=(const RenderPrimitive&) = delete;
+        RenderPrimitive(RenderPrimitive&&) noexcept;
+        RenderPrimitive& operator=(RenderPrimitive&&) noexcept;
+
+        bool SetLocalToWorld(const Ant::Math::Matrix4x4& localToWorld) noexcept;
+        bool SetStaticMesh(std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept;
+        void AddDirtyFlag(RenderPrimitiveDirtyFlags flag) noexcept;
+        void ClearDirtyFlags() noexcept;
+
+        RenderPrimitiveKey m_Key;
+        RenderPrimitiveId m_Id;
+        std::shared_ptr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
+        std::unique_ptr<StaticMeshRenderResource> m_Resource;
+        Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
+        Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
+        Ant::Math::LinearColor m_MaterialBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
+        std::uint64_t m_TransformRevision = 0;
+        std::uint64_t m_StaticMeshRevision = 0;
+        std::uint64_t m_MaterialRevision = 0;
+        std::uint64_t m_LastSeenSyncSerial = 0;
+        RenderPrimitiveDirtyFlags m_DirtyFlags = RenderPrimitiveDirtyFlags::None;
+    };
+
+    class RenderScene final
+    {
+    public:
+        RenderScene();
+        ~RenderScene();
+
+        RenderScene(const RenderScene&) = delete;
+        RenderScene& operator=(const RenderScene&) = delete;
+        RenderScene(RenderScene&&) noexcept;
+        RenderScene& operator=(RenderScene&&) noexcept;
+
+        RenderPrimitive& AddPrimitive(const RenderPrimitiveKey& key);
+        bool RemovePrimitive(const RenderPrimitiveKey& key);
+        bool RemovePrimitive(RenderPrimitiveId id);
+        RenderPrimitive* FindPrimitive(const RenderPrimitiveKey& key) noexcept;
+        const RenderPrimitive* FindPrimitive(const RenderPrimitiveKey& key) const noexcept;
+        RenderPrimitive* FindPrimitive(RenderPrimitiveId id) noexcept;
+        const RenderPrimitive* FindPrimitive(RenderPrimitiveId id) const noexcept;
+
+        std::uint64_t BeginSync() noexcept;
+        void MarkSeen(RenderPrimitive& primitive, std::uint64_t syncSerial) noexcept;
+        std::size_t RemoveUnseen(std::uint64_t syncSerial);
+        void Reset() noexcept;
+        std::size_t GetPrimitiveCount() const noexcept;
+
+        template <typename TVisitor>
+        void ForEachPrimitive(TVisitor&& visitor)
+        {
+            for (PrimitiveSlot& slot : m_Slots)
+            {
+                if (slot.m_Primitive)
+                {
+                    visitor(*slot.m_Primitive);
+                }
+            }
+        }
+
+        template <typename TVisitor>
+        void ForEachPrimitive(TVisitor&& visitor) const
+        {
+            for (const PrimitiveSlot& slot : m_Slots)
+            {
+                if (slot.m_Primitive)
+                {
+                    visitor(*slot.m_Primitive);
+                }
+            }
+        }
+
+    private:
+        struct PrimitiveSlot
+        {
+            std::unique_ptr<RenderPrimitive> m_Primitive;
+            std::uint32_t m_Generation = 1;
+        };
+
+        static void AdvanceGeneration(std::uint32_t& generation) noexcept;
+
+        std::vector<PrimitiveSlot> m_Slots;
+        std::vector<std::uint32_t> m_FreeSlots;
+        std::size_t m_PrimitiveCount = 0;
+        std::uint64_t m_SyncSerial = 0;
+    };
+}

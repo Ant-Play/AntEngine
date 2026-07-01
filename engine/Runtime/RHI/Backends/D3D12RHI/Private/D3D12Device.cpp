@@ -21,7 +21,7 @@ namespace Ant::D3D12
         EnableDebugLayer(desc);
         CreateFactory();
         CreateDevice();
-        m_GraphicsQueue = std::make_unique<D3D12CommandQueue>(m_Device.Get());
+        m_GraphicsQueue = std::make_shared<D3D12CommandQueue>(m_Device.Get());
         CreateImGuiSrvDescriptorHeap();
     }
 
@@ -45,25 +45,34 @@ namespace Ant::D3D12
         return std::make_unique<D3D12SwapChain>(
             m_Factory.Get(),
             m_Device.Get(),
-            m_GraphicsQueue->GetNativeQueue(),
+            m_GraphicsQueue,
             desc);
     }
 
     std::unique_ptr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
     {
-        return std::make_unique<D3D12CommandList>(m_Device.Get());
+        return std::make_unique<D3D12CommandList>(m_Device.Get(), m_GraphicsQueue);
     }
 
     std::unique_ptr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
         const Ant::RHI::BufferDesc& desc,
         const Ant::RHI::BufferInitialData* initialData)
     {
-        return std::make_unique<D3D12Buffer>(m_Device.Get(), desc, initialData);
+        return std::make_unique<D3D12Buffer>(
+            m_Device.Get(),
+            m_GraphicsQueue,
+            desc,
+            initialData);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
     {
         return *m_GraphicsQueue;
+    }
+
+    ID3D12Device* D3D12Device::GetNativeDevice() const noexcept
+    {
+        return m_Device.Get();
     }
 
     void D3D12Device::DrawFirstLightTriangle(
@@ -136,7 +145,7 @@ namespace Ant::D3D12
         initInfo.CommandQueue = m_GraphicsQueue->GetNativeQueue();
         initInfo.NumFramesInFlight = static_cast<int>(d3d12SwapChain->GetBackBufferCount());
         initInfo.RTVFormat = d3d12SwapChain->GetFormat();
-        initInfo.DSVFormat = DXGI_FORMAT_UNKNOWN;
+        initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
         initInfo.UserData = this;
         initInfo.SrvDescriptorHeap = m_ImGuiSrvDescriptorHeap.Get();
         initInfo.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info,
