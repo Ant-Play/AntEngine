@@ -14,10 +14,12 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace
@@ -31,7 +33,9 @@ namespace
 
     std::filesystem::path EditorAssetTempRoot()
     {
-        return std::filesystem::current_path() / "EditorAssetBrowserModelTests";
+        const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
+        return std::filesystem::current_path() /
+            ("EditorAssetBrowserModelTests-" + std::to_string(suffix));
     }
 
     const Ant::Editor::EditorAssetEntry* FindAssetEntry(
@@ -149,7 +153,8 @@ TEST_CASE("EditorInspectorModel exposes selected actor data and edits through sc
 TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load results", "[Editor]")
 {
     const std::filesystem::path root = EditorAssetTempRoot();
-    std::filesystem::remove_all(root);
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
     std::filesystem::create_directories(root);
 
     const std::filesystem::path validMesh = root / "Triangle.antmesh";
@@ -189,7 +194,7 @@ TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load res
     CHECK_FALSE(brokenResult.m_bSuccess);
     CHECK_FALSE(brokenResult.m_ErrorMessage.empty());
 
-    std::filesystem::remove_all(root);
+    std::filesystem::remove_all(root, cleanupError);
 }
 
 TEST_CASE("EditorLogBuffer keeps bounded records and filters category text and verbosity", "[Editor]")

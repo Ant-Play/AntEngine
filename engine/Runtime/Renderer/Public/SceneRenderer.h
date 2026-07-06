@@ -1,11 +1,13 @@
 #pragma once
 
 #include "RenderCamera.h"
+#include "RenderGraphBuilder.h"
 #include "RenderScene.h"
 #include "RHIDevice.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
 namespace Ant::Scene
 {
@@ -20,6 +22,16 @@ namespace Ant::Render
         std::size_t m_VisiblePrimitiveCount = 0;
         std::size_t m_DrawCount = 0;
         std::uint64_t m_UniformUploadBytes = 0;
+    };
+
+    struct SceneBasePassGraphDesc
+    {
+        Ant::Render::RenderGraphTextureHandle m_ColorTarget;
+        Ant::Render::RenderGraphSwapChainHandle m_SwapChainTarget;
+        Ant::RHI::ClearColor m_ClearColor;
+        Ant::RHI::DepthAttachmentDesc m_DepthAttachment;
+        Ant::RHI::ViewportDesc m_Viewport;
+        std::string m_DebugName = "SceneBasePass";
     };
 
     class SceneRenderer final
@@ -38,6 +50,9 @@ namespace Ant::Render
         void Reset() noexcept;
         void SetViewportSize(std::uint32_t width, std::uint32_t height) noexcept;
         void Draw(Ant::RHI::IRHICommandList& commandList) const;
+        void AddBasePass(
+            Ant::Render::RenderGraphBuilder& graph,
+            const SceneBasePassGraphDesc& desc) const;
 
         bool HasCamera() const noexcept;
         const RenderCamera* GetCamera() const noexcept;

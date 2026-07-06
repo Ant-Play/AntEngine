@@ -66,7 +66,68 @@ TEST_CASE("D3D12 command list supports texture render pass transitions", "[RHI][
     CHECK(commandQueueSource.find("ResolveTextureRenderViewport") != std::string::npos);
     CHECK(commandQueueSource.find("D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE") != std::string::npos);
     CHECK(commandQueueSource.find("D3D12_RESOURCE_STATE_RENDER_TARGET") != std::string::npos);
+    CHECK(commandQueueSource.find("void D3D12CommandList::Transition") != std::string::npos);
+    CHECK(commandQueueSource.find("ResourceTransitionDesc") != std::string::npos);
+    CHECK(commandQueueSource.find("ToD3D12ResourceState") != std::string::npos);
     CHECK(commandQueueSource.find("texture.GetOrCreateDepthBuffer") != std::string::npos);
     CHECK(commandQueueSource.find("ClearRenderTargetView(rtv, color.data(), 0, nullptr)") !=
         std::string::npos);
+}
+
+TEST_CASE("D3D12 transitions reject foreign resources before no-op early outs", "[RHI][D3D12][Texture]")
+{
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+
+    const std::size_t transitionBody =
+        commandQueueSource.find("void D3D12CommandList::Transition");
+    REQUIRE(transitionBody != std::string::npos);
+
+    const std::size_t textureCast =
+        commandQueueSource.find("dynamic_cast<D3D12Texture*>(desc.m_Resource)", transitionBody);
+    const std::size_t bufferCast =
+        commandQueueSource.find("dynamic_cast<D3D12Buffer*>(desc.m_Resource)", transitionBody);
+    const std::size_t noOpCheck =
+        commandQueueSource.find("desc.m_Before == desc.m_After", transitionBody);
+    const std::size_t foreignThrow =
+        commandQueueSource.find("D3D12 transition received a resource from another backend", transitionBody);
+
+    REQUIRE(textureCast != std::string::npos);
+    REQUIRE(bufferCast != std::string::npos);
+    REQUIRE(noOpCheck != std::string::npos);
+    REQUIRE(foreignThrow != std::string::npos);
+    CHECK(textureCast < noOpCheck);
+    CHECK(bufferCast < noOpCheck);
+    CHECK(foreignThrow < noOpCheck);
+}
+
+TEST_CASE("D3D12 textures expose public RHI access metadata", "[RHI][D3D12][Texture]")
+{
+    const std::string textureHeader = ReadD3D12PrivateSource("D3D12Texture.h");
+    const std::string textureSource = ReadD3D12PrivateSource("D3D12Texture.cpp");
+
+    CHECK(textureHeader.find("GetCurrentAccess() const noexcept override") != std::string::npos);
+    CHECK(textureHeader.find("SetCurrentAccess(Ant::RHI::ResourceAccess access)") != std::string::npos);
+    CHECK(textureHeader.find("Ant::RHI::ResourceAccess m_CurrentAccess") != std::string::npos);
+    CHECK(textureSource.find("ResourceAccess::ShaderResource") != std::string::npos);
+    CHECK(textureSource.find("ResourceAccess::Unknown") != std::string::npos);
+}
+
+TEST_CASE("D3D12 texture resources and descriptors release through queue fences", "[RHI][D3D12][Texture][Lifetime]")
+{
+    const std::string textureHeader = ReadD3D12PrivateSource("D3D12Texture.h");
+    const std::string textureSource = ReadD3D12PrivateSource("D3D12Texture.cpp");
+    const std::string deviceHeader = ReadD3D12PrivateSource("D3D12Device.h");
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+    const std::string depthHeader = ReadD3D12PrivateSource("D3D12DepthBuffer.h");
+    const std::string depthSource = ReadD3D12PrivateSource("D3D12DepthBuffer.cpp");
+
+    CHECK(textureHeader.find("std::shared_ptr<D3D12CommandQueue> m_OwnerQueue") != std::string::npos);
+    CHECK(textureSource.find("m_OwnerQueue->DeferredDelete") != std::string::npos);
+    CHECK(textureSource.find("DeferredFreeShaderResourceDescriptor") != std::string::npos);
+    CHECK(deviceHeader.find("PendingShaderResourceDescriptor") != std::string::npos);
+    CHECK(deviceSource.find("RetireShaderResourceDescriptors") != std::string::npos);
+    CHECK(deviceSource.find("m_GraphicsQueue->GetCompletedFenceValue()") != std::string::npos);
+    CHECK(depthHeader.find("std::shared_ptr<D3D12CommandQueue> m_OwnerQueue") != std::string::npos);
+    CHECK(depthSource.find("ReleaseResources()") != std::string::npos);
+    CHECK(depthSource.find("m_OwnerQueue->DeferredDelete") != std::string::npos);
 }

@@ -65,6 +65,7 @@ namespace
         };
 
         void Begin() override {}
+        void Transition(const Ant::RHI::ResourceTransitionDesc&) override {}
         void BeginSwapChainRenderPass(
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}
@@ -185,6 +186,9 @@ TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mes
 
     REQUIRE(resource.Init(device, asset, "Triangle"));
     REQUIRE(resource.IsValid());
+    CHECK(resource.IsInitialized());
+    CHECK(resource.GetState() == Ant::Render::RenderResourceState::Initialized);
+    CHECK(resource.GetDebugName() == "Triangle");
     CHECK(device.m_CreateBufferCount == 2);
 
     const Ant::Render::RenderMesh& mesh = resource.GetRenderMesh();
@@ -225,6 +229,11 @@ TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mes
     CHECK(uploadedIndices[0] == 0u);
     CHECK(uploadedIndices[1] == 1u);
     CHECK(uploadedIndices[2] == 2u);
+
+    resource.ReleaseResource();
+    CHECK_FALSE(resource.IsValid());
+    CHECK_FALSE(resource.IsInitialized());
+    CHECK(resource.GetState() == Ant::Render::RenderResourceState::Released);
 }
 
 TEST_CASE("StaticMeshRenderResource rejects invalid assets before creating RHI buffers", "[Renderer]")
@@ -257,6 +266,7 @@ TEST_CASE("StaticMeshRenderResource preserves the previous mesh when reinitializ
 
     CHECK_THROWS_AS(resource.Init(device, asset, "Replacement"), std::runtime_error);
     REQUIRE(resource.IsValid());
+    CHECK(resource.IsInitialized());
     CHECK(resource.GetRenderMesh().m_VertexBuffer == initialVertexBuffer);
     CHECK(resource.GetRenderMesh().m_IndexBuffer == initialIndexBuffer);
 }

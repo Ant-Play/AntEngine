@@ -5,6 +5,7 @@
 #include <SandboxDynamicScene.h>
 #include <StaticMeshComponent.h>
 #include <World.h>
+#include <RHIDevice.h>
 
 #include <catch_amalgamated.hpp>
 
@@ -71,6 +72,21 @@ TEST_CASE("Sandbox debug UI render smoke opts into DebugUI", "[Sandbox]")
     CHECK(mode.m_bEnableRenderer);
     CHECK(mode.m_bEnableDebugUI);
     CHECK(mode.m_bEnableDynamicScene);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("Sandbox render smoke can select NullRHI", "[Sandbox][RHI]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeRender[] = "--smoke-render";
+    char nullRhi[] = "--rhi=null";
+    char* argv[] = {Arg(executable), Arg(smokeRender), Arg(nullRhi)};
+
+    const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(3, argv);
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDynamicScene);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Null);
     CHECK(mode.m_MaxFrames == 3);
 }
 

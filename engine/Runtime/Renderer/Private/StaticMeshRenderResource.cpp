@@ -134,12 +134,14 @@ namespace Ant::Render
             return false;
         }
 
-        Reset();
-        m_VertexBuffer = std::move(vertexBuffer);
-        m_IndexBuffer = std::move(indexBuffer);
-        m_RenderMesh = RenderMesh{
-            .m_VertexBuffer = m_VertexBuffer.get(),
-            .m_IndexBuffer = m_IndexBuffer.get(),
+        SetDebugName(debugName);
+
+        ReleaseResource();
+        m_StagedVertexBuffer = std::move(vertexBuffer);
+        m_StagedIndexBuffer = std::move(indexBuffer);
+        m_StagedRenderMesh = RenderMesh{
+            .m_VertexBuffer = m_StagedVertexBuffer.get(),
+            .m_IndexBuffer = m_StagedIndexBuffer.get(),
             .m_VertexStrideInBytes = renderMesh.m_VertexStrideInBytes,
             .m_VertexCount = renderMesh.m_VertexCount,
             .m_IndexFormat = renderMesh.m_IndexFormat,
@@ -147,22 +149,28 @@ namespace Ant::Render
             .m_StartIndex = renderMesh.m_StartIndex,
             .m_BaseVertex = renderMesh.m_BaseVertex,
         };
-        m_LocalBounds = localBounds;
+        m_StagedLocalBounds = localBounds;
+        if (!InitResource(device))
+        {
+            m_StagedRenderMesh = {};
+            m_StagedLocalBounds = Ant::Math::Bounds();
+            m_StagedIndexBuffer.reset();
+            m_StagedVertexBuffer.reset();
+            return false;
+        }
 
         return true;
     }
 
     void StaticMeshRenderResource::Reset() noexcept
     {
-        m_RenderMesh = {};
-        m_LocalBounds = Ant::Math::Bounds();
-        m_IndexBuffer.reset();
-        m_VertexBuffer.reset();
+        ReleaseResource();
+        ReleaseRHI();
     }
 
     bool StaticMeshRenderResource::IsValid() const noexcept
     {
-        return m_RenderMesh.IsValid();
+        return IsInitialized() && m_RenderMesh.IsValid();
     }
 
     const RenderMesh& StaticMeshRenderResource::GetRenderMesh() const noexcept
@@ -173,5 +181,44 @@ namespace Ant::Render
     const Ant::Math::Bounds& StaticMeshRenderResource::GetLocalBounds() const noexcept
     {
         return m_LocalBounds;
+    }
+
+    bool StaticMeshRenderResource::InitRHI(Ant::RHI::IRHIDevice&)
+    {
+        if (m_StagedVertexBuffer == nullptr ||
+            m_StagedIndexBuffer == nullptr ||
+            !m_StagedRenderMesh.IsValid())
+        {
+            return false;
+        }
+
+        m_VertexBuffer = std::move(m_StagedVertexBuffer);
+        m_IndexBuffer = std::move(m_StagedIndexBuffer);
+        m_RenderMesh = RenderMesh{
+            .m_VertexBuffer = m_VertexBuffer.get(),
+            .m_IndexBuffer = m_IndexBuffer.get(),
+            .m_VertexStrideInBytes = m_StagedRenderMesh.m_VertexStrideInBytes,
+            .m_VertexCount = m_StagedRenderMesh.m_VertexCount,
+            .m_IndexFormat = m_StagedRenderMesh.m_IndexFormat,
+            .m_IndexCount = m_StagedRenderMesh.m_IndexCount,
+            .m_StartIndex = m_StagedRenderMesh.m_StartIndex,
+            .m_BaseVertex = m_StagedRenderMesh.m_BaseVertex,
+        };
+        m_LocalBounds = m_StagedLocalBounds;
+        m_StagedRenderMesh = {};
+        m_StagedLocalBounds = Ant::Math::Bounds();
+        return true;
+    }
+
+    void StaticMeshRenderResource::ReleaseRHI() noexcept
+    {
+        m_RenderMesh = {};
+        m_LocalBounds = Ant::Math::Bounds();
+        m_IndexBuffer.reset();
+        m_VertexBuffer.reset();
+        m_StagedRenderMesh = {};
+        m_StagedLocalBounds = Ant::Math::Bounds();
+        m_StagedIndexBuffer.reset();
+        m_StagedVertexBuffer.reset();
     }
 }

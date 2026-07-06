@@ -31,7 +31,7 @@ namespace Ant::Render
     {
         bool m_bEnableDebugLayer = true;
         bool m_bEnableVSync = true;
-        bool m_bDrawLegacyFirstLightTriangle = false;
+        Ant::RHI::RHIBackendType m_Backend = Ant::RHI::RHIBackendType::Default;
         const Ant::Scene::World* m_World = nullptr;
         Ant::DebugUI::DebugUISystem* m_DebugUI = nullptr;
         Ant::RHI::ClearColor m_ClearColor = Ant::RHI::ClearColor(0.02f, 0.04f, 0.08f, 1.0f);
@@ -61,7 +61,6 @@ namespace Ant::Render
         void PopulateEditorViewportImage(Ant::DebugUI::DebugUIFrameContext& context) const;
         bool EnsureEditorViewportTexture(std::uint32_t width, std::uint32_t height);
         void ResetEditorViewportTexture();
-        void RenderSceneToEditorViewport(std::uint32_t width, std::uint32_t height);
         void DrawSceneContentForCurrentPass();
 
         FirstLightRendererDesc m_Desc;
@@ -77,6 +76,5 @@ namespace Ant::Render
         std::uint32_t m_EditorViewportTextureHeight = 0;
         bool m_bInitialized = false;
         bool m_bSceneDrawnThisFrame = false;
-        bool m_bRenderingEditorViewportTexture = false;
     };
 }

@@ -36,6 +36,7 @@ namespace
     {
     public:
         void Begin() override {}
+        void Transition(const Ant::RHI::ResourceTransitionDesc&) override {}
         void BeginSwapChainRenderPass(
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}
@@ -98,6 +99,7 @@ namespace
         }
 
         void BeginFrame() override { ++m_BeginFrameCount; }
+        void EndFrame() override { ++m_EndFrameCount; }
         void Render(Ant::RHI::IRHICommandList&) override { ++m_RenderCount; }
 
         bool ProcessRawWindowMessage(
@@ -122,6 +124,7 @@ namespace
         std::intptr_t m_RawMessageResult = 42;
         int m_InitializeCount = 0;
         int m_BeginFrameCount = 0;
+        int m_EndFrameCount = 0;
         int m_RenderCount = 0;
         int m_ShutdownCount = 0;
         void* m_LastNativeWindowHandle = nullptr;
@@ -229,4 +232,23 @@ TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwardin
 
     CHECK_FALSE(system.IsInitialized());
     CHECK(backendView->m_ShutdownCount == 1);
+}
+
+TEST_CASE("DebugUISystem can end an active frame without rendering", "[DebugUI][Lifetime]")
+{
+    auto backend = std::make_unique<RecordingBackend>();
+    RecordingBackend* backendView = backend.get();
+    Ant::DebugUI::DebugUISystem system(std::move(backend));
+    FakeWindow window;
+    FakeDevice device;
+    FakeSwapChain swapChain;
+
+    REQUIRE(system.Initialize(window, device, swapChain));
+
+    system.BeginFrame();
+    system.EndFrame();
+
+    CHECK(backendView->m_BeginFrameCount == 1);
+    CHECK(backendView->m_EndFrameCount == 1);
+    CHECK(backendView->m_RenderCount == 0);
 }

@@ -30,6 +30,14 @@ namespace Ant::DebugUI
                 }
             }
 
+            void EndFrame() override
+            {
+                if (m_Bridge != nullptr)
+                {
+                    m_Bridge->EndImGuiFrame();
+                }
+            }
+
             void Render(Ant::RHI::IRHICommandList& commandList) override
             {
                 if (m_Bridge != nullptr)

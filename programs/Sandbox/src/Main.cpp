@@ -17,7 +17,11 @@
 #include <iostream>
 #include <memory>
 
+#include "NullRHI.h"
+
 #if defined(_WIN32)
+#include "D3D12RHI.h"
+
 #include <imgui.h>
 #endif
 
@@ -69,10 +73,12 @@ namespace
         SandboxListener(
             bool bEnableRenderer,
             bool bEnableDebugUI,
-            bool bEnableDynamicScene)
+            bool bEnableDynamicScene,
+            Ant::RHI::RHIBackendType rhiBackend)
             : m_bEnableRenderer(bEnableRenderer)
             , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
+            , m_RHIBackend(rhiBackend)
         {
         }
 
@@ -154,6 +160,7 @@ namespace
             m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_Backend = m_RHIBackend;
             rendererDesc.m_World = &m_World;
             if (m_bEnableDebugUI)
             {
@@ -210,6 +217,7 @@ namespace
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         bool m_bRenderInitializationFailed = false;
     };
 }
@@ -218,11 +226,17 @@ int main(int argc, char** argv)
 {
     try
     {
+#if defined(_WIN32)
+        Ant::D3D12::RegisterD3D12Backend();
+#endif
+        Ant::NullRHI::RegisterNullBackend();
+
         const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
         SandboxListener listener(
             runMode.m_bEnableRenderer,
             runMode.m_bEnableDebugUI,
-            runMode.m_bEnableDynamicScene);
+            runMode.m_bEnableDynamicScene,
+            runMode.m_RHIBackend);
 
         Ant::Application::EngineLoopDesc desc;
         desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";

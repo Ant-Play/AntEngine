@@ -81,6 +81,16 @@ namespace Ant::DebugUI
         m_Backend->BeginFrame();
     }
 
+    void DebugUISystem::EndFrame()
+    {
+        if (!m_bInitialized || m_Backend == nullptr)
+        {
+            return;
+        }
+
+        m_Backend->EndFrame();
+    }
+
     void DebugUISystem::DrawPanels(const DebugUIFrameContext& context)
     {
         for (const PanelEntry& entry : m_Panels)

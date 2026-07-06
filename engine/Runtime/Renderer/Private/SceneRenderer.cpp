@@ -333,6 +333,26 @@ namespace Ant::Render
         }
     }
 
+    void SceneRenderer::AddBasePass(
+        Ant::Render::RenderGraphBuilder& graph,
+        const SceneBasePassGraphDesc& desc) const
+    {
+        Ant::Render::RenderGraphRasterPassDesc passDesc;
+        passDesc.m_Name = desc.m_DebugName;
+        passDesc.m_ColorTarget = desc.m_ColorTarget;
+        passDesc.m_SwapChainTarget = desc.m_SwapChainTarget;
+        passDesc.m_ColorClear = desc.m_ClearColor;
+        passDesc.m_DepthAttachment = desc.m_DepthAttachment;
+        passDesc.m_Viewport = desc.m_Viewport;
+
+        graph.AddRasterPass(
+            std::move(passDesc),
+            [this](Ant::RHI::IRHICommandList& commandList)
+            {
+                Draw(commandList);
+            });
+    }
+
     bool SceneRenderer::HasCamera() const noexcept
     {
         return m_bHasCamera;

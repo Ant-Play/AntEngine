@@ -169,6 +169,14 @@ target_link_libraries(AntRHITests PRIVATE
   Ant::RHI
 )
 
+ant_add_test_executable(AntNullRHITests
+  RHI/NullRHITests.cpp
+)
+
+target_link_libraries(AntNullRHITests PRIVATE
+  Ant::NullRHI
+)
+
 if(WIN32)
   ant_add_test_executable(AntD3D12RHITests
     RHI/D3D12CommandSubmissionTests.cpp
@@ -200,6 +208,8 @@ endif()
 
 ant_add_test_executable(AntRenderCoreTests
   RenderCore/RenderFrameTests.cpp
+  RenderCore/RenderGraphTests.cpp
+  RenderCore/RenderResourceTests.cpp
 )
 
 target_link_libraries(AntRenderCoreTests PRIVATE
@@ -226,6 +236,8 @@ ant_add_test_executable(AntRendererTests
 target_compile_definitions(AntRendererTests PRIVATE
   ANT_RENDERER_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Public"
   ANT_RENDERER_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Private"
+  ANT_RENDERER_CMAKE_FILE="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/CMakeLists.txt"
+  ANT_D3D12_RHI_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Public"
   ANT_SANDBOX_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/Sandbox/src"
   ANT_EDITOR_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/AntEditor/src"
   ANT_EDITOR_IMGUI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui"
@@ -247,5 +259,6 @@ target_include_directories(AntSandboxModeTests PRIVATE
 
 target_link_libraries(AntSandboxModeTests PRIVATE
   Ant::Asset
+  Ant::RHI
   Ant::Scene
 )

@@ -26,6 +26,7 @@ namespace
     {
     public:
         void Begin() override {}
+        void Transition(const Ant::RHI::ResourceTransitionDesc&) override {}
         void BeginSwapChainRenderPass(
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}

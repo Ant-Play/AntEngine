@@ -3,13 +3,11 @@
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
 #include "DebugUISystem.h"
+#include "RHIBackend.h"
+#include "RenderGraphBuilder.h"
 #include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshRenderResource.h"
-
-#if defined(_WIN32)
-#include "D3D12RHI.h"
-#endif
 
 #include <algorithm>
 #include <cmath>
@@ -70,6 +68,7 @@ namespace Ant::Render
         m_Desc = desc;
 
         Ant::RHI::DeviceDesc deviceDesc;
+        deviceDesc.m_Backend = desc.m_Backend;
         deviceDesc.m_bEnableDebugLayer = desc.m_bEnableDebugLayer;
 
         bool bDeviceCreated = TryCreateDevice(deviceDesc);
@@ -78,7 +77,7 @@ namespace Ant::Render
             ANT_LOG(
                 LogFirstLightRenderer,
                 Warning,
-                "Retrying D3D12 device creation without debug layer");
+                "Retrying RHI device creation without debug layer");
             deviceDesc.m_bEnableDebugLayer = false;
             bDeviceCreated = TryCreateDevice(deviceDesc);
         }
@@ -146,7 +145,7 @@ namespace Ant::Render
 
         m_bInitialized = true;
 
-        ANT_LOG(LogFirstLightRenderer, Display, "D3D12 adapter: {}", m_AdapterName);
+        ANT_LOG(LogFirstLightRenderer, Display, "RHI adapter: {}", m_AdapterName);
         return true;
     }
 
@@ -159,6 +158,40 @@ namespace Ant::Render
 
 #if defined(_WIN32)
         bool bDebugUIFrameActive = false;
+        struct DebugUIFrameScopeGuard
+        {
+            Ant::DebugUI::DebugUISystem* m_System = nullptr;
+            bool* m_bActive = nullptr;
+
+            ~DebugUIFrameScopeGuard()
+            {
+                if (m_System == nullptr || m_bActive == nullptr || !*m_bActive)
+                {
+                    return;
+                }
+
+                try
+                {
+                    m_System->EndFrame();
+                }
+                catch (...)
+                {
+                }
+                *m_bActive = false;
+            }
+
+            void Dismiss() noexcept
+            {
+                if (m_bActive != nullptr)
+                {
+                    *m_bActive = false;
+                }
+            }
+        };
+        DebugUIFrameScopeGuard debugUIFrameGuard{
+            .m_System = m_Desc.m_DebugUI,
+            .m_bActive = &bDebugUIFrameActive,
+        };
         if (m_Desc.m_DebugUI != nullptr)
         {
             m_Desc.m_DebugUI->BeginFrame();
@@ -237,37 +270,103 @@ namespace Ant::Render
         if (bSubmitFrame)
         {
             m_CommandList->Begin();
+            Ant::Render::RenderGraphBuilder graph("FirstLightFrame");
+            const Ant::Render::RenderGraphSwapChainHandle swapChainTarget =
+                graph.ImportSwapChain(Ant::Render::RenderGraphSwapChainImportDesc{
+                    .m_Name = "SwapChainBackBuffer",
+                    .m_SwapChain = m_SwapChain.get(),
+                });
+
 #if defined(_WIN32)
-            if (bUseEditorViewportTexture && bCanDrawSceneThisFrame)
+            Ant::Render::RenderGraphTextureHandle editorViewportTarget;
+            if (bUseEditorViewportTexture &&
+                bCanDrawSceneThisFrame &&
+                m_EditorViewportTexture != nullptr)
             {
-                RenderSceneToEditorViewport(viewportWidth, viewportHeight);
+                editorViewportTarget =
+                    graph.ImportTexture(Ant::Render::RenderGraphTextureImportDesc{
+                        .m_Name = "EditorViewportColor",
+                        .m_Texture = m_EditorViewportTexture.get(),
+                        .m_InitialAccess = m_EditorViewportTexture->GetCurrentAccess(),
+                        .m_FinalAccess = Ant::RHI::ResourceAccess::ShaderResource,
+                    });
+
+                if (m_SceneRenderer != nullptr)
+                {
+                    SceneBasePassGraphDesc scenePassDesc;
+                    scenePassDesc.m_ColorTarget = editorViewportTarget;
+                    scenePassDesc.m_ClearColor = EditorViewportClearColor();
+                    scenePassDesc.m_DepthAttachment.m_bEnabled = true;
+                    scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
+                        static_cast<float>(viewportWidth),
+                        static_cast<float>(viewportHeight));
+                    scenePassDesc.m_DebugName = "EditorSceneBasePass";
+                    m_SceneRenderer->AddBasePass(graph, scenePassDesc);
+                }
+                else
+                {
+                    Ant::Render::RenderGraphRasterPassDesc scenePassDesc;
+                    scenePassDesc.m_Name = "EditorDemoBasePass";
+                    scenePassDesc.m_ColorTarget = editorViewportTarget;
+                    scenePassDesc.m_ColorClear = EditorViewportClearColor();
+                    scenePassDesc.m_DepthAttachment.m_bEnabled = true;
+                    scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
+                        static_cast<float>(viewportWidth),
+                        static_cast<float>(viewportHeight));
+                    graph.AddRasterPass(
+                        std::move(scenePassDesc),
+                        [this](Ant::RHI::IRHICommandList&)
+                        {
+                            m_bSceneDrawnThisFrame = false;
+                            DrawSceneContentForCurrentPass();
+                        });
+                }
             }
 #endif
-            Ant::RHI::SwapChainRenderPassDesc renderPassDesc;
-            renderPassDesc.m_ColorClear = m_Desc.m_ClearColor;
-            renderPassDesc.m_DepthAttachment.m_bEnabled = true;
+
+            Ant::Render::RenderGraphRasterPassDesc swapChainPassDesc;
+            swapChainPassDesc.m_Name = "SwapChainFramePass";
+            swapChainPassDesc.m_SwapChainTarget = swapChainTarget;
+            swapChainPassDesc.m_ColorClear = m_Desc.m_ClearColor;
+            swapChainPassDesc.m_DepthAttachment.m_bEnabled = true;
 #if defined(_WIN32)
             if (bUseEditorViewportTexture)
             {
-                renderPassDesc.m_DepthAttachment.m_bEnabled = false;
+                swapChainPassDesc.m_DepthAttachment.m_bEnabled = false;
+                if (editorViewportTarget.IsValid())
+                {
+                    swapChainPassDesc.m_ReadTextures.push_back(editorViewportTarget);
+                }
             }
 #endif
-            m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc);
+            graph.AddRasterPass(
+                std::move(swapChainPassDesc),
+                [this, bCanDrawSceneThisFrame
 #if defined(_WIN32)
-            if (bCanDrawSceneThisFrame &&
-                (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture))
+                 , bUseEditorViewportTexture
+                 , &debugUIFrameGuard
 #endif
-            {
-                m_bSceneDrawnThisFrame = false;
-                DrawSceneContentForCurrentPass();
-            }
+                ](Ant::RHI::IRHICommandList&)
+                {
 #if defined(_WIN32)
-            if (m_Desc.m_DebugUI != nullptr)
-            {
-                m_Desc.m_DebugUI->Render(*m_CommandList);
-            }
+                    if (bCanDrawSceneThisFrame &&
+                        (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture))
+#else
+                    if (bCanDrawSceneThisFrame)
 #endif
-            m_CommandList->EndSwapChainRenderPass(*m_SwapChain);
+                    {
+                        m_bSceneDrawnThisFrame = false;
+                        DrawSceneContentForCurrentPass();
+                    }
+#if defined(_WIN32)
+                    if (m_Desc.m_DebugUI != nullptr)
+                    {
+                        m_Desc.m_DebugUI->Render(*m_CommandList);
+                        debugUIFrameGuard.Dismiss();
+                    }
+#endif
+                });
+            graph.Execute(*m_CommandList);
             m_CommandList->End();
 
             Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
@@ -314,7 +413,6 @@ namespace Ant::Render
 
         if (m_EditorViewportTexture != nullptr)
         {
-            m_Device->GetGraphicsQueue().WaitForIdle();
             ResetEditorViewportTexture();
         }
 
@@ -350,46 +448,12 @@ namespace Ant::Render
         m_EditorViewportTextureHeight = 0;
     }
 
-    void FirstLightRenderer::RenderSceneToEditorViewport(
-        std::uint32_t width,
-        std::uint32_t height)
-    {
-        ANT_CHECK(m_CommandList != nullptr);
-        ANT_CHECK(m_EditorViewportTexture != nullptr);
-
-        Ant::RHI::TextureRenderPassDesc texturePassDesc;
-        texturePassDesc.m_ColorTarget = m_EditorViewportTexture.get();
-        texturePassDesc.m_ColorClear = EditorViewportClearColor();
-        texturePassDesc.m_DepthAttachment.m_bEnabled = true;
-        texturePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
-            static_cast<float>(width),
-            static_cast<float>(height));
-
-        m_CommandList->BeginTextureRenderPass(texturePassDesc);
-        m_bSceneDrawnThisFrame = false;
-        m_bRenderingEditorViewportTexture = true;
-        DrawSceneContentForCurrentPass();
-        m_bRenderingEditorViewportTexture = false;
-        m_CommandList->EndTextureRenderPass();
-    }
-
     void FirstLightRenderer::DrawSceneContentForCurrentPass()
     {
         if (m_bSceneDrawnThisFrame)
         {
             return;
         }
-
-#if defined(_WIN32)
-        if (m_Desc.m_bDrawLegacyFirstLightTriangle && !m_bRenderingEditorViewportTexture)
-        {
-            if (Ant::D3D12::IFirstLightD3D12Device* firstLightDevice =
-                    Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
-            {
-                firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
-            }
-        }
-#endif
 
         if (m_SceneRenderer != nullptr)
         {
@@ -475,22 +539,16 @@ namespace Ant::Render
 
     bool FirstLightRenderer::TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc)
     {
-#if defined(_WIN32)
         try
         {
-            m_Device = Ant::D3D12::CreateD3D12Device(deviceDesc);
+            m_Device = Ant::RHI::CreateDevice(deviceDesc);
             return true;
         }
         catch (const std::exception& exception)
         {
-            ANT_LOG(LogFirstLightRenderer, Error, "Failed to create D3D12 device: {}", exception.what());
+            ANT_LOG(LogFirstLightRenderer, Error, "Failed to create RHI device: {}", exception.what());
             m_Device.reset();
             return false;
         }
-#else
-        (void)deviceDesc;
-        ANT_LOG(LogFirstLightRenderer, Error, "FirstLightRenderer currently requires Windows D3D12");
-        return false;
-#endif
     }
 }

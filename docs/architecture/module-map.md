@@ -60,6 +60,10 @@ Responsibilities:
 
 - API-neutral graphics contracts for devices, swap chains, command lists,
   queues, frame data, resources, formats, clear colors, and viewports
+- backend selection through `RHIBackendType`, `DeviceDesc::m_Backend`, and
+  `Ant::RHI::CreateDevice`
+- backend-neutral resource metadata through `RHIResourceType`, debug names,
+  current `ResourceAccess`, and `ResourceTransitionDesc`
 - generic indexed mesh draw packet contracts through `DrawMeshDesc`
 - public headers that compile without Windows, D3D12, DXGI, WRL, or ImGui
 - backend-neutral ownership boundaries consumed by renderer code
@@ -72,13 +76,30 @@ Responsibilities:
 
 - first RHI backend implementation for Windows Direct3D 12
 - D3D12 device, DXGI factory/adapter, swap chain, RTV heap, command queue/list,
-  fence, first-light pipeline, and backend-specific extension hooks
+  fence, mesh pipeline, frame resources, deferred deletion, and ImGui bridge
+- translation from backend-neutral `ResourceAccess` to D3D12 resource states
+- queue/fence-aware release for buffers, referenced draw resources, textures,
+  depth attachments, and shader-resource descriptor reuse
 - D3D12-specific includes, COM pointers, DXGI formats, descriptor heaps, and
   native command list details
+- registration through `Ant::D3D12::RegisterD3D12Backend`
 
 The target remains `Ant::D3D12RHI`, with public include
 `D3D12RHI.h`, so consumers do not depend on the physical backend folder
 layout.
+
+### NullRHI Backend
+
+Path: `engine/Runtime/RHI/Backends/NullRHI`
+
+Responsibilities:
+
+- backend implementation with no native graphics API objects
+- records and validates command-list, resource-transition, render-pass, draw,
+  queue, fence, swap-chain, buffer, and texture contracts
+- provides focused backend-neutral tests where hardware output is unnecessary
+- registration through `Ant::NullRHI::RegisterNullBackend`
+- depends on RHI only
 
 ### RenderCore
 
@@ -87,9 +108,12 @@ Path: `engine/Runtime/RenderCore`
 Responsibilities:
 
 - frame-level render helpers such as `RenderFrame` and `FrameRenderContext`
+- explicit synchronous render-resource lifetime through `RenderResource`
 - render-facing large-world helpers such as `RenderRelativeMatrix`
 - scene-free render packets such as `RenderCamera` and `RenderMesh`
-- future render resources, pass helpers, and render graph foundations
+- frame-local render graph declarations through `RenderGraphBuilder`, typed
+  imported texture/swap-chain handles, raster pass descriptors, and linear
+  execution/validation
 - depends on Core and RHI
 - does not depend on D3D12RHI, Renderer, Application, scene, editor, or gameplay
 
@@ -130,15 +154,18 @@ Responsibilities:
 - first-light and minimal scene drawing policy for clear, mesh draws, and
   overlay content
 - `SceneRenderer` extraction from Scene components into renderer-owned resources
-- `StaticMeshRenderResource` upload from CPU mesh assets to RHI buffers
+- `StaticMeshRenderResource` upload from CPU mesh assets to RHI buffers through
+  `RenderResource` lifetime
+- RenderGraph pass construction for scene, editor viewport, swap-chain, and
+  DebugUI ordering
 - user-facing render orchestration for Sandbox
 - public API that stays D3D12-free and ImGui-free
-- depends publicly on Application, Core, RHI, and RenderCore
-- uses Asset, Scene, D3D12RHI, and DebugUI privately
+- depends publicly on Application, Core, RHI, RenderCore, and Scene
+- uses Asset and DebugUI privately
+- creates devices through the backend-neutral RHI factory
 
-Renderer private implementation may temporarily consume D3D12RHI extension hooks
-for early milestones. DebugUI and backend adapters absorb ImGui and native
-backend binding details.
+Programs and backend modules own concrete backend registration. DebugUI and
+backend adapters absorb ImGui and native backend binding details.
 
 ### DebugUI
 
@@ -191,8 +218,11 @@ Responsibilities:
 - runs through `EngineLoop`
 - supports `--smoke` for log-only automated checks
 - supports `--smoke-render` for bounded D3D12 first-light render checks
+- supports `--smoke-render --rhi=null` for bounded NullRHI renderer contract
+  checks
 - supports `--debug-ui` with `--smoke-render` to exercise the DebugUI-backed
   first-light overlay
+- registers D3D12 on Windows and NullRHI at the program boundary
 - becomes the early runtime playground before the editor exists
 
 ### AntEditor
@@ -206,6 +236,8 @@ Responsibilities:
 - runs through `EngineLoop`;
 - supports `--smoke` for log-only automated checks;
 - supports `--smoke-render` for bounded render smoke checks;
+- registers D3D12 as the concrete RHI backend at the program boundary on
+  Windows;
 - validates dock layout, viewport presentation, resize behavior, and editor
   panel interactions during Milestone 5.
 
@@ -217,5 +249,8 @@ Responsibilities:
 
 - CTest-driven checks
 - focused tests per Runtime module
+- `AntNullRHITests` for backend-neutral RHI contract validation
+- `AntRenderCoreTests` for render-resource lifecycle and render graph behavior
+- `AntSandboxNullRHISmoke` for renderer frame-flow validation through NullRHI
 - log-only and render smoke checks through Sandbox and AntEditor
 - no dependency from Runtime modules back to test code

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "RHIDevice.h"
+
 #include <cstdint>
 #include <string_view>
 
@@ -10,6 +12,7 @@ namespace Ant::Sandbox
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
     };
 
@@ -35,8 +38,19 @@ namespace Ant::Sandbox
 
         SandboxRunMode mode;
         mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bStressRender;
-        mode.m_bEnableDebugUI = mode.m_bEnableRenderer && bDebugUI;
         mode.m_bEnableDynamicScene = bSmokeRender || bStressRender;
+        if (HasArgument(argc, argv, "--rhi=null"))
+        {
+            mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;
+        }
+        else if (HasArgument(argc, argv, "--rhi=d3d12"))
+        {
+            mode.m_RHIBackend = Ant::RHI::RHIBackendType::D3D12;
+        }
+        mode.m_bEnableDebugUI =
+            mode.m_bEnableRenderer &&
+            bDebugUI &&
+            mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
         mode.m_MaxFrames = bStressRender ? 16u : ((bSmoke || bSmokeRender) ? 3u : 0u);
         return mode;
     }

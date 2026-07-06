@@ -7,15 +7,6 @@
 
 namespace Ant::D3D12
 {
-    class IFirstLightD3D12Device
-    {
-    public:
-        virtual ~IFirstLightD3D12Device() = default;
-        virtual void DrawFirstLightTriangle(
-            Ant::RHI::IRHICommandList& commandList,
-            Ant::RHI::IRHISwapChain& swapChain) = 0;
-    };
-
     class IImGuiD3D12Bridge
     {
     public:
@@ -24,6 +15,7 @@ namespace Ant::D3D12
             void* nativeWindowHandle,
             Ant::RHI::IRHISwapChain& swapChain) = 0;
         virtual void BeginImGuiFrame() = 0;
+        virtual void EndImGuiFrame() = 0;
         virtual void RenderImGui(Ant::RHI::IRHICommandList& commandList) = 0;
         [[nodiscard]] virtual bool ProcessImGuiWindowMessage(
             void* nativeWindowHandle,
@@ -36,12 +28,7 @@ namespace Ant::D3D12
 
     std::unique_ptr<Ant::RHI::IRHIDevice> CreateD3D12Device(
         const Ant::RHI::DeviceDesc& desc);
-
-    inline IFirstLightD3D12Device* GetFirstLightD3D12Device(
-        Ant::RHI::IRHIDevice& device) noexcept
-    {
-        return dynamic_cast<IFirstLightD3D12Device*>(&device);
-    }
+    void RegisterD3D12Backend();
 
     inline IImGuiD3D12Bridge* GetImGuiD3D12Bridge(
         Ant::RHI::IRHIDevice& device) noexcept

@@ -1,0 +1,362 @@
+#include "NullRHI.h"
+#include "RHIBackend.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <cstdint>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace
+{
+    class ForeignTexture final : public Ant::RHI::IRHITexture
+    {
+    public:
+        explicit ForeignTexture(Ant::RHI::TextureDesc desc)
+            : m_Desc(std::move(desc))
+        {
+        }
+
+        const Ant::RHI::TextureDesc& GetDesc() const noexcept override
+        {
+            return m_Desc;
+        }
+
+        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+        {
+            return {};
+        }
+
+    private:
+        Ant::RHI::TextureDesc m_Desc;
+    };
+
+    std::unique_ptr<Ant::RHI::IRHIDevice> CreateNullDeviceForTest()
+    {
+        Ant::NullRHI::RegisterNullBackend();
+
+        Ant::RHI::DeviceDesc desc;
+        desc.m_Backend = Ant::RHI::RHIBackendType::Null;
+        return Ant::RHI::CreateDevice(desc);
+    }
+
+    std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::RHI::IRHIDevice& device,
+        Ant::RHI::BufferUsage usage,
+        std::string debugName)
+    {
+        if (usage == Ant::RHI::BufferUsage::Vertex)
+        {
+            const float data[] = {
+                0.0f, 0.0f, 0.0f,
+                1.0f, 0.0f, 0.0f,
+                0.0f, 1.0f, 0.0f,
+            };
+            const Ant::RHI::BufferDesc desc{
+                .m_SizeInBytes = sizeof(data),
+                .m_Usage = usage,
+                .m_DebugName = std::move(debugName),
+            };
+            const Ant::RHI::BufferInitialData initialData{
+                .m_Data = data,
+                .m_SizeInBytes = sizeof(data),
+            };
+
+            return device.CreateBuffer(desc, &initialData);
+        }
+
+        const std::uint32_t data[] = {0u, 1u, 2u};
+        const Ant::RHI::BufferDesc desc{
+            .m_SizeInBytes = sizeof(data),
+            .m_Usage = usage,
+            .m_DebugName = std::move(debugName),
+        };
+        const Ant::RHI::BufferInitialData initialData{
+            .m_Data = data,
+            .m_SizeInBytes = sizeof(data),
+        };
+
+        return device.CreateBuffer(desc, &initialData);
+    }
+}
+
+TEST_CASE("NullRHI registers as a backend-neutral device factory", "[RHI][NullRHI]")
+{
+    Ant::NullRHI::RegisterNullBackend();
+
+    Ant::RHI::DeviceDesc desc;
+    desc.m_Backend = Ant::RHI::RHIBackendType::Null;
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::RHI::CreateDevice(desc);
+
+    REQUIRE(device != nullptr);
+    CHECK(device->GetAdapterName() == "NullRHI");
+
+    Ant::RHI::DeviceDesc defaultDesc;
+    std::unique_ptr<Ant::RHI::IRHIDevice> defaultDevice =
+        Ant::RHI::CreateDevice(defaultDesc);
+
+    REQUIRE(defaultDevice != nullptr);
+    CHECK(defaultDevice->GetAdapterName() == "NullRHI");
+}
+
+TEST_CASE("NullRHI validates command-list render-pass ordering", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    REQUIRE(commandList != nullptr);
+
+    CHECK_THROWS_AS(commandList->DrawMesh(Ant::RHI::DrawMeshDesc{}), std::logic_error);
+
+    commandList->Begin();
+    CHECK_THROWS_AS(commandList->End(), std::logic_error);
+
+    Ant::RHI::SwapChainDesc swapChainDesc;
+    swapChainDesc.m_BackBufferCount = 2;
+    std::unique_ptr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(swapChainDesc);
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+    CHECK_THROWS_AS(
+        commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{}),
+        std::logic_error);
+    commandList->EndSwapChainRenderPass(*swapChain);
+    commandList->End();
+}
+
+TEST_CASE("NullRHI executes a bounded mesh draw frame and advances fences", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(Ant::RHI::SwapChainDesc{});
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Vertex, "NullTriangle.Vertices");
+    std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Index, "NullTriangle.Indices");
+
+    commandList->Begin();
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+    commandList->SetMeshUniformData(Ant::RHI::MeshUniformData{});
+    commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+        .m_VertexBuffer = vertexBuffer.get(),
+        .m_IndexBuffer = indexBuffer.get(),
+        .m_VertexStrideInBytes = sizeof(float) * 3,
+        .m_VertexCount = 3,
+        .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+        .m_IndexCount = 3,
+    });
+    commandList->EndSwapChainRenderPass(*swapChain);
+    commandList->End();
+
+    Ant::RHI::IRHICommandQueue& queue = device->GetGraphicsQueue();
+    const std::uint64_t firstFence = queue.Execute(*commandList);
+
+    CHECK(firstFence == 1u);
+    CHECK(queue.GetCompletedFenceValue() == 0u);
+
+    queue.WaitForIdle();
+
+    CHECK(queue.GetCompletedFenceValue() == firstFence);
+    CHECK(swapChain->GetCurrentBackBufferIndex() == 0u);
+
+    swapChain->Present(false);
+
+    CHECK(swapChain->GetCurrentBackBufferIndex() == 1u);
+}
+
+TEST_CASE("NullRHI rejects invalid resources and unfinished command lists", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+
+    CHECK_THROWS_AS(
+        device->CreateBuffer(Ant::RHI::BufferDesc{
+            .m_SizeInBytes = 0,
+            .m_Usage = Ant::RHI::BufferUsage::Vertex,
+            .m_DebugName = "InvalidBuffer",
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        device->CreateTexture(Ant::RHI::TextureDesc{
+            .m_Width = 64,
+            .m_Height = 64,
+            .m_Format = Ant::RHI::Format::Unknown,
+            .m_Usage = Ant::RHI::TextureUsage::RenderTarget,
+            .m_DebugName = "InvalidTexture",
+        }),
+        std::invalid_argument);
+
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    commandList->Begin();
+
+    CHECK_THROWS_AS(device->GetGraphicsQueue().Execute(*commandList), std::logic_error);
+}
+
+TEST_CASE("NullRHI rejects cross-backend texture render-pass targets", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    ForeignTexture foreignTexture(Ant::RHI::TextureDesc{
+        .m_Width = 64,
+        .m_Height = 64,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget,
+        .m_DebugName = "ForeignRenderTarget",
+    });
+    Ant::RHI::TextureRenderPassDesc passDesc;
+    passDesc.m_ColorTarget = &foreignTexture;
+
+    commandList->Begin();
+
+    CHECK_THROWS_AS(commandList->BeginTextureRenderPass(passDesc), std::invalid_argument);
+}
+
+TEST_CASE("NullRHI rejects draw packets with invalid buffer usages and geometry shape", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(Ant::RHI::SwapChainDesc{});
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Vertex, "Valid.Vertices");
+    std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Index, "Valid.Indices");
+    std::unique_ptr<Ant::RHI::IRHIBuffer> uniformBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Uniform, "Wrong.Uniform");
+
+    commandList->Begin();
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+
+    CHECK_THROWS_AS(
+        commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+            .m_VertexBuffer = uniformBuffer.get(),
+            .m_IndexBuffer = indexBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(float) * 3,
+            .m_VertexCount = 3,
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = 3,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+            .m_VertexBuffer = vertexBuffer.get(),
+            .m_IndexBuffer = uniformBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(float) * 3,
+            .m_VertexCount = 3,
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = 3,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+            .m_VertexBuffer = vertexBuffer.get(),
+            .m_IndexBuffer = indexBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(float) * 2,
+            .m_VertexCount = 3,
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = 3,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+            .m_VertexBuffer = vertexBuffer.get(),
+            .m_IndexBuffer = indexBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(float) * 3,
+            .m_VertexCount = 3,
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = 2,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+            .m_VertexBuffer = vertexBuffer.get(),
+            .m_IndexBuffer = indexBuffer.get(),
+            .m_VertexStrideInBytes = sizeof(float) * 3,
+            .m_VertexCount = 3,
+            .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+            .m_IndexCount = 3,
+            .m_BaseVertex = 1,
+        }),
+        std::invalid_argument);
+}
+
+TEST_CASE("NullRHI validates resource access transitions", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 64,
+            .m_Height = 64,
+            .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "GraphColor",
+        });
+    std::unique_ptr<Ant::RHI::IRHITexture> sampledOnly = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 64,
+            .m_Height = 64,
+            .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "SampledOnly",
+        });
+
+    commandList->Begin();
+    commandList->Transition(Ant::RHI::ResourceTransitionDesc{
+        .m_Resource = renderTarget.get(),
+        .m_Before = Ant::RHI::ResourceAccess::ShaderResource,
+        .m_After = Ant::RHI::ResourceAccess::RenderTarget,
+    });
+    CHECK(renderTarget->GetCurrentAccess() == Ant::RHI::ResourceAccess::RenderTarget);
+
+    commandList->Transition(Ant::RHI::ResourceTransitionDesc{
+        .m_Resource = renderTarget.get(),
+        .m_Before = Ant::RHI::ResourceAccess::RenderTarget,
+        .m_After = Ant::RHI::ResourceAccess::ShaderResource,
+    });
+    CHECK(renderTarget->GetCurrentAccess() == Ant::RHI::ResourceAccess::ShaderResource);
+
+    CHECK_THROWS_AS(
+        commandList->Transition(Ant::RHI::ResourceTransitionDesc{
+            .m_Resource = sampledOnly.get(),
+            .m_Before = Ant::RHI::ResourceAccess::ShaderResource,
+            .m_After = Ant::RHI::ResourceAccess::RenderTarget,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->Transition(Ant::RHI::ResourceTransitionDesc{
+            .m_Resource = renderTarget.get(),
+            .m_Before = Ant::RHI::ResourceAccess::ShaderResource,
+            .m_After = Ant::RHI::ResourceAccess::Unknown,
+        }),
+        std::invalid_argument);
+}
+
+TEST_CASE("NullRHI rejects foreign resources even when a transition is a no-op", "[RHI][NullRHI]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    ForeignTexture foreignTexture(Ant::RHI::TextureDesc{
+        .m_Width = 64,
+        .m_Height = 64,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "ForeignSampledTexture",
+    });
+
+    commandList->Begin();
+
+    CHECK_THROWS_AS(
+        commandList->Transition(Ant::RHI::ResourceTransitionDesc{
+            .m_Resource = &foreignTexture,
+            .m_Before = Ant::RHI::ResourceAccess::ShaderResource,
+            .m_After = Ant::RHI::ResourceAccess::ShaderResource,
+        }),
+        std::invalid_argument);
+}

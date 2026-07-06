@@ -31,6 +31,7 @@ TEST_CASE("D3D12 swap-chain render pass owns lazy depth attachments", "[RHI][D3D
     CHECK(swapChainHeader.find("D3D12DepthBuffer") != std::string::npos);
     CHECK(swapChainHeader.find("GetOrCreateDepthBuffer") != std::string::npos);
     CHECK(swapChainSource.find("m_DepthBuffer.Resize(m_Width, m_Height)") != std::string::npos);
+    CHECK(swapChainSource.find("m_CommandQueue)") != std::string::npos);
 }
 
 TEST_CASE("D3D12 command list binds and clears DSV when depth is enabled", "[RHI][D3D12][Depth]")

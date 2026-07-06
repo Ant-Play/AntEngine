@@ -25,6 +25,7 @@ namespace Ant::DebugUI
             Ant::RHI::IRHIDevice& device,
             Ant::RHI::IRHISwapChain& swapChain) = 0;
         virtual void BeginFrame() = 0;
+        virtual void EndFrame() = 0;
         virtual void Render(Ant::RHI::IRHICommandList& commandList) = 0;
         [[nodiscard]] virtual bool ProcessRawWindowMessage(
             void* nativeWindowHandle,
@@ -52,6 +53,7 @@ namespace Ant::DebugUI
             Ant::RHI::IRHIDevice& device,
             Ant::RHI::IRHISwapChain& swapChain);
         void BeginFrame();
+        void EndFrame();
         void DrawPanels(const DebugUIFrameContext& context);
         void Render(Ant::RHI::IRHICommandList& commandList);
         [[nodiscard]] bool HandleRawWindowMessage(

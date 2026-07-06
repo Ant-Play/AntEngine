@@ -2,7 +2,6 @@
 
 #include "D3D12Buffer.h"
 #include "D3D12MeshUniformUpload.h"
-#include "D3D12SwapChain.h"
 
 #include <d3dcompiler.h>
 
@@ -19,39 +18,6 @@ namespace Ant::D3D12
 {
     namespace
     {
-        struct FirstLightVertex
-        {
-            float m_Position[3];
-            float m_Color[4];
-        };
-
-        constexpr const char* FirstLightShaderSource = R"(
-struct VSInput
-{
-    float3 Position : POSITION;
-    float4 Color : COLOR0;
-};
-
-struct PSInput
-{
-    float4 Position : SV_POSITION;
-    float4 Color : COLOR0;
-};
-
-PSInput VSMain(VSInput input)
-{
-    PSInput output;
-    output.Position = float4(input.Position, 1.0f);
-    output.Color = input.Color;
-    return output;
-}
-
-float4 PSMain(PSInput input) : SV_TARGET
-{
-    return input.Color;
-}
-)";
-
         constexpr const char* MeshShaderSource = R"(
 cbuffer MeshPrimitiveUniformData : register(b0)
 {
@@ -188,11 +154,6 @@ float4 PSMain(PSInput input) : SV_TARGET
             return rootSignature;
         }
 
-        ComPtr<ID3D12RootSignature> CreateEmptyRootSignature(ID3D12Device* device)
-        {
-            return CreateRootSignature(device, nullptr, 0, "Create first-light root signature");
-        }
-
         ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device)
         {
             std::array<D3D12_ROOT_PARAMETER, 2> rootParameters{};
@@ -211,54 +172,6 @@ float4 PSMain(PSInput input) : SV_TARGET
                 rootParameters.data(),
                 static_cast<UINT>(rootParameters.size()),
                 "Create mesh root signature");
-        }
-
-        ComPtr<ID3D12Resource> CreateVertexBuffer(
-            ID3D12Device* device,
-            const std::array<FirstLightVertex, 3>& vertices)
-        {
-            const UINT64 vertexBufferSize = sizeof(FirstLightVertex) * vertices.size();
-
-            D3D12_HEAP_PROPERTIES heapProperties{};
-            heapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-            heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-            heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-            heapProperties.CreationNodeMask = 1;
-            heapProperties.VisibleNodeMask = 1;
-
-            D3D12_RESOURCE_DESC resourceDesc{};
-            resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-            resourceDesc.Alignment = 0;
-            resourceDesc.Width = vertexBufferSize;
-            resourceDesc.Height = 1;
-            resourceDesc.DepthOrArraySize = 1;
-            resourceDesc.MipLevels = 1;
-            resourceDesc.Format = DXGI_FORMAT_UNKNOWN;
-            resourceDesc.SampleDesc.Count = 1;
-            resourceDesc.SampleDesc.Quality = 0;
-            resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-            resourceDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
-
-            ComPtr<ID3D12Resource> vertexBuffer;
-            ThrowIfFailed(
-                device->CreateCommittedResource(
-                    &heapProperties,
-                    D3D12_HEAP_FLAG_NONE,
-                    &resourceDesc,
-                    D3D12_RESOURCE_STATE_GENERIC_READ,
-                    nullptr,
-                    IID_PPV_ARGS(&vertexBuffer)),
-                "Create first-light vertex buffer");
-
-            void* mappedData = nullptr;
-            D3D12_RANGE readRange{};
-            ThrowIfFailed(
-                vertexBuffer->Map(0, &readRange, &mappedData),
-                "Map first-light vertex buffer");
-            std::memcpy(mappedData, vertices.data(), static_cast<std::size_t>(vertexBufferSize));
-            vertexBuffer->Unmap(0, nullptr);
-
-            return vertexBuffer;
         }
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeBasePipelineDesc(
@@ -369,74 +282,6 @@ float4 PSMain(PSInput input) : SV_TARGET
         desc.FrontFace.StencilFunc = D3D12_COMPARISON_FUNC_ALWAYS;
         desc.BackFace = desc.FrontFace;
         return desc;
-    }
-
-    D3D12Pipeline::D3D12Pipeline(ID3D12Device* device, DXGI_FORMAT renderTargetFormat)
-        : m_RootSignature(CreateEmptyRootSignature(device))
-    {
-        const ComPtr<ID3DBlob> vertexShader = CompileShader(FirstLightShaderSource, "VSMain", "vs_5_0");
-        const ComPtr<ID3DBlob> pixelShader = CompileShader(FirstLightShaderSource, "PSMain", "ps_5_0");
-
-        const std::array<D3D12_INPUT_ELEMENT_DESC, 2> inputElements = {
-            D3D12_INPUT_ELEMENT_DESC{
-                "POSITION",
-                0,
-                DXGI_FORMAT_R32G32B32_FLOAT,
-                0,
-                offsetof(FirstLightVertex, m_Position),
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-                0,
-            },
-            D3D12_INPUT_ELEMENT_DESC{
-                "COLOR",
-                0,
-                DXGI_FORMAT_R32G32B32A32_FLOAT,
-                0,
-                offsetof(FirstLightVertex, m_Color),
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-                0,
-            },
-        };
-
-        const D3D12MeshPipelineKey key{
-            .m_RenderTargetFormat = renderTargetFormat,
-        };
-        D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
-            m_RootSignature.Get(),
-            vertexShader.Get(),
-            pixelShader.Get(),
-            key);
-        pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
-
-        ThrowIfFailed(
-            device->CreateGraphicsPipelineState(&pipelineDesc, IID_PPV_ARGS(&m_PipelineState)),
-            "Create first-light pipeline state");
-
-        constexpr std::array<FirstLightVertex, 3> vertices = {
-            FirstLightVertex{{0.0f, 0.55f, 0.0f}, {1.0f, 0.10f, 0.15f, 1.0f}},
-            FirstLightVertex{{0.55f, -0.45f, 0.0f}, {0.10f, 0.85f, 0.35f, 1.0f}},
-            FirstLightVertex{{-0.55f, -0.45f, 0.0f}, {0.15f, 0.35f, 1.0f, 1.0f}},
-        };
-        m_VertexBuffer = CreateVertexBuffer(device, vertices);
-        m_VertexBufferView.BufferLocation = m_VertexBuffer->GetGPUVirtualAddress();
-        m_VertexBufferView.SizeInBytes = static_cast<UINT>(sizeof(FirstLightVertex) * vertices.size());
-        m_VertexBufferView.StrideInBytes = sizeof(FirstLightVertex);
-    }
-
-    void D3D12Pipeline::DrawTriangle(
-        ID3D12GraphicsCommandList* commandList,
-        const D3D12SwapChain& swapChain) const
-    {
-        SetViewportAndScissor(
-            commandList,
-            Ant::RHI::ViewportDesc(
-                static_cast<float>(swapChain.GetWidth()),
-                static_cast<float>(swapChain.GetHeight())));
-        commandList->SetGraphicsRootSignature(m_RootSignature.Get());
-        commandList->SetPipelineState(m_PipelineState.Get());
-        commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-        commandList->IASetVertexBuffers(0, 1, &m_VertexBufferView);
-        commandList->DrawInstanced(3, 1, 0, 0);
     }
 
     D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key)

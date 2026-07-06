@@ -24,23 +24,12 @@ target_link_libraries(AntRenderer
   PUBLIC
   Ant::Application
   Ant::Core
-  Ant::DebugUI
   Ant::RHI
   Ant::RenderCore
   Ant::Scene
   PRIVATE
   Ant::Asset
+  Ant::DebugUI
 )
-
-if(WIN32)
-  target_link_libraries(AntRenderer PRIVATE
-    Ant::D3D12RHI
-  )
-
-  target_compile_definitions(AntRenderer PRIVATE
-    NOMINMAX
-    WIN32_LEAN_AND_MEAN
-  )
-endif()
 
 ant_configure_target(AntRenderer)

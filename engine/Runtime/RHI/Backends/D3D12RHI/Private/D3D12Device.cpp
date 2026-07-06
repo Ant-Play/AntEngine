@@ -1,7 +1,6 @@
 #include "D3D12Device.h"
 
 #include "D3D12Buffer.h"
-#include "D3D12Pipeline.h"
 #include "D3D12SwapChain.h"
 #include "D3D12Texture.h"
 
@@ -539,6 +538,7 @@ namespace Ant::D3D12
         if (m_GraphicsQueue)
         {
             m_GraphicsQueue->WaitForIdle();
+            RetireShaderResourceDescriptors();
         }
         ShutdownImGui();
     }
@@ -577,7 +577,8 @@ namespace Ant::D3D12
     std::unique_ptr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
         const Ant::RHI::TextureDesc& desc)
     {
-        return std::make_unique<D3D12Texture>(m_Device.Get(), *this, desc);
+        RetireShaderResourceDescriptors();
+        return std::make_unique<D3D12Texture>(m_Device.Get(), m_GraphicsQueue, *this, desc);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
@@ -588,34 +589,6 @@ namespace Ant::D3D12
     ID3D12Device* D3D12Device::GetNativeDevice() const noexcept
     {
         return m_Device.Get();
-    }
-
-    void D3D12Device::DrawFirstLightTriangle(
-        Ant::RHI::IRHICommandList& commandList,
-        Ant::RHI::IRHISwapChain& swapChain)
-    {
-        D3D12CommandList* d3d12CommandList = dynamic_cast<D3D12CommandList*>(&commandList);
-        if (d3d12CommandList == nullptr)
-        {
-            throw std::runtime_error("D3D12 first-light draw received a non-D3D12 command list");
-        }
-
-        D3D12SwapChain* d3d12SwapChain = dynamic_cast<D3D12SwapChain*>(&swapChain);
-        if (d3d12SwapChain == nullptr)
-        {
-            throw std::runtime_error("D3D12 first-light draw received a non-D3D12 swap chain");
-        }
-
-        const DXGI_FORMAT swapChainFormat = d3d12SwapChain->GetFormat();
-        if (m_FirstLightPipeline == nullptr || m_FirstLightPipelineFormat != swapChainFormat)
-        {
-            m_FirstLightPipeline = std::make_unique<D3D12Pipeline>(m_Device.Get(), swapChainFormat);
-            m_FirstLightPipelineFormat = swapChainFormat;
-        }
-
-        m_FirstLightPipeline->DrawTriangle(
-            d3d12CommandList->GetNativeCommandList(),
-            *d3d12SwapChain);
     }
 
     bool D3D12Device::InitializeImGui(
@@ -710,6 +683,19 @@ namespace Ant::D3D12
         ImGui_ImplDX12_NewFrame();
         ImGui_ImplWin32_NewFrame();
         ImGui::NewFrame();
+        m_bImGuiFrameActive = true;
+    }
+
+    void D3D12Device::EndImGuiFrame()
+    {
+        if (!m_bImGuiInitialized || !m_bImGuiFrameActive)
+        {
+            return;
+        }
+
+        ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
+        ImGui::EndFrame();
+        m_bImGuiFrameActive = false;
     }
 
     void D3D12Device::RenderImGui(Ant::RHI::IRHICommandList& commandList)
@@ -727,6 +713,7 @@ namespace Ant::D3D12
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         ImGui::Render();
+        m_bImGuiFrameActive = false;
         TraceImGuiFrame(m_ImGuiWindowHandle);
 
         ID3D12DescriptorHeap* descriptorHeaps[] = {m_ImGuiSrvDescriptorHeap.Get()};
@@ -770,6 +757,11 @@ namespace Ant::D3D12
         }
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
+        if (m_bImGuiFrameActive)
+        {
+            EndImGuiFrame();
+            ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
+        }
         ImGuiIO& io = ImGui::GetIO();
         if (io.IniFilename != nullptr)
         {
@@ -884,6 +876,7 @@ namespace Ant::D3D12
         D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
         D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
     {
+        RetireShaderResourceDescriptors();
         for (std::uint32_t index = 0; index < ImGuiSrvDescriptorCount; ++index)
         {
             if (m_ImGuiSrvDescriptorUsed[index])
@@ -903,6 +896,63 @@ namespace Ant::D3D12
     }
 
     void D3D12Device::FreeShaderResourceDescriptor(
+        D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
+        D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
+    {
+        FreeShaderResourceDescriptorImmediate(cpuDescriptor, gpuDescriptor);
+    }
+
+    void D3D12Device::DeferredFreeShaderResourceDescriptor(
+        D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
+        D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor,
+        std::uint64_t fenceValue)
+    {
+        if (fenceValue == 0)
+        {
+            FreeShaderResourceDescriptorImmediate(cpuDescriptor, gpuDescriptor);
+            return;
+        }
+
+        m_PendingShaderResourceDescriptors.push_back(PendingShaderResourceDescriptor{
+            .m_CpuDescriptor = cpuDescriptor,
+            .m_GpuDescriptor = gpuDescriptor,
+            .m_FenceValue = fenceValue,
+        });
+        RetireShaderResourceDescriptors();
+    }
+
+    void D3D12Device::RetireShaderResourceDescriptors()
+    {
+        if (m_PendingShaderResourceDescriptors.empty() || m_GraphicsQueue == nullptr)
+        {
+            return;
+        }
+
+        const std::uint64_t completedFence = m_GraphicsQueue->GetCompletedFenceValue();
+        auto writeIt = m_PendingShaderResourceDescriptors.begin();
+        for (auto readIt = m_PendingShaderResourceDescriptors.begin();
+             readIt != m_PendingShaderResourceDescriptors.end();
+             ++readIt)
+        {
+            if (readIt->m_FenceValue <= completedFence)
+            {
+                FreeShaderResourceDescriptorImmediate(
+                    readIt->m_CpuDescriptor,
+                    readIt->m_GpuDescriptor);
+                continue;
+            }
+
+            if (writeIt != readIt)
+            {
+                *writeIt = *readIt;
+            }
+            ++writeIt;
+        }
+
+        m_PendingShaderResourceDescriptors.erase(writeIt, m_PendingShaderResourceDescriptors.end());
+    }
+
+    void D3D12Device::FreeShaderResourceDescriptorImmediate(
         D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
         D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
     {

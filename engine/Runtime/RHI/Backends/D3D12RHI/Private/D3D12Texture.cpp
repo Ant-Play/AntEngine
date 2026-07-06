@@ -1,5 +1,6 @@
 #include "D3D12Texture.h"
 
+#include "D3D12CommandQueue.h"
 #include "D3D12Device.h"
 
 #include <algorithm>
@@ -20,9 +21,11 @@ namespace Ant::D3D12
 
     D3D12Texture::D3D12Texture(
         ID3D12Device* device,
+        std::shared_ptr<D3D12CommandQueue> ownerQueue,
         D3D12Device& descriptorOwner,
         const Ant::RHI::TextureDesc& desc)
         : m_Device(device)
+        , m_OwnerQueue(std::move(ownerQueue))
         , m_DescriptorOwner(&descriptorOwner)
         , m_Desc(desc)
         , m_Format(ToDxgiFormat(desc.m_Format))
@@ -51,6 +54,19 @@ namespace Ant::D3D12
     D3D12Texture::~D3D12Texture()
     {
         FreeShaderResourceView();
+        m_DepthBuffer.Reset();
+        if (m_RtvHeap != nullptr && m_OwnerQueue != nullptr)
+        {
+            ComPtr<IUnknown> object;
+            object.Attach(m_RtvHeap.Detach());
+            m_OwnerQueue->DeferredDelete(std::move(object));
+        }
+        if (m_Resource != nullptr && m_OwnerQueue != nullptr)
+        {
+            ComPtr<IUnknown> object;
+            object.Attach(m_Resource.Detach());
+            m_OwnerQueue->DeferredDelete(std::move(object));
+        }
     }
 
     const Ant::RHI::TextureDesc& D3D12Texture::GetDesc() const noexcept
@@ -61,6 +77,16 @@ namespace Ant::D3D12
     Ant::RHI::ShaderResourceViewHandle D3D12Texture::GetShaderResourceView() const noexcept
     {
         return Ant::RHI::ShaderResourceViewHandle{.m_Value = m_SrvGpuDescriptor.ptr};
+    }
+
+    Ant::RHI::ResourceAccess D3D12Texture::GetCurrentAccess() const noexcept
+    {
+        return m_CurrentAccess;
+    }
+
+    void D3D12Texture::SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept
+    {
+        m_CurrentAccess = access;
     }
 
     ID3D12Resource* D3D12Texture::GetResource() const noexcept
@@ -94,7 +120,8 @@ namespace Ant::D3D12
                 m_Desc.m_Width,
                 m_Desc.m_Height,
                 desc.m_Format,
-                m_Desc.m_DebugName.empty() ? "TextureDepth" : m_Desc.m_DebugName + "Depth");
+                m_Desc.m_DebugName.empty() ? "TextureDepth" : m_Desc.m_DebugName + "Depth",
+                m_OwnerQueue);
         }
         else
         {
@@ -204,6 +231,11 @@ namespace Ant::D3D12
             Ant::RHI::TextureUsage::ShaderResource)
             ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
             : D3D12_RESOURCE_STATE_COMMON;
+        m_CurrentAccess = Ant::RHI::HasTextureUsage(
+            m_Desc.m_Usage,
+            Ant::RHI::TextureUsage::ShaderResource)
+            ? Ant::RHI::ResourceAccess::ShaderResource
+            : Ant::RHI::ResourceAccess::Unknown;
 
         ThrowIfFailed(
             m_Device->CreateCommittedResource(
@@ -273,9 +305,19 @@ namespace Ant::D3D12
 
         try
         {
-            m_DescriptorOwner->FreeShaderResourceDescriptor(
-                m_SrvCpuDescriptor,
-                m_SrvGpuDescriptor);
+            if (m_OwnerQueue != nullptr)
+            {
+                m_DescriptorOwner->DeferredFreeShaderResourceDescriptor(
+                    m_SrvCpuDescriptor,
+                    m_SrvGpuDescriptor,
+                    m_OwnerQueue->GetLastSubmittedFenceValue());
+            }
+            else
+            {
+                m_DescriptorOwner->FreeShaderResourceDescriptor(
+                    m_SrvCpuDescriptor,
+                    m_SrvGpuDescriptor);
+            }
         }
         catch (...)
         {

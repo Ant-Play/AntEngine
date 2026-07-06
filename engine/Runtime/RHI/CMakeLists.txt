@@ -1,9 +1,11 @@
 add_library(AntRHI STATIC
   Public/RHI.h
+  Public/RHIBackend.h
   Public/RHIDevice.h
   Public/RHIFrame.h
   Public/RHIResource.h
   Public/RHISwapChain.h
+  Private/RHIBackend.cpp
   Private/RHI.cpp
 )
 

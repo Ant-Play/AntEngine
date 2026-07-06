@@ -5,10 +5,18 @@
 #include <exception>
 #include <iostream>
 
+#if defined(_WIN32)
+#include "D3D12RHI.h"
+#endif
+
 int main(int argc, char** argv)
 {
     try
     {
+#if defined(_WIN32)
+        Ant::D3D12::RegisterD3D12Backend();
+#endif
+
         const Ant::Editor::AntEditorRunMode runMode =
             Ant::Editor::ResolveAntEditorRunMode(argc, argv);
         Ant::Editor::AntEditorListener listener(runMode);

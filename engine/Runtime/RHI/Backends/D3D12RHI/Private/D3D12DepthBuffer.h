@@ -5,15 +5,18 @@
 #include "RHIFrame.h"
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 namespace Ant::D3D12
 {
+    class D3D12CommandQueue;
+
     class D3D12DepthBuffer final
     {
     public:
         D3D12DepthBuffer() = default;
-        ~D3D12DepthBuffer() = default;
+        ~D3D12DepthBuffer();
 
         D3D12DepthBuffer(const D3D12DepthBuffer&) = delete;
         D3D12DepthBuffer& operator=(const D3D12DepthBuffer&) = delete;
@@ -25,7 +28,8 @@ namespace Ant::D3D12
             std::uint32_t width,
             std::uint32_t height,
             Ant::RHI::Format format,
-            std::string debugName);
+            std::string debugName,
+            std::shared_ptr<D3D12CommandQueue> ownerQueue = {});
         void Resize(std::uint32_t width, std::uint32_t height);
         void Reset() noexcept;
 
@@ -38,8 +42,10 @@ namespace Ant::D3D12
 
     private:
         void CreateResources();
+        void ReleaseResources() noexcept;
 
         ComPtr<ID3D12Device> m_Device;
+        std::shared_ptr<D3D12CommandQueue> m_OwnerQueue;
         ComPtr<ID3D12Resource> m_Resource;
         ComPtr<ID3D12DescriptorHeap> m_DsvHeap;
         std::uint32_t m_Width = 0;

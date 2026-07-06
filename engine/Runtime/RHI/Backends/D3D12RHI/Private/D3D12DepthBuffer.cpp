@@ -1,16 +1,25 @@
 #include "D3D12DepthBuffer.h"
 
+#include "D3D12CommandQueue.h"
+
 #include <algorithm>
 #include <stdexcept>
+#include <utility>
 
 namespace Ant::D3D12
 {
+    D3D12DepthBuffer::~D3D12DepthBuffer()
+    {
+        Reset();
+    }
+
     void D3D12DepthBuffer::Init(
         ID3D12Device* device,
         std::uint32_t width,
         std::uint32_t height,
         Ant::RHI::Format format,
-        std::string debugName)
+        std::string debugName,
+        std::shared_ptr<D3D12CommandQueue> ownerQueue)
     {
         if (device == nullptr)
         {
@@ -24,6 +33,7 @@ namespace Ant::D3D12
         }
 
         m_Device = device;
+        m_OwnerQueue = std::move(ownerQueue);
         m_Width = std::max(width, 1u);
         m_Height = std::max(height, 1u);
         m_Format = dxgiFormat;
@@ -52,9 +62,9 @@ namespace Ant::D3D12
 
     void D3D12DepthBuffer::Reset() noexcept
     {
-        m_Resource.Reset();
-        m_DsvHeap.Reset();
+        ReleaseResources();
         m_Device.Reset();
+        m_OwnerQueue.reset();
         m_Width = 0;
         m_Height = 0;
         m_Format = DXGI_FORMAT_UNKNOWN;
@@ -95,6 +105,8 @@ namespace Ant::D3D12
 
     void D3D12DepthBuffer::CreateResources()
     {
+        ReleaseResources();
+
         D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
         heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
         heapDesc.NumDescriptors = 1;
@@ -147,5 +159,30 @@ namespace Ant::D3D12
             m_Resource.Get(),
             &dsvDesc,
             m_DsvHeap->GetCPUDescriptorHandleForHeapStart());
+    }
+
+    void D3D12DepthBuffer::ReleaseResources() noexcept
+    {
+        if (m_DsvHeap != nullptr && m_OwnerQueue != nullptr)
+        {
+            ComPtr<IUnknown> object;
+            object.Attach(m_DsvHeap.Detach());
+            m_OwnerQueue->DeferredDelete(std::move(object));
+        }
+        else
+        {
+            m_DsvHeap.Reset();
+        }
+
+        if (m_Resource != nullptr && m_OwnerQueue != nullptr)
+        {
+            ComPtr<IUnknown> object;
+            object.Attach(m_Resource.Detach());
+            m_OwnerQueue->DeferredDelete(std::move(object));
+        }
+        else
+        {
+            m_Resource.Reset();
+        }
     }
 }

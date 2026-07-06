@@ -9,8 +9,16 @@
 
 namespace Ant::RHI
 {
+    enum class RHIBackendType
+    {
+        Default,
+        D3D12,
+        Null,
+    };
+
     struct DeviceDesc
     {
+        RHIBackendType m_Backend = RHIBackendType::Default;
         bool m_bEnableDebugLayer = true;
         bool m_bEnableGpuValidation = false;
     };
@@ -20,6 +28,7 @@ namespace Ant::RHI
     public:
         virtual ~IRHICommandList() = default;
         virtual void Begin() = 0;
+        virtual void Transition(const ResourceTransitionDesc& desc) = 0;
         virtual void BeginSwapChainRenderPass(
             IRHISwapChain& swapChain,
             const SwapChainRenderPassDesc& desc) = 0;

@@ -69,6 +69,13 @@ cmake --build --preset windows-vs2026-debug
 ctest --preset windows-vs2026-debug
 ```
 
+The full M6 backend-neutral renderer slice can be checked with:
+
+```powershell
+cmake --build --preset windows-vs2026-debug --target AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntSandboxModeTests AntSandbox AntEditor
+ctest --preset windows-vs2026-debug --output-on-failure -R "AntRHITests|AntNullRHITests|AntD3D12RHITests|AntRenderCoreTests|AntRendererTests|AntSandboxModeTests|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntEditorRenderSmoke"
+```
+
 Run the bounded D3D12 first-light render smoke:
 
 ```powershell
@@ -79,8 +86,21 @@ Expected output includes:
 
 ```text
 [Display][LogFirstLightRenderer] Scene renderer built 2 static mesh draws
-[Display][LogFirstLightRenderer] ImGui overlay initialized
-[Display][LogFirstLightRenderer] D3D12 adapter:
+[Display][LogFirstLightRenderer] RHI adapter:
+[Display][LogFirstLightRenderer] Rendered first-light frame
+```
+
+Run the same bounded renderer frame flow through NullRHI:
+
+```powershell
+.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render --rhi=null
+```
+
+Expected output includes:
+
+```text
+[Display][LogFirstLightRenderer] Scene renderer built 2 static mesh draws
+[Display][LogFirstLightRenderer] RHI adapter: NullRHI
 [Display][LogFirstLightRenderer] Rendered first-light frame
 ```
 

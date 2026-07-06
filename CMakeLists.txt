@@ -23,6 +23,7 @@ add_subdirectory(engine/Runtime/GeometryCore)
 add_subdirectory(engine/Runtime/Asset)
 add_subdirectory(engine/Runtime/Application)
 add_subdirectory(engine/Runtime/RHI)
+add_subdirectory(engine/Runtime/RHI/Backends/NullRHI)
 add_subdirectory(engine/Runtime/Scene)
 
 if(WIN32)

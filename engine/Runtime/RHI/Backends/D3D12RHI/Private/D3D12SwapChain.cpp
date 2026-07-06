@@ -138,7 +138,8 @@ namespace Ant::D3D12
                 m_Width,
                 m_Height,
                 desc.m_Format,
-                "SwapChainDepth");
+                "SwapChainDepth",
+                m_CommandQueue);
         }
         else
         {

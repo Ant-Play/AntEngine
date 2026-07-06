@@ -25,6 +25,12 @@ target_link_libraries(AntEditor PRIVATE
   Ant::Scene
 )
 
+if(WIN32)
+  target_link_libraries(AntEditor PRIVATE
+    Ant::D3D12RHI
+  )
+endif()
+
 ant_configure_target(AntEditor)
 
 if(ANT_BUILD_TESTS)
@@ -39,7 +45,7 @@ if(ANT_BUILD_TESTS)
 
   if(WIN32)
     set(ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] D3D12 adapter: .*\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame"
+      "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame"
     )
 
     add_test(NAME AntEditorRenderSmoke COMMAND AntEditor --smoke-render)

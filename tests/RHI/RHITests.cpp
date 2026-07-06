@@ -59,6 +59,11 @@ namespace
         using Ant::RHI::IRHICommandList::BeginSwapChainRenderPass;
 
         void Begin() override { m_bBegan = true; }
+        void Transition(const Ant::RHI::ResourceTransitionDesc& desc) override
+        {
+            m_LastTransition = desc;
+            ++m_TransitionCount;
+        }
         void BeginSwapChainRenderPass(
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc& desc) override
@@ -105,7 +110,9 @@ namespace
         bool m_bHasMeshTransformConstants = false;
         bool m_bHasMeshUniformData = false;
         std::uint32_t m_DrawCount = 0;
+        std::uint32_t m_TransitionCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
+        Ant::RHI::ResourceTransitionDesc m_LastTransition;
         Ant::RHI::SwapChainRenderPassDesc m_LastRenderPassDesc;
         Ant::RHI::TextureRenderPassDesc m_LastTextureRenderPassDesc;
         Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
@@ -301,6 +308,53 @@ TEST_CASE("RHI textures describe offscreen render targets with shader resource h
     CHECK(texture->GetDesc().m_ClearColor.m_B == Catch::Approx(0.07f));
     CHECK(texture->GetDesc().m_DebugName == "EditorViewport");
     CHECK(texture->GetShaderResourceView().m_Value != 0u);
+}
+
+TEST_CASE("RHI resources expose type, debug name, and access metadata", "[RHI][Resource]")
+{
+    TestBuffer buffer(Ant::RHI::BufferDesc{
+        .m_SizeInBytes = 64,
+        .m_Usage = Ant::RHI::BufferUsage::Vertex,
+        .m_DebugName = "Vertices",
+    });
+    TestTexture texture(Ant::RHI::TextureDesc{
+        .m_Width = 64,
+        .m_Height = 64,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "ColorTarget",
+    });
+
+    CHECK(buffer.GetResourceType() == Ant::RHI::RHIResourceType::Buffer);
+    CHECK(buffer.GetDebugName() == "Vertices");
+    CHECK(buffer.GetCurrentAccess() == Ant::RHI::ResourceAccess::VertexOrIndexBuffer);
+
+    CHECK(texture.GetResourceType() == Ant::RHI::RHIResourceType::Texture);
+    CHECK(texture.GetDebugName() == "ColorTarget");
+    CHECK(texture.GetCurrentAccess() == Ant::RHI::ResourceAccess::Unknown);
+}
+
+TEST_CASE("RHI command list records backend-neutral resource transitions", "[RHI][Resource]")
+{
+    TestTexture texture(Ant::RHI::TextureDesc{
+        .m_Width = 64,
+        .m_Height = 64,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "ColorTarget",
+    });
+    TestCommandList commandList;
+
+    commandList.Transition(Ant::RHI::ResourceTransitionDesc{
+        .m_Resource = &texture,
+        .m_Before = Ant::RHI::ResourceAccess::ShaderResource,
+        .m_After = Ant::RHI::ResourceAccess::RenderTarget,
+    });
+
+    CHECK(commandList.m_TransitionCount == 1);
+    CHECK(commandList.m_LastTransition.m_Resource == &texture);
+    CHECK(commandList.m_LastTransition.m_Before == Ant::RHI::ResourceAccess::ShaderResource);
+    CHECK(commandList.m_LastTransition.m_After == Ant::RHI::ResourceAccess::RenderTarget);
 }
 
 TEST_CASE("RHI command list exposes texture render pass boundaries", "[RHI][Texture]")

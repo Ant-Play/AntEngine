@@ -49,6 +49,7 @@ namespace Ant::D3D12
         ~D3D12CommandList() override;
 
         void Begin() override;
+        void Transition(const Ant::RHI::ResourceTransitionDesc& desc) override;
         void BeginSwapChainRenderPass(
             Ant::RHI::IRHISwapChain& swapChain,
             const Ant::RHI::SwapChainRenderPassDesc& desc) override;

@@ -4,10 +4,17 @@ add_library(AntRenderCore STATIC
   Public/PrimitiveUniformData.h
   Public/RenderCamera.h
   Public/RenderFrame.h
+  Public/RenderGraph.h
+  Public/RenderGraphBuilder.h
+  Public/RenderGraphPass.h
+  Public/RenderGraphResource.h
   Public/RenderMesh.h
+  Public/RenderResource.h
   Public/RenderRelativeMatrix.h
   Public/ViewUniformData.h
   Private/RenderFrame.cpp
+  Private/RenderGraphBuilder.cpp
+  Private/RenderResource.cpp
 )
 
 add_library(Ant::RenderCore ALIAS AntRenderCore)

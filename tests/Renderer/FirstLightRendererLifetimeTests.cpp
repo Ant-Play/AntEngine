@@ -32,6 +32,32 @@ namespace
             std::istreambuf_iterator<char>());
     }
 
+    std::string ReadRendererCMake()
+    {
+        std::ifstream input(ANT_RENDERER_CMAKE_FILE);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open Renderer CMakeLists.txt");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    std::string ReadD3D12RHIHeader()
+    {
+        std::ifstream input(std::string(ANT_D3D12_RHI_PUBLIC_DIR) + "/D3D12RHI.h");
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open D3D12RHI.h");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
     std::string ReadSandboxMainSource()
     {
         std::ifstream input(std::string(ANT_SANDBOX_SOURCE_DIR) + "/Main.cpp");
@@ -165,9 +191,11 @@ TEST_CASE("FirstLightRenderer enables depth in the normal swap-chain render pass
         "void FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::HandleRawWindowMessage");
 
-    CHECK(renderFrameBody.find("SwapChainRenderPassDesc") != std::string::npos);
-    CHECK(renderFrameBody.find("m_DepthAttachment.m_bEnabled = true") != std::string::npos);
-    CHECK(renderFrameBody.find("BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc)") != std::string::npos);
+    CHECK(renderFrameBody.find("RenderGraphRasterPassDesc swapChainPassDesc") != std::string::npos);
+    CHECK(renderFrameBody.find("swapChainPassDesc.m_DepthAttachment.m_bEnabled = true") !=
+        std::string::npos);
+    CHECK(renderFrameBody.find("swapChainPassDesc.m_SwapChainTarget = swapChainTarget") !=
+        std::string::npos);
 }
 
 TEST_CASE("FirstLightRenderer delegates debug UI lifecycle instead of owning ImGui overlay code", "[Renderer][DebugUI]")
@@ -180,6 +208,64 @@ TEST_CASE("FirstLightRenderer delegates debug UI lifecycle instead of owning ImG
     CHECK(source.find("DrawImGuiOverlay") == std::string::npos);
     CHECK(source.find("DebugUISystem") != std::string::npos);
     CHECK(source.find("DebugUIFrameContext") != std::string::npos);
+}
+
+TEST_CASE("FirstLightRenderer builds frame passes through RenderGraph", "[Renderer][RenderGraph]")
+{
+    const std::string header = ReadFirstLightRendererHeader();
+    const std::string source = ReadFirstLightRendererSource();
+    const std::string renderFrameBody = ExtractFunctionBody(
+        source,
+        "void FirstLightRenderer::RenderFrame()",
+        "void FirstLightRenderer::PopulateEditorViewportImage");
+
+    CHECK(source.find("#include \"RenderGraphBuilder.h\"") != std::string::npos);
+    CHECK(header.find("RHIBackendType m_Backend") != std::string::npos);
+    CHECK(renderFrameBody.find("Ant::Render::RenderGraphBuilder graph") != std::string::npos);
+    CHECK(renderFrameBody.find("graph.ImportSwapChain") != std::string::npos);
+    CHECK(renderFrameBody.find("graph.Execute(*m_CommandList)") != std::string::npos);
+    CHECK(renderFrameBody.find("m_CommandList->BeginTextureRenderPass") == std::string::npos);
+    CHECK(renderFrameBody.find("m_CommandList->BeginSwapChainRenderPass") == std::string::npos);
+}
+
+TEST_CASE("SceneRenderer exposes a graph base-pass adapter", "[Renderer][RenderGraph]")
+{
+    std::ifstream headerInput(std::string(ANT_RENDERER_PUBLIC_DIR) + "/SceneRenderer.h");
+    std::ifstream sourceInput(std::string(ANT_RENDERER_PRIVATE_DIR) + "/SceneRenderer.cpp");
+    REQUIRE(headerInput);
+    REQUIRE(sourceInput);
+
+    const std::string header = std::string(
+        std::istreambuf_iterator<char>(headerInput),
+        std::istreambuf_iterator<char>());
+    const std::string source = std::string(
+        std::istreambuf_iterator<char>(sourceInput),
+        std::istreambuf_iterator<char>());
+
+    CHECK(header.find("SceneBasePassGraphDesc") != std::string::npos);
+    CHECK(header.find("void AddBasePass(") != std::string::npos);
+    CHECK(source.find("RenderGraphRasterPassDesc") != std::string::npos);
+    CHECK(source.find("graph.AddRasterPass") != std::string::npos);
+}
+
+TEST_CASE("Renderer uses backend-neutral RHI device creation", "[Renderer][RHI]")
+{
+    const std::string header = ReadFirstLightRendererHeader();
+    const std::string source = ReadFirstLightRendererSource();
+    const std::string cmake = ReadRendererCMake();
+    const std::string d3d12Header = ReadD3D12RHIHeader();
+
+    CHECK(source.find("#include \"RHIBackend.h\"") != std::string::npos);
+    CHECK(source.find("#include \"D3D12RHI.h\"") == std::string::npos);
+    CHECK(source.find("Ant::RHI::CreateDevice(deviceDesc)") != std::string::npos);
+    CHECK(source.find("CreateD3D12Device") == std::string::npos);
+    CHECK(source.find("GetFirstLightD3D12Device") == std::string::npos);
+    CHECK(header.find("m_bDrawLegacyFirstLightTriangle") == std::string::npos);
+    CHECK(cmake.find("Ant::D3D12RHI") == std::string::npos);
+    CHECK(cmake.find("Ant::NullRHI") == std::string::npos);
+    CHECK(d3d12Header.find("IFirstLightD3D12Device") == std::string::npos);
+    CHECK(d3d12Header.find("DrawFirstLightTriangle") == std::string::npos);
+    CHECK(d3d12Header.find("GetFirstLightD3D12Device") == std::string::npos);
 }
 
 TEST_CASE("FirstLightRenderer resizes the swap chain when the window changes size", "[Renderer][Resize]")
@@ -261,25 +347,28 @@ TEST_CASE("FirstLightRenderer renders the editor scene into an offscreen viewpor
     const std::size_t ensureTexture =
         renderFrameBody.find("EnsureEditorViewportTexture(viewportWidth, viewportHeight)");
     const std::size_t beginCommands = renderFrameBody.find("m_CommandList->Begin()");
-    const std::size_t renderTexture =
-        renderFrameBody.find("RenderSceneToEditorViewport(viewportWidth, viewportHeight)");
-    const std::size_t beginSwapChainPass =
-        renderFrameBody.find("m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc)");
+    const std::size_t importTexture = renderFrameBody.find("graph.ImportTexture");
+    const std::size_t sceneBasePass = renderFrameBody.find("m_SceneRenderer->AddBasePass(graph, scenePassDesc)");
+    const std::size_t swapChainPass = renderFrameBody.find("graph.AddRasterPass(");
+    const std::size_t executeGraph = renderFrameBody.find("graph.Execute(*m_CommandList)");
 
     REQUIRE(drawPanels != std::string::npos);
     REQUIRE(ensureTexture != std::string::npos);
     REQUIRE(beginCommands != std::string::npos);
-    REQUIRE(renderTexture != std::string::npos);
-    REQUIRE(beginSwapChainPass != std::string::npos);
-    CHECK(drawPanels < beginSwapChainPass);
+    REQUIRE(importTexture != std::string::npos);
+    REQUIRE(sceneBasePass != std::string::npos);
+    REQUIRE(swapChainPass != std::string::npos);
+    REQUIRE(executeGraph != std::string::npos);
+    CHECK(drawPanels < executeGraph);
     CHECK(drawPanels < ensureTexture);
     CHECK(ensureTexture < beginCommands);
-    CHECK(beginCommands < renderTexture);
-    CHECK(renderTexture < beginSwapChainPass);
+    CHECK(beginCommands < importTexture);
+    CHECK(importTexture < sceneBasePass);
+    CHECK(sceneBasePass < executeGraph);
     CHECK(header.find("std::unique_ptr<Ant::RHI::IRHITexture> m_EditorViewportTexture") !=
         std::string::npos);
     CHECK(source.find("m_Device->CreateTexture(textureDesc)") != std::string::npos);
-    CHECK(source.find("RenderSceneToEditorViewport") != std::string::npos);
+    CHECK(source.find("RenderGraphTextureImportDesc") != std::string::npos);
     CHECK(renderFrameBody.find("debugUIFrameContext.m_RenderViewport = &debugUIRenderViewport") !=
         std::string::npos);
     CHECK(renderFrameBody.find("PopulateEditorViewportImage(debugUIFrameContext)") !=
@@ -337,6 +426,8 @@ TEST_CASE("FirstLightRenderer closes an active DebugUI frame before leaving Rend
     const std::string activeDebugUIFrameBody =
         renderFrameBody.substr(beginDebugUIFrame, renderDebugUI - beginDebugUIFrame);
     CHECK(activeDebugUIFrameBody.find("return;") == std::string::npos);
+    CHECK(renderFrameBody.find("DebugUIFrameScopeGuard") != std::string::npos);
+    CHECK(renderFrameBody.find("EndFrame()") != std::string::npos);
 }
 
 TEST_CASE("FirstLightRenderer no longer defers scene drawing to a DebugUI callback", "[Renderer][DebugUI][Viewport]")
@@ -355,9 +446,9 @@ TEST_CASE("FirstLightRenderer no longer defers scene drawing to a DebugUI callba
         "void FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
     const std::size_t renderDebugUI = renderFrameBody.find("m_Desc.m_DebugUI->Render(*m_CommandList)");
-    const std::size_t textureSceneDraw = source.find("RenderSceneToEditorViewport");
+    const std::size_t graphExecute = renderFrameBody.find("graph.Execute(*m_CommandList)");
     REQUIRE(renderDebugUI != std::string::npos);
-    REQUIRE(textureSceneDraw != std::string::npos);
+    REQUIRE(graphExecute != std::string::npos);
 }
 
 TEST_CASE("Editor viewport panel presents a texture image without scene callbacks", "[Editor][DebugUI][Viewport]")

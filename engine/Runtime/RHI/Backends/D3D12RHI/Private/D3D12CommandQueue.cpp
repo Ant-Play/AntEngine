@@ -77,6 +77,30 @@ namespace Ant::D3D12
             return barrier;
         }
 
+        D3D12_RESOURCE_STATES ToD3D12ResourceState(Ant::RHI::ResourceAccess access)
+        {
+            switch (access)
+            {
+            case Ant::RHI::ResourceAccess::Present:
+                return D3D12_RESOURCE_STATE_PRESENT;
+            case Ant::RHI::ResourceAccess::RenderTarget:
+                return D3D12_RESOURCE_STATE_RENDER_TARGET;
+            case Ant::RHI::ResourceAccess::DepthWrite:
+                return D3D12_RESOURCE_STATE_DEPTH_WRITE;
+            case Ant::RHI::ResourceAccess::ShaderResource:
+                return D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
+            case Ant::RHI::ResourceAccess::VertexOrIndexBuffer:
+                return D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER |
+                    D3D12_RESOURCE_STATE_INDEX_BUFFER;
+            case Ant::RHI::ResourceAccess::CopySource:
+                return D3D12_RESOURCE_STATE_COPY_SOURCE;
+            case Ant::RHI::ResourceAccess::CopyDest:
+                return D3D12_RESOURCE_STATE_COPY_DEST;
+            default:
+                return D3D12_RESOURCE_STATE_COMMON;
+            }
+        }
+
         D3D12SwapChain& CastSwapChain(Ant::RHI::IRHISwapChain& swapChain)
         {
             D3D12SwapChain* d3d12SwapChain = dynamic_cast<D3D12SwapChain*>(&swapChain);
@@ -326,6 +350,63 @@ namespace Ant::D3D12
         BeginSwapChainRenderPass(swapChain, desc);
     }
 
+    void D3D12CommandList::Transition(const Ant::RHI::ResourceTransitionDesc& desc)
+    {
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("Transition called before command list Begin");
+        }
+        if (desc.m_Resource == nullptr)
+        {
+            throw std::runtime_error("D3D12 transition requires a resource");
+        }
+        if (desc.m_After == Ant::RHI::ResourceAccess::Unknown)
+        {
+            throw std::runtime_error("D3D12 transition requires a known target access");
+        }
+
+        auto* texture = dynamic_cast<D3D12Texture*>(desc.m_Resource);
+        auto* buffer = dynamic_cast<D3D12Buffer*>(desc.m_Resource);
+        if (texture == nullptr && buffer == nullptr)
+        {
+            throw std::runtime_error("D3D12 transition received a resource from another backend");
+        }
+
+        if (desc.m_Before == desc.m_After ||
+            desc.m_Resource->GetCurrentAccess() == desc.m_After)
+        {
+            desc.m_Resource->SetCurrentAccess(desc.m_After);
+            return;
+        }
+
+        if (texture != nullptr)
+        {
+            const D3D12_RESOURCE_STATES before = desc.m_Before == Ant::RHI::ResourceAccess::Unknown
+                ? texture->GetCurrentState()
+                : ToD3D12ResourceState(desc.m_Before);
+            const D3D12_RESOURCE_STATES after = ToD3D12ResourceState(desc.m_After);
+            if (before != after)
+            {
+                D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
+                    texture->GetResource(),
+                    before,
+                    after);
+                m_CommandList->ResourceBarrier(1, &barrier);
+                texture->SetCurrentState(after);
+            }
+            texture->SetCurrentAccess(desc.m_After);
+            return;
+        }
+
+        if (buffer != nullptr)
+        {
+            desc.m_Resource->SetCurrentAccess(desc.m_After);
+            return;
+        }
+
+        throw std::runtime_error("D3D12 transition received a resource from another backend");
+    }
+
     void D3D12CommandList::BeginSwapChainRenderPass(
         Ant::RHI::IRHISwapChain& swapChain,
         const Ant::RHI::SwapChainRenderPassDesc& desc)
@@ -468,15 +549,11 @@ namespace Ant::D3D12
         m_bRenderPassActive = true;
         m_CurrentTextureRenderTarget = &texture;
 
-        if (texture.GetCurrentState() != D3D12_RESOURCE_STATE_RENDER_TARGET)
-        {
-            D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
-                texture.GetResource(),
-                texture.GetCurrentState(),
-                D3D12_RESOURCE_STATE_RENDER_TARGET);
-            m_CommandList->ResourceBarrier(1, &barrier);
-            texture.SetCurrentState(D3D12_RESOURCE_STATE_RENDER_TARGET);
-        }
+        Transition(Ant::RHI::ResourceTransitionDesc{
+            .m_Resource = &texture,
+            .m_Before = texture.GetCurrentAccess(),
+            .m_After = Ant::RHI::ResourceAccess::RenderTarget,
+        });
 
         m_ReferencedResources.push_back(texture.GetResourceRef());
 
@@ -523,13 +600,11 @@ namespace Ant::D3D12
 
         if (m_CurrentTextureRenderTarget->HasShaderResourceView())
         {
-            D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
-                m_CurrentTextureRenderTarget->GetResource(),
-                D3D12_RESOURCE_STATE_RENDER_TARGET,
-                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
-            m_CommandList->ResourceBarrier(1, &barrier);
-            m_CurrentTextureRenderTarget->SetCurrentState(
-                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            Transition(Ant::RHI::ResourceTransitionDesc{
+                .m_Resource = m_CurrentTextureRenderTarget,
+                .m_Before = Ant::RHI::ResourceAccess::RenderTarget,
+                .m_After = Ant::RHI::ResourceAccess::ShaderResource,
+            });
         }
 
         m_CurrentTextureRenderTarget = nullptr;

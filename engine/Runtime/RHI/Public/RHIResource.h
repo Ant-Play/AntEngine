@@ -4,9 +4,38 @@
 
 #include <cstdint>
 #include <string>
+#include <string_view>
 
 namespace Ant::RHI
 {
+    enum class RHIResourceType
+    {
+        Unknown,
+        Buffer,
+        Texture,
+    };
+
+    enum class ResourceAccess
+    {
+        Unknown,
+        Present,
+        RenderTarget,
+        DepthWrite,
+        ShaderResource,
+        VertexOrIndexBuffer,
+        CopySource,
+        CopyDest,
+    };
+
+    class IRHIResource;
+
+    struct ResourceTransitionDesc
+    {
+        IRHIResource* m_Resource = nullptr;
+        ResourceAccess m_Before = ResourceAccess::Unknown;
+        ResourceAccess m_After = ResourceAccess::Unknown;
+    };
+
     enum class BufferUsage
     {
         Unknown,
@@ -74,16 +103,42 @@ namespace Ant::RHI
         std::uintptr_t m_Value = 0;
     };
 
+    constexpr ResourceAccess GetDefaultBufferAccess(BufferUsage usage) noexcept
+    {
+        switch (usage)
+        {
+        case BufferUsage::Vertex:
+        case BufferUsage::Index:
+            return ResourceAccess::VertexOrIndexBuffer;
+        case BufferUsage::Uniform:
+            return ResourceAccess::ShaderResource;
+        default:
+            return ResourceAccess::Unknown;
+        }
+    }
+
     class IRHIResource
     {
     public:
         virtual ~IRHIResource() = default;
+        virtual RHIResourceType GetResourceType() const noexcept = 0;
+        virtual std::string_view GetDebugName() const noexcept = 0;
+        virtual ResourceAccess GetCurrentAccess() const noexcept = 0;
+        virtual void SetCurrentAccess(ResourceAccess access) noexcept = 0;
     };
 
     class IRHIBuffer : public IRHIResource
     {
     public:
         ~IRHIBuffer() override = default;
+        RHIResourceType GetResourceType() const noexcept override { return RHIResourceType::Buffer; }
+        std::string_view GetDebugName() const noexcept override { return GetDesc().m_DebugName; }
+        ResourceAccess GetCurrentAccess() const noexcept override
+        {
+            return GetDefaultBufferAccess(GetDesc().m_Usage);
+        }
+        void SetCurrentAccess(ResourceAccess) noexcept override {}
+
         virtual const BufferDesc& GetDesc() const noexcept = 0;
     };
 
@@ -91,6 +146,11 @@ namespace Ant::RHI
     {
     public:
         ~IRHITexture() override = default;
+        RHIResourceType GetResourceType() const noexcept override { return RHIResourceType::Texture; }
+        std::string_view GetDebugName() const noexcept override { return GetDesc().m_DebugName; }
+        ResourceAccess GetCurrentAccess() const noexcept override { return ResourceAccess::Unknown; }
+        void SetCurrentAccess(ResourceAccess) noexcept override {}
+
         virtual const TextureDesc& GetDesc() const noexcept = 0;
         virtual ShaderResourceViewHandle GetShaderResourceView() const noexcept = 0;
     };

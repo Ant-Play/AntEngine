@@ -74,8 +74,14 @@ Run the bounded D3D12 first-light render smoke:
 .\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render
 ```
 
-Expected output includes the D3D12 adapter, ImGui overlay initialization, and
-first-light frame logs.
+Expected output includes the RHI adapter and first-light frame logs. The same
+renderer frame flow can be recorded without D3D12 by running:
+
+```powershell
+.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render --rhi=null
+```
+
+Expected output includes `RHI adapter: NullRHI`.
 
 For manual visual inspection, run the same executable without arguments, or
 press Start on the `AntSandbox` startup project in Visual Studio.
@@ -88,7 +94,9 @@ press Start on the `AntSandbox` startup project in Visual Studio.
 - `engine/Runtime/Core/Public/Math`: foundational math headers owned by Core.
 - `engine/Runtime/GeometryCore`: advanced geometry, collision, and spatial math.
 - `engine/Runtime/RHI/Backends`: graphics API backend implementations such as
-  D3D12RHI.
+  D3D12RHI and the validation-oriented NullRHI.
+- `engine/Runtime/RenderCore`: scene-free render packets, explicit render
+  resource lifetime, and the small frame-local render graph.
 - `programs/Sandbox`: first executable testbed.
 - `tests`: automated tests run by CTest.
 - `docs`: architecture, build, and planning docs.
