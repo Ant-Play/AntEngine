@@ -126,8 +126,39 @@ ant_add_test_executable(AntApplicationTests
   Application/InputEventTests.cpp
 )
 
+target_compile_definitions(AntApplicationTests PRIVATE
+  ANT_APPLICATION_WINDOWS_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Application/Private/Windows"
+)
+
 target_link_libraries(AntApplicationTests PRIVATE
   Ant::Application
+)
+
+ant_add_test_executable(AntDebugUITests
+  DebugUI/DebugUISystemTests.cpp
+)
+
+target_link_libraries(AntDebugUITests PRIVATE
+  Ant::DebugUI
+)
+
+ant_add_test_executable(AntEditorTests
+  Editor/EditorCoreTests.cpp
+  Editor/AntEditorRunModeTests.cpp
+)
+
+target_include_directories(AntEditorTests PRIVATE
+  ${PROJECT_SOURCE_DIR}/programs/AntEditor/src
+)
+
+target_compile_definitions(AntEditorTests PRIVATE
+  ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
+  ANT_EDITOR_PROGRAM_DIR="${PROJECT_SOURCE_DIR}/programs/AntEditor"
+  ANT_EDITOR_IMGUI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui"
+)
+
+target_link_libraries(AntEditorTests PRIVATE
+  Ant::EditorCore
 )
 
 ant_add_test_executable(AntRHITests
@@ -149,6 +180,7 @@ if(WIN32)
     RHI/D3D12MeshTransformStateTests.cpp
     RHI/D3D12PipelineKeyTests.cpp
     RHI/D3D12RenderPassSourceTests.cpp
+    RHI/D3D12TextureSourceTests.cpp
   )
 
   target_include_directories(AntD3D12RHITests PRIVATE
@@ -192,7 +224,11 @@ ant_add_test_executable(AntRendererTests
 )
 
 target_compile_definitions(AntRendererTests PRIVATE
+  ANT_RENDERER_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Public"
   ANT_RENDERER_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Private"
+  ANT_SANDBOX_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/Sandbox/src"
+  ANT_EDITOR_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/AntEditor/src"
+  ANT_EDITOR_IMGUI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui"
 )
 
 target_link_libraries(AntRendererTests PRIVATE

@@ -24,6 +24,7 @@ target_link_libraries(AntRenderer
   PUBLIC
   Ant::Application
   Ant::Core
+  Ant::DebugUI
   Ant::RHI
   Ant::RenderCore
   Ant::Scene
@@ -34,7 +35,6 @@ target_link_libraries(AntRenderer
 if(WIN32)
   target_link_libraries(AntRenderer PRIVATE
     Ant::D3D12RHI
-    Ant::ImGui
   )
 
   target_compile_definitions(AntRenderer PRIVATE

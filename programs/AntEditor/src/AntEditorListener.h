@@ -1,0 +1,153 @@
+#pragma once
+
+#include "AntEditorDemoScene.h"
+#include "AntEditorRunMode.h"
+#include "DebugUISystem.h"
+#include "EditorContext.h"
+#include "EditorPanelRegistry.h"
+#include "EngineLoop.h"
+#include "FirstLightRenderer.h"
+#include "Logging/Log.h"
+
+#include <cstdint>
+#include <filesystem>
+#include <memory>
+
+ANT_DEFINE_LOG_CATEGORY_STATIC(LogAntEditor, Log, VeryVerbose);
+
+namespace Ant::Editor
+{
+    class AntEditorListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        explicit AntEditorListener(AntEditorRunMode runMode)
+            : m_RunMode(runMode)
+        {
+        }
+
+        void OnInit(Ant::Application::EngineLoop& loop) override
+        {
+            Ant::Core::Logger::Get().AddSink(m_Context.GetLogBufferSink());
+            ANT_LOG(LogAntEditor, Display, "AntEditor context created");
+
+            m_Context.GetAssetBrowserModel().SetRoots({ std::filesystem::path(ANT_EDITOR_ASSET_ROOT) });
+            m_Context.GetAssetBrowserModel().Refresh();
+            BuildAntEditorDemoScene(m_Context.GetWorld());
+
+            m_PanelRegistry = std::make_unique<EditorPanelRegistry>(m_Context);
+            m_PanelRegistry->Register(m_DebugUI);
+            ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
+
+            if (m_RunMode.m_bEnableRenderer)
+            {
+                InitRenderer(loop);
+            }
+        }
+
+        void Tick(Ant::Application::EngineLoop&, double) override
+        {
+            if (m_Renderer != nullptr)
+            {
+                const bool bSelectionCleared =
+                    m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
+                (void)bSelectionCleared;
+                m_Renderer->RenderFrame();
+            }
+        }
+
+        void OnExit(Ant::Application::EngineLoop&) override
+        {
+            if (m_Renderer != nullptr)
+            {
+                m_Renderer->Shutdown();
+                m_Renderer.reset();
+            }
+
+            if (m_PanelRegistry != nullptr)
+            {
+                m_PanelRegistry->Unregister(m_DebugUI);
+                m_PanelRegistry.reset();
+            }
+
+            ANT_LOG(LogAntEditor, Display, "AntEditor shutdown complete");
+        }
+
+        Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            void* nativeWindowHandle,
+            std::uint32_t message,
+            std::uintptr_t wParam,
+            std::intptr_t lParam) override
+        {
+            if (m_Renderer == nullptr)
+            {
+                return Ant::Application::NativeWindowMessageResult::Unhandled();
+            }
+
+            std::intptr_t result = 0;
+            if (!m_Renderer->HandleRawWindowMessage(
+                    nativeWindowHandle,
+                    message,
+                    wParam,
+                    lParam,
+                    result))
+            {
+                return Ant::Application::NativeWindowMessageResult::Unhandled();
+            }
+
+            return Ant::Application::NativeWindowMessageResult::Handled(result);
+        }
+
+        void OnWindowResize(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            std::uint32_t width,
+            std::uint32_t height) override
+        {
+            if (m_Renderer != nullptr)
+            {
+                m_Renderer->Resize(width, height);
+            }
+        }
+
+        [[nodiscard]] bool DidRenderInitializationFail() const noexcept
+        {
+            return m_bRenderInitializationFailed;
+        }
+
+    private:
+        void InitRenderer(Ant::Application::EngineLoop& loop)
+        {
+            Ant::Application::IWindow* mainWindow = loop.GetMainWindow();
+            if (mainWindow == nullptr)
+            {
+                ANT_LOG(LogAntEditor, Error, "Cannot initialize renderer without a main window");
+                m_bRenderInitializationFailed = true;
+                loop.RequestExit();
+                return;
+            }
+
+            m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
+            Ant::Render::FirstLightRendererDesc rendererDesc;
+            rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_World = &m_Context.GetWorld();
+            rendererDesc.m_DebugUI = &m_DebugUI;
+            rendererDesc.m_ClearColor = Ant::RHI::ClearColor(0.01f, 0.01f, 0.01f, 1.0f);
+            if (!m_Renderer->Init(*mainWindow, rendererDesc))
+            {
+                ANT_LOG(LogAntEditor, Error, "Failed to initialize first-light renderer");
+                m_Renderer.reset();
+                m_bRenderInitializationFailed = true;
+                loop.RequestExit();
+            }
+        }
+
+        AntEditorRunMode m_RunMode;
+        EditorContext m_Context;
+        Ant::DebugUI::DebugUISystem m_DebugUI;
+        std::unique_ptr<EditorPanelRegistry> m_PanelRegistry;
+        std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
+        bool m_bRenderInitializationFailed = false;
+    };
+}

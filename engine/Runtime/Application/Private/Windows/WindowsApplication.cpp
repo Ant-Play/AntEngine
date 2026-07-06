@@ -5,7 +5,11 @@
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
 
+#include <algorithm>
 #include <cstdint>
+#include <fstream>
+#include <sstream>
+#include <string>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogWindow, Log, VeryVerbose);
 
@@ -14,6 +18,9 @@ namespace Ant::Application
     namespace
     {
         WindowsApplication* g_WindowsApplication = nullptr;
+        constexpr const char* DebugUITraceEnvironmentVariable = "ANT_DEBUGUI_TRACE";
+        constexpr const char* DebugUITraceFileName = "AntEditorDebugUITrace.log";
+        constexpr std::uint32_t PostSizeMoveTraceFrameCount = 120;
 
         std::uint32_t LowWord(LPARAM value) noexcept
         {
@@ -36,11 +43,153 @@ namespace Ant::Application
             ScreenToClient(hwnd, &point);
             return point;
         }
+
+        bool IsDebugUITraceEnabled()
+        {
+            static const bool bEnabled = []
+            {
+                char value[32] = {};
+                const DWORD length = GetEnvironmentVariableA(
+                    DebugUITraceEnvironmentVariable,
+                    value,
+                    static_cast<DWORD>(sizeof(value)));
+                return length > 0 && !(value[0] == '0' && value[1] == '\0');
+            }();
+            return bEnabled;
+        }
+
+        void AppendDebugUITraceLine(const std::string& line)
+        {
+            if (!IsDebugUITraceEnabled())
+            {
+                return;
+            }
+
+            static bool bWroteHeader = false;
+            std::ofstream trace(DebugUITraceFileName, std::ios::app);
+            if (trace)
+            {
+                if (!bWroteHeader)
+                {
+                    trace << "=== AntEditor Windows trace enabled by "
+                          << DebugUITraceEnvironmentVariable << " ===\n";
+                    bWroteHeader = true;
+                }
+                trace << line << '\n';
+            }
+
+            std::string debugLine = line;
+            debugLine.push_back('\n');
+            OutputDebugStringA(debugLine.c_str());
+        }
+
+        const char* WindowMessageName(UINT message) noexcept
+        {
+            switch (message)
+            {
+            case WM_ENTERSIZEMOVE:
+                return "WM_ENTERSIZEMOVE";
+            case WM_EXITSIZEMOVE:
+                return "WM_EXITSIZEMOVE";
+            case WM_SIZE:
+                return "WM_SIZE";
+            case WM_SIZING:
+                return "WM_SIZING";
+            case WM_MOVE:
+                return "WM_MOVE";
+            case WM_MOVING:
+                return "WM_MOVING";
+            case WM_WINDOWPOSCHANGING:
+                return "WM_WINDOWPOSCHANGING";
+            case WM_WINDOWPOSCHANGED:
+                return "WM_WINDOWPOSCHANGED";
+            case WM_NCCALCSIZE:
+                return "WM_NCCALCSIZE";
+            case WM_NCPAINT:
+                return "WM_NCPAINT";
+            case WM_PAINT:
+                return "WM_PAINT";
+            case WM_DISPLAYCHANGE:
+                return "WM_DISPLAYCHANGE";
+            case WM_DPICHANGED:
+                return "WM_DPICHANGED";
+            default:
+                return "Other";
+            }
+        }
+
+        bool ShouldTraceWindowMessage(UINT message) noexcept
+        {
+            switch (message)
+            {
+            case WM_ENTERSIZEMOVE:
+            case WM_EXITSIZEMOVE:
+            case WM_SIZE:
+            case WM_SIZING:
+            case WM_MOVE:
+            case WM_MOVING:
+            case WM_WINDOWPOSCHANGING:
+            case WM_WINDOWPOSCHANGED:
+            case WM_NCCALCSIZE:
+            case WM_NCPAINT:
+            case WM_PAINT:
+            case WM_DISPLAYCHANGE:
+            case WM_DPICHANGED:
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        void TraceRect(std::ostringstream& stream, const char* name, const RECT& rect)
+        {
+            stream << ' ' << name << "=("
+                   << rect.left << ','
+                   << rect.top << ','
+                   << rect.right << ','
+                   << rect.bottom << ')';
+        }
+
+        bool TryGetDwmExtendedFrameBounds(HWND hwnd, RECT& bounds) noexcept
+        {
+            using DwmGetWindowAttributeFn = HRESULT(WINAPI*)(HWND, DWORD, PVOID, DWORD);
+            constexpr DWORD ExtendedFrameBoundsAttribute = 9;
+
+            static const DwmGetWindowAttributeFn getWindowAttribute = []
+            {
+                HMODULE dwmModule = LoadLibraryW(L"dwmapi.dll");
+                if (dwmModule == nullptr)
+                {
+                    return DwmGetWindowAttributeFn{};
+                }
+
+                return reinterpret_cast<DwmGetWindowAttributeFn>(
+                    GetProcAddress(dwmModule, "DwmGetWindowAttribute"));
+            }();
+
+            return getWindowAttribute != nullptr &&
+                SUCCEEDED(getWindowAttribute(
+                    hwnd,
+                    ExtendedFrameBoundsAttribute,
+                    &bounds,
+                    static_cast<DWORD>(sizeof(bounds))));
+        }
+
+        void EnableProcessDpiAwareness()
+        {
+            if (SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2))
+            {
+                return;
+            }
+
+            SetProcessDPIAware();
+        }
     }
 
     WindowsApplication::WindowsApplication()
         : m_InstanceHandle(GetModuleHandleW(nullptr))
     {
+        EnableProcessDpiAwareness();
         ANT_CHECK(g_WindowsApplication == nullptr);
         g_WindowsApplication = this;
         ANT_CHECK(RegisterWindowClass());
@@ -92,6 +241,12 @@ namespace Ant::Application
             TranslateMessage(&message);
             DispatchMessageW(&message);
         }
+
+        if (m_SizeMoveTraceFrames > 0)
+        {
+            TraceAllWindowGeometries("post-size-move-frame");
+            --m_SizeMoveTraceFrames;
+        }
     }
 
     bool WindowsApplication::ShouldQuit() const noexcept
@@ -111,6 +266,10 @@ namespace Ant::Application
         LPARAM lParam)
     {
         WindowsWindow* window = FindWindow(hwnd);
+        if (ShouldTraceWindowMessage(message))
+        {
+            TraceWindowGeometry(window, hwnd, message, wParam, lParam, "pre-raw");
+        }
 
         if (window != nullptr && m_MessageHandler != nullptr)
         {
@@ -123,6 +282,10 @@ namespace Ant::Application
                     static_cast<std::intptr_t>(lParam));
             if (rawMessageResult.m_bHandled)
             {
+                if (ShouldTraceWindowMessage(message))
+                {
+                    TraceWindowGeometry(window, hwnd, message, wParam, lParam, "raw-handled");
+                }
                 return static_cast<LRESULT>(rawMessageResult.m_Result);
             }
         }
@@ -137,18 +300,57 @@ namespace Ant::Application
             RequestQuit();
             return 0;
 
+        case WM_ENTERSIZEMOVE:
+            m_bInSizeMove = true;
+            m_bResizedDuringSizeMove = false;
+            m_SizeMoveWidth = 0;
+            m_SizeMoveHeight = 0;
+            TraceWindowGeometry(window, hwnd, message, wParam, lParam, "enter-size-move");
+            return 0;
+
         case WM_SIZE:
             if (window != nullptr)
             {
                 const std::uint32_t width = LowWord(lParam);
                 const std::uint32_t height = HighWord(lParam);
-                window->UpdateSize(width, height);
-                if (m_MessageHandler != nullptr)
+                if (m_bInSizeMove)
                 {
-                    m_MessageHandler->OnWindowResize(*window, width, height);
+                    TrackWindowResizeDuringSizeMove(width, height);
+                    NotifyWindowResize(*window, width, height);
+                    TraceWindowGeometry(
+                        window,
+                        hwnd,
+                        message,
+                        wParam,
+                        lParam,
+                        "notify-resize-size-move");
+                }
+                else
+                {
+                    NotifyWindowResize(*window, width, height);
+                    TraceWindowGeometry(window, hwnd, message, wParam, lParam, "notify-resize");
                 }
             }
             return 0;
+
+        case WM_EXITSIZEMOVE:
+        {
+            if (window != nullptr && m_bResizedDuringSizeMove)
+            {
+                SynchronizeWindowClientSize(*window);
+                m_SizeMoveTraceFrames = PostSizeMoveTraceFrameCount;
+                TraceWindowGeometry(window, hwnd, message, wParam, lParam, "exit-size-move-sync");
+            }
+            else
+            {
+                TraceWindowGeometry(window, hwnd, message, wParam, lParam, "exit-size-move-no-resize");
+            }
+            m_bInSizeMove = false;
+            m_bResizedDuringSizeMove = false;
+            m_SizeMoveWidth = 0;
+            m_SizeMoveHeight = 0;
+            return 0;
+        }
 
         case WM_KEYDOWN:
         case WM_SYSKEYDOWN:
@@ -281,6 +483,10 @@ namespace Ant::Application
             break;
         }
 
+        if (ShouldTraceWindowMessage(message))
+        {
+            TraceWindowGeometry(window, hwnd, message, wParam, lParam, "def-window-proc");
+        }
         return DefWindowProcW(hwnd, message, wParam, lParam);
     }
 
@@ -321,6 +527,160 @@ namespace Ant::Application
     bool WindowsApplication::ShouldProcessInput(const WindowsWindow* window) const noexcept
     {
         return window != nullptr && window->AcceptsInput() && m_MessageHandler != nullptr;
+    }
+
+    void WindowsApplication::TrackWindowResizeDuringSizeMove(
+        std::uint32_t width,
+        std::uint32_t height) noexcept
+    {
+        m_bResizedDuringSizeMove = true;
+        m_SizeMoveWidth = width;
+        m_SizeMoveHeight = height;
+    }
+
+    void WindowsApplication::NotifyWindowResize(
+        WindowsWindow& window,
+        std::uint32_t width,
+        std::uint32_t height)
+    {
+        window.UpdateSize(width, height);
+        window.ResizeRenderSurface(width, height);
+        if (m_MessageHandler != nullptr)
+        {
+            m_MessageHandler->OnWindowResize(window, width, height);
+        }
+    }
+
+    void WindowsApplication::SynchronizeWindowClientSize(WindowsWindow& window)
+    {
+        const HWND hwnd = window.GetHwnd();
+        if (hwnd == nullptr)
+        {
+            return;
+        }
+
+        RECT clientRect{};
+        if (!GetClientRect(hwnd, &clientRect))
+        {
+            if (m_bResizedDuringSizeMove)
+            {
+                NotifyWindowResize(window, m_SizeMoveWidth, m_SizeMoveHeight);
+            }
+            return;
+        }
+
+        const LONG clientWidth = clientRect.right - clientRect.left;
+        const LONG clientHeight = clientRect.bottom - clientRect.top;
+        const std::uint32_t width =
+            static_cast<std::uint32_t>(std::max<LONG>(clientWidth, 0));
+        const std::uint32_t height =
+            static_cast<std::uint32_t>(std::max<LONG>(clientHeight, 0));
+        NotifyWindowResize(window, width, height);
+    }
+
+    void WindowsApplication::TraceWindowGeometry(
+        const WindowsWindow* window,
+        HWND hwnd,
+        UINT message,
+        WPARAM wParam,
+        LPARAM lParam,
+        const char* phase) const
+    {
+        if (!IsDebugUITraceEnabled())
+        {
+            return;
+        }
+
+        std::ostringstream stream;
+        stream << "[DebugUI][Win32]"
+               << " Phase=" << phase
+               << " Message=" << WindowMessageName(message)
+               << " MessageId=0x" << std::hex << message
+               << " HWND=0x" << reinterpret_cast<std::uintptr_t>(hwnd)
+               << std::dec
+               << " WParam=" << static_cast<std::uintptr_t>(wParam)
+               << " LParam=" << static_cast<std::intptr_t>(lParam)
+               << " SizeParam=(" << LowWord(lParam) << 'x' << HighWord(lParam) << ')'
+               << " InSizeMove=" << m_bInSizeMove
+               << " ResizedDuringSizeMove=" << m_bResizedDuringSizeMove
+               << " SizeMoveSize=(" << m_SizeMoveWidth << 'x'
+               << m_SizeMoveHeight << ')'
+               << " TraceFrames=" << m_SizeMoveTraceFrames;
+
+        if (window != nullptr)
+        {
+            stream << " CachedWindowSize=("
+                   << window->GetWidth() << 'x'
+                   << window->GetHeight() << ')';
+        }
+        else
+        {
+            stream << " CachedWindowSize=(null)";
+        }
+
+        if (hwnd != nullptr)
+        {
+            RECT clientRect{};
+            if (GetClientRect(hwnd, &clientRect))
+            {
+                TraceRect(stream, "ClientRect", clientRect);
+                stream << " ClientSize=("
+                       << clientRect.right - clientRect.left << 'x'
+                       << clientRect.bottom - clientRect.top << ')';
+            }
+            else
+            {
+                stream << " ClientRect=(unavailable)";
+            }
+
+            RECT windowRect{};
+            if (GetWindowRect(hwnd, &windowRect))
+            {
+                TraceRect(stream, "WindowRect", windowRect);
+            }
+            else
+            {
+                stream << " WindowRect=(unavailable)";
+            }
+
+            RECT extendedFrameBounds{};
+            if (TryGetDwmExtendedFrameBounds(hwnd, extendedFrameBounds))
+            {
+                TraceRect(stream, "ExtendedFrameBounds", extendedFrameBounds);
+            }
+            else
+            {
+                stream << " ExtendedFrameBounds=(unavailable)";
+            }
+
+            POINT clientOrigin{0, 0};
+            if (ClientToScreen(hwnd, &clientOrigin))
+            {
+                stream << " ClientOrigin=("
+                       << clientOrigin.x << ','
+                       << clientOrigin.y << ')';
+            }
+            else
+            {
+                stream << " ClientOrigin=(unavailable)";
+            }
+        }
+        else
+        {
+            stream << " ClientRect=(null)"
+                   << " WindowRect=(null)"
+                   << " ClientOrigin=(null)";
+        }
+
+        AppendDebugUITraceLine(stream.str());
+    }
+
+    void WindowsApplication::TraceAllWindowGeometries(const char* phase) const
+    {
+        for (const auto& entry : m_Windows)
+        {
+            TraceWindowGeometry(entry.second, entry.first, 0, 0, 0, phase);
+        }
     }
 
     LRESULT CALLBACK WindowsApplication::StaticWndProc(

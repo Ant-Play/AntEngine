@@ -56,8 +56,7 @@ namespace Ant::D3D12
 
         void DrawMesh(
             ID3D12GraphicsCommandList* commandList,
-            std::uint32_t renderTargetWidth,
-            std::uint32_t renderTargetHeight,
+            const Ant::RHI::ViewportDesc& viewportDesc,
             const Ant::RHI::DrawMeshDesc& desc,
             const D3D12MeshUniformGpuBindings& uniformBindings,
             const D3D12Buffer& vertexBuffer,

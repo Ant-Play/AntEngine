@@ -1,5 +1,7 @@
 #include "EngineLoop.h"
 #include "Logging/Log.h"
+#include "DebugUIPanel.h"
+#include "DebugUISystem.h"
 #include "Misc/Version.h"
 #include "Math/Vector.h"
 #include "FirstLightRenderer.h"
@@ -15,15 +17,61 @@
 #include <iostream>
 #include <memory>
 
+#if defined(_WIN32)
+#include <imgui.h>
+#endif
+
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogSandbox, Log, VeryVerbose);
 
 namespace
 {
+    class SandboxFirstLightPanel final : public Ant::DebugUI::IDebugUIPanel
+    {
+    public:
+        std::string_view GetName() const noexcept override
+        {
+            return "AntEngine First Light";
+        }
+
+        void Draw(const Ant::DebugUI::DebugUIFrameContext& context) override
+        {
+#if defined(_WIN32)
+            ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
+            ImGui::SetNextWindowBgAlpha(0.78f);
+
+            constexpr ImGuiWindowFlags overlayFlags =
+                ImGuiWindowFlags_NoDecoration |
+                ImGuiWindowFlags_AlwaysAutoResize |
+                ImGuiWindowFlags_NoSavedSettings |
+                ImGuiWindowFlags_NoFocusOnAppearing |
+                ImGuiWindowFlags_NoNav;
+
+            if (ImGui::Begin("AntEngine First Light", nullptr, overlayFlags))
+            {
+                ImGui::TextUnformatted("AntEngine First Light");
+                ImGui::Separator();
+                ImGui::Text("Frame: %llu", static_cast<unsigned long long>(context.m_FrameIndex));
+                ImGui::Text("Back buffer: %u", context.m_BackBufferIndex);
+                ImGui::Text("Adapter: %.*s",
+                    static_cast<int>(context.m_AdapterName.size()),
+                    context.m_AdapterName.data());
+            }
+            ImGui::End();
+#else
+            (void)context;
+#endif
+        }
+    };
+
     class SandboxListener final : public Ant::Application::IEngineLoopListener
     {
     public:
-        SandboxListener(bool bEnableRenderer, bool bEnableDynamicScene)
+        SandboxListener(
+            bool bEnableRenderer,
+            bool bEnableDebugUI,
+            bool bEnableDynamicScene)
             : m_bEnableRenderer(bEnableRenderer)
+            , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
         {
         }
@@ -76,6 +124,18 @@ namespace
             return Ant::Application::NativeWindowMessageResult::Handled(result);
         }
 
+        void OnWindowResize(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            std::uint32_t width,
+            std::uint32_t height) override
+        {
+            if (m_Renderer != nullptr)
+            {
+                m_Renderer->Resize(width, height);
+            }
+        }
+
         void OnInitRender(Ant::Application::EngineLoop& loop)
         {
             if (!m_bEnableRenderer)
@@ -95,6 +155,11 @@ namespace
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_World = &m_World;
+            if (m_bEnableDebugUI)
+            {
+                rendererDesc.m_DebugUI = &m_DebugUI;
+                m_FirstLightPanelHandle = m_DebugUI.RegisterPanel(m_FirstLightPanel);
+            }
             if (!m_Renderer->Init(*mainWindow, rendererDesc))
             {
                 ANT_LOG(LogSandbox, Error, "Failed to initialize first-light renderer");
@@ -138,8 +203,12 @@ namespace
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
         std::shared_ptr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
+        Ant::DebugUI::DebugUISystem m_DebugUI;
+        SandboxFirstLightPanel m_FirstLightPanel;
+        Ant::DebugUI::DebugUIPanelHandle m_FirstLightPanelHandle = 0;
         std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
         bool m_bEnableRenderer = true;
+        bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
         bool m_bRenderInitializationFailed = false;
     };
@@ -150,7 +219,10 @@ int main(int argc, char** argv)
     try
     {
         const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
-        SandboxListener listener(runMode.m_bEnableRenderer, runMode.m_bEnableDynamicScene);
+        SandboxListener listener(
+            runMode.m_bEnableRenderer,
+            runMode.m_bEnableDebugUI,
+            runMode.m_bEnableDynamicScene);
 
         Ant::Application::EngineLoopDesc desc;
         desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";

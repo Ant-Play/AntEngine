@@ -39,6 +39,17 @@ namespace Ant::Application
         void UnregisterWindowClass();
         WindowsWindow* FindWindow(HWND hwnd) const;
         bool ShouldProcessInput(const WindowsWindow* window) const noexcept;
+        void TrackWindowResizeDuringSizeMove(std::uint32_t width, std::uint32_t height) noexcept;
+        void NotifyWindowResize(WindowsWindow& window, std::uint32_t width, std::uint32_t height);
+        void SynchronizeWindowClientSize(WindowsWindow& window);
+        void TraceWindowGeometry(
+            const WindowsWindow* window,
+            HWND hwnd,
+            UINT message,
+            WPARAM wParam,
+            LPARAM lParam,
+            const char* phase) const;
+        void TraceAllWindowGeometries(const char* phase) const;
 
         static LRESULT CALLBACK StaticWndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam);
 
@@ -47,5 +58,10 @@ namespace Ant::Application
         IApplicationMessageHandler* m_MessageHandler = nullptr;
         std::unordered_map<HWND, WindowsWindow*> m_Windows;
         bool m_bShouldQuit = false;
+        bool m_bInSizeMove = false;
+        bool m_bResizedDuringSizeMove = false;
+        std::uint32_t m_SizeMoveTraceFrames = 0;
+        std::uint32_t m_SizeMoveWidth = 0;
+        std::uint32_t m_SizeMoveHeight = 0;
     };
 }

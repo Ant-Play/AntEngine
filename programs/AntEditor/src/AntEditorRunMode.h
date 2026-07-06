@@ -1,0 +1,67 @@
+#pragma once
+
+#include <charconv>
+#include <cstdint>
+#include <string_view>
+#include <system_error>
+
+namespace Ant::Editor
+{
+    struct AntEditorRunMode
+    {
+        bool m_bEnableRenderer = true;
+        std::uint32_t m_MaxFrames = 0;
+    };
+
+    inline bool HasArgument(int argc, char** argv, std::string_view argument)
+    {
+        for (int index = 1; index < argc; ++index)
+        {
+            if (std::string_view(argv[index]) == argument)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    inline std::uint32_t ResolveMaxFramesArgument(
+        int argc,
+        char** argv,
+        std::uint32_t fallback)
+    {
+        for (int index = 1; index + 1 < argc; ++index)
+        {
+            if (std::string_view(argv[index]) != "--max-frames")
+            {
+                continue;
+            }
+
+            std::uint32_t value = fallback;
+            const std::string_view text(argv[index + 1]);
+            const std::from_chars_result result =
+                std::from_chars(text.data(), text.data() + text.size(), value);
+            if (result.ec == std::errc{} && result.ptr == text.data() + text.size())
+            {
+                return value;
+            }
+        }
+
+        return fallback;
+    }
+
+    inline AntEditorRunMode ResolveAntEditorRunMode(int argc, char** argv)
+    {
+        const bool bSmoke = HasArgument(argc, argv, "--smoke");
+        const bool bSmokeRender = HasArgument(argc, argv, "--smoke-render");
+
+        AntEditorRunMode mode;
+        mode.m_bEnableRenderer = !bSmoke || bSmokeRender;
+        mode.m_MaxFrames = ResolveMaxFramesArgument(
+            argc,
+            argv,
+            (bSmoke || bSmokeRender) ? 3u : 0u);
+        return mode;
+    }
+}

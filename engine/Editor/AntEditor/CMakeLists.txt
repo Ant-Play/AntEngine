@@ -1,0 +1,55 @@
+add_library(AntEditorCore STATIC
+  Public/EditorAssetBrowserModel.h
+  Public/EditorContext.h
+  Public/EditorInspectorModel.h
+  Public/EditorLogBuffer.h
+  Public/EditorPanelRegistry.h
+  Public/EditorSceneModel.h
+  Public/EditorSelection.h
+  Private/EditorAssetBrowserModel.cpp
+  Private/EditorContext.cpp
+  Private/EditorInspectorModel.cpp
+  Private/EditorLogBuffer.cpp
+  Private/EditorPanelRegistry.cpp
+  Private/ImGui/AssetBrowserPanel.cpp
+  Private/ImGui/EditorDockspacePanel.cpp
+  Private/ImGui/EditorImGuiPanels.h
+  Private/ImGui/EditorViewportPanel.cpp
+  Private/ImGui/InspectorPanel.cpp
+  Private/ImGui/LogConsolePanel.cpp
+  Private/ImGui/SceneHierarchyPanel.cpp
+  Private/EditorSceneModel.cpp
+  Private/EditorSelection.cpp
+)
+
+add_library(Ant::EditorCore ALIAS AntEditorCore)
+
+target_include_directories(AntEditorCore
+  PUBLIC
+    Public
+  PRIVATE
+    Private
+)
+
+target_link_libraries(AntEditorCore
+  PUBLIC
+    Ant::Asset
+    Ant::Core
+    Ant::Scene
+  PRIVATE
+    Ant::DebugUI
+    Ant::Renderer
+)
+
+if(WIN32)
+  target_link_libraries(AntEditorCore PRIVATE
+    Ant::ImGui
+  )
+
+  target_compile_definitions(AntEditorCore PRIVATE
+    NOMINMAX
+    WIN32_LEAN_AND_MEAN
+  )
+endif()
+
+ant_configure_target(AntEditorCore)

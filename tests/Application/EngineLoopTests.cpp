@@ -3,8 +3,88 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <fstream>
+#include <stdexcept>
+#include <string>
+
 namespace
 {
+    std::string ReadWindowsApplicationSource()
+    {
+        std::ifstream input(
+            std::string(ANT_APPLICATION_WINDOWS_PRIVATE_DIR) + "/WindowsApplication.cpp");
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open WindowsApplication.cpp");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    std::string ReadWindowHeader()
+    {
+        std::ifstream input(
+            std::string(ANT_APPLICATION_WINDOWS_PRIVATE_DIR) + "/../../Public/Window.h");
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open Window.h");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    std::string ReadWindowsWindowHeader()
+    {
+        std::ifstream input(
+            std::string(ANT_APPLICATION_WINDOWS_PRIVATE_DIR) + "/WindowsWindow.h");
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open WindowsWindow.h");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    std::string ReadWindowsWindowSource()
+    {
+        std::ifstream input(
+            std::string(ANT_APPLICATION_WINDOWS_PRIVATE_DIR) + "/WindowsWindow.cpp");
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open WindowsWindow.cpp");
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    std::string ExtractSourceRange(
+        const std::string& source,
+        const std::string& beginMarker,
+        const std::string& endMarker)
+    {
+        const std::size_t begin = source.find(beginMarker);
+        if (begin == std::string::npos)
+        {
+            throw std::runtime_error("Begin marker not found: " + beginMarker);
+        }
+
+        const std::size_t end = source.find(endMarker, begin + beginMarker.size());
+        if (end == std::string::npos)
+        {
+            throw std::runtime_error("End marker not found: " + endMarker);
+        }
+
+        return source.substr(begin, end - begin);
+    }
+
     class TestWindow final : public Ant::Application::IWindow
     {
     public:
@@ -83,9 +163,23 @@ namespace
             return m_RawMessageResult;
         }
 
+        void OnWindowResize(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            std::uint32_t width,
+            std::uint32_t height) override
+        {
+            m_LastResizeWidth = width;
+            m_LastResizeHeight = height;
+            ++m_ResizeCount;
+        }
+
         int m_InitCount = 0;
         int m_TickCount = 0;
         int m_ExitCount = 0;
+        int m_ResizeCount = 0;
+        std::uint32_t m_LastResizeWidth = 0;
+        std::uint32_t m_LastResizeHeight = 0;
         void* m_LastNativeWindowHandle = nullptr;
         std::uint32_t m_LastMessage = 0;
         std::uintptr_t m_LastWParam = 0;
@@ -184,4 +278,116 @@ TEST_CASE("EngineLoop forwards raw native window messages to listener", "[Applic
     CHECK(listener.m_LastLParam == -9);
 
     loop.Exit();
+}
+
+TEST_CASE("EngineLoop forwards window resize messages to listener", "[Application][EngineLoop][Resize]")
+{
+    auto application = std::make_unique<TestApplication>();
+    TestApplication* rawApplication = application.get();
+
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+
+    REQUIRE(loop.Init(desc));
+    REQUIRE(rawApplication->m_Window != nullptr);
+
+    loop.OnWindowResize(*rawApplication->m_Window, 1920, 1080);
+
+    CHECK(listener.m_ResizeCount == 1);
+    CHECK(listener.m_LastResizeWidth == 1920);
+    CHECK(listener.m_LastResizeHeight == 1080);
+
+    loop.Exit();
+}
+
+TEST_CASE("WindowsApplication keeps renderer size synchronized during interactive resize", "[Application][Windows][Resize]")
+{
+    const std::string source = ReadWindowsApplicationSource();
+
+    CHECK(source.find("case WM_ENTERSIZEMOVE:") != std::string::npos);
+    CHECK(source.find("m_bInSizeMove = true") != std::string::npos);
+    CHECK(source.find("TrackWindowResizeDuringSizeMove(width, height)") != std::string::npos);
+    CHECK(source.find("case WM_EXITSIZEMOVE:") != std::string::npos);
+    CHECK(source.find("SynchronizeWindowClientSize(*window)") != std::string::npos);
+    CHECK(source.find("GetClientRect(") != std::string::npos);
+    CHECK(source.find("window.UpdateSize(width, height)") != std::string::npos);
+    CHECK(source.find("m_MessageHandler->OnWindowResize(window, width, height)") !=
+        std::string::npos);
+
+    const std::string sizeMoveBody = ExtractSourceRange(
+        source,
+        "        case WM_ENTERSIZEMOVE:",
+        "        case WM_KEYDOWN:");
+    CHECK(sizeMoveBody.find("        case WM_SIZE:") != std::string::npos);
+    CHECK(sizeMoveBody.find("if (m_bInSizeMove)") != std::string::npos);
+    CHECK(sizeMoveBody.find("TrackWindowResizeDuringSizeMove(width, height)") !=
+        std::string::npos);
+    CHECK(sizeMoveBody.find("NotifyWindowResize(*window, width, height)") != std::string::npos);
+    CHECK(sizeMoveBody.find("TrackWindowResizeDuringSizeMove(width, height)") <
+        sizeMoveBody.find("NotifyWindowResize(*window, width, height)"));
+}
+
+TEST_CASE("WindowsApplication enables DPI awareness before creating windows", "[Application][Windows][DPI]")
+{
+    const std::string source = ReadWindowsApplicationSource();
+
+    CHECK(source.find("EnableProcessDpiAwareness();") != std::string::npos);
+    CHECK(source.find("SetProcessDpiAwarenessContext") != std::string::npos);
+    CHECK(source.find("DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2") != std::string::npos);
+
+    const std::string constructorBody = ExtractSourceRange(
+        source,
+        "WindowsApplication::WindowsApplication()",
+        "WindowsApplication::~WindowsApplication()");
+    const std::size_t dpiAwareness = constructorBody.find("EnableProcessDpiAwareness();");
+    const std::size_t registerWindowClass = constructorBody.find("RegisterWindowClass()");
+
+    REQUIRE(dpiAwareness != std::string::npos);
+    REQUIRE(registerWindowClass != std::string::npos);
+    CHECK(dpiAwareness < registerWindowClass);
+}
+
+TEST_CASE("Windows windows expose a client-area render surface for swap chains", "[Application][Windows][Resize]")
+{
+    const std::string windowHeader = ReadWindowHeader();
+    const std::string windowsWindowHeader = ReadWindowsWindowHeader();
+    const std::string windowsWindowSource = ReadWindowsWindowSource();
+
+    CHECK(windowHeader.find("GetRenderNativeHandle()") != std::string::npos);
+    CHECK(windowHeader.find("return GetNativeHandle();") != std::string::npos);
+
+    CHECK(windowsWindowHeader.find("GetRenderNativeHandle() const noexcept override") !=
+        std::string::npos);
+    CHECK(windowsWindowHeader.find("m_RenderWindowHandle") != std::string::npos);
+    CHECK(windowsWindowHeader.find("ResizeRenderSurface") != std::string::npos);
+
+    CHECK(windowsWindowSource.find("CreateRenderSurface") != std::string::npos);
+    CHECK(windowsWindowSource.find("WS_CHILD") != std::string::npos);
+    CHECK(windowsWindowSource.find("WS_DISABLED") != std::string::npos);
+    CHECK(windowsWindowSource.find("GetClientRect(m_WindowHandle") != std::string::npos);
+    CHECK(windowsWindowSource.find("MoveWindow(m_RenderWindowHandle") != std::string::npos);
+    CHECK(windowsWindowSource.find("DestroyWindow(renderWindowHandle)") != std::string::npos);
+}
+
+TEST_CASE("WindowsApplication can trace resize geometry during interactive resize", "[Application][Windows][Resize][Trace]")
+{
+    const std::string source = ReadWindowsApplicationSource();
+
+    CHECK(source.find("ANT_DEBUGUI_TRACE") != std::string::npos);
+    CHECK(source.find("TraceWindowGeometry(") != std::string::npos);
+    CHECK(source.find("WindowMessageName(message)") != std::string::npos);
+    CHECK(source.find("WM_WINDOWPOSCHANGED") != std::string::npos);
+    CHECK(source.find("ClientRect=(") != std::string::npos);
+    CHECK(source.find("WindowRect=(") != std::string::npos);
+    CHECK(source.find("ClientOrigin=(") != std::string::npos);
+    CHECK(source.find("ExtendedFrameBounds=(") != std::string::npos);
+    CHECK(source.find("TryGetDwmExtendedFrameBounds") != std::string::npos);
+    CHECK(source.find("m_SizeMoveTraceFrames") != std::string::npos);
+    CHECK(source.find("\"notify-resize-size-move\"") != std::string::npos);
+    CHECK(source.find("\"notify-resize\"") != std::string::npos);
+    CHECK(source.find("\"exit-size-move-sync\"") != std::string::npos);
+    CHECK(source.find("OutputDebugStringA") != std::string::npos);
 }

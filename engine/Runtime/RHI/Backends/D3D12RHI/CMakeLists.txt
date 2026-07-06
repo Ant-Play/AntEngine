@@ -23,6 +23,8 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12Pipeline.h
   Private/D3D12SwapChain.cpp
   Private/D3D12SwapChain.h
+  Private/D3D12Texture.cpp
+  Private/D3D12Texture.h
   Private/D3D12RHI.cpp
 )
 

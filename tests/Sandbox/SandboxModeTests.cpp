@@ -26,6 +26,7 @@ TEST_CASE("Sandbox starts the renderer by default", "[Sandbox]")
     const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(1, argv);
 
     CHECK(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
     CHECK_FALSE(mode.m_bEnableDynamicScene);
     CHECK(mode.m_MaxFrames == 0);
 }
@@ -39,6 +40,7 @@ TEST_CASE("Sandbox smoke mode stays log-only and bounded", "[Sandbox]")
     const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(2, argv);
 
     CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
     CHECK_FALSE(mode.m_bEnableDynamicScene);
     CHECK(mode.m_MaxFrames == 3);
 }
@@ -52,6 +54,22 @@ TEST_CASE("Sandbox render smoke mode renders a bounded frame count", "[Sandbox]"
     const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(2, argv);
 
     CHECK(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
+    CHECK(mode.m_bEnableDynamicScene);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("Sandbox debug UI render smoke opts into DebugUI", "[Sandbox]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeRender[] = "--smoke-render";
+    char debugUI[] = "--debug-ui";
+    char* argv[] = {Arg(executable), Arg(smokeRender), Arg(debugUI)};
+
+    const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(3, argv);
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDebugUI);
     CHECK(mode.m_bEnableDynamicScene);
     CHECK(mode.m_MaxFrames == 3);
 }
@@ -65,6 +83,7 @@ TEST_CASE("Sandbox render stress mode runs enough frames to reuse frame resource
     const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(2, argv);
 
     CHECK(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
     CHECK(mode.m_bEnableDynamicScene);
     CHECK(mode.m_MaxFrames > 3);
 }

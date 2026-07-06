@@ -69,6 +69,8 @@ namespace
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc&) override {}
+        void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override
         {
             m_Events.push_back(CommandEvent::SetMeshTransformConstants);
@@ -130,6 +132,12 @@ namespace
             }
 
             return std::make_unique<TestBuffer>(desc, initialData);
+        }
+
+        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+            const Ant::RHI::TextureDesc&) override
+        {
+            return nullptr;
         }
 
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
@@ -318,6 +326,36 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     CHECK(sceneRenderer.GetLastRenderStats().m_VisiblePrimitiveCount == 1u);
     CHECK(sceneRenderer.GetLastRenderStats().m_DrawCount == 1u);
     CHECK(sceneRenderer.GetLastRenderStats().m_UniformUploadBytes == sizeof(Ant::RHI::MeshUniformData));
+}
+
+TEST_CASE("SceneRenderer can derive camera aspect from the active viewport size", "[Renderer][Viewport]")
+{
+    Ant::Scene::World world;
+    Ant::Scene::Actor* cameraActor = world.ResolveActor(world.SpawnActor("Camera"));
+    REQUIRE(cameraActor != nullptr);
+
+    Ant::Scene::CameraComponent& camera = cameraActor->AddComponent<Ant::Scene::CameraComponent>();
+    camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetViewportSize(800, 600);
+
+    REQUIRE(sceneRenderer.Build(device, world));
+    REQUIRE(sceneRenderer.GetCamera() != nullptr);
+
+    const Ant::Math::Matrix4x4 expectedProjection = Ant::Math::Matrix4x4::PerspectiveFovLH(
+        camera.GetFieldOfViewYDegrees(),
+        800.0 / 600.0,
+        camera.GetNearClipPlane(),
+        camera.GetFarClipPlane());
+    const Ant::Math::Matrix4x4 expectedViewProjection =
+        camera.BuildViewMatrix() * expectedProjection;
+
+    CHECK(sceneRenderer.GetCamera()->m_ProjectionMatrix.IsNearlyEqual(expectedProjection));
+    CHECK(sceneRenderer.GetCamera()->m_ViewProjectionMatrix.IsNearlyEqual(expectedViewProjection));
+    CHECK(sceneRenderer.GetCamera()->m_ViewportWidth == Catch::Approx(800.0f));
+    CHECK(sceneRenderer.GetCamera()->m_ViewportHeight == Catch::Approx(600.0f));
 }
 
 TEST_CASE("SceneRenderer gathers visible mesh batches and reports render stats", "[Renderer]")

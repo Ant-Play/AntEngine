@@ -1,0 +1,292 @@
+#include "EditorAssetBrowserModel.h"
+#include "EditorContext.h"
+#include "EditorInspectorModel.h"
+#include "EditorLogBuffer.h"
+#include "EditorSceneModel.h"
+#include "EditorSelection.h"
+
+#include "Actor.h"
+#include "CameraComponent.h"
+#include "Logging/LogVerbosity.h"
+#include "SceneComponent.h"
+#include "StaticMeshComponent.h"
+#include "World.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <filesystem>
+#include <fstream>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace
+{
+    Ant::Scene::Actor& RequireActor(Ant::Scene::World& world, Ant::Scene::ActorHandle handle)
+    {
+        Ant::Scene::Actor* actor = world.ResolveActor(handle);
+        REQUIRE(actor != nullptr);
+        return *actor;
+    }
+
+    std::filesystem::path EditorAssetTempRoot()
+    {
+        return std::filesystem::current_path() / "EditorAssetBrowserModelTests";
+    }
+
+    const Ant::Editor::EditorAssetEntry* FindAssetEntry(
+        const std::vector<Ant::Editor::EditorAssetEntry>& entries,
+        const std::string& fileName)
+    {
+        for (const Ant::Editor::EditorAssetEntry& entry : entries)
+        {
+            if (entry.m_Path.filename().string() == fileName)
+            {
+                return &entry;
+            }
+        }
+
+        return nullptr;
+    }
+
+    std::string ReadEditorImGuiSource(const std::string& fileName)
+    {
+        const std::filesystem::path filePath =
+            std::filesystem::path(ANT_EDITOR_IMGUI_PRIVATE_DIR) / fileName;
+        std::ifstream input(filePath);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open " + filePath.string());
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+}
+
+TEST_CASE("EditorSelection stores actor handles and clears invalid selection", "[Editor]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actor = world.SpawnActor("EditableActor");
+
+    Ant::Editor::EditorSelection selection;
+    CHECK_FALSE(selection.HasSelectedActor());
+
+    selection.SetSelectedActor(actor);
+    CHECK(selection.HasSelectedActor());
+    CHECK(selection.GetSelectedActor() == actor);
+    CHECK_FALSE(selection.ClearInvalidSelection(world));
+
+    REQUIRE(world.DestroyActor(actor));
+    world.EndFrame();
+
+    CHECK(selection.ClearInvalidSelection(world));
+    CHECK_FALSE(selection.HasSelectedActor());
+}
+
+TEST_CASE("EditorSceneModel snapshots actor rows from World traversal", "[Editor]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("CameraActor");
+    const Ant::Scene::ActorHandle meshHandle = world.SpawnActor("MeshActor");
+
+    Ant::Scene::Actor& cameraActor = RequireActor(world, cameraHandle);
+    cameraActor.SetDebugLabel("Main Camera");
+    Ant::Scene::CameraComponent& camera = cameraActor.AddComponent<Ant::Scene::CameraComponent>();
+    cameraActor.SetRootComponent(&camera);
+
+    Ant::Scene::Actor& meshActor = RequireActor(world, meshHandle);
+    meshActor.SetDebugLabel("Hero Mesh");
+    Ant::Scene::StaticMeshComponent& mesh = meshActor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    meshActor.SetRootComponent(&mesh);
+
+    Ant::Editor::EditorSceneModel model;
+    model.Refresh(world);
+
+    const std::vector<Ant::Editor::EditorSceneRow>& rows = model.GetRows();
+    REQUIRE(rows.size() == 2);
+    CHECK(rows[0].m_Handle == cameraHandle);
+    CHECK(rows[0].m_DisplayLabel == "Main Camera");
+    CHECK(rows[0].m_ComponentCount == 1);
+    CHECK(rows[0].m_bValid);
+    CHECK(rows[0].m_bActive);
+    CHECK(rows[1].m_Handle == meshHandle);
+    CHECK(rows[1].m_DisplayLabel == "Hero Mesh");
+    CHECK(rows[1].m_ComponentCount == 1);
+}
+
+TEST_CASE("EditorInspectorModel exposes selected actor data and edits through scene setters", "[Editor]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("InspectableActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::StaticMeshComponent& mesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actor.SetRootComponent(&mesh);
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorHandle);
+
+    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
+    REQUIRE(snapshot.m_bHasActor);
+    CHECK(snapshot.m_ActorHandle == actorHandle);
+    CHECK(snapshot.m_DisplayLabel == "InspectableActor");
+    REQUIRE(snapshot.m_Components.size() == 1);
+    CHECK(snapshot.m_Components[0].m_TypeName == "StaticMeshComponent");
+
+    REQUIRE(inspector.SetSelectedActorLabel(world, selection, "RenamedActor"));
+    CHECK(actor.GetDebugLabel() == "RenamedActor");
+
+    Ant::Math::Transform editedTransform = Ant::Math::Transform::Identity();
+    editedTransform.SetLocation(Ant::Math::Vector3(3.0, 4.0, 5.0));
+    REQUIRE(inspector.SetSelectedActorTransform(world, selection, editedTransform));
+    CHECK(actor.GetActorLocation().X() == Catch::Approx(3.0));
+    CHECK(actor.GetActorLocation().Y() == Catch::Approx(4.0));
+    CHECK(actor.GetActorLocation().Z() == Catch::Approx(5.0));
+}
+
+TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load results", "[Editor]")
+{
+    const std::filesystem::path root = EditorAssetTempRoot();
+    std::filesystem::remove_all(root);
+    std::filesystem::create_directories(root);
+
+    const std::filesystem::path validMesh = root / "Triangle.antmesh";
+    const std::filesystem::path invalidMesh = root / "Broken.antmesh";
+    const std::filesystem::path ignoredText = root / "Ignore.txt";
+    std::filesystem::copy_file(
+        std::filesystem::path(ANT_ASSET_TEST_FIXTURE_DIR) / "Triangle.antmesh",
+        validMesh,
+        std::filesystem::copy_options::overwrite_existing);
+    {
+        std::ofstream output(invalidMesh);
+        output << "not an antmesh\n";
+    }
+    {
+        std::ofstream output(ignoredText);
+        output << "ignored\n";
+    }
+
+    Ant::Editor::EditorAssetBrowserModel model;
+    model.SetRoots({ root });
+    model.Refresh();
+
+    const std::vector<Ant::Editor::EditorAssetEntry>& entries = model.GetEntries();
+    REQUIRE(entries.size() == 2);
+    const Ant::Editor::EditorAssetEntry* triangleEntry = FindAssetEntry(entries, "Triangle.antmesh");
+    const Ant::Editor::EditorAssetEntry* brokenEntry = FindAssetEntry(entries, "Broken.antmesh");
+    REQUIRE(triangleEntry != nullptr);
+    REQUIRE(brokenEntry != nullptr);
+    CHECK(triangleEntry->m_DisplayName == "Triangle.antmesh");
+
+    Ant::Editor::EditorAssetLoadResult triangleResult = model.LoadMesh(*triangleEntry);
+    REQUIRE(triangleResult.m_bSuccess);
+    REQUIRE(triangleResult.m_StaticMesh != nullptr);
+    CHECK(triangleResult.m_StaticMesh->GetVertexCount() == 3);
+
+    Ant::Editor::EditorAssetLoadResult brokenResult = model.LoadMesh(*brokenEntry);
+    CHECK_FALSE(brokenResult.m_bSuccess);
+    CHECK_FALSE(brokenResult.m_ErrorMessage.empty());
+
+    std::filesystem::remove_all(root);
+}
+
+TEST_CASE("EditorLogBuffer keeps bounded records and filters category text and verbosity", "[Editor]")
+{
+    Ant::Editor::EditorLogBuffer buffer(2);
+    buffer.Serialize(Ant::Core::LogRecord{
+        .Category = "Core",
+        .Verbosity = Ant::Core::LogVerbosity::Error,
+        .Message = "boot error",
+    });
+    buffer.Serialize(Ant::Core::LogRecord{
+        .Category = "Renderer",
+        .Verbosity = Ant::Core::LogVerbosity::Warning,
+        .Message = "mesh warning",
+    });
+    buffer.Serialize(Ant::Core::LogRecord{
+        .Category = "Renderer",
+        .Verbosity = Ant::Core::LogVerbosity::Display,
+        .Message = "mesh display",
+    });
+
+    const std::vector<Ant::Editor::EditorLogRecord> records = buffer.GetRecords();
+    REQUIRE(records.size() == 2);
+    CHECK(records[0].m_Category == "Renderer");
+    CHECK(records[0].m_Message == "mesh warning");
+    CHECK(records[1].m_Message == "mesh display");
+
+    Ant::Editor::EditorLogFilter filter;
+    filter.m_CategorySubstring = "Render";
+    filter.m_TextSubstring = "mesh";
+    filter.m_MaxVerbosity = Ant::Core::LogVerbosity::Warning;
+
+    const std::vector<Ant::Editor::EditorLogRecord> filtered = buffer.GetFilteredRecords(filter);
+    REQUIRE(filtered.size() == 1);
+    CHECK(filtered[0].m_Message == "mesh warning");
+
+    buffer.Clear();
+    CHECK(buffer.GetRecords().empty());
+}
+
+TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[Editor]")
+{
+    Ant::Editor::EditorContext context;
+
+    const Ant::Scene::ActorHandle actor = context.GetWorld().SpawnActor("ContextActor");
+    context.GetSelection().SetSelectedActor(actor);
+    context.GetAssetBrowserModel().SetRoots({});
+    context.GetLogBuffer().Serialize(Ant::Core::LogRecord{
+        .Category = "Editor",
+        .Verbosity = Ant::Core::LogVerbosity::Display,
+        .Message = "context ready",
+    });
+
+    CHECK(context.GetWorld().GetActorCount() == 1);
+    CHECK(context.GetSelection().GetSelectedActor() == actor);
+    CHECK(context.GetLogBuffer().GetRecords().size() == 1);
+}
+
+TEST_CASE("Editor viewport panel presents a texture image without scene draw callbacks", "[Editor][Viewport]")
+{
+    const std::string viewportSource = ReadEditorImGuiSource("EditorViewportPanel.cpp");
+
+    CHECK(viewportSource.find("ImGui::Image") != std::string::npos);
+    CHECK(viewportSource.find("DebugUIViewportImage") != std::string::npos);
+    CHECK(viewportSource.find("IsViewportImageReadyForPanelSize") != std::string::npos);
+    CHECK(viewportSource.find("[DebugUI][ViewportPanel]") != std::string::npos);
+    CHECK(viewportSource.find("CursorScreenPos=(") != std::string::npos);
+    CHECK(viewportSource.find("ContentRegionAvail=(") != std::string::npos);
+    CHECK(viewportSource.find("ImageReady=") != std::string::npos);
+    CHECK(viewportSource.find("ItemRect=(") != std::string::npos);
+    CHECK(viewportSource.find("AddCallback") == std::string::npos);
+    CHECK(viewportSource.find("DrawViewportSceneCallback") == std::string::npos);
+    CHECK(viewportSource.find("SetCursorScreenPos") == std::string::npos);
+}
+
+TEST_CASE("Editor viewport panel only submits a texture image that matches the panel size", "[Editor][Viewport]")
+{
+    const std::string viewportSource = ReadEditorImGuiSource("EditorViewportPanel.cpp");
+
+    CHECK(viewportSource.find("ToViewportImageDimension") != std::string::npos);
+    CHECK(viewportSource.find(
+        "image.m_Width == static_cast<float>(ToViewportImageDimension(viewportSize.x))") !=
+        std::string::npos);
+    CHECK(viewportSource.find(
+        "image.m_Height == static_cast<float>(ToViewportImageDimension(viewportSize.y))") !=
+        std::string::npos);
+    CHECK(viewportSource.find("std::fabs(image.m_Width") == std::string::npos);
+    CHECK(viewportSource.find("std::fabs(image.m_Height") == std::string::npos);
+
+    const std::size_t readinessCall = viewportSource.find(
+        "const bool bImageReady = IsViewportImageReadyForPanelSize(");
+    const std::size_t imageSubmit = viewportSource.find("ImGui::Image(");
+    const std::size_t fallbackCanvas = viewportSource.find("ImGui::InvisibleButton(\"SceneViewportCanvas\"");
+
+    REQUIRE(readinessCall != std::string::npos);
+    REQUIRE(imageSubmit != std::string::npos);
+    REQUIRE(fallbackCanvas != std::string::npos);
+    CHECK(readinessCall < imageSubmit);
+    CHECK(imageSubmit < fallbackCanvas);
+}

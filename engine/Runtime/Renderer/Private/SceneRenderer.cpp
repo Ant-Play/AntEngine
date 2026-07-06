@@ -15,6 +15,7 @@
 #include "Math/Bounds.h"
 
 #include <array>
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <utility>
@@ -150,10 +151,26 @@ namespace Ant::Render
                             {
                                 camera.m_WorldTransform = cameraComponent->GetWorldTransform();
                                 camera.m_ViewMatrix = cameraComponent->BuildViewMatrix();
-                                camera.m_ProjectionMatrix = cameraComponent->BuildProjectionMatrix();
+                                const bool bHasViewportOverride =
+                                    m_ViewportWidth > 0 && m_ViewportHeight > 0;
+                                const double aspectRatio = bHasViewportOverride
+                                    ? static_cast<double>(m_ViewportWidth) /
+                                        static_cast<double>(m_ViewportHeight)
+                                    : cameraComponent->GetAspectRatio();
+                                camera.m_ProjectionMatrix = Ant::Math::Matrix4x4::PerspectiveFovLH(
+                                    cameraComponent->GetFieldOfViewYDegrees(),
+                                    aspectRatio,
+                                    cameraComponent->GetNearClipPlane(),
+                                    cameraComponent->GetFarClipPlane());
                                 camera.m_ViewProjectionMatrix = camera.m_ViewMatrix * camera.m_ProjectionMatrix;
                                 camera.m_PreviousViewProjectionMatrix =
                                     m_bHasCamera ? m_Camera.m_ViewProjectionMatrix : camera.m_ViewProjectionMatrix;
+                                camera.m_ViewportWidth = bHasViewportOverride
+                                    ? static_cast<float>(m_ViewportWidth)
+                                    : 0.0f;
+                                camera.m_ViewportHeight = bHasViewportOverride
+                                    ? static_cast<float>(m_ViewportHeight)
+                                    : 0.0f;
                                 bHasCamera = true;
                                 return;
                             }
@@ -250,6 +267,12 @@ namespace Ant::Render
         m_Camera = RenderCamera();
         m_LastRenderStats = SceneRenderStats();
         m_bHasCamera = false;
+    }
+
+    void SceneRenderer::SetViewportSize(std::uint32_t width, std::uint32_t height) noexcept
+    {
+        m_ViewportWidth = width;
+        m_ViewportHeight = height;
     }
 
     void SceneRenderer::Draw(Ant::RHI::IRHICommandList& commandList) const

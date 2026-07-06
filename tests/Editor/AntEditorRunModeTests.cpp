@@ -1,0 +1,79 @@
+#include "AntEditorRunMode.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <fstream>
+#include <initializer_list>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+    Ant::Editor::AntEditorRunMode Resolve(std::initializer_list<const char*> args)
+    {
+        return Ant::Editor::ResolveAntEditorRunMode(
+            static_cast<int>(args.size()),
+            const_cast<char**>(args.begin()));
+    }
+
+    std::string ReadAntEditorProgramFile(const char* fileName)
+    {
+        std::ifstream input(std::string(ANT_EDITOR_PROGRAM_DIR) + "/" + fileName);
+        if (!input)
+        {
+            throw std::runtime_error(std::string("Failed to open ") + fileName);
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+}
+
+TEST_CASE("AntEditor default mode is interactive and renderer-enabled", "[Editor][RunMode]")
+{
+    const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor" });
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_MaxFrames == 0);
+}
+
+TEST_CASE("AntEditor smoke mode is bounded and renderer-free", "[Editor][RunMode]")
+{
+    const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke" });
+
+    CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("AntEditor render smoke mode is bounded and renderer-enabled", "[Editor][RunMode]")
+{
+    const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke-render" });
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("AntEditor max frames argument overrides smoke defaults", "[Editor][RunMode]")
+{
+    const Ant::Editor::AntEditorRunMode smokeMode = Resolve(
+        { "AntEditor", "--smoke", "--max-frames", "5" });
+    const Ant::Editor::AntEditorRunMode renderMode = Resolve(
+        { "AntEditor", "--smoke-render", "--max-frames", "7" });
+
+    CHECK_FALSE(smokeMode.m_bEnableRenderer);
+    CHECK(smokeMode.m_MaxFrames == 5);
+    CHECK(renderMode.m_bEnableRenderer);
+    CHECK(renderMode.m_MaxFrames == 7);
+}
+
+TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Windows][DPI]")
+{
+    const std::string cmake = ReadAntEditorProgramFile("CMakeLists.txt");
+    const std::string manifest = ReadAntEditorProgramFile("AntEditor.manifest");
+
+    CHECK(cmake.find("MANIFESTINPUT") != std::string::npos);
+    CHECK(cmake.find("AntEditor.manifest") != std::string::npos);
+    CHECK(manifest.find("dpiAwareness") != std::string::npos);
+    CHECK(manifest.find("PerMonitorV2") != std::string::npos);
+}

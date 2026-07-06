@@ -50,7 +50,7 @@ namespace Ant::D3D12
         swapChainDesc.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
         swapChainDesc.BufferCount = m_BackBufferCount;
         swapChainDesc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
-        swapChainDesc.Scaling = DXGI_SCALING_STRETCH;
+        swapChainDesc.Scaling = DXGI_SCALING_NONE;
         swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
 
         ComPtr<IDXGISwapChain1> swapChain;
@@ -77,6 +77,7 @@ namespace Ant::D3D12
 
         m_RtvDescriptorSize = m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
         CreateRenderTargetViews();
+        SyncDimensionsFromBackBuffer();
     }
 
     std::uint32_t D3D12SwapChain::GetCurrentBackBufferIndex() const
@@ -86,8 +87,15 @@ namespace Ant::D3D12
 
     void D3D12SwapChain::Resize(std::uint32_t width, std::uint32_t height)
     {
-        m_Width = std::max(width, 1u);
-        m_Height = std::max(height, 1u);
+        const std::uint32_t resizedWidth = std::max(width, 1u);
+        const std::uint32_t resizedHeight = std::max(height, 1u);
+        if (m_Width == resizedWidth && m_Height == resizedHeight)
+        {
+            return;
+        }
+
+        m_Width = resizedWidth;
+        m_Height = resizedHeight;
 
         m_CommandQueue->WaitForIdle();
         ReleaseBackBuffers();
@@ -95,6 +103,7 @@ namespace Ant::D3D12
             m_SwapChain->ResizeBuffers(m_BackBufferCount, m_Width, m_Height, m_Format, 0),
             "Resize swap-chain buffers");
         CreateRenderTargetViews();
+        SyncDimensionsFromBackBuffer();
         if (m_DepthBuffer.IsValid())
         {
             m_DepthBuffer.Resize(m_Width, m_Height);
@@ -181,5 +190,21 @@ namespace Ant::D3D12
             backBuffer.Reset();
         }
         m_BackBuffers.clear();
+    }
+
+    void D3D12SwapChain::SyncDimensionsFromBackBuffer()
+    {
+        if (m_BackBuffers.empty() || m_BackBuffers[0] == nullptr)
+        {
+            return;
+        }
+
+        const D3D12_RESOURCE_DESC backBufferDesc = m_BackBuffers[0]->GetDesc();
+        m_Width = std::max<std::uint32_t>(
+            static_cast<std::uint32_t>(backBufferDesc.Width),
+            1u);
+        m_Height = std::max<std::uint32_t>(
+            static_cast<std::uint32_t>(backBufferDesc.Height),
+            1u);
     }
 }

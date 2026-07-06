@@ -3,10 +3,16 @@
 #include "D3D12Buffer.h"
 #include "D3D12Pipeline.h"
 #include "D3D12SwapChain.h"
+#include "D3D12Texture.h"
 
+#include <algorithm>
 #include <array>
+#include <cmath>
+#include <fstream>
 #include <limits>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace Ant::D3D12
@@ -14,6 +20,47 @@ namespace Ant::D3D12
     namespace
     {
         constexpr std::uint32_t Position3fStrideInBytes = sizeof(float) * 3u;
+        constexpr const char* DebugUITraceEnvironmentVariable = "ANT_DEBUGUI_TRACE";
+        constexpr const char* DebugUITraceFileName = "AntEditorDebugUITrace.log";
+
+        bool IsDebugUITraceEnabled()
+        {
+            static const bool bEnabled = []
+            {
+                char value[32] = {};
+                const DWORD length = GetEnvironmentVariableA(
+                    DebugUITraceEnvironmentVariable,
+                    value,
+                    static_cast<DWORD>(sizeof(value)));
+                return length > 0 && !(value[0] == '0' && value[1] == '\0');
+            }();
+            return bEnabled;
+        }
+
+        void AppendDebugUITraceLine(const std::string& line)
+        {
+            if (!IsDebugUITraceEnabled())
+            {
+                return;
+            }
+
+            static bool bWroteHeader = false;
+            std::ofstream trace(DebugUITraceFileName, std::ios::app);
+            if (trace && !bWroteHeader)
+            {
+                trace << "=== AntEditor DebugUI trace enabled by "
+                      << DebugUITraceEnvironmentVariable << " ===\n";
+                bWroteHeader = true;
+            }
+            if (trace)
+            {
+                trace << line << '\n';
+            }
+
+            std::string debugLine = line;
+            debugLine.push_back('\n');
+            OutputDebugStringA(debugLine.c_str());
+        }
 
         D3D12_RESOURCE_BARRIER MakeTransitionBarrier(
             ID3D12Resource* resource,
@@ -38,6 +85,124 @@ namespace Ant::D3D12
                 throw std::runtime_error("D3D12 command list received a non-D3D12 swap chain");
             }
             return *d3d12SwapChain;
+        }
+
+        D3D12Texture& CastTexture(Ant::RHI::IRHITexture& texture)
+        {
+            D3D12Texture* d3d12Texture = dynamic_cast<D3D12Texture*>(&texture);
+            if (d3d12Texture == nullptr)
+            {
+                throw std::runtime_error("D3D12 command list received a non-D3D12 texture");
+            }
+            return *d3d12Texture;
+        }
+
+        Ant::RHI::ViewportDesc ResolveSwapChainRenderViewport(
+            const D3D12SwapChain& swapChain,
+            const Ant::RHI::ViewportDesc& requestedViewport)
+        {
+            const float targetWidth = static_cast<float>(swapChain.GetWidth());
+            const float targetHeight = static_cast<float>(swapChain.GetHeight());
+            if (requestedViewport.m_Width <= 0.0f || requestedViewport.m_Height <= 0.0f)
+            {
+                return Ant::RHI::ViewportDesc(targetWidth, targetHeight);
+            }
+
+            Ant::RHI::ViewportDesc viewport = requestedViewport;
+            viewport.m_X = std::clamp(viewport.m_X, 0.0f, std::max(0.0f, targetWidth - 1.0f));
+            viewport.m_Y = std::clamp(viewport.m_Y, 0.0f, std::max(0.0f, targetHeight - 1.0f));
+            viewport.m_Width = std::clamp(viewport.m_Width, 1.0f, targetWidth - viewport.m_X);
+            viewport.m_Height = std::clamp(viewport.m_Height, 1.0f, targetHeight - viewport.m_Y);
+            viewport.m_MinDepth = std::clamp(viewport.m_MinDepth, 0.0f, 1.0f);
+            viewport.m_MaxDepth = std::clamp(viewport.m_MaxDepth, viewport.m_MinDepth, 1.0f);
+            return viewport;
+        }
+
+        Ant::RHI::ViewportDesc ResolveTextureRenderViewport(
+            const D3D12Texture& texture,
+            const Ant::RHI::ViewportDesc& requestedViewport)
+        {
+            const float targetWidth = static_cast<float>(texture.GetWidth());
+            const float targetHeight = static_cast<float>(texture.GetHeight());
+            if (requestedViewport.m_Width <= 0.0f || requestedViewport.m_Height <= 0.0f)
+            {
+                return Ant::RHI::ViewportDesc(targetWidth, targetHeight);
+            }
+
+            Ant::RHI::ViewportDesc viewport = requestedViewport;
+            viewport.m_X = std::clamp(viewport.m_X, 0.0f, std::max(0.0f, targetWidth - 1.0f));
+            viewport.m_Y = std::clamp(viewport.m_Y, 0.0f, std::max(0.0f, targetHeight - 1.0f));
+            viewport.m_Width = std::clamp(viewport.m_Width, 1.0f, targetWidth - viewport.m_X);
+            viewport.m_Height = std::clamp(viewport.m_Height, 1.0f, targetHeight - viewport.m_Y);
+            viewport.m_MinDepth = std::clamp(viewport.m_MinDepth, 0.0f, 1.0f);
+            viewport.m_MaxDepth = std::clamp(viewport.m_MaxDepth, viewport.m_MinDepth, 1.0f);
+            return viewport;
+        }
+
+        bool HasRequestedViewport(const Ant::RHI::ViewportDesc& viewport) noexcept
+        {
+            return viewport.m_Width > 0.0f && viewport.m_Height > 0.0f;
+        }
+
+        D3D12_RECT MakeD3D12RectFromViewport(const Ant::RHI::ViewportDesc& viewport) noexcept
+        {
+            D3D12_RECT rect{};
+            rect.left = static_cast<LONG>(std::floor(viewport.m_X));
+            rect.top = static_cast<LONG>(std::floor(viewport.m_Y));
+            rect.right = static_cast<LONG>(std::ceil(viewport.m_X + viewport.m_Width));
+            rect.bottom = static_cast<LONG>(std::ceil(viewport.m_Y + viewport.m_Height));
+            return rect;
+        }
+
+        void TraceSwapChainRenderPass(
+            const D3D12SwapChain& swapChain,
+            const Ant::RHI::SwapChainRenderPassDesc& desc,
+            const Ant::RHI::ViewportDesc& resolvedViewport,
+            bool bUseViewportClear,
+            const D3D12_RECT& clearRect)
+        {
+            if (!IsDebugUITraceEnabled())
+            {
+                return;
+            }
+
+            static std::uint64_t passIndex = 0;
+            ++passIndex;
+
+            std::ostringstream stream;
+            stream << "[DebugUI][RHI]"
+                   << " Pass=" << passIndex
+                   << " BackBuffer=" << swapChain.GetCurrentBackBufferIndex()
+                   << " Target=(" << swapChain.GetWidth() << 'x' << swapChain.GetHeight() << ')'
+                   << " RequestedViewport=("
+                   << desc.m_Viewport.m_X << ','
+                   << desc.m_Viewport.m_Y << ','
+                   << desc.m_Viewport.m_Width << ','
+                   << desc.m_Viewport.m_Height << ')'
+                   << " ResolvedViewport=("
+                   << resolvedViewport.m_X << ','
+                   << resolvedViewport.m_Y << ','
+                   << resolvedViewport.m_Width << ','
+                   << resolvedViewport.m_Height << ')'
+                   << " ColorClearMode=FullClear"
+                   << " DepthClearMode="
+                   << (desc.m_DepthAttachment.m_bEnabled
+                        ? (bUseViewportClear ? "ViewportClear" : "FullClear")
+                        : "Disabled")
+                   << " ClearRect=("
+                   << clearRect.left << ','
+                   << clearRect.top << ','
+                   << clearRect.right << ','
+                   << clearRect.bottom << ')'
+                   << " DepthEnabled=" << desc.m_DepthAttachment.m_bEnabled;
+
+            static std::string previousLine;
+            std::string line = stream.str();
+            if (line != previousLine)
+            {
+                AppendDebugUITraceLine(line);
+                previousLine = std::move(line);
+            }
         }
     }
 
@@ -144,6 +309,8 @@ namespace Ant::D3D12
         m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         m_CurrentRenderTargetWidth = 0;
         m_CurrentRenderTargetHeight = 0;
+        m_CurrentTextureRenderTarget = nullptr;
+        m_CurrentRenderViewport = {};
         m_bCurrentDepthEnabled = false;
         m_MeshTransformState.Reset();
         m_ReferencedResources.clear();
@@ -168,13 +335,32 @@ namespace Ant::D3D12
             throw std::runtime_error("BeginSwapChainRenderPass called before command list Begin");
         }
 
+        if (m_bRenderPassActive)
+        {
+            throw std::runtime_error("BeginSwapChainRenderPass called while another render pass is active");
+        }
+
         D3D12SwapChain& d3d12SwapChain = CastSwapChain(swapChain);
         m_CurrentRenderTargetFormat = d3d12SwapChain.GetFormat();
         m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         m_bCurrentDepthEnabled = desc.m_DepthAttachment.m_bEnabled;
         m_CurrentRenderTargetWidth = d3d12SwapChain.GetWidth();
         m_CurrentRenderTargetHeight = d3d12SwapChain.GetHeight();
+        m_CurrentRenderViewport = ResolveSwapChainRenderViewport(d3d12SwapChain, desc.m_Viewport);
+        const bool bUseViewportClear = HasRequestedViewport(desc.m_Viewport);
+        D3D12_RECT clearRect{};
+        if (bUseViewportClear)
+        {
+            clearRect = MakeD3D12RectFromViewport(m_CurrentRenderViewport);
+        }
+        TraceSwapChainRenderPass(
+            d3d12SwapChain,
+            desc,
+            m_CurrentRenderViewport,
+            bUseViewportClear,
+            clearRect);
         m_bRenderPassActive = true;
+        m_CurrentTextureRenderTarget = nullptr;
 
         ID3D12Resource* backBuffer = d3d12SwapChain.GetCurrentBackBuffer();
         D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
@@ -191,13 +377,26 @@ namespace Ant::D3D12
             m_CurrentDepthStencilFormat = depthBuffer.GetFormat();
             const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer.GetDepthStencilView();
             m_CommandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
-            m_CommandList->ClearDepthStencilView(
-                dsv,
-                D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
-                desc.m_DepthAttachment.m_Clear.m_Depth,
-                desc.m_DepthAttachment.m_Clear.m_Stencil,
-                0,
-                nullptr);
+            if (bUseViewportClear)
+            {
+                m_CommandList->ClearDepthStencilView(
+                    dsv,
+                    D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+                    desc.m_DepthAttachment.m_Clear.m_Depth,
+                    desc.m_DepthAttachment.m_Clear.m_Stencil,
+                    1,
+                    &clearRect);
+            }
+            else
+            {
+                m_CommandList->ClearDepthStencilView(
+                    dsv,
+                    D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+                    desc.m_DepthAttachment.m_Clear.m_Depth,
+                    desc.m_DepthAttachment.m_Clear.m_Stencil,
+                    0,
+                    nullptr);
+            }
         }
         else
         {
@@ -234,6 +433,109 @@ namespace Ant::D3D12
         m_bRenderPassActive = false;
     }
 
+    void D3D12CommandList::BeginTextureRenderPass(
+        const Ant::RHI::TextureRenderPassDesc& desc)
+    {
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("BeginTextureRenderPass called before command list Begin");
+        }
+
+        if (m_bRenderPassActive)
+        {
+            throw std::runtime_error("BeginTextureRenderPass called while another render pass is active");
+        }
+
+        if (desc.m_ColorTarget == nullptr)
+        {
+            throw std::runtime_error("BeginTextureRenderPass requires a color target");
+        }
+
+        D3D12Texture& texture = CastTexture(*desc.m_ColorTarget);
+        if (!Ant::RHI::HasTextureUsage(
+                texture.GetDesc().m_Usage,
+                Ant::RHI::TextureUsage::RenderTarget))
+        {
+            throw std::runtime_error("BeginTextureRenderPass received a texture without render target usage");
+        }
+
+        m_CurrentRenderTargetFormat = texture.GetFormat();
+        m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
+        m_bCurrentDepthEnabled = desc.m_DepthAttachment.m_bEnabled;
+        m_CurrentRenderTargetWidth = texture.GetWidth();
+        m_CurrentRenderTargetHeight = texture.GetHeight();
+        m_CurrentRenderViewport = ResolveTextureRenderViewport(texture, desc.m_Viewport);
+        m_bRenderPassActive = true;
+        m_CurrentTextureRenderTarget = &texture;
+
+        if (texture.GetCurrentState() != D3D12_RESOURCE_STATE_RENDER_TARGET)
+        {
+            D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
+                texture.GetResource(),
+                texture.GetCurrentState(),
+                D3D12_RESOURCE_STATE_RENDER_TARGET);
+            m_CommandList->ResourceBarrier(1, &barrier);
+            texture.SetCurrentState(D3D12_RESOURCE_STATE_RENDER_TARGET);
+        }
+
+        m_ReferencedResources.push_back(texture.GetResourceRef());
+
+        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = texture.GetRenderTargetView();
+        if (desc.m_DepthAttachment.m_bEnabled)
+        {
+            D3D12DepthBuffer& depthBuffer = texture.GetOrCreateDepthBuffer(desc.m_DepthAttachment);
+            m_CurrentDepthStencilFormat = depthBuffer.GetFormat();
+            const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer.GetDepthStencilView();
+            m_CommandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
+            m_CommandList->ClearDepthStencilView(
+                dsv,
+                D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
+                desc.m_DepthAttachment.m_Clear.m_Depth,
+                desc.m_DepthAttachment.m_Clear.m_Stencil,
+                0,
+                nullptr);
+        }
+        else
+        {
+            m_CommandList->OMSetRenderTargets(1, &rtv, FALSE, nullptr);
+        }
+
+        const std::array<float, 4> color = {
+            desc.m_ColorClear.m_R,
+            desc.m_ColorClear.m_G,
+            desc.m_ColorClear.m_B,
+            desc.m_ColorClear.m_A,
+        };
+        m_CommandList->ClearRenderTargetView(rtv, color.data(), 0, nullptr);
+    }
+
+    void D3D12CommandList::EndTextureRenderPass()
+    {
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("EndTextureRenderPass called before command list Begin");
+        }
+
+        if (!m_bRenderPassActive || m_CurrentTextureRenderTarget == nullptr)
+        {
+            throw std::runtime_error("EndTextureRenderPass called without an active texture render pass");
+        }
+
+        if (m_CurrentTextureRenderTarget->HasShaderResourceView())
+        {
+            D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
+                m_CurrentTextureRenderTarget->GetResource(),
+                D3D12_RESOURCE_STATE_RENDER_TARGET,
+                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+            m_CommandList->ResourceBarrier(1, &barrier);
+            m_CurrentTextureRenderTarget->SetCurrentState(
+                D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
+        }
+
+        m_CurrentTextureRenderTarget = nullptr;
+        m_bRenderPassActive = false;
+    }
+
     void D3D12CommandList::SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants)
     {
         if (!m_bOpen)
@@ -261,7 +563,7 @@ namespace Ant::D3D12
 
         if (!m_bRenderPassActive)
         {
-            throw std::runtime_error("DrawMesh called outside an active swap-chain render pass");
+            throw std::runtime_error("DrawMesh called outside an active render pass");
         }
 
         if (desc.m_IndexFormat != Ant::RHI::IndexFormat::Uint32)
@@ -351,8 +653,7 @@ namespace Ant::D3D12
 
         pipelineIt->second->DrawMesh(
             m_CommandList.Get(),
-            m_CurrentRenderTargetWidth,
-            m_CurrentRenderTargetHeight,
+            m_CurrentRenderViewport,
             desc,
             uniformBindings,
             *vertexBuffer,

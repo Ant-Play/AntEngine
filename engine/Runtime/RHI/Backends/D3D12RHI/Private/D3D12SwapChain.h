@@ -37,6 +37,7 @@ namespace Ant::D3D12
     private:
         void CreateRenderTargetViews();
         void ReleaseBackBuffers();
+        void SyncDimensionsFromBackBuffer();
 
         ComPtr<ID3D12Device> m_Device;
         std::shared_ptr<D3D12CommandQueue> m_CommandQueue;

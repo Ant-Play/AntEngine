@@ -51,6 +51,8 @@ namespace
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc&) override {}
+        void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override
         {
             m_Events.push_back(CommandEvent::SetMeshTransformConstants);

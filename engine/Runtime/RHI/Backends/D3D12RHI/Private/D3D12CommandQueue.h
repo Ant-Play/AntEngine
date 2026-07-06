@@ -17,6 +17,7 @@ namespace Ant::D3D12
     class D3D12Buffer;
     class D3D12MeshPipeline;
     class D3D12CommandQueue;
+    class D3D12Texture;
 
     class D3D12CommandListSubmissionState final
     {
@@ -42,6 +43,8 @@ namespace Ant::D3D12
     class D3D12CommandList final : public Ant::RHI::IRHICommandList
     {
     public:
+        static constexpr std::size_t FrameResourceCount = 3;
+
         D3D12CommandList(ID3D12Device* device, std::shared_ptr<D3D12CommandQueue> commandQueue);
         ~D3D12CommandList() override;
 
@@ -53,6 +56,8 @@ namespace Ant::D3D12
             Ant::RHI::IRHISwapChain& swapChain,
             const Ant::RHI::ClearColor& clearColor) override;
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain& swapChain) override;
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc& desc) override;
+        void EndTextureRenderPass() override;
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override;
         void SetMeshUniformData(const Ant::RHI::MeshUniformData& uniformData) override;
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override;
@@ -63,8 +68,6 @@ namespace Ant::D3D12
         void MarkSubmitted(std::uint64_t fenceValue);
 
     private:
-        static constexpr std::size_t FrameResourceCount = 3;
-
         void TrackDrawResource(const D3D12Buffer& buffer);
         void DeferReferencedResources(std::uint64_t fenceValue);
 
@@ -84,6 +87,8 @@ namespace Ant::D3D12
         DXGI_FORMAT m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         std::uint32_t m_CurrentRenderTargetWidth = 0;
         std::uint32_t m_CurrentRenderTargetHeight = 0;
+        D3D12Texture* m_CurrentTextureRenderTarget = nullptr;
+        Ant::RHI::ViewportDesc m_CurrentRenderViewport;
         bool m_bCurrentDepthEnabled = false;
         bool m_bOpen = false;
         bool m_bRenderPassActive = false;

@@ -5,6 +5,7 @@
 namespace Ant::RHI
 {
     class IRHIBuffer;
+    class IRHITexture;
 
     enum class Format
     {
@@ -71,12 +72,6 @@ namespace Ant::RHI
         ClearDepthStencil m_Clear;
     };
 
-    struct SwapChainRenderPassDesc
-    {
-        ClearColor m_ColorClear;
-        DepthAttachmentDesc m_DepthAttachment;
-    };
-
     struct ViewportDesc
     {
         constexpr ViewportDesc() noexcept = default;
@@ -92,6 +87,21 @@ namespace Ant::RHI
         float m_Height = 0.0f;
         float m_MinDepth = 0.0f;
         float m_MaxDepth = 1.0f;
+    };
+
+    struct SwapChainRenderPassDesc
+    {
+        ClearColor m_ColorClear;
+        DepthAttachmentDesc m_DepthAttachment;
+        ViewportDesc m_Viewport;
+    };
+
+    struct TextureRenderPassDesc
+    {
+        IRHITexture* m_ColorTarget = nullptr;
+        ClearColor m_ColorClear;
+        DepthAttachmentDesc m_DepthAttachment;
+        ViewportDesc m_Viewport;
     };
 
     struct FrameStatistics

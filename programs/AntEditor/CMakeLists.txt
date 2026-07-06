@@ -1,0 +1,50 @@
+add_executable(AntEditor
+  src/AntEditorDemoScene.h
+  src/AntEditorListener.h
+  src/AntEditorRunMode.h
+  src/Main.cpp
+)
+
+if(MSVC)
+  target_link_options(AntEditor PRIVATE
+    /MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/AntEditor.manifest
+  )
+endif()
+
+target_compile_definitions(AntEditor PRIVATE
+  ANT_EDITOR_ASSET_ROOT="${PROJECT_SOURCE_DIR}/tests/Asset/Fixtures"
+)
+
+target_link_libraries(AntEditor PRIVATE
+  Ant::Application
+  Ant::Asset
+  Ant::Core
+  Ant::DebugUI
+  Ant::EditorCore
+  Ant::Renderer
+  Ant::Scene
+)
+
+ant_configure_target(AntEditor)
+
+if(ANT_BUILD_TESTS)
+  set(ANT_EDITOR_SMOKE_OUTPUT_REGEX
+    "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete"
+  )
+
+  add_test(NAME AntEditorSmoke COMMAND AntEditor --smoke)
+  set_tests_properties(AntEditorSmoke PROPERTIES
+    PASS_REGULAR_EXPRESSION "${ANT_EDITOR_SMOKE_OUTPUT_REGEX}"
+  )
+
+  if(WIN32)
+    set(ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX
+      "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] D3D12 adapter: .*\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame"
+    )
+
+    add_test(NAME AntEditorRenderSmoke COMMAND AntEditor --smoke-render)
+    set_tests_properties(AntEditorRenderSmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION "${ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX}"
+    )
+  endif()
+endif()

@@ -168,6 +168,14 @@ namespace Ant::Application
             lParam);
     }
 
+    void EngineLoop::OnWindowResize(IWindow& window, std::uint32_t width, std::uint32_t height)
+    {
+        if (m_Desc.m_Listener != nullptr)
+        {
+            m_Desc.m_Listener->OnWindowResize(*this, window, width, height);
+        }
+    }
+
     void EngineLoop::OnWindowClose(IWindow&)
     {
         RequestExit();

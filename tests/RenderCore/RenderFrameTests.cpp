@@ -30,6 +30,8 @@ namespace
             Ant::RHI::IRHISwapChain&,
             const Ant::RHI::SwapChainRenderPassDesc&) override {}
         void EndSwapChainRenderPass(Ant::RHI::IRHISwapChain&) override {}
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc&) override {}
+        void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}

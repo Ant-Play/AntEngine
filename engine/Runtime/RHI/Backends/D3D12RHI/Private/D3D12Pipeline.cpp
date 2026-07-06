@@ -313,22 +313,21 @@ float4 PSMain(PSInput input) : SV_TARGET
 
         void SetViewportAndScissor(
             ID3D12GraphicsCommandList* commandList,
-            std::uint32_t width,
-            std::uint32_t height)
+            const Ant::RHI::ViewportDesc& viewportDesc)
         {
             D3D12_VIEWPORT viewport{};
-            viewport.TopLeftX = 0.0f;
-            viewport.TopLeftY = 0.0f;
-            viewport.Width = static_cast<float>(width);
-            viewport.Height = static_cast<float>(height);
-            viewport.MinDepth = 0.0f;
-            viewport.MaxDepth = 1.0f;
+            viewport.TopLeftX = viewportDesc.m_X;
+            viewport.TopLeftY = viewportDesc.m_Y;
+            viewport.Width = viewportDesc.m_Width;
+            viewport.Height = viewportDesc.m_Height;
+            viewport.MinDepth = viewportDesc.m_MinDepth;
+            viewport.MaxDepth = viewportDesc.m_MaxDepth;
 
             D3D12_RECT scissorRect{};
-            scissorRect.left = 0;
-            scissorRect.top = 0;
-            scissorRect.right = static_cast<LONG>(width);
-            scissorRect.bottom = static_cast<LONG>(height);
+            scissorRect.left = static_cast<LONG>(viewportDesc.m_X);
+            scissorRect.top = static_cast<LONG>(viewportDesc.m_Y);
+            scissorRect.right = static_cast<LONG>(viewportDesc.m_X + viewportDesc.m_Width);
+            scissorRect.bottom = static_cast<LONG>(viewportDesc.m_Y + viewportDesc.m_Height);
 
             commandList->RSSetViewports(1, &viewport);
             commandList->RSSetScissorRects(1, &scissorRect);
@@ -428,7 +427,11 @@ float4 PSMain(PSInput input) : SV_TARGET
         ID3D12GraphicsCommandList* commandList,
         const D3D12SwapChain& swapChain) const
     {
-        SetViewportAndScissor(commandList, swapChain.GetWidth(), swapChain.GetHeight());
+        SetViewportAndScissor(
+            commandList,
+            Ant::RHI::ViewportDesc(
+                static_cast<float>(swapChain.GetWidth()),
+                static_cast<float>(swapChain.GetHeight())));
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
         commandList->SetPipelineState(m_PipelineState.Get());
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -469,14 +472,13 @@ float4 PSMain(PSInput input) : SV_TARGET
 
     void D3D12MeshPipeline::DrawMesh(
         ID3D12GraphicsCommandList* commandList,
-        std::uint32_t renderTargetWidth,
-        std::uint32_t renderTargetHeight,
+        const Ant::RHI::ViewportDesc& viewportDesc,
         const Ant::RHI::DrawMeshDesc& desc,
         const D3D12MeshUniformGpuBindings& uniformBindings,
         const D3D12Buffer& vertexBuffer,
         const D3D12Buffer& indexBuffer) const
     {
-        SetViewportAndScissor(commandList, renderTargetWidth, renderTargetHeight);
+        SetViewportAndScissor(commandList, viewportDesc);
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
         commandList->SetPipelineState(m_PipelineState.Get());
         commandList->SetGraphicsRootConstantBufferView(0, uniformBindings.m_PrimitiveConstantBuffer);

@@ -28,6 +28,7 @@ namespace Ant::Application
         {
             return NativeWindowMessageResult::Unhandled();
         }
+        virtual void OnWindowResize(EngineLoop&, IWindow&, std::uint32_t, std::uint32_t) {}
     };
 
     struct EngineLoopDesc
@@ -60,6 +61,7 @@ namespace Ant::Application
             std::uint32_t message,
             std::uintptr_t wParam,
             std::intptr_t lParam) override;
+        void OnWindowResize(IWindow& window, std::uint32_t width, std::uint32_t height) override;
         void OnWindowClose(IWindow& window) override;
 
     private:

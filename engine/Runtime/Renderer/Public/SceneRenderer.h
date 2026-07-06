@@ -36,6 +36,7 @@ namespace Ant::Render
         bool Build(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
         bool SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
         void Reset() noexcept;
+        void SetViewportSize(std::uint32_t width, std::uint32_t height) noexcept;
         void Draw(Ant::RHI::IRHICommandList& commandList) const;
 
         bool HasCamera() const noexcept;
@@ -47,6 +48,8 @@ namespace Ant::Render
         RenderScene m_RenderScene;
         RenderCamera m_Camera;
         mutable SceneRenderStats m_LastRenderStats;
+        std::uint32_t m_ViewportWidth = 0;
+        std::uint32_t m_ViewportHeight = 0;
         bool m_bHasCamera = false;
     };
 }

@@ -42,11 +42,123 @@ TEST_CASE("D3D12 command list binds and clears DSV when depth is enabled", "[RHI
     CHECK(commandQueueSource.find("ClearDepthStencilView") != std::string::npos);
 }
 
+TEST_CASE("D3D12 mesh draws honor the swap-chain render pass viewport", "[RHI][D3D12][Viewport]")
+{
+    const std::string commandQueueHeader = ReadD3D12PrivateSource("D3D12CommandQueue.h");
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+    const std::string pipelineSource = ReadD3D12PrivateSource("D3D12Pipeline.cpp");
+
+    CHECK(commandQueueHeader.find("m_CurrentRenderViewport") != std::string::npos);
+    CHECK(commandQueueSource.find("ResolveSwapChainRenderViewport") != std::string::npos);
+    CHECK(commandQueueSource.find("m_CurrentRenderViewport") != std::string::npos);
+    CHECK(commandQueueSource.find("desc.m_Viewport") != std::string::npos);
+    CHECK(pipelineSource.find("viewport.TopLeftX = viewportDesc.m_X") != std::string::npos);
+    CHECK(pipelineSource.find("viewport.TopLeftY = viewportDesc.m_Y") != std::string::npos);
+    CHECK(pipelineSource.find("scissorRect.left = static_cast<LONG>(viewportDesc.m_X)") !=
+        std::string::npos);
+}
+
+TEST_CASE("D3D12 viewport render passes clear stale editor pixels before drawing scene", "[RHI][D3D12][Viewport]")
+{
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+
+    CHECK(commandQueueSource.find("MakeD3D12RectFromViewport") != std::string::npos);
+    CHECK(commandQueueSource.find("HasRequestedViewport(desc.m_Viewport)") != std::string::npos);
+    CHECK(commandQueueSource.find("ClearRenderTargetView(rtv, color.data(), 0, nullptr)") !=
+        std::string::npos);
+    CHECK(commandQueueSource.find("ClearRenderTargetView(rtv, color.data(), 1, &clearRect)") ==
+        std::string::npos);
+    const std::size_t depthClear = commandQueueSource.find("m_CommandList->ClearDepthStencilView(");
+    REQUIRE(depthClear != std::string::npos);
+    CHECK(commandQueueSource.find("1,\n                    &clearRect", depthClear) !=
+        std::string::npos);
+}
+
 TEST_CASE("D3D12 ImGui is initialized for the depth-enabled swap-chain pass", "[RHI][D3D12][Depth]")
 {
     const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
 
     CHECK(deviceSource.find("initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT") != std::string::npos);
+}
+
+TEST_CASE("D3D12 ImGui upload buffers cover command-list frames in flight", "[RHI][D3D12][DebugUI]")
+{
+    const std::string commandQueueHeader = ReadD3D12PrivateSource("D3D12CommandQueue.h");
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+
+    CHECK(commandQueueHeader.find("static constexpr std::size_t FrameResourceCount = 3") !=
+        std::string::npos);
+    CHECK(deviceSource.find("D3D12CommandList::FrameResourceCount") != std::string::npos);
+    CHECK(deviceSource.find("std::max<std::size_t>") != std::string::npos);
+    CHECK(deviceSource.find("initInfo.NumFramesInFlight") != std::string::npos);
+}
+
+TEST_CASE("D3D12 ImGui keeps docking layout persistence enabled", "[RHI][D3D12][DebugUI]")
+{
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+
+    CHECK(deviceSource.find("io.IniFilename = nullptr") == std::string::npos);
+    CHECK(deviceSource.find("SaveIniSettingsToDisk") != std::string::npos);
+}
+
+TEST_CASE("D3D12 ImGui style keeps editor backgrounds opaque without flattening hover states", "[RHI][D3D12][DebugUI]")
+{
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+
+    CHECK(deviceSource.find("ConfigureImGuiStyle()") != std::string::npos);
+    CHECK(deviceSource.find("ImGui::StyleColorsDark()") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_WindowBg].w = 1.0f") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_ChildBg] = colors[ImGuiCol_WindowBg]") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_PopupBg].w = 1.0f") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_TitleBg].w = 1.0f") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_TitleBgActive].w = 1.0f") != std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_TitleBgCollapsed].w = 1.0f") != std::string::npos);
+
+    CHECK(deviceSource.find("colors[ImGuiCol_FrameBg].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_FrameBgHovered].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_FrameBgActive].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_ButtonHovered].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_Header].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_HeaderHovered].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_SeparatorHovered].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_ResizeGripHovered].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_Tab].w = 1.0f") == std::string::npos);
+    CHECK(deviceSource.find("colors[ImGuiCol_TabHovered].w = 1.0f") == std::string::npos);
+}
+
+TEST_CASE("D3D12 debug UI trace can capture transient ImGui and render pass state", "[RHI][D3D12][DebugUI]")
+{
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+    const std::string deviceHeader = ReadD3D12PrivateSource("D3D12Device.h");
+
+    CHECK(deviceSource.find("ANT_DEBUGUI_TRACE") != std::string::npos);
+    CHECK(deviceSource.find("AntEditorDebugUITrace.log") != std::string::npos);
+    CHECK(deviceSource.find("TraceImGuiFrame") != std::string::npos);
+    CHECK(deviceSource.find("HoveredWindow") != std::string::npos);
+    CHECK(deviceSource.find("ActiveId") != std::string::npos);
+    CHECK(deviceSource.find("TraceWindowState(\"Log Console\"") != std::string::npos);
+    CHECK(deviceSource.find("TraceDrawData") != std::string::npos);
+    CHECK(deviceSource.find("TraceDrawDataGeometry") != std::string::npos);
+    CHECK(deviceSource.find("VertexBounds=(") != std::string::npos);
+    CHECK(deviceSource.find("ClipBounds=(") != std::string::npos);
+    CHECK(deviceSource.find("FirstCmdClip=(") != std::string::npos);
+    CHECK(deviceSource.find("IO.DisplaySize=(") != std::string::npos);
+    CHECK(deviceSource.find("IO.DisplayFramebufferScale=(") != std::string::npos);
+    CHECK(deviceSource.find("TraceMainViewportState") != std::string::npos);
+    CHECK(deviceSource.find("TraceNativeWindowGeometry") != std::string::npos);
+    CHECK(deviceSource.find("ClientOrigin=(") != std::string::npos);
+    CHECK(deviceSource.find("TraceImGuiFrame(m_ImGuiWindowHandle)") != std::string::npos);
+    CHECK(deviceSource.find("OutputDebugStringA") != std::string::npos);
+    CHECK(deviceHeader.find("HWND m_ImGuiWindowHandle") != std::string::npos);
+
+    CHECK(commandQueueSource.find("ANT_DEBUGUI_TRACE") != std::string::npos);
+    CHECK(commandQueueSource.find("TraceSwapChainRenderPass") != std::string::npos);
+    CHECK(commandQueueSource.find("ColorClearMode") != std::string::npos);
+    CHECK(commandQueueSource.find("DepthClearMode") != std::string::npos);
+    CHECK(commandQueueSource.find("FullClear") != std::string::npos);
+    CHECK(commandQueueSource.find("ViewportClear") != std::string::npos);
+    CHECK(commandQueueSource.find("OutputDebugStringA") != std::string::npos);
 }
 
 TEST_CASE("D3D12 mesh shader consumes primitive material base color", "[RHI][D3D12][Material]")
@@ -77,4 +189,24 @@ TEST_CASE("D3D12 swap-chain resize synchronizes the GPU before releasing attachm
     CHECK(swapChainHeader.find("std::shared_ptr<D3D12CommandQueue> m_CommandQueue") != std::string::npos);
     CHECK(swapChainSource.find("m_CommandQueue->WaitForIdle()") != std::string::npos);
     CHECK(deviceSource.find("m_GraphicsQueue,") != std::string::npos);
+}
+
+TEST_CASE("D3D12 swap-chain resize caches the actual back-buffer dimensions", "[RHI][D3D12][Resize]")
+{
+    const std::string swapChainHeader = ReadD3D12PrivateSource("D3D12SwapChain.h");
+    const std::string swapChainSource = ReadD3D12PrivateSource("D3D12SwapChain.cpp");
+
+    CHECK(swapChainHeader.find("SyncDimensionsFromBackBuffer") != std::string::npos);
+    CHECK(swapChainSource.find("SyncDimensionsFromBackBuffer()") != std::string::npos);
+    CHECK(swapChainSource.find("D3D12_RESOURCE_DESC backBufferDesc") != std::string::npos);
+    CHECK(swapChainSource.find("backBufferDesc.Width") != std::string::npos);
+    CHECK(swapChainSource.find("backBufferDesc.Height") != std::string::npos);
+}
+
+TEST_CASE("D3D12 HWND swap-chain presents without DXGI stretch scaling", "[RHI][D3D12][Resize]")
+{
+    const std::string swapChainSource = ReadD3D12PrivateSource("D3D12SwapChain.cpp");
+
+    CHECK(swapChainSource.find("swapChainDesc.Scaling = DXGI_SCALING_NONE") != std::string::npos);
+    CHECK(swapChainSource.find("DXGI_SCALING_STRETCH") == std::string::npos);
 }

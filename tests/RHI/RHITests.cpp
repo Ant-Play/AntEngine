@@ -24,6 +24,27 @@ namespace
         std::vector<std::uint8_t> m_Bytes;
     };
 
+    class TestTexture final : public Ant::RHI::IRHITexture
+    {
+    public:
+        explicit TestTexture(
+            Ant::RHI::TextureDesc desc,
+            Ant::RHI::ShaderResourceViewHandle shaderResourceView = {})
+            : m_Desc(std::move(desc))
+            , m_ShaderResourceView(shaderResourceView)
+        {
+        }
+
+        const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
+        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+        {
+            return m_ShaderResourceView;
+        }
+
+        Ant::RHI::TextureDesc m_Desc;
+        Ant::RHI::ShaderResourceViewHandle m_ShaderResourceView;
+    };
+
     class TestSwapChain final : public Ant::RHI::IRHISwapChain
     {
     public:
@@ -49,6 +70,17 @@ namespace
         {
             m_bRenderPassActive = false;
         }
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc& desc) override
+        {
+            m_LastTextureRenderPassDesc = desc;
+            m_bRenderPassActive = true;
+            m_bTextureRenderPassActive = true;
+        }
+        void EndTextureRenderPass() override
+        {
+            m_bRenderPassActive = false;
+            m_bTextureRenderPassActive = false;
+        }
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
         {
             m_LastDraw = desc;
@@ -69,11 +101,13 @@ namespace
         bool m_bBegan = false;
         bool m_bRenderPassActive = false;
         bool m_bEnded = false;
+        bool m_bTextureRenderPassActive = false;
         bool m_bHasMeshTransformConstants = false;
         bool m_bHasMeshUniformData = false;
         std::uint32_t m_DrawCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
         Ant::RHI::SwapChainRenderPassDesc m_LastRenderPassDesc;
+        Ant::RHI::TextureRenderPassDesc m_LastTextureRenderPassDesc;
         Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
         Ant::RHI::MeshUniformData m_LastMeshUniformData;
     };
@@ -132,10 +166,19 @@ namespace
 
             return std::make_unique<TestBuffer>(desc, std::move(bytes));
         }
+        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+            const Ant::RHI::TextureDesc& desc) override
+        {
+            return std::make_unique<TestTexture>(
+                desc,
+                Ant::RHI::ShaderResourceViewHandle{.m_Value = m_NextTextureHandle++});
+        }
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
         {
             throw std::runtime_error("TestDevice does not expose a command queue");
         }
+
+        std::uintptr_t m_NextTextureHandle = 1;
     };
 }
 
@@ -205,6 +248,95 @@ TEST_CASE("RHI swap-chain render pass desc supports optional depth", "[RHI]")
 
     CHECK(desc.m_DepthAttachment.m_bEnabled);
     CHECK(desc.m_DepthAttachment.m_Clear.m_Depth == Catch::Approx(0.5f));
+}
+
+TEST_CASE("RHI swap-chain render pass desc can target a viewport sub-rectangle", "[RHI][Viewport]")
+{
+    Ant::RHI::SwapChainRenderPassDesc desc;
+    desc.m_Viewport.m_X = 64.0f;
+    desc.m_Viewport.m_Y = 48.0f;
+    desc.m_Viewport.m_Width = 800.0f;
+    desc.m_Viewport.m_Height = 450.0f;
+
+    CHECK(desc.m_Viewport.m_X == Catch::Approx(64.0f));
+    CHECK(desc.m_Viewport.m_Y == Catch::Approx(48.0f));
+    CHECK(desc.m_Viewport.m_Width == Catch::Approx(800.0f));
+    CHECK(desc.m_Viewport.m_Height == Catch::Approx(450.0f));
+}
+
+TEST_CASE("RHI texture usage flags describe render target shader resources", "[RHI][Texture]")
+{
+    Ant::RHI::TextureUsage usage =
+        Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource;
+
+    CHECK(Ant::RHI::HasTextureUsage(usage, Ant::RHI::TextureUsage::RenderTarget));
+    CHECK(Ant::RHI::HasTextureUsage(usage, Ant::RHI::TextureUsage::ShaderResource));
+    CHECK_FALSE(Ant::RHI::HasTextureUsage(usage, Ant::RHI::TextureUsage::DepthStencil));
+
+    usage |= Ant::RHI::TextureUsage::DepthStencil;
+
+    CHECK(Ant::RHI::HasTextureUsage(usage, Ant::RHI::TextureUsage::DepthStencil));
+}
+
+TEST_CASE("RHI textures describe offscreen render targets with shader resource handles", "[RHI][Texture]")
+{
+    TestDevice device;
+    const Ant::RHI::TextureDesc desc{
+        .m_Width = 1280,
+        .m_Height = 720,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+        .m_ClearColor = Ant::RHI::ClearColor(0.05f, 0.06f, 0.07f, 1.0f),
+        .m_DebugName = "EditorViewport",
+    };
+
+    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc);
+
+    REQUIRE(texture != nullptr);
+    CHECK(texture->GetDesc().m_Width == 1280u);
+    CHECK(texture->GetDesc().m_Height == 720u);
+    CHECK(texture->GetDesc().m_Format == Ant::RHI::Format::B8G8R8A8Unorm);
+    CHECK(Ant::RHI::HasTextureUsage(texture->GetDesc().m_Usage, Ant::RHI::TextureUsage::RenderTarget));
+    CHECK(Ant::RHI::HasTextureUsage(texture->GetDesc().m_Usage, Ant::RHI::TextureUsage::ShaderResource));
+    CHECK(texture->GetDesc().m_ClearColor.m_B == Catch::Approx(0.07f));
+    CHECK(texture->GetDesc().m_DebugName == "EditorViewport");
+    CHECK(texture->GetShaderResourceView().m_Value != 0u);
+}
+
+TEST_CASE("RHI command list exposes texture render pass boundaries", "[RHI][Texture]")
+{
+    TestTexture texture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 640,
+            .m_Height = 360,
+            .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "ViewportTexture",
+        },
+        Ant::RHI::ShaderResourceViewHandle{.m_Value = 42});
+    TestCommandList commandList;
+    Ant::RHI::TextureRenderPassDesc passDesc;
+    passDesc.m_ColorTarget = &texture;
+    passDesc.m_ColorClear = Ant::RHI::ClearColor(0.1f, 0.2f, 0.3f, 1.0f);
+    passDesc.m_DepthAttachment.m_bEnabled = true;
+    passDesc.m_Viewport = Ant::RHI::ViewportDesc(640.0f, 360.0f);
+
+    commandList.Begin();
+    commandList.BeginTextureRenderPass(passDesc);
+
+    CHECK(commandList.m_bRenderPassActive);
+    CHECK(commandList.m_bTextureRenderPassActive);
+    CHECK(commandList.m_LastTextureRenderPassDesc.m_ColorTarget == &texture);
+    CHECK(commandList.m_LastTextureRenderPassDesc.m_ColorClear.m_G == Catch::Approx(0.2f));
+    CHECK(commandList.m_LastTextureRenderPassDesc.m_DepthAttachment.m_bEnabled);
+    CHECK(commandList.m_LastTextureRenderPassDesc.m_Viewport.m_Width == Catch::Approx(640.0f));
+
+    commandList.EndTextureRenderPass();
+    commandList.End();
+
+    CHECK_FALSE(commandList.m_bRenderPassActive);
+    CHECK_FALSE(commandList.m_bTextureRenderPassActive);
+    CHECK(commandList.m_bEnded);
 }
 
 TEST_CASE("RHI command list exposes swap-chain render pass boundaries", "[RHI]")

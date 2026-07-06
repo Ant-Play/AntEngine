@@ -10,6 +10,14 @@
 #include <memory>
 #include <string>
 
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+
 namespace Ant::D3D12
 {
     class D3D12Pipeline;
@@ -30,8 +38,16 @@ namespace Ant::D3D12
         std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData = nullptr) override;
+        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+            const Ant::RHI::TextureDesc& desc) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
         ID3D12Device* GetNativeDevice() const noexcept;
+        void AllocateShaderResourceDescriptor(
+            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
+            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor);
+        void FreeShaderResourceDescriptor(
+            D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
+            D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor);
         void DrawFirstLightTriangle(
             Ant::RHI::IRHICommandList& commandList,
             Ant::RHI::IRHISwapChain& swapChain) override;
@@ -55,12 +71,6 @@ namespace Ant::D3D12
         void CreateFactory();
         void CreateDevice();
         void CreateImGuiSrvDescriptorHeap();
-        void AllocateImGuiSrvDescriptor(
-            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
-            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor);
-        void FreeImGuiSrvDescriptor(
-            D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
-            D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor);
 
         ComPtr<IDXGIFactory4> m_Factory;
         ComPtr<IDXGIAdapter1> m_Adapter;
@@ -73,6 +83,7 @@ namespace Ant::D3D12
         DXGI_FORMAT m_FirstLightPipelineFormat = DXGI_FORMAT_UNKNOWN;
         std::string m_AdapterName = "Unknown D3D12 Adapter";
         void* m_ImGuiContext = nullptr;
+        HWND m_ImGuiWindowHandle = nullptr;
         bool m_bDebugLayerEnabled = false;
         bool m_bImGuiInitialized = false;
     };

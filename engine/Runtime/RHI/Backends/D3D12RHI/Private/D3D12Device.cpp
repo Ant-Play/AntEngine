@@ -3,19 +3,528 @@
 #include "D3D12Buffer.h"
 #include "D3D12Pipeline.h"
 #include "D3D12SwapChain.h"
+#include "D3D12Texture.h"
 
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <imgui_impl_dx12.h>
 #include <imgui_impl_win32.h>
 
 #include <Windows.h>
 
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <fstream>
+#include <limits>
+#include <sstream>
 #include <stdexcept>
+#include <string>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
 namespace Ant::D3D12
 {
+    namespace
+    {
+        constexpr const char* DebugUITraceEnvironmentVariable = "ANT_DEBUGUI_TRACE";
+        constexpr const char* DebugUITraceFileName = "AntEditorDebugUITrace.log";
+
+        bool IsDebugUITraceEnabled()
+        {
+            static const bool bEnabled = []
+            {
+                char value[32] = {};
+                const DWORD length = GetEnvironmentVariableA(
+                    DebugUITraceEnvironmentVariable,
+                    value,
+                    static_cast<DWORD>(sizeof(value)));
+                return length > 0 && !(value[0] == '0' && value[1] == '\0');
+            }();
+            return bEnabled;
+        }
+
+        void AppendDebugUITraceLine(const std::string& line)
+        {
+            if (!IsDebugUITraceEnabled())
+            {
+                return;
+            }
+
+            static bool bWroteHeader = false;
+            std::ofstream trace(DebugUITraceFileName, std::ios::app);
+            if (trace && !bWroteHeader)
+            {
+                trace << "=== AntEditor DebugUI trace enabled by "
+                      << DebugUITraceEnvironmentVariable << " ===\n";
+                bWroteHeader = true;
+            }
+            if (trace)
+            {
+                trace << line << '\n';
+            }
+
+            std::string debugLine = line;
+            debugLine.push_back('\n');
+            OutputDebugStringA(debugLine.c_str());
+        }
+
+        const char* GetWindowDebugName(const ImGuiWindow* window) noexcept
+        {
+            return window != nullptr ? window->Name : "null";
+        }
+
+        int CountDrawCommands(const ImDrawData* drawData)
+        {
+            if (drawData == nullptr)
+            {
+                return 0;
+            }
+
+            int commandCount = 0;
+            for (int listIndex = 0; listIndex < drawData->CmdListsCount; ++listIndex)
+            {
+                commandCount += drawData->CmdLists[listIndex]->CmdBuffer.Size;
+            }
+            return commandCount;
+        }
+
+        int CountLargeClipDrawCommands(const ImDrawData* drawData)
+        {
+            if (drawData == nullptr)
+            {
+                return 0;
+            }
+
+            int largeClipCommandCount = 0;
+            const ImVec2 displayMax(
+                drawData->DisplayPos.x + drawData->DisplaySize.x,
+                drawData->DisplayPos.y + drawData->DisplaySize.y);
+            for (int listIndex = 0; listIndex < drawData->CmdListsCount; ++listIndex)
+            {
+                const ImDrawList* drawList = drawData->CmdLists[listIndex];
+                for (const ImDrawCmd& command : drawList->CmdBuffer)
+                {
+                    if (command.ElemCount == 0)
+                    {
+                        continue;
+                    }
+
+                    const ImVec4& clip = command.ClipRect;
+                    if (clip.x <= drawData->DisplayPos.x + 0.5f &&
+                        clip.y <= drawData->DisplayPos.y + 0.5f &&
+                        clip.z >= displayMax.x - 0.5f &&
+                        clip.w >= displayMax.y - 0.5f)
+                    {
+                        ++largeClipCommandCount;
+                    }
+                }
+            }
+            return largeClipCommandCount;
+        }
+
+        void TraceDrawData(std::ostringstream& stream, const ImDrawData* drawData)
+        {
+            if (drawData == nullptr)
+            {
+                stream << " DrawData=null";
+                return;
+            }
+
+            stream << " DrawLists=" << drawData->CmdListsCount
+                   << " DrawCmds=" << CountDrawCommands(drawData)
+                   << " LargeClipCmds=" << CountLargeClipDrawCommands(drawData)
+                   << " TotalVtx=" << drawData->TotalVtxCount
+                   << " TotalIdx=" << drawData->TotalIdxCount
+                   << " DisplayPos=(" << drawData->DisplayPos.x << ',' << drawData->DisplayPos.y << ')'
+                   << " DisplaySize=(" << drawData->DisplaySize.x << ',' << drawData->DisplaySize.y << ')';
+        }
+
+        void TraceDrawDataGeometry(std::ostringstream& stream, const ImDrawData* drawData)
+        {
+            if (drawData == nullptr || drawData->CmdListsCount <= 0)
+            {
+                stream << " VertexBounds=(empty)"
+                       << " ClipBounds=(empty)"
+                       << " FirstCmdClip=(empty)";
+                return;
+            }
+
+            ImVec2 vertexMin(
+                std::numeric_limits<float>::max(),
+                std::numeric_limits<float>::max());
+            ImVec2 vertexMax(
+                std::numeric_limits<float>::lowest(),
+                std::numeric_limits<float>::lowest());
+            ImVec4 clipBounds(
+                std::numeric_limits<float>::max(),
+                std::numeric_limits<float>::max(),
+                std::numeric_limits<float>::lowest(),
+                std::numeric_limits<float>::lowest());
+            ImVec4 firstCommandClip{};
+            bool bHasVertex = false;
+            bool bHasClip = false;
+
+            for (int listIndex = 0; listIndex < drawData->CmdListsCount; ++listIndex)
+            {
+                const ImDrawList* drawList = drawData->CmdLists[listIndex];
+                for (const ImDrawVert& vertex : drawList->VtxBuffer)
+                {
+                    vertexMin.x = std::min(vertexMin.x, vertex.pos.x);
+                    vertexMin.y = std::min(vertexMin.y, vertex.pos.y);
+                    vertexMax.x = std::max(vertexMax.x, vertex.pos.x);
+                    vertexMax.y = std::max(vertexMax.y, vertex.pos.y);
+                    bHasVertex = true;
+                }
+
+                for (const ImDrawCmd& command : drawList->CmdBuffer)
+                {
+                    if (command.ElemCount == 0)
+                    {
+                        continue;
+                    }
+
+                    const ImVec4& clip = command.ClipRect;
+                    clipBounds.x = std::min(clipBounds.x, clip.x);
+                    clipBounds.y = std::min(clipBounds.y, clip.y);
+                    clipBounds.z = std::max(clipBounds.z, clip.z);
+                    clipBounds.w = std::max(clipBounds.w, clip.w);
+                    if (!bHasClip)
+                    {
+                        firstCommandClip = clip;
+                    }
+                    bHasClip = true;
+                }
+            }
+
+            if (bHasVertex)
+            {
+                stream << " VertexBounds=("
+                       << vertexMin.x << ',' << vertexMin.y << ")-("
+                       << vertexMax.x << ',' << vertexMax.y << ')';
+            }
+            else
+            {
+                stream << " VertexBounds=(empty)";
+            }
+
+            if (bHasClip)
+            {
+                stream << " ClipBounds=("
+                       << clipBounds.x << ',' << clipBounds.y << ','
+                       << clipBounds.z << ',' << clipBounds.w << ')'
+                       << " FirstCmdClip=("
+                       << firstCommandClip.x << ',' << firstCommandClip.y << ','
+                       << firstCommandClip.z << ',' << firstCommandClip.w << ')';
+            }
+            else
+            {
+                stream << " ClipBounds=(empty)"
+                       << " FirstCmdClip=(empty)";
+            }
+        }
+
+        void TraceMainViewportState(std::ostringstream& stream)
+        {
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            if (viewport == nullptr)
+            {
+                stream << " MainViewport=null";
+                return;
+            }
+
+            stream << " MainViewport"
+                   << " Pos=(" << viewport->Pos.x << ',' << viewport->Pos.y << ')'
+                   << " Size=(" << viewport->Size.x << ',' << viewport->Size.y << ')'
+                   << " WorkPos=(" << viewport->WorkPos.x << ',' << viewport->WorkPos.y << ')'
+                   << " WorkSize=(" << viewport->WorkSize.x << ',' << viewport->WorkSize.y << ')';
+        }
+
+        void TraceNativeWindowGeometry(HWND hwnd, std::ostringstream& stream)
+        {
+            if (hwnd == nullptr)
+            {
+                stream << " NativeHWND=null"
+                       << " ClientRect=(null)"
+                       << " WindowRect=(null)"
+                       << " ClientOrigin=(null)";
+                return;
+            }
+
+            stream << " NativeHWND=0x" << std::hex
+                   << reinterpret_cast<std::uintptr_t>(hwnd)
+                   << std::dec;
+
+            RECT clientRect{};
+            if (GetClientRect(hwnd, &clientRect))
+            {
+                stream << " ClientRect=("
+                       << clientRect.left << ','
+                       << clientRect.top << ','
+                       << clientRect.right << ','
+                       << clientRect.bottom << ')'
+                       << " ClientSize=("
+                       << clientRect.right - clientRect.left << 'x'
+                       << clientRect.bottom - clientRect.top << ')';
+            }
+            else
+            {
+                stream << " ClientRect=(unavailable)";
+            }
+
+            RECT windowRect{};
+            if (GetWindowRect(hwnd, &windowRect))
+            {
+                stream << " WindowRect=("
+                       << windowRect.left << ','
+                       << windowRect.top << ','
+                       << windowRect.right << ','
+                       << windowRect.bottom << ')';
+            }
+            else
+            {
+                stream << " WindowRect=(unavailable)";
+            }
+
+            POINT clientOrigin{0, 0};
+            if (ClientToScreen(hwnd, &clientOrigin))
+            {
+                stream << " ClientOrigin=("
+                       << clientOrigin.x << ','
+                       << clientOrigin.y << ')';
+            }
+            else
+            {
+                stream << " ClientOrigin=(unavailable)";
+            }
+        }
+
+        void TraceWindowState(const char* windowName, std::ostringstream& stream)
+        {
+            const ImGuiWindow* window = ImGui::FindWindowByName(windowName);
+            if (window == nullptr)
+            {
+                stream << " Window[" << windowName << "]=missing";
+                return;
+            }
+
+            const ImGuiDockNode* dockNode = window->DockNode;
+            stream << " Window[" << windowName << "]"
+                   << " Pos=(" << window->Pos.x << ',' << window->Pos.y << ')'
+                   << " Size=(" << window->Size.x << ',' << window->Size.y << ')'
+                   << " Active=" << window->Active
+                   << " Hidden=" << window->Hidden
+                   << " Appearing=" << window->Appearing
+                   << " DockId=0x" << std::hex << window->DockId
+                   << " DockNode=0x" << (dockNode != nullptr ? dockNode->ID : 0u)
+                   << std::dec
+                   << " DockActive=" << window->DockIsActive
+                   << " DockNodeVisible=" << window->DockNodeIsVisible
+                   << " DockTabVisible=" << window->DockTabIsVisible
+                   << " WindowDrawCmds="
+                   << (window->DrawList != nullptr ? window->DrawList->CmdBuffer.Size : 0);
+        }
+
+        void TraceImGuiFrame(HWND hwnd)
+        {
+            if (!IsDebugUITraceEnabled())
+            {
+                return;
+            }
+
+            ImGuiContext* context = ImGui::GetCurrentContext();
+            if (context == nullptr)
+            {
+                return;
+            }
+
+            ImGuiContext& g = *context;
+            const ImDrawData* drawData = ImGui::GetDrawData();
+            struct TraceState
+            {
+                ImGuiID m_HoveredId = 0;
+                ImGuiID m_ActiveId = 0;
+                const ImGuiWindow* m_HoveredWindow = nullptr;
+                const ImGuiWindow* m_NavWindow = nullptr;
+                int m_DrawCommandCount = 0;
+                int m_TotalVtxCount = 0;
+                int m_TotalIdxCount = 0;
+                int m_LargeClipCommandCount = 0;
+                ImVec2 m_DisplaySize{};
+                ImVec2 m_DisplayFramebufferScale{};
+                ImVec2 m_MainViewportPos{};
+                ImVec2 m_MainViewportSize{};
+                ImVec2 m_MainViewportWorkPos{};
+                ImVec2 m_MainViewportWorkSize{};
+            };
+
+            const ImGuiViewport* viewport = ImGui::GetMainViewport();
+            const TraceState state{
+                .m_HoveredId = g.HoveredIdPreviousFrame,
+                .m_ActiveId = g.ActiveId,
+                .m_HoveredWindow = g.HoveredWindow,
+                .m_NavWindow = g.NavWindow,
+                .m_DrawCommandCount = CountDrawCommands(drawData),
+                .m_TotalVtxCount = drawData != nullptr ? drawData->TotalVtxCount : 0,
+                .m_TotalIdxCount = drawData != nullptr ? drawData->TotalIdxCount : 0,
+                .m_LargeClipCommandCount = CountLargeClipDrawCommands(drawData),
+                .m_DisplaySize = g.IO.DisplaySize,
+                .m_DisplayFramebufferScale = g.IO.DisplayFramebufferScale,
+                .m_MainViewportPos = viewport != nullptr ? viewport->Pos : ImVec2{},
+                .m_MainViewportSize = viewport != nullptr ? viewport->Size : ImVec2{},
+                .m_MainViewportWorkPos = viewport != nullptr ? viewport->WorkPos : ImVec2{},
+                .m_MainViewportWorkSize = viewport != nullptr ? viewport->WorkSize : ImVec2{},
+            };
+
+            static TraceState previousState{};
+            static bool bHasPreviousState = false;
+            const bool bStateChanged =
+                !bHasPreviousState ||
+                state.m_HoveredId != previousState.m_HoveredId ||
+                state.m_ActiveId != previousState.m_ActiveId ||
+                state.m_HoveredWindow != previousState.m_HoveredWindow ||
+                state.m_NavWindow != previousState.m_NavWindow ||
+                state.m_DrawCommandCount != previousState.m_DrawCommandCount ||
+                state.m_TotalVtxCount != previousState.m_TotalVtxCount ||
+                state.m_TotalIdxCount != previousState.m_TotalIdxCount ||
+                state.m_LargeClipCommandCount != previousState.m_LargeClipCommandCount ||
+                state.m_DisplaySize.x != previousState.m_DisplaySize.x ||
+                state.m_DisplaySize.y != previousState.m_DisplaySize.y ||
+                state.m_DisplayFramebufferScale.x != previousState.m_DisplayFramebufferScale.x ||
+                state.m_DisplayFramebufferScale.y != previousState.m_DisplayFramebufferScale.y ||
+                state.m_MainViewportPos.x != previousState.m_MainViewportPos.x ||
+                state.m_MainViewportPos.y != previousState.m_MainViewportPos.y ||
+                state.m_MainViewportSize.x != previousState.m_MainViewportSize.x ||
+                state.m_MainViewportSize.y != previousState.m_MainViewportSize.y ||
+                state.m_MainViewportWorkPos.x != previousState.m_MainViewportWorkPos.x ||
+                state.m_MainViewportWorkPos.y != previousState.m_MainViewportWorkPos.y ||
+                state.m_MainViewportWorkSize.x != previousState.m_MainViewportWorkSize.x ||
+                state.m_MainViewportWorkSize.y != previousState.m_MainViewportWorkSize.y;
+            if (!bStateChanged)
+            {
+                return;
+            }
+
+            std::ostringstream stream;
+            stream << "[DebugUI][ImGui]"
+                   << " Frame=" << g.FrameCount
+                   << " Mouse=(" << g.IO.MousePos.x << ',' << g.IO.MousePos.y << ')'
+                   << " IO.DisplaySize=(" << g.IO.DisplaySize.x << ',' << g.IO.DisplaySize.y << ')'
+                   << " IO.DisplayFramebufferScale=("
+                   << g.IO.DisplayFramebufferScale.x << ','
+                   << g.IO.DisplayFramebufferScale.y << ')'
+                   << " MouseDown0=" << g.IO.MouseDown[0]
+                   << " WantCaptureMouse=" << g.IO.WantCaptureMouse
+                   << " HoveredWindow=" << GetWindowDebugName(g.HoveredWindow)
+                   << " HoveredWindowUnderMovingWindow="
+                   << GetWindowDebugName(g.HoveredWindowUnderMovingWindow)
+                   << " ActiveId=0x" << std::hex << g.ActiveId
+                   << " ActiveIdPreviousFrame=0x" << g.ActiveIdPreviousFrame
+                   << " HoveredIdPreviousFrame=0x" << g.HoveredIdPreviousFrame
+                   << std::dec
+                   << " NavWindow=" << GetWindowDebugName(g.NavWindow);
+            TraceDrawData(stream, drawData);
+            TraceDrawDataGeometry(stream, drawData);
+            TraceMainViewportState(stream);
+            TraceNativeWindowGeometry(hwnd, stream);
+            TraceWindowState("Viewport", stream);
+            TraceWindowState("Log Console", stream);
+            TraceWindowState("Scene Hierarchy", stream);
+            TraceWindowState("Asset Browser", stream);
+            TraceWindowState("Inspector", stream);
+            AppendDebugUITraceLine(stream.str());
+            previousState = state;
+            bHasPreviousState = true;
+        }
+
+        void ConfigureImGuiStyle()
+        {
+            ImGui::StyleColorsDark();
+
+            ImVec4* colors = ImGui::GetStyle().Colors;
+            // Keep editor container backgrounds opaque over scene rendering while
+            // preserving ImGui's default, softer hover/active item transitions.
+            colors[ImGuiCol_WindowBg].w = 1.0f;
+            colors[ImGuiCol_ChildBg] = colors[ImGuiCol_WindowBg];
+            colors[ImGuiCol_PopupBg].w = 1.0f;
+            colors[ImGuiCol_TitleBg].w = 1.0f;
+            colors[ImGuiCol_TitleBgActive].w = 1.0f;
+            colors[ImGuiCol_TitleBgCollapsed].w = 1.0f;
+        }
+
+        bool ShouldTraceNativeMessage(UINT message) noexcept
+        {
+            switch (message)
+            {
+            case WM_ENTERSIZEMOVE:
+            case WM_EXITSIZEMOVE:
+            case WM_SIZE:
+            case WM_SIZING:
+            case WM_MOVE:
+            case WM_MOVING:
+            case WM_WINDOWPOSCHANGING:
+            case WM_WINDOWPOSCHANGED:
+            case WM_NCCALCSIZE:
+            case WM_PAINT:
+            case WM_DISPLAYCHANGE:
+            case WM_DPICHANGED:
+                return true;
+            default:
+                return false;
+            }
+        }
+
+        const char* NativeMessageName(UINT message) noexcept
+        {
+            switch (message)
+            {
+            case WM_ENTERSIZEMOVE:
+                return "WM_ENTERSIZEMOVE";
+            case WM_EXITSIZEMOVE:
+                return "WM_EXITSIZEMOVE";
+            case WM_SIZE:
+                return "WM_SIZE";
+            case WM_SIZING:
+                return "WM_SIZING";
+            case WM_MOVE:
+                return "WM_MOVE";
+            case WM_MOVING:
+                return "WM_MOVING";
+            case WM_WINDOWPOSCHANGING:
+                return "WM_WINDOWPOSCHANGING";
+            case WM_WINDOWPOSCHANGED:
+                return "WM_WINDOWPOSCHANGED";
+            case WM_NCCALCSIZE:
+                return "WM_NCCALCSIZE";
+            case WM_PAINT:
+                return "WM_PAINT";
+            case WM_DISPLAYCHANGE:
+                return "WM_DISPLAYCHANGE";
+            case WM_DPICHANGED:
+                return "WM_DPICHANGED";
+            default:
+                return "Other";
+            }
+        }
+
+        void TraceImGuiNativeMessage(HWND hwnd, UINT message, LRESULT result)
+        {
+            if (!IsDebugUITraceEnabled() || !ShouldTraceNativeMessage(message))
+            {
+                return;
+            }
+
+            std::ostringstream stream;
+            stream << "[DebugUI][ImGuiMessage]"
+                   << " Message=" << NativeMessageName(message)
+                   << " MessageId=0x" << std::hex << message
+                   << " Result=0x" << result
+                   << std::dec;
+            TraceNativeWindowGeometry(hwnd, stream);
+            AppendDebugUITraceLine(stream.str());
+        }
+    }
+
     D3D12Device::D3D12Device(const Ant::RHI::DeviceDesc& desc)
     {
         EnableDebugLayer(desc);
@@ -63,6 +572,12 @@ namespace Ant::D3D12
             m_GraphicsQueue,
             desc,
             initialData);
+    }
+
+    std::unique_ptr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
+        const Ant::RHI::TextureDesc& desc)
+    {
+        return std::make_unique<D3D12Texture>(m_Device.Get(), *this, desc);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
@@ -130,20 +645,26 @@ namespace Ant::D3D12
 
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-        io.IniFilename = nullptr;
-        ImGui::StyleColorsDark();
+        io.IniFilename = "AntEngineDebugUI.ini";
+        ConfigureImGuiStyle();
+
+        m_ImGuiWindowHandle = static_cast<HWND>(nativeWindowHandle);
 
         if (!ImGui_ImplWin32_Init(nativeWindowHandle))
         {
             ImGui::DestroyContext(context);
             m_ImGuiContext = nullptr;
+            m_ImGuiWindowHandle = nullptr;
             return false;
         }
 
         ImGui_ImplDX12_InitInfo initInfo;
         initInfo.Device = m_Device.Get();
         initInfo.CommandQueue = m_GraphicsQueue->GetNativeQueue();
-        initInfo.NumFramesInFlight = static_cast<int>(d3d12SwapChain->GetBackBufferCount());
+        initInfo.NumFramesInFlight = static_cast<int>(
+            std::max<std::size_t>(
+                d3d12SwapChain->GetBackBufferCount(),
+                D3D12CommandList::FrameResourceCount));
         initInfo.RTVFormat = d3d12SwapChain->GetFormat();
         initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
         initInfo.UserData = this;
@@ -152,7 +673,7 @@ namespace Ant::D3D12
                                            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
                                            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
         {
-            static_cast<D3D12Device*>(info->UserData)->AllocateImGuiSrvDescriptor(
+            static_cast<D3D12Device*>(info->UserData)->AllocateShaderResourceDescriptor(
                 outCpuDescriptor,
                 outGpuDescriptor);
         };
@@ -160,7 +681,7 @@ namespace Ant::D3D12
                                           D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
                                           D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
         {
-            static_cast<D3D12Device*>(info->UserData)->FreeImGuiSrvDescriptor(
+            static_cast<D3D12Device*>(info->UserData)->FreeShaderResourceDescriptor(
                 cpuDescriptor,
                 gpuDescriptor);
         };
@@ -170,6 +691,7 @@ namespace Ant::D3D12
             ImGui_ImplWin32_Shutdown();
             ImGui::DestroyContext(context);
             m_ImGuiContext = nullptr;
+            m_ImGuiWindowHandle = nullptr;
             return false;
         }
 
@@ -205,6 +727,7 @@ namespace Ant::D3D12
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         ImGui::Render();
+        TraceImGuiFrame(m_ImGuiWindowHandle);
 
         ID3D12DescriptorHeap* descriptorHeaps[] = {m_ImGuiSrvDescriptorHeap.Get()};
         ID3D12GraphicsCommandList* nativeCommandList = d3d12CommandList->GetNativeCommandList();
@@ -231,6 +754,10 @@ namespace Ant::D3D12
             static_cast<UINT>(message),
             static_cast<WPARAM>(wParam),
             static_cast<LPARAM>(lParam));
+        TraceImGuiNativeMessage(
+            static_cast<HWND>(nativeWindowHandle),
+            static_cast<UINT>(message),
+            result);
         outResult = static_cast<std::intptr_t>(result);
         return result != 0;
     }
@@ -243,6 +770,12 @@ namespace Ant::D3D12
         }
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
+        ImGuiIO& io = ImGui::GetIO();
+        if (io.IniFilename != nullptr)
+        {
+            ImGui::SaveIniSettingsToDisk(io.IniFilename);
+        }
+
         if (m_bImGuiInitialized)
         {
             ImGui_ImplDX12_Shutdown();
@@ -251,6 +784,7 @@ namespace Ant::D3D12
 
         ImGui::DestroyContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         m_ImGuiContext = nullptr;
+        m_ImGuiWindowHandle = nullptr;
         m_ImGuiSrvDescriptorUsed.fill(false);
         m_bImGuiInitialized = false;
     }
@@ -346,7 +880,7 @@ namespace Ant::D3D12
             m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     }
 
-    void D3D12Device::AllocateImGuiSrvDescriptor(
+    void D3D12Device::AllocateShaderResourceDescriptor(
         D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
         D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
     {
@@ -368,7 +902,7 @@ namespace Ant::D3D12
         throw std::runtime_error("D3D12 ImGui SRV descriptor heap exhausted");
     }
 
-    void D3D12Device::FreeImGuiSrvDescriptor(
+    void D3D12Device::FreeShaderResourceDescriptor(
         D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
         D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
     {

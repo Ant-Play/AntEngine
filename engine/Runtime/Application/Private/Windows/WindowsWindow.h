@@ -27,18 +27,23 @@ namespace Ant::Application
         void Destroy() override;
         bool IsValid() const noexcept override;
         void* GetNativeHandle() const noexcept override;
+        void* GetRenderNativeHandle() const noexcept override;
         std::uint32_t GetWidth() const noexcept override;
         std::uint32_t GetHeight() const noexcept override;
 
         HWND GetHwnd() const noexcept { return m_WindowHandle; }
         bool AcceptsInput() const noexcept { return m_Desc.m_bAcceptsInput; }
         void UpdateSize(std::uint32_t width, std::uint32_t height) noexcept;
+        void ResizeRenderSurface(std::uint32_t width, std::uint32_t height) noexcept;
         void MarkDestroyed() noexcept;
 
     private:
+        bool CreateRenderSurface(HINSTANCE instanceHandle);
+
         WindowsApplication& m_Application;
         WindowDesc m_Desc;
         HWND m_WindowHandle = nullptr;
+        HWND m_RenderWindowHandle = nullptr;
         std::uint32_t m_Width = 0;
         std::uint32_t m_Height = 0;
     };

@@ -134,29 +134,49 @@ Responsibilities:
 - user-facing render orchestration for Sandbox
 - public API that stays D3D12-free and ImGui-free
 - depends publicly on Application, Core, RHI, and RenderCore
-- uses Asset, Scene, D3D12RHI, and ImGui privately
+- uses Asset, Scene, D3D12RHI, and DebugUI privately
 
 Renderer private implementation may temporarily consume D3D12RHI extension hooks
-for early milestones. Longer term, DebugUI and backend adapters should absorb
-ImGui and native backend binding details.
+for early milestones. DebugUI and backend adapters absorb ImGui and native
+backend binding details.
 
 ### DebugUI
 
-Status: future Runtime module
+Path: `engine/Runtime/DebugUI`
 
-Dear ImGui is currently vendored to prove first-light overlays. Its long-term
-role is DebugUI: render stats, frame overlays, profiling panels, and temporary
-inspection tools. It should not become the final editor UI architecture.
+Responsibilities:
 
-When this module is introduced:
+- reusable development-tool panel host built on Dear ImGui;
+- DebugUI frame context and panel contracts consumed by Sandbox and AntEditor;
+- backend bridge for initializing, handling native messages, rendering draw
+  data, persisting layout settings, and exposing texture handles to ImGui;
+- optional tracing hooks for diagnosing transient panel, item, and layout
+  issues;
+- public headers that stay free of Windows, D3D12, DXGI, WRL, and ImGui types.
 
-- shared debug panel content lives once;
-- D3D12, Vulkan, or other graphics APIs get small DebugUI backend adapters;
-- RHI backends expose native hooks only where needed;
-- Application remains a generic window/message provider.
+DebugUI is a development-tooling layer, not the final retained editor UI
+architecture. An engine-owned retained UI layer, tentatively `AntUI`, remains
+deferred until real editor workflows make the requirements concrete.
 
-An engine-owned retained UI layer, tentatively `AntUI`, is deferred until late
-phase A or phase C, after real editor workflows make the requirements concrete.
+## Editor
+
+### AntEditor
+
+Path: `engine/Editor/AntEditor`
+
+Responsibilities:
+
+- editor-side models for scene hierarchy, inspector, asset browser, selection,
+  and log views;
+- private ImGui panel adapters that present those models through DebugUI;
+- viewport panel size request and image presentation for the offscreen editor
+  viewport;
+- public editor headers that stay model-oriented and ImGui-free;
+- current target `AntEditorCore` with alias `Ant::EditorCore`.
+
+`AntEditorCore` intentionally keeps private ImGui panel implementation inside
+the target for Milestone 5. A separate `AntEditorImGui` target is deferred until
+the editor panel surface grows enough to need that boundary.
 
 ## Programs
 
@@ -171,7 +191,23 @@ Responsibilities:
 - runs through `EngineLoop`
 - supports `--smoke` for log-only automated checks
 - supports `--smoke-render` for bounded D3D12 first-light render checks
+- supports `--debug-ui` with `--smoke-render` to exercise the DebugUI-backed
+  first-light overlay
 - becomes the early runtime playground before the editor exists
+
+### AntEditor
+
+Path: `programs/AntEditor`
+
+Responsibilities:
+
+- standalone mini editor executable for DebugUI and editor workflow validation;
+- owns the AntEditor demo world and panel registry wiring;
+- runs through `EngineLoop`;
+- supports `--smoke` for log-only automated checks;
+- supports `--smoke-render` for bounded render smoke checks;
+- validates dock layout, viewport presentation, resize behavior, and editor
+  panel interactions during Milestone 5.
 
 ## Tests
 
@@ -181,5 +217,5 @@ Responsibilities:
 
 - CTest-driven checks
 - focused tests per Runtime module
-- log-only and render smoke checks through Sandbox
+- log-only and render smoke checks through Sandbox and AntEditor
 - no dependency from Runtime modules back to test code

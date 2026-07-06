@@ -2,15 +2,17 @@
 
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
+#include "DebugUISystem.h"
 #include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshRenderResource.h"
 
 #if defined(_WIN32)
 #include "D3D12RHI.h"
-#include <imgui.h>
 #endif
 
+#include <algorithm>
+#include <cmath>
 #include <exception>
 #include <cstdint>
 #include <utility>
@@ -32,6 +34,16 @@ namespace Ant::Render
                 },
                 std::vector<std::uint32_t>{ 2u, 1u, 0u });
         }
+
+        std::uint32_t ToViewportTextureDimension(float value) noexcept
+        {
+            return std::max(1u, static_cast<std::uint32_t>(std::lround(std::max(value, 1.0f))));
+        }
+
+        Ant::RHI::ClearColor EditorViewportClearColor() noexcept
+        {
+            return Ant::RHI::ClearColor(0.015f, 0.015f, 0.015f, 1.0f);
+        }
     }
 
     FirstLightRenderer::FirstLightRenderer() = default;
@@ -47,7 +59,9 @@ namespace Ant::Render
     {
         Shutdown();
 
-        if (!window.IsValid() || window.GetNativeHandle() == nullptr)
+        if (!window.IsValid() ||
+            window.GetNativeHandle() == nullptr ||
+            window.GetRenderNativeHandle() == nullptr)
         {
             ANT_LOG(LogFirstLightRenderer, Error, "Cannot initialize renderer without a valid native window");
             return false;
@@ -76,7 +90,7 @@ namespace Ant::Render
 
         {
             Ant::RHI::SwapChainDesc swapChainDesc;
-            swapChainDesc.m_NativeWindowHandle = window.GetNativeHandle();
+            swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle();
             swapChainDesc.m_Width = window.GetWidth();
             swapChainDesc.m_Height = window.GetHeight();
             swapChainDesc.m_Format = Ant::RHI::Format::B8G8R8A8Unorm;
@@ -123,7 +137,8 @@ namespace Ant::Render
         }
 
         m_AdapterName = m_Device->GetAdapterName();
-        if (!InitImGui(window.GetNativeHandle()))
+        if (m_Desc.m_DebugUI != nullptr &&
+            !m_Desc.m_DebugUI->Initialize(window, *m_Device, *m_SwapChain))
         {
             Shutdown();
             return false;
@@ -143,42 +158,230 @@ namespace Ant::Render
         ANT_CHECK(m_CommandList != nullptr);
 
 #if defined(_WIN32)
-        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge = nullptr;
-        if (m_bImGuiInitialized)
+        bool bDebugUIFrameActive = false;
+        if (m_Desc.m_DebugUI != nullptr)
         {
-            imguiBridge = Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
-            if (imguiBridge != nullptr)
+            m_Desc.m_DebugUI->BeginFrame();
+            bDebugUIFrameActive = true;
+        }
+#endif
+
+        bool bUseEditorViewportTexture = false;
+        bool bCanDrawSceneThisFrame = true;
+        bool bSubmitFrame = true;
+        std::uint32_t viewportWidth = 0;
+        std::uint32_t viewportHeight = 0;
+#if defined(_WIN32)
+        Ant::DebugUI::DebugUIViewportRect debugUIRenderViewport;
+        Ant::DebugUI::DebugUIFrameContext debugUIFrameContext;
+        if (m_Desc.m_DebugUI != nullptr)
+        {
+            debugUIFrameContext.m_FrameIndex = m_RenderFrame.GetFrameIndex();
+            debugUIFrameContext.m_BackBufferIndex = m_RenderFrame.GetBackBufferIndex();
+            debugUIFrameContext.m_AdapterName = m_AdapterName;
+            debugUIFrameContext.m_RenderViewport = &debugUIRenderViewport;
+            PopulateEditorViewportImage(debugUIFrameContext);
+            if (m_SceneRenderer != nullptr)
             {
-                imguiBridge->BeginImGuiFrame();
-                DrawImGuiOverlay();
+                debugUIFrameContext.m_SceneStats = &m_SceneRenderer->GetLastRenderStats();
             }
+
+            m_Desc.m_DebugUI->DrawPanels(debugUIFrameContext);
+        }
+
+        bUseEditorViewportTexture =
+            m_Desc.m_DebugUI != nullptr && debugUIRenderViewport.m_bValid;
+        if (bUseEditorViewportTexture)
+        {
+            viewportWidth = ToViewportTextureDimension(debugUIRenderViewport.m_Width);
+            viewportHeight = ToViewportTextureDimension(debugUIRenderViewport.m_Height);
         }
 #endif
 
         if (m_SceneRenderer != nullptr && m_Desc.m_World != nullptr)
         {
+            m_SceneRenderer->SetViewportSize(viewportWidth, viewportHeight);
             try
             {
                 if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World))
                 {
                     ANT_LOG(LogFirstLightRenderer, Error, "Failed to synchronize scene renderer resources");
-                    return;
+                    bCanDrawSceneThisFrame = false;
                 }
             }
             catch (const std::exception& exception)
             {
                 ANT_LOG(LogFirstLightRenderer, Error, "Scene renderer sync failed: {}", exception.what());
-                return;
+                bCanDrawSceneThisFrame = false;
+            }
+
+            if (!bCanDrawSceneThisFrame)
+            {
+#if defined(_WIN32)
+                bSubmitFrame = bDebugUIFrameActive;
+#else
+                bSubmitFrame = false;
+#endif
             }
         }
 
-        m_CommandList->Begin();
-        Ant::RHI::SwapChainRenderPassDesc renderPassDesc;
-        renderPassDesc.m_ColorClear = m_Desc.m_ClearColor;
-        renderPassDesc.m_DepthAttachment.m_bEnabled = true;
-        m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc);
 #if defined(_WIN32)
-        if (m_Desc.m_bDrawLegacyFirstLightTriangle)
+        if (bSubmitFrame && bUseEditorViewportTexture && bCanDrawSceneThisFrame)
+        {
+            if (!EnsureEditorViewportTexture(viewportWidth, viewportHeight))
+            {
+                bCanDrawSceneThisFrame = false;
+            }
+        }
+#endif
+        if (bSubmitFrame)
+        {
+            m_CommandList->Begin();
+#if defined(_WIN32)
+            if (bUseEditorViewportTexture && bCanDrawSceneThisFrame)
+            {
+                RenderSceneToEditorViewport(viewportWidth, viewportHeight);
+            }
+#endif
+            Ant::RHI::SwapChainRenderPassDesc renderPassDesc;
+            renderPassDesc.m_ColorClear = m_Desc.m_ClearColor;
+            renderPassDesc.m_DepthAttachment.m_bEnabled = true;
+#if defined(_WIN32)
+            if (bUseEditorViewportTexture)
+            {
+                renderPassDesc.m_DepthAttachment.m_bEnabled = false;
+            }
+#endif
+            m_CommandList->BeginSwapChainRenderPass(*m_SwapChain, renderPassDesc);
+#if defined(_WIN32)
+            if (bCanDrawSceneThisFrame &&
+                (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture))
+#endif
+            {
+                m_bSceneDrawnThisFrame = false;
+                DrawSceneContentForCurrentPass();
+            }
+#if defined(_WIN32)
+            if (m_Desc.m_DebugUI != nullptr)
+            {
+                m_Desc.m_DebugUI->Render(*m_CommandList);
+            }
+#endif
+            m_CommandList->EndSwapChainRenderPass(*m_SwapChain);
+            m_CommandList->End();
+
+            Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
+            const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
+            (void)submittedFenceValue;
+            m_SwapChain->Present(m_Desc.m_bEnableVSync);
+
+            m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
+            ANT_LOG(LogFirstLightRenderer, Display, "Rendered first-light frame");
+        }
+    }
+
+    void FirstLightRenderer::PopulateEditorViewportImage(
+        Ant::DebugUI::DebugUIFrameContext& context) const
+    {
+        if (m_EditorViewportTexture == nullptr)
+        {
+            return;
+        }
+
+        const Ant::RHI::TextureDesc& textureDesc = m_EditorViewportTexture->GetDesc();
+        context.m_RenderViewportImage.m_TextureId =
+            m_EditorViewportTexture->GetShaderResourceView().m_Value;
+        context.m_RenderViewportImage.m_Width =
+            static_cast<float>(textureDesc.m_Width);
+        context.m_RenderViewportImage.m_Height =
+            static_cast<float>(textureDesc.m_Height);
+    }
+
+    bool FirstLightRenderer::EnsureEditorViewportTexture(
+        std::uint32_t width,
+        std::uint32_t height)
+    {
+        ANT_CHECK(m_Device != nullptr);
+
+        width = std::max(width, 1u);
+        height = std::max(height, 1u);
+        if (m_EditorViewportTexture != nullptr &&
+            m_EditorViewportTextureWidth == width &&
+            m_EditorViewportTextureHeight == height)
+        {
+            return true;
+        }
+
+        if (m_EditorViewportTexture != nullptr)
+        {
+            m_Device->GetGraphicsQueue().WaitForIdle();
+            ResetEditorViewportTexture();
+        }
+
+        Ant::RHI::TextureDesc textureDesc;
+        textureDesc.m_Width = width;
+        textureDesc.m_Height = height;
+        textureDesc.m_Format = Ant::RHI::Format::B8G8R8A8Unorm;
+        textureDesc.m_Usage =
+            Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource;
+        textureDesc.m_ClearColor = EditorViewportClearColor();
+        textureDesc.m_DebugName = "AntEditorViewportColor";
+
+        try
+        {
+            m_EditorViewportTexture = m_Device->CreateTexture(textureDesc);
+        }
+        catch (const std::exception& exception)
+        {
+            ANT_LOG(LogFirstLightRenderer, Error, "Failed to create editor viewport texture: {}", exception.what());
+            ResetEditorViewportTexture();
+            return false;
+        }
+
+        m_EditorViewportTextureWidth = width;
+        m_EditorViewportTextureHeight = height;
+        return true;
+    }
+
+    void FirstLightRenderer::ResetEditorViewportTexture()
+    {
+        m_EditorViewportTexture.reset();
+        m_EditorViewportTextureWidth = 0;
+        m_EditorViewportTextureHeight = 0;
+    }
+
+    void FirstLightRenderer::RenderSceneToEditorViewport(
+        std::uint32_t width,
+        std::uint32_t height)
+    {
+        ANT_CHECK(m_CommandList != nullptr);
+        ANT_CHECK(m_EditorViewportTexture != nullptr);
+
+        Ant::RHI::TextureRenderPassDesc texturePassDesc;
+        texturePassDesc.m_ColorTarget = m_EditorViewportTexture.get();
+        texturePassDesc.m_ColorClear = EditorViewportClearColor();
+        texturePassDesc.m_DepthAttachment.m_bEnabled = true;
+        texturePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
+            static_cast<float>(width),
+            static_cast<float>(height));
+
+        m_CommandList->BeginTextureRenderPass(texturePassDesc);
+        m_bSceneDrawnThisFrame = false;
+        m_bRenderingEditorViewportTexture = true;
+        DrawSceneContentForCurrentPass();
+        m_bRenderingEditorViewportTexture = false;
+        m_CommandList->EndTextureRenderPass();
+    }
+
+    void FirstLightRenderer::DrawSceneContentForCurrentPass()
+    {
+        if (m_bSceneDrawnThisFrame)
+        {
+            return;
+        }
+
+#if defined(_WIN32)
+        if (m_Desc.m_bDrawLegacyFirstLightTriangle && !m_bRenderingEditorViewportTexture)
         {
             if (Ant::D3D12::IFirstLightD3D12Device* firstLightDevice =
                     Ant::D3D12::GetFirstLightD3D12Device(*m_Device))
@@ -186,6 +389,7 @@ namespace Ant::Render
                 firstLightDevice->DrawFirstLightTriangle(*m_CommandList, *m_SwapChain);
             }
         }
+#endif
 
         if (m_SceneRenderer != nullptr)
         {
@@ -201,21 +405,17 @@ namespace Ant::Render
             m_CommandList->DrawMesh(mesh.ToDrawMeshDesc());
         }
 
-        if (imguiBridge != nullptr)
+        m_bSceneDrawnThisFrame = true;
+    }
+
+    void FirstLightRenderer::Resize(std::uint32_t width, std::uint32_t height)
+    {
+        if (!m_bInitialized || m_SwapChain == nullptr)
         {
-            imguiBridge->RenderImGui(*m_CommandList);
+            return;
         }
-#endif
-        m_CommandList->EndSwapChainRenderPass(*m_SwapChain);
-        m_CommandList->End();
 
-        Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
-        const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
-        (void)submittedFenceValue;
-        m_SwapChain->Present(m_Desc.m_bEnableVSync);
-
-        m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
-        ANT_LOG(LogFirstLightRenderer, Display, "Rendered first-light frame");
+        m_SwapChain->Resize(width, height);
     }
 
     bool FirstLightRenderer::HandleRawWindowMessage(
@@ -226,29 +426,17 @@ namespace Ant::Render
         std::intptr_t& outResult)
     {
         outResult = 0;
-#if defined(_WIN32)
-        if (!m_bImGuiInitialized || m_Device == nullptr)
+        if (m_Desc.m_DebugUI == nullptr)
         {
             return false;
         }
 
-        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
-            Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
-        return imguiBridge != nullptr &&
-            imguiBridge->ProcessImGuiWindowMessage(
-                nativeWindowHandle,
-                message,
-                wParam,
-                lParam,
-                outResult);
-#else
-        (void)nativeWindowHandle;
-        (void)message;
-        (void)wParam;
-        (void)lParam;
-        (void)outResult;
-        return false;
-#endif
+        return m_Desc.m_DebugUI->HandleRawWindowMessage(
+            nativeWindowHandle,
+            message,
+            wParam,
+            lParam,
+            outResult);
     }
 
     void FirstLightRenderer::Shutdown()
@@ -258,7 +446,11 @@ namespace Ant::Render
             m_Device->GetGraphicsQueue().WaitForIdle();
         }
 
-        ShutdownImGui();
+        ResetEditorViewportTexture();
+        if (m_Desc.m_DebugUI != nullptr)
+        {
+            m_Desc.m_DebugUI->Shutdown();
+        }
         if (m_SceneRenderer != nullptr)
         {
             m_SceneRenderer->Reset();
@@ -279,88 +471,6 @@ namespace Ant::Render
     const std::string& FirstLightRenderer::GetAdapterName() const noexcept
     {
         return m_AdapterName;
-    }
-
-    bool FirstLightRenderer::InitImGui(void* nativeWindowHandle)
-    {
-#if defined(_WIN32)
-        if (m_Device == nullptr || m_SwapChain == nullptr)
-        {
-            return false;
-        }
-
-        Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
-            Ant::D3D12::GetImGuiD3D12Bridge(*m_Device);
-        if (imguiBridge == nullptr)
-        {
-            ANT_LOG(LogFirstLightRenderer, Error, "D3D12 backend does not provide an ImGui bridge");
-            return false;
-        }
-
-        try
-        {
-            if (!imguiBridge->InitializeImGui(nativeWindowHandle, *m_SwapChain))
-            {
-                ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize ImGui overlay");
-                return false;
-            }
-        }
-        catch (const std::exception& exception)
-        {
-            ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize ImGui overlay: {}", exception.what());
-            return false;
-        }
-
-        m_bImGuiInitialized = true;
-        ANT_LOG(LogFirstLightRenderer, Display, "ImGui overlay initialized");
-        return true;
-#else
-        (void)nativeWindowHandle;
-        return false;
-#endif
-    }
-
-    void FirstLightRenderer::DrawImGuiOverlay()
-    {
-#if defined(_WIN32)
-        ImGui::SetNextWindowPos(ImVec2(16.0f, 16.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowBgAlpha(0.78f);
-
-        constexpr ImGuiWindowFlags overlayFlags =
-            ImGuiWindowFlags_NoDecoration |
-            ImGuiWindowFlags_AlwaysAutoResize |
-            ImGuiWindowFlags_NoSavedSettings |
-            ImGuiWindowFlags_NoFocusOnAppearing |
-            ImGuiWindowFlags_NoNav;
-
-        if (ImGui::Begin("AntEngine First Light", nullptr, overlayFlags))
-        {
-            ImGui::TextUnformatted("AntEngine First Light");
-            ImGui::Separator();
-            ImGui::Text("Frame: %llu", static_cast<unsigned long long>(m_RenderFrame.GetFrameIndex()));
-            ImGui::Text("Back buffer: %u", m_RenderFrame.GetBackBufferIndex());
-            ImGui::Text("Adapter: %s", m_AdapterName.c_str());
-        }
-        ImGui::End();
-#endif
-    }
-
-    void FirstLightRenderer::ShutdownImGui()
-    {
-#if defined(_WIN32)
-        if (!m_bImGuiInitialized || m_Device == nullptr)
-        {
-            return;
-        }
-
-        if (Ant::D3D12::IImGuiD3D12Bridge* imguiBridge =
-                Ant::D3D12::GetImGuiD3D12Bridge(*m_Device))
-        {
-            imguiBridge->ShutdownImGui();
-        }
-
-        m_bImGuiInitialized = false;
-#endif
     }
 
     bool FirstLightRenderer::TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc)

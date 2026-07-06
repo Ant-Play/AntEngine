@@ -31,7 +31,9 @@ if(WIN32)
 endif()
 
 add_subdirectory(engine/Runtime/RenderCore)
+add_subdirectory(engine/Runtime/DebugUI)
 add_subdirectory(engine/Runtime/Renderer)
+add_subdirectory(engine/Editor/AntEditor)
 
 if(ANT_BUILD_TESTS)
   enable_testing()
@@ -39,6 +41,7 @@ if(ANT_BUILD_TESTS)
 endif()
 
 add_subdirectory(programs/Sandbox)
+add_subdirectory(programs/AntEditor)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT AntSandbox)
 
 if(ANT_BUILD_TESTS)
