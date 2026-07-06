@@ -159,6 +159,7 @@ target_compile_definitions(AntEditorTests PRIVATE
 
 target_link_libraries(AntEditorTests PRIVATE
   Ant::EditorCore
+  Ant::RHI
 )
 
 ant_add_test_executable(AntRHITests

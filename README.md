@@ -79,6 +79,7 @@ renderer frame flow can be recorded without D3D12 by running:
 
 ```powershell
 .\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render --rhi=null
+.\out\build\windows-vs2026\programs\AntEditor\Debug\AntEditor.exe --smoke-render --rhi=null
 ```
 
 Expected output includes `RHI adapter: NullRHI`.

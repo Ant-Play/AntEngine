@@ -72,8 +72,8 @@ ctest --preset windows-vs2026-debug
 The full M6 backend-neutral renderer slice can be checked with:
 
 ```powershell
-cmake --build --preset windows-vs2026-debug --target AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntSandboxModeTests AntSandbox AntEditor
-ctest --preset windows-vs2026-debug --output-on-failure -R "AntRHITests|AntNullRHITests|AntD3D12RHITests|AntRenderCoreTests|AntRendererTests|AntSandboxModeTests|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntEditorRenderSmoke"
+cmake --build --preset windows-vs2026-debug --target AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntEditorTests AntSandboxModeTests AntSandbox AntEditor
+ctest --preset windows-vs2026-debug --output-on-failure -R "AntRHITests|AntNullRHITests|AntD3D12RHITests|AntRenderCoreTests|AntRendererTests|AntEditorTests|AntSandboxModeTests|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntEditorRenderSmoke|AntEditorNullRHISmoke"
 ```
 
 Run the bounded D3D12 first-light render smoke:
@@ -94,6 +94,7 @@ Run the same bounded renderer frame flow through NullRHI:
 
 ```powershell
 .\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render --rhi=null
+.\out\build\windows-vs2026\programs\AntEditor\Debug\AntEditor.exe --smoke-render --rhi=null
 ```
 
 Expected output includes:

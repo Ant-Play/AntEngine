@@ -35,6 +35,8 @@ TEST_CASE("AntEditor default mode is interactive and renderer-enabled", "[Editor
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor" });
 
     CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDebugUI);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 0);
 }
 
@@ -43,6 +45,8 @@ TEST_CASE("AntEditor smoke mode is bounded and renderer-free", "[Editor][RunMode
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke" });
 
     CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDebugUI);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 3);
 }
 
@@ -51,6 +55,30 @@ TEST_CASE("AntEditor render smoke mode is bounded and renderer-enabled", "[Edito
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke-render" });
 
     CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDebugUI);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("AntEditor render mode can select D3D12 explicitly", "[Editor][RunMode][RHI]")
+{
+    const Ant::Editor::AntEditorRunMode mode =
+        Resolve({ "AntEditor", "--smoke-render", "--rhi=d3d12" });
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDebugUI);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::D3D12);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
+TEST_CASE("AntEditor render mode can select NullRHI without DebugUI", "[Editor][RunMode][RHI]")
+{
+    const Ant::Editor::AntEditorRunMode mode =
+        Resolve({ "AntEditor", "--smoke-render", "--rhi=null" });
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Null);
     CHECK(mode.m_MaxFrames == 3);
 }
 
@@ -76,4 +104,16 @@ TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Wi
     CHECK(cmake.find("AntEditor.manifest") != std::string::npos);
     CHECK(manifest.find("dpiAwareness") != std::string::npos);
     CHECK(manifest.find("PerMonitorV2") != std::string::npos);
+}
+
+TEST_CASE("AntEditor registers NullRHI and exposes a NullRHI smoke", "[Editor][RHI]")
+{
+    const std::string cmake = ReadAntEditorProgramFile("CMakeLists.txt");
+    const std::string main = ReadAntEditorProgramFile("src/Main.cpp");
+
+    CHECK(cmake.find("Ant::NullRHI") != std::string::npos);
+    CHECK(cmake.find("AntEditorNullRHISmoke") != std::string::npos);
+    CHECK(cmake.find("--rhi=null") != std::string::npos);
+    CHECK(main.find("#include \"NullRHI.h\"") != std::string::npos);
+    CHECK(main.find("Ant::NullRHI::RegisterNullBackend()") != std::string::npos);
 }

@@ -87,7 +87,7 @@ Milestone 6 has now landed the backend-neutral renderer foundation:
   release is queue/fence-aware where the current renderer needs it.
 - `RenderGraphBuilder` owns the linear scene, editor viewport, swap-chain, and
   DebugUI pass order.
-- Sandbox can run the same renderer frame flow through NullRHI with
+- Sandbox and AntEditor can run bounded renderer frame flow through NullRHI with
   `--smoke-render --rhi=null`.
 
 ## Target Runtime Flow
@@ -441,7 +441,7 @@ Required behavior:
   RHI pass with equivalent ordering guarantees;
 - DebugUI texture/image IDs remain backend-neutral at public boundaries;
 - NullRHI can run renderer smoke paths without requiring Dear ImGui or a real
-  swap-chain image;
+  swap-chain image, and AntEditor disables DebugUI for its NullRHI smoke;
 - D3D12 still renders the same Sandbox and AntEditor smoke paths.
 
 ## Workstream 7: Documentation And Module Map
@@ -466,8 +466,8 @@ Required updates:
 - keep verification gates current with CTest target names.
 
 Current documentation distinguishes the historical WS1 focused gate from the
-full M6 merge gate. `AntNullRHITests` and `AntSandboxNullRHISmoke` are now part
-of the normal focused validation set.
+full M6 merge gate. `AntNullRHITests`, `AntSandboxNullRHISmoke`, and
+`AntEditorNullRHISmoke` are now part of the normal focused validation set.
 
 ## Verification Gates
 
@@ -479,7 +479,7 @@ Post-WS1 focused gate:
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntNullRHITests AntD3D12RHITests AntRendererTests AntSandbox AntEditor
-& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure -R "AntNullRHITests|AntD3D12RHITests|AntRendererTests|AntSandboxRenderSmoke|AntEditorRenderSmoke"
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure -R "AntNullRHITests|AntD3D12RHITests|AntRendererTests|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntEditorRenderSmoke|AntEditorNullRHISmoke"
 ```
 
 Full milestone gate:
@@ -487,7 +487,7 @@ Full milestone gate:
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntApplicationTests AntAssetTests AntSceneTests AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntDebugUITests AntEditorTests AntSandboxModeTests AntSandbox AntEditor
-& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure -R "AntApplicationTests|AntAssetTests|AntSceneTests|AntRHITests|AntNullRHITests|AntD3D12RHITests|AntRenderCoreTests|AntRendererTests|AntDebugUITests|AntEditorTests|AntSandboxModeTests|AntSandboxSmoke|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntSandboxDebugUISmoke|AntSandboxRenderStress|AntEditorSmoke|AntEditorRenderSmoke"
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure -R "AntApplicationTests|AntAssetTests|AntSceneTests|AntRHITests|AntNullRHITests|AntD3D12RHITests|AntRenderCoreTests|AntRendererTests|AntDebugUITests|AntEditorTests|AntSandboxModeTests|AntSandboxSmoke|AntSandboxRenderSmoke|AntSandboxNullRHISmoke|AntSandboxDebugUISmoke|AntSandboxRenderStress|AntEditorSmoke|AntEditorRenderSmoke|AntEditorNullRHISmoke"
 ```
 
 Public boundary check:
@@ -542,8 +542,8 @@ Milestone 6 is complete when:
   pass order;
 - DebugUI is ordered through the graph as the swap-chain final pass;
 - Sandbox and AntEditor smoke tests still pass through D3D12;
-- `AntSandboxNullRHISmoke` proves the same renderer frame flow can be recorded
-  without D3D12;
+- `AntSandboxNullRHISmoke` and `AntEditorNullRHISmoke` prove the same renderer
+  frame flow can be recorded without D3D12;
 - public boundary checks and full verification gates pass.
 
 ## Non-Goals

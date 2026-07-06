@@ -21,6 +21,7 @@ target_link_libraries(AntEditor PRIVATE
   Ant::Core
   Ant::DebugUI
   Ant::EditorCore
+  Ant::NullRHI
   Ant::Renderer
   Ant::Scene
 )
@@ -51,6 +52,12 @@ if(ANT_BUILD_TESTS)
     add_test(NAME AntEditorRenderSmoke COMMAND AntEditor --smoke-render)
     set_tests_properties(AntEditorRenderSmoke PROPERTIES
       PASS_REGULAR_EXPRESSION "${ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX}"
+    )
+
+    add_test(NAME AntEditorNullRHISmoke COMMAND AntEditor --smoke-render --rhi=null)
+    set_tests_properties(AntEditorNullRHISmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION
+        "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame"
     )
   endif()
 endif()

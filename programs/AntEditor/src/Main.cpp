@@ -8,6 +8,7 @@
 #if defined(_WIN32)
 #include "D3D12RHI.h"
 #endif
+#include "NullRHI.h"
 
 int main(int argc, char** argv)
 {
@@ -16,6 +17,7 @@ int main(int argc, char** argv)
 #if defined(_WIN32)
         Ant::D3D12::RegisterD3D12Backend();
 #endif
+        Ant::NullRHI::RegisterNullBackend();
 
         const Ant::Editor::AntEditorRunMode runMode =
             Ant::Editor::ResolveAntEditorRunMode(argc, argv);

@@ -236,8 +236,9 @@ Responsibilities:
 - runs through `EngineLoop`;
 - supports `--smoke` for log-only automated checks;
 - supports `--smoke-render` for bounded render smoke checks;
-- registers D3D12 as the concrete RHI backend at the program boundary on
-  Windows;
+- supports `--smoke-render --rhi=null` for bounded NullRHI renderer lifecycle
+  checks with DebugUI disabled;
+- registers D3D12 on Windows and NullRHI at the program boundary;
 - validates dock layout, viewport presentation, resize behavior, and editor
   panel interactions during Milestone 5.
 
@@ -252,5 +253,7 @@ Responsibilities:
 - `AntNullRHITests` for backend-neutral RHI contract validation
 - `AntRenderCoreTests` for render-resource lifecycle and render graph behavior
 - `AntSandboxNullRHISmoke` for renderer frame-flow validation through NullRHI
+- `AntEditorNullRHISmoke` for AntEditor renderer lifecycle validation through
+  NullRHI
 - log-only and render smoke checks through Sandbox and AntEditor
 - no dependency from Runtime modules back to test code

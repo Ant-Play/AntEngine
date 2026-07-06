@@ -1,5 +1,7 @@
 #pragma once
 
+#include "RHIDevice.h"
+
 #include <charconv>
 #include <cstdint>
 #include <string_view>
@@ -10,6 +12,8 @@ namespace Ant::Editor
     struct AntEditorRunMode
     {
         bool m_bEnableRenderer = true;
+        bool m_bEnableDebugUI = true;
+        Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
     };
 
@@ -58,6 +62,16 @@ namespace Ant::Editor
 
         AntEditorRunMode mode;
         mode.m_bEnableRenderer = !bSmoke || bSmokeRender;
+        if (HasArgument(argc, argv, "--rhi=null"))
+        {
+            mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;
+        }
+        else if (HasArgument(argc, argv, "--rhi=d3d12"))
+        {
+            mode.m_RHIBackend = Ant::RHI::RHIBackendType::D3D12;
+        }
+        mode.m_bEnableDebugUI =
+            mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
         mode.m_MaxFrames = ResolveMaxFramesArgument(
             argc,
             argv,

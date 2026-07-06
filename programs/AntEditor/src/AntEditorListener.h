@@ -34,9 +34,12 @@ namespace Ant::Editor
             m_Context.GetAssetBrowserModel().Refresh();
             BuildAntEditorDemoScene(m_Context.GetWorld());
 
-            m_PanelRegistry = std::make_unique<EditorPanelRegistry>(m_Context);
-            m_PanelRegistry->Register(m_DebugUI);
-            ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
+            if (m_RunMode.m_bEnableDebugUI)
+            {
+                m_PanelRegistry = std::make_unique<EditorPanelRegistry>(m_Context);
+                m_PanelRegistry->Register(m_DebugUI);
+                ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
+            }
 
             if (m_RunMode.m_bEnableRenderer)
             {
@@ -131,8 +134,12 @@ namespace Ant::Editor
             m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
-            rendererDesc.m_DebugUI = &m_DebugUI;
+            if (m_RunMode.m_bEnableDebugUI)
+            {
+                rendererDesc.m_DebugUI = &m_DebugUI;
+            }
             rendererDesc.m_ClearColor = Ant::RHI::ClearColor(0.01f, 0.01f, 0.01f, 1.0f);
             if (!m_Renderer->Init(*mainWindow, rendererDesc))
             {
