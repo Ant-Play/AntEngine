@@ -250,6 +250,7 @@ ant_add_test_executable(AntSerializationTests
 
 target_compile_definitions(AntSerializationTests PRIVATE
   ANT_SCRIPT_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Script/Private"
+  ANT_SERIALIZATION_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Serialization/Fixtures"
   ANT_SERIALIZATION_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Serialization/Private"
 )
 

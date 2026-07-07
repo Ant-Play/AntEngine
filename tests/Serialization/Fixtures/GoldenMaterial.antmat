@@ -1,0 +1,4 @@
+AntMaterial 1
+DebugName = "Checker"
+BaseColor = Color(0.25, 0.5, 0.75, 1)
+AlbedoTexture = asset://Textures/Checker.anttex

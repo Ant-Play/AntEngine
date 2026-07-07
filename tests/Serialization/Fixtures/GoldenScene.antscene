@@ -1,0 +1,21 @@
+AntScene 1
+Actor 1 type=Actor label="Camera"
+  Component 2 type=CameraComponent
+    Active = true
+    RelativeTransform = Transform(Location=(0, 0, 0), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))
+    FieldOfViewYDegrees = 70
+    AspectRatio = 1.5
+Actor 3 type=Actor label="Mesh"
+  Component 4 type=StaticMeshComponent
+    Active = true
+    RelativeTransform = Transform(Location=(0, 0, 0), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))
+    StaticMesh = asset://Meshes/Triangle.antmesh
+    Material = asset://Materials/Checker.antmat
+    MaterialBaseColor = Color(0.25, 0.5, 0.75, 1)
+Actor 5 type=Actor label="Sun"
+  Component 6 type=DirectionalLightComponent
+    Active = true
+    RelativeTransform = Transform(Location=(0, 0, 0), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))
+    Enabled = true
+    Color = Color(1, 0.899999976, 0.699999988, 1)
+    Intensity = 4

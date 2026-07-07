@@ -36,6 +36,46 @@ namespace
         REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
         return registry;
     }
+
+    std::string ReadTextFile(const std::filesystem::path& path)
+    {
+        std::ifstream input(path, std::ios::binary);
+        REQUIRE(input);
+        return std::string{
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>() };
+    }
+
+    std::string NormalizeLineEndings(std::string text)
+    {
+        std::string normalized;
+        normalized.reserve(text.size());
+        for (std::size_t index = 0; index < text.size(); ++index)
+        {
+            if (text[index] == '\r')
+            {
+                if (index + 1 < text.size() && text[index + 1] == '\n')
+                {
+                    continue;
+                }
+                normalized.push_back('\n');
+                continue;
+            }
+            normalized.push_back(text[index]);
+        }
+        return normalized;
+    }
+
+    void CheckNoSavedRuntimeTokens(const std::string& text)
+    {
+        CHECK(text.find("ActorHandle") == std::string::npos);
+        CHECK(text.find("ComponentHandle") == std::string::npos);
+        CHECK(text.find("shared_ptr") == std::string::npos);
+        CHECK(text.find("IRHI") == std::string::npos);
+        CHECK(text.find("ImTextureID") == std::string::npos);
+        CHECK(text.find("D3D12") == std::string::npos);
+        CHECK(text.find("0x") == std::string::npos);
+    }
 }
 
 TEST_CASE("SceneObjectId allocator and AssetReference normalize saved identity", "[Serialization]")
@@ -110,6 +150,24 @@ TEST_CASE("SceneSerializer saves and loads deterministic reflected scene documen
         Ant::Serialization::SceneSerializer::SaveWorld(loadedWorld, registry);
     REQUIRE_FALSE(secondSave.m_Diagnostics.HasErrors());
     CHECK(secondSave.m_Text == firstText);
+}
+
+TEST_CASE("SceneSerializer round-trips the checked-in golden scene fixture", "[Serialization][Fixture]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+    const std::string goldenText = NormalizeLineEndings(ReadTextFile(
+        std::filesystem::path(ANT_SERIALIZATION_FIXTURE_DIR) / "GoldenScene.antscene"));
+
+    Ant::Scene::World loadedWorld;
+    Ant::Serialization::SceneLoadResult loadResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(goldenText, loadedWorld, registry);
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    Ant::Serialization::SceneSaveResult saveResult =
+        Ant::Serialization::SceneSerializer::SaveWorld(loadedWorld, registry);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text == goldenText);
+    CheckNoSavedRuntimeTokens(goldenText);
 }
 
 TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documents", "[Serialization]")
@@ -194,4 +252,20 @@ TEST_CASE("AssetSerializer round-trips minimal material documents", "[Serializat
         Ant::Serialization::AssetSerializer::SaveMaterial(loadResult.m_Document);
     REQUIRE_FALSE(secondSave.m_Diagnostics.HasErrors());
     CHECK(secondSave.m_Text == saveResult.m_Text);
+}
+
+TEST_CASE("AssetSerializer round-trips the checked-in golden material fixture", "[Serialization][Asset][Fixture]")
+{
+    const std::string goldenText = NormalizeLineEndings(ReadTextFile(
+        std::filesystem::path(ANT_SERIALIZATION_FIXTURE_DIR) / "GoldenMaterial.antmat"));
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(goldenText);
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    Ant::Serialization::AssetSaveResult saveResult =
+        Ant::Serialization::AssetSerializer::SaveMaterial(loadResult.m_Document);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text == goldenText);
+    CheckNoSavedRuntimeTokens(goldenText);
 }
