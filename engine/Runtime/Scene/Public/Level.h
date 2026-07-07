@@ -52,6 +52,7 @@ namespace Ant::Scene
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();
         void BeginPlay();
+        void Tick(double deltaSeconds);
         void EndPlay();
         void Clear();
 

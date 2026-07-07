@@ -122,6 +122,18 @@ target_link_libraries(AntAssetTests PRIVATE
   Ant::Asset
 )
 
+ant_add_test_executable(AntReflectionTests
+  Reflection/ReflectionCoreTests.cpp
+)
+
+target_compile_definitions(AntReflectionTests PRIVATE
+  ANT_REFLECTION_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/Public"
+)
+
+target_link_libraries(AntReflectionTests PRIVATE
+  Ant::Reflection
+)
+
 ant_add_test_executable(AntApplicationTests
   Application/EngineLoopTests.cpp
   Application/InputEventTests.cpp
@@ -155,6 +167,7 @@ target_include_directories(AntEditorTests PRIVATE
 target_compile_definitions(AntEditorTests PRIVATE
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
   ANT_EDITOR_PROGRAM_DIR="${PROJECT_SOURCE_DIR}/programs/AntEditor"
+  ANT_EDITOR_CORE_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private"
   ANT_EDITOR_IMGUI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui"
 )
 
@@ -222,11 +235,29 @@ target_link_libraries(AntRenderCoreTests PRIVATE
 
 ant_add_test_executable(AntSceneTests
   Scene/SceneLifecycleTests.cpp
+  Scene/SceneReflectionTests.cpp
 )
 
 target_link_libraries(AntSceneTests PRIVATE
   Ant::Core
   Ant::Scene
+  Ant::Asset
+)
+
+ant_add_test_executable(AntSerializationTests
+  Serialization/SceneSerializationTests.cpp
+)
+
+target_link_libraries(AntSerializationTests PRIVATE
+  Ant::Serialization
+)
+
+ant_add_test_executable(AntScriptTests
+  Script/ScriptComponentTests.cpp
+)
+
+target_link_libraries(AntScriptTests PRIVATE
+  Ant::Script
   Ant::Asset
 )
 

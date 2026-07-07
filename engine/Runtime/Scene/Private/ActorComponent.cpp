@@ -76,6 +76,16 @@ namespace Ant::Scene
         OnOwnerBeginPlay();
     }
 
+    void ActorComponent::DispatchOwnerTick(double deltaSeconds)
+    {
+        if (!m_bOwnerBegunPlay)
+        {
+            return;
+        }
+
+        OnOwnerTick(deltaSeconds);
+    }
+
     void ActorComponent::DispatchOwnerEndPlay()
     {
         if (!m_bOwnerBegunPlay)

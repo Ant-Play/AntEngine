@@ -46,6 +46,7 @@ namespace Ant::Scene
         void ProcessPendingDestroy();
         void EndFrame();
         void BeginPlay();
+        void Tick(double deltaSeconds);
         void EndPlay();
 
         const Level& GetPersistentLevel() const noexcept;

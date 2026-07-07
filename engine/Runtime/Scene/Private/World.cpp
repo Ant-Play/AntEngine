@@ -56,6 +56,16 @@ namespace Ant::Scene
         m_PersistentLevel.BeginPlay();
     }
 
+    void World::Tick(double deltaSeconds)
+    {
+        if (!m_bHasBegunPlay)
+        {
+            return;
+        }
+
+        m_PersistentLevel.Tick(deltaSeconds);
+    }
+
     void World::EndPlay()
     {
         if (!m_bHasBegunPlay)

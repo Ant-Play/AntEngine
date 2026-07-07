@@ -1,38 +1,180 @@
 #include "EditorInspectorModel.h"
 
+#include "AssetReflection.h"
 #include "Actor.h"
 #include "ActorComponent.h"
-#include "CameraComponent.h"
 #include "EditorSelection.h"
+#include "PropertyFlags.h"
+#include "PropertyInfo.h"
+#include "SceneReflection.h"
 #include "SceneComponent.h"
-#include "StaticMeshComponent.h"
+#include "TypeInfo.h"
+#include "TypeRegistry.h"
 #include "World.h"
 
+#include <string_view>
 #include <utility>
 
 namespace Ant::Editor
 {
     namespace
     {
-        std::string ComponentTypeName(const Ant::Scene::ActorComponent& component)
+        Ant::Reflection::TypeRegistry BuildInspectorRegistry()
         {
-            if (dynamic_cast<const Ant::Scene::CameraComponent*>(&component) != nullptr)
-            {
-                return "CameraComponent";
-            }
-
-            if (dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component) != nullptr)
-            {
-                return "StaticMeshComponent";
-            }
-
-            if (dynamic_cast<const Ant::Scene::SceneComponent*>(&component) != nullptr)
-            {
-                return "SceneComponent";
-            }
-
-            return "ActorComponent";
+            Ant::Reflection::TypeRegistry registry;
+            (void)Ant::Asset::RegisterAssetReflection(registry);
+            (void)Ant::Scene::RegisterSceneReflection(registry);
+            return registry;
         }
+
+        void GatherProperties(
+            const Ant::Reflection::TypeInfo& type,
+            const Ant::Reflection::TypeRegistry& registry,
+            std::vector<const Ant::Reflection::PropertyInfo*>& properties)
+        {
+            if (type.GetBaseType().has_value())
+            {
+                if (const Ant::Reflection::TypeInfo* baseType = registry.FindType(*type.GetBaseType()))
+                {
+                    GatherProperties(*baseType, registry, properties);
+                }
+            }
+
+            for (const Ant::Reflection::PropertyInfo& property : type.GetProperties())
+            {
+                properties.push_back(&property);
+            }
+        }
+
+        void AddPropertyRows(
+            EditorInspectorSnapshot& snapshot,
+            const Ant::Reflection::TypeRegistry& registry,
+            const Ant::Reflection::TypeInfo& type,
+            const void* object,
+            const std::string& pathPrefix)
+        {
+            std::vector<const Ant::Reflection::PropertyInfo*> properties;
+            GatherProperties(type, registry, properties);
+
+            for (const Ant::Reflection::PropertyInfo* property : properties)
+            {
+                Ant::Reflection::PropertyAccessResult value = property->GetValue(object);
+                EditorInspectorPropertyRow row;
+                row.m_DisplayName = property->GetMetadata().m_DisplayName.empty()
+                    ? property->GetName()
+                    : property->GetMetadata().m_DisplayName;
+                row.m_PropertyPath = pathPrefix + "." + property->GetName();
+                row.m_ValueType = property->GetValueType();
+                row.m_bEditable = property->HasFlag(Ant::Reflection::PropertyFlags::Editable)
+                    && !property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly);
+                row.m_Category = property->GetMetadata().m_Category;
+                if (value.m_bSuccess)
+                {
+                    row.m_Value = value.m_Value;
+                }
+                else
+                {
+                    row.m_bEditable = false;
+                    row.m_Diagnostics = value.m_Message;
+                }
+                snapshot.m_PropertyRows.push_back(std::move(row));
+            }
+        }
+
+        struct ResolvedPropertyTarget
+        {
+            void* m_Object = nullptr;
+            const Ant::Reflection::PropertyInfo* m_Property = nullptr;
+        };
+
+        ResolvedPropertyTarget ResolvePropertyTarget(
+            Ant::Scene::Actor& actor,
+            const Ant::Reflection::TypeRegistry& registry,
+            const std::string& propertyPath)
+        {
+            if (propertyPath.rfind("Actor.", 0) == 0)
+            {
+                const std::string propertyName = propertyPath.substr(6);
+                const Ant::Reflection::TypeInfo* actorType = registry.FindType("Actor");
+                return ResolvedPropertyTarget{
+                    .m_Object = &actor,
+                    .m_Property = actorType != nullptr ? actorType->FindPropertyRecursive(registry, propertyName) : nullptr,
+                };
+            }
+
+            constexpr std::string_view ComponentPrefix = "Components[";
+            if (propertyPath.rfind(ComponentPrefix, 0) != 0)
+            {
+                return {};
+            }
+
+            const std::size_t selectorEnd = propertyPath.find(']', ComponentPrefix.size());
+            if (selectorEnd == std::string::npos || selectorEnd + 2 >= propertyPath.size())
+            {
+                return {};
+            }
+
+            const std::string componentTypeName =
+                propertyPath.substr(ComponentPrefix.size(), selectorEnd - ComponentPrefix.size());
+            const std::string propertyName = propertyPath.substr(selectorEnd + 2);
+
+            Ant::Scene::ActorComponent* componentTarget = nullptr;
+            actor.ForEachComponent(
+                [&](Ant::Scene::ActorComponent& component)
+                {
+                    if (componentTarget != nullptr)
+                    {
+                        return;
+                    }
+
+                    if (Ant::Scene::GetComponentReflectionTypeName(component) == componentTypeName)
+                    {
+                        componentTarget = &component;
+                    }
+                });
+
+            const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
+            return ResolvedPropertyTarget{
+                .m_Object = componentTarget,
+                .m_Property = componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr,
+            };
+        }
+
+        bool ApplyPropertyValue(
+            Ant::Scene::World& world,
+            const EditorSelection& selection,
+            const std::string& propertyPath,
+            const Ant::Reflection::PropertyValue& value)
+        {
+            Ant::Scene::Actor* actor = world.ResolveActor(selection.GetSelectedActor());
+            if (actor == nullptr || actor->IsPendingKill())
+            {
+                return false;
+            }
+
+            Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
+            ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
+            if (target.m_Object == nullptr || target.m_Property == nullptr)
+            {
+                return false;
+            }
+
+            return target.m_Property->SetValue(target.m_Object, value).m_bSuccess;
+        }
+    }
+
+    const EditorInspectorPropertyRow* EditorInspectorSnapshot::FindPropertyRow(
+        const std::string& propertyPath) const noexcept
+    {
+        for (const EditorInspectorPropertyRow& row : m_PropertyRows)
+        {
+            if (row.m_PropertyPath == propertyPath)
+            {
+                return &row;
+            }
+        }
+
+        return nullptr;
     }
 
     EditorInspectorSnapshot EditorInspectorModel::BuildSnapshot(
@@ -46,6 +188,8 @@ namespace Ant::Editor
             return snapshot;
         }
 
+        Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
+
         snapshot.m_bHasActor = true;
         snapshot.m_ActorHandle = actor->GetHandle();
         snapshot.m_DisplayLabel = actor->GetDebugLabel();
@@ -55,16 +199,26 @@ namespace Ant::Editor
             snapshot.m_LocalTransform = rootComponent->GetRelativeTransform();
         }
 
+        if (const Ant::Reflection::TypeInfo* actorType = registry.FindType("Actor"))
+        {
+            AddPropertyRows(snapshot, registry, *actorType, actor, "Actor");
+        }
+
         actor->ForEachComponent(
-            [&snapshot](const Ant::Scene::ActorComponent& component)
+            [&snapshot, &registry](const Ant::Scene::ActorComponent& component)
             {
-                const std::string typeName = ComponentTypeName(component);
+                const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
                 snapshot.m_Components.push_back(EditorInspectorComponentRow{
                     .m_Handle = component.GetHandle(),
                     .m_DisplayName = typeName,
                     .m_TypeName = typeName,
                     .m_bActive = component.IsActive(),
                 });
+
+                if (const Ant::Reflection::TypeInfo* componentType = registry.FindType(typeName))
+                {
+                    AddPropertyRows(snapshot, registry, *componentType, &component, "Components[" + typeName + "]");
+                }
             });
 
         return snapshot;
@@ -97,6 +251,86 @@ namespace Ant::Editor
         }
 
         actor->SetActorTransform(transform);
+        return true;
+    }
+
+    bool EditorInspectorModel::SetSelectedProperty(
+        Ant::Scene::World& world,
+        const EditorSelection& selection,
+        const std::string& propertyPath,
+        const Ant::Reflection::PropertyValue& value) const
+    {
+        Ant::Scene::Actor* actor = world.ResolveActor(selection.GetSelectedActor());
+        if (actor == nullptr || actor->IsPendingKill())
+        {
+            return false;
+        }
+
+        Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
+        ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
+        if (target.m_Object == nullptr || target.m_Property == nullptr)
+        {
+            return false;
+        }
+
+        Ant::Reflection::PropertyAccessResult oldValue = target.m_Property->GetValue(target.m_Object);
+        if (!oldValue.m_bSuccess)
+        {
+            return false;
+        }
+
+        Ant::Reflection::PropertyAccessResult setResult = target.m_Property->SetValue(target.m_Object, value);
+        if (!setResult.m_bSuccess)
+        {
+            return false;
+        }
+
+        m_UndoStack.push_back(PropertyEditCommand{
+            .m_PropertyPath = propertyPath,
+            .m_OldValue = oldValue.m_Value,
+            .m_NewValue = value,
+        });
+        m_RedoStack.clear();
+        return true;
+    }
+
+    bool EditorInspectorModel::UndoLastPropertyEdit(
+        Ant::Scene::World& world,
+        const EditorSelection& selection) const
+    {
+        if (m_UndoStack.empty())
+        {
+            return false;
+        }
+
+        PropertyEditCommand command = m_UndoStack.back();
+        m_UndoStack.pop_back();
+        if (!ApplyPropertyValue(world, selection, command.m_PropertyPath, command.m_OldValue))
+        {
+            return false;
+        }
+
+        m_RedoStack.push_back(std::move(command));
+        return true;
+    }
+
+    bool EditorInspectorModel::RedoLastPropertyEdit(
+        Ant::Scene::World& world,
+        const EditorSelection& selection) const
+    {
+        if (m_RedoStack.empty())
+        {
+            return false;
+        }
+
+        PropertyEditCommand command = m_RedoStack.back();
+        m_RedoStack.pop_back();
+        if (!ApplyPropertyValue(world, selection, command.m_PropertyPath, command.m_NewValue))
+        {
+            return false;
+        }
+
+        m_UndoStack.push_back(std::move(command));
         return true;
     }
 }

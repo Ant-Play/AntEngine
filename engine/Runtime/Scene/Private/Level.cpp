@@ -123,6 +123,19 @@ namespace Ant::Scene
         }
     }
 
+    void Level::Tick(double deltaSeconds)
+    {
+        const std::size_t actorSlotCount = m_ActorSlots.size();
+        for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
+        {
+            if (Actor* actor = m_ActorSlots[slotIndex].m_Actor.get();
+                actor != nullptr && !actor->IsPendingKill())
+            {
+                actor->DispatchTick(deltaSeconds);
+            }
+        }
+    }
+
     void Level::EndPlay()
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();

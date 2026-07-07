@@ -1,0 +1,145 @@
+#include "ScriptBackend.h"
+#include "ScriptComponent.h"
+#include "ScriptContext.h"
+
+#include "AssetReflection.h"
+#include "SceneReflection.h"
+#include "TypeRegistry.h"
+
+#include "Actor.h"
+#include "StaticMeshComponent.h"
+#include "World.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace
+{
+    class RecordingScriptBackend final : public Ant::Script::IScriptBackend
+    {
+    public:
+        void OnCreate(Ant::Script::ScriptContext& context) override
+        {
+            m_Events.push_back("Create:" + context.GetScriptName());
+            const Ant::Script::ScriptPropertyResult label = context.ReadProperty("Actor.DebugLabel");
+            if (label.m_bSuccess)
+            {
+                m_Events.push_back("Label:" + label.m_Value.AsString());
+            }
+        }
+
+        void OnBeginPlay(Ant::Script::ScriptContext& context) override
+        {
+            m_Events.push_back("BeginPlay");
+            const Ant::Script::ScriptPropertyResult result =
+                context.WriteProperty("Actor.DebugLabel", Ant::Reflection::PropertyValue::FromString("ScriptRenamed"));
+            if (!result.m_bSuccess)
+            {
+                m_Events.push_back("WriteFailed:" + result.m_Message);
+            }
+        }
+
+        void OnTick(Ant::Script::ScriptContext& context, double deltaSeconds) override
+        {
+            m_Events.push_back("Tick:" + std::to_string(static_cast<int>(deltaSeconds * 1000.0)));
+            const Ant::Reflection::FunctionCallResult result = context.InvokeFunction(
+                "StaticMeshComponent.SetMaterialBaseColor",
+                { Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(0.9f, 0.1f, 0.2f, 1.0f)) });
+            if (!result.m_bSuccess)
+            {
+                m_Events.push_back("InvokeFailed:" + result.m_Message);
+            }
+        }
+
+        void OnEndPlay(Ant::Script::ScriptContext&) override
+        {
+            m_Events.push_back("EndPlay");
+        }
+
+        void OnDestroy(Ant::Script::ScriptContext&) override
+        {
+            m_Events.push_back("Destroy");
+        }
+
+        std::vector<std::string> m_Events;
+    };
+
+    Ant::Scene::Actor& RequireActor(Ant::Scene::World& world, Ant::Scene::ActorHandle handle)
+    {
+        Ant::Scene::Actor* actor = world.ResolveActor(handle);
+        REQUIRE(actor != nullptr);
+        return *actor;
+    }
+}
+
+TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[Script]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("ScriptActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    actor.SetDebugLabel("BeforeScript");
+    Ant::Scene::StaticMeshComponent& mesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actor.SetRootComponent(&mesh);
+
+    auto backend = std::make_shared<RecordingScriptBackend>();
+    Ant::Script::ScriptComponent& script = actor.AddComponent<Ant::Script::ScriptComponent>();
+    script.SetScriptName("TestScript");
+    script.SetRegistry(&registry);
+    script.SetBackend(backend);
+
+    REQUIRE(backend->m_Events.size() == 2);
+    CHECK(backend->m_Events[0] == "Create:TestScript");
+    CHECK(backend->m_Events[1] == "Label:BeforeScript");
+
+    world.BeginPlay();
+    CHECK(actor.GetDebugLabel() == "ScriptRenamed");
+
+    const std::uint64_t materialRevisionBefore = mesh.GetMaterialRevision();
+    world.Tick(0.016);
+    CHECK(mesh.GetMaterialRevision() == materialRevisionBefore + 1);
+    CHECK(mesh.GetMaterialBaseColor().R() == Catch::Approx(0.9f));
+
+    world.EndPlay();
+    REQUIRE(backend->m_Events.size() >= 5);
+    CHECK(backend->m_Events[2] == "BeginPlay");
+    CHECK(backend->m_Events[3] == "Tick:16");
+    CHECK(backend->m_Events[4] == "EndPlay");
+
+    REQUIRE(world.DestroyActor(actorHandle));
+    world.EndFrame();
+    CHECK(backend->m_Events.back() == "Destroy");
+}
+
+TEST_CASE("ScriptComponent reports missing backend and honors disabled components", "[Script]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("ScriptActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Script::ScriptComponent& missingBackendScript = actor.AddComponent<Ant::Script::ScriptComponent>();
+    missingBackendScript.SetScriptName("MissingBackend");
+    missingBackendScript.SetRegistry(&registry);
+
+    world.BeginPlay();
+    REQUIRE(missingBackendScript.GetDiagnostics().HasErrors());
+    CHECK(missingBackendScript.GetDiagnostics().GetRecords()[0].m_Message.find("backend") != std::string::npos);
+
+    auto backend = std::make_shared<RecordingScriptBackend>();
+    Ant::Script::ScriptComponent& disabledScript = actor.AddComponent<Ant::Script::ScriptComponent>();
+    disabledScript.SetScriptName("Disabled");
+    disabledScript.SetRegistry(&registry);
+    disabledScript.SetBackend(backend);
+    disabledScript.SetActive(false);
+
+    world.Tick(0.033);
+    CHECK(backend->m_Events == std::vector<std::string>{ "Create:Disabled", "Label:ScriptActor" });
+}

@@ -2,6 +2,7 @@
 
 #include "ActorHandle.h"
 #include "Math/Transform.h"
+#include "PropertyValue.h"
 
 #include <string>
 #include <vector>
@@ -23,6 +24,17 @@ namespace Ant::Editor
         bool m_bActive = false;
     };
 
+    struct EditorInspectorPropertyRow
+    {
+        std::string m_DisplayName;
+        std::string m_PropertyPath;
+        Ant::Reflection::PropertyValueType m_ValueType = Ant::Reflection::PropertyValueType::Unsupported;
+        Ant::Reflection::PropertyValue m_Value;
+        bool m_bEditable = false;
+        std::string m_Category;
+        std::string m_Diagnostics;
+    };
+
     struct EditorInspectorSnapshot
     {
         bool m_bHasActor = false;
@@ -31,6 +43,9 @@ namespace Ant::Editor
         Ant::Math::Transform m_LocalTransform = Ant::Math::Transform::Identity();
         Ant::Math::Transform m_WorldTransform = Ant::Math::Transform::Identity();
         std::vector<EditorInspectorComponentRow> m_Components;
+        std::vector<EditorInspectorPropertyRow> m_PropertyRows;
+
+        [[nodiscard]] const EditorInspectorPropertyRow* FindPropertyRow(const std::string& propertyPath) const noexcept;
     };
 
     class EditorInspectorModel final
@@ -47,5 +62,27 @@ namespace Ant::Editor
             Ant::Scene::World& world,
             const EditorSelection& selection,
             const Ant::Math::Transform& transform) const;
+        [[nodiscard]] bool SetSelectedProperty(
+            Ant::Scene::World& world,
+            const EditorSelection& selection,
+            const std::string& propertyPath,
+            const Ant::Reflection::PropertyValue& value) const;
+        [[nodiscard]] bool UndoLastPropertyEdit(
+            Ant::Scene::World& world,
+            const EditorSelection& selection) const;
+        [[nodiscard]] bool RedoLastPropertyEdit(
+            Ant::Scene::World& world,
+            const EditorSelection& selection) const;
+
+    private:
+        struct PropertyEditCommand
+        {
+            std::string m_PropertyPath;
+            Ant::Reflection::PropertyValue m_OldValue;
+            Ant::Reflection::PropertyValue m_NewValue;
+        };
+
+        mutable std::vector<PropertyEditCommand> m_UndoStack;
+        mutable std::vector<PropertyEditCommand> m_RedoStack;
     };
 }

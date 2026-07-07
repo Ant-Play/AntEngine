@@ -1,0 +1,23 @@
+#pragma once
+
+#include "AssetReference.h"
+#include "Math/Color.h"
+#include "SerializationDiagnostics.h"
+
+#include <string>
+
+namespace Ant::Serialization
+{
+    struct MaterialAssetDocument
+    {
+        std::string m_DebugName;
+        Ant::Math::LinearColor m_BaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
+        Ant::Asset::AssetReference m_AlbedoTexture;
+    };
+
+    struct MaterialAssetLoadResult
+    {
+        MaterialAssetDocument m_Document;
+        SerializationDiagnostics m_Diagnostics;
+    };
+}

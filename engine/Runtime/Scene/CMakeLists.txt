@@ -5,6 +5,7 @@ add_library(AntScene STATIC
   Public/CameraComponent.h
   Public/DirectionalLightComponent.h
   Public/Level.h
+  Public/SceneReflection.h
   Public/SceneComponent.h
   Public/StaticMeshComponent.h
   Public/World.h
@@ -13,6 +14,7 @@ add_library(AntScene STATIC
   Private/CameraComponent.cpp
   Private/DirectionalLightComponent.cpp
   Private/Level.cpp
+  Private/SceneReflection.cpp
   Private/SceneComponent.cpp
   Private/StaticMeshComponent.cpp
   Private/World.cpp
@@ -28,7 +30,9 @@ target_include_directories(AntScene
 )
 
 target_link_libraries(AntScene PUBLIC
+  Ant::Asset
   Ant::Core
+  Ant::Reflection
 )
 
 ant_configure_target(AntScene)

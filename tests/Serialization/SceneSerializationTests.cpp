@@ -1,0 +1,169 @@
+#include "AssetReference.h"
+#include "AssetReflection.h"
+#include "AssetSerializer.h"
+#include "SceneDocument.h"
+#include "SceneObjectId.h"
+#include "SceneReflection.h"
+#include "SceneSerializer.h"
+#include "TypeRegistry.h"
+
+#include "Actor.h"
+#include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
+#include "StaticMeshComponent.h"
+#include "World.h"
+
+#include <catch_amalgamated.hpp>
+
+#include <string>
+
+namespace
+{
+    Ant::Scene::Actor& RequireActor(Ant::Scene::World& world, Ant::Scene::ActorHandle handle)
+    {
+        Ant::Scene::Actor* actor = world.ResolveActor(handle);
+        REQUIRE(actor != nullptr);
+        return *actor;
+    }
+
+    Ant::Reflection::TypeRegistry BuildM8Registry()
+    {
+        Ant::Reflection::TypeRegistry registry;
+        REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
+        REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+        return registry;
+    }
+}
+
+TEST_CASE("SceneObjectId allocator and AssetReference normalize saved identity", "[Serialization]")
+{
+    Ant::Serialization::SceneObjectIdAllocator allocator;
+    const Ant::Serialization::SceneObjectId actorId = allocator.Allocate();
+    const Ant::Serialization::SceneObjectId componentId = allocator.Allocate();
+    CHECK(actorId.IsValid());
+    CHECK(componentId.IsValid());
+    CHECK(actorId != componentId);
+
+    const Ant::Asset::AssetReference reference("asset://Materials\\Checker.antmat");
+    CHECK(reference.GetPath() == "asset://Materials/Checker.antmat");
+    CHECK(reference.IsValid());
+
+    const Ant::Asset::AssetReference emptyReference;
+    CHECK_FALSE(emptyReference.IsValid());
+}
+
+TEST_CASE("SceneSerializer saves and loads deterministic reflected scene documents", "[Serialization]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("CameraActor");
+    Ant::Scene::Actor& cameraActor = RequireActor(world, cameraHandle);
+    cameraActor.SetDebugLabel("Camera");
+    Ant::Scene::CameraComponent& camera = cameraActor.AddComponent<Ant::Scene::CameraComponent>();
+    camera.SetPerspective(70.0, 1.5, 0.25, 500.0);
+    cameraActor.SetRootComponent(&camera);
+
+    const Ant::Scene::ActorHandle meshHandle = world.SpawnActor("MeshActor");
+    Ant::Scene::Actor& meshActor = RequireActor(world, meshHandle);
+    meshActor.SetDebugLabel("Mesh");
+    Ant::Scene::StaticMeshComponent& mesh = meshActor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    mesh.SetStaticMeshReference(Ant::Asset::AssetReference("asset://Meshes/Triangle.antmesh"));
+    mesh.SetMaterialReference(Ant::Asset::AssetReference("asset://Materials/Checker.antmat"));
+    mesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
+    meshActor.SetRootComponent(&mesh);
+
+    const Ant::Scene::ActorHandle lightHandle = world.SpawnActor("LightActor");
+    Ant::Scene::Actor& lightActor = RequireActor(world, lightHandle);
+    lightActor.SetDebugLabel("Sun");
+    Ant::Scene::DirectionalLightComponent& light =
+        lightActor.AddComponent<Ant::Scene::DirectionalLightComponent>();
+    light.SetIntensity(4.0f);
+    light.SetLightColor(Ant::Math::LinearColor(1.0f, 0.9f, 0.7f, 1.0f));
+    lightActor.SetRootComponent(&light);
+
+    Ant::Serialization::SceneSaveResult saveResult =
+        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+    REQUIRE(saveResult.m_Diagnostics.HasErrors() == false);
+    const std::string firstText = saveResult.m_Text;
+    CHECK(firstText.find("AntScene 1") != std::string::npos);
+    CHECK(firstText.find("Actor 1 type=Actor label=\"Camera\"") != std::string::npos);
+    CHECK(firstText.find("Component 4 type=StaticMeshComponent") != std::string::npos);
+    CHECK(firstText.find("StaticMesh = asset://Meshes/Triangle.antmesh") != std::string::npos);
+    CHECK(firstText.find("Material = asset://Materials/Checker.antmat") != std::string::npos);
+    CHECK(firstText.find("ActorHandle") == std::string::npos);
+    CHECK(firstText.find("ComponentHandle") == std::string::npos);
+    CHECK(firstText.find("shared_ptr") == std::string::npos);
+    CHECK(firstText.find("0x") == std::string::npos);
+
+    Ant::Scene::World loadedWorld;
+    Ant::Serialization::SceneLoadResult loadResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(firstText, loadedWorld, registry);
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    CHECK(loadedWorld.GetActorCount() == 3);
+    CHECK(loadResult.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(3)).IsValid());
+
+    Ant::Serialization::SceneSaveResult secondSave =
+        Ant::Serialization::SceneSerializer::SaveWorld(loadedWorld, registry);
+    REQUIRE_FALSE(secondSave.m_Diagnostics.HasErrors());
+    CHECK(secondSave.m_Text == firstText);
+}
+
+TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documents", "[Serialization]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    const std::string invalidType =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Broken\"\n"
+        "  Component 2 type=MissingComponent\n";
+
+    Ant::Scene::World world;
+    Ant::Serialization::SceneLoadResult invalidTypeResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(invalidType, world, registry);
+    REQUIRE(invalidTypeResult.m_Diagnostics.HasErrors());
+    CHECK(invalidTypeResult.m_Diagnostics.GetRecords()[0].m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(invalidTypeResult.m_Diagnostics.GetRecords()[0].m_Message.find("MissingComponent") != std::string::npos);
+
+    const std::string invalidProperty =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Broken\"\n"
+        "  Component 2 type=StaticMeshComponent\n"
+        "    DoesNotExist = 4\n";
+
+    Ant::Scene::World worldWithBadProperty;
+    Ant::Serialization::SceneLoadResult invalidPropertyResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(invalidProperty, worldWithBadProperty, registry);
+    REQUIRE(invalidPropertyResult.m_Diagnostics.HasErrors());
+    const Ant::Serialization::SerializationDiagnostic& diagnostic =
+        invalidPropertyResult.m_Diagnostics.GetRecords()[0];
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].DoesNotExist");
+    CHECK(diagnostic.m_Line == 4);
+}
+
+TEST_CASE("AssetSerializer round-trips minimal material documents", "[Serialization][Asset]")
+{
+    Ant::Serialization::MaterialAssetDocument document;
+    document.m_DebugName = "Checker";
+    document.m_BaseColor = Ant::Math::LinearColor(0.2f, 0.4f, 0.6f, 1.0f);
+    document.m_AlbedoTexture = Ant::Asset::AssetReference("asset://Textures/Checker.anttex");
+
+    Ant::Serialization::AssetSaveResult saveResult =
+        Ant::Serialization::AssetSerializer::SaveMaterial(document);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("AntMaterial 1") != std::string::npos);
+    CHECK(saveResult.m_Text.find("AlbedoTexture = asset://Textures/Checker.anttex") != std::string::npos);
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(saveResult.m_Text);
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    CHECK(loadResult.m_Document.m_DebugName == "Checker");
+    CHECK(loadResult.m_Document.m_BaseColor.B() == Catch::Approx(0.6f));
+    CHECK(loadResult.m_Document.m_AlbedoTexture.GetPath() == "asset://Textures/Checker.anttex");
+
+    Ant::Serialization::AssetSaveResult secondSave =
+        Ant::Serialization::AssetSerializer::SaveMaterial(loadResult.m_Document);
+    REQUIRE_FALSE(secondSave.m_Diagnostics.HasErrors());
+    CHECK(secondSave.m_Text == saveResult.m_Text);
+}

@@ -28,6 +28,7 @@ namespace Ant::Scene
         virtual void OnRegister() {}
         virtual void OnUnregister() {}
         virtual void OnOwnerBeginPlay() {}
+        virtual void OnOwnerTick(double deltaSeconds) { (void)deltaSeconds; }
         virtual void OnOwnerEndPlay() {}
 
     private:
@@ -38,6 +39,7 @@ namespace Ant::Scene
         void DispatchRegister();
         void DispatchUnregister();
         void DispatchOwnerBeginPlay();
+        void DispatchOwnerTick(double deltaSeconds);
         void DispatchOwnerEndPlay();
 
         Actor* m_Owner = nullptr;

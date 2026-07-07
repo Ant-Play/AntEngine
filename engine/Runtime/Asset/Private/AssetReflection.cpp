@@ -1,0 +1,138 @@
+#include "AssetReflection.h"
+
+#include "AssetReference.h"
+#include "MaterialAsset.h"
+#include "StaticMeshAsset.h"
+#include "TextureAsset.h"
+
+#include "PropertyInfo.h"
+#include "PropertyValue.h"
+#include "TypeId.h"
+#include "TypeInfo.h"
+
+namespace Ant::Asset
+{
+    namespace
+    {
+        Ant::Reflection::RegistrationResult MergeRegistration(
+            Ant::Reflection::RegistrationResult current,
+            Ant::Reflection::RegistrationResult next)
+        {
+            if (!current.m_bSuccess)
+            {
+                return current;
+            }
+
+            return next;
+        }
+    }
+
+    Ant::Reflection::RegistrationResult RegisterAssetReflection(Ant::Reflection::TypeRegistry& registry)
+    {
+        Ant::Reflection::RegistrationResult result = Ant::Reflection::RegistrationResult::Success();
+
+        Ant::Reflection::TypeInfo assetReferenceType(
+            Ant::Reflection::TypeId::For<AssetReference>(),
+            "AssetReference",
+            "Asset",
+            sizeof(AssetReference));
+        assetReferenceType.AddProperty(Ant::Reflection::PropertyInfo(
+            "Path",
+            Ant::Reflection::PropertyValueType::String,
+            Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            [](const void* object)
+            {
+                const auto& reference = *static_cast<const AssetReference*>(object);
+                return Ant::Reflection::PropertyAccessResult::Success(
+                    Ant::Reflection::PropertyValue::FromString(reference.GetPath()));
+            },
+            [](void* object, const Ant::Reflection::PropertyValue& value)
+            {
+                auto& reference = *static_cast<AssetReference*>(object);
+                reference = AssetReference(value.AsString());
+                return Ant::Reflection::PropertyAccessResult::Success();
+            },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Path",
+                .m_Category = "Asset",
+            }));
+        result = MergeRegistration(result, registry.RegisterType(std::move(assetReferenceType)));
+
+        Ant::Reflection::TypeInfo materialType(
+            Ant::Reflection::TypeId::For<MaterialAsset>(),
+            "MaterialAsset",
+            "Asset",
+            sizeof(MaterialAsset));
+        materialType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<MaterialAsset, Ant::Math::LinearColor>(
+            "BaseColor",
+            Ant::Reflection::PropertyValueType::LinearColor,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const MaterialAsset& material) { return material.GetBaseColor(); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Base Color",
+                .m_Category = "Material",
+            }));
+        materialType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<MaterialAsset, std::string>(
+            "DebugName",
+            Ant::Reflection::PropertyValueType::String,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const MaterialAsset& material) { return material.GetDebugName(); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Debug Name",
+                .m_Category = "Asset",
+            }));
+        result = MergeRegistration(result, registry.RegisterType(std::move(materialType)));
+
+        Ant::Reflection::TypeInfo textureType(
+            Ant::Reflection::TypeId::For<TextureAsset>(),
+            "TextureAsset",
+            "Asset",
+            sizeof(TextureAsset));
+        textureType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<TextureAsset, std::uint64_t>(
+            "Width",
+            Ant::Reflection::PropertyValueType::UInt64,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const TextureAsset& texture) { return static_cast<std::uint64_t>(texture.GetWidth()); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Width",
+                .m_Category = "Texture",
+            }));
+        textureType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<TextureAsset, std::uint64_t>(
+            "Height",
+            Ant::Reflection::PropertyValueType::UInt64,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const TextureAsset& texture) { return static_cast<std::uint64_t>(texture.GetHeight()); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Height",
+                .m_Category = "Texture",
+            }));
+        result = MergeRegistration(result, registry.RegisterType(std::move(textureType)));
+
+        Ant::Reflection::TypeInfo meshType(
+            Ant::Reflection::TypeId::For<StaticMeshAsset>(),
+            "StaticMeshAsset",
+            "Asset",
+            sizeof(StaticMeshAsset));
+        meshType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<StaticMeshAsset, std::uint64_t>(
+            "VertexCount",
+            Ant::Reflection::PropertyValueType::UInt64,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const StaticMeshAsset& mesh) { return static_cast<std::uint64_t>(mesh.GetVertexCount()); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Vertex Count",
+                .m_Category = "Mesh",
+            }));
+        meshType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<StaticMeshAsset, std::uint64_t>(
+            "IndexCount",
+            Ant::Reflection::PropertyValueType::UInt64,
+            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            [](const StaticMeshAsset& mesh) { return static_cast<std::uint64_t>(mesh.GetIndexCount()); },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Index Count",
+                .m_Category = "Mesh",
+            }));
+        result = MergeRegistration(result, registry.RegisterType(std::move(meshType)));
+
+        return result;
+    }
+}

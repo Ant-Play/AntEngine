@@ -36,6 +36,7 @@ target_link_libraries(AntEditorCore
     Ant::Asset
     Ant::Core
     Ant::Scene
+    Ant::Serialization
   PRIVATE
     Ant::DebugUI
     Ant::Renderer

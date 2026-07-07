@@ -116,6 +116,34 @@ namespace Ant::Scene
         m_RootComponent->SetRelativeLocation(location);
     }
 
+    ActorComponent* Actor::AddComponent(std::unique_ptr<ActorComponent> component)
+    {
+        if (!component)
+        {
+            return nullptr;
+        }
+
+        ANT_CHECKF(!m_bPendingKill, "Cannot add component to pending kill actor '{}'", m_Name);
+
+        ActorComponent* componentPtr = component.get();
+        const ComponentHandle handle(
+            static_cast<std::uint32_t>(m_Components.size()),
+            1);
+
+        componentPtr->SetOwnerAndHandle(this, handle);
+        m_Components.emplace_back(std::move(component));
+        if (m_World != nullptr && m_Handle.IsValid())
+        {
+            componentPtr->DispatchRegister();
+            if (m_bHasBegunPlay)
+            {
+                componentPtr->DispatchOwnerBeginPlay();
+            }
+        }
+
+        return componentPtr;
+    }
+
     std::size_t Actor::GetComponentCount() const noexcept
     {
         return m_Components.size();
@@ -166,6 +194,23 @@ namespace Ant::Scene
             if (ActorComponent* component = m_Components[componentIndex].get())
             {
                 component->DispatchOwnerBeginPlay();
+            }
+        }
+    }
+
+    void Actor::DispatchTick(double deltaSeconds)
+    {
+        if (m_bPendingKill || !m_bHasBegunPlay)
+        {
+            return;
+        }
+
+        const std::size_t componentCount = m_Components.size();
+        for (std::size_t componentIndex = 0; componentIndex < componentCount; ++componentIndex)
+        {
+            if (ActorComponent* component = m_Components[componentIndex].get())
+            {
+                component->DispatchOwnerTick(deltaSeconds);
             }
         }
     }

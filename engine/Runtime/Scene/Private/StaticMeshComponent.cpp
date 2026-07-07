@@ -37,6 +37,22 @@ namespace Ant::Scene
         AdvanceRevision(m_StaticMeshRevision);
     }
 
+    const Ant::Asset::AssetReference& StaticMeshComponent::GetStaticMeshReference() const noexcept
+    {
+        return m_StaticMeshReference;
+    }
+
+    void StaticMeshComponent::SetStaticMeshReference(Ant::Asset::AssetReference staticMeshReference) noexcept
+    {
+        if (m_StaticMeshReference == staticMeshReference)
+        {
+            return;
+        }
+
+        m_StaticMeshReference = std::move(staticMeshReference);
+        AdvanceRevision(m_StaticMeshRevision);
+    }
+
     std::uint64_t StaticMeshComponent::GetStaticMeshRevision() const noexcept
     {
         return m_StaticMeshRevision;
@@ -60,6 +76,22 @@ namespace Ant::Scene
         }
 
         m_Material = std::move(material);
+        AdvanceRevision(m_MaterialRevision);
+    }
+
+    const Ant::Asset::AssetReference& StaticMeshComponent::GetMaterialReference() const noexcept
+    {
+        return m_MaterialReference;
+    }
+
+    void StaticMeshComponent::SetMaterialReference(Ant::Asset::AssetReference materialReference) noexcept
+    {
+        if (m_MaterialReference == materialReference)
+        {
+            return;
+        }
+
+        m_MaterialReference = std::move(materialReference);
         AdvanceRevision(m_MaterialRevision);
     }
 

@@ -71,6 +71,8 @@ namespace Ant::Scene
             return componentRef;
         }
 
+        ActorComponent* AddComponent(std::unique_ptr<ActorComponent> component);
+
         template <typename TComponent>
         TComponent* GetComponent() noexcept
         {
@@ -115,6 +117,18 @@ namespace Ant::Scene
             }
         }
 
+        template <typename TVisitor>
+        void ForEachComponent(TVisitor&& visitor)
+        {
+            for (std::unique_ptr<ActorComponent>& component : m_Components)
+            {
+                if (component != nullptr)
+                {
+                    visitor(static_cast<ActorComponent&>(*component));
+                }
+            }
+        }
+
         std::size_t GetComponentCount() const noexcept;
 
     protected:
@@ -130,6 +144,7 @@ namespace Ant::Scene
         void MarkPendingKill() noexcept;
         void RegisterComponents();
         void DispatchBeginPlay();
+        void DispatchTick(double deltaSeconds);
         void DispatchEndPlay();
         void Shutdown();
 

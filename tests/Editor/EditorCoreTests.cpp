@@ -5,6 +5,8 @@
 #include "EditorSceneModel.h"
 #include "EditorSelection.h"
 
+#include "AssetReference.h"
+#include "AssetSerializer.h"
 #include "Actor.h"
 #include "CameraComponent.h"
 #include "Logging/LogVerbosity.h"
@@ -150,6 +152,64 @@ TEST_CASE("EditorInspectorModel exposes selected actor data and edits through sc
     CHECK(actor.GetActorLocation().Z() == Catch::Approx(5.0));
 }
 
+TEST_CASE("EditorInspectorModel exposes reflected property rows and edits through metadata", "[Editor][Reflection]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("InspectableActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::StaticMeshComponent& mesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actor.SetRootComponent(&mesh);
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorHandle);
+
+    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
+    REQUIRE(snapshot.m_bHasActor);
+
+    const Ant::Editor::EditorInspectorPropertyRow* labelRow =
+        snapshot.FindPropertyRow("Actor.DebugLabel");
+    REQUIRE(labelRow != nullptr);
+    CHECK(labelRow->m_DisplayName == "Debug Label");
+    CHECK(labelRow->m_Value.AsString() == "InspectableActor");
+    CHECK(labelRow->m_bEditable);
+
+    const Ant::Editor::EditorInspectorPropertyRow* baseColorRow =
+        snapshot.FindPropertyRow("Components[StaticMeshComponent].MaterialBaseColor");
+    REQUIRE(baseColorRow != nullptr);
+    CHECK(baseColorRow->m_Value.GetType() == Ant::Reflection::PropertyValueType::LinearColor);
+
+    const std::uint64_t revisionBefore = mesh.GetMaterialRevision();
+    REQUIRE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        baseColorRow->m_PropertyPath,
+        Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(0.3f, 0.4f, 0.5f, 1.0f))));
+    CHECK(mesh.GetMaterialRevision() == revisionBefore + 1);
+    CHECK(mesh.GetMaterialBaseColor().G() == Catch::Approx(0.4f));
+
+    REQUIRE(inspector.UndoLastPropertyEdit(world, selection));
+    CHECK(mesh.GetMaterialRevision() == revisionBefore + 2);
+    CHECK(mesh.GetMaterialBaseColor().G() == Catch::Approx(0.85f));
+
+    REQUIRE(inspector.RedoLastPropertyEdit(world, selection));
+    CHECK(mesh.GetMaterialBaseColor().B() == Catch::Approx(0.5f));
+}
+
+TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast chains", "[Editor][Reflection][Source]")
+{
+    const std::filesystem::path sourcePath =
+        std::filesystem::path(ANT_EDITOR_CORE_PRIVATE_DIR) / "EditorInspectorModel.cpp";
+    std::ifstream input(sourcePath);
+    REQUIRE(input);
+    const std::string source{
+        std::istreambuf_iterator<char>(input),
+        std::istreambuf_iterator<char>() };
+
+    CHECK(source.find("dynamic_cast") == std::string::npos);
+    CHECK(source.find("ComponentTypeName") == std::string::npos);
+}
+
 TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load results", "[Editor]")
 {
     const std::filesystem::path root = EditorAssetTempRoot();
@@ -193,6 +253,55 @@ TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load res
     Ant::Editor::EditorAssetLoadResult brokenResult = model.LoadMesh(*brokenEntry);
     CHECK_FALSE(brokenResult.m_bSuccess);
     CHECK_FALSE(brokenResult.m_ErrorMessage.empty());
+
+    std::filesystem::remove_all(root, cleanupError);
+}
+
+TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports diagnostics", "[Editor][Asset]")
+{
+    const std::filesystem::path root = EditorAssetTempRoot();
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    std::filesystem::create_directories(root);
+
+    {
+        std::ofstream output(root / "Checker.antmat");
+        output << "AntMaterial 1\n";
+        output << "DebugName = \"Checker\"\n";
+        output << "BaseColor = Color(0.2, 0.4, 0.6, 1)\n";
+        output << "AlbedoTexture = asset://Textures/Checker.anttex\n";
+    }
+    {
+        std::ofstream output(root / "Broken.antmat");
+        output << "AntMaterial 1\n";
+        output << "BaseColor = nope\n";
+    }
+    {
+        std::ofstream output(root / "Level.antscene");
+        output << "AntScene 1\n";
+    }
+
+    Ant::Editor::EditorAssetBrowserModel model;
+    model.SetRoots({ root });
+    model.Refresh();
+
+    const Ant::Editor::EditorAssetEntry* materialEntry = FindAssetEntry(model.GetEntries(), "Checker.antmat");
+    const Ant::Editor::EditorAssetEntry* brokenMaterialEntry = FindAssetEntry(model.GetEntries(), "Broken.antmat");
+    const Ant::Editor::EditorAssetEntry* sceneEntry = FindAssetEntry(model.GetEntries(), "Level.antscene");
+    REQUIRE(materialEntry != nullptr);
+    REQUIRE(brokenMaterialEntry != nullptr);
+    REQUIRE(sceneEntry != nullptr);
+    CHECK(materialEntry->m_Kind == Ant::Editor::EditorAssetKind::MaterialDocument);
+    CHECK(sceneEntry->m_Kind == Ant::Editor::EditorAssetKind::SceneDocument);
+
+    Ant::Editor::EditorMaterialAssetLoadResult materialResult = model.LoadMaterial(*materialEntry);
+    REQUIRE(materialResult.m_bSuccess);
+    CHECK(materialResult.m_Document.m_BaseColor.B() == Catch::Approx(0.6f));
+    CHECK(materialResult.m_Document.m_AlbedoTexture.GetPath() == "asset://Textures/Checker.anttex");
+
+    Ant::Editor::EditorMaterialAssetLoadResult brokenResult = model.LoadMaterial(*brokenMaterialEntry);
+    CHECK_FALSE(brokenResult.m_bSuccess);
+    CHECK_FALSE(brokenResult.m_Diagnostics.GetRecords().empty());
 
     std::filesystem::remove_all(root, cleanupError);
 }
