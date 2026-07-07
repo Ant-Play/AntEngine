@@ -1,27 +1,25 @@
 # Milestone 8 Final Merge Hardening Plan
 
-Status: required before final merge to the main line.
+Status: completed on `master` after `567d126 fix: close m8 final review gaps`.
 
 Milestone 8 is the reflection, serialization, editor metadata, and script
-prototype milestone. A protective local commit can happen before all hardening
-items are finished, but final merge acceptance requires this entire document to
-be complete. The goal is to keep M8 small enough to land while removing the
-known weak points that would make the milestone hard to review or easy to break
-later.
+prototype milestone. This document is now the final merge hardening record for
+the closed M8 implementation. The goal was to keep M8 small enough to land while
+removing the known weak points that would make the milestone hard to review or
+easy to break later.
 
 ## Current Baseline
 
-The implementation currently lives in:
+The implementation now lives on `master`. The original feature work happened in:
 
 ```text
 G:\AntEngine\.worktrees\milestone-8-reflection-serialization-script
 ```
 
-The worktree contains both tracked edits and many untracked M8 files. Do not
-run `git clean`, reset, or checkout commands that could discard this work before
-it is reviewed and protected.
+That worktree has been merged back; this path is kept only as historical
+context for the branch that produced the closed M8 slice.
 
-The current prototype already covers the main vertical slice:
+The closed M8 implementation covers the main vertical slice:
 
 - `AntReflection` metadata, property values, functions, and property paths;
 - Scene and Asset reflection registration;
@@ -30,43 +28,40 @@ The current prototype already covers the main vertical slice:
 - `ScriptComponent`, fake backend lifecycle, property access, and function
   calls;
 - focused tests, full build, full CTest, smoke tests, and public-boundary scans
-  have passed once on the prototype.
+  passed on the merged main-line code.
 
-Those earlier gates are useful evidence, but they must be rerun after the
-hardening items below.
+The final closure reran the gates after the hardening items below.
 
 ## Acceptance Rule
 
-M8 is accepted only when:
+M8 was accepted after:
 
-- the current prototype is protected in git;
+- the prototype was protected in git;
 - serializer and script consumers use one reflected component type resolver;
 - golden `.antscene` and `.antmat` fixtures are checked in and round-trip
   deterministically;
 - diagnostics, editor metadata, and redirects meet the bounded M8 bar below;
-- the full verification gate passes after those changes.
+- the full verification gate passed after those changes.
 
 Running `AntEditor.exe` is a useful manual smoke test, especially for inspector
 and asset-browser behavior, but it is not the whole acceptance gate.
 
 ## Task 1: Protect The Prototype
 
-Before refactoring or fixture work, make the current result recoverable.
+Before refactoring or fixture work, the current result had to be recoverable.
 
-- Review `git status --short` in the M8 worktree.
-- Stage all intended M8 files, including new runtime modules, tests, and docs.
-- Create a protective local commit for the current verified prototype.
-- Do not merge this commit to the main line yet.
-- Do not discard unrelated user work if any appears in the worktree.
+- Reviewed `git status --short` in the M8 worktree.
+- Staged all intended M8 files, including new runtime modules, tests, and docs.
+- Created a protective local commit for the verified prototype.
+- Preserved unrelated user work if any appeared in the worktree.
 
-Suggested commit:
+Protective commit:
 
-```powershell
-git add CMakeLists.txt engine tests docs/architecture/milestone-8-reflection-serialization-script-prototype.md docs/architecture/milestone-8-final-merge-hardening-plan.md
-git commit -m "feat: add m8 reflection serialization script prototype"
+```text
+809873e feat: add m8 reflection serialization script prototype
 ```
 
-This commit is a checkpoint, not final acceptance.
+This commit was the checkpoint before final acceptance hardening.
 
 ## Task 2: Centralize Component Type Resolution
 
@@ -197,7 +192,7 @@ Required tests:
 
 ## Task 7: Final Verification Gate
 
-Run this from the M8 worktree after all hardening tasks are implemented.
+Final closure used this gate after all hardening tasks were implemented.
 
 Focused build:
 
@@ -243,7 +238,7 @@ acceptance source of truth.
 
 ## Commit And Merge Shape
 
-Keep the commits reviewable:
+The commits were kept reviewable:
 
 1. Protective prototype commit.
 2. Component type resolution hardening.
@@ -251,8 +246,8 @@ Keep the commits reviewable:
 4. Diagnostics, editor metadata, and redirect closure.
 5. Final gate and documentation cleanup if needed.
 
-Only merge back to the main line after the final gate passes on the completed
-M8 branch.
+M8 was merged back to the main line after the final gate passed on the
+completed branch.
 
 ## Deferred Outside Milestone 8
 

@@ -1,26 +1,32 @@
 # Milestone 8 Reflection, Serialization, And Script Prototype
 
-Status: landing plan.
+Status: closed on `master` after `567d126 fix: close m8 final review gaps`.
 
-Milestone 8 turns the content data landed through Milestone 7 into data the
+Closure result: M8 is now implemented as live runtime/editor/test code. The
+closed path includes `AntReflection`, `AntSerialization`, `AntScript`,
+Asset/Scene metadata registration, reflection-driven AntEditor inspector rows,
+scene/material text documents, golden serialization fixtures, and a fake script
+backend that proves lifecycle plus reflected property/function access.
+
+Milestone 8 turned the content data landed through Milestone 7 into data the
 engine can describe, edit, save, load, and touch from a small script prototype.
 The goal is to learn from Unreal Engine 5.8's reflection and serialization
 shape without importing UE's UObject, package, Blueprint, hot-reload, and
 legacy compatibility weight.
 
 Milestone 7 deliberately made material, texture, mesh, transform, and light
-data explicit runtime contracts first. Milestone 8 should describe those
-contracts with metadata and reuse that same metadata for editor inspection,
+data explicit runtime contracts first. Milestone 8 describes those contracts
+with metadata and reuses that same metadata for editor inspection,
 structured scene documents, asset references, and a script bridge.
 
 ## Goal
 
-Milestone 8 is complete when AntEngine has a small reflection layer, a
+Milestone 8 is closed with a small reflection layer, a
 deterministic text scene serialization path, metadata-driven inspector editing,
 stable scene and asset references for saved data, and a script component
 prototype that can read or write reflected runtime data through a narrow bridge.
 
-The practical result should be:
+The landed result is:
 
 - runtime types can register names, properties, functions, and editor hints in
   a small `AntReflection` module;
@@ -35,10 +41,9 @@ The practical result should be:
 - a script component prototype proves lifecycle callbacks and native reflected
   calls without committing to a full C# host, Blueprint graph, or bytecode VM.
 
-Required workstreams are Workstream 1 through Workstream 8 plus the final merge
-hardening workstreams below. They form the pass/fail line for M8. Anything
-listed in those hardening workstreams is part of the milestone and must be done
-before merging back to the main line; it should not expand M8 into a UE-scale
+Required workstreams were Workstream 1 through Workstream 8 plus the final
+merge hardening workstreams below. They formed the pass/fail line for M8 and
+landed on `master` before closure; they did not expand M8 into a UE-scale
 object, asset, or script platform.
 
 ## UE Reference Shape
@@ -112,10 +117,9 @@ Useful existing AntEngine foundations:
   data suitable for metadata and serialization, with `AntMeshLoader` already
   proving the first mesh import path.
 - `EditorSelection`, `EditorSceneModel`, `EditorInspectorModel`, and the ImGui
-  `InspectorPanel.cpp` adapter already provide the editor-side selection and
-  edit path. The current inspector is still hand-authored snapshot data and
-  component-specific type handling; M8 should replace that with reflected rows
-  for registered types.
+  `InspectorPanel.cpp` adapter provide the editor-side selection and edit path.
+  M8 moved inspector rows and edits for registered types onto Reflection
+  metadata instead of component-specific type handling.
 - `EditorAssetBrowserModel` already owns the editor-side asset list surface that
   can report new asset document recognition and diagnostics.
 - tests already cover Scene lifecycle, Asset contracts, Editor models, Renderer
@@ -589,9 +593,9 @@ Verification:
 
 ## Final Merge Hardening Workstreams
 
-These items are required before the final merge back to the main line. They are
-not optional polish: the prototype can be locally protected first, but M8 is not
-done until these checks are implemented and verified.
+These items were required before the final merge back to the main line. They
+were not optional polish: M8 closure includes these checks as implemented and
+verified hardening work.
 
 ### PropertyPath Query Helpers
 
@@ -683,9 +687,9 @@ Full merge gate:
 git diff --check
 ```
 
-## Definition Of Done
+## Closed Definition Of Done
 
-Milestone 8 is complete when:
+Milestone 8 is closed because:
 
 - `AntReflection` exists and is covered by focused tests;
 - Type, property, function, property-path, and editor-hint metadata can be
