@@ -10,5 +10,8 @@ namespace Ant::Serialization
     public:
         [[nodiscard]] static AssetSaveResult SaveMaterial(const MaterialAssetDocument& document);
         [[nodiscard]] static MaterialAssetLoadResult LoadMaterial(const std::string& text);
+        [[nodiscard]] static MaterialAssetLoadResult LoadMaterial(
+            const std::string& text,
+            const std::string& sourceName);
     };
 }

@@ -194,13 +194,90 @@ TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documen
 
     Ant::Scene::World worldWithBadProperty;
     Ant::Serialization::SceneLoadResult invalidPropertyResult =
-        Ant::Serialization::SceneSerializer::LoadWorld(invalidProperty, worldWithBadProperty, registry);
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            invalidProperty,
+            worldWithBadProperty,
+            registry,
+            "BrokenScene.antscene");
     REQUIRE(invalidPropertyResult.m_Diagnostics.HasErrors());
     const Ant::Serialization::SerializationDiagnostic& diagnostic =
         invalidPropertyResult.m_Diagnostics.GetRecords()[0];
+    CHECK(diagnostic.m_Severity == Ant::Serialization::SerializationDiagnosticSeverity::Error);
+    CHECK(diagnostic.m_FilePath == "BrokenScene.antscene");
     CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_TypeName == "StaticMeshComponent");
     CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].DoesNotExist");
     CHECK(diagnostic.m_Line == 4);
+    CHECK(diagnostic.m_Column == 5);
+}
+
+TEST_CASE("SceneSerializer reports source and property-path diagnostics for malformed values", "[Serialization]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    const std::string invalidAssetReference =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Broken\"\n"
+        "  Component 2 type=StaticMeshComponent\n"
+        "    Material = Materials/Checker.antmat\n";
+
+    Ant::Scene::World world;
+    Ant::Serialization::SceneLoadResult result =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            invalidAssetReference,
+            world,
+            registry,
+            "InvalidReference.antscene");
+    REQUIRE(result.m_Diagnostics.HasErrors());
+    const Ant::Serialization::SerializationDiagnostic& diagnostic = result.m_Diagnostics.GetRecords()[0];
+    CHECK(diagnostic.m_FilePath == "InvalidReference.antscene");
+    CHECK(diagnostic.m_Line == 4);
+    CHECK(diagnostic.m_Column == 5);
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_TypeName == "StaticMeshComponent");
+    CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].Material");
+    CHECK(diagnostic.m_Message.find("Material") != std::string::npos);
+}
+
+TEST_CASE("SceneSerializer loads bounded legacy scene redirects and saves current names", "[Serialization][Redirect]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    const std::string legacyScene =
+        "AntScene 0\n"
+        "Actor 1 type=Actor label=\"LegacyMesh\"\n"
+        "  Component 2 type=MeshComponent\n"
+        "    Active = true\n"
+        "    BaseColor = Color(0.25, 0.5, 0.75, 1)\n";
+
+    Ant::Scene::World world;
+    Ant::Serialization::SceneLoadResult loadResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(legacyScene, world, registry, "LegacyScene.antscene");
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    Ant::Serialization::SceneSaveResult saveResult =
+        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("AntScene 1") == 0);
+    CHECK(saveResult.m_Text.find("type=StaticMeshComponent") != std::string::npos);
+    CHECK(saveResult.m_Text.find("MaterialBaseColor = Color(0.25, 0.5, 0.75, 1)") != std::string::npos);
+    CHECK(saveResult.m_Text.find("type=MeshComponent") == std::string::npos);
+    CHECK(saveResult.m_Text.find("\n    BaseColor =") == std::string::npos);
+}
+
+TEST_CASE("SceneSerializer rejects unsupported document versions with source diagnostics", "[Serialization]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    Ant::Scene::World world;
+    Ant::Serialization::SceneLoadResult result =
+        Ant::Serialization::SceneSerializer::LoadWorld("AntScene 99\n", world, registry, "Future.antscene");
+    REQUIRE(result.m_Diagnostics.HasErrors());
+    const Ant::Serialization::SerializationDiagnostic& diagnostic = result.m_Diagnostics.GetRecords()[0];
+    CHECK(diagnostic.m_FilePath == "Future.antscene");
+    CHECK(diagnostic.m_Line == 1);
+    CHECK(diagnostic.m_Column == 1);
+    CHECK(diagnostic.m_Message.find("unsupported") != std::string::npos);
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")
@@ -268,4 +345,44 @@ TEST_CASE("AssetSerializer round-trips the checked-in golden material fixture", 
     REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
     CHECK(saveResult.m_Text == goldenText);
     CheckNoSavedRuntimeTokens(goldenText);
+}
+
+TEST_CASE("AssetSerializer loads bounded legacy material redirects and saves current names", "[Serialization][Asset][Redirect]")
+{
+    const std::string legacyMaterial =
+        "AntMaterial 0\n"
+        "DebugName = \"LegacyChecker\"\n"
+        "MaterialBaseColor = Color(0.25, 0.5, 0.75, 1)\n"
+        "AlbedoTexture = asset://Textures/Checker.anttex\n";
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(legacyMaterial, "LegacyMaterial.antmat");
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    Ant::Serialization::AssetSaveResult saveResult =
+        Ant::Serialization::AssetSerializer::SaveMaterial(loadResult.m_Document);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("AntMaterial 1") == 0);
+    CHECK(saveResult.m_Text.find("BaseColor = Color(0.25, 0.5, 0.75, 1)") != std::string::npos);
+    CHECK(saveResult.m_Text.find("MaterialBaseColor") == std::string::npos);
+}
+
+TEST_CASE("AssetSerializer reports source diagnostics for malformed material fields", "[Serialization][Asset]")
+{
+    const std::string invalidMaterial =
+        "AntMaterial 1\n"
+        "DebugName = \"Broken\"\n"
+        "BaseColor = nope\n"
+        "AlbedoTexture = Textures/Checker.anttex\n";
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(invalidMaterial, "BrokenMaterial.antmat");
+    REQUIRE(loadResult.m_Diagnostics.HasErrors());
+    const Ant::Serialization::SerializationDiagnostic& diagnostic =
+        loadResult.m_Diagnostics.GetRecords()[0];
+    CHECK(diagnostic.m_FilePath == "BrokenMaterial.antmat");
+    CHECK(diagnostic.m_Line == 3);
+    CHECK(diagnostic.m_Column == 1);
+    CHECK(diagnostic.m_TypeName == "MaterialAsset");
+    CHECK(diagnostic.m_PropertyPath.ToString() == "MaterialAsset.BaseColor");
 }

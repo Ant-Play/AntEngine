@@ -20,6 +20,7 @@
 #include <cctype>
 #include <cstdio>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <string_view>
 #include <unordered_set>
@@ -156,14 +157,84 @@ namespace Ant::Serialization
             }
         }
 
-        bool ParseHeader(const std::string& line, SerializationDiagnostics& diagnostics)
+        Ant::Reflection::PropertyPath BuildPropertyPath(
+            const std::string& componentType,
+            const std::string& propertyName)
         {
-            if (line != "AntScene 1")
+            Ant::Reflection::PropertyPathParseResult path = Ant::Reflection::PropertyPath::Parse(
+                "Actors[1].Components[" + componentType + "]." + propertyName);
+            return path.m_Path;
+        }
+
+        std::size_t FindColumn(const std::string& rawLine, const std::string& token)
+        {
+            const std::size_t column = rawLine.find(token);
+            return column == std::string::npos ? 1 : column + 1;
+        }
+
+        void AddLoadError(
+            SerializationDiagnostics& diagnostics,
+            const std::string& sourceName,
+            std::string message,
+            std::size_t line,
+            std::size_t column = 1,
+            SceneObjectId objectId = {},
+            std::string typeName = {},
+            Ant::Reflection::PropertyPath propertyPath = {})
+        {
+            diagnostics.Add(SerializationDiagnostic{
+                .m_Severity = SerializationDiagnosticSeverity::Error,
+                .m_FilePath = sourceName,
+                .m_Line = line,
+                .m_Column = column,
+                .m_ObjectId = objectId,
+                .m_TypeName = std::move(typeName),
+                .m_PropertyPath = std::move(propertyPath),
+                .m_Message = std::move(message),
+            });
+        }
+
+        std::optional<int> ParseHeader(
+            const std::string& line,
+            SerializationDiagnostics& diagnostics,
+            const std::string& sourceName)
+        {
+            std::istringstream header(line);
+            std::string kind;
+            int version = -1;
+            header >> kind >> version;
+            if (kind != "AntScene" || version < 0)
             {
-                diagnostics.AddError("scene document must start with 'AntScene 1'", 1);
-                return false;
+                AddLoadError(diagnostics, sourceName, "scene document must start with 'AntScene <version>'", 1);
+                return std::nullopt;
             }
-            return true;
+            if (version > 1)
+            {
+                AddLoadError(diagnostics, sourceName, "unsupported scene document version: " + std::to_string(version), 1);
+                return std::nullopt;
+            }
+            return version;
+        }
+
+        std::string ResolveSceneTypeRedirect(int version, std::string typeName)
+        {
+            if (version == 0 && typeName == "MeshComponent")
+            {
+                return "StaticMeshComponent";
+            }
+            return typeName;
+        }
+
+        std::string ResolveScenePropertyRedirect(
+            int version,
+            const std::string& typeName,
+            std::string propertyName)
+        {
+            if (version == 0 && typeName == "StaticMeshComponent" && propertyName == "BaseColor")
+            {
+                return "MaterialBaseColor";
+            }
+            return propertyName;
         }
 
         std::uint64_t ParseUnsigned(std::string_view text)
@@ -414,10 +485,20 @@ namespace Ant::Serialization
         Ant::Scene::World& world,
         const Ant::Reflection::TypeRegistry& registry)
     {
+        return LoadWorld(text, world, registry, {});
+    }
+
+    SceneLoadResult SceneSerializer::LoadWorld(
+        const std::string& text,
+        Ant::Scene::World& world,
+        const Ant::Reflection::TypeRegistry& registry,
+        const std::string& sourceName)
+    {
         SceneLoadResult result;
         std::istringstream input(text);
         std::string rawLine;
         std::size_t lineNumber = 0;
+        int documentVersion = 1;
         Ant::Scene::Actor* currentActor = nullptr;
         Ant::Scene::ActorComponent* currentComponent = nullptr;
         std::string currentComponentType;
@@ -435,7 +516,10 @@ namespace Ant::Serialization
 
             if (lineNumber == 1)
             {
-                ParseHeader(line, result.m_Diagnostics);
+                if (std::optional<int> parsedVersion = ParseHeader(line, result.m_Diagnostics, sourceName))
+                {
+                    documentVersion = *parsedVersion;
+                }
                 continue;
             }
 
@@ -446,7 +530,13 @@ namespace Ant::Serialization
                 const SceneObjectId actorId(ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart)));
                 if (!actorId.IsValid() || seenIds.contains(actorId))
                 {
-                    result.m_Diagnostics.AddError("duplicate or invalid actor id", lineNumber, actorId);
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "duplicate or invalid actor id",
+                        lineNumber,
+                        1,
+                        actorId);
                     continue;
                 }
                 seenIds.insert(actorId);
@@ -454,7 +544,14 @@ namespace Ant::Serialization
                 const std::string typeName = ExtractTokenValue(line, "type=");
                 if (typeName != "Actor")
                 {
-                    result.m_Diagnostics.AddError("unknown actor type: " + typeName, lineNumber, actorId);
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "unknown actor type: " + typeName,
+                        lineNumber,
+                        FindColumn(rawLine, "type="),
+                        actorId,
+                        typeName);
                     continue;
                 }
 
@@ -475,7 +572,7 @@ namespace Ant::Serialization
             {
                 if (currentActor == nullptr)
                 {
-                    result.m_Diagnostics.AddError("component record appears before actor", lineNumber);
+                    AddLoadError(result.m_Diagnostics, sourceName, "component record appears before actor", lineNumber);
                     continue;
                 }
 
@@ -484,23 +581,32 @@ namespace Ant::Serialization
                 currentComponentId = SceneObjectId(ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart)));
                 if (!currentComponentId.IsValid() || seenIds.contains(currentComponentId))
                 {
-                    result.m_Diagnostics.AddError("duplicate or invalid component id", lineNumber, currentComponentId);
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "duplicate or invalid component id",
+                        lineNumber,
+                        1,
+                        currentComponentId);
                     continue;
                 }
                 seenIds.insert(currentComponentId);
 
-                currentComponentType = ExtractTokenValue(line, "type=");
+                currentComponentType = ResolveSceneTypeRedirect(
+                    documentVersion,
+                    ExtractTokenValue(line, "type="));
                 std::unique_ptr<Ant::Scene::ActorComponent> component =
                     Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
                 if (!component)
                 {
-                    result.m_Diagnostics.Add(SerializationDiagnostic{
-                        .m_Severity = SerializationDiagnosticSeverity::Error,
-                        .m_Line = lineNumber,
-                        .m_ObjectId = currentComponentId,
-                        .m_TypeName = currentComponentType,
-                        .m_Message = "unknown component type: " + currentComponentType,
-                    });
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "unknown component type: " + currentComponentType,
+                        lineNumber,
+                        FindColumn(rawLine, "type="),
+                        currentComponentId,
+                        currentComponentType);
                     currentComponent = nullptr;
                     continue;
                 }
@@ -517,53 +623,67 @@ namespace Ant::Serialization
             const std::size_t equals = line.find('=');
             if (equals == std::string::npos || currentComponent == nullptr)
             {
-                result.m_Diagnostics.AddError("malformed property record", lineNumber, currentComponentId);
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "malformed property record",
+                    lineNumber,
+                    1,
+                    currentComponentId,
+                    currentComponentType);
                 continue;
             }
 
-            const std::string propertyName = Trim(std::string_view(line).substr(0, equals));
+            const std::string rawPropertyName = Trim(std::string_view(line).substr(0, equals));
+            const std::string propertyName = ResolveScenePropertyRedirect(
+                documentVersion,
+                currentComponentType,
+                rawPropertyName);
             const std::string propertyText = Trim(std::string_view(line).substr(equals + 1));
             const Ant::Reflection::TypeInfo* componentType = registry.FindType(currentComponentType);
             const Ant::Reflection::PropertyInfo* property =
                 componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr;
             if (property == nullptr)
             {
-                Ant::Reflection::PropertyPathParseResult path = Ant::Reflection::PropertyPath::Parse(
-                    "Actors[1].Components[" + currentComponentType + "]." + propertyName);
-                result.m_Diagnostics.Add(SerializationDiagnostic{
-                    .m_Severity = SerializationDiagnosticSeverity::Error,
-                    .m_Line = lineNumber,
-                    .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentType,
-                    .m_PropertyPath = path.m_Path,
-                    .m_Message = "unknown property: " + propertyName,
-                });
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "unknown property: " + rawPropertyName,
+                    lineNumber,
+                    FindColumn(rawLine, rawPropertyName),
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, rawPropertyName));
                 continue;
             }
 
             Ant::Reflection::PropertyValue parsedValue;
             if (!ParseValue(propertyText, property->GetValueType(), parsedValue))
             {
-                result.m_Diagnostics.Add(SerializationDiagnostic{
-                    .m_Severity = SerializationDiagnosticSeverity::Error,
-                    .m_Line = lineNumber,
-                    .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentType,
-                    .m_Message = "invalid value for property: " + propertyName,
-                });
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "invalid value for property: " + propertyName,
+                    lineNumber,
+                    FindColumn(rawLine, rawPropertyName),
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, propertyName));
                 continue;
             }
 
             Ant::Reflection::PropertyAccessResult setResult = property->SetValue(currentComponent, parsedValue);
             if (!setResult.m_bSuccess)
             {
-                result.m_Diagnostics.Add(SerializationDiagnostic{
-                    .m_Severity = SerializationDiagnosticSeverity::Error,
-                    .m_Line = lineNumber,
-                    .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentType,
-                    .m_Message = setResult.m_Message,
-                });
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    setResult.m_Message,
+                    lineNumber,
+                    FindColumn(rawLine, rawPropertyName),
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, propertyName));
             }
         }
 

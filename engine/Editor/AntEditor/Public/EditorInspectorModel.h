@@ -4,6 +4,7 @@
 #include "Math/Transform.h"
 #include "PropertyValue.h"
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -29,9 +30,14 @@ namespace Ant::Editor
         std::string m_DisplayName;
         std::string m_PropertyPath;
         Ant::Reflection::PropertyValueType m_ValueType = Ant::Reflection::PropertyValueType::Unsupported;
+        std::string m_ValueTypeName;
         Ant::Reflection::PropertyValue m_Value;
         bool m_bEditable = false;
+        bool m_bReadOnly = false;
+        bool m_bAdvanced = false;
         std::string m_Category;
+        std::optional<double> m_MinValue;
+        std::optional<double> m_MaxValue;
         std::string m_Diagnostics;
     };
 

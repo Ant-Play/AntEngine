@@ -25,5 +25,11 @@ namespace Ant::Serialization
             const std::string& text,
             Ant::Scene::World& world,
             const Ant::Reflection::TypeRegistry& registry);
+
+        [[nodiscard]] static SceneLoadResult LoadWorld(
+            const std::string& text,
+            Ant::Scene::World& world,
+            const Ant::Reflection::TypeRegistry& registry,
+            const std::string& sourceName);
     };
 }

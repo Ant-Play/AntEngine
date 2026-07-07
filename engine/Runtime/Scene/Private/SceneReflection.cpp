@@ -271,7 +271,9 @@ namespace Ant::Scene
         lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<DirectionalLightComponent, Ant::Math::Vector3>(
             "Direction",
             Ant::Reflection::PropertyValueType::Vector3,
-            Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyFlags::Serializable
+                | Ant::Reflection::PropertyFlags::ReadOnly
+                | Ant::Reflection::PropertyFlags::Advanced,
             [](const DirectionalLightComponent& light) { return light.GetDirection(); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Direction",

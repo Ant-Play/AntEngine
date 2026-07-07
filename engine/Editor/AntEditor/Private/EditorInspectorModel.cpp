@@ -46,6 +46,45 @@ namespace Ant::Editor
             }
         }
 
+        std::string_view PropertyValueTypeName(Ant::Reflection::PropertyValueType type) noexcept
+        {
+            switch (type)
+            {
+            case Ant::Reflection::PropertyValueType::None:
+                return "None";
+            case Ant::Reflection::PropertyValueType::Unsupported:
+                return "Unsupported";
+            case Ant::Reflection::PropertyValueType::Bool:
+                return "Bool";
+            case Ant::Reflection::PropertyValueType::Int64:
+                return "Int64";
+            case Ant::Reflection::PropertyValueType::UInt64:
+                return "UInt64";
+            case Ant::Reflection::PropertyValueType::Float:
+                return "Float";
+            case Ant::Reflection::PropertyValueType::Double:
+                return "Double";
+            case Ant::Reflection::PropertyValueType::String:
+                return "String";
+            case Ant::Reflection::PropertyValueType::Vector2:
+                return "Vector2";
+            case Ant::Reflection::PropertyValueType::Vector3:
+                return "Vector3";
+            case Ant::Reflection::PropertyValueType::Quaternion:
+                return "Quaternion";
+            case Ant::Reflection::PropertyValueType::Transform:
+                return "Transform";
+            case Ant::Reflection::PropertyValueType::LinearColor:
+                return "LinearColor";
+            case Ant::Reflection::PropertyValueType::AssetReference:
+                return "AssetReference";
+            case Ant::Reflection::PropertyValueType::SceneObjectReference:
+                return "SceneObjectReference";
+            }
+
+            return "Unsupported";
+        }
+
         void AddPropertyRows(
             EditorInspectorSnapshot& snapshot,
             const Ant::Reflection::TypeRegistry& registry,
@@ -65,9 +104,15 @@ namespace Ant::Editor
                     : property->GetMetadata().m_DisplayName;
                 row.m_PropertyPath = pathPrefix + "." + property->GetName();
                 row.m_ValueType = property->GetValueType();
+                row.m_ValueTypeName = std::string(PropertyValueTypeName(property->GetValueType()));
+                row.m_bReadOnly = property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly);
+                row.m_bAdvanced = property->HasFlag(Ant::Reflection::PropertyFlags::Advanced);
                 row.m_bEditable = property->HasFlag(Ant::Reflection::PropertyFlags::Editable)
-                    && !property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly);
+                    && !row.m_bReadOnly
+                    && property->GetValueType() != Ant::Reflection::PropertyValueType::Unsupported;
                 row.m_Category = property->GetMetadata().m_Category;
+                row.m_MinValue = property->GetMetadata().m_MinValue;
+                row.m_MaxValue = property->GetMetadata().m_MaxValue;
                 if (value.m_bSuccess)
                 {
                     row.m_Value = value.m_Value;
@@ -155,6 +200,13 @@ namespace Ant::Editor
             Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
             ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
             if (target.m_Object == nullptr || target.m_Property == nullptr)
+            {
+                return false;
+            }
+
+            if (!target.m_Property->HasFlag(Ant::Reflection::PropertyFlags::Editable)
+                || target.m_Property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly)
+                || target.m_Property->GetValueType() == Ant::Reflection::PropertyValueType::Unsupported)
             {
                 return false;
             }
@@ -269,6 +321,13 @@ namespace Ant::Editor
         Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
         ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
         if (target.m_Object == nullptr || target.m_Property == nullptr)
+        {
+            return false;
+        }
+
+        if (!target.m_Property->HasFlag(Ant::Reflection::PropertyFlags::Editable)
+            || target.m_Property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly)
+            || target.m_Property->GetValueType() == Ant::Reflection::PropertyValueType::Unsupported)
         {
             return false;
         }

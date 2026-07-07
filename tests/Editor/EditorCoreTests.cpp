@@ -9,6 +9,7 @@
 #include "AssetSerializer.h"
 #include "Actor.h"
 #include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
 #include "Logging/LogVerbosity.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
@@ -194,6 +195,48 @@ TEST_CASE("EditorInspectorModel exposes reflected property rows and edits throug
 
     REQUIRE(inspector.RedoLastPropertyEdit(world, selection));
     CHECK(mesh.GetMaterialBaseColor().B() == Catch::Approx(0.5f));
+}
+
+TEST_CASE("EditorInspectorModel exposes validation metadata and rejects read-only reflected edits", "[Editor][Reflection]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("LightActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::DirectionalLightComponent& light = actor.AddComponent<Ant::Scene::DirectionalLightComponent>();
+    actor.SetRootComponent(&light);
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorHandle);
+
+    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
+
+    const Ant::Editor::EditorInspectorPropertyRow* intensityRow =
+        snapshot.FindPropertyRow("Components[DirectionalLightComponent].Intensity");
+    REQUIRE(intensityRow != nullptr);
+    CHECK(intensityRow->m_Category == "Light");
+    REQUIRE(intensityRow->m_MinValue.has_value());
+    CHECK(*intensityRow->m_MinValue == Catch::Approx(0.0));
+    CHECK_FALSE(intensityRow->m_MaxValue.has_value());
+    CHECK(intensityRow->m_bEditable);
+    CHECK_FALSE(intensityRow->m_bReadOnly);
+    CHECK_FALSE(intensityRow->m_bAdvanced);
+    CHECK(intensityRow->m_ValueTypeName == "Float");
+
+    const Ant::Editor::EditorInspectorPropertyRow* directionRow =
+        snapshot.FindPropertyRow("Components[DirectionalLightComponent].Direction");
+    REQUIRE(directionRow != nullptr);
+    CHECK(directionRow->m_Category == "Light");
+    CHECK(directionRow->m_bReadOnly);
+    CHECK(directionRow->m_bAdvanced);
+    CHECK_FALSE(directionRow->m_bEditable);
+    CHECK(directionRow->m_ValueTypeName == "Vector3");
+
+    CHECK_FALSE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        directionRow->m_PropertyPath,
+        Ant::Reflection::PropertyValue::FromVector3(Ant::Math::Vector3(0.0, 1.0, 0.0))));
 }
 
 TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast chains", "[Editor][Reflection][Source]")

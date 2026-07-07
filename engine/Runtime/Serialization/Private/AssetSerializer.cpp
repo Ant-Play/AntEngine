@@ -7,6 +7,7 @@
 #include <cctype>
 #include <cstdio>
 #include <iomanip>
+#include <optional>
 #include <sstream>
 #include <string_view>
 
@@ -88,6 +89,69 @@ namespace Ant::Serialization
             color = Ant::Math::LinearColor(r, g, b, a);
             return true;
         }
+
+        Ant::Reflection::PropertyPath BuildMaterialPath(const std::string& propertyName)
+        {
+            Ant::Reflection::PropertyPathParseResult path = Ant::Reflection::PropertyPath::Parse(
+                "MaterialAsset." + propertyName);
+            return path.m_Path;
+        }
+
+        void AddMaterialError(
+            SerializationDiagnostics& diagnostics,
+            const std::string& sourceName,
+            std::string message,
+            std::size_t line,
+            std::size_t column,
+            std::string propertyName = {})
+        {
+            diagnostics.Add(SerializationDiagnostic{
+                .m_Severity = SerializationDiagnosticSeverity::Error,
+                .m_FilePath = sourceName,
+                .m_Line = line,
+                .m_Column = column,
+                .m_TypeName = "MaterialAsset",
+                .m_PropertyPath = propertyName.empty() ? Ant::Reflection::PropertyPath{} : BuildMaterialPath(propertyName),
+                .m_Message = std::move(message),
+            });
+        }
+
+        std::size_t FindColumn(const std::string& rawLine, const std::string& token)
+        {
+            const std::size_t column = rawLine.find(token);
+            return column == std::string::npos ? 1 : column + 1;
+        }
+
+        std::optional<int> ParseMaterialHeader(
+            const std::string& line,
+            SerializationDiagnostics& diagnostics,
+            const std::string& sourceName)
+        {
+            std::istringstream header(line);
+            std::string kind;
+            int version = -1;
+            header >> kind >> version;
+            if (kind != "AntMaterial" || version < 0)
+            {
+                AddMaterialError(diagnostics, sourceName, "material document must start with 'AntMaterial <version>'", 1, 1);
+                return std::nullopt;
+            }
+            if (version > 1)
+            {
+                AddMaterialError(diagnostics, sourceName, "unsupported material document version: " + std::to_string(version), 1, 1);
+                return std::nullopt;
+            }
+            return version;
+        }
+
+        std::string ResolveMaterialPropertyRedirect(int version, std::string propertyName)
+        {
+            if (version == 0 && propertyName == "MaterialBaseColor")
+            {
+                return "BaseColor";
+            }
+            return propertyName;
+        }
     }
 
     AssetSaveResult AssetSerializer::SaveMaterial(const MaterialAssetDocument& document)
@@ -104,10 +168,16 @@ namespace Ant::Serialization
 
     MaterialAssetLoadResult AssetSerializer::LoadMaterial(const std::string& text)
     {
+        return LoadMaterial(text, {});
+    }
+
+    MaterialAssetLoadResult AssetSerializer::LoadMaterial(const std::string& text, const std::string& sourceName)
+    {
         MaterialAssetLoadResult result;
         std::istringstream input(text);
         std::string rawLine;
         std::size_t lineNumber = 0;
+        int documentVersion = 1;
 
         while (std::getline(input, rawLine))
         {
@@ -120,9 +190,9 @@ namespace Ant::Serialization
 
             if (lineNumber == 1)
             {
-                if (line != "AntMaterial 1")
+                if (std::optional<int> parsedVersion = ParseMaterialHeader(line, result.m_Diagnostics, sourceName))
                 {
-                    result.m_Diagnostics.AddError("material document must start with 'AntMaterial 1'", lineNumber);
+                    documentVersion = *parsedVersion;
                 }
                 continue;
             }
@@ -130,11 +200,12 @@ namespace Ant::Serialization
             const std::size_t equals = line.find('=');
             if (equals == std::string::npos)
             {
-                result.m_Diagnostics.AddError("malformed material property", lineNumber);
+                AddMaterialError(result.m_Diagnostics, sourceName, "malformed material property", lineNumber, 1);
                 continue;
             }
 
-            const std::string name = Trim(std::string_view(line).substr(0, equals));
+            const std::string rawName = Trim(std::string_view(line).substr(0, equals));
+            const std::string name = ResolveMaterialPropertyRedirect(documentVersion, rawName);
             const std::string value = Trim(std::string_view(line).substr(equals + 1));
             if (name == "DebugName")
             {
@@ -145,18 +216,41 @@ namespace Ant::Serialization
                 Ant::Math::LinearColor color;
                 if (!ParseColor(value, color))
                 {
-                    result.m_Diagnostics.AddError("invalid BaseColor", lineNumber);
+                    AddMaterialError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "invalid BaseColor",
+                        lineNumber,
+                        FindColumn(rawLine, rawName),
+                        "BaseColor");
                     continue;
                 }
                 result.m_Document.m_BaseColor = color;
             }
             else if (name == "AlbedoTexture")
             {
+                if (value.rfind("asset://", 0) != 0)
+                {
+                    AddMaterialError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "invalid AlbedoTexture",
+                        lineNumber,
+                        FindColumn(rawLine, rawName),
+                        "AlbedoTexture");
+                    continue;
+                }
                 result.m_Document.m_AlbedoTexture = Ant::Asset::AssetReference(value);
             }
             else
             {
-                result.m_Diagnostics.AddError("unknown material property: " + name, lineNumber);
+                AddMaterialError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "unknown material property: " + rawName,
+                    lineNumber,
+                    FindColumn(rawLine, rawName),
+                    rawName);
             }
         }
 
