@@ -9,12 +9,8 @@
 #include "SerializationDiagnostics.h"
 
 #include "Actor.h"
-#include "CameraComponent.h"
-#include "DirectionalLightComponent.h"
 #include "PropertyInfo.h"
 #include "SceneReflection.h"
-#include "SceneComponent.h"
-#include "StaticMeshComponent.h"
 #include "TypeInfo.h"
 #include "TypeRegistry.h"
 #include "World.h"
@@ -135,27 +131,6 @@ namespace Ant::Serialization
             default:
                 return {};
             }
-        }
-
-        std::string ComponentTypeName(const Ant::Scene::ActorComponent& component)
-        {
-            if (dynamic_cast<const Ant::Scene::CameraComponent*>(&component) != nullptr)
-            {
-                return "CameraComponent";
-            }
-            if (dynamic_cast<const Ant::Scene::DirectionalLightComponent*>(&component) != nullptr)
-            {
-                return "DirectionalLightComponent";
-            }
-            if (dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component) != nullptr)
-            {
-                return "StaticMeshComponent";
-            }
-            if (dynamic_cast<const Ant::Scene::SceneComponent*>(&component) != nullptr)
-            {
-                return "SceneComponent";
-            }
-            return "ActorComponent";
         }
 
         void GatherSerializableProperties(
@@ -403,7 +378,7 @@ namespace Ant::Serialization
                 actor.ForEachComponent(
                     [&](const Ant::Scene::ActorComponent& component)
                     {
-                        const std::string typeName = ComponentTypeName(component);
+                        const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
                         const Ant::Reflection::TypeInfo* type = registry.FindType(typeName);
                         if (type == nullptr)
                         {
@@ -445,7 +420,7 @@ namespace Ant::Serialization
         std::size_t lineNumber = 0;
         Ant::Scene::Actor* currentActor = nullptr;
         Ant::Scene::ActorComponent* currentComponent = nullptr;
-        std::string currentComponentTypeName;
+        std::string currentComponentType;
         SceneObjectId currentComponentId;
         std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
 
@@ -487,7 +462,7 @@ namespace Ant::Serialization
                 const Ant::Scene::ActorHandle handle = world.SpawnActor(label.empty() ? "Actor" : label);
                 currentActor = world.ResolveActor(handle);
                 currentComponent = nullptr;
-                currentComponentTypeName.clear();
+                currentComponentType.clear();
                 if (currentActor != nullptr)
                 {
                     currentActor->SetDebugLabel(label);
@@ -514,24 +489,24 @@ namespace Ant::Serialization
                 }
                 seenIds.insert(currentComponentId);
 
-                currentComponentTypeName = ExtractTokenValue(line, "type=");
+                currentComponentType = ExtractTokenValue(line, "type=");
                 std::unique_ptr<Ant::Scene::ActorComponent> component =
-                    Ant::Scene::CreateComponentByTypeName(registry, currentComponentTypeName);
+                    Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
                 if (!component)
                 {
                     result.m_Diagnostics.Add(SerializationDiagnostic{
                         .m_Severity = SerializationDiagnosticSeverity::Error,
                         .m_Line = lineNumber,
                         .m_ObjectId = currentComponentId,
-                        .m_TypeName = currentComponentTypeName,
-                        .m_Message = "unknown component type: " + currentComponentTypeName,
+                        .m_TypeName = currentComponentType,
+                        .m_Message = "unknown component type: " + currentComponentType,
                     });
                     currentComponent = nullptr;
                     continue;
                 }
 
                 currentComponent = currentActor->AddComponent(std::move(component));
-                if (auto* sceneComponent = dynamic_cast<Ant::Scene::SceneComponent*>(currentComponent);
+                if (auto* sceneComponent = Ant::Scene::TryGetSceneComponent(*currentComponent);
                     sceneComponent != nullptr && currentActor->GetRootComponent() == nullptr)
                 {
                     currentActor->SetRootComponent(sceneComponent);
@@ -548,18 +523,18 @@ namespace Ant::Serialization
 
             const std::string propertyName = Trim(std::string_view(line).substr(0, equals));
             const std::string propertyText = Trim(std::string_view(line).substr(equals + 1));
-            const Ant::Reflection::TypeInfo* componentType = registry.FindType(currentComponentTypeName);
+            const Ant::Reflection::TypeInfo* componentType = registry.FindType(currentComponentType);
             const Ant::Reflection::PropertyInfo* property =
                 componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr;
             if (property == nullptr)
             {
                 Ant::Reflection::PropertyPathParseResult path = Ant::Reflection::PropertyPath::Parse(
-                    "Actors[1].Components[" + currentComponentTypeName + "]." + propertyName);
+                    "Actors[1].Components[" + currentComponentType + "]." + propertyName);
                 result.m_Diagnostics.Add(SerializationDiagnostic{
                     .m_Severity = SerializationDiagnosticSeverity::Error,
                     .m_Line = lineNumber,
                     .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentTypeName,
+                    .m_TypeName = currentComponentType,
                     .m_PropertyPath = path.m_Path,
                     .m_Message = "unknown property: " + propertyName,
                 });
@@ -573,7 +548,7 @@ namespace Ant::Serialization
                     .m_Severity = SerializationDiagnosticSeverity::Error,
                     .m_Line = lineNumber,
                     .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentTypeName,
+                    .m_TypeName = currentComponentType,
                     .m_Message = "invalid value for property: " + propertyName,
                 });
                 continue;
@@ -586,7 +561,7 @@ namespace Ant::Serialization
                     .m_Severity = SerializationDiagnosticSeverity::Error,
                     .m_Line = lineNumber,
                     .m_ObjectId = currentComponentId,
-                    .m_TypeName = currentComponentTypeName,
+                    .m_TypeName = currentComponentType,
                     .m_Message = setResult.m_Message,
                 });
             }

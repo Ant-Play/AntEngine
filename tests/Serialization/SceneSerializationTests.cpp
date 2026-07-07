@@ -15,6 +15,9 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 namespace
@@ -140,6 +143,31 @@ TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documen
     CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
     CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].DoesNotExist");
     CHECK(diagnostic.m_Line == 4);
+}
+
+TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")
+{
+    const std::filesystem::path serializerPath =
+        std::filesystem::path(ANT_SERIALIZATION_PRIVATE_DIR) / "SceneSerializer.cpp";
+    const std::filesystem::path scriptContextPath =
+        std::filesystem::path(ANT_SCRIPT_PRIVATE_DIR) / "ScriptContext.cpp";
+
+    std::ifstream serializerInput(serializerPath);
+    std::ifstream scriptInput(scriptContextPath);
+    REQUIRE(serializerInput);
+    REQUIRE(scriptInput);
+
+    const std::string serializerSource{
+        std::istreambuf_iterator<char>(serializerInput),
+        std::istreambuf_iterator<char>() };
+    const std::string scriptSource{
+        std::istreambuf_iterator<char>(scriptInput),
+        std::istreambuf_iterator<char>() };
+
+    CHECK(serializerSource.find("ComponentTypeName") == std::string::npos);
+    CHECK(serializerSource.find("dynamic_cast") == std::string::npos);
+    CHECK(scriptSource.find("ComponentTypeName") == std::string::npos);
+    CHECK(scriptSource.find("dynamic_cast") == std::string::npos);
 }
 
 TEST_CASE("AssetSerializer round-trips minimal material documents", "[Serialization][Asset]")

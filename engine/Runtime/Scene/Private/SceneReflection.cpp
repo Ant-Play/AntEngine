@@ -322,4 +322,14 @@ namespace Ant::Scene
         }
         return "ActorComponent";
     }
+
+    SceneComponent* TryGetSceneComponent(ActorComponent& component) noexcept
+    {
+        return dynamic_cast<SceneComponent*>(&component);
+    }
+
+    const SceneComponent* TryGetSceneComponent(const ActorComponent& component) noexcept
+    {
+        return dynamic_cast<const SceneComponent*>(&component);
+    }
 }

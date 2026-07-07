@@ -7,6 +7,7 @@
 #include "TypeRegistry.h"
 
 #include "Actor.h"
+#include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
 
@@ -115,6 +116,37 @@ TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[
     REQUIRE(world.DestroyActor(actorHandle));
     world.EndFrame();
     CHECK(backend->m_Events.back() == "Destroy");
+}
+
+TEST_CASE("ScriptContext resolves plain SceneComponent targets through reflected component names", "[Script][Reflection]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("SceneComponentActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
+    actor.SetRootComponent(&root);
+    Ant::Script::ScriptComponent& script = actor.AddComponent<Ant::Script::ScriptComponent>();
+
+    Ant::Script::ScriptDiagnostics diagnostics;
+    Ant::Script::ScriptContext context("SceneComponentScript", script, registry, diagnostics);
+
+    const Ant::Math::Transform transform(
+        Ant::Math::Vector3(3.0, 4.0, 5.0),
+        Ant::Math::Quaternion::Identity(),
+        Ant::Math::Vector3(1.0, 1.0, 1.0));
+    const Ant::Script::ScriptPropertyResult writeResult = context.WriteProperty(
+        "SceneComponent.RelativeTransform",
+        Ant::Reflection::PropertyValue::FromTransform(transform));
+    REQUIRE(writeResult.m_bSuccess);
+
+    const Ant::Script::ScriptPropertyResult readResult =
+        context.ReadProperty("SceneComponent.RelativeTransform");
+    REQUIRE(readResult.m_bSuccess);
+    CHECK(root.GetRelativeTransform().GetLocation().X() == Catch::Approx(3.0));
+    CHECK(readResult.m_Value.AsTransform().GetLocation().Z() == Catch::Approx(5.0));
 }
 
 TEST_CASE("ScriptComponent reports missing backend and honors disabled components", "[Script]")

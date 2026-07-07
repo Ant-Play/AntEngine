@@ -1,10 +1,8 @@
 #include "ScriptContext.h"
 
 #include "Actor.h"
-#include "CameraComponent.h"
-#include "DirectionalLightComponent.h"
 #include "PropertyInfo.h"
-#include "StaticMeshComponent.h"
+#include "SceneReflection.h"
 #include "TypeInfo.h"
 #include "TypeRegistry.h"
 
@@ -14,23 +12,6 @@ namespace Ant::Script
 {
     namespace
     {
-        std::string ComponentTypeName(const Ant::Scene::ActorComponent& component)
-        {
-            if (dynamic_cast<const Ant::Scene::CameraComponent*>(&component) != nullptr)
-            {
-                return "CameraComponent";
-            }
-            if (dynamic_cast<const Ant::Scene::DirectionalLightComponent*>(&component) != nullptr)
-            {
-                return "DirectionalLightComponent";
-            }
-            if (dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component) != nullptr)
-            {
-                return "StaticMeshComponent";
-            }
-            return "ActorComponent";
-        }
-
         bool SplitPath(const std::string& path, std::string& targetName, std::string& memberName)
         {
             const std::size_t dot = path.rfind('.');
@@ -115,7 +96,7 @@ namespace Ant::Script
                     return;
                 }
 
-                const std::string componentType = ComponentTypeName(component);
+                const std::string componentType = Ant::Scene::GetComponentReflectionTypeName(component);
                 if (componentType == targetName)
                 {
                     typeName = componentType;

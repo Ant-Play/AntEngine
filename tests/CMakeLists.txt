@@ -248,6 +248,11 @@ ant_add_test_executable(AntSerializationTests
   Serialization/SceneSerializationTests.cpp
 )
 
+target_compile_definitions(AntSerializationTests PRIVATE
+  ANT_SCRIPT_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Script/Private"
+  ANT_SERIALIZATION_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Serialization/Private"
+)
+
 target_link_libraries(AntSerializationTests PRIVATE
   Ant::Serialization
 )
