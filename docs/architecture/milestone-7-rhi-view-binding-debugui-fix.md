@@ -1,9 +1,8 @@
-# Milestone 7 RHI View Binding And DebugUI Descriptor Fix Implementation Plan
+# Milestone 7 RHI View Binding And DebugUI Descriptor Fix Implementation Record
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use
-> `superpowers:subagent-driven-development` or
-> `superpowers:executing-plans` to implement this plan task-by-task. Steps use
-> checkbox (`- [ ]`) syntax for tracking.
+Status: completed. This document is retained as the implementation record for
+the public RHI view, D3D12 descriptor, and DebugUI image-presenter fix that
+closed M7.
 
 **Goal:** Replace D3D12-shaped shader-resource handles at public boundaries
 with backend-neutral RHI views, then fix D3D12 DebugUI plus textured base-pass
@@ -36,17 +35,19 @@ NullRHI, Catch2, CMake presets `windows-vs2026-debug`.
 
 Milestone 7 added material assets, texture assets, UV/normal mesh data,
 `MaterialBinding`, D3D12 texture upload/SRV creation, NullRHI validation, and a
-small lighting path. The remaining blocker is that D3D12 textured scene draws
-and DebugUI rendering are coupled through a public raw shader-resource handle.
+small lighting path. The final resolved blocker was that D3D12 textured scene
+draws and DebugUI rendering were coupled through a public raw shader-resource
+handle.
 
-Current AntEngine leakage points:
+Resolved AntEngine leakage points:
 
-- `engine/Runtime/RHI/Public/RHIResource.h` exposes
+- `engine/Runtime/RHI/Public/RHIResource.h` previously exposed
   `ShaderResourceViewHandle { std::uintptr_t m_Value }`.
-- `D3D12Texture::GetShaderResourceView()` returns a GPU descriptor pointer.
-- `DebugUIViewportImage` exposes `std::uintptr_t m_TextureId`.
-- `EditorViewportPanel` casts that value to `ImTextureID`.
-- `D3D12Device` names the shared CBV/SRV/UAV heap
+- `D3D12Texture::GetShaderResourceView()` previously returned a GPU descriptor
+  pointer.
+- `DebugUIViewportImage` previously exposed `std::uintptr_t m_TextureId`.
+- `EditorViewportPanel` previously cast that value to `ImTextureID`.
+- `D3D12Device` previously named the shared CBV/SRV/UAV heap
   `m_ImGuiSrvDescriptorHeap`, even though material textures use the same heap.
 
 UE 5.8 reference points that shaped this plan:
@@ -183,7 +184,7 @@ renderer pointer.
 - Produces: `IRHITexture::GetDefaultShaderResourceView()`
 - Removes: public `ShaderResourceViewHandle`
 
-- [ ] **Step 1: Write failing public RHI tests**
+- [x] **Step 1: Write failing public RHI tests**
 
 Add tests that assert shader-resource views are typed objects:
 
@@ -195,7 +196,7 @@ CHECK(texture->GetDefaultShaderResourceView()->GetDebugName().find("Albedo") != 
 
 Replace direct checks against `.m_Value` with typed view checks.
 
-- [ ] **Step 2: Run focused RHI tests and verify failure**
+- [x] **Step 2: Run focused RHI tests and verify failure**
 
 Run:
 
@@ -206,19 +207,19 @@ Run:
 Expected before implementation: compile or test failure because
 `IRHIShaderResourceView` and `GetDefaultShaderResourceView()` do not exist.
 
-- [ ] **Step 3: Implement minimal public contract**
+- [x] **Step 3: Implement minimal public contract**
 
 Update `RHIResource.h` with the interface shown in "Public Interface Target".
 Make `IRHITexture::GetDefaultShaderResourceView()` return `nullptr` by default
 only if the texture lacks `TextureUsage::ShaderResource`.
 
-- [ ] **Step 4: Update fake and NullRHI textures**
+- [x] **Step 4: Update fake and NullRHI textures**
 
 Add a small NullRHI view object owned by each shader-resource texture. NullRHI
 must reject material bindings that request a texture when the view is null or
 belongs to a foreign backend object.
 
-- [ ] **Step 5: Verify Task 1**
+- [x] **Step 5: Verify Task 1**
 
 Run the same focused RHI CTest command. Expected: RHI and NullRHI tests pass;
 D3D12 may still fail until Task 2.
@@ -241,7 +242,7 @@ D3D12 may still fail until Task 2.
 - Consumes: `ID3D12Device`, `D3D12_CPU_DESCRIPTOR_HANDLE`,
   `D3D12_GPU_DESCRIPTOR_HANDLE`, queue fence values
 
-- [ ] **Step 1: Write source tests**
+- [x] **Step 1: Write source tests**
 
 In `tests/RHI/D3D12TextureSourceTests.cpp`, assert that:
 
@@ -255,7 +256,7 @@ CHECK(deviceSource.find("m_ImGuiSrvDescriptorHeap") == std::string::npos);
 This test intentionally prevents the old "ImGui heap owns material SRVs"
 shape from returning.
 
-- [ ] **Step 2: Implement allocator type**
+- [x] **Step 2: Implement allocator type**
 
 Use this private shape:
 
@@ -285,7 +286,7 @@ namespace Ant::D3D12
 
 Keep implementation private to D3D12RHI. Do not add this to public RHI.
 
-- [ ] **Step 3: Replace device heap fields**
+- [x] **Step 3: Replace device heap fields**
 
 In `D3D12Device`, replace the old ImGui-named descriptor fields with:
 
@@ -299,7 +300,7 @@ D3D12ShaderVisibleDescriptorAllocator m_ImGuiSrvAllocator;
 Renderer material textures allocate from `m_RendererSrvAllocator`. ImGui font
 and DebugUI-presentable image descriptors allocate from `m_ImGuiSrvAllocator`.
 
-- [ ] **Step 4: Verify Task 2**
+- [x] **Step 4: Verify Task 2**
 
 Run:
 
@@ -327,7 +328,7 @@ Expected: source tests pass once D3D12 compile is restored in Task 3.
 - Produces: `D3D12ShaderResourceView` private implementation
 - Produces: material binding path with no raw descriptor value in Renderer
 
-- [ ] **Step 1: Write failing material-binding tests**
+- [x] **Step 1: Write failing material-binding tests**
 
 Update renderer tests to expect:
 
@@ -339,7 +340,7 @@ CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_View->GetTexture().GetDesc
 
 No renderer test should read `ShaderResourceViewHandle::m_Value`.
 
-- [ ] **Step 2: Implement `D3D12ShaderResourceView`**
+- [x] **Step 2: Implement `D3D12ShaderResourceView`**
 
 `D3D12Texture` should own a default view when
 `TextureUsage::ShaderResource` is present. The view object stores:
@@ -357,14 +358,14 @@ public:
 
 The GPU descriptor accessor remains D3D12-private.
 
-- [ ] **Step 3: Bind material views in DrawMesh**
+- [x] **Step 3: Bind material views in DrawMesh**
 
 `D3D12CommandList::SetMaterialBinding()` validates that
 `m_BaseColor.m_View` and `m_BaseColor.m_Sampler` are D3D12-owned objects.
 `D3D12MeshPipeline::DrawMesh()` gets the GPU descriptor through the D3D12
 private view type and calls `SetGraphicsRootDescriptorTable`.
 
-- [ ] **Step 4: Verify Task 3**
+- [x] **Step 4: Verify Task 3**
 
 Run:
 
@@ -398,7 +399,7 @@ Expected: D3D12 material texture tests and renderer binding tests pass.
 - Produces: `IDebugUIImageRenderer::DrawImage`
 - Removes: public `DebugUIViewportImage::m_TextureId`
 
-- [ ] **Step 1: Write failing boundary tests**
+- [x] **Step 1: Write failing boundary tests**
 
 Update tests to assert:
 
@@ -409,14 +410,14 @@ CHECK(editorViewportSource.find("ImTextureID") == std::string::npos);
 CHECK(editorViewportSource.find("m_ImageRenderer->DrawImage") != std::string::npos);
 ```
 
-- [ ] **Step 2: Add image renderer interface**
+- [x] **Step 2: Add image renderer interface**
 
 Add `IDebugUIImageRenderer` to `DebugUIFrame.h`. In
 `DebugUISystem::DrawPanels`, copy the incoming frame context, set
 `m_ImageRenderer` to the backend if it implements the interface, and pass the
 local context to panels.
 
-- [ ] **Step 3: Implement D3D12 image draw bridge**
+- [x] **Step 3: Implement D3D12 image draw bridge**
 
 Extend `IImGuiD3D12Bridge` with a method that draws a RHI view through ImGui
 without exposing `ImTextureID` publicly:
@@ -432,7 +433,7 @@ virtual bool DrawImGuiImage(
 view's descriptor is not in the ImGui heap, create or refresh an ImGui-visible
 copy before calling `ImGui::Image`.
 
-- [ ] **Step 4: Update AntEditor viewport panel**
+- [x] **Step 4: Update AntEditor viewport panel**
 
 `EditorViewportPanel` keeps ImGui layout calls, but image submission becomes:
 
@@ -449,7 +450,7 @@ else
 
 The panel no longer casts texture handles.
 
-- [ ] **Step 5: Verify Task 4**
+- [x] **Step 5: Verify Task 4**
 
 Run:
 
@@ -476,7 +477,7 @@ dependency.
 - Consumes: fixed material texture path
 - Produces: AntEditor demo scene with textured front material
 
-- [ ] **Step 1: Write failing source tests**
+- [x] **Step 1: Write failing source tests**
 
 Update source tests to require:
 
@@ -487,13 +488,13 @@ CHECK(demoScene.find("AntEditorTexturedTriangleMaterial") != std::string::npos);
 CHECK(sandboxMain.find("!m_bEnableDebugUI") == std::string::npos);
 ```
 
-- [ ] **Step 2: Restore textured demo data**
+- [x] **Step 2: Restore textured demo data**
 
 Restore AntEditor front material to use the same small checker-style texture
 pattern as Sandbox. Sandbox should not disable textured material when DebugUI
 is enabled.
 
-- [ ] **Step 3: Verify Task 5**
+- [x] **Step 3: Verify Task 5**
 
 Run:
 
@@ -511,7 +512,7 @@ pure-color workaround.
 - No new implementation files beyond Tasks 1-5
 - Review all touched files
 
-- [ ] **Step 1: Focused build**
+- [x] **Step 1: Focused build**
 
 Run:
 
@@ -521,7 +522,7 @@ Run:
 
 Expected: all targets build.
 
-- [ ] **Step 2: Focused tests**
+- [x] **Step 2: Focused tests**
 
 Run:
 
@@ -531,7 +532,7 @@ Run:
 
 Expected: all focused tests pass.
 
-- [ ] **Step 3: Public boundary scan**
+- [x] **Step 3: Public boundary scan**
 
 Run:
 
@@ -541,7 +542,7 @@ rg -n "#include <(windows|d3d12|dxgi|wrl|vulkan|imgui)|ID3D|IDXGI|Microsoft::WRL
 
 Expected: no matches for backend/UI handle leaks in public boundaries.
 
-- [ ] **Step 4: Full build and full tests**
+- [x] **Step 4: Full build and full tests**
 
 Run:
 

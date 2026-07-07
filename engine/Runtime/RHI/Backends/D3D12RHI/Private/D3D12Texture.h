@@ -10,12 +10,19 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Ant::D3D12
 {
     class D3D12CommandQueue;
     class D3D12Device;
     class D3D12Texture;
+
+    struct D3D12TextureReadback
+    {
+        std::vector<std::uint8_t> m_Pixels;
+        std::uint32_t m_RowPitchInBytes = 0;
+    };
 
     class D3D12ShaderVisibleDescriptorLease final
     {
@@ -102,6 +109,7 @@ namespace Ant::D3D12
         bool HasShaderResourceView() const noexcept;
         D3D12_RESOURCE_STATES GetCurrentState() const noexcept;
         void SetCurrentState(D3D12_RESOURCE_STATES state) noexcept;
+        D3D12TextureReadback ReadbackPixels();
 
     private:
         void ValidateDesc() const;

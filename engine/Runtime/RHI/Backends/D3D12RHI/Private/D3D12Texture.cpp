@@ -13,10 +13,64 @@ namespace Ant::D3D12
 {
     namespace
     {
+        D3D12_RESOURCE_DESC MakeBufferResourceDesc(std::uint64_t sizeInBytes)
+        {
+            D3D12_RESOURCE_DESC desc{};
+            desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            desc.Alignment = 0;
+            desc.Width = sizeInBytes;
+            desc.Height = 1;
+            desc.DepthOrArraySize = 1;
+            desc.MipLevels = 1;
+            desc.Format = DXGI_FORMAT_UNKNOWN;
+            desc.SampleDesc.Count = 1;
+            desc.SampleDesc.Quality = 0;
+            desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            desc.Flags = D3D12_RESOURCE_FLAG_NONE;
+            return desc;
+        }
+
+        D3D12_HEAP_PROPERTIES MakeHeapProperties(D3D12_HEAP_TYPE type) noexcept
+        {
+            D3D12_HEAP_PROPERTIES heapProperties{};
+            heapProperties.Type = type;
+            heapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+            heapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+            heapProperties.CreationNodeMask = 1;
+            heapProperties.VisibleNodeMask = 1;
+            return heapProperties;
+        }
+
         bool IsColorFormat(Ant::RHI::Format format) noexcept
         {
             const Ant::RHI::FormatInfo info = Ant::RHI::GetFormatInfo(format);
             return info.m_BytesPerPixel > 0 && !info.m_bIsDepthStencil;
+        }
+
+        void WaitForTextureReadback(
+            ID3D12Device* device,
+            ID3D12CommandQueue* nativeQueue)
+        {
+            ComPtr<ID3D12Fence> fence;
+            ThrowIfFailed(
+                device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)),
+                "Create D3D12 texture readback fence");
+            ThrowIfFailed(nativeQueue->Signal(fence.Get(), 1), "Signal D3D12 texture readback fence");
+            if (fence->GetCompletedValue() >= 1)
+            {
+                return;
+            }
+
+            HANDLE eventHandle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+            if (eventHandle == nullptr)
+            {
+                throw std::runtime_error("Create D3D12 texture readback fence event failed");
+            }
+            ThrowIfFailed(
+                fence->SetEventOnCompletion(1, eventHandle),
+                "Set D3D12 texture readback fence completion event");
+            WaitForSingleObject(eventHandle, INFINITE);
+            CloseHandle(eventHandle);
         }
     }
 
@@ -263,6 +317,142 @@ namespace Ant::D3D12
     void D3D12Texture::SetCurrentState(D3D12_RESOURCE_STATES state) noexcept
     {
         m_CurrentState = state;
+    }
+
+    D3D12TextureReadback D3D12Texture::ReadbackPixels()
+    {
+        if (m_Resource == nullptr)
+        {
+            throw std::runtime_error("D3D12 texture readback requires a texture resource");
+        }
+        if (m_OwnerQueue == nullptr)
+        {
+            throw std::runtime_error("D3D12 texture readback requires an owner queue");
+        }
+        if (!IsColorFormat(m_Desc.m_Format))
+        {
+            throw std::runtime_error("D3D12 texture readback requires a color texture");
+        }
+
+        const D3D12_RESOURCE_DESC textureDesc = m_Resource->GetDesc();
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
+        UINT rowCount = 0;
+        UINT64 rowSizeInBytes = 0;
+        UINT64 readbackSizeInBytes = 0;
+        m_Device->GetCopyableFootprints(
+            &textureDesc,
+            0,
+            1,
+            0,
+            &layout,
+            &rowCount,
+            &rowSizeInBytes,
+            &readbackSizeInBytes);
+        if (rowCount == 0 || rowSizeInBytes == 0 || readbackSizeInBytes == 0)
+        {
+            throw std::runtime_error("D3D12 texture readback produced an empty footprint");
+        }
+
+        const D3D12_HEAP_PROPERTIES readbackHeapProperties =
+            MakeHeapProperties(D3D12_HEAP_TYPE_READBACK);
+        const D3D12_RESOURCE_DESC readbackDesc =
+            MakeBufferResourceDesc(readbackSizeInBytes);
+
+        ComPtr<ID3D12Resource> readbackResource;
+        ThrowIfFailed(
+            m_Device->CreateCommittedResource(
+                &readbackHeapProperties,
+                D3D12_HEAP_FLAG_NONE,
+                &readbackDesc,
+                D3D12_RESOURCE_STATE_COPY_DEST,
+                nullptr,
+                IID_PPV_ARGS(&readbackResource)),
+            "Create D3D12 texture readback resource");
+
+        ComPtr<ID3D12CommandAllocator> commandAllocator;
+        ThrowIfFailed(
+            m_Device->CreateCommandAllocator(
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                IID_PPV_ARGS(&commandAllocator)),
+            "Create D3D12 texture readback command allocator");
+
+        ComPtr<ID3D12GraphicsCommandList> commandList;
+        ThrowIfFailed(
+            m_Device->CreateCommandList(
+                0,
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                commandAllocator.Get(),
+                nullptr,
+                IID_PPV_ARGS(&commandList)),
+            "Create D3D12 texture readback command list");
+
+        const D3D12_RESOURCE_STATES originalState = m_CurrentState;
+        const Ant::RHI::ResourceAccess originalAccess = m_CurrentAccess;
+        if (originalState != D3D12_RESOURCE_STATE_COPY_SOURCE)
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+            barrier.Transition.pResource = m_Resource.Get();
+            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.StateBefore = originalState;
+            barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
+            commandList->ResourceBarrier(1, &barrier);
+        }
+
+        D3D12_TEXTURE_COPY_LOCATION destination{};
+        destination.pResource = readbackResource.Get();
+        destination.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        destination.PlacedFootprint = layout;
+
+        D3D12_TEXTURE_COPY_LOCATION source{};
+        source.pResource = m_Resource.Get();
+        source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        source.SubresourceIndex = 0;
+
+        commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+
+        if (originalState != D3D12_RESOURCE_STATE_COPY_SOURCE)
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+            barrier.Transition.pResource = m_Resource.Get();
+            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
+            barrier.Transition.StateAfter = originalState;
+            commandList->ResourceBarrier(1, &barrier);
+        }
+
+        ThrowIfFailed(commandList->Close(), "Close D3D12 texture readback command list");
+
+        ID3D12CommandList* commandLists[] = {commandList.Get()};
+        ID3D12CommandQueue* nativeQueue = m_OwnerQueue->GetNativeQueue();
+        nativeQueue->ExecuteCommandLists(1, commandLists);
+        WaitForTextureReadback(m_Device.Get(), nativeQueue);
+
+        std::uint8_t* mappedData = nullptr;
+        const D3D12_RANGE readRange{layout.Offset, layout.Offset + readbackSizeInBytes};
+        ThrowIfFailed(
+            readbackResource->Map(0, &readRange, reinterpret_cast<void**>(&mappedData)),
+            "Map D3D12 texture readback resource");
+
+        D3D12TextureReadback readback;
+        readback.m_RowPitchInBytes = layout.Footprint.RowPitch;
+        const std::size_t copySize =
+            static_cast<std::size_t>(layout.Footprint.RowPitch) * rowCount;
+        readback.m_Pixels.resize(copySize);
+        std::memcpy(
+            readback.m_Pixels.data(),
+            mappedData + layout.Offset,
+            copySize);
+
+        const D3D12_RANGE writtenRange{0, 0};
+        readbackResource->Unmap(0, &writtenRange);
+
+        m_CurrentState = originalState;
+        m_CurrentAccess = originalAccess;
+        return readback;
     }
 
     void D3D12Texture::ValidateDesc() const

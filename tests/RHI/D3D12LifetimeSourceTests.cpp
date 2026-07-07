@@ -57,6 +57,21 @@ TEST_CASE("D3D12 command list pins draw resources until the submit fence retires
     CHECK(commandQueueSource.find("DeferReferencedResources(fenceValue)") != std::string::npos);
 }
 
+TEST_CASE("D3D12 static draw buffers upload into default heap resources", "[RHI][D3D12][Buffer]")
+{
+    const std::string bufferSource = ReadD3D12PrivateSource("D3D12Buffer.cpp");
+
+    CHECK(bufferSource.find("BufferUsage::Uniform") != std::string::npos);
+    CHECK(bufferSource.find("D3D12_HEAP_TYPE_DEFAULT") != std::string::npos);
+    CHECK(bufferSource.find("D3D12_HEAP_TYPE_UPLOAD") != std::string::npos);
+    CHECK(bufferSource.find("D3D12_RESOURCE_STATE_COPY_DEST") != std::string::npos);
+    CHECK(bufferSource.find("CopyBufferRegion") != std::string::npos);
+    CHECK(bufferSource.find("D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER") !=
+        std::string::npos);
+    CHECK(bufferSource.find("D3D12_RESOURCE_STATE_INDEX_BUFFER") != std::string::npos);
+    CHECK(bufferSource.find("Signal D3D12 buffer upload fence") != std::string::npos);
+}
+
 TEST_CASE("D3D12 command list pins sampled SRV descriptors until the submit fence retires", "[RHI][D3D12][Lifetime]")
 {
     const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");

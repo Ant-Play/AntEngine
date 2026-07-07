@@ -1,8 +1,12 @@
-# Milestone 7 Landing Plan
+# Milestone 7 Landing Plan And Closure
 
-This document turns the Milestone 7 renderer direction into an implementation
-route. Milestone 7 should learn from Unreal Engine 5.8's renderer boundaries
-without importing UE's material-system scale or historical renderer debt.
+This document records the Milestone 7 renderer landing route and the final
+shape that landed on `master`. Milestone 7 learned from Unreal Engine 5.8's
+renderer boundaries without importing UE's material-system scale or historical
+renderer debt.
+
+Status: closed. Runtime closure evidence is captured in
+`docs/architecture/milestone-7-closure.md`.
 
 The target flow is:
 
@@ -17,9 +21,9 @@ StaticMeshComponent material reference
 
 ## Decision
 
-Milestone 7 should not start with lighting. The first stable slice is material
-and texture data plus binding contracts. Lighting comes last, after texture
-sampling is real in D3D12 and validated in NullRHI.
+Milestone 7 landed in the planned order: material and texture data plus binding
+contracts first, lighting last after texture sampling was real in D3D12 and
+validated in NullRHI.
 
 The current draft in
 `docs/architecture/milestone-7-material-texture-shader-lighting.md` has the
@@ -66,35 +70,29 @@ AntEngine should copy those boundaries, not these UE systems:
 - deferred lighting, shadows, clustered lights, GPUScene, Nanite, Lumen, ray
   tracing, or path tracing.
 
-## Current AntEngine Baseline
+## Landed AntEngine Shape
 
-Already useful:
+The closed M7 shape is:
 
-- `StaticMeshComponent` has base color and material revision counters.
-- `RenderScene` mirrors primitives and component base color.
-- `MeshMaterialData`, `MeshBatch`, `PrimitiveUniformData`, and
-  `ViewUniformData` already feed base color into `BasePassProcessor`.
-- `IRHITexture`, `TextureDesc`, `TextureUsage`, `ShaderResourceViewHandle`, and
-  `ResourceAccess::ShaderResource` exist.
-- RenderGraph can declare read textures and transition them to shader-resource
-  access.
-- D3D12RHI creates SRVs for shader-resource textures.
-- NullRHI validates texture creation and transitions.
-
-Main gaps:
-
-- no `TextureAsset` or `MaterialAsset`;
-- `StaticMeshVertex` has no UV or normal;
-- `.antmesh` version 1 has only positions and indices;
-- `IRHIDevice::CreateTexture` has no initial pixel upload path;
-- D3D12 texture creation has no CPU-pixel upload/copy path;
-- no sampler description or sampler RHI object;
-- no command-list material/texture/sampler binding call;
-- base-pass shader source is still a C++ string in `D3D12Pipeline.cpp`;
-- D3D12 mesh root signature has only primitive and view CBVs;
-- D3D12 SRV descriptors currently share the small ImGui-visible heap;
-- no renderer-owned material or texture render resource;
-- no Scene light component and no base-pass light uniform.
+- `TextureAsset` and `MaterialAsset` provide immutable CPU-side material data.
+- `StaticMeshVertex` carries position, UV, and normal data.
+- `StaticMeshComponent` references `MaterialAsset` and preserves the base-color
+  compatibility adapter.
+- `IRHIShaderResourceView`, `TextureInitialData`, `SamplerDesc`,
+  `IRHISampler`, and `MaterialBinding` keep material sampling backend-neutral.
+- `BasePass.ash` owns the first explicit base-pass shader source boundary.
+- D3D12RHI uploads initial texture pixels, creates typed SRVs, binds textured
+  and untextured base-pass pipelines, and tracks sampled texture lifetime.
+- D3D12 material SRVs and ImGui image SRVs use separate private descriptor
+  allocators.
+- DebugUI presents viewport images through RHI views instead of public
+  `ImTextureID` or raw descriptor handles.
+- NullRHI validates the same material texture, sampler, and draw ordering path
+  without native GPU objects.
+- `MaterialRenderResource`, `MeshMaterialData`, `MeshBatch`, and
+  `BasePassProcessor` carry material data through the renderer-owned scene.
+- Sandbox and AntEditor demo scenes use material assets, checker textures, and
+  a minimal directional light.
 
 ## Rules
 
@@ -269,8 +267,10 @@ Behavior:
 - material changes do not rebuild mesh vertex/index buffers;
 - texture changes rebuild only material or texture resources;
 - `MeshBatch` carries material binding data consumed by `BasePassProcessor`;
-- render graph read textures include material textures when the base pass uses
-  them.
+- sampled material textures stay in shader-resource state, are owned by
+  `MaterialRenderResource`, and are tracked by D3D12 command-list lifetime
+  rules. RenderGraph read textures remain for graph-owned frame resources such
+  as the editor viewport texture.
 
 Verification:
 
@@ -278,7 +278,7 @@ Verification:
 - texture update without mesh rebuild;
 - missing material fallback;
 - binding order before draw;
-- graph read dependency for material texture use.
+- sampled texture binding and D3D12 lifetime tracking for material texture use.
 
 ## Workstream 7: Demo Migration
 
@@ -389,3 +389,6 @@ Milestone 7 is complete when:
 - D3D12 render smoke tests prove the material, texture, and light path;
 - NullRHI smokes validate command flow without native GPU objects;
 - public boundary checks and full verification gates pass.
+
+See `docs/architecture/milestone-7-closure.md` for the closure checklist,
+verification commands, and remaining non-blocking debt.

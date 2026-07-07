@@ -1,10 +1,13 @@
 # Milestone 7 Materials, Textures, Shader Binding, And Basic Lighting
 
-Milestone 7 turns the Milestone 6 backend-neutral renderer foundation into the
-first content-driven rendering path. The current renderer can draw scene meshes,
-track resources, run a small render graph, and validate the same frame flow
-through D3D12RHI and NullRHI. The next useful step is to let scene data carry
-real material and texture references instead of only a flat base-color constant.
+Status: closed. Closure evidence is recorded in
+`docs/architecture/milestone-7-closure.md`.
+
+Milestone 7 turned the Milestone 6 backend-neutral renderer foundation into the
+first content-driven rendering path. The renderer can draw scene meshes, track
+resources, run a small render graph, and validate the same frame flow through
+D3D12RHI and NullRHI while scene data carries material and texture references
+instead of only a flat base-color constant.
 
 This milestone sits between Milestone 6 and the reflection/serialization/script
 work. Reflection remains valuable, but material and texture data should first
@@ -216,13 +219,10 @@ Milestone 7 is complete when:
   through D3D12, and NullRHI smokes still validate command flow;
 - public boundary checks and full verification gates pass.
 
-## Follow-Up Roadmap
+## Closure Evidence
 
-After this milestone:
+See `docs/architecture/milestone-7-closure.md` for the closed runtime path,
+focused and full verification results, boundary scan results, and remaining
+non-blocking debt.
 
-- Milestone 8 becomes Reflection, Serialization, and Script Prototype.
-- A later gameplay milestone can add GameFramework concepts such as game mode,
-  pawn, controller, and gameplay component patterns.
-- Later renderer milestones can grow resource pooling, graph pass culling,
-  graph trace dumps, copy passes, compute passes, transient resource allocation,
-  VulkanRHI, shadows, and richer lighting.
+Post-M7 roadmap items are intentionally tracked outside this M7 closure record.

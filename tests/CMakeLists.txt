@@ -199,6 +199,7 @@ if(WIN32)
 
   target_compile_definitions(AntD3D12RHITests PRIVATE
     ANT_D3D12_RHI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private"
+    ANT_RHI_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Public"
     ANT_SHADER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
     NOMINMAX
     WIN32_LEAN_AND_MEAN

@@ -36,6 +36,21 @@ namespace
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
     }
+
+    std::string ReadRhiPublicSource(const std::string& fileName)
+    {
+        const std::filesystem::path filePath =
+            std::filesystem::path(ANT_RHI_PUBLIC_DIR) / fileName;
+        std::ifstream input(filePath);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open " + filePath.string());
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
 }
 
 TEST_CASE("D3D12 texture implements render target shader resource views", "[RHI][D3D12][Texture]")
@@ -147,6 +162,24 @@ TEST_CASE("D3D12 texture creation uploads initial CPU pixels", "[RHI][D3D12][Tex
     CHECK(textureSource.find("CopyTextureRegion") != std::string::npos);
     CHECK(textureSource.find("D3D12_RESOURCE_STATE_COPY_DEST") != std::string::npos);
     CHECK(textureSource.find("m_OwnerQueue->GetNativeQueue()") != std::string::npos);
+}
+
+TEST_CASE("D3D12 texture readback remains a private visual verification helper", "[RHI][D3D12][Texture]")
+{
+    const std::string textureHeader = ReadD3D12PrivateSource("D3D12Texture.h");
+    const std::string textureSource = ReadD3D12PrivateSource("D3D12Texture.cpp");
+    const std::string rhiDeviceHeader = ReadRhiPublicSource("RHIDevice.h");
+    const std::string rhiResourceHeader = ReadRhiPublicSource("RHIResource.h");
+
+    CHECK(textureHeader.find("D3D12TextureReadback") != std::string::npos);
+    CHECK(textureHeader.find("ReadbackPixels") != std::string::npos);
+    CHECK(textureSource.find("D3D12_HEAP_TYPE_READBACK") != std::string::npos);
+    CHECK(textureSource.find("D3D12_RESOURCE_STATE_COPY_SOURCE") != std::string::npos);
+    CHECK(textureSource.find("CopyTextureRegion") != std::string::npos);
+    CHECK(textureSource.find("GetCopyableFootprints") != std::string::npos);
+    CHECK(textureSource.find("Signal D3D12 texture readback fence") != std::string::npos);
+    CHECK(rhiDeviceHeader.find("Readback") == std::string::npos);
+    CHECK(rhiResourceHeader.find("Readback") == std::string::npos);
 }
 
 TEST_CASE("D3D12 transitions reject foreign resources before no-op early outs", "[RHI][D3D12][Texture]")
