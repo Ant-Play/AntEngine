@@ -93,11 +93,14 @@ namespace Ant::DebugUI
 
     void DebugUISystem::DrawPanels(const DebugUIFrameContext& context)
     {
+        DebugUIFrameContext panelContext = context;
+        panelContext.m_ImageRenderer = m_Backend.get();
+
         for (const PanelEntry& entry : m_Panels)
         {
             if (entry.m_Panel != nullptr)
             {
-                entry.m_Panel->Draw(context);
+                entry.m_Panel->Draw(panelContext);
             }
         }
     }

@@ -1,4 +1,5 @@
 #include "BasePassProcessor.h"
+#include "ForwardLightUniformData.h"
 #include "MeshBatch.h"
 #include "PrimitiveUniformData.h"
 #include "RenderMesh.h"
@@ -43,6 +44,7 @@ namespace
         {
             SetMeshTransformConstants,
             SetMeshUniformData,
+            SetMaterialBinding,
             DrawMesh,
         };
 
@@ -64,6 +66,11 @@ namespace
             m_Events.push_back(CommandEvent::SetMeshUniformData);
             m_LastMeshUniformData = uniformData;
         }
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override
+        {
+            m_Events.push_back(CommandEvent::SetMaterialBinding);
+            m_LastMaterialBinding = binding;
+        }
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
         {
             m_Events.push_back(CommandEvent::DrawMesh);
@@ -74,6 +81,7 @@ namespace
         Ant::RHI::DrawMeshDesc m_LastDraw;
         Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
         Ant::RHI::MeshUniformData m_LastMeshUniformData;
+        Ant::RHI::MaterialBinding m_LastMaterialBinding;
         std::vector<CommandEvent> m_Events;
     };
 }
@@ -110,6 +118,11 @@ TEST_CASE("BasePassProcessor submits mesh uniform data before drawing a batch", 
     const Ant::Render::MeshMaterialData material{
         .m_BaseColor = Ant::Math::LinearColor(0.8f, 0.4f, 0.2f, 1.0f),
     };
+    Ant::Render::ForwardLightUniformData light;
+    light.m_Direction = Ant::Math::Vector3(0.0, 0.0, -1.0);
+    light.m_Color = Ant::Math::LinearColor(0.5f, 0.75f, 1.0f, 1.0f);
+    light.m_Intensity = 2.0f;
+    light.m_bEnabled = true;
     const Ant::Render::MeshBatch batch{
         .m_Mesh = &mesh,
         .m_PrimitiveUniformData = &primitive,
@@ -120,11 +133,13 @@ TEST_CASE("BasePassProcessor submits mesh uniform data before drawing a batch", 
     TestCommandList commandList;
     const Ant::Render::BasePassProcessor processor;
 
-    REQUIRE(processor.Submit(commandList, view, batch));
+    REQUIRE(processor.Submit(commandList, view, light, batch));
 
-    REQUIRE(commandList.m_Events.size() == 2);
+    REQUIRE(commandList.m_Events.size() == 3);
     CHECK(commandList.m_Events[0] == TestCommandList::CommandEvent::SetMeshUniformData);
-    CHECK(commandList.m_Events[1] == TestCommandList::CommandEvent::DrawMesh);
+    CHECK(commandList.m_Events[1] == TestCommandList::CommandEvent::SetMaterialBinding);
+    CHECK(commandList.m_Events[2] == TestCommandList::CommandEvent::DrawMesh);
+    CHECK(commandList.m_LastMaterialBinding.m_Flags == Ant::RHI::MaterialBindingFlags::None);
     CHECK(commandList.m_LastDraw.m_VertexBuffer == &vertices);
     CHECK(commandList.m_LastDraw.m_IndexBuffer == &indices);
     CHECK(commandList.m_LastMeshUniformData.m_View.m_ViewProjection[0] == Catch::Approx(2.0f));
@@ -136,6 +151,10 @@ TEST_CASE("BasePassProcessor submits mesh uniform data before drawing a batch", 
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.0f));
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveIndex == 8u);
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveGeneration == 2u);
+    CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_DirectionAndEnabled[2] == Catch::Approx(-1.0f));
+    CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
+    CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_ColorAndIntensity[0] == Catch::Approx(0.5f));
+    CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_ColorAndIntensity[3] == Catch::Approx(2.0f));
 }
 
 TEST_CASE("BasePassProcessor skips invalid batches", "[Renderer]")
@@ -146,6 +165,7 @@ TEST_CASE("BasePassProcessor skips invalid batches", "[Renderer]")
     CHECK_FALSE(processor.Submit(
         commandList,
         Ant::Render::ViewUniformData(),
+        Ant::Render::ForwardLightUniformData::Disabled(),
         Ant::Render::MeshBatch{}));
     CHECK(commandList.m_Events.empty());
 }

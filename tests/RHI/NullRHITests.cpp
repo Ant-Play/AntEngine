@@ -14,9 +14,35 @@ namespace
     class ForeignTexture final : public Ant::RHI::IRHITexture
     {
     public:
+        class ForeignShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+        {
+        public:
+            explicit ForeignShaderResourceView(const Ant::RHI::IRHITexture& texture)
+                : m_Texture(texture)
+            {
+            }
+
+            const Ant::RHI::IRHITexture& GetTexture() const noexcept override
+            {
+                return m_Texture;
+            }
+
+            std::string_view GetDebugName() const noexcept override
+            {
+                return "ForeignAlbedo.SRV";
+            }
+
+        private:
+            const Ant::RHI::IRHITexture& m_Texture;
+        };
+
         explicit ForeignTexture(Ant::RHI::TextureDesc desc)
             : m_Desc(std::move(desc))
         {
+            if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
+            {
+                m_DefaultShaderResourceView = std::make_unique<ForeignShaderResourceView>(*this);
+            }
         }
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override
@@ -24,13 +50,26 @@ namespace
             return m_Desc;
         }
 
-        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
         {
-            return {};
+            return m_DefaultShaderResourceView.get();
         }
 
     private:
         Ant::RHI::TextureDesc m_Desc;
+        std::unique_ptr<ForeignShaderResourceView> m_DefaultShaderResourceView;
+    };
+
+    class ForeignSampler final : public Ant::RHI::IRHISampler
+    {
+    public:
+        const Ant::RHI::SamplerDesc& GetDesc() const noexcept override
+        {
+            return m_Desc;
+        }
+
+    private:
+        Ant::RHI::SamplerDesc m_Desc;
     };
 
     std::unique_ptr<Ant::RHI::IRHIDevice> CreateNullDeviceForTest()
@@ -163,6 +202,143 @@ TEST_CASE("NullRHI executes a bounded mesh draw frame and advances fences", "[RH
     swapChain->Present(false);
 
     CHECK(swapChain->GetCurrentBackBufferIndex() == 1u);
+}
+
+TEST_CASE("NullRHI validates textured material binding before draw", "[RHI][NullRHI][Material]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(Ant::RHI::SwapChainDesc{});
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Vertex, "Textured.Vertices");
+    std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer =
+        CreateBuffer(*device, Ant::RHI::BufferUsage::Index, "Textured.Indices");
+
+    const std::uint8_t pixels[] = {
+        255, 0, 0, 255,
+        0, 255, 0, 255,
+        0, 0, 255, 255,
+        255, 255, 255, 255,
+    };
+    const Ant::RHI::TextureInitialData initialData{
+        .m_Data = pixels,
+        .m_SizeInBytes = sizeof(pixels),
+        .m_RowPitchInBytes = 8,
+    };
+    std::unique_ptr<Ant::RHI::IRHITexture> texture = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 2,
+            .m_Height = 2,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "NullAlbedo",
+        },
+        &initialData);
+    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device->CreateSampler(
+        Ant::RHI::SamplerDesc{
+            .m_DebugName = "NullAlbedoSampler",
+        });
+    REQUIRE(texture->GetDefaultShaderResourceView() != nullptr);
+    CHECK(&texture->GetDefaultShaderResourceView()->GetTexture() == texture.get());
+
+    commandList->Begin();
+    CHECK_THROWS_AS(
+        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+            .m_BaseColor = Ant::RHI::SampledTextureBinding{
+                .m_View = texture->GetDefaultShaderResourceView(),
+                .m_Sampler = sampler.get(),
+            },
+            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+        }),
+        std::logic_error);
+
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+    commandList->SetMeshUniformData(Ant::RHI::MeshUniformData{});
+    commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+        .m_BaseColor = Ant::RHI::SampledTextureBinding{
+            .m_View = texture->GetDefaultShaderResourceView(),
+            .m_Sampler = sampler.get(),
+        },
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+    });
+    commandList->DrawMesh(Ant::RHI::DrawMeshDesc{
+        .m_VertexBuffer = vertexBuffer.get(),
+        .m_IndexBuffer = indexBuffer.get(),
+        .m_VertexStrideInBytes = sizeof(float) * 3,
+        .m_VertexCount = 3,
+        .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
+        .m_IndexCount = 3,
+    });
+    commandList->EndSwapChainRenderPass(*swapChain);
+    commandList->End();
+}
+
+TEST_CASE("NullRHI rejects invalid material bindings", "[RHI][NullRHI][Material]")
+{
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    std::unique_ptr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(Ant::RHI::SwapChainDesc{});
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHITexture> renderTargetOnly = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 2,
+            .m_Height = 2,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::RenderTarget,
+            .m_DebugName = "NotSampled",
+        });
+    std::unique_ptr<Ant::RHI::IRHITexture> sampledTexture = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 2,
+            .m_Height = 2,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "SampledAlbedo",
+        });
+    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device->CreateSampler(
+        Ant::RHI::SamplerDesc{});
+    ForeignTexture foreignTexture(Ant::RHI::TextureDesc{
+        .m_Width = 2,
+        .m_Height = 2,
+        .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "ForeignAlbedo",
+    });
+    ForeignSampler foreignSampler;
+
+    commandList->Begin();
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+
+    CHECK_THROWS_AS(
+        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+            .m_BaseColor = Ant::RHI::SampledTextureBinding{
+                .m_View = renderTargetOnly->GetDefaultShaderResourceView(),
+                .m_Sampler = sampler.get(),
+            },
+            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+            .m_BaseColor = Ant::RHI::SampledTextureBinding{
+                .m_View = foreignTexture.GetDefaultShaderResourceView(),
+                .m_Sampler = sampler.get(),
+            },
+            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+        }),
+        std::invalid_argument);
+
+    CHECK_THROWS_AS(
+        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+            .m_BaseColor = Ant::RHI::SampledTextureBinding{
+                .m_View = sampledTexture->GetDefaultShaderResourceView(),
+                .m_Sampler = &foreignSampler,
+            },
+            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+        }),
+        std::invalid_argument);
 }
 
 TEST_CASE("NullRHI rejects invalid resources and unfinished command lists", "[RHI][NullRHI]")

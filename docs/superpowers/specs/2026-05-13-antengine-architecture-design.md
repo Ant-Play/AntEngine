@@ -731,7 +731,22 @@ See `docs/architecture/milestone-4-dynamic-scene-rendering.md`.
 - Add basic render graph or frame graph.
 - Prepare for a second backend such as Vulkan or NullRHI.
 
-### Milestone 7: Reflection, Serialization, And Script Prototype
+### Milestone 7: Materials, Textures, Shader Binding, And Basic Lighting
+
+- Add material and texture asset data that can be referenced by mesh
+  components.
+- Add texture upload, shader-resource binding, and sampler binding through the
+  backend-neutral RHI path.
+- Add a small shader compiler and shader-parameter layout boundary so renderer
+  code stops growing ad hoc embedded shader contracts.
+- Add a minimal lighting path with light components, light uniform data, and a
+  first direct-light shading model.
+- Keep the scope focused on renderer/content binding foundations, not a full
+  UE material graph, deferred renderer, shadow system, or asset database.
+
+See `docs/architecture/milestone-7-material-texture-shader-lighting.md`.
+
+### Milestone 8: Reflection, Serialization, And Script Prototype
 
 - Add reflection metadata.
 - Add serialization for scene/components/assets.

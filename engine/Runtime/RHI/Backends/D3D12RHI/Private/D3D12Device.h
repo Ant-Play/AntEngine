@@ -2,13 +2,14 @@
 
 #include "D3D12CommandQueue.h"
 #include "D3D12Helpers.h"
+#include "D3D12ShaderVisibleDescriptorAllocator.h"
 
 #include "D3D12RHI.h"
 #include "RHIDevice.h"
 
-#include <array>
 #include <memory>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -37,24 +38,26 @@ namespace Ant::D3D12
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData = nullptr) override;
         std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-            const Ant::RHI::TextureDesc& desc) override;
+            const Ant::RHI::TextureDesc& desc,
+            const Ant::RHI::TextureInitialData* initialData = nullptr) override;
+        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            const Ant::RHI::SamplerDesc& desc) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
         ID3D12Device* GetNativeDevice() const noexcept;
-        void AllocateShaderResourceDescriptor(
-            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
-            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor);
-        void FreeShaderResourceDescriptor(
-            D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
-            D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor);
+        D3D12ShaderVisibleDescriptor AllocateShaderResourceDescriptor();
+        void FreeShaderResourceDescriptor(D3D12ShaderVisibleDescriptor descriptor);
         void DeferredFreeShaderResourceDescriptor(
-            D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
-            D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor,
+            D3D12ShaderVisibleDescriptor descriptor,
             std::uint64_t fenceValue);
         [[nodiscard]] bool InitializeImGui(
             void* nativeWindowHandle,
             Ant::RHI::IRHISwapChain& swapChain) override;
         void BeginImGuiFrame() override;
         void EndImGuiFrame() override;
+        [[nodiscard]] bool DrawImGuiImage(
+            const Ant::RHI::IRHIShaderResourceView& view,
+            float width,
+            float height) override;
         void RenderImGui(Ant::RHI::IRHICommandList& commandList) override;
         [[nodiscard]] bool ProcessImGuiWindowMessage(
             void* nativeWindowHandle,
@@ -65,32 +68,37 @@ namespace Ant::D3D12
         void ShutdownImGui() override;
 
     private:
-        static constexpr std::uint32_t ImGuiSrvDescriptorCount = 32;
+        static constexpr std::uint32_t RendererSrvDescriptorCount = 256;
+        static constexpr std::uint32_t ImGuiSrvDescriptorCount = 64;
 
         void EnableDebugLayer(const Ant::RHI::DeviceDesc& desc);
         void CreateFactory();
         void CreateDevice();
-        void CreateImGuiSrvDescriptorHeap();
+        void CreateShaderResourceDescriptorAllocators();
         void RetireShaderResourceDescriptors();
-        void FreeShaderResourceDescriptorImmediate(
+        void AllocateImGuiShaderResourceDescriptor(
+            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
+            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor);
+        void FreeImGuiShaderResourceDescriptor(
             D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
             D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor);
-
-        struct PendingShaderResourceDescriptor
-        {
-            D3D12_CPU_DESCRIPTOR_HANDLE m_CpuDescriptor{};
-            D3D12_GPU_DESCRIPTOR_HANDLE m_GpuDescriptor{};
-            std::uint64_t m_FenceValue = 0;
-        };
+        void FreeImGuiImageDescriptors(
+            std::vector<D3D12ShaderVisibleDescriptor> descriptors,
+            std::uint64_t fenceValue) noexcept;
+        void DeferImGuiImageResources(
+            std::vector<ComPtr<ID3D12Resource>> resources,
+            std::uint64_t fenceValue) noexcept;
+        void RetireImGuiShaderResourceDescriptors();
 
         ComPtr<IDXGIFactory4> m_Factory;
         ComPtr<IDXGIAdapter1> m_Adapter;
         ComPtr<ID3D12Device> m_Device;
         std::shared_ptr<D3D12CommandQueue> m_GraphicsQueue;
-        ComPtr<ID3D12DescriptorHeap> m_ImGuiSrvDescriptorHeap;
-        std::array<bool, ImGuiSrvDescriptorCount> m_ImGuiSrvDescriptorUsed{};
-        std::vector<PendingShaderResourceDescriptor> m_PendingShaderResourceDescriptors;
-        std::uint32_t m_ImGuiSrvDescriptorSize = 0;
+        D3D12ShaderVisibleDescriptorAllocator m_RendererSrvAllocator;
+        D3D12ShaderVisibleDescriptorAllocator m_ImGuiSrvAllocator;
+        std::unordered_map<std::uint64_t, D3D12ShaderVisibleDescriptor> m_ImGuiAllocatedDescriptors;
+        std::vector<D3D12ShaderVisibleDescriptor> m_PendingImGuiImageDescriptors;
+        std::vector<ComPtr<ID3D12Resource>> m_PendingImGuiImageResources;
         std::string m_AdapterName = "Unknown D3D12 Adapter";
         void* m_ImGuiContext = nullptr;
         HWND m_ImGuiWindowHandle = nullptr;

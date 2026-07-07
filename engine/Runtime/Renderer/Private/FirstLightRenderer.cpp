@@ -388,8 +388,8 @@ namespace Ant::Render
         }
 
         const Ant::RHI::TextureDesc& textureDesc = m_EditorViewportTexture->GetDesc();
-        context.m_RenderViewportImage.m_TextureId =
-            m_EditorViewportTexture->GetShaderResourceView().m_Value;
+        context.m_RenderViewportImage.m_TextureView =
+            m_EditorViewportTexture->GetDefaultShaderResourceView();
         context.m_RenderViewportImage.m_Width =
             static_cast<float>(textureDesc.m_Width);
         context.m_RenderViewportImage.m_Height =

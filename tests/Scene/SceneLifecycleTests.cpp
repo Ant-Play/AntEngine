@@ -2,6 +2,8 @@
 #include "ActorComponent.h"
 #include "ActorHandle.h"
 #include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
+#include "MaterialAsset.h"
 #include "Math/Color.h"
 #include "Math/Transform.h"
 #include "Misc/Assert.h"
@@ -24,6 +26,7 @@
 static_assert(!std::is_constructible_v<Ant::Scene::Level, Ant::Scene::World&>);
 static_assert(std::is_base_of_v<Ant::Scene::ActorComponent, Ant::Scene::SceneComponent>);
 static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::CameraComponent>);
+static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::DirectionalLightComponent>);
 static_assert(std::is_base_of_v<Ant::Scene::SceneComponent, Ant::Scene::StaticMeshComponent>);
 static_assert(std::invocable<decltype([](const Ant::Scene::Actor&) {}), const Ant::Scene::Actor&>);
 static_assert(!std::invocable<decltype([](Ant::Scene::Actor&) {}), const Ant::Scene::Actor&>);
@@ -561,6 +564,90 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
     CHECK(staticMesh.GetStaticMesh() == nullptr);
     CHECK(staticMesh.GetStaticMeshRevision() == 3);
     CHECK(staticMesh.GetMaterialRevision() == 1);
+}
+
+TEST_CASE("StaticMeshComponent tracks material asset references independently from mesh data", "[Scene]")
+{
+    auto firstMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        Ant::Math::LinearColor(0.2f, 0.4f, 0.6f, 1.0f),
+        nullptr,
+        "FirstMaterial");
+    auto secondMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        Ant::Math::LinearColor(0.8f, 0.3f, 0.1f, 1.0f),
+        nullptr,
+        "SecondMaterial");
+
+    Ant::Scene::Actor actor("MaterialOwner");
+    Ant::Scene::StaticMeshComponent& staticMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+
+    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK(staticMesh.GetMaterial() == nullptr);
+    CHECK(staticMesh.GetMaterialRevision() == 0);
+
+    staticMesh.SetMaterial(firstMaterial);
+    CHECK(staticMesh.HasMaterial());
+    CHECK(staticMesh.GetMaterial() == firstMaterial);
+    CHECK(staticMesh.GetMaterialRevision() == 1);
+
+    staticMesh.SetMaterial(firstMaterial);
+    CHECK(staticMesh.GetMaterialRevision() == 1);
+
+    staticMesh.SetMaterial(secondMaterial);
+    CHECK(staticMesh.GetMaterial() == secondMaterial);
+    CHECK(staticMesh.GetMaterialRevision() == 2);
+
+    staticMesh.SetMaterial(nullptr);
+    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK(staticMesh.GetMaterial() == nullptr);
+    CHECK(staticMesh.GetMaterialRevision() == 3);
+}
+
+TEST_CASE("StaticMeshComponent base-color adapter remains available without a material asset", "[Scene]")
+{
+    Ant::Scene::StaticMeshComponent staticMesh;
+
+    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(
+        Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f)));
+
+    staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
+
+    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(
+        Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f)));
+    CHECK(staticMesh.GetMaterialRevision() == 1);
+}
+
+TEST_CASE("DirectionalLightComponent tracks light properties and derives direction from transform", "[Scene][Lighting]")
+{
+    Ant::Scene::DirectionalLightComponent light;
+
+    CHECK(light.IsLightEnabled());
+    CHECK(light.GetLightRevision() == 0);
+    CHECK(light.GetLightColor().IsNearlyEqual(Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f)));
+    CHECK(light.GetIntensity() == Catch::Approx(1.0f));
+    CheckVector3(light.GetDirection(), 1.0, 0.0, 0.0);
+
+    light.SetLightColor(Ant::Math::LinearColor(0.25f, 0.5f, 1.0f, 1.0f));
+    CHECK(light.GetLightRevision() == 1);
+    light.SetLightColor(Ant::Math::LinearColor(0.25f, 0.5f, 1.0f, 1.0f));
+    CHECK(light.GetLightRevision() == 1);
+
+    light.SetIntensity(2.5f);
+    CHECK(light.GetIntensity() == Catch::Approx(2.5f));
+    CHECK(light.GetLightRevision() == 2);
+
+    light.SetLightEnabled(false);
+    CHECK_FALSE(light.IsLightEnabled());
+    CHECK(light.GetLightRevision() == 3);
+
+    Ant::Math::Transform transform = Ant::Math::Transform::Identity();
+    transform.SetRotation(Ant::Math::Quaternion::FromAxisAngleDegrees(
+        Ant::Math::Vector3::UpVector(),
+        90.0f));
+    light.SetRelativeTransform(transform);
+
+    CheckVector3(light.GetDirection(), 0.0, 1.0, 0.0, 1.0e-5);
 }
 
 TEST_CASE("World and Actor expose read-only traversal for scene extraction", "[Scene]")

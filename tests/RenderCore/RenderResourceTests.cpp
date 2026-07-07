@@ -31,6 +31,7 @@ namespace
         void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
     };
@@ -58,7 +59,10 @@ namespace
         }
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
-        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override { return {}; }
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
+        {
+            return nullptr;
+        }
 
     private:
         Ant::RHI::TextureDesc m_Desc;
@@ -94,9 +98,15 @@ namespace
             return std::make_unique<TestBuffer>(desc);
         }
         std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-            const Ant::RHI::TextureDesc& desc) override
+            const Ant::RHI::TextureDesc& desc,
+            const Ant::RHI::TextureInitialData* = nullptr) override
         {
             return std::make_unique<TestTexture>(desc);
+        }
+        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            const Ant::RHI::SamplerDesc&) override
+        {
+            return nullptr;
         }
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override { return m_Queue; }
 

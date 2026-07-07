@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ForwardLightUniformData.h"
 #include "MeshBatch.h"
 #include "ViewUniformData.h"
 
@@ -13,6 +14,7 @@ namespace Ant::Render
         bool Submit(
             Ant::RHI::IRHICommandList& commandList,
             const ViewUniformData& viewUniformData,
+            const ForwardLightUniformData& forwardLightUniformData,
             const MeshBatch& batch) const;
     };
 }

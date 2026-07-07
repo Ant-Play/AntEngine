@@ -17,6 +17,8 @@ namespace Ant::Render
         struct PackedStaticMeshVertex
         {
             float m_Position[3];
+            float m_UV[2];
+            float m_Normal[3];
         };
 
         bool BuildPackedVertices(
@@ -31,12 +33,23 @@ namespace Ant::Render
                 const float x = static_cast<float>(sourceVertex.m_Position.X());
                 const float y = static_cast<float>(sourceVertex.m_Position.Y());
                 const float z = static_cast<float>(sourceVertex.m_Position.Z());
-                if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+                const float u = static_cast<float>(sourceVertex.m_UV.X());
+                const float v = static_cast<float>(sourceVertex.m_UV.Y());
+                const float nx = static_cast<float>(sourceVertex.m_Normal.X());
+                const float ny = static_cast<float>(sourceVertex.m_Normal.Y());
+                const float nz = static_cast<float>(sourceVertex.m_Normal.Z());
+                if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
+                    !std::isfinite(u) || !std::isfinite(v) ||
+                    !std::isfinite(nx) || !std::isfinite(ny) || !std::isfinite(nz))
                 {
                     return false;
                 }
 
-                outVertices.push_back(PackedStaticMeshVertex{ { x, y, z } });
+                outVertices.push_back(PackedStaticMeshVertex{
+                    .m_Position = { x, y, z },
+                    .m_UV = { u, v },
+                    .m_Normal = { nx, ny, nz },
+                });
             }
 
             return true;

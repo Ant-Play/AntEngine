@@ -42,6 +42,27 @@ namespace Ant::Scene
         return m_StaticMeshRevision;
     }
 
+    std::shared_ptr<const Ant::Asset::MaterialAsset> StaticMeshComponent::GetMaterial() const noexcept
+    {
+        return m_Material;
+    }
+
+    bool StaticMeshComponent::HasMaterial() const noexcept
+    {
+        return m_Material != nullptr;
+    }
+
+    void StaticMeshComponent::SetMaterial(std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept
+    {
+        if (m_Material == material)
+        {
+            return;
+        }
+
+        m_Material = std::move(material);
+        AdvanceRevision(m_MaterialRevision);
+    }
+
     const Ant::Math::LinearColor& StaticMeshComponent::GetMaterialBaseColor() const noexcept
     {
         return m_MaterialBaseColor;

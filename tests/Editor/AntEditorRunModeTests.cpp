@@ -117,3 +117,18 @@ TEST_CASE("AntEditor registers NullRHI and exposes a NullRHI smoke", "[Editor][R
     CHECK(main.find("#include \"NullRHI.h\"") != std::string::npos);
     CHECK(main.find("Ant::NullRHI::RegisterNullBackend()") != std::string::npos);
 }
+
+TEST_CASE("AntEditor demo scene uses material assets with a textured foreground", "[Editor][Material]")
+{
+    const std::string demoScene = ReadAntEditorProgramFile("src/AntEditorDemoScene.h");
+
+    CHECK(demoScene.find("#include \"MaterialAsset.h\"") != std::string::npos);
+    CHECK(demoScene.find("#include \"TextureAsset.h\"") != std::string::npos);
+    CHECK(demoScene.find("#include \"DirectionalLightComponent.h\"") != std::string::npos);
+    CHECK(demoScene.find("BuildAntEditorCheckerTexture") != std::string::npos);
+    CHECK(demoScene.find("AntEditorTexturedTriangleMaterial") != std::string::npos);
+    CHECK(demoScene.find("EditorKeyLight") != std::string::npos);
+    CHECK(demoScene.find("staticMesh.SetMaterial(frontMaterial)") != std::string::npos);
+    CHECK(demoScene.find("staticMesh.SetMaterial(backMaterial)") != std::string::npos);
+    CHECK(demoScene.find("SetMaterialBaseColor") == std::string::npos);
+}

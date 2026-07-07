@@ -185,10 +185,17 @@ namespace Ant::RHI
         std::uint32_t m_Flags = 0;
     };
 
+    struct MeshForwardLightUniformData
+    {
+        float m_DirectionAndEnabled[4] = {1.0f, 0.0f, 0.0f, 0.0f};
+        float m_ColorAndIntensity[4] = {1.0f, 1.0f, 1.0f, 0.0f};
+    };
+
     struct MeshUniformData
     {
         MeshViewUniformData m_View;
         MeshPrimitiveUniformData m_Primitive;
+        MeshForwardLightUniformData m_ForwardLight;
     };
 
     struct DrawMeshDesc

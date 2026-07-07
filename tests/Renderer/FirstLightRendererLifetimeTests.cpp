@@ -266,6 +266,8 @@ TEST_CASE("Renderer uses backend-neutral RHI device creation", "[Renderer][RHI]"
     CHECK(d3d12Header.find("IFirstLightD3D12Device") == std::string::npos);
     CHECK(d3d12Header.find("DrawFirstLightTriangle") == std::string::npos);
     CHECK(d3d12Header.find("GetFirstLightD3D12Device") == std::string::npos);
+    CHECK(d3d12Header.find("DrawImGuiImage") != std::string::npos);
+    CHECK(d3d12Header.find("IRHIShaderResourceView") != std::string::npos);
 }
 
 TEST_CASE("FirstLightRenderer resizes the swap chain when the window changes size", "[Renderer][Resize]")
@@ -373,7 +375,9 @@ TEST_CASE("FirstLightRenderer renders the editor scene into an offscreen viewpor
         std::string::npos);
     CHECK(renderFrameBody.find("PopulateEditorViewportImage(debugUIFrameContext)") !=
         std::string::npos);
-    CHECK(source.find("context.m_RenderViewportImage.m_TextureId") != std::string::npos);
+    CHECK(source.find("context.m_RenderViewportImage.m_TextureView =") != std::string::npos);
+    CHECK(source.find("GetDefaultShaderResourceView()") != std::string::npos);
+    CHECK(source.find("context.m_RenderViewportImage.m_TextureId") == std::string::npos);
     CHECK(renderFrameBody.find("renderPassDesc.m_Viewport") == std::string::npos);
 }
 
@@ -463,7 +467,9 @@ TEST_CASE("Editor viewport panel presents a texture image without scene callback
     CHECK(source.find("DockNodeFlagsOverrideSet") == std::string::npos);
     CHECK(source.find("ImGuiDockNodeFlags_PassthruCentralNode") == std::string::npos);
     CHECK(source.find("dockNode->LastBgColor") == std::string::npos);
-    CHECK(source.find("ImGui::Image") != std::string::npos);
+    CHECK(source.find("ImGui::Image") == std::string::npos);
+    CHECK(source.find("ImTextureID") == std::string::npos);
+    CHECK(source.find("m_ImageRenderer->DrawImage") != std::string::npos);
     CHECK(source.find("IsViewportImageReady") != std::string::npos);
     CHECK(source.find("ImGui::GetWindowDrawList()->AddCallback") == std::string::npos);
     CHECK(source.find("DrawViewportSceneCallback") == std::string::npos);

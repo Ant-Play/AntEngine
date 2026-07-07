@@ -8,6 +8,7 @@
 
 #include "RHIDevice.h"
 
+#include <functional>
 #include <memory>
 #include <unordered_map>
 #include <vector>
@@ -17,6 +18,8 @@ namespace Ant::D3D12
     class D3D12Buffer;
     class D3D12MeshPipeline;
     class D3D12CommandQueue;
+    class D3D12ShaderResourceView;
+    class D3D12ShaderVisibleDescriptorLease;
     class D3D12Texture;
 
     class D3D12CommandListSubmissionState final
@@ -45,7 +48,10 @@ namespace Ant::D3D12
     public:
         static constexpr std::size_t FrameResourceCount = 3;
 
-        D3D12CommandList(ID3D12Device* device, std::shared_ptr<D3D12CommandQueue> commandQueue);
+        D3D12CommandList(
+            ID3D12Device* device,
+            std::shared_ptr<D3D12CommandQueue> commandQueue,
+            ID3D12DescriptorHeap* shaderResourceDescriptorHeap);
         ~D3D12CommandList() override;
 
         void Begin() override;
@@ -61,29 +67,38 @@ namespace Ant::D3D12
         void EndTextureRenderPass() override;
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants& constants) override;
         void SetMeshUniformData(const Ant::RHI::MeshUniformData& uniformData) override;
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override;
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override;
         void End() override;
 
         ID3D12GraphicsCommandList* GetNativeCommandList() const noexcept;
+        void AddSubmitCallback(std::function<void(std::uint64_t)> callback);
         void ValidateReadyForSubmit() const;
         void MarkSubmitted(std::uint64_t fenceValue);
 
     private:
         void TrackDrawResource(const D3D12Buffer& buffer);
+        void TrackSampledTexture(const D3D12ShaderResourceView& view);
         void DeferReferencedResources(std::uint64_t fenceValue);
+        void MarkReferencedShaderResourceDescriptors(std::uint64_t fenceValue) noexcept;
+        void RunSubmitCallbacks(std::uint64_t fenceValue) noexcept;
 
         ID3D12Device* m_Device = nullptr;
         std::shared_ptr<D3D12CommandQueue> m_CommandQueue;
+        ID3D12DescriptorHeap* m_ShaderResourceDescriptorHeap = nullptr;
         D3D12FrameResourceRing m_FrameResources;
         D3D12CommandListSubmissionState m_SubmissionState;
         D3D12FrameContext* m_CurrentFrameContext = nullptr;
         std::vector<ComPtr<ID3D12Resource>> m_ReferencedResources;
+        std::vector<std::shared_ptr<D3D12ShaderVisibleDescriptorLease>> m_ReferencedShaderResourceDescriptors;
+        std::vector<std::function<void(std::uint64_t)>> m_SubmitCallbacks;
         ComPtr<ID3D12GraphicsCommandList> m_CommandList;
         std::unordered_map<
             D3D12MeshPipelineKey,
             std::unique_ptr<D3D12MeshPipeline>,
             D3D12MeshPipelineKeyHash> m_MeshPipelineCache;
         D3D12MeshTransformState m_MeshTransformState;
+        Ant::RHI::MaterialBinding m_CurrentMaterialBinding;
         DXGI_FORMAT m_CurrentRenderTargetFormat = DXGI_FORMAT_UNKNOWN;
         DXGI_FORMAT m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         std::uint32_t m_CurrentRenderTargetWidth = 0;

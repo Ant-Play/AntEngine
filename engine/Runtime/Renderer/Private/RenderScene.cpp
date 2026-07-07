@@ -1,5 +1,6 @@
 #include "RenderScene.h"
 
+#include "MaterialRenderResource.h"
 #include "StaticMeshRenderResource.h"
 
 #include <utility>
@@ -38,6 +39,19 @@ namespace Ant::Render
 
         m_StaticMesh = std::move(staticMesh);
         AddDirtyFlag(RenderPrimitiveDirtyFlags::Resource);
+        return true;
+    }
+
+    bool RenderPrimitive::SetMaterial(
+        std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept
+    {
+        if (m_Material == material)
+        {
+            return false;
+        }
+
+        m_Material = std::move(material);
+        AddDirtyFlag(RenderPrimitiveDirtyFlags::Material);
         return true;
     }
 

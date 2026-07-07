@@ -571,10 +571,10 @@ After this milestone:
 
 - VulkanRHI becomes a viable future backend because Renderer and RenderCore no
   longer depend on D3D12 details.
-- Material and texture binding can grow on top of graph resources and explicit
-  access states.
+- Milestone 7 grows material, texture, shader binding, and the first lighting
+  path on top of graph resources and explicit access states.
 - A later renderer milestone can add resource pooling, graph pass culling,
   graph trace dumps, copy passes, compute passes, and transient resource
   allocation after the small graph is proven by tests.
-- Reflection, serialization, and scripting remain after the renderer and editor
-  foundations are stable.
+- Reflection, serialization, and scripting move to Milestone 8, after the
+  renderer can carry real material and texture data.

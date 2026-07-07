@@ -45,6 +45,7 @@ namespace
         void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
     };
@@ -55,6 +56,57 @@ namespace
         std::uint64_t Execute(Ant::RHI::IRHICommandList&) override { return 0; }
         std::uint64_t GetCompletedFenceValue() const override { return 0; }
         void WaitForIdle() override {}
+    };
+
+    class FakeShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+    {
+    public:
+        FakeShaderResourceView(const Ant::RHI::IRHITexture& texture, std::string debugName)
+            : m_Texture(texture)
+            , m_DebugName(std::move(debugName))
+        {
+        }
+
+        const Ant::RHI::IRHITexture& GetTexture() const noexcept override
+        {
+            return m_Texture;
+        }
+
+        std::string_view GetDebugName() const noexcept override
+        {
+            return m_DebugName;
+        }
+
+    private:
+        const Ant::RHI::IRHITexture& m_Texture;
+        std::string m_DebugName;
+    };
+
+    class FakeTexture final : public Ant::RHI::IRHITexture
+    {
+    public:
+        FakeTexture()
+            : m_DefaultShaderResourceView(*this, "Viewport.SRV")
+        {
+            m_Desc.m_Width = 1280;
+            m_Desc.m_Height = 720;
+            m_Desc.m_Usage = Ant::RHI::TextureUsage::ShaderResource;
+            m_Desc.m_DebugName = "Viewport";
+        }
+
+        const Ant::RHI::TextureDesc& GetDesc() const noexcept override
+        {
+            return m_Desc;
+        }
+
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
+        {
+            return &m_DefaultShaderResourceView;
+        }
+
+    private:
+        Ant::RHI::TextureDesc m_Desc;
+        FakeShaderResourceView m_DefaultShaderResourceView;
     };
 
     class FakeDevice final : public Ant::RHI::IRHIDevice
@@ -76,7 +128,13 @@ namespace
             return nullptr;
         }
         std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-            const Ant::RHI::TextureDesc&) override
+            const Ant::RHI::TextureDesc&,
+            const Ant::RHI::TextureInitialData* = nullptr) override
+        {
+            return nullptr;
+        }
+        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            const Ant::RHI::SamplerDesc&) override
         {
             return nullptr;
         }
@@ -119,6 +177,18 @@ namespace
 
         void Shutdown() override { ++m_ShutdownCount; }
 
+        bool DrawImage(
+            const Ant::DebugUI::DebugUIViewportImage& image,
+            float width,
+            float height) override
+        {
+            ++m_DrawImageCount;
+            m_LastViewportImage = image;
+            m_LastImageWidth = width;
+            m_LastImageHeight = height;
+            return true;
+        }
+
         bool m_bInitializeResult = true;
         bool m_bRawMessageHandled = true;
         std::intptr_t m_RawMessageResult = 42;
@@ -127,6 +197,10 @@ namespace
         int m_EndFrameCount = 0;
         int m_RenderCount = 0;
         int m_ShutdownCount = 0;
+        int m_DrawImageCount = 0;
+        float m_LastImageWidth = 0.0f;
+        float m_LastImageHeight = 0.0f;
+        Ant::DebugUI::DebugUIViewportImage m_LastViewportImage;
         void* m_LastNativeWindowHandle = nullptr;
         std::uint32_t m_LastMessage = 0;
         std::uintptr_t m_LastWParam = 0;
@@ -147,14 +221,35 @@ namespace
         void Draw(const Ant::DebugUI::DebugUIFrameContext& context) override
         {
             m_LastFrameIndex = context.m_FrameIndex;
+            m_LastImageRenderer = context.m_ImageRenderer;
             m_Draws.push_back(m_Name);
         }
 
         std::uint64_t m_LastFrameIndex = 0;
+        Ant::DebugUI::IDebugUIImageRenderer* m_LastImageRenderer = nullptr;
 
     private:
         std::string m_Name;
         std::vector<std::string>& m_Draws;
+    };
+
+    class ViewportImagePanel final : public Ant::DebugUI::IDebugUIPanel
+    {
+    public:
+        std::string_view GetName() const noexcept override { return "ViewportImage"; }
+
+        void Draw(const Ant::DebugUI::DebugUIFrameContext& context) override
+        {
+            if (context.m_ImageRenderer != nullptr)
+            {
+                m_bDrawImageResult = context.m_ImageRenderer->DrawImage(
+                    context.m_RenderViewportImage,
+                    320.0f,
+                    180.0f);
+            }
+        }
+
+        bool m_bDrawImageResult = false;
     };
 }
 
@@ -176,6 +271,11 @@ TEST_CASE("DebugUISystem draws registered panels by priority then registration o
 
     CHECK(draws == std::vector<std::string>{ "early", "late", "late-second" });
     CHECK(late.m_LastFrameIndex == 7);
+#if defined(_WIN32)
+    CHECK(late.m_LastImageRenderer != nullptr);
+#else
+    CHECK(late.m_LastImageRenderer == nullptr);
+#endif
 
     draws.clear();
     CHECK(system.UnregisterPanel(lateHandle));
@@ -187,17 +287,43 @@ TEST_CASE("DebugUISystem draws registered panels by priority then registration o
 
 TEST_CASE("DebugUI frame context carries passive viewport image data", "[DebugUI][Viewport]")
 {
+    FakeTexture texture;
     Ant::DebugUI::DebugUIViewportRect viewport;
     Ant::DebugUI::DebugUIFrameContext context;
     context.m_RenderViewport = &viewport;
-    context.m_RenderViewportImage.m_TextureId = 0x12345678u;
+    context.m_RenderViewportImage.m_TextureView = texture.GetDefaultShaderResourceView();
     context.m_RenderViewportImage.m_Width = 1280.0f;
     context.m_RenderViewportImage.m_Height = 720.0f;
 
     REQUIRE(context.m_RenderViewport != nullptr);
-    CHECK(context.m_RenderViewportImage.m_TextureId == 0x12345678u);
+    REQUIRE(context.m_RenderViewportImage.m_TextureView != nullptr);
+    CHECK(&context.m_RenderViewportImage.m_TextureView->GetTexture() == &texture);
     CHECK(context.m_RenderViewportImage.m_Width == Catch::Approx(1280.0f));
     CHECK(context.m_RenderViewportImage.m_Height == Catch::Approx(720.0f));
+}
+
+TEST_CASE("DebugUISystem passes the backend image renderer to panels", "[DebugUI][Viewport]")
+{
+    auto backend = std::make_unique<RecordingBackend>();
+    RecordingBackend* backendView = backend.get();
+    Ant::DebugUI::DebugUISystem system(std::move(backend));
+    FakeTexture texture;
+    ViewportImagePanel panel;
+    [[maybe_unused]] const Ant::DebugUI::DebugUIPanelHandle panelHandle =
+        system.RegisterPanel(panel);
+
+    Ant::DebugUI::DebugUIFrameContext context;
+    context.m_RenderViewportImage.m_TextureView = texture.GetDefaultShaderResourceView();
+    context.m_RenderViewportImage.m_Width = 320.0f;
+    context.m_RenderViewportImage.m_Height = 180.0f;
+
+    system.DrawPanels(context);
+
+    CHECK(panel.m_bDrawImageResult);
+    CHECK(backendView->m_DrawImageCount == 1);
+    CHECK(backendView->m_LastViewportImage.m_TextureView == texture.GetDefaultShaderResourceView());
+    CHECK(backendView->m_LastImageWidth == Catch::Approx(320.0f));
+    CHECK(backendView->m_LastImageHeight == Catch::Approx(180.0f));
 }
 
 TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwarding", "[DebugUI]")

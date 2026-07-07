@@ -257,7 +257,11 @@ TEST_CASE("Editor viewport panel presents a texture image without scene draw cal
 {
     const std::string viewportSource = ReadEditorImGuiSource("EditorViewportPanel.cpp");
 
-    CHECK(viewportSource.find("ImGui::Image") != std::string::npos);
+    CHECK(viewportSource.find("ImGui::Image") == std::string::npos);
+    CHECK(viewportSource.find("ImTextureID") == std::string::npos);
+    CHECK(viewportSource.find("m_ImageRenderer->DrawImage") != std::string::npos);
+    CHECK(viewportSource.find("m_TextureView") != std::string::npos);
+    CHECK(viewportSource.find("m_TextureId") == std::string::npos);
     CHECK(viewportSource.find("DebugUIViewportImage") != std::string::npos);
     CHECK(viewportSource.find("IsViewportImageReadyForPanelSize") != std::string::npos);
     CHECK(viewportSource.find("[DebugUI][ViewportPanel]") != std::string::npos);
@@ -286,7 +290,7 @@ TEST_CASE("Editor viewport panel only submits a texture image that matches the p
 
     const std::size_t readinessCall = viewportSource.find(
         "const bool bImageReady = IsViewportImageReadyForPanelSize(");
-    const std::size_t imageSubmit = viewportSource.find("ImGui::Image(");
+    const std::size_t imageSubmit = viewportSource.find("m_ImageRenderer->DrawImage(");
     const std::size_t fallbackCanvas = viewportSource.find("ImGui::InvisibleButton(\"SceneViewportCanvas\"");
 
     REQUIRE(readinessCall != std::string::npos);

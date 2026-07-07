@@ -19,6 +19,10 @@ TEST_CASE("D3D12 mesh uniform upload aligns constant buffer slices", "[RHI][D3D1
         Ant::D3D12::AlignConstantBufferSize(sizeof(Ant::D3D12::D3D12MeshViewUniformConstants)) %
             Ant::D3D12::D3D12ConstantBufferAlignment ==
         0u);
+    CHECK(
+        Ant::D3D12::AlignConstantBufferSize(sizeof(Ant::D3D12::D3D12ForwardLightUniformConstants)) %
+            Ant::D3D12::D3D12ConstantBufferAlignment ==
+        0u);
 }
 
 TEST_CASE("D3D12 mesh uniform upload packs explicit primitive and view fields", "[RHI][D3D12]")
@@ -43,11 +47,17 @@ TEST_CASE("D3D12 mesh uniform upload packs explicit primitive and view fields", 
     uniformData.m_View.m_CameraWorldPosition[0] = 15.0f;
     uniformData.m_View.m_ViewportSize[2] = 640.0f;
     uniformData.m_View.m_TemporalJitter[0] = 0.25f;
+    uniformData.m_ForwardLight.m_DirectionAndEnabled[2] = -1.0f;
+    uniformData.m_ForwardLight.m_DirectionAndEnabled[3] = 1.0f;
+    uniformData.m_ForwardLight.m_ColorAndIntensity[0] = 0.75f;
+    uniformData.m_ForwardLight.m_ColorAndIntensity[3] = 2.0f;
 
     const Ant::D3D12::D3D12MeshPrimitiveUniformConstants primitiveConstants =
         Ant::D3D12::MakeD3D12MeshPrimitiveUniformConstants(uniformData.m_Primitive);
     const Ant::D3D12::D3D12MeshViewUniformConstants viewConstants =
         Ant::D3D12::MakeD3D12MeshViewUniformConstants(uniformData.m_View);
+    const Ant::D3D12::D3D12ForwardLightUniformConstants lightConstants =
+        Ant::D3D12::MakeD3D12ForwardLightUniformConstants(uniformData.m_ForwardLight);
 
     CHECK(primitiveConstants.m_LocalToWorld[12] == Catch::Approx(4.0f));
     CHECK(primitiveConstants.m_PreviousLocalToWorld[13] == Catch::Approx(-2.0f));
@@ -69,4 +79,9 @@ TEST_CASE("D3D12 mesh uniform upload packs explicit primitive and view fields", 
     CHECK(viewConstants.m_CameraWorldPosition[0] == Catch::Approx(15.0f));
     CHECK(viewConstants.m_ViewportSize[2] == Catch::Approx(640.0f));
     CHECK(viewConstants.m_TemporalJitter[0] == Catch::Approx(0.25f));
+
+    CHECK(lightConstants.m_DirectionAndEnabled[2] == Catch::Approx(-1.0f));
+    CHECK(lightConstants.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
+    CHECK(lightConstants.m_ColorAndIntensity[0] == Catch::Approx(0.75f));
+    CHECK(lightConstants.m_ColorAndIntensity[3] == Catch::Approx(2.0f));
 }

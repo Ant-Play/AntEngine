@@ -1,21 +1,41 @@
 #include <Actor.h>
 #include <CameraComponent.h>
+#include <DirectionalLightComponent.h>
+#include <MaterialAsset.h>
 #include <SandboxDemoScene.h>
 #include <SandboxRunMode.h>
 #include <SandboxDynamicScene.h>
 #include <StaticMeshComponent.h>
+#include <TextureAsset.h>
 #include <World.h>
 #include <RHIDevice.h>
 
 #include <catch_amalgamated.hpp>
 
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <stdexcept>
+#include <string>
 
 namespace
 {
     char* Arg(char* value)
     {
         return value;
+    }
+
+    std::string ReadSandboxSourceFile(const char* fileName)
+    {
+        std::ifstream input(std::string(ANT_SANDBOX_SOURCE_DIR) + "/" + fileName);
+        if (!input)
+        {
+            throw std::runtime_error(std::string("Failed to open ") + fileName);
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
     }
 }
 
@@ -147,7 +167,9 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
     REQUIRE(dynamicState.m_BackMeshActor.IsValid());
 
     int staticMeshComponentCount = 0;
-    int coloredMaterialCount = 0;
+    int materialAssetCount = 0;
+    int texturedMaterialCount = 0;
+    int directionalLightCount = 0;
     bool bSawFrontDepth = false;
     bool bSawBackDepth = false;
 
@@ -157,20 +179,68 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
             if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
             {
                 ++staticMeshComponentCount;
-                if (!staticMesh->GetMaterialBaseColor().IsNearlyEqual(
-                        Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f)))
+                if (std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+                        staticMesh->GetMaterial())
                 {
-                    ++coloredMaterialCount;
+                    ++materialAssetCount;
+                    if (material->GetAlbedoTexture() != nullptr)
+                    {
+                        ++texturedMaterialCount;
+                        CHECK(material->GetAlbedoTexture()->GetWidth() == 2u);
+                        CHECK(material->GetAlbedoTexture()->GetFormat() ==
+                            Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm);
+                    }
                 }
                 bSawFrontDepth = bSawFrontDepth || actor.GetActorLocation().Z() == Catch::Approx(0.0);
                 bSawBackDepth = bSawBackDepth || actor.GetActorLocation().Z() > 0.3;
             }
+            if (actor.GetComponent<Ant::Scene::DirectionalLightComponent>() != nullptr)
+            {
+                ++directionalLightCount;
+            }
         });
 
     CHECK(staticMeshComponentCount >= 2);
-    CHECK(coloredMaterialCount >= 2);
+    CHECK(materialAssetCount >= 2);
+    CHECK(texturedMaterialCount == 1);
+    CHECK(directionalLightCount == 1);
     CHECK(bSawFrontDepth);
     CHECK(bSawBackDepth);
+}
+
+TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox]")
+{
+    const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
+    Ant::Scene::World world;
+    Ant::Sandbox::SandboxDynamicSceneState dynamicState;
+
+    const std::shared_ptr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+        Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
+
+    REQUIRE(demoMeshAsset != nullptr);
+    CHECK(mainSource.find("!m_bEnableDebugUI") == std::string::npos);
+
+    int materialAssetCount = 0;
+    int texturedMaterialCount = 0;
+    world.ForEachActor(
+        [&](const Ant::Scene::Actor& actor)
+        {
+            if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
+            {
+                if (std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+                        staticMesh->GetMaterial())
+                {
+                    ++materialAssetCount;
+                    if (material->GetAlbedoTexture() != nullptr)
+                    {
+                        ++texturedMaterialCount;
+                    }
+                }
+            }
+        });
+
+    CHECK(materialAssetCount >= 2);
+    CHECK(texturedMaterialCount == 1);
 }
 
 TEST_CASE("Sandbox dynamic scene tick moves stored camera and mesh actors", "[Sandbox]")

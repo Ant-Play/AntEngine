@@ -21,6 +21,21 @@ namespace
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
     }
+
+    std::string ReadShaderSource(const std::string& fileName)
+    {
+        const std::filesystem::path filePath =
+            std::filesystem::path(ANT_SHADER_SOURCE_DIR) / fileName;
+        std::ifstream input(filePath);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open " + filePath.string());
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
 }
 
 TEST_CASE("D3D12 texture implements render target shader resource views", "[RHI][D3D12][Texture]")
@@ -29,7 +44,8 @@ TEST_CASE("D3D12 texture implements render target shader resource views", "[RHI]
     const std::string textureSource = ReadD3D12PrivateSource("D3D12Texture.cpp");
 
     CHECK(textureHeader.find("public Ant::RHI::IRHITexture") != std::string::npos);
-    CHECK(textureHeader.find("GetShaderResourceView") != std::string::npos);
+    CHECK(textureHeader.find("D3D12ShaderResourceView") != std::string::npos);
+    CHECK(textureHeader.find("GetDefaultShaderResourceView") != std::string::npos);
     CHECK(textureHeader.find("GetRenderTargetView") != std::string::npos);
     CHECK(textureHeader.find("D3D12DepthBuffer m_DepthBuffer") != std::string::npos);
 
@@ -40,17 +56,27 @@ TEST_CASE("D3D12 texture implements render target shader resource views", "[RHI]
     CHECK(textureSource.find("FreeShaderResourceDescriptor") != std::string::npos);
 }
 
-TEST_CASE("D3D12 device creates textures using the shared shader resource heap", "[RHI][D3D12][Texture]")
+TEST_CASE("D3D12 device separates renderer and ImGui shader resource allocators", "[RHI][D3D12][Texture]")
 {
     const std::string deviceHeader = ReadD3D12PrivateSource("D3D12Device.h");
     const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+    const std::string allocatorHeader =
+        ReadD3D12PrivateSource("D3D12ShaderVisibleDescriptorAllocator.h");
 
     CHECK(deviceHeader.find("CreateTexture") != std::string::npos);
+    CHECK(deviceHeader.find("D3D12ShaderVisibleDescriptorAllocator") != std::string::npos);
+    CHECK(deviceHeader.find("m_RendererSrvAllocator") != std::string::npos);
+    CHECK(deviceHeader.find("m_ImGuiSrvAllocator") != std::string::npos);
+    CHECK(deviceHeader.find("m_ImGuiSrvDescriptorHeap") == std::string::npos);
     CHECK(deviceHeader.find("AllocateShaderResourceDescriptor") != std::string::npos);
     CHECK(deviceHeader.find("FreeShaderResourceDescriptor") != std::string::npos);
     CHECK(deviceSource.find("std::make_unique<D3D12Texture>") != std::string::npos);
-    CHECK(deviceSource.find("initInfo.SrvDescriptorHeap = m_ImGuiSrvDescriptorHeap.Get()") !=
+    CHECK(deviceSource.find("m_RendererSrvAllocator.Initialize") != std::string::npos);
+    CHECK(deviceSource.find("m_ImGuiSrvAllocator.Initialize") != std::string::npos);
+    CHECK(deviceSource.find("initInfo.SrvDescriptorHeap = m_ImGuiSrvAllocator.GetHeap()") !=
         std::string::npos);
+    CHECK(deviceSource.find("m_ImGuiSrvDescriptorHeap") == std::string::npos);
+    CHECK(allocatorHeader.find("D3D12ShaderVisibleDescriptorAllocator") != std::string::npos);
 }
 
 TEST_CASE("D3D12 command list supports texture render pass transitions", "[RHI][D3D12][Texture]")
@@ -72,6 +98,55 @@ TEST_CASE("D3D12 command list supports texture render pass transitions", "[RHI][
     CHECK(commandQueueSource.find("texture.GetOrCreateDepthBuffer") != std::string::npos);
     CHECK(commandQueueSource.find("ClearRenderTargetView(rtv, color.data(), 0, nullptr)") !=
         std::string::npos);
+}
+
+TEST_CASE("D3D12 base-pass shader source lives outside the pipeline C++ file", "[RHI][D3D12][Pipeline]")
+{
+    const std::string pipelineSource = ReadD3D12PrivateSource("D3D12Pipeline.cpp");
+    const std::string shaderSource = ReadShaderSource("BasePass.ash");
+
+    CHECK(pipelineSource.find("constexpr const char* MeshShaderSource = R\"(") == std::string::npos);
+    CHECK(pipelineSource.find("LoadBasePassShaderSource") != std::string::npos);
+    CHECK(shaderSource.find("float2 UV : TEXCOORD0") != std::string::npos);
+    CHECK(shaderSource.find("float3 Normal : NORMAL") != std::string::npos);
+    CHECK(shaderSource.find("Texture2D<float4> AlbedoTexture") != std::string::npos);
+    CHECK(shaderSource.find("AlbedoTexture.Sample") != std::string::npos);
+    CHECK(shaderSource.find("ANT_TEXTURED_BASE_COLOR") != std::string::npos);
+    CHECK(shaderSource.find("cbuffer ForwardLightUniformData : register(b2)") != std::string::npos);
+    CHECK(shaderSource.find("LightDirectionAndEnabled") != std::string::npos);
+    CHECK(shaderSource.find("LightColorAndIntensity") != std::string::npos);
+    CHECK(shaderSource.find("saturate(dot") != std::string::npos);
+}
+
+TEST_CASE("D3D12 mesh pipeline exposes texture sampling bindings", "[RHI][D3D12][Pipeline]")
+{
+    const std::string pipelineHeader = ReadD3D12PrivateSource("D3D12Pipeline.h");
+    const std::string pipelineSource = ReadD3D12PrivateSource("D3D12Pipeline.cpp");
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+
+    CHECK(pipelineHeader.find("m_bTextured") != std::string::npos);
+    CHECK(pipelineSource.find("D3D12_DESCRIPTOR_RANGE_TYPE_SRV") != std::string::npos);
+    CHECK(pipelineSource.find("D3D12_STATIC_SAMPLER_DESC") != std::string::npos);
+    CHECK(pipelineSource.find("rootParameters[2].Descriptor.ShaderRegister = 2") != std::string::npos);
+    CHECK(pipelineSource.find("SetGraphicsRootConstantBufferView(2") != std::string::npos);
+    CHECK(pipelineSource.find("SetGraphicsRootDescriptorTable") != std::string::npos);
+    CHECK(pipelineSource.find("TEXCOORD") != std::string::npos);
+    CHECK(pipelineSource.find("NORMAL") != std::string::npos);
+    CHECK(commandQueueSource.find("SetDescriptorHeaps") != std::string::npos);
+    CHECK(commandQueueSource.find("TrackSampledTexture") != std::string::npos);
+}
+
+TEST_CASE("D3D12 texture creation uploads initial CPU pixels", "[RHI][D3D12][Texture]")
+{
+    const std::string textureHeader = ReadD3D12PrivateSource("D3D12Texture.h");
+    const std::string textureSource = ReadD3D12PrivateSource("D3D12Texture.cpp");
+
+    CHECK(textureHeader.find("UploadInitialData") != std::string::npos);
+    CHECK(textureSource.find("TextureInitialData") != std::string::npos);
+    CHECK(textureSource.find("GetCopyableFootprints") != std::string::npos);
+    CHECK(textureSource.find("CopyTextureRegion") != std::string::npos);
+    CHECK(textureSource.find("D3D12_RESOURCE_STATE_COPY_DEST") != std::string::npos);
+    CHECK(textureSource.find("m_OwnerQueue->GetNativeQueue()") != std::string::npos);
 }
 
 TEST_CASE("D3D12 transitions reject foreign resources before no-op early outs", "[RHI][D3D12][Texture]")
@@ -124,8 +199,9 @@ TEST_CASE("D3D12 texture resources and descriptors release through queue fences"
     CHECK(textureHeader.find("std::shared_ptr<D3D12CommandQueue> m_OwnerQueue") != std::string::npos);
     CHECK(textureSource.find("m_OwnerQueue->DeferredDelete") != std::string::npos);
     CHECK(textureSource.find("DeferredFreeShaderResourceDescriptor") != std::string::npos);
-    CHECK(deviceHeader.find("PendingShaderResourceDescriptor") != std::string::npos);
-    CHECK(deviceSource.find("RetireShaderResourceDescriptors") != std::string::npos);
+    CHECK(deviceHeader.find("D3D12ShaderVisibleDescriptorAllocator m_RendererSrvAllocator") !=
+        std::string::npos);
+    CHECK(deviceSource.find("m_RendererSrvAllocator.Retire") != std::string::npos);
     CHECK(deviceSource.find("m_GraphicsQueue->GetCompletedFenceValue()") != std::string::npos);
     CHECK(depthHeader.find("std::shared_ptr<D3D12CommandQueue> m_OwnerQueue") != std::string::npos);
     CHECK(depthSource.find("ReleaseResources()") != std::string::npos);

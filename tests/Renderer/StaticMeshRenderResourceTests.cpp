@@ -1,9 +1,12 @@
 #include "RHIDevice.h"
 #include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
+#include "MaterialAsset.h"
 #include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
 #include "StaticMeshRenderResource.h"
+#include "TextureAsset.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
@@ -14,6 +17,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -46,6 +50,67 @@ namespace
         std::vector<std::uint8_t> m_Bytes;
     };
 
+    class TestTexture final : public Ant::RHI::IRHITexture
+    {
+    public:
+        class TestShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+        {
+        public:
+            TestShaderResourceView(const Ant::RHI::IRHITexture& texture, std::string debugName)
+                : m_Texture(texture)
+                , m_DebugName(std::move(debugName))
+            {
+            }
+
+            const Ant::RHI::IRHITexture& GetTexture() const noexcept override { return m_Texture; }
+            std::string_view GetDebugName() const noexcept override { return m_DebugName; }
+
+        private:
+            const Ant::RHI::IRHITexture& m_Texture;
+            std::string m_DebugName;
+        };
+
+        TestTexture(
+            Ant::RHI::TextureDesc desc,
+            const Ant::RHI::TextureInitialData* initialData)
+            : m_Desc(std::move(desc))
+        {
+            if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
+            {
+                m_DefaultShaderResourceView =
+                    std::make_unique<TestShaderResourceView>(*this, m_Desc.m_DebugName + ".SRV");
+            }
+            if (initialData != nullptr && initialData->m_Data != nullptr)
+            {
+                const auto* begin = static_cast<const std::uint8_t*>(initialData->m_Data);
+                m_Bytes.assign(begin, begin + initialData->m_SizeInBytes);
+            }
+        }
+
+        const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
+        {
+            return m_DefaultShaderResourceView.get();
+        }
+
+        Ant::RHI::TextureDesc m_Desc;
+        std::unique_ptr<TestShaderResourceView> m_DefaultShaderResourceView;
+        std::vector<std::uint8_t> m_Bytes;
+    };
+
+    class TestSampler final : public Ant::RHI::IRHISampler
+    {
+    public:
+        explicit TestSampler(Ant::RHI::SamplerDesc desc)
+            : m_Desc(std::move(desc))
+        {
+        }
+
+        const Ant::RHI::SamplerDesc& GetDesc() const noexcept override { return m_Desc; }
+
+        Ant::RHI::SamplerDesc m_Desc;
+    };
+
     class TestSwapChain final : public Ant::RHI::IRHISwapChain
     {
     public:
@@ -61,6 +126,7 @@ namespace
         {
             SetMeshTransformConstants,
             SetMeshUniformData,
+            SetMaterialBinding,
             DrawMesh,
         };
 
@@ -82,6 +148,11 @@ namespace
             m_Events.push_back(CommandEvent::SetMeshUniformData);
             m_MeshUniformData.push_back(uniformData);
         }
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override
+        {
+            m_Events.push_back(CommandEvent::SetMaterialBinding);
+            m_MaterialBindings.push_back(binding);
+        }
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
         {
             m_Events.push_back(CommandEvent::DrawMesh);
@@ -94,6 +165,7 @@ namespace
         Ant::RHI::DrawMeshDesc m_LastDraw;
         std::vector<Ant::RHI::MeshTransformConstants> m_MeshTransformConstants;
         std::vector<Ant::RHI::MeshUniformData> m_MeshUniformData;
+        std::vector<Ant::RHI::MaterialBinding> m_MaterialBindings;
         std::vector<CommandEvent> m_Events;
     };
 
@@ -136,9 +208,18 @@ namespace
         }
 
         std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-            const Ant::RHI::TextureDesc&) override
+            const Ant::RHI::TextureDesc& desc,
+            const Ant::RHI::TextureInitialData* initialData = nullptr) override
         {
-            return nullptr;
+            ++m_CreateTextureCount;
+            return std::make_unique<TestTexture>(desc, initialData);
+        }
+
+        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            const Ant::RHI::SamplerDesc& desc) override
+        {
+            ++m_CreateSamplerCount;
+            return std::make_unique<TestSampler>(desc);
         }
 
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
@@ -147,27 +228,29 @@ namespace
         }
 
         int m_CreateBufferCount = 0;
+        int m_CreateTextureCount = 0;
+        int m_CreateSamplerCount = 0;
         int m_ThrowOnCreateBufferCall = 0;
 
     private:
         TestCommandQueue m_Queue;
     };
 
-    struct PackedPosition
+    struct PackedStaticMeshVertex
     {
-        float m_X = 0.0f;
-        float m_Y = 0.0f;
-        float m_Z = 0.0f;
+        float m_Position[3] = {};
+        float m_UV[2] = {};
+        float m_Normal[3] = {};
     };
 
-    PackedPosition ReadPosition(const TestBuffer& buffer, std::size_t index)
+    PackedStaticMeshVertex ReadPackedVertex(const TestBuffer& buffer, std::size_t index)
     {
-        PackedPosition position;
+        PackedStaticMeshVertex vertex;
         std::memcpy(
-            &position,
-            buffer.GetBytes().data() + (index * sizeof(PackedPosition)),
-            sizeof(PackedPosition));
-        return position;
+            &vertex,
+            buffer.GetBytes().data() + (index * sizeof(PackedStaticMeshVertex)),
+            sizeof(PackedStaticMeshVertex));
+        return vertex;
     }
 }
 
@@ -175,9 +258,21 @@ TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mes
 {
     Ant::Asset::StaticMeshAsset asset(
         std::vector<Ant::Asset::StaticMeshVertex>{
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 3.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(0.0, 0.0, 0.0),
+                .m_UV = Ant::Math::Vector2(0.0, 0.0),
+                .m_Normal = Ant::Math::Vector3(0.0, 0.0, 1.0),
+            },
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(2.0, 0.0, 0.0),
+                .m_UV = Ant::Math::Vector2(1.0, 0.0),
+                .m_Normal = Ant::Math::Vector3(0.0, 1.0, 0.0),
+            },
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(0.0, 3.0, 0.0),
+                .m_UV = Ant::Math::Vector2(0.0, 1.0),
+                .m_Normal = Ant::Math::Vector3(1.0, 0.0, 0.0),
+            },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
 
@@ -193,7 +288,7 @@ TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mes
 
     const Ant::Render::RenderMesh& mesh = resource.GetRenderMesh();
     REQUIRE(mesh.IsValid());
-    CHECK(mesh.m_VertexStrideInBytes == sizeof(PackedPosition));
+    CHECK(mesh.m_VertexStrideInBytes == sizeof(PackedStaticMeshVertex));
     CHECK(mesh.m_VertexCount == 3);
     CHECK(mesh.m_IndexFormat == Ant::RHI::IndexFormat::Uint32);
     CHECK(mesh.m_IndexCount == 3);
@@ -213,16 +308,21 @@ TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mes
     REQUIRE(indexBuffer != nullptr);
 
     CHECK(vertexBuffer->GetDesc().m_Usage == Ant::RHI::BufferUsage::Vertex);
-    CHECK(vertexBuffer->GetDesc().m_SizeInBytes == sizeof(PackedPosition) * 3);
+    CHECK(vertexBuffer->GetDesc().m_SizeInBytes == sizeof(PackedStaticMeshVertex) * 3);
     CHECK(vertexBuffer->GetDesc().m_DebugName == "Triangle.Vertices");
     CHECK(indexBuffer->GetDesc().m_Usage == Ant::RHI::BufferUsage::Index);
     CHECK(indexBuffer->GetDesc().m_SizeInBytes == sizeof(std::uint32_t) * 3);
     CHECK(indexBuffer->GetDesc().m_DebugName == "Triangle.Indices");
 
-    const PackedPosition second = ReadPosition(*vertexBuffer, 1);
-    CHECK(second.m_X == Catch::Approx(2.0f));
-    CHECK(second.m_Y == Catch::Approx(0.0f));
-    CHECK(second.m_Z == Catch::Approx(0.0f));
+    const PackedStaticMeshVertex second = ReadPackedVertex(*vertexBuffer, 1);
+    CHECK(second.m_Position[0] == Catch::Approx(2.0f));
+    CHECK(second.m_Position[1] == Catch::Approx(0.0f));
+    CHECK(second.m_Position[2] == Catch::Approx(0.0f));
+    CHECK(second.m_UV[0] == Catch::Approx(1.0f));
+    CHECK(second.m_UV[1] == Catch::Approx(0.0f));
+    CHECK(second.m_Normal[0] == Catch::Approx(0.0f));
+    CHECK(second.m_Normal[1] == Catch::Approx(1.0f));
+    CHECK(second.m_Normal[2] == Catch::Approx(0.0f));
 
     std::uint32_t uploadedIndices[3] = {};
     std::memcpy(uploadedIndices, indexBuffer->GetBytes().data(), sizeof(uploadedIndices));
@@ -308,9 +408,10 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     TestCommandList commandList;
     sceneRenderer.Draw(commandList);
 
-    REQUIRE(commandList.m_Events.size() == 2);
+    REQUIRE(commandList.m_Events.size() == 3);
     CHECK(commandList.m_Events[0] == TestCommandList::CommandEvent::SetMeshUniformData);
-    CHECK(commandList.m_Events[1] == TestCommandList::CommandEvent::DrawMesh);
+    CHECK(commandList.m_Events[1] == TestCommandList::CommandEvent::SetMaterialBinding);
+    CHECK(commandList.m_Events[2] == TestCommandList::CommandEvent::DrawMesh);
     CHECK(commandList.m_DrawMeshCount == 1);
     CHECK(commandList.m_LastDraw.m_VertexCount == 3);
     CHECK(commandList.m_LastDraw.m_IndexCount == 3);
@@ -461,6 +562,169 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.2f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.1f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.0f));
+}
+
+TEST_CASE("SceneRenderer SyncWorld updates material assets without rebuilding mesh buffers", "[Renderer][Material]")
+{
+    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    auto firstMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        Ant::Math::LinearColor(0.1f, 0.2f, 0.3f, 1.0f),
+        nullptr,
+        "FirstMaterial");
+    auto secondMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        Ant::Math::LinearColor(0.7f, 0.5f, 0.3f, 1.0f),
+        nullptr,
+        "SecondMaterial");
+
+    Ant::Scene::World world;
+    Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("Mesh"));
+    REQUIRE(meshActor != nullptr);
+    Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetMaterial(firstMaterial);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+    REQUIRE(sceneRenderer.Build(device, world));
+    CHECK(device.m_CreateBufferCount == 2);
+
+    staticMesh.SetMaterial(secondMaterial);
+
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+    CHECK(device.m_CreateBufferCount == 2);
+
+    TestCommandList commandList;
+    sceneRenderer.Draw(commandList);
+
+    REQUIRE(commandList.m_MeshUniformData.size() == 1);
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[0] == Catch::Approx(0.7f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.5f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.3f));
+}
+
+TEST_CASE("SceneRenderer binds textured material resources without rebuilding mesh buffers", "[Renderer][Material]")
+{
+    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(0.0, 0.0, 0.0),
+                .m_UV = Ant::Math::Vector2(0.0, 0.0),
+            },
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(1.0, 0.0, 0.0),
+                .m_UV = Ant::Math::Vector2(1.0, 0.0),
+            },
+            Ant::Asset::StaticMeshVertex{
+                .m_Position = Ant::Math::Vector3(0.0, 1.0, 0.0),
+                .m_UV = Ant::Math::Vector2(0.0, 1.0),
+            },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    auto texture = std::make_shared<Ant::Asset::TextureAsset>(
+        2,
+        2,
+        Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,
+        8,
+        std::vector<std::uint8_t>{
+            255, 0, 0, 255,
+            0, 255, 0, 255,
+            0, 0, 255, 255,
+            255, 255, 255, 255,
+        },
+        "Checker");
+    auto material = std::make_shared<Ant::Asset::MaterialAsset>(
+        Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
+        texture,
+        "TexturedMaterial");
+
+    Ant::Scene::World world;
+    Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("TexturedMesh"));
+    REQUIRE(meshActor != nullptr);
+    Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetMaterial(material);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+    REQUIRE(sceneRenderer.Build(device, world));
+    CHECK(device.m_CreateBufferCount == 2);
+    CHECK(device.m_CreateTextureCount == 1);
+    CHECK(device.m_CreateSamplerCount == 1);
+
+    TestCommandList commandList;
+    sceneRenderer.Draw(commandList);
+
+    REQUIRE(commandList.m_MaterialBindings.size() == 1);
+    CHECK(Ant::RHI::HasMaterialBindingFlag(
+        commandList.m_MaterialBindings[0].m_Flags,
+        Ant::RHI::MaterialBindingFlags::HasAlbedoTexture));
+    REQUIRE(commandList.m_MaterialBindings[0].m_BaseColor.m_View != nullptr);
+    CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_View->GetTexture().GetDesc().m_Width == 2u);
+    CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_View->GetTexture().GetDesc().m_Format ==
+        Ant::RHI::Format::R8G8B8A8Unorm);
+    CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_Sampler != nullptr);
+}
+
+TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uniforms", "[Renderer][Lighting]")
+{
+    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+
+    Ant::Scene::World world;
+    Ant::Scene::Actor* disabledLightActor = world.ResolveActor(world.SpawnActor("DisabledLight"));
+    Ant::Scene::Actor* enabledLightActor = world.ResolveActor(world.SpawnActor("EnabledLight"));
+    Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("LitMesh"));
+    REQUIRE(disabledLightActor != nullptr);
+    REQUIRE(enabledLightActor != nullptr);
+    REQUIRE(meshActor != nullptr);
+
+    Ant::Scene::DirectionalLightComponent& disabledLight =
+        disabledLightActor->AddComponent<Ant::Scene::DirectionalLightComponent>();
+    disabledLight.SetLightEnabled(false);
+    disabledLight.SetIntensity(9.0f);
+
+    Ant::Scene::DirectionalLightComponent& enabledLight =
+        enabledLightActor->AddComponent<Ant::Scene::DirectionalLightComponent>();
+    enabledLight.SetLightColor(Ant::Math::LinearColor(0.25f, 0.5f, 1.0f, 1.0f));
+    enabledLight.SetIntensity(2.0f);
+    Ant::Math::Transform lightTransform = Ant::Math::Transform::Identity();
+    lightTransform.SetRotation(Ant::Math::Quaternion::FromAxisAngleDegrees(
+        Ant::Math::Vector3::UpVector(),
+        90.0f));
+    enabledLight.SetRelativeTransform(lightTransform);
+
+    Ant::Scene::StaticMeshComponent& staticMesh =
+        meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetStaticMesh(mesh);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+    REQUIRE(sceneRenderer.Build(device, world));
+
+    TestCommandList commandList;
+    sceneRenderer.Draw(commandList);
+
+    REQUIRE(commandList.m_MeshUniformData.size() == 1);
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_DirectionAndEnabled[0] ==
+        Catch::Approx(0.0f).margin(1.0e-5f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_DirectionAndEnabled[1] ==
+        Catch::Approx(1.0f).margin(1.0e-5f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[0] == Catch::Approx(0.25f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[1] == Catch::Approx(0.5f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[2] == Catch::Approx(1.0f));
+    CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[3] == Catch::Approx(2.0f));
 }
 
 TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset changes", "[Renderer]")

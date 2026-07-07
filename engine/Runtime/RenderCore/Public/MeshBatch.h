@@ -4,6 +4,7 @@
 #include "RenderMesh.h"
 
 #include "Math/Color.h"
+#include "RHIResource.h"
 
 #include <cstdint>
 
@@ -35,6 +36,7 @@ namespace Ant::Render
     struct MeshMaterialData
     {
         Ant::Math::LinearColor m_BaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
+        Ant::RHI::MaterialBinding m_Binding;
         std::uint32_t m_Flags = 0;
     };
 

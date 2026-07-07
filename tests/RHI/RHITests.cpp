@@ -27,22 +27,61 @@ namespace
     class TestTexture final : public Ant::RHI::IRHITexture
     {
     public:
+        class TestShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+        {
+        public:
+            TestShaderResourceView(const Ant::RHI::IRHITexture& texture, std::string debugName)
+                : m_Texture(texture)
+                , m_DebugName(std::move(debugName))
+            {
+            }
+
+            const Ant::RHI::IRHITexture& GetTexture() const noexcept override { return m_Texture; }
+            std::string_view GetDebugName() const noexcept override { return m_DebugName; }
+
+        private:
+            const Ant::RHI::IRHITexture& m_Texture;
+            std::string m_DebugName;
+        };
+
         explicit TestTexture(
             Ant::RHI::TextureDesc desc,
-            Ant::RHI::ShaderResourceViewHandle shaderResourceView = {})
+            std::vector<std::uint8_t> bytes = {})
             : m_Desc(std::move(desc))
-            , m_ShaderResourceView(shaderResourceView)
+            , m_Bytes(std::move(bytes))
         {
+            if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
+            {
+                m_DefaultShaderResourceView =
+                    std::make_unique<TestShaderResourceView>(*this, m_Desc.m_DebugName + ".SRV");
+            }
         }
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
-        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
         {
-            return m_ShaderResourceView;
+            return m_DefaultShaderResourceView.get();
         }
 
         Ant::RHI::TextureDesc m_Desc;
-        Ant::RHI::ShaderResourceViewHandle m_ShaderResourceView;
+        std::unique_ptr<TestShaderResourceView> m_DefaultShaderResourceView;
+        std::vector<std::uint8_t> m_Bytes;
+    };
+
+    class TestSampler final : public Ant::RHI::IRHISampler
+    {
+    public:
+        explicit TestSampler(Ant::RHI::SamplerDesc desc)
+            : m_Desc(std::move(desc))
+        {
+        }
+
+        const Ant::RHI::SamplerDesc& GetDesc() const noexcept override
+        {
+            return m_Desc;
+        }
+
+        Ant::RHI::SamplerDesc m_Desc;
     };
 
     class TestSwapChain final : public Ant::RHI::IRHISwapChain
@@ -101,6 +140,11 @@ namespace
             m_LastMeshUniformData = uniformData;
             m_bHasMeshUniformData = true;
         }
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override
+        {
+            m_LastMaterialBinding = binding;
+            m_bHasMaterialBinding = true;
+        }
         void End() override { m_bEnded = true; }
 
         bool m_bBegan = false;
@@ -109,6 +153,7 @@ namespace
         bool m_bTextureRenderPassActive = false;
         bool m_bHasMeshTransformConstants = false;
         bool m_bHasMeshUniformData = false;
+        bool m_bHasMaterialBinding = false;
         std::uint32_t m_DrawCount = 0;
         std::uint32_t m_TransitionCount = 0;
         Ant::RHI::DrawMeshDesc m_LastDraw;
@@ -117,6 +162,7 @@ namespace
         Ant::RHI::TextureRenderPassDesc m_LastTextureRenderPassDesc;
         Ant::RHI::MeshTransformConstants m_LastMeshTransformConstants;
         Ant::RHI::MeshUniformData m_LastMeshUniformData;
+        Ant::RHI::MaterialBinding m_LastMaterialBinding;
     };
 
     class TestCommandQueue final : public Ant::RHI::IRHICommandQueue
@@ -174,18 +220,27 @@ namespace
             return std::make_unique<TestBuffer>(desc, std::move(bytes));
         }
         std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-            const Ant::RHI::TextureDesc& desc) override
+            const Ant::RHI::TextureDesc& desc,
+            const Ant::RHI::TextureInitialData* initialData = nullptr) override
         {
-            return std::make_unique<TestTexture>(
-                desc,
-                Ant::RHI::ShaderResourceViewHandle{.m_Value = m_NextTextureHandle++});
+            std::vector<std::uint8_t> bytes;
+            if (initialData != nullptr && initialData->m_Data != nullptr && initialData->m_SizeInBytes > 0)
+            {
+                const auto* first = static_cast<const std::uint8_t*>(initialData->m_Data);
+                bytes.assign(first, first + initialData->m_SizeInBytes);
+            }
+
+            return std::make_unique<TestTexture>(desc, std::move(bytes));
+        }
+        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            const Ant::RHI::SamplerDesc& desc) override
+        {
+            return std::make_unique<TestSampler>(desc);
         }
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
         {
             throw std::runtime_error("TestDevice does not expose a command queue");
         }
-
-        std::uintptr_t m_NextTextureHandle = 1;
     };
 }
 
@@ -285,7 +340,7 @@ TEST_CASE("RHI texture usage flags describe render target shader resources", "[R
     CHECK(Ant::RHI::HasTextureUsage(usage, Ant::RHI::TextureUsage::DepthStencil));
 }
 
-TEST_CASE("RHI textures describe offscreen render targets with shader resource handles", "[RHI][Texture]")
+TEST_CASE("RHI textures describe offscreen render targets with typed shader resource views", "[RHI][Texture]")
 {
     TestDevice device;
     const Ant::RHI::TextureDesc desc{
@@ -307,7 +362,65 @@ TEST_CASE("RHI textures describe offscreen render targets with shader resource h
     CHECK(Ant::RHI::HasTextureUsage(texture->GetDesc().m_Usage, Ant::RHI::TextureUsage::ShaderResource));
     CHECK(texture->GetDesc().m_ClearColor.m_B == Catch::Approx(0.07f));
     CHECK(texture->GetDesc().m_DebugName == "EditorViewport");
-    CHECK(texture->GetShaderResourceView().m_Value != 0u);
+    REQUIRE(texture->GetDefaultShaderResourceView() != nullptr);
+    CHECK(&texture->GetDefaultShaderResourceView()->GetTexture() == texture.get());
+    CHECK(texture->GetDefaultShaderResourceView()->GetDebugName().find("EditorViewport") !=
+        std::string_view::npos);
+}
+
+TEST_CASE("RHI texture initial data carries CPU pixel rows", "[RHI][Texture]")
+{
+    TestDevice device;
+    const std::uint8_t pixels[] = {
+        255, 0, 0, 255,
+        0, 255, 0, 255,
+        0, 0, 255, 255,
+        255, 255, 255, 255,
+    };
+    const Ant::RHI::TextureDesc desc{
+        .m_Width = 2,
+        .m_Height = 2,
+        .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "InitialTexture",
+    };
+    const Ant::RHI::TextureInitialData initialData{
+        .m_Data = pixels,
+        .m_SizeInBytes = sizeof(pixels),
+        .m_RowPitchInBytes = 8,
+    };
+
+    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc, &initialData);
+
+    REQUIRE(texture != nullptr);
+    const auto* testTexture = dynamic_cast<const TestTexture*>(texture.get());
+    REQUIRE(testTexture != nullptr);
+    CHECK(testTexture->m_Bytes.size() == sizeof(pixels));
+    CHECK(testTexture->m_Bytes[4] == 0u);
+    CHECK(testTexture->m_Bytes[5] == 255u);
+    REQUIRE(testTexture->GetDefaultShaderResourceView() != nullptr);
+    CHECK(&testTexture->GetDefaultShaderResourceView()->GetTexture() == testTexture);
+    CHECK(testTexture->GetDefaultShaderResourceView()->GetDebugName().find("InitialTexture") !=
+        std::string_view::npos);
+}
+
+TEST_CASE("RHI samplers describe filter and address modes", "[RHI][Sampler]")
+{
+    TestDevice device;
+    const Ant::RHI::SamplerDesc desc{
+        .m_Filter = Ant::RHI::SamplerFilter::Point,
+        .m_AddressU = Ant::RHI::SamplerAddressMode::Clamp,
+        .m_AddressV = Ant::RHI::SamplerAddressMode::Wrap,
+        .m_DebugName = "AlbedoSampler",
+    };
+
+    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(desc);
+
+    REQUIRE(sampler != nullptr);
+    CHECK(sampler->GetDesc().m_Filter == Ant::RHI::SamplerFilter::Point);
+    CHECK(sampler->GetDesc().m_AddressU == Ant::RHI::SamplerAddressMode::Clamp);
+    CHECK(sampler->GetDesc().m_AddressV == Ant::RHI::SamplerAddressMode::Wrap);
+    CHECK(sampler->GetDesc().m_DebugName == "AlbedoSampler");
 }
 
 TEST_CASE("RHI resources expose type, debug name, and access metadata", "[RHI][Resource]")
@@ -359,15 +472,13 @@ TEST_CASE("RHI command list records backend-neutral resource transitions", "[RHI
 
 TEST_CASE("RHI command list exposes texture render pass boundaries", "[RHI][Texture]")
 {
-    TestTexture texture(
-        Ant::RHI::TextureDesc{
-            .m_Width = 640,
-            .m_Height = 360,
-            .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
-            .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
-            .m_DebugName = "ViewportTexture",
-        },
-        Ant::RHI::ShaderResourceViewHandle{.m_Value = 42});
+    TestTexture texture(Ant::RHI::TextureDesc{
+        .m_Width = 640,
+        .m_Height = 360,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+        .m_DebugName = "ViewportTexture",
+    });
     TestCommandList commandList;
     Ant::RHI::TextureRenderPassDesc passDesc;
     passDesc.m_ColorTarget = &texture;
@@ -525,6 +636,41 @@ TEST_CASE("RHI command list records split mesh uniform data", "[RHI]")
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.00f));
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveIndex == 4u);
     CHECK(commandList.m_LastMeshUniformData.m_Primitive.m_PrimitiveGeneration == 2u);
+}
+
+TEST_CASE("RHI command list records base-pass material bindings", "[RHI][Material]")
+{
+    TestDevice device;
+    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 2,
+            .m_Height = 2,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "Albedo",
+        });
+    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(
+        Ant::RHI::SamplerDesc{
+            .m_DebugName = "AlbedoSampler",
+        });
+    TestCommandList commandList;
+    const Ant::RHI::MaterialBinding binding{
+        .m_BaseColor = Ant::RHI::SampledTextureBinding{
+            .m_View = texture->GetDefaultShaderResourceView(),
+            .m_Sampler = sampler.get(),
+        },
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+    };
+
+    commandList.SetMaterialBinding(binding);
+
+    REQUIRE(commandList.m_bHasMaterialBinding);
+    REQUIRE(commandList.m_LastMaterialBinding.m_BaseColor.m_View != nullptr);
+    CHECK(&commandList.m_LastMaterialBinding.m_BaseColor.m_View->GetTexture() == texture.get());
+    CHECK(commandList.m_LastMaterialBinding.m_BaseColor.m_Sampler == sampler.get());
+    CHECK(Ant::RHI::HasMaterialBindingFlag(
+        commandList.m_LastMaterialBinding.m_Flags,
+        Ant::RHI::MaterialBindingFlags::HasAlbedoTexture));
 }
 
 TEST_CASE("RHI command queue reports submitted and completed fence values", "[RHI]")

@@ -56,3 +56,28 @@ TEST_CASE("D3D12 command list pins draw resources until the submit fence retires
     CHECK(commandQueueSource.find("TrackDrawResource(*indexBuffer)") != std::string::npos);
     CHECK(commandQueueSource.find("DeferReferencedResources(fenceValue)") != std::string::npos);
 }
+
+TEST_CASE("D3D12 command list pins sampled SRV descriptors until the submit fence retires", "[RHI][D3D12][Lifetime]")
+{
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+    const std::string commandQueueHeader = ReadD3D12PrivateSource("D3D12CommandQueue.h");
+    const std::string textureHeader = ReadD3D12PrivateSource("D3D12Texture.h");
+
+    CHECK(textureHeader.find("D3D12ShaderVisibleDescriptorLease") != std::string::npos);
+    CHECK(textureHeader.find("std::shared_ptr<D3D12ShaderVisibleDescriptorLease>") != std::string::npos);
+    CHECK(commandQueueHeader.find("m_ReferencedShaderResourceDescriptors") != std::string::npos);
+    CHECK(commandQueueSource.find("TrackSampledTexture(*sampledView)") != std::string::npos);
+    CHECK(commandQueueSource.find("MarkReferencedShaderResourceDescriptors(fenceValue)") !=
+        std::string::npos);
+}
+
+TEST_CASE("D3D12 command list runs descriptor cleanup callbacks on submit or abandonment", "[RHI][D3D12][Lifetime]")
+{
+    const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
+    const std::string commandQueueHeader = ReadD3D12PrivateSource("D3D12CommandQueue.h");
+
+    CHECK(commandQueueHeader.find("AddSubmitCallback") != std::string::npos);
+    CHECK(commandQueueHeader.find("m_SubmitCallbacks") != std::string::npos);
+    CHECK(commandQueueSource.find("RunSubmitCallbacks(fenceValue)") != std::string::npos);
+    CHECK(commandQueueSource.find("RunSubmitCallbacks(0)") != std::string::npos);
+}

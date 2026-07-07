@@ -341,5 +341,5 @@ After this milestone:
 
 - Milestone 5 becomes Mini Editor and Debug Tooling.
 - Milestone 6 becomes RHI and Renderer Growth.
-- Reflection, serialization, and scripting move after those renderer and editor
-  foundations.
+- Milestone 7 becomes Materials, Textures, Shader Binding, and Basic Lighting.
+- Milestone 8 becomes Reflection, Serialization, and Script Prototype.

@@ -46,6 +46,16 @@ namespace Ant::DebugUI
                 }
             }
 
+            bool DrawImage(
+                const Ant::DebugUI::DebugUIViewportImage& image,
+                float width,
+                float height) override
+            {
+                return m_Bridge != nullptr &&
+                    image.m_TextureView != nullptr &&
+                    m_Bridge->DrawImGuiImage(*image.m_TextureView, width, height);
+            }
+
             bool ProcessRawWindowMessage(
                 void* nativeWindowHandle,
                 std::uint32_t message,

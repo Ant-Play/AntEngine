@@ -16,7 +16,7 @@ TEST_CASE("D3D12 mesh transform state rejects non-finite uniform data", "[RHI][D
 {
     Ant::D3D12::D3D12MeshTransformState state;
     Ant::RHI::MeshUniformData uniformData;
-    uniformData.m_Primitive.m_LocalToWorld[0] = std::numeric_limits<float>::quiet_NaN();
+    uniformData.m_ForwardLight.m_ColorAndIntensity[0] = std::numeric_limits<float>::quiet_NaN();
 
     state.Set(uniformData);
 
@@ -30,12 +30,14 @@ TEST_CASE("D3D12 mesh transform state accepts finite uniform data", "[RHI][D3D12
     uniformData.m_View.m_ViewProjection[0] = 2.0f;
     uniformData.m_Primitive.m_LocalToWorld[12] = 1.0f;
     uniformData.m_Primitive.m_PrimitiveIndex = 42u;
+    uniformData.m_ForwardLight.m_DirectionAndEnabled[3] = 1.0f;
 
     state.Set(uniformData);
 
     CHECK(state.GetForDraw().m_View.m_ViewProjection[0] == Catch::Approx(2.0f));
     CHECK(state.GetForDraw().m_Primitive.m_LocalToWorld[12] == Catch::Approx(1.0f));
     CHECK(state.GetForDraw().m_Primitive.m_PrimitiveIndex == 42u);
+    CHECK(state.GetForDraw().m_ForwardLight.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
 }
 
 TEST_CASE("D3D12 mesh transform state adapts legacy transform constants", "[RHI][D3D12]")

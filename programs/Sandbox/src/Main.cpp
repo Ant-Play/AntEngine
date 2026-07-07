@@ -204,7 +204,9 @@ namespace
     private:
         void BuildDemoScene()
         {
-            m_DemoMeshAsset = Ant::Sandbox::BuildSandboxDemoScene(m_World, m_DynamicSceneState);
+            m_DemoMeshAsset = Ant::Sandbox::BuildSandboxDemoScene(
+                m_World,
+                m_DynamicSceneState);
         }
 
         Ant::Scene::World m_World;

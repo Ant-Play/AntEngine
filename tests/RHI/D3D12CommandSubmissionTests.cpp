@@ -3,6 +3,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <memory>
 #include <stdexcept>
 
 TEST_CASE("D3D12 command list submission state requires a closed unsubmitted recording", "[RHI][D3D12][Lifetime]")
@@ -56,4 +57,67 @@ TEST_CASE("D3D12 command queue rejects invalid submissions before signaling a fe
     CHECK(d3d12Queue->GetLastSubmittedFenceValue() == submittedFenceValue);
 
     queue.WaitForIdle();
+}
+
+TEST_CASE("D3D12 textured material binding rejects samplers outside the static base-pass contract", "[RHI][D3D12][Material]")
+{
+    Ant::RHI::DeviceDesc desc;
+    desc.m_bEnableDebugLayer = false;
+    desc.m_bEnableGpuValidation = false;
+
+    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    std::unique_ptr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 16,
+            .m_Height = 16,
+            .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::RenderTarget,
+            .m_DebugName = "SamplerContract.Target",
+        });
+    std::unique_ptr<Ant::RHI::IRHITexture> sampledTexture = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 2,
+            .m_Height = 2,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "SamplerContract.Albedo",
+        });
+    std::unique_ptr<Ant::RHI::IRHISampler> defaultSampler =
+        device->CreateSampler(Ant::RHI::SamplerDesc{
+            .m_DebugName = "SamplerContract.LinearWrap",
+        });
+    std::unique_ptr<Ant::RHI::IRHISampler> pointSampler =
+        device->CreateSampler(Ant::RHI::SamplerDesc{
+            .m_Filter = Ant::RHI::SamplerFilter::Point,
+            .m_DebugName = "SamplerContract.PointWrap",
+        });
+    REQUIRE(sampledTexture->GetDefaultShaderResourceView() != nullptr);
+
+    commandList->Begin();
+    commandList->BeginTextureRenderPass(Ant::RHI::TextureRenderPassDesc{
+        .m_ColorTarget = renderTarget.get(),
+    });
+
+    CHECK_NOTHROW(commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+        .m_BaseColor = Ant::RHI::SampledTextureBinding{
+            .m_View = sampledTexture->GetDefaultShaderResourceView(),
+            .m_Sampler = defaultSampler.get(),
+        },
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+    }));
+    CHECK_THROWS_AS(
+        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+            .m_BaseColor = Ant::RHI::SampledTextureBinding{
+                .m_View = sampledTexture->GetDefaultShaderResourceView(),
+                .m_Sampler = pointSampler.get(),
+            },
+            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+        }),
+        std::runtime_error);
+
+    commandList->EndTextureRenderPass();
+    commandList->End();
+    device->GetGraphicsQueue().Execute(*commandList);
+    device->GetGraphicsQueue().WaitForIdle();
 }

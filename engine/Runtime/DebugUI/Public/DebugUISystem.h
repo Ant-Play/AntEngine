@@ -15,7 +15,7 @@ namespace Ant::DebugUI
 
     using DebugUIPanelHandle = std::uint64_t;
 
-    class IDebugUIBackend
+    class IDebugUIBackend : public IDebugUIImageRenderer
     {
     public:
         virtual ~IDebugUIBackend() = default;

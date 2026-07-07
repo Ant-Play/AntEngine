@@ -67,8 +67,94 @@ TEST_CASE("AntMesh loader loads a triangle mesh", "[Asset][AntMesh]")
     CheckVector3(mesh.GetVertices()[0].m_Position, 0.0, 0.0, 0.0);
     CheckVector3(mesh.GetVertices()[1].m_Position, 1.0, 0.0, 0.0);
     CheckVector3(mesh.GetVertices()[2].m_Position, 0.0, 1.0, 0.0);
+    CHECK(mesh.GetVertices()[0].m_UV.IsNearlyEqual(Ant::Math::Vector2::Zero()));
+    CheckVector3(mesh.GetVertices()[0].m_Normal, 0.0, 0.0, 1.0);
     CHECK(mesh.GetIndices() == std::vector<std::uint32_t>{ 0u, 1u, 2u });
     CHECK(mesh.Validate().IsValid());
+}
+
+TEST_CASE("AntMesh loader reads version 2 UV and normal sections", "[Asset][AntMesh]")
+{
+    std::istringstream input(
+        "ANTMESH 2\n"
+        "positions 3\n"
+        "0 0 0\n"
+        "1 0 0\n"
+        "0 1 0\n"
+        "texcoords 3\n"
+        "0 0\n"
+        "1 0\n"
+        "0 1\n"
+        "normals 3\n"
+        "0 0 1\n"
+        "0 0 1\n"
+        "0 0 1\n"
+        "indices 3\n"
+        "0 1 2\n"
+        "end\n");
+
+    const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
+
+    REQUIRE(result.IsValid());
+    const Ant::Asset::StaticMeshAsset& mesh = result.GetAsset();
+    REQUIRE(mesh.GetVertices().size() == 3);
+    CHECK(mesh.GetVertices()[1].m_UV.X() == Catch::Approx(1.0));
+    CHECK(mesh.GetVertices()[1].m_UV.Y() == Catch::Approx(0.0));
+    CheckVector3(mesh.GetVertices()[2].m_Normal, 0.0, 0.0, 1.0);
+    CHECK(mesh.Validate().IsValid());
+}
+
+TEST_CASE("AntMesh loader rejects version 2 UV and normal count mismatches", "[Asset][AntMesh]")
+{
+    SECTION("texcoord count")
+    {
+        std::istringstream input(
+            "ANTMESH 2\n"
+            "positions 3\n"
+            "0 0 0\n"
+            "1 0 0\n"
+            "0 1 0\n"
+            "texcoords 2\n"
+            "0 0\n"
+            "1 0\n"
+            "normals 3\n"
+            "0 0 1\n"
+            "0 0 1\n"
+            "0 0 1\n"
+            "indices 3\n"
+            "0 1 2\n"
+            "end\n");
+
+        const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
+
+        CHECK_FALSE(result.IsValid());
+        CHECK(Contains(result.GetErrorMessage(), "texcoord"));
+    }
+
+    SECTION("normal count")
+    {
+        std::istringstream input(
+            "ANTMESH 2\n"
+            "positions 3\n"
+            "0 0 0\n"
+            "1 0 0\n"
+            "0 1 0\n"
+            "texcoords 3\n"
+            "0 0\n"
+            "1 0\n"
+            "0 1\n"
+            "normals 2\n"
+            "0 0 1\n"
+            "0 0 1\n"
+            "indices 3\n"
+            "0 1 2\n"
+            "end\n");
+
+        const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
+
+        CHECK_FALSE(result.IsValid());
+        CHECK(Contains(result.GetErrorMessage(), "normal"));
+    }
 }
 
 TEST_CASE("AntMesh loader rejects missing or invalid header version", "[Asset][AntMesh]")
@@ -85,12 +171,12 @@ TEST_CASE("AntMesh loader rejects missing or invalid header version", "[Asset][A
 
     SECTION("unsupported version")
     {
-        std::istringstream input("ANTMESH 2\npositions 0\nindices 0\nend\n");
+        std::istringstream input("ANTMESH 3\npositions 0\nindices 0\nend\n");
 
         const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
 
         CHECK_FALSE(result.IsValid());
-        CHECK(Contains(result.GetErrorMessage(), "version 1"));
+        CHECK(Contains(result.GetErrorMessage(), "version"));
     }
 }
 
@@ -278,6 +364,8 @@ TEST_CASE("Asset public headers do not include rendering or scene modules", "[As
     const std::filesystem::path publicDir = std::filesystem::path(ANT_ASSET_PUBLIC_DIR);
     const std::vector<std::filesystem::path> headers = {
         publicDir / "AntMeshLoader.h",
+        publicDir / "MaterialAsset.h",
+        publicDir / "TextureAsset.h",
         publicDir / "StaticMeshAsset.h"
     };
 

@@ -55,7 +55,7 @@ namespace Ant::Editor
             const Ant::DebugUI::DebugUIViewportImage& image,
             const ImVec2& viewportSize)
         {
-            return image.m_TextureId != 0 &&
+            return image.m_TextureView != nullptr &&
                 image.m_Width == static_cast<float>(ToViewportImageDimension(viewportSize.x)) &&
                 image.m_Height == static_cast<float>(ToViewportImageDimension(viewportSize.y));
         }
@@ -87,7 +87,7 @@ namespace Ant::Editor
                    << " ContentRegionAvail=(" << viewportSize.x << ',' << viewportSize.y << ')'
                    << " ImageReady=" << bImageReady
                    << " SubmittedItem=" << bSubmittedViewportItem
-                   << " TextureId=0x" << std::hex << image.m_TextureId << std::dec
+                   << " TextureView=" << static_cast<const void*>(image.m_TextureView)
                    << " TextureSize=(" << image.m_Width << ',' << image.m_Height << ')'
                    << " ItemRect=(" << itemRectMin.x << ',' << itemRectMin.y
                    << ")-(" << itemRectMax.x << ',' << itemRectMax.y << ')'
@@ -145,11 +145,13 @@ namespace Ant::Editor
 
                     if (viewportSize.x > 0.0f && viewportSize.y > 0.0f)
                     {
-                        if (bImageReady)
+                        if (bImageReady &&
+                            context.m_ImageRenderer != nullptr &&
+                            context.m_ImageRenderer->DrawImage(
+                                context.m_RenderViewportImage,
+                                viewportSize.x,
+                                viewportSize.y))
                         {
-                            ImGui::Image(
-                                static_cast<ImTextureID>(context.m_RenderViewportImage.m_TextureId),
-                                viewportSize);
                         }
                         else
                         {

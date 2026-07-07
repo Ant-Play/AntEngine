@@ -2,16 +2,74 @@
 
 #include "D3D12DepthBuffer.h"
 #include "D3D12Helpers.h"
+#include "D3D12ShaderVisibleDescriptorAllocator.h"
 
 #include "RHIResource.h"
 
 #include <cstdint>
 #include <memory>
+#include <string>
+#include <string_view>
 
 namespace Ant::D3D12
 {
     class D3D12CommandQueue;
     class D3D12Device;
+    class D3D12Texture;
+
+    class D3D12ShaderVisibleDescriptorLease final
+    {
+    public:
+        D3D12ShaderVisibleDescriptorLease(
+            D3D12Device& owner,
+            D3D12ShaderVisibleDescriptor descriptor);
+        ~D3D12ShaderVisibleDescriptorLease();
+
+        D3D12ShaderVisibleDescriptorLease(const D3D12ShaderVisibleDescriptorLease&) = delete;
+        D3D12ShaderVisibleDescriptorLease& operator=(const D3D12ShaderVisibleDescriptorLease&) = delete;
+        D3D12ShaderVisibleDescriptorLease(D3D12ShaderVisibleDescriptorLease&&) = delete;
+        D3D12ShaderVisibleDescriptorLease& operator=(D3D12ShaderVisibleDescriptorLease&&) = delete;
+
+        D3D12ShaderVisibleDescriptor GetDescriptor() const noexcept;
+        void MarkUsedByFence(std::uint64_t fenceValue) noexcept;
+
+    private:
+        D3D12Device* m_Owner = nullptr;
+        D3D12ShaderVisibleDescriptor m_Descriptor{};
+        std::uint64_t m_LastUseFenceValue = 0;
+    };
+
+    class D3D12Sampler final : public Ant::RHI::IRHISampler
+    {
+    public:
+        explicit D3D12Sampler(Ant::RHI::SamplerDesc desc);
+
+        const Ant::RHI::SamplerDesc& GetDesc() const noexcept override;
+
+    private:
+        Ant::RHI::SamplerDesc m_Desc;
+    };
+
+    class D3D12ShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+    {
+    public:
+        D3D12ShaderResourceView(
+            const D3D12Texture& texture,
+            std::shared_ptr<D3D12ShaderVisibleDescriptorLease> descriptor,
+            std::string debugName);
+
+        const Ant::RHI::IRHITexture& GetTexture() const noexcept override;
+        std::string_view GetDebugName() const noexcept override;
+        D3D12_GPU_DESCRIPTOR_HANDLE GetGpuDescriptor() const noexcept;
+        D3D12_CPU_DESCRIPTOR_HANDLE GetCpuDescriptor() const noexcept;
+        D3D12ShaderVisibleDescriptor GetDescriptor() const noexcept;
+        std::shared_ptr<D3D12ShaderVisibleDescriptorLease> GetDescriptorLease() const noexcept;
+
+    private:
+        const D3D12Texture& m_Texture;
+        std::shared_ptr<D3D12ShaderVisibleDescriptorLease> m_Descriptor;
+        std::string m_DebugName;
+    };
 
     class D3D12Texture final : public Ant::RHI::IRHITexture
     {
@@ -20,7 +78,8 @@ namespace Ant::D3D12
             ID3D12Device* device,
             std::shared_ptr<D3D12CommandQueue> ownerQueue,
             D3D12Device& descriptorOwner,
-            const Ant::RHI::TextureDesc& desc);
+            const Ant::RHI::TextureDesc& desc,
+            const Ant::RHI::TextureInitialData* initialData = nullptr);
         ~D3D12Texture() override;
 
         D3D12Texture(const D3D12Texture&) = delete;
@@ -29,7 +88,7 @@ namespace Ant::D3D12
         D3D12Texture& operator=(D3D12Texture&&) = delete;
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override;
-        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override;
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override;
         Ant::RHI::ResourceAccess GetCurrentAccess() const noexcept override;
         void SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept override;
 
@@ -46,7 +105,9 @@ namespace Ant::D3D12
 
     private:
         void ValidateDesc() const;
-        void CreateResource();
+        void ValidateInitialData(const Ant::RHI::TextureInitialData* initialData) const;
+        void CreateResource(bool bNeedsInitialUpload);
+        void UploadInitialData(const Ant::RHI::TextureInitialData& initialData);
         void CreateRenderTargetView();
         void CreateShaderResourceView();
         void FreeShaderResourceView() noexcept;
@@ -58,13 +119,11 @@ namespace Ant::D3D12
         ComPtr<ID3D12DescriptorHeap> m_RtvHeap;
         D3D12DepthBuffer m_DepthBuffer;
         Ant::RHI::TextureDesc m_Desc;
-        D3D12_CPU_DESCRIPTOR_HANDLE m_SrvCpuDescriptor{};
-        D3D12_GPU_DESCRIPTOR_HANDLE m_SrvGpuDescriptor{};
+        std::unique_ptr<D3D12ShaderResourceView> m_DefaultShaderResourceView;
         std::uint32_t m_RtvDescriptorSize = 0;
         DXGI_FORMAT m_Format = DXGI_FORMAT_UNKNOWN;
         D3D12_RESOURCE_STATES m_CurrentState = D3D12_RESOURCE_STATE_COMMON;
         Ant::RHI::ResourceAccess m_CurrentAccess = Ant::RHI::ResourceAccess::Unknown;
         bool m_bHasRenderTargetView = false;
-        bool m_bHasShaderResourceView = false;
     };
 }

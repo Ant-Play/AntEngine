@@ -4,6 +4,9 @@
 #include "ActorComponent.h"
 #include "BasePassProcessor.h"
 #include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
+#include "MaterialAsset.h"
+#include "MaterialRenderResource.h"
 #include "MeshBatch.h"
 #include "PrimitiveUniformData.h"
 #include "StaticMeshAsset.h"
@@ -114,6 +117,38 @@ namespace Ant::Render
 
             return true;
         }
+
+        bool RebuildMaterialResource(
+            Ant::RHI::IRHIDevice& device,
+            RenderPrimitive& primitive,
+            const Ant::Scene::StaticMeshComponent& staticMeshComponent,
+            const std::string& debugName)
+        {
+            auto materialResource = std::make_unique<MaterialRenderResource>();
+            const std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+                staticMeshComponent.GetMaterial();
+            const std::uint64_t materialRevision =
+                staticMeshComponent.GetMaterialRevision();
+            const std::string materialDebugName = debugName + ".Material";
+
+            const bool bInitialized = material != nullptr
+                ? materialResource->Init(device, *material, materialRevision, materialDebugName)
+                : materialResource->InitFallback(
+                    device,
+                    staticMeshComponent.GetMaterialBaseColor(),
+                    materialRevision,
+                    materialDebugName);
+            if (!bInitialized)
+            {
+                return false;
+            }
+
+            primitive.SetMaterial(material);
+            primitive.m_MaterialResource = std::move(materialResource);
+            primitive.m_MaterialBaseColor = primitive.m_MaterialResource->GetBaseColor();
+            primitive.m_MaterialRevision = materialRevision;
+            return true;
+        }
     }
 
     SceneRenderer::SceneRenderer() = default;
@@ -130,7 +165,9 @@ namespace Ant::Render
     {
         const std::uint64_t syncSerial = m_RenderScene.BeginSync();
         RenderCamera camera;
+        ForwardLightUniformData forwardLightUniformData = ForwardLightUniformData::Disabled();
         bool bHasCamera = false;
+        bool bHasForwardLight = false;
         bool bSuccess = true;
         std::size_t staticMeshIndex = 0;
 
@@ -176,6 +213,21 @@ namespace Ant::Render
                             }
                         }
 
+                        if (!bHasForwardLight)
+                        {
+                            if (const auto* directionalLight =
+                                    dynamic_cast<const Ant::Scene::DirectionalLightComponent*>(&component);
+                                directionalLight != nullptr && directionalLight->IsLightEnabled())
+                            {
+                                forwardLightUniformData.m_Direction = directionalLight->GetDirection();
+                                forwardLightUniformData.m_Color = directionalLight->GetLightColor();
+                                forwardLightUniformData.m_Intensity = directionalLight->GetIntensity();
+                                forwardLightUniformData.m_bEnabled = true;
+                                bHasForwardLight = true;
+                                return;
+                            }
+                        }
+
                         const auto* staticMeshComponent = dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component);
                         if (staticMeshComponent == nullptr || !staticMeshComponent->HasStaticMesh())
                         {
@@ -213,10 +265,13 @@ namespace Ant::Render
                             primitive->m_Resource = std::move(resource);
                             primitive->m_LocalToWorld = localToWorld;
                             primitive->m_PreviousLocalToWorld = localToWorld;
-                            primitive->m_MaterialBaseColor = staticMeshComponent->GetMaterialBaseColor();
                             primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
                             primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
-                            primitive->m_MaterialRevision = staticMeshComponent->GetMaterialRevision();
+                            if (!RebuildMaterialResource(device, *primitive, *staticMeshComponent, debugName))
+                            {
+                                bSuccess = false;
+                                return;
+                            }
                         }
                         else
                         {
@@ -239,10 +294,24 @@ namespace Ant::Render
                                 primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
                             }
 
+                            const std::shared_ptr<const Ant::Asset::MaterialAsset> materialAsset =
+                                staticMeshComponent->GetMaterial();
+                            const bool bNeedsMaterialRebuild =
+                                primitive->m_Material != materialAsset ||
+                                primitive->m_MaterialRevision != staticMeshComponent->GetMaterialRevision() ||
+                                primitive->m_MaterialResource == nullptr ||
+                                !primitive->m_MaterialResource->IsValid();
+                            if (bNeedsMaterialRebuild)
+                            {
+                                if (!RebuildMaterialResource(device, *primitive, *staticMeshComponent, debugName))
+                                {
+                                    bSuccess = false;
+                                    return;
+                                }
+                            }
+
                             primitive->SetLocalToWorld(localToWorld);
-                            primitive->m_MaterialBaseColor = staticMeshComponent->GetMaterialBaseColor();
                             primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
-                            primitive->m_MaterialRevision = staticMeshComponent->GetMaterialRevision();
                         }
 
                         m_RenderScene.MarkSeen(*primitive, syncSerial);
@@ -257,6 +326,7 @@ namespace Ant::Render
 
         m_RenderScene.RemoveUnseen(syncSerial);
         m_Camera = camera;
+        m_ForwardLightUniformData = forwardLightUniformData;
         m_bHasCamera = bHasCamera;
         return true;
     }
@@ -265,6 +335,7 @@ namespace Ant::Render
     {
         m_RenderScene.Reset();
         m_Camera = RenderCamera();
+        m_ForwardLightUniformData = ForwardLightUniformData::Disabled();
         m_LastRenderStats = SceneRenderStats();
         m_bHasCamera = false;
     }
@@ -316,8 +387,17 @@ namespace Ant::Render
                 .m_PrimitiveIndex = primitive.m_Id.m_Index,
                 .m_PrimitiveGeneration = primitive.m_Id.m_Generation,
             };
+            Ant::Math::LinearColor materialBaseColor = primitive.m_MaterialBaseColor;
+            Ant::RHI::MaterialBinding materialBinding;
+            if (primitive.m_MaterialResource != nullptr && primitive.m_MaterialResource->IsValid())
+            {
+                materialBaseColor = primitive.m_MaterialResource->GetBaseColor();
+                materialBinding = primitive.m_MaterialResource->GetBinding();
+            }
             const MeshMaterialData material{
-                .m_BaseColor = primitive.m_MaterialBaseColor,
+                .m_BaseColor = materialBaseColor,
+                .m_Binding = materialBinding,
+                .m_Flags = static_cast<std::uint32_t>(materialBinding.m_Flags),
             };
             const MeshBatch batch{
                 .m_Mesh = &mesh,
@@ -325,7 +405,7 @@ namespace Ant::Render
                 .m_Material = &material,
                 .m_PassFlags = MeshPassFlags::BasePass,
             };
-            if (basePassProcessor.Submit(commandList, viewUniformData, batch))
+            if (basePassProcessor.Submit(commandList, viewUniformData, m_ForwardLightUniformData, batch))
             {
                 ++m_LastRenderStats.m_DrawCount;
                 m_LastRenderStats.m_UniformUploadBytes += sizeof(Ant::RHI::MeshUniformData);

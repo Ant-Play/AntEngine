@@ -34,7 +34,9 @@ namespace Ant::D3D12
             && IsFiniteFloatArray(uniformData.m_Primitive.m_PreviousLocalToWorld, 16)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_BoundsOrigin, 4)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_BoundsExtent, 4)
-            && std::isfinite(uniformData.m_Primitive.m_BoundsRadius);
+            && std::isfinite(uniformData.m_Primitive.m_BoundsRadius)
+            && IsFiniteFloatArray(uniformData.m_ForwardLight.m_DirectionAndEnabled, 4)
+            && IsFiniteFloatArray(uniformData.m_ForwardLight.m_ColorAndIntensity, 4);
     }
 
     class D3D12MeshTransformState final

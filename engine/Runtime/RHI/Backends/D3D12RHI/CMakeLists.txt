@@ -21,11 +21,14 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12MeshUniformUpload.h
   Private/D3D12Pipeline.cpp
   Private/D3D12Pipeline.h
+  Private/D3D12ShaderVisibleDescriptorAllocator.cpp
+  Private/D3D12ShaderVisibleDescriptorAllocator.h
   Private/D3D12SwapChain.cpp
   Private/D3D12SwapChain.h
   Private/D3D12Texture.cpp
   Private/D3D12Texture.h
   Private/D3D12RHI.cpp
+  ../../../../Shaders/Private/BasePass.ash
 )
 
 add_library(Ant::D3D12RHI ALIAS AntD3D12RHI)
@@ -51,6 +54,7 @@ target_link_libraries(AntD3D12RHI PRIVATE
 )
 
 target_compile_definitions(AntD3D12RHI PRIVATE
+  ANT_SHADER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
   NOMINMAX
   WIN32_LEAN_AND_MEAN
 )

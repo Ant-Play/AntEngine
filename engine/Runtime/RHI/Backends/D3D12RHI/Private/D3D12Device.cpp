@@ -19,6 +19,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 extern IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 
@@ -530,7 +531,7 @@ namespace Ant::D3D12
         CreateFactory();
         CreateDevice();
         m_GraphicsQueue = std::make_shared<D3D12CommandQueue>(m_Device.Get());
-        CreateImGuiSrvDescriptorHeap();
+        CreateShaderResourceDescriptorAllocators();
     }
 
     D3D12Device::~D3D12Device()
@@ -560,7 +561,10 @@ namespace Ant::D3D12
 
     std::unique_ptr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
     {
-        return std::make_unique<D3D12CommandList>(m_Device.Get(), m_GraphicsQueue);
+        return std::make_unique<D3D12CommandList>(
+            m_Device.Get(),
+            m_GraphicsQueue,
+            m_RendererSrvAllocator.GetHeap());
     }
 
     std::unique_ptr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
@@ -575,10 +579,22 @@ namespace Ant::D3D12
     }
 
     std::unique_ptr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
-        const Ant::RHI::TextureDesc& desc)
+        const Ant::RHI::TextureDesc& desc,
+        const Ant::RHI::TextureInitialData* initialData)
     {
         RetireShaderResourceDescriptors();
-        return std::make_unique<D3D12Texture>(m_Device.Get(), m_GraphicsQueue, *this, desc);
+        return std::make_unique<D3D12Texture>(
+            m_Device.Get(),
+            m_GraphicsQueue,
+            *this,
+            desc,
+            initialData);
+    }
+
+    std::unique_ptr<Ant::RHI::IRHISampler> D3D12Device::CreateSampler(
+        const Ant::RHI::SamplerDesc& desc)
+    {
+        return std::make_unique<D3D12Sampler>(desc);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
@@ -641,12 +657,12 @@ namespace Ant::D3D12
         initInfo.RTVFormat = d3d12SwapChain->GetFormat();
         initInfo.DSVFormat = DXGI_FORMAT_D24_UNORM_S8_UINT;
         initInfo.UserData = this;
-        initInfo.SrvDescriptorHeap = m_ImGuiSrvDescriptorHeap.Get();
+        initInfo.SrvDescriptorHeap = m_ImGuiSrvAllocator.GetHeap();
         initInfo.SrvDescriptorAllocFn = [](ImGui_ImplDX12_InitInfo* info,
                                            D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
                                            D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
         {
-            static_cast<D3D12Device*>(info->UserData)->AllocateShaderResourceDescriptor(
+            static_cast<D3D12Device*>(info->UserData)->AllocateImGuiShaderResourceDescriptor(
                 outCpuDescriptor,
                 outGpuDescriptor);
         };
@@ -654,7 +670,7 @@ namespace Ant::D3D12
                                           D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
                                           D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
         {
-            static_cast<D3D12Device*>(info->UserData)->FreeShaderResourceDescriptor(
+            static_cast<D3D12Device*>(info->UserData)->FreeImGuiShaderResourceDescriptor(
                 cpuDescriptor,
                 gpuDescriptor);
         };
@@ -695,7 +711,50 @@ namespace Ant::D3D12
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         ImGui::EndFrame();
+        FreeImGuiImageDescriptors(std::move(m_PendingImGuiImageDescriptors), 0);
+        m_PendingImGuiImageDescriptors.clear();
+        m_PendingImGuiImageResources.clear();
         m_bImGuiFrameActive = false;
+    }
+
+    bool D3D12Device::DrawImGuiImage(
+        const Ant::RHI::IRHIShaderResourceView& view,
+        float width,
+        float height)
+    {
+        if (!m_bImGuiInitialized || width <= 0.0f || height <= 0.0f)
+        {
+            return false;
+        }
+
+        const auto* d3d12View = dynamic_cast<const D3D12ShaderResourceView*>(&view);
+        if (d3d12View == nullptr)
+        {
+            return false;
+        }
+        const auto* d3d12Texture = dynamic_cast<const D3D12Texture*>(&d3d12View->GetTexture());
+        if (d3d12Texture == nullptr || d3d12Texture->GetResource() == nullptr)
+        {
+            return false;
+        }
+        const D3D12Texture& texture = *d3d12Texture;
+
+        RetireImGuiShaderResourceDescriptors();
+        const D3D12ShaderVisibleDescriptor imageDescriptor =
+            m_ImGuiSrvAllocator.Allocate();
+
+        m_Device->CopyDescriptorsSimple(
+            1,
+            imageDescriptor.m_Cpu,
+            d3d12View->GetCpuDescriptor(),
+            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+
+        m_PendingImGuiImageDescriptors.push_back(imageDescriptor);
+        m_PendingImGuiImageResources.push_back(texture.GetResourceRef());
+        ImGui::Image(
+            static_cast<ImTextureID>(imageDescriptor.m_Gpu.ptr),
+            ImVec2(width, height));
+        return true;
     }
 
     void D3D12Device::RenderImGui(Ant::RHI::IRHICommandList& commandList)
@@ -716,10 +775,29 @@ namespace Ant::D3D12
         m_bImGuiFrameActive = false;
         TraceImGuiFrame(m_ImGuiWindowHandle);
 
-        ID3D12DescriptorHeap* descriptorHeaps[] = {m_ImGuiSrvDescriptorHeap.Get()};
+        ID3D12DescriptorHeap* descriptorHeaps[] = {m_ImGuiSrvAllocator.GetHeap()};
         ID3D12GraphicsCommandList* nativeCommandList = d3d12CommandList->GetNativeCommandList();
         nativeCommandList->SetDescriptorHeaps(1, descriptorHeaps);
         ImGui_ImplDX12_RenderDrawData(ImGui::GetDrawData(), nativeCommandList);
+
+        if (!m_PendingImGuiImageDescriptors.empty())
+        {
+            std::vector<D3D12ShaderVisibleDescriptor> imageDescriptors =
+                std::move(m_PendingImGuiImageDescriptors);
+            std::vector<ComPtr<ID3D12Resource>> imageResources =
+                std::move(m_PendingImGuiImageResources);
+            m_PendingImGuiImageDescriptors.clear();
+            m_PendingImGuiImageResources.clear();
+            d3d12CommandList->AddSubmitCallback(
+                [this,
+                 imageDescriptors = std::move(imageDescriptors),
+                 imageResources = std::move(imageResources)](
+                    std::uint64_t fenceValue) mutable
+                {
+                    FreeImGuiImageDescriptors(std::move(imageDescriptors), fenceValue);
+                    DeferImGuiImageResources(std::move(imageResources), fenceValue);
+                });
+        }
     }
 
     bool D3D12Device::ProcessImGuiWindowMessage(
@@ -777,7 +855,20 @@ namespace Ant::D3D12
         ImGui::DestroyContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         m_ImGuiContext = nullptr;
         m_ImGuiWindowHandle = nullptr;
-        m_ImGuiSrvDescriptorUsed.fill(false);
+        FreeImGuiImageDescriptors(std::move(m_PendingImGuiImageDescriptors), 0);
+        m_PendingImGuiImageDescriptors.clear();
+        m_PendingImGuiImageResources.clear();
+        for (const auto& descriptorEntry : m_ImGuiAllocatedDescriptors)
+        {
+            try
+            {
+                m_ImGuiSrvAllocator.Free(descriptorEntry.second);
+            }
+            catch (...)
+            {
+            }
+        }
+        m_ImGuiAllocatedDescriptors.clear();
         m_bImGuiInitialized = false;
     }
 
@@ -858,131 +949,125 @@ namespace Ant::D3D12
         m_AdapterName = AdapterNameFromDescription(adapterDesc);
     }
 
-    void D3D12Device::CreateImGuiSrvDescriptorHeap()
+    void D3D12Device::CreateShaderResourceDescriptorAllocators()
     {
-        D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
-        heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-        heapDesc.NumDescriptors = ImGuiSrvDescriptorCount;
-        heapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-        ThrowIfFailed(
-            m_Device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_ImGuiSrvDescriptorHeap)),
+        m_RendererSrvAllocator.Initialize(
+            m_Device.Get(),
+            RendererSrvDescriptorCount,
+            "Create renderer SRV descriptor heap");
+        m_ImGuiSrvAllocator.Initialize(
+            m_Device.Get(),
+            ImGuiSrvDescriptorCount,
             "Create ImGui SRV descriptor heap");
-
-        m_ImGuiSrvDescriptorSize =
-            m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     }
 
-    void D3D12Device::AllocateShaderResourceDescriptor(
-        D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
-        D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
+    D3D12ShaderVisibleDescriptor D3D12Device::AllocateShaderResourceDescriptor()
     {
         RetireShaderResourceDescriptors();
-        for (std::uint32_t index = 0; index < ImGuiSrvDescriptorCount; ++index)
-        {
-            if (m_ImGuiSrvDescriptorUsed[index])
-            {
-                continue;
-            }
-
-            m_ImGuiSrvDescriptorUsed[index] = true;
-            *outCpuDescriptor = m_ImGuiSrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-            outCpuDescriptor->ptr += static_cast<SIZE_T>(index) * m_ImGuiSrvDescriptorSize;
-            *outGpuDescriptor = m_ImGuiSrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
-            outGpuDescriptor->ptr += static_cast<UINT64>(index) * m_ImGuiSrvDescriptorSize;
-            return;
-        }
-
-        throw std::runtime_error("D3D12 ImGui SRV descriptor heap exhausted");
+        return m_RendererSrvAllocator.Allocate();
     }
 
-    void D3D12Device::FreeShaderResourceDescriptor(
-        D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
+    void D3D12Device::FreeShaderResourceDescriptor(D3D12ShaderVisibleDescriptor descriptor)
     {
-        FreeShaderResourceDescriptorImmediate(cpuDescriptor, gpuDescriptor);
+        m_RendererSrvAllocator.Free(descriptor);
     }
 
     void D3D12Device::DeferredFreeShaderResourceDescriptor(
-        D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
-        D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor,
+        D3D12ShaderVisibleDescriptor descriptor,
         std::uint64_t fenceValue)
     {
-        if (fenceValue == 0)
-        {
-            FreeShaderResourceDescriptorImmediate(cpuDescriptor, gpuDescriptor);
-            return;
-        }
-
-        m_PendingShaderResourceDescriptors.push_back(PendingShaderResourceDescriptor{
-            .m_CpuDescriptor = cpuDescriptor,
-            .m_GpuDescriptor = gpuDescriptor,
-            .m_FenceValue = fenceValue,
-        });
+        m_RendererSrvAllocator.DeferredFree(descriptor, fenceValue);
         RetireShaderResourceDescriptors();
     }
 
     void D3D12Device::RetireShaderResourceDescriptors()
     {
-        if (m_PendingShaderResourceDescriptors.empty() || m_GraphicsQueue == nullptr)
+        if (m_GraphicsQueue == nullptr)
         {
             return;
         }
 
-        const std::uint64_t completedFence = m_GraphicsQueue->GetCompletedFenceValue();
-        auto writeIt = m_PendingShaderResourceDescriptors.begin();
-        for (auto readIt = m_PendingShaderResourceDescriptors.begin();
-             readIt != m_PendingShaderResourceDescriptors.end();
-             ++readIt)
-        {
-            if (readIt->m_FenceValue <= completedFence)
-            {
-                FreeShaderResourceDescriptorImmediate(
-                    readIt->m_CpuDescriptor,
-                    readIt->m_GpuDescriptor);
-                continue;
-            }
-
-            if (writeIt != readIt)
-            {
-                *writeIt = *readIt;
-            }
-            ++writeIt;
-        }
-
-        m_PendingShaderResourceDescriptors.erase(writeIt, m_PendingShaderResourceDescriptors.end());
+        m_RendererSrvAllocator.Retire(m_GraphicsQueue->GetCompletedFenceValue());
     }
 
-    void D3D12Device::FreeShaderResourceDescriptorImmediate(
+    void D3D12Device::AllocateImGuiShaderResourceDescriptor(
+        D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
+        D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor)
+    {
+        if (outCpuDescriptor == nullptr || outGpuDescriptor == nullptr)
+        {
+            throw std::runtime_error("D3D12 ImGui descriptor allocation requires output handles");
+        }
+
+        const D3D12ShaderVisibleDescriptor descriptor = m_ImGuiSrvAllocator.Allocate();
+        *outCpuDescriptor = descriptor.m_Cpu;
+        *outGpuDescriptor = descriptor.m_Gpu;
+        m_ImGuiAllocatedDescriptors[descriptor.m_Gpu.ptr] = descriptor;
+    }
+
+    void D3D12Device::FreeImGuiShaderResourceDescriptor(
         D3D12_CPU_DESCRIPTOR_HANDLE cpuDescriptor,
         D3D12_GPU_DESCRIPTOR_HANDLE gpuDescriptor)
     {
-        const D3D12_CPU_DESCRIPTOR_HANDLE firstCpuDescriptor =
-            m_ImGuiSrvDescriptorHeap->GetCPUDescriptorHandleForHeapStart();
-        const D3D12_GPU_DESCRIPTOR_HANDLE firstGpuDescriptor =
-            m_ImGuiSrvDescriptorHeap->GetGPUDescriptorHandleForHeapStart();
-        if (cpuDescriptor.ptr < firstCpuDescriptor.ptr || gpuDescriptor.ptr < firstGpuDescriptor.ptr)
+        const auto descriptorIt = m_ImGuiAllocatedDescriptors.find(gpuDescriptor.ptr);
+        if (descriptorIt == m_ImGuiAllocatedDescriptors.end() ||
+            descriptorIt->second.m_Cpu.ptr != cpuDescriptor.ptr)
         {
             throw std::runtime_error("D3D12 ImGui bridge attempted to free an invalid SRV descriptor");
         }
 
-        const SIZE_T cpuOffset = cpuDescriptor.ptr - firstCpuDescriptor.ptr;
-        const UINT64 gpuOffset = gpuDescriptor.ptr - firstGpuDescriptor.ptr;
-        if ((cpuOffset % m_ImGuiSrvDescriptorSize) != 0 ||
-            (gpuOffset % m_ImGuiSrvDescriptorSize) != 0)
+        m_ImGuiSrvAllocator.Free(descriptorIt->second);
+        m_ImGuiAllocatedDescriptors.erase(descriptorIt);
+    }
+
+    void D3D12Device::FreeImGuiImageDescriptors(
+        std::vector<D3D12ShaderVisibleDescriptor> descriptors,
+        std::uint64_t fenceValue) noexcept
+    {
+        for (const D3D12ShaderVisibleDescriptor& descriptor : descriptors)
         {
-            throw std::runtime_error("D3D12 ImGui bridge attempted to free an unaligned SRV descriptor");
+            try
+            {
+                m_ImGuiSrvAllocator.DeferredFree(descriptor, fenceValue);
+            }
+            catch (...)
+            {
+            }
+        }
+        RetireImGuiShaderResourceDescriptors();
+    }
+
+    void D3D12Device::DeferImGuiImageResources(
+        std::vector<ComPtr<ID3D12Resource>> resources,
+        std::uint64_t fenceValue) noexcept
+    {
+        if (m_GraphicsQueue == nullptr || fenceValue == 0)
+        {
+            return;
         }
 
-        const std::uint32_t cpuIndex = static_cast<std::uint32_t>(cpuOffset / m_ImGuiSrvDescriptorSize);
-        const std::uint32_t gpuIndex = static_cast<std::uint32_t>(gpuOffset / m_ImGuiSrvDescriptorSize);
-        if (cpuIndex >= ImGuiSrvDescriptorCount ||
-            gpuIndex >= ImGuiSrvDescriptorCount ||
-            cpuIndex != gpuIndex ||
-            !m_ImGuiSrvDescriptorUsed[cpuIndex])
+        for (ComPtr<ID3D12Resource>& resource : resources)
         {
-            throw std::runtime_error("D3D12 ImGui bridge attempted to free an unused SRV descriptor");
+            if (resource == nullptr)
+            {
+                continue;
+            }
+
+            ComPtr<IUnknown> object;
+            if (SUCCEEDED(resource.As(&object)))
+            {
+                m_GraphicsQueue->DeferredDelete(std::move(object), fenceValue);
+            }
+        }
+    }
+
+    void D3D12Device::RetireImGuiShaderResourceDescriptors()
+    {
+        if (m_GraphicsQueue == nullptr)
+        {
+            return;
         }
 
-        m_ImGuiSrvDescriptorUsed[cpuIndex] = false;
+        m_ImGuiSrvAllocator.Retire(m_GraphicsQueue->GetCompletedFenceValue());
     }
 }

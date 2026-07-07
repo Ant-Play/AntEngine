@@ -25,9 +25,9 @@ namespace
         }
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
-        Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+        const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
         {
-            return Ant::RHI::ShaderResourceViewHandle{.m_Value = 7};
+            return nullptr;
         }
 
     private:
@@ -79,6 +79,7 @@ namespace
         }
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
 

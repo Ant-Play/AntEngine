@@ -11,11 +11,13 @@
 
 namespace Ant::Asset
 {
+    class MaterialAsset;
     class StaticMeshAsset;
 }
 
 namespace Ant::Render
 {
+    class MaterialRenderResource;
     class StaticMeshRenderResource;
 
     struct RenderPrimitiveKey
@@ -46,6 +48,7 @@ namespace Ant::Render
         Transform = 1 << 1,
         Resource = 1 << 2,
         Removed = 1 << 3,
+        Material = 1 << 4,
     };
 
     constexpr RenderPrimitiveDirtyFlags operator|(
@@ -83,13 +86,16 @@ namespace Ant::Render
 
         bool SetLocalToWorld(const Ant::Math::Matrix4x4& localToWorld) noexcept;
         bool SetStaticMesh(std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept;
+        bool SetMaterial(std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept;
         void AddDirtyFlag(RenderPrimitiveDirtyFlags flag) noexcept;
         void ClearDirtyFlags() noexcept;
 
         RenderPrimitiveKey m_Key;
         RenderPrimitiveId m_Id;
         std::shared_ptr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
+        std::shared_ptr<const Ant::Asset::MaterialAsset> m_Material;
         std::unique_ptr<StaticMeshRenderResource> m_Resource;
+        std::unique_ptr<MaterialRenderResource> m_MaterialResource;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::LinearColor m_MaterialBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);

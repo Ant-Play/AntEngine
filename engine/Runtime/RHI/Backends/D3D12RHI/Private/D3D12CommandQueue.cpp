@@ -121,6 +121,44 @@ namespace Ant::D3D12
             return *d3d12Texture;
         }
 
+        const D3D12Texture& CastTexture(const Ant::RHI::IRHITexture& texture)
+        {
+            const D3D12Texture* d3d12Texture = dynamic_cast<const D3D12Texture*>(&texture);
+            if (d3d12Texture == nullptr)
+            {
+                throw std::runtime_error("D3D12 command list received a non-D3D12 texture");
+            }
+            return *d3d12Texture;
+        }
+
+        const D3D12ShaderResourceView& CastShaderResourceView(
+            const Ant::RHI::IRHIShaderResourceView& view)
+        {
+            const D3D12ShaderResourceView* d3d12View = dynamic_cast<const D3D12ShaderResourceView*>(&view);
+            if (d3d12View == nullptr)
+            {
+                throw std::runtime_error("D3D12 command list received a non-D3D12 texture view");
+            }
+            return *d3d12View;
+        }
+
+        D3D12Sampler& CastSampler(Ant::RHI::IRHISampler& sampler)
+        {
+            D3D12Sampler* d3d12Sampler = dynamic_cast<D3D12Sampler*>(&sampler);
+            if (d3d12Sampler == nullptr)
+            {
+                throw std::runtime_error("D3D12 command list received a non-D3D12 sampler");
+            }
+            return *d3d12Sampler;
+        }
+
+        bool IsSupportedBasePassStaticSampler(const Ant::RHI::SamplerDesc& desc) noexcept
+        {
+            return desc.m_Filter == Ant::RHI::SamplerFilter::Linear &&
+                desc.m_AddressU == Ant::RHI::SamplerAddressMode::Wrap &&
+                desc.m_AddressV == Ant::RHI::SamplerAddressMode::Wrap;
+        }
+
         Ant::RHI::ViewportDesc ResolveSwapChainRenderViewport(
             const D3D12SwapChain& swapChain,
             const Ant::RHI::ViewportDesc& requestedViewport)
@@ -274,9 +312,11 @@ namespace Ant::D3D12
 
     D3D12CommandList::D3D12CommandList(
         ID3D12Device* device,
-        std::shared_ptr<D3D12CommandQueue> commandQueue)
+        std::shared_ptr<D3D12CommandQueue> commandQueue,
+        ID3D12DescriptorHeap* shaderResourceDescriptorHeap)
         : m_Device(device)
         , m_CommandQueue(std::move(commandQueue))
+        , m_ShaderResourceDescriptorHeap(shaderResourceDescriptorHeap)
         , m_FrameResources(device, FrameResourceCount)
     {
         ThrowIfFailed(
@@ -293,6 +333,9 @@ namespace Ant::D3D12
 
     D3D12CommandList::~D3D12CommandList()
     {
+        RunSubmitCallbacks(0);
+        m_ReferencedShaderResourceDescriptors.clear();
+        m_ReferencedResources.clear();
         if (m_CommandQueue != nullptr)
         {
             m_CommandQueue->WaitForFenceValue(m_FrameResources.GetLastSubmittedFenceValue());
@@ -337,6 +380,7 @@ namespace Ant::D3D12
         m_CurrentRenderViewport = {};
         m_bCurrentDepthEnabled = false;
         m_MeshTransformState.Reset();
+        m_CurrentMaterialBinding = {};
         m_ReferencedResources.clear();
         m_SubmissionState.MarkRecording();
     }
@@ -629,6 +673,46 @@ namespace Ant::D3D12
         m_MeshTransformState.Set(uniformData);
     }
 
+    void D3D12CommandList::SetMaterialBinding(const Ant::RHI::MaterialBinding& binding)
+    {
+        if (!m_bOpen)
+        {
+            throw std::runtime_error("SetMaterialBinding called before command list Begin");
+        }
+        if (!m_bRenderPassActive)
+        {
+            throw std::runtime_error("SetMaterialBinding called outside an active render pass");
+        }
+
+        if (Ant::RHI::HasMaterialBindingFlag(
+                binding.m_Flags,
+                Ant::RHI::MaterialBindingFlags::HasAlbedoTexture))
+        {
+            if (binding.m_BaseColor.m_View == nullptr || binding.m_BaseColor.m_Sampler == nullptr)
+            {
+                throw std::runtime_error("D3D12 material binding requires texture view and sampler");
+            }
+
+            const D3D12ShaderResourceView& view = CastShaderResourceView(*binding.m_BaseColor.m_View);
+            const D3D12Texture& texture = CastTexture(view.GetTexture());
+            D3D12Sampler& sampler = CastSampler(*binding.m_BaseColor.m_Sampler);
+            if (!IsSupportedBasePassStaticSampler(sampler.GetDesc()))
+            {
+                throw std::runtime_error(
+                    "D3D12 material sampler must match the base-pass static linear-wrap sampler");
+            }
+            if (!Ant::RHI::HasTextureUsage(
+                    texture.GetDesc().m_Usage,
+                    Ant::RHI::TextureUsage::ShaderResource) ||
+                !texture.HasShaderResourceView())
+            {
+                throw std::runtime_error("D3D12 material texture requires shader-resource usage and SRV");
+            }
+        }
+
+        m_CurrentMaterialBinding = binding;
+    }
+
     void D3D12CommandList::DrawMesh(const Ant::RHI::DrawMeshDesc& desc)
     {
         if (!m_bOpen)
@@ -711,11 +795,31 @@ namespace Ant::D3D12
                 m_Device,
                 m_CurrentFrameContext->GetTransientUniformAllocator(),
                 uniformData);
+        const bool bTextured = Ant::RHI::HasMaterialBindingFlag(
+            m_CurrentMaterialBinding.m_Flags,
+            Ant::RHI::MaterialBindingFlags::HasAlbedoTexture);
+        if (bTextured)
+        {
+            if (m_ShaderResourceDescriptorHeap == nullptr)
+            {
+                throw std::runtime_error("D3D12 textured mesh draw requires a shader resource descriptor heap");
+            }
+            const auto* sampledView =
+                dynamic_cast<const D3D12ShaderResourceView*>(m_CurrentMaterialBinding.m_BaseColor.m_View);
+            if (sampledView == nullptr)
+            {
+                throw std::runtime_error("D3D12 textured mesh draw received a non-D3D12 albedo view");
+            }
+            TrackSampledTexture(*sampledView);
+            ID3D12DescriptorHeap* descriptorHeaps[] = {m_ShaderResourceDescriptorHeap};
+            m_CommandList->SetDescriptorHeaps(1, descriptorHeaps);
+        }
         const D3D12MeshPipelineKey pipelineKey{
             .m_RenderTargetFormat = m_CurrentRenderTargetFormat,
             .m_DepthStencilFormat = m_CurrentDepthStencilFormat,
             .m_bDepthEnabled = m_bCurrentDepthEnabled,
             .m_bDepthWriteEnabled = m_bCurrentDepthEnabled,
+            .m_bTextured = bTextured,
             .m_DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL,
         };
         auto pipelineIt = m_MeshPipelineCache.find(pipelineKey);
@@ -731,6 +835,7 @@ namespace Ant::D3D12
             m_CurrentRenderViewport,
             desc,
             uniformBindings,
+            m_CurrentMaterialBinding,
             *vertexBuffer,
             *indexBuffer);
     }
@@ -759,6 +864,16 @@ namespace Ant::D3D12
         return m_CommandList.Get();
     }
 
+    void D3D12CommandList::AddSubmitCallback(std::function<void(std::uint64_t)> callback)
+    {
+        if (!callback)
+        {
+            return;
+        }
+
+        m_SubmitCallbacks.push_back(std::move(callback));
+    }
+
     void D3D12CommandList::ValidateReadyForSubmit() const
     {
         m_SubmissionState.ValidateReadyForSubmit();
@@ -775,6 +890,8 @@ namespace Ant::D3D12
         m_FrameResources.MarkSubmitted(*m_CurrentFrameContext, fenceValue);
         m_CurrentFrameContext = nullptr;
         DeferReferencedResources(fenceValue);
+        MarkReferencedShaderResourceDescriptors(fenceValue);
+        RunSubmitCallbacks(fenceValue);
         m_SubmissionState.MarkSubmitted();
     }
 
@@ -786,6 +903,18 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 DrawMesh attempted to reference a null buffer resource");
         }
         m_ReferencedResources.push_back(std::move(resource));
+    }
+
+    void D3D12CommandList::TrackSampledTexture(const D3D12ShaderResourceView& view)
+    {
+        const D3D12Texture& texture = CastTexture(view.GetTexture());
+        ComPtr<ID3D12Resource> resource = texture.GetResourceRef();
+        if (resource == nullptr)
+        {
+            throw std::runtime_error("D3D12 DrawMesh attempted to reference a null texture resource");
+        }
+        m_ReferencedResources.push_back(std::move(resource));
+        m_ReferencedShaderResourceDescriptors.push_back(view.GetDescriptorLease());
     }
 
     void D3D12CommandList::DeferReferencedResources(std::uint64_t fenceValue)
@@ -808,6 +937,40 @@ namespace Ant::D3D12
             m_CommandQueue->DeferredDelete(std::move(object), fenceValue);
         }
         m_ReferencedResources.clear();
+    }
+
+    void D3D12CommandList::MarkReferencedShaderResourceDescriptors(
+        std::uint64_t fenceValue) noexcept
+    {
+        for (const std::shared_ptr<D3D12ShaderVisibleDescriptorLease>& descriptor :
+             m_ReferencedShaderResourceDescriptors)
+        {
+            if (descriptor != nullptr)
+            {
+                descriptor->MarkUsedByFence(fenceValue);
+            }
+        }
+        m_ReferencedShaderResourceDescriptors.clear();
+    }
+
+    void D3D12CommandList::RunSubmitCallbacks(std::uint64_t fenceValue) noexcept
+    {
+        std::vector<std::function<void(std::uint64_t)>> callbacks;
+        callbacks.swap(m_SubmitCallbacks);
+
+        for (const std::function<void(std::uint64_t)>& callback : callbacks)
+        {
+            try
+            {
+                if (callback)
+                {
+                    callback(fenceValue);
+                }
+            }
+            catch (...)
+            {
+            }
+        }
     }
 
     D3D12CommandQueue::D3D12CommandQueue(ID3D12Device* device)

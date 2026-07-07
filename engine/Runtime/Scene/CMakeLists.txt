@@ -3,6 +3,7 @@ add_library(AntScene STATIC
   Public/ActorComponent.h
   Public/ActorHandle.h
   Public/CameraComponent.h
+  Public/DirectionalLightComponent.h
   Public/Level.h
   Public/SceneComponent.h
   Public/StaticMeshComponent.h
@@ -10,6 +11,7 @@ add_library(AntScene STATIC
   Private/Actor.cpp
   Private/ActorComponent.cpp
   Private/CameraComponent.cpp
+  Private/DirectionalLightComponent.cpp
   Private/Level.cpp
   Private/SceneComponent.cpp
   Private/StaticMeshComponent.cpp

@@ -79,6 +79,22 @@ namespace Ant::Asset
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex position is not finite.");
             }
+
+            const Ant::Math::Vector2& uv = m_Vertices[vertexIndex].m_UV;
+            if (!std::isfinite(uv.X()) || !std::isfinite(uv.Y()))
+            {
+                return MeshValidationResult::Failure("StaticMeshAsset vertex UV is not finite.");
+            }
+
+            const Ant::Math::Vector3& normal = m_Vertices[vertexIndex].m_Normal;
+            if (!std::isfinite(normal.X()) || !std::isfinite(normal.Y()) || !std::isfinite(normal.Z()))
+            {
+                return MeshValidationResult::Failure("StaticMeshAsset vertex normal is not finite.");
+            }
+            if (normal.Size() <= std::numeric_limits<double>::epsilon())
+            {
+                return MeshValidationResult::Failure("StaticMeshAsset vertex normal must be non-zero.");
+            }
         }
 
         if (m_Vertices.size() > static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))

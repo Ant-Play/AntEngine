@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ForwardLightUniformData.h"
 #include "RenderCamera.h"
 #include "RenderGraphBuilder.h"
 #include "RenderScene.h"
@@ -62,6 +63,7 @@ namespace Ant::Render
     private:
         RenderScene m_RenderScene;
         RenderCamera m_Camera;
+        ForwardLightUniformData m_ForwardLightUniformData;
         mutable SceneRenderStats m_LastRenderStats;
         std::uint32_t m_ViewportWidth = 0;
         std::uint32_t m_ViewportHeight = 0;

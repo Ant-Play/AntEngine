@@ -3,6 +3,7 @@
 #include "D3D12Helpers.h"
 
 #include "RHIFrame.h"
+#include "RHIResource.h"
 
 #include <cstddef>
 
@@ -17,6 +18,7 @@ namespace Ant::D3D12
         DXGI_FORMAT m_DepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         bool m_bDepthEnabled = false;
         bool m_bDepthWriteEnabled = false;
+        bool m_bTextured = false;
         D3D12_COMPARISON_FUNC m_DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
 
         friend constexpr bool operator==(
@@ -42,6 +44,7 @@ namespace Ant::D3D12
             const Ant::RHI::ViewportDesc& viewportDesc,
             const Ant::RHI::DrawMeshDesc& desc,
             const D3D12MeshUniformGpuBindings& uniformBindings,
+            const Ant::RHI::MaterialBinding& materialBinding,
             const D3D12Buffer& vertexBuffer,
             const D3D12Buffer& indexBuffer) const;
 

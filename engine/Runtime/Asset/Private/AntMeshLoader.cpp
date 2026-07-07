@@ -18,7 +18,7 @@ namespace Ant::Asset
     namespace
     {
         constexpr const char* AntMeshFormatHint =
-            "Expected .antmesh format: ANTMESH 1, positions N, N xyz rows, indices M, M uint32 indices, end.";
+            "Expected .antmesh format: ANTMESH 1 positions/indices/end or ANTMESH 2 positions/texcoords/normals/indices/end.";
         constexpr std::uint64_t MaxAntMeshSectionCount = 1'000'000;
 
         bool ReadToken(std::istream& input, std::string& outToken)
@@ -39,7 +39,7 @@ namespace Ant::Asset
             return result.ec == std::errc() && result.ptr == end;
         }
 
-        bool ParsePositionToken(const std::string& token, double& outValue)
+        bool ParseFiniteFloatToken(const std::string& token, double& outValue)
         {
             std::istringstream parser(token);
             parser >> outValue;
@@ -116,6 +116,55 @@ namespace Ant::Asset
             outIndex = static_cast<std::uint32_t>(parsed);
             return true;
         }
+
+        bool ReadVector3(
+            std::istream& input,
+            const char* label,
+            std::size_t rowIndex,
+            Ant::Math::Vector3& outValue,
+            std::string& outError)
+        {
+            std::string token;
+            double x = 0.0;
+            double y = 0.0;
+            double z = 0.0;
+
+            for (double* component : { &x, &y, &z })
+            {
+                if (!ReadToken(input, token) || !ParseFiniteFloatToken(token, *component))
+                {
+                    outError = std::string("Invalid ") + label + " value at row " + std::to_string(rowIndex) + ".";
+                    return false;
+                }
+            }
+
+            outValue = Ant::Math::Vector3(x, y, z);
+            return true;
+        }
+
+        bool ReadVector2(
+            std::istream& input,
+            const char* label,
+            std::size_t rowIndex,
+            Ant::Math::Vector2& outValue,
+            std::string& outError)
+        {
+            std::string token;
+            double x = 0.0;
+            double y = 0.0;
+
+            for (double* component : { &x, &y })
+            {
+                if (!ReadToken(input, token) || !ParseFiniteFloatToken(token, *component))
+                {
+                    outError = std::string("Invalid ") + label + " value at row " + std::to_string(rowIndex) + ".";
+                    return false;
+                }
+            }
+
+            outValue = Ant::Math::Vector2(x, y);
+            return true;
+        }
     }
 
     AntMeshLoadResult AntMeshLoadResult::Success(StaticMeshAsset asset)
@@ -167,9 +216,18 @@ namespace Ant::Asset
             return Error("Missing ANTMESH version. Only version 1 is supported.");
         }
 
-        if (token != "1")
+        int version = 0;
+        if (token == "1")
         {
-            return Error("Unsupported ANTMESH version '" + token + "'. Only version 1 is supported.");
+            version = 1;
+        }
+        else if (token == "2")
+        {
+            version = 2;
+        }
+        else
+        {
+            return Error("Unsupported ANTMESH version '" + token + "'. Versions 1 and 2 are supported.");
         }
 
         AntMeshLoadResult sectionResult = ReadExpectedToken(input, "positions", "positions section");
@@ -189,19 +247,68 @@ namespace Ant::Asset
         vertices.reserve(positionCount);
         for (std::size_t positionIndex = 0; positionIndex < positionCount; ++positionIndex)
         {
-            double x = 0.0;
-            double y = 0.0;
-            double z = 0.0;
-
-            for (double* component : { &x, &y, &z })
+            Ant::Math::Vector3 position;
+            if (!ReadVector3(input, "position", positionIndex, position, parseError))
             {
-                if (!ReadToken(input, token) || !ParsePositionToken(token, *component))
-                {
-                    return Error("Invalid position value at position " + std::to_string(positionIndex) + ".");
-                }
+                return Error(parseError);
             }
 
-            vertices.push_back(StaticMeshVertex{ Ant::Math::Vector3(x, y, z) });
+            vertices.push_back(StaticMeshVertex{ .m_Position = position });
+        }
+
+        if (version == 2)
+        {
+            sectionResult = ReadExpectedToken(input, "texcoords", "texcoords section");
+            if (!sectionResult.IsValid())
+            {
+                return sectionResult;
+            }
+
+            std::size_t texcoordCount = 0;
+            if (!ReadCount(input, "texcoords", texcoordCount, parseError))
+            {
+                return Error(parseError);
+            }
+            if (texcoordCount != vertices.size())
+            {
+                return Error("ANTMESH 2 texcoord count must match positions count.");
+            }
+
+            for (std::size_t texcoordIndex = 0; texcoordIndex < texcoordCount; ++texcoordIndex)
+            {
+                Ant::Math::Vector2 uv;
+                if (!ReadVector2(input, "texcoord", texcoordIndex, uv, parseError))
+                {
+                    return Error(parseError);
+                }
+                vertices[texcoordIndex].m_UV = uv;
+            }
+
+            sectionResult = ReadExpectedToken(input, "normals", "normals section");
+            if (!sectionResult.IsValid())
+            {
+                return sectionResult;
+            }
+
+            std::size_t normalCount = 0;
+            if (!ReadCount(input, "normals", normalCount, parseError))
+            {
+                return Error(parseError);
+            }
+            if (normalCount != vertices.size())
+            {
+                return Error("ANTMESH 2 normal count must match positions count.");
+            }
+
+            for (std::size_t normalIndex = 0; normalIndex < normalCount; ++normalIndex)
+            {
+                Ant::Math::Vector3 normal;
+                if (!ReadVector3(input, "normal", normalIndex, normal, parseError))
+                {
+                    return Error(parseError);
+                }
+                vertices[normalIndex].m_Normal = normal;
+            }
         }
 
         sectionResult = ReadExpectedToken(input, "indices", "indices section");

@@ -26,6 +26,8 @@ namespace Ant::Asset
     struct StaticMeshVertex
     {
         Ant::Math::Vector3 m_Position;
+        Ant::Math::Vector2 m_UV = Ant::Math::Vector2::Zero();
+        Ant::Math::Vector3 m_Normal = Ant::Math::Vector3::UpVector();
     };
 
     class StaticMeshAsset

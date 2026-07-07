@@ -1,8 +1,12 @@
 add_library(AntAsset STATIC
   Public/AntMeshLoader.h
+  Public/MaterialAsset.h
   Public/StaticMeshAsset.h
+  Public/TextureAsset.h
   Private/AntMeshLoader.cpp
+  Private/MaterialAsset.cpp
   Private/StaticMeshAsset.cpp
+  Private/TextureAsset.cpp
 )
 
 add_library(Ant::Asset ALIAS AntAsset)

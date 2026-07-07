@@ -16,6 +16,10 @@ namespace Ant::D3D12
             Ant::RHI::IRHISwapChain& swapChain) = 0;
         virtual void BeginImGuiFrame() = 0;
         virtual void EndImGuiFrame() = 0;
+        [[nodiscard]] virtual bool DrawImGuiImage(
+            const Ant::RHI::IRHIShaderResourceView& view,
+            float width,
+            float height) = 0;
         virtual void RenderImGui(Ant::RHI::IRHICommandList& commandList) = 0;
         [[nodiscard]] virtual bool ProcessImGuiWindowMessage(
             void* nativeWindowHandle,

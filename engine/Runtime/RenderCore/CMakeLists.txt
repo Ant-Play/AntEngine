@@ -1,5 +1,7 @@
 add_library(AntRenderCore STATIC
+  Public/BasePassShaderTypes.h
   Public/FrameRenderContext.h
+  Public/ForwardLightUniformData.h
   Public/MeshBatch.h
   Public/PrimitiveUniformData.h
   Public/RenderCamera.h

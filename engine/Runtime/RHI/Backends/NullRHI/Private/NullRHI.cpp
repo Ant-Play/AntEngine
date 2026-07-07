@@ -7,6 +7,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -49,19 +50,53 @@ namespace Ant::NullRHI
             std::vector<std::uint8_t> m_Bytes;
         };
 
+        class NullShaderResourceView final : public Ant::RHI::IRHIShaderResourceView
+        {
+        public:
+            NullShaderResourceView(const Ant::RHI::IRHITexture& texture, std::string debugName)
+                : m_Texture(texture)
+                , m_DebugName(std::move(debugName))
+            {
+            }
+
+            const Ant::RHI::IRHITexture& GetTexture() const noexcept override
+            {
+                return m_Texture;
+            }
+
+            std::string_view GetDebugName() const noexcept override
+            {
+                return m_DebugName;
+            }
+
+        private:
+            const Ant::RHI::IRHITexture& m_Texture;
+            std::string m_DebugName;
+        };
+
         class NullTexture final : public Ant::RHI::IRHITexture
         {
         public:
             NullTexture(
                 Ant::RHI::TextureDesc desc,
-                Ant::RHI::ShaderResourceViewHandle shaderResourceView)
+                const Ant::RHI::TextureInitialData* initialData)
                 : m_Desc(std::move(desc))
-                , m_ShaderResourceView(shaderResourceView)
                 , m_CurrentAccess(
-                    m_ShaderResourceView.m_Value != 0
+                    Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource)
                         ? Ant::RHI::ResourceAccess::ShaderResource
                         : Ant::RHI::ResourceAccess::Unknown)
             {
+                if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
+                {
+                    m_DefaultShaderResourceView =
+                        std::make_unique<NullShaderResourceView>(*this, m_Desc.m_DebugName + ".SRV");
+                }
+
+                if (initialData != nullptr && initialData->m_Data != nullptr)
+                {
+                    const auto* begin = static_cast<const std::uint8_t*>(initialData->m_Data);
+                    m_Bytes.assign(begin, begin + initialData->m_SizeInBytes);
+                }
             }
 
             const Ant::RHI::TextureDesc& GetDesc() const noexcept override
@@ -69,9 +104,9 @@ namespace Ant::NullRHI
                 return m_Desc;
             }
 
-            Ant::RHI::ShaderResourceViewHandle GetShaderResourceView() const noexcept override
+            const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
             {
-                return m_ShaderResourceView;
+                return m_DefaultShaderResourceView.get();
             }
 
             Ant::RHI::ResourceAccess GetCurrentAccess() const noexcept override
@@ -86,8 +121,26 @@ namespace Ant::NullRHI
 
         private:
             Ant::RHI::TextureDesc m_Desc;
-            Ant::RHI::ShaderResourceViewHandle m_ShaderResourceView;
+            std::unique_ptr<NullShaderResourceView> m_DefaultShaderResourceView;
             Ant::RHI::ResourceAccess m_CurrentAccess = Ant::RHI::ResourceAccess::Unknown;
+            std::vector<std::uint8_t> m_Bytes;
+        };
+
+        class NullSampler final : public Ant::RHI::IRHISampler
+        {
+        public:
+            explicit NullSampler(Ant::RHI::SamplerDesc desc)
+                : m_Desc(std::move(desc))
+            {
+            }
+
+            const Ant::RHI::SamplerDesc& GetDesc() const noexcept override
+            {
+                return m_Desc;
+            }
+
+        private:
+            Ant::RHI::SamplerDesc m_Desc;
         };
 
         class NullSwapChain final : public Ant::RHI::IRHISwapChain
@@ -150,6 +203,7 @@ namespace Ant::NullRHI
                 m_bRecordedRenderPass = false;
                 m_ActiveRenderPass = NullRenderPassKind::None;
                 m_CurrentTextureRenderTarget = nullptr;
+                m_CurrentMaterialBinding = {};
             }
 
             void Transition(const Ant::RHI::ResourceTransitionDesc& desc) override
@@ -250,6 +304,13 @@ namespace Ant::NullRHI
                 EnsureActiveRenderPass();
             }
 
+            void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override
+            {
+                EnsureActiveRenderPass();
+                ValidateMaterialBinding(binding);
+                m_CurrentMaterialBinding = binding;
+            }
+
             void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override
             {
                 EnsureActiveRenderPass();
@@ -320,6 +381,40 @@ namespace Ant::NullRHI
                 }
 
                 return *nullTexture;
+            }
+
+            static const NullTexture& ValidateTexture(const Ant::RHI::IRHITexture& texture)
+            {
+                const auto* nullTexture = dynamic_cast<const NullTexture*>(&texture);
+                if (nullTexture == nullptr)
+                {
+                    throw std::invalid_argument("NullRHI command list received a non-NullRHI texture");
+                }
+
+                return *nullTexture;
+            }
+
+            static const NullShaderResourceView& ValidateShaderResourceView(
+                const Ant::RHI::IRHIShaderResourceView& view)
+            {
+                const auto* nullView = dynamic_cast<const NullShaderResourceView*>(&view);
+                if (nullView == nullptr)
+                {
+                    throw std::invalid_argument("NullRHI command list received a non-NullRHI texture view");
+                }
+
+                return *nullView;
+            }
+
+            static NullSampler& ValidateSampler(Ant::RHI::IRHISampler& sampler)
+            {
+                auto* nullSampler = dynamic_cast<NullSampler*>(&sampler);
+                if (nullSampler == nullptr)
+                {
+                    throw std::invalid_argument("NullRHI command list received a non-NullRHI sampler");
+                }
+
+                return *nullSampler;
             }
 
             static void ValidateDepthAttachment(const Ant::RHI::DepthAttachmentDesc& desc)
@@ -438,8 +533,42 @@ namespace Ant::NullRHI
                 }
             }
 
+            static void ValidateMaterialBinding(const Ant::RHI::MaterialBinding& binding)
+            {
+                const bool bHasAlbedoTexture = Ant::RHI::HasMaterialBindingFlag(
+                    binding.m_Flags,
+                    Ant::RHI::MaterialBindingFlags::HasAlbedoTexture);
+                if (!bHasAlbedoTexture)
+                {
+                    if (binding.m_BaseColor.m_View != nullptr || binding.m_BaseColor.m_Sampler != nullptr)
+                    {
+                        throw std::invalid_argument(
+                            "NullRHI untextured material binding must not carry texture view or sampler objects");
+                    }
+                    return;
+                }
+
+                if (binding.m_BaseColor.m_View == nullptr || binding.m_BaseColor.m_Sampler == nullptr)
+                {
+                    throw std::invalid_argument("NullRHI textured material binding requires texture view and sampler");
+                }
+
+                const NullShaderResourceView& view = ValidateShaderResourceView(*binding.m_BaseColor.m_View);
+                const NullTexture& texture = ValidateTexture(view.GetTexture());
+                (void)ValidateSampler(*binding.m_BaseColor.m_Sampler);
+                if (!Ant::RHI::HasTextureUsage(
+                        texture.GetDesc().m_Usage,
+                        Ant::RHI::TextureUsage::ShaderResource) ||
+                    texture.GetDefaultShaderResourceView() == nullptr)
+                {
+                    throw std::invalid_argument(
+                        "NullRHI textured material binding requires a shader-resource texture view");
+                }
+            }
+
             NullRenderPassKind m_ActiveRenderPass = NullRenderPassKind::None;
             NullTexture* m_CurrentTextureRenderTarget = nullptr;
+            Ant::RHI::MaterialBinding m_CurrentMaterialBinding;
             std::uint32_t m_DrawCount = 0;
             bool m_bBegan = false;
             bool m_bEnded = false;
@@ -514,17 +643,17 @@ namespace Ant::NullRHI
             }
 
             std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
-                const Ant::RHI::TextureDesc& desc) override
+                const Ant::RHI::TextureDesc& desc,
+                const Ant::RHI::TextureInitialData* initialData = nullptr) override
             {
-                ValidateTextureDesc(desc);
+                ValidateTextureDesc(desc, initialData);
+                return std::make_unique<NullTexture>(desc, initialData);
+            }
 
-                Ant::RHI::ShaderResourceViewHandle shaderResourceView;
-                if (Ant::RHI::HasTextureUsage(desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
-                {
-                    shaderResourceView.m_Value = m_NextShaderResourceViewHandle++;
-                }
-
-                return std::make_unique<NullTexture>(desc, shaderResourceView);
+            std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+                const Ant::RHI::SamplerDesc& desc) override
+            {
+                return std::make_unique<NullSampler>(desc);
             }
 
             Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
@@ -567,7 +696,9 @@ namespace Ant::NullRHI
                 }
             }
 
-            static void ValidateTextureDesc(const Ant::RHI::TextureDesc& desc)
+            static void ValidateTextureDesc(
+                const Ant::RHI::TextureDesc& desc,
+                const Ant::RHI::TextureInitialData* initialData)
             {
                 if (desc.m_Width == 0 || desc.m_Height == 0)
                 {
@@ -581,10 +712,32 @@ namespace Ant::NullRHI
                 {
                     throw std::invalid_argument("NullRHI texture usage cannot be none");
                 }
+                if (initialData == nullptr)
+                {
+                    return;
+                }
+
+                const Ant::RHI::FormatInfo formatInfo = Ant::RHI::GetFormatInfo(desc.m_Format);
+                if (formatInfo.m_BytesPerPixel == 0 || formatInfo.m_bIsDepthStencil)
+                {
+                    throw std::invalid_argument("NullRHI texture initial data requires a color format");
+                }
+                const std::uint64_t minimumRowPitch =
+                    static_cast<std::uint64_t>(desc.m_Width) * formatInfo.m_BytesPerPixel;
+                if (initialData->m_Data == nullptr ||
+                    initialData->m_RowPitchInBytes < minimumRowPitch)
+                {
+                    throw std::invalid_argument("NullRHI texture initial data has an invalid row pitch");
+                }
+                const std::uint64_t requiredBytes =
+                    static_cast<std::uint64_t>(initialData->m_RowPitchInBytes) * desc.m_Height;
+                if (initialData->m_SizeInBytes < requiredBytes)
+                {
+                    throw std::invalid_argument("NullRHI texture initial data is smaller than the texture rows");
+                }
             }
 
             NullCommandQueue m_GraphicsQueue;
-            std::uintptr_t m_NextShaderResourceViewHandle = 1;
         };
 
         std::unique_ptr<Ant::RHI::IRHIDevice> CreateNullDevice(const Ant::RHI::DeviceDesc& desc)

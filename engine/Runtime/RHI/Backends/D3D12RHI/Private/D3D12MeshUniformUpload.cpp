@@ -152,6 +152,15 @@ namespace Ant::D3D12
         return constants;
     }
 
+    D3D12ForwardLightUniformConstants MakeD3D12ForwardLightUniformConstants(
+        const Ant::RHI::MeshForwardLightUniformData& uniformData)
+    {
+        D3D12ForwardLightUniformConstants constants;
+        CopyFloat4(constants.m_DirectionAndEnabled, uniformData.m_DirectionAndEnabled);
+        CopyFloat4(constants.m_ColorAndIntensity, uniformData.m_ColorAndIntensity);
+        return constants;
+    }
+
     D3D12TransientUniformAllocator::D3D12TransientUniformAllocator() = default;
 
     D3D12TransientUniformAllocator::~D3D12TransientUniformAllocator() = default;
@@ -214,6 +223,8 @@ namespace Ant::D3D12
             MakeD3D12MeshPrimitiveUniformConstants(uniformData.m_Primitive);
         const D3D12MeshViewUniformConstants viewConstants =
             MakeD3D12MeshViewUniformConstants(uniformData.m_View);
+        const D3D12ForwardLightUniformConstants lightConstants =
+            MakeD3D12ForwardLightUniformConstants(uniformData.m_ForwardLight);
 
         D3D12MeshUniformGpuBindings bindings;
         bindings.m_PrimitiveConstantBuffer = allocator.Upload(
@@ -224,6 +235,10 @@ namespace Ant::D3D12
             device,
             &viewConstants,
             sizeof(viewConstants));
+        bindings.m_ForwardLightConstantBuffer = allocator.Upload(
+            device,
+            &lightConstants,
+            sizeof(lightConstants));
         return bindings;
     }
 }

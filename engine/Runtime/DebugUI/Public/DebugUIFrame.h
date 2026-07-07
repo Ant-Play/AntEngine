@@ -1,5 +1,7 @@
 #pragma once
 
+#include "RHIResource.h"
+
 #include <cstdint>
 #include <string_view>
 
@@ -21,9 +23,19 @@ namespace Ant::DebugUI
 
     struct DebugUIViewportImage
     {
-        std::uintptr_t m_TextureId = 0;
+        const Ant::RHI::IRHIShaderResourceView* m_TextureView = nullptr;
         float m_Width = 0.0f;
         float m_Height = 0.0f;
+    };
+
+    class IDebugUIImageRenderer
+    {
+    public:
+        virtual ~IDebugUIImageRenderer() = default;
+        [[nodiscard]] virtual bool DrawImage(
+            const DebugUIViewportImage& image,
+            float width,
+            float height) = 0;
     };
 
     struct DebugUIFrameContext
@@ -34,5 +46,6 @@ namespace Ant::DebugUI
         const Ant::Render::SceneRenderStats* m_SceneStats = nullptr;
         DebugUIViewportRect* m_RenderViewport = nullptr;
         DebugUIViewportImage m_RenderViewportImage;
+        IDebugUIImageRenderer* m_ImageRenderer = nullptr;
     };
 }

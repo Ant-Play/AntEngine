@@ -45,6 +45,7 @@ namespace Ant::RHI
         virtual void EndTextureRenderPass() = 0;
         virtual void SetMeshTransformConstants(const MeshTransformConstants& constants) = 0;
         virtual void SetMeshUniformData(const MeshUniformData& uniformData) = 0;
+        virtual void SetMaterialBinding(const MaterialBinding& binding) = 0;
         virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
         virtual void End() = 0;
     };
@@ -68,7 +69,10 @@ namespace Ant::RHI
         virtual std::unique_ptr<IRHIBuffer> CreateBuffer(
             const BufferDesc& desc,
             const BufferInitialData* initialData = nullptr) = 0;
-        virtual std::unique_ptr<IRHITexture> CreateTexture(const TextureDesc& desc) = 0;
+        virtual std::unique_ptr<IRHITexture> CreateTexture(
+            const TextureDesc& desc,
+            const TextureInitialData* initialData = nullptr) = 0;
+        virtual std::unique_ptr<IRHISampler> CreateSampler(const SamplerDesc& desc) = 0;
         virtual IRHICommandQueue& GetGraphicsQueue() = 0;
     };
 }

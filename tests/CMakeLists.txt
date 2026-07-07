@@ -109,6 +109,7 @@ target_link_libraries(AntMathTests PRIVATE
 )
 
 ant_add_test_executable(AntAssetTests
+  Asset/AssetContractsTests.cpp
   Asset/AntMeshLoaderTests.cpp
 )
 
@@ -198,6 +199,7 @@ if(WIN32)
 
   target_compile_definitions(AntD3D12RHITests PRIVATE
     ANT_D3D12_RHI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private"
+    ANT_SHADER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
     NOMINMAX
     WIN32_LEAN_AND_MEAN
   )
@@ -256,6 +258,10 @@ ant_add_test_executable(AntSandboxModeTests
 
 target_include_directories(AntSandboxModeTests PRIVATE
   ${PROJECT_SOURCE_DIR}/programs/Sandbox/src
+)
+
+target_compile_definitions(AntSandboxModeTests PRIVATE
+  ANT_SANDBOX_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/Sandbox/src"
 )
 
 target_link_libraries(AntSandboxModeTests PRIVATE

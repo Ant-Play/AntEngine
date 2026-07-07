@@ -21,6 +21,21 @@ namespace
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
     }
+
+    std::string ReadShaderSource(const std::string& fileName)
+    {
+        const std::filesystem::path filePath =
+            std::filesystem::path(ANT_SHADER_SOURCE_DIR) / fileName;
+        std::ifstream input(filePath);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open " + filePath.string());
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
 }
 
 TEST_CASE("D3D12 swap-chain render pass owns lazy depth attachments", "[RHI][D3D12][Depth]")
@@ -94,6 +109,28 @@ TEST_CASE("D3D12 ImGui upload buffers cover command-list frames in flight", "[RH
     CHECK(deviceSource.find("initInfo.NumFramesInFlight") != std::string::npos);
 }
 
+TEST_CASE("D3D12 ImGui image descriptors are unique per image and retired by submit fence", "[RHI][D3D12][DebugUI]")
+{
+    const std::string deviceHeader = ReadD3D12PrivateSource("D3D12Device.h");
+    const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
+
+    CHECK(deviceHeader.find("m_PendingImGuiImageDescriptors") != std::string::npos);
+    CHECK(deviceHeader.find("m_ImGuiImageDescriptor") == std::string::npos);
+    CHECK(deviceHeader.find("m_bHasImGuiImageDescriptor") == std::string::npos);
+    CHECK(deviceSource.find("const D3D12ShaderVisibleDescriptor imageDescriptor =") !=
+        std::string::npos);
+    CHECK(deviceSource.find("m_PendingImGuiImageDescriptors.push_back(imageDescriptor)") !=
+        std::string::npos);
+    CHECK(deviceHeader.find("m_PendingImGuiImageResources") != std::string::npos);
+    CHECK(deviceSource.find("m_PendingImGuiImageResources.push_back(texture.GetResourceRef())") !=
+        std::string::npos);
+    CHECK(deviceSource.find("AddSubmitCallback") != std::string::npos);
+    CHECK(deviceSource.find("FreeImGuiImageDescriptors(std::move(imageDescriptors), fenceValue)") !=
+        std::string::npos);
+    CHECK(deviceSource.find("DeferImGuiImageResources(std::move(imageResources), fenceValue)") !=
+        std::string::npos);
+}
+
 TEST_CASE("D3D12 ImGui keeps docking layout persistence enabled", "[RHI][D3D12][DebugUI]")
 {
     const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
@@ -165,9 +202,10 @@ TEST_CASE("D3D12 debug UI trace can capture transient ImGui and render pass stat
 TEST_CASE("D3D12 mesh shader consumes primitive material base color", "[RHI][D3D12][Material]")
 {
     const std::string pipelineSource = ReadD3D12PrivateSource("D3D12Pipeline.cpp");
+    const std::string shaderSource = ReadShaderSource("BasePass.ash");
 
-    CHECK(pipelineSource.find("float4 MaterialBaseColor") != std::string::npos);
-    CHECK(pipelineSource.find("return MaterialBaseColor") != std::string::npos);
+    CHECK(shaderSource.find("float4 MaterialBaseColor") != std::string::npos);
+    CHECK(shaderSource.find("float4 baseColor = MaterialBaseColor") != std::string::npos);
     CHECK(pipelineSource.find("rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL") != std::string::npos);
 }
 

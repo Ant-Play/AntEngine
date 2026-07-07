@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
 #include <stdexcept>
 #include <utility>
 
@@ -19,11 +20,109 @@ namespace Ant::D3D12
         }
     }
 
+    D3D12Sampler::D3D12Sampler(Ant::RHI::SamplerDesc desc)
+        : m_Desc(std::move(desc))
+    {
+    }
+
+    const Ant::RHI::SamplerDesc& D3D12Sampler::GetDesc() const noexcept
+    {
+        return m_Desc;
+    }
+
+    D3D12ShaderVisibleDescriptorLease::D3D12ShaderVisibleDescriptorLease(
+        D3D12Device& owner,
+        D3D12ShaderVisibleDescriptor descriptor)
+        : m_Owner(&owner)
+        , m_Descriptor(descriptor)
+    {
+    }
+
+    D3D12ShaderVisibleDescriptorLease::~D3D12ShaderVisibleDescriptorLease()
+    {
+        if (m_Owner == nullptr)
+        {
+            return;
+        }
+
+        try
+        {
+            if (m_LastUseFenceValue != 0)
+            {
+                m_Owner->DeferredFreeShaderResourceDescriptor(
+                    m_Descriptor,
+                    m_LastUseFenceValue);
+            }
+            else
+            {
+                m_Owner->FreeShaderResourceDescriptor(m_Descriptor);
+            }
+        }
+        catch (...)
+        {
+        }
+    }
+
+    D3D12ShaderVisibleDescriptor D3D12ShaderVisibleDescriptorLease::GetDescriptor() const noexcept
+    {
+        return m_Descriptor;
+    }
+
+    void D3D12ShaderVisibleDescriptorLease::MarkUsedByFence(std::uint64_t fenceValue) noexcept
+    {
+        m_LastUseFenceValue = std::max(m_LastUseFenceValue, fenceValue);
+    }
+
+    D3D12ShaderResourceView::D3D12ShaderResourceView(
+        const D3D12Texture& texture,
+        std::shared_ptr<D3D12ShaderVisibleDescriptorLease> descriptor,
+        std::string debugName)
+        : m_Texture(texture)
+        , m_Descriptor(std::move(descriptor))
+        , m_DebugName(std::move(debugName))
+    {
+        if (m_Descriptor == nullptr)
+        {
+            throw std::runtime_error("D3D12 shader resource view requires a descriptor lease");
+        }
+    }
+
+    const Ant::RHI::IRHITexture& D3D12ShaderResourceView::GetTexture() const noexcept
+    {
+        return m_Texture;
+    }
+
+    std::string_view D3D12ShaderResourceView::GetDebugName() const noexcept
+    {
+        return m_DebugName;
+    }
+
+    D3D12_GPU_DESCRIPTOR_HANDLE D3D12ShaderResourceView::GetGpuDescriptor() const noexcept
+    {
+        return m_Descriptor->GetDescriptor().m_Gpu;
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE D3D12ShaderResourceView::GetCpuDescriptor() const noexcept
+    {
+        return m_Descriptor->GetDescriptor().m_Cpu;
+    }
+
+    D3D12ShaderVisibleDescriptor D3D12ShaderResourceView::GetDescriptor() const noexcept
+    {
+        return m_Descriptor->GetDescriptor();
+    }
+
+    std::shared_ptr<D3D12ShaderVisibleDescriptorLease> D3D12ShaderResourceView::GetDescriptorLease() const noexcept
+    {
+        return m_Descriptor;
+    }
+
     D3D12Texture::D3D12Texture(
         ID3D12Device* device,
         std::shared_ptr<D3D12CommandQueue> ownerQueue,
         D3D12Device& descriptorOwner,
-        const Ant::RHI::TextureDesc& desc)
+        const Ant::RHI::TextureDesc& desc,
+        const Ant::RHI::TextureInitialData* initialData)
         : m_Device(device)
         , m_OwnerQueue(std::move(ownerQueue))
         , m_DescriptorOwner(&descriptorOwner)
@@ -38,7 +137,12 @@ namespace Ant::D3D12
         m_Desc.m_Width = std::max(m_Desc.m_Width, 1u);
         m_Desc.m_Height = std::max(m_Desc.m_Height, 1u);
         ValidateDesc();
-        CreateResource();
+        ValidateInitialData(initialData);
+        CreateResource(initialData != nullptr);
+        if (initialData != nullptr)
+        {
+            UploadInitialData(*initialData);
+        }
 
         if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::RenderTarget))
         {
@@ -74,9 +178,9 @@ namespace Ant::D3D12
         return m_Desc;
     }
 
-    Ant::RHI::ShaderResourceViewHandle D3D12Texture::GetShaderResourceView() const noexcept
+    const Ant::RHI::IRHIShaderResourceView* D3D12Texture::GetDefaultShaderResourceView() const noexcept
     {
-        return Ant::RHI::ShaderResourceViewHandle{.m_Value = m_SrvGpuDescriptor.ptr};
+        return m_DefaultShaderResourceView.get();
     }
 
     Ant::RHI::ResourceAccess D3D12Texture::GetCurrentAccess() const noexcept
@@ -148,7 +252,7 @@ namespace Ant::D3D12
 
     bool D3D12Texture::HasShaderResourceView() const noexcept
     {
-        return m_bHasShaderResourceView;
+        return m_DefaultShaderResourceView != nullptr;
     }
 
     D3D12_RESOURCE_STATES D3D12Texture::GetCurrentState() const noexcept
@@ -185,7 +289,40 @@ namespace Ant::D3D12
         }
     }
 
-    void D3D12Texture::CreateResource()
+    void D3D12Texture::ValidateInitialData(
+        const Ant::RHI::TextureInitialData* initialData) const
+    {
+        if (initialData == nullptr)
+        {
+            return;
+        }
+        if (initialData->m_Data == nullptr || initialData->m_SizeInBytes == 0)
+        {
+            throw std::runtime_error("D3D12 texture initial data requires pixel bytes");
+        }
+
+        const Ant::RHI::FormatInfo formatInfo = Ant::RHI::GetFormatInfo(m_Desc.m_Format);
+        if (formatInfo.m_BytesPerPixel == 0)
+        {
+            throw std::runtime_error("D3D12 texture initial data requires a sized color format");
+        }
+
+        const std::uint64_t minimumRowPitch =
+            static_cast<std::uint64_t>(m_Desc.m_Width) * formatInfo.m_BytesPerPixel;
+        if (initialData->m_RowPitchInBytes < minimumRowPitch)
+        {
+            throw std::runtime_error("D3D12 texture initial row pitch is too small");
+        }
+
+        const std::uint64_t requiredBytes =
+            static_cast<std::uint64_t>(initialData->m_RowPitchInBytes) * m_Desc.m_Height;
+        if (initialData->m_SizeInBytes < requiredBytes)
+        {
+            throw std::runtime_error("D3D12 texture initial data is smaller than row pitch times height");
+        }
+    }
+
+    void D3D12Texture::CreateResource(bool bNeedsInitialUpload)
     {
         D3D12_HEAP_PROPERTIES heapProperties{};
         heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -226,16 +363,20 @@ namespace Ant::D3D12
             clearValuePtr = &clearValue;
         }
 
-        m_CurrentState = Ant::RHI::HasTextureUsage(
-            m_Desc.m_Usage,
-            Ant::RHI::TextureUsage::ShaderResource)
-            ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-            : D3D12_RESOURCE_STATE_COMMON;
-        m_CurrentAccess = Ant::RHI::HasTextureUsage(
-            m_Desc.m_Usage,
-            Ant::RHI::TextureUsage::ShaderResource)
-            ? Ant::RHI::ResourceAccess::ShaderResource
-            : Ant::RHI::ResourceAccess::Unknown;
+        m_CurrentState = bNeedsInitialUpload
+            ? D3D12_RESOURCE_STATE_COPY_DEST
+            : Ant::RHI::HasTextureUsage(
+                  m_Desc.m_Usage,
+                  Ant::RHI::TextureUsage::ShaderResource)
+                ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
+                : D3D12_RESOURCE_STATE_COMMON;
+        m_CurrentAccess = bNeedsInitialUpload
+            ? Ant::RHI::ResourceAccess::CopyDest
+            : Ant::RHI::HasTextureUsage(
+                  m_Desc.m_Usage,
+                  Ant::RHI::TextureUsage::ShaderResource)
+                ? Ant::RHI::ResourceAccess::ShaderResource
+                : Ant::RHI::ResourceAccess::Unknown;
 
         ThrowIfFailed(
             m_Device->CreateCommittedResource(
@@ -246,6 +387,155 @@ namespace Ant::D3D12
                 clearValuePtr,
                 IID_PPV_ARGS(&m_Resource)),
             "Create D3D12 texture resource");
+    }
+
+    void D3D12Texture::UploadInitialData(
+        const Ant::RHI::TextureInitialData& initialData)
+    {
+        if (m_OwnerQueue == nullptr)
+        {
+            throw std::runtime_error("D3D12 texture initial upload requires an owner queue");
+        }
+
+        const D3D12_RESOURCE_DESC textureDesc = m_Resource->GetDesc();
+        D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
+        UINT rowCount = 0;
+        UINT64 rowSizeInBytes = 0;
+        UINT64 uploadSizeInBytes = 0;
+        m_Device->GetCopyableFootprints(
+            &textureDesc,
+            0,
+            1,
+            0,
+            &layout,
+            &rowCount,
+            &rowSizeInBytes,
+            &uploadSizeInBytes);
+
+        D3D12_HEAP_PROPERTIES uploadHeapProperties{};
+        uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
+        uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
+        uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
+        uploadHeapProperties.CreationNodeMask = 1;
+        uploadHeapProperties.VisibleNodeMask = 1;
+
+        D3D12_RESOURCE_DESC uploadDesc{};
+        uploadDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+        uploadDesc.Alignment = 0;
+        uploadDesc.Width = uploadSizeInBytes;
+        uploadDesc.Height = 1;
+        uploadDesc.DepthOrArraySize = 1;
+        uploadDesc.MipLevels = 1;
+        uploadDesc.Format = DXGI_FORMAT_UNKNOWN;
+        uploadDesc.SampleDesc.Count = 1;
+        uploadDesc.SampleDesc.Quality = 0;
+        uploadDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+        uploadDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
+
+        ComPtr<ID3D12Resource> uploadResource;
+        ThrowIfFailed(
+            m_Device->CreateCommittedResource(
+                &uploadHeapProperties,
+                D3D12_HEAP_FLAG_NONE,
+                &uploadDesc,
+                D3D12_RESOURCE_STATE_GENERIC_READ,
+                nullptr,
+                IID_PPV_ARGS(&uploadResource)),
+            "Create D3D12 texture upload resource");
+
+        std::uint8_t* mappedData = nullptr;
+        D3D12_RANGE readRange{0, 0};
+        ThrowIfFailed(
+            uploadResource->Map(0, &readRange, reinterpret_cast<void**>(&mappedData)),
+            "Map D3D12 texture upload resource");
+
+        const auto* sourceRows = static_cast<const std::uint8_t*>(initialData.m_Data);
+        for (UINT row = 0; row < rowCount; ++row)
+        {
+            std::memcpy(
+                mappedData + layout.Offset + (static_cast<std::uint64_t>(row) * layout.Footprint.RowPitch),
+                sourceRows + (static_cast<std::uint64_t>(row) * initialData.m_RowPitchInBytes),
+                static_cast<std::size_t>(rowSizeInBytes));
+        }
+        uploadResource->Unmap(0, nullptr);
+
+        ComPtr<ID3D12CommandAllocator> commandAllocator;
+        ThrowIfFailed(
+            m_Device->CreateCommandAllocator(
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                IID_PPV_ARGS(&commandAllocator)),
+            "Create D3D12 texture upload command allocator");
+
+        ComPtr<ID3D12GraphicsCommandList> commandList;
+        ThrowIfFailed(
+            m_Device->CreateCommandList(
+                0,
+                D3D12_COMMAND_LIST_TYPE_DIRECT,
+                commandAllocator.Get(),
+                nullptr,
+                IID_PPV_ARGS(&commandList)),
+            "Create D3D12 texture upload command list");
+
+        D3D12_TEXTURE_COPY_LOCATION destination{};
+        destination.pResource = m_Resource.Get();
+        destination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        destination.SubresourceIndex = 0;
+
+        D3D12_TEXTURE_COPY_LOCATION source{};
+        source.pResource = uploadResource.Get();
+        source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        source.PlacedFootprint = layout;
+
+        commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
+
+        const D3D12_RESOURCE_STATES finalState = Ant::RHI::HasTextureUsage(
+            m_Desc.m_Usage,
+            Ant::RHI::TextureUsage::ShaderResource)
+            ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
+            : D3D12_RESOURCE_STATE_COMMON;
+        if (finalState != D3D12_RESOURCE_STATE_COPY_DEST)
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
+            barrier.Transition.pResource = m_Resource.Get();
+            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+            barrier.Transition.StateAfter = finalState;
+            commandList->ResourceBarrier(1, &barrier);
+        }
+
+        ThrowIfFailed(commandList->Close(), "Close D3D12 texture upload command list");
+
+        ID3D12CommandList* commandLists[] = {commandList.Get()};
+        ID3D12CommandQueue* nativeQueue = m_OwnerQueue->GetNativeQueue();
+        nativeQueue->ExecuteCommandLists(1, commandLists);
+
+        ComPtr<ID3D12Fence> fence;
+        ThrowIfFailed(
+            m_Device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)),
+            "Create D3D12 texture upload fence");
+        ThrowIfFailed(nativeQueue->Signal(fence.Get(), 1), "Signal D3D12 texture upload fence");
+        if (fence->GetCompletedValue() < 1)
+        {
+            HANDLE eventHandle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
+            if (eventHandle == nullptr)
+            {
+                throw std::runtime_error("Create D3D12 texture upload fence event failed");
+            }
+            ThrowIfFailed(
+                fence->SetEventOnCompletion(1, eventHandle),
+                "Set D3D12 texture upload fence completion event");
+            WaitForSingleObject(eventHandle, INFINITE);
+            CloseHandle(eventHandle);
+        }
+
+        m_CurrentState = finalState;
+        m_CurrentAccess = Ant::RHI::HasTextureUsage(
+            m_Desc.m_Usage,
+            Ant::RHI::TextureUsage::ShaderResource)
+            ? Ant::RHI::ResourceAccess::ShaderResource
+            : Ant::RHI::ResourceAccess::Unknown;
     }
 
     void D3D12Texture::CreateRenderTargetView()
@@ -280,9 +570,8 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 texture requires a descriptor owner for SRV creation");
         }
 
-        m_DescriptorOwner->AllocateShaderResourceDescriptor(
-            &m_SrvCpuDescriptor,
-            &m_SrvGpuDescriptor);
+        const D3D12ShaderVisibleDescriptor descriptor =
+            m_DescriptorOwner->AllocateShaderResourceDescriptor();
 
         D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
         srvDesc.Format = m_Format;
@@ -292,39 +581,16 @@ namespace Ant::D3D12
         srvDesc.Texture2D.MipLevels = 1;
         srvDesc.Texture2D.PlaneSlice = 0;
         srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
-        m_Device->CreateShaderResourceView(m_Resource.Get(), &srvDesc, m_SrvCpuDescriptor);
-        m_bHasShaderResourceView = true;
+        m_Device->CreateShaderResourceView(m_Resource.Get(), &srvDesc, descriptor.m_Cpu);
+
+        m_DefaultShaderResourceView = std::make_unique<D3D12ShaderResourceView>(
+            *this,
+            std::make_shared<D3D12ShaderVisibleDescriptorLease>(*m_DescriptorOwner, descriptor),
+            m_Desc.m_DebugName.empty() ? "D3D12Texture.SRV" : m_Desc.m_DebugName + ".SRV");
     }
 
     void D3D12Texture::FreeShaderResourceView() noexcept
     {
-        if (!m_bHasShaderResourceView || m_DescriptorOwner == nullptr)
-        {
-            return;
-        }
-
-        try
-        {
-            if (m_OwnerQueue != nullptr)
-            {
-                m_DescriptorOwner->DeferredFreeShaderResourceDescriptor(
-                    m_SrvCpuDescriptor,
-                    m_SrvGpuDescriptor,
-                    m_OwnerQueue->GetLastSubmittedFenceValue());
-            }
-            else
-            {
-                m_DescriptorOwner->FreeShaderResourceDescriptor(
-                    m_SrvCpuDescriptor,
-                    m_SrvGpuDescriptor);
-            }
-        }
-        catch (...)
-        {
-        }
-
-        m_bHasShaderResourceView = false;
-        m_SrvCpuDescriptor = {};
-        m_SrvGpuDescriptor = {};
+        m_DefaultShaderResourceView.reset();
     }
 }

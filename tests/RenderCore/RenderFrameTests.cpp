@@ -1,4 +1,5 @@
 #include "FrameRenderContext.h"
+#include "ForwardLightUniformData.h"
 #include "MeshBatch.h"
 #include "PrimitiveUniformData.h"
 #include "RenderCamera.h"
@@ -35,6 +36,7 @@ namespace
         void EndTextureRenderPass() override {}
         void SetMeshTransformConstants(const Ant::RHI::MeshTransformConstants&) override {}
         void SetMeshUniformData(const Ant::RHI::MeshUniformData&) override {}
+        void SetMaterialBinding(const Ant::RHI::MaterialBinding&) override {}
         void DrawMesh(const Ant::RHI::DrawMeshDesc&) override {}
         void End() override {}
     };
@@ -247,6 +249,31 @@ TEST_CASE("PrimitiveUniformData preserves current and previous primitive transfo
     CHECK(rhi.m_PrimitiveGeneration == 3u);
     CHECK(rhi.m_Flags == 0x10u);
     CHECK(rhi.m_BoundsRadius == Catch::Approx(4.5f));
+}
+
+TEST_CASE("ForwardLightUniformData converts directional light payloads to RHI fields", "[RenderCore][Lighting]")
+{
+    Ant::Render::ForwardLightUniformData light;
+    light.m_Direction = Ant::Math::Vector3(0.0, 0.0, -2.0);
+    light.m_Color = Ant::Math::LinearColor(0.25f, 0.5f, 1.0f, 1.0f);
+    light.m_Intensity = 3.0f;
+    light.m_bEnabled = true;
+
+    const Ant::RHI::MeshForwardLightUniformData rhi = light.ToRHI();
+
+    CHECK(rhi.m_DirectionAndEnabled[0] == Catch::Approx(0.0f));
+    CHECK(rhi.m_DirectionAndEnabled[1] == Catch::Approx(0.0f));
+    CHECK(rhi.m_DirectionAndEnabled[2] == Catch::Approx(-1.0f));
+    CHECK(rhi.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
+    CHECK(rhi.m_ColorAndIntensity[0] == Catch::Approx(0.25f));
+    CHECK(rhi.m_ColorAndIntensity[1] == Catch::Approx(0.5f));
+    CHECK(rhi.m_ColorAndIntensity[2] == Catch::Approx(1.0f));
+    CHECK(rhi.m_ColorAndIntensity[3] == Catch::Approx(3.0f));
+
+    const Ant::RHI::MeshForwardLightUniformData disabled =
+        Ant::Render::ForwardLightUniformData::Disabled().ToRHI();
+    CHECK(disabled.m_DirectionAndEnabled[3] == Catch::Approx(0.0f));
+    CHECK(disabled.m_ColorAndIntensity[3] == Catch::Approx(0.0f));
 }
 
 TEST_CASE("MeshBatch validates base pass mesh payloads", "[RenderCore]")
