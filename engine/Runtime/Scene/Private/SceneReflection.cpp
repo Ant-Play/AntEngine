@@ -77,7 +77,9 @@ namespace Ant::Scene
             type.AddProperty(Ant::Reflection::PropertyInfo::Create<SceneComponent, Ant::Math::Transform>(
                 "RelativeTransform",
                 Ant::Reflection::PropertyValueType::Transform,
-                Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+                Ant::Reflection::PropertyFlags::Editable
+                    | Ant::Reflection::PropertyFlags::Serializable
+                    | Ant::Reflection::PropertyFlags::ScriptVisible,
                 [](const SceneComponent& component) { return component.GetRelativeTransform(); },
                 [](SceneComponent& component, const Ant::Math::Transform& transform) { component.SetRelativeTransform(transform); },
                 Ant::Reflection::PropertyEditorMetadata{

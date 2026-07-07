@@ -12,7 +12,10 @@
 #include "TypeRegistry.h"
 #include "World.h"
 
+#include <charconv>
+#include <optional>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 
 namespace Ant::Editor
@@ -132,6 +135,53 @@ namespace Ant::Editor
             const Ant::Reflection::PropertyInfo* m_Property = nullptr;
         };
 
+        struct ComponentSelector
+        {
+            std::string m_TypeName;
+            std::optional<std::uint32_t> m_HandleIndex;
+        };
+
+        std::optional<std::uint32_t> ParseComponentHandleIndex(std::string_view text)
+        {
+            std::uint32_t index = 0;
+            const char* const begin = text.data();
+            const char* const end = text.data() + text.size();
+            const std::from_chars_result result = std::from_chars(begin, end, index);
+            if (result.ec != std::errc{} || result.ptr != end)
+            {
+                return std::nullopt;
+            }
+            return index;
+        }
+
+        ComponentSelector ParseComponentSelector(std::string selector)
+        {
+            const std::size_t disambiguator = selector.find('#');
+            if (disambiguator == std::string::npos)
+            {
+                return ComponentSelector{ .m_TypeName = std::move(selector) };
+            }
+
+            ComponentSelector parsed;
+            parsed.m_TypeName = selector.substr(0, disambiguator);
+            parsed.m_HandleIndex = ParseComponentHandleIndex(
+                std::string_view(selector).substr(disambiguator + 1));
+            return parsed;
+        }
+
+        std::string BuildComponentPathPrefix(
+            const Ant::Scene::ActorComponent& component,
+            const std::string& typeName,
+            bool bDisambiguate)
+        {
+            if (!bDisambiguate)
+            {
+                return "Components[" + typeName + "]";
+            }
+
+            return "Components[" + typeName + "#" + std::to_string(component.GetHandle().m_Index) + "]";
+        }
+
         ResolvedPropertyTarget ResolvePropertyTarget(
             Ant::Scene::Actor& actor,
             const Ant::Reflection::TypeRegistry& registry,
@@ -159,8 +209,8 @@ namespace Ant::Editor
                 return {};
             }
 
-            const std::string componentTypeName =
-                propertyPath.substr(ComponentPrefix.size(), selectorEnd - ComponentPrefix.size());
+            ComponentSelector selector = ParseComponentSelector(
+                propertyPath.substr(ComponentPrefix.size(), selectorEnd - ComponentPrefix.size()));
             const std::string propertyName = propertyPath.substr(selectorEnd + 2);
 
             Ant::Scene::ActorComponent* componentTarget = nullptr;
@@ -172,13 +222,15 @@ namespace Ant::Editor
                         return;
                     }
 
-                    if (Ant::Scene::GetComponentReflectionTypeName(component) == componentTypeName)
+                    if (Ant::Scene::GetComponentReflectionTypeName(component) == selector.m_TypeName
+                        && (!selector.m_HandleIndex.has_value()
+                            || component.GetHandle().m_Index == *selector.m_HandleIndex))
                     {
                         componentTarget = &component;
                     }
                 });
 
-            const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
+            const Ant::Reflection::TypeInfo* componentType = registry.FindType(selector.m_TypeName);
             return ResolvedPropertyTarget{
                 .m_Object = componentTarget,
                 .m_Property = componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr,
@@ -256,8 +308,15 @@ namespace Ant::Editor
             AddPropertyRows(snapshot, registry, *actorType, actor, "Actor");
         }
 
+        std::unordered_map<std::string, std::size_t> componentTypeCounts;
         actor->ForEachComponent(
-            [&snapshot, &registry](const Ant::Scene::ActorComponent& component)
+            [&componentTypeCounts](const Ant::Scene::ActorComponent& component)
+            {
+                ++componentTypeCounts[Ant::Scene::GetComponentReflectionTypeName(component)];
+            });
+
+        actor->ForEachComponent(
+            [&snapshot, &registry, &componentTypeCounts](const Ant::Scene::ActorComponent& component)
             {
                 const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
                 snapshot.m_Components.push_back(EditorInspectorComponentRow{
@@ -269,7 +328,12 @@ namespace Ant::Editor
 
                 if (const Ant::Reflection::TypeInfo* componentType = registry.FindType(typeName))
                 {
-                    AddPropertyRows(snapshot, registry, *componentType, &component, "Components[" + typeName + "]");
+                    AddPropertyRows(
+                        snapshot,
+                        registry,
+                        *componentType,
+                        &component,
+                        BuildComponentPathPrefix(component, typeName, componentTypeCounts[typeName] > 1));
                 }
             });
 

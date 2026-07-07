@@ -4,6 +4,7 @@
 
 #include "AssetSerializer.h"
 
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <iomanip>
@@ -15,6 +16,18 @@ namespace Ant::Serialization
 {
     namespace
     {
+        struct RedirectRule
+        {
+            int m_Version = 0;
+            std::string_view m_Scope;
+            std::string_view m_From;
+            std::string_view m_To;
+        };
+
+        constexpr std::array<RedirectRule, 1> MaterialPropertyRedirects{
+            RedirectRule{ .m_Version = 0, .m_Scope = "MaterialAsset", .m_From = "MaterialBaseColor", .m_To = "BaseColor" },
+        };
+
         std::string Trim(std::string_view text)
         {
             while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0)
@@ -146,9 +159,14 @@ namespace Ant::Serialization
 
         std::string ResolveMaterialPropertyRedirect(int version, std::string propertyName)
         {
-            if (version == 0 && propertyName == "MaterialBaseColor")
+            for (const RedirectRule& redirect : MaterialPropertyRedirects)
             {
-                return "BaseColor";
+                if (redirect.m_Version == version
+                    && redirect.m_Scope == "MaterialAsset"
+                    && redirect.m_From == propertyName)
+                {
+                    return std::string(redirect.m_To);
+                }
             }
             return propertyName;
         }
@@ -193,6 +211,10 @@ namespace Ant::Serialization
                 if (std::optional<int> parsedVersion = ParseMaterialHeader(line, result.m_Diagnostics, sourceName))
                 {
                     documentVersion = *parsedVersion;
+                }
+                else
+                {
+                    return result;
                 }
                 continue;
             }

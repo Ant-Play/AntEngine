@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <array>
 #include <cctype>
 #include <cstdio>
 #include <iomanip>
@@ -29,6 +30,22 @@ namespace Ant::Serialization
 {
     namespace
     {
+        struct RedirectRule
+        {
+            int m_Version = 0;
+            std::string_view m_Scope;
+            std::string_view m_From;
+            std::string_view m_To;
+        };
+
+        constexpr std::array<RedirectRule, 1> SceneTypeRedirects{
+            RedirectRule{ .m_Version = 0, .m_Scope = "Component", .m_From = "MeshComponent", .m_To = "StaticMeshComponent" },
+        };
+
+        constexpr std::array<RedirectRule, 1> ScenePropertyRedirects{
+            RedirectRule{ .m_Version = 0, .m_Scope = "StaticMeshComponent", .m_From = "BaseColor", .m_To = "MaterialBaseColor" },
+        };
+
         std::string Trim(std::string_view text)
         {
             while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0)
@@ -216,13 +233,43 @@ namespace Ant::Serialization
             return version;
         }
 
+        template <std::size_t Count>
+        std::string ResolveRedirect(
+            const std::array<RedirectRule, Count>& redirects,
+            int version,
+            std::string_view scope,
+            std::string name)
+        {
+            std::unordered_set<std::string> visited;
+            for (;;)
+            {
+                bool bChanged = false;
+                for (const RedirectRule& redirect : redirects)
+                {
+                    if (redirect.m_Version == version
+                        && redirect.m_Scope == scope
+                        && redirect.m_From == name)
+                    {
+                        if (!visited.insert(name).second)
+                        {
+                            return name;
+                        }
+                        name = std::string(redirect.m_To);
+                        bChanged = true;
+                        break;
+                    }
+                }
+
+                if (!bChanged)
+                {
+                    return name;
+                }
+            }
+        }
+
         std::string ResolveSceneTypeRedirect(int version, std::string typeName)
         {
-            if (version == 0 && typeName == "MeshComponent")
-            {
-                return "StaticMeshComponent";
-            }
-            return typeName;
+            return ResolveRedirect(SceneTypeRedirects, version, "Component", std::move(typeName));
         }
 
         std::string ResolveScenePropertyRedirect(
@@ -230,17 +277,19 @@ namespace Ant::Serialization
             const std::string& typeName,
             std::string propertyName)
         {
-            if (version == 0 && typeName == "StaticMeshComponent" && propertyName == "BaseColor")
-            {
-                return "MaterialBaseColor";
-            }
-            return propertyName;
+            return ResolveRedirect(ScenePropertyRedirects, version, typeName, std::move(propertyName));
         }
 
-        std::uint64_t ParseUnsigned(std::string_view text)
+        std::optional<std::uint64_t> ParseUnsigned(std::string_view text)
         {
             std::uint64_t value = 0;
-            std::from_chars(text.data(), text.data() + text.size(), value);
+            const char* const begin = text.data();
+            const char* const end = text.data() + text.size();
+            const std::from_chars_result result = std::from_chars(begin, end, value);
+            if (result.ec != std::errc{} || result.ptr != end)
+            {
+                return std::nullopt;
+            }
             return value;
         }
 
@@ -265,9 +314,17 @@ namespace Ant::Serialization
             return line.substr(valueStart, valueEnd == std::string::npos ? std::string::npos : valueEnd - valueStart);
         }
 
-        bool ParseBool(const std::string& text)
+        std::optional<bool> ParseBool(const std::string& text)
         {
-            return text == "true" || text == "1";
+            if (text == "true" || text == "1")
+            {
+                return true;
+            }
+            if (text == "false" || text == "0")
+            {
+                return false;
+            }
+            return std::nullopt;
         }
 
         bool ParseColor(const std::string& text, Ant::Math::LinearColor& color)
@@ -330,8 +387,15 @@ namespace Ant::Serialization
                 switch (type)
                 {
                 case Ant::Reflection::PropertyValueType::Bool:
-                    value = Ant::Reflection::PropertyValue::FromBool(ParseBool(text));
+                {
+                    std::optional<bool> parsedBool = ParseBool(text);
+                    if (!parsedBool.has_value())
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromBool(*parsedBool);
                     return true;
+                }
                 case Ant::Reflection::PropertyValueType::Float:
                     value = Ant::Reflection::PropertyValue::FromFloat(std::stof(text));
                     return true;
@@ -520,6 +584,10 @@ namespace Ant::Serialization
                 {
                     documentVersion = *parsedVersion;
                 }
+                else
+                {
+                    return result;
+                }
                 continue;
             }
 
@@ -527,8 +595,10 @@ namespace Ant::Serialization
             {
                 const std::size_t idStart = 6;
                 const std::size_t idEnd = line.find(' ', idStart);
-                const SceneObjectId actorId(ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart)));
-                if (!actorId.IsValid() || seenIds.contains(actorId))
+                const std::optional<std::uint64_t> parsedActorId =
+                    ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart));
+                const SceneObjectId actorId(parsedActorId.value_or(0));
+                if (!parsedActorId.has_value() || !actorId.IsValid() || seenIds.contains(actorId))
                 {
                     AddLoadError(
                         result.m_Diagnostics,
@@ -578,8 +648,10 @@ namespace Ant::Serialization
 
                 const std::size_t idStart = 10;
                 const std::size_t idEnd = line.find(' ', idStart);
-                currentComponentId = SceneObjectId(ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart)));
-                if (!currentComponentId.IsValid() || seenIds.contains(currentComponentId))
+                const std::optional<std::uint64_t> parsedComponentId =
+                    ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart));
+                currentComponentId = SceneObjectId(parsedComponentId.value_or(0));
+                if (!parsedComponentId.has_value() || !currentComponentId.IsValid() || seenIds.contains(currentComponentId))
                 {
                     AddLoadError(
                         result.m_Diagnostics,

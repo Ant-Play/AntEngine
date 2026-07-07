@@ -2,6 +2,7 @@
 
 #include "Actor.h"
 #include "PropertyInfo.h"
+#include "PropertyFlags.h"
 #include "SceneReflection.h"
 #include "TypeInfo.h"
 #include "TypeRegistry.h"
@@ -125,6 +126,10 @@ namespace Ant::Script
         {
             return ScriptPropertyResult{ .m_bSuccess = false, .m_Message = "script property not found: " + propertyPath };
         }
+        if (!property->HasFlag(Ant::Reflection::PropertyFlags::ScriptVisible))
+        {
+            return ScriptPropertyResult{ .m_bSuccess = false, .m_Message = "script property is not visible: " + propertyPath };
+        }
 
         Ant::Reflection::PropertyAccessResult value = property->GetValue(target);
         if (!value.m_bSuccess)
@@ -155,6 +160,10 @@ namespace Ant::Script
         {
             return ScriptPropertyResult{ .m_bSuccess = false, .m_Message = "script property not found: " + propertyPath };
         }
+        if (!property->HasFlag(Ant::Reflection::PropertyFlags::ScriptVisible))
+        {
+            return ScriptPropertyResult{ .m_bSuccess = false, .m_Message = "script property is not visible: " + propertyPath };
+        }
 
         Ant::Reflection::PropertyAccessResult setResult = property->SetValue(target, value);
         if (!setResult.m_bSuccess)
@@ -184,6 +193,10 @@ namespace Ant::Script
         if (target == nullptr || function == nullptr)
         {
             return Ant::Reflection::FunctionCallResult::Failure("script function not found: " + functionPath);
+        }
+        if (!function->HasFlag(Ant::Reflection::FunctionFlags::ScriptCallable))
+        {
+            return Ant::Reflection::FunctionCallResult::Failure("script function is not callable: " + functionPath);
         }
 
         return function->Invoke(target, arguments);

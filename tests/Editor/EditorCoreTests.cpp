@@ -239,6 +239,37 @@ TEST_CASE("EditorInspectorModel exposes validation metadata and rejects read-onl
         Ant::Reflection::PropertyValue::FromVector3(Ant::Math::Vector3(0.0, 1.0, 0.0))));
 }
 
+TEST_CASE("EditorInspectorModel disambiguates same-type component property paths", "[Editor][Reflection]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("TwoMeshes");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::StaticMeshComponent& firstMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    Ant::Scene::StaticMeshComponent& secondMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actor.SetRootComponent(&firstMesh);
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorHandle);
+
+    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
+
+    const std::string secondPath =
+        "Components[StaticMeshComponent#"
+        + std::to_string(secondMesh.GetHandle().m_Index)
+        + "].MaterialBaseColor";
+    const Ant::Editor::EditorInspectorPropertyRow* secondColorRow = snapshot.FindPropertyRow(secondPath);
+    REQUIRE(secondColorRow != nullptr);
+
+    REQUIRE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        secondColorRow->m_PropertyPath,
+        Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(0.1f, 0.2f, 0.9f, 1.0f))));
+    CHECK(secondMesh.GetMaterialBaseColor().B() == Catch::Approx(0.9f));
+    CHECK(firstMesh.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
+}
+
 TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast chains", "[Editor][Reflection][Source]")
 {
     const std::filesystem::path sourcePath =
@@ -345,6 +376,7 @@ TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports dia
     Ant::Editor::EditorMaterialAssetLoadResult brokenResult = model.LoadMaterial(*brokenMaterialEntry);
     CHECK_FALSE(brokenResult.m_bSuccess);
     CHECK_FALSE(brokenResult.m_Diagnostics.GetRecords().empty());
+    CHECK(brokenResult.m_Diagnostics.GetRecords()[0].m_FilePath.find("Broken.antmat") != std::string::npos);
 
     std::filesystem::remove_all(root, cleanupError);
 }

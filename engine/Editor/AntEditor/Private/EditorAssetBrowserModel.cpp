@@ -117,7 +117,7 @@ namespace Ant::Editor
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>() };
         Ant::Serialization::MaterialAssetLoadResult loadResult =
-            Ant::Serialization::AssetSerializer::LoadMaterial(text);
+            Ant::Serialization::AssetSerializer::LoadMaterial(text, entry.m_Path.string());
         return EditorMaterialAssetLoadResult{
             .m_bSuccess = !loadResult.m_Diagnostics.HasErrors(),
             .m_Document = loadResult.m_Document,

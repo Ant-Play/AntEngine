@@ -239,6 +239,34 @@ TEST_CASE("SceneSerializer reports source and property-path diagnostics for malf
     CHECK(diagnostic.m_Message.find("Material") != std::string::npos);
 }
 
+TEST_CASE("SceneSerializer rejects malformed bool values and partial ids", "[Serialization]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    const std::string invalidBool =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Broken\"\n"
+        "  Component 2 type=StaticMeshComponent\n"
+        "    Active = maybe\n";
+
+    Ant::Scene::World boolWorld;
+    Ant::Serialization::SceneLoadResult boolResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(invalidBool, boolWorld, registry, "InvalidBool.antscene");
+    REQUIRE(boolResult.m_Diagnostics.HasErrors());
+    CHECK(boolResult.m_Diagnostics.GetRecords()[0].m_PropertyPath.ToString()
+        == "Actors[1].Components[StaticMeshComponent].Active");
+
+    const std::string partialId =
+        "AntScene 1\n"
+        "Actor 12abc type=Actor label=\"Broken\"\n";
+
+    Ant::Scene::World idWorld;
+    Ant::Serialization::SceneLoadResult idResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(partialId, idWorld, registry, "InvalidId.antscene");
+    REQUIRE(idResult.m_Diagnostics.HasErrors());
+    CHECK(idWorld.GetActorCount() == 0);
+}
+
 TEST_CASE("SceneSerializer loads bounded legacy scene redirects and saves current names", "[Serialization][Redirect]")
 {
     Ant::Reflection::TypeRegistry registry = BuildM8Registry();
@@ -269,10 +297,15 @@ TEST_CASE("SceneSerializer rejects unsupported document versions with source dia
 {
     Ant::Reflection::TypeRegistry registry = BuildM8Registry();
 
+    const std::string futureScene =
+        "AntScene 99\n"
+        "Actor 1 type=Actor label=\"ShouldNotLoad\"\n";
+
     Ant::Scene::World world;
     Ant::Serialization::SceneLoadResult result =
-        Ant::Serialization::SceneSerializer::LoadWorld("AntScene 99\n", world, registry, "Future.antscene");
+        Ant::Serialization::SceneSerializer::LoadWorld(futureScene, world, registry, "Future.antscene");
     REQUIRE(result.m_Diagnostics.HasErrors());
+    CHECK(world.GetActorCount() == 0);
     const Ant::Serialization::SerializationDiagnostic& diagnostic = result.m_Diagnostics.GetRecords()[0];
     CHECK(diagnostic.m_FilePath == "Future.antscene");
     CHECK(diagnostic.m_Line == 1);
@@ -385,4 +418,17 @@ TEST_CASE("AssetSerializer reports source diagnostics for malformed material fie
     CHECK(diagnostic.m_Column == 1);
     CHECK(diagnostic.m_TypeName == "MaterialAsset");
     CHECK(diagnostic.m_PropertyPath.ToString() == "MaterialAsset.BaseColor");
+}
+
+TEST_CASE("AssetSerializer rejects unsupported versions without applying the body", "[Serialization][Asset]")
+{
+    const std::string futureMaterial =
+        "AntMaterial 99\n"
+        "DebugName = \"ShouldNotLoad\"\n"
+        "BaseColor = Color(0.25, 0.5, 0.75, 1)\n";
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(futureMaterial, "FutureMaterial.antmat");
+    REQUIRE(loadResult.m_Diagnostics.HasErrors());
+    CHECK(loadResult.m_Document.m_DebugName.empty());
 }

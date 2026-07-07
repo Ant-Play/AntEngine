@@ -149,6 +149,34 @@ TEST_CASE("ScriptContext resolves plain SceneComponent targets through reflected
     CHECK(readResult.m_Value.AsTransform().GetLocation().Z() == Catch::Approx(5.0));
 }
 
+TEST_CASE("ScriptContext only exposes script-visible properties", "[Script][Reflection]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("ScriptActor");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::StaticMeshComponent& mesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    Ant::Script::ScriptComponent& script = actor.AddComponent<Ant::Script::ScriptComponent>();
+
+    Ant::Script::ScriptDiagnostics diagnostics;
+    Ant::Script::ScriptContext context("ScriptVisibility", script, registry, diagnostics);
+
+    const Ant::Script::ScriptPropertyResult materialWrite = context.WriteProperty(
+        "StaticMeshComponent.Material",
+        Ant::Reflection::PropertyValue::FromAssetReference("asset://Materials/Hidden.antmat"));
+    CHECK_FALSE(materialWrite.m_bSuccess);
+    CHECK(mesh.GetMaterialReference().GetPath().empty());
+
+    const Ant::Script::ScriptPropertyResult colorWrite = context.WriteProperty(
+        "StaticMeshComponent.MaterialBaseColor",
+        Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(0.2f, 0.3f, 0.4f, 1.0f)));
+    REQUIRE(colorWrite.m_bSuccess);
+    CHECK(mesh.GetMaterialBaseColor().B() == Catch::Approx(0.4f));
+}
+
 TEST_CASE("ScriptComponent reports missing backend and honors disabled components", "[Script]")
 {
     Ant::Reflection::TypeRegistry registry;
