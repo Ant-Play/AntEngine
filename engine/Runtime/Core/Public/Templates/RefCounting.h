@@ -18,6 +18,11 @@ namespace Ant
         class RefCountStorage final
         {
         public:
+            explicit RefCountStorage(std::uint32_t initialCount = 0) noexcept
+                : m_Count(initialCount)
+            {
+            }
+
             void Increment() const noexcept
             {
                 if constexpr (Mode == PtrThreadSafety::ThreadSafe)
@@ -27,6 +32,35 @@ namespace Ant
                 else
                 {
                     ++m_Count;
+                }
+            }
+
+            [[nodiscard]] bool TryIncrementIfNonZero() const noexcept
+            {
+                if constexpr (Mode == PtrThreadSafety::ThreadSafe)
+                {
+                    std::uint32_t count = m_Count.load(std::memory_order_acquire);
+                    while (count != 0)
+                    {
+                        if (m_Count.compare_exchange_weak(
+                                count,
+                                count + 1,
+                                std::memory_order_acq_rel,
+                                std::memory_order_acquire))
+                        {
+                            return true;
+                        }
+                    }
+                    return false;
+                }
+                else
+                {
+                    if (m_Count == 0)
+                    {
+                        return false;
+                    }
+                    ++m_Count;
+                    return true;
                 }
             }
 

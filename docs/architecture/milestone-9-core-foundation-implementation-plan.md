@@ -1029,14 +1029,15 @@ class SharedPtr;
 template <typename T, PtrThreadSafety Mode = PtrThreadSafety::ThreadSafe>
 class WeakPtr;
 
-template <typename T, typename... TArgs>
-[[nodiscard]] SharedPtr<T> MakeShared(TArgs&&... args);
+template <typename T, PtrThreadSafety Mode = PtrThreadSafety::ThreadSafe, typename... TArgs>
+[[nodiscard]] SharedPtr<T, Mode> MakeShared(TArgs&&... args);
 
-template <typename T, typename... TArgs>
-[[nodiscard]] SharedPtr<T> MakeSharedInPlace(TArgs&&... args);
+template <typename T, PtrThreadSafety Mode = PtrThreadSafety::ThreadSafe, typename... TArgs>
+[[nodiscard]] SharedPtr<T, Mode> MakeSharedInPlace(TArgs&&... args);
 ```
 
 `MakeSharedInPlace` allocates object and control block in one AntMemory allocation.
+Add coverage for `PtrThreadSafety::NotThreadSafe` construction, weak locking, and teardown in addition to the default thread-safe path.
 
 - [x] **Step 5.4: Implement SharedRef**
 
@@ -1994,7 +1995,7 @@ git commit -m "docs: close milestone 9 core foundation"
 
 Implementation and verification completed on 2026-07-08 in the `windows-vs2026-debug` build tree.
 
-The Git commit steps above were not executed in this run, so they are left unchecked. The branch currently contains the implemented and verified M9.0 worktree changes ready for review or commit.
+The per-task Git commit steps above were not executed as separate commits, so they are left unchecked. The implemented and verified M9.0 work was committed on this branch as `13c2019 feat: implement milestone 9 core foundation`; subsequent review-hardening changes should be committed separately.
 
 Verification commands and observed results:
 
@@ -2005,7 +2006,7 @@ Verification commands and observed results:
 Result: configure and generate completed successfully.
 
 ```powershell
-& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntCoreTests AntApplicationTests AntAssetTests AntSceneTests AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntSerializationTests AntScriptTests AntEditorTests AntSandboxModeTests AntSandbox AntEditor
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntCoreTests AntMathTests AntReflectionTests AntApplicationTests AntAssetTests AntSceneTests AntRHITests AntNullRHITests AntD3D12RHITests AntRenderCoreTests AntRendererTests AntSerializationTests AntScriptTests AntDebugUITests AntEditorTests AntSandboxModeTests AntSandbox AntEditor
 ```
 
 Result: all requested M9.0 focused targets built successfully, including the targets registered in full CTest.

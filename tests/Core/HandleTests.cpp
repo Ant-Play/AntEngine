@@ -88,6 +88,27 @@ TEST_CASE("HandleTable tracks live entries and clears", "[Core][Handle]")
     CHECK(table.Resolve(first) == nullptr);
 }
 
+TEST_CASE("HandleTable clear keeps slots removed before clear reusable", "[Core][Handle]")
+{
+    Ant::Core::HandleTable<std::string, TestHandleTag> table;
+    const TestHandle removedBeforeClear = table.Emplace("removed");
+    const TestHandle liveBeforeClear = table.Emplace("live");
+
+    REQUIRE(table.Remove(removedBeforeClear));
+
+    table.Clear();
+    CHECK(table.GetLiveCount() == 0);
+
+    const TestHandle firstReused = table.Emplace("first-reused");
+    const TestHandle secondReused = table.Emplace("second-reused");
+
+    CHECK(firstReused.m_Index < 2);
+    CHECK(secondReused.m_Index < 2);
+    CHECK(firstReused.m_Index != secondReused.m_Index);
+    CHECK(table.Resolve(removedBeforeClear) == nullptr);
+    CHECK(table.Resolve(liveBeforeClear) == nullptr);
+}
+
 TEST_CASE("ReferenceCollector records fake traversal", "[Core][Handle]")
 {
     FakeReferenceOwner owner;

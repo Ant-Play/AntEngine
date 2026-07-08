@@ -87,8 +87,8 @@ namespace Ant::Core
                     {
                         slot.m_Generation = 1;
                     }
-                    m_FreeList.push_back(index);
                 }
+                m_FreeList.push_back(index);
             }
             m_LiveCount = 0;
         }

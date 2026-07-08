@@ -4,7 +4,6 @@
 #include "Misc/Assert.h"
 #include "Templates/RefCounting.h"
 
-#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -28,39 +27,27 @@ namespace Ant
         class SharedControlBlockBase
         {
         public:
-            void AddStrong() noexcept { m_StrongCount.fetch_add(1, std::memory_order_relaxed); }
-            void AddWeak() noexcept { m_WeakCount.fetch_add(1, std::memory_order_relaxed); }
+            void AddStrong() noexcept { m_StrongCount.Increment(); }
+            void AddWeak() noexcept { m_WeakCount.Increment(); }
 
             [[nodiscard]] bool TryAddStrong() noexcept
             {
-                std::uint32_t count = m_StrongCount.load(std::memory_order_acquire);
-                while (count != 0)
-                {
-                    if (m_StrongCount.compare_exchange_weak(
-                            count,
-                            count + 1,
-                            std::memory_order_acq_rel,
-                            std::memory_order_acquire))
-                    {
-                        return true;
-                    }
-                }
-                return false;
+                return m_StrongCount.TryIncrementIfNonZero();
             }
 
             [[nodiscard]] std::uint32_t ReleaseStrong() noexcept
             {
-                return m_StrongCount.fetch_sub(1, std::memory_order_acq_rel) - 1;
+                return m_StrongCount.Decrement();
             }
 
             [[nodiscard]] std::uint32_t ReleaseWeak() noexcept
             {
-                return m_WeakCount.fetch_sub(1, std::memory_order_acq_rel) - 1;
+                return m_WeakCount.Decrement();
             }
 
             [[nodiscard]] std::uint32_t GetStrongCount() const noexcept
             {
-                return m_StrongCount.load(std::memory_order_acquire);
+                return m_StrongCount.Load();
             }
 
             virtual void DestroyObject() noexcept = 0;
@@ -71,8 +58,8 @@ namespace Ant
             virtual ~SharedControlBlockBase() = default;
 
         private:
-            std::atomic<std::uint32_t> m_StrongCount{1};
-            std::atomic<std::uint32_t> m_WeakCount{1};
+            RefCountStorage<Mode> m_StrongCount{1};
+            RefCountStorage<Mode> m_WeakCount{1};
         };
 
         template <typename T, PtrThreadSafety Mode>
@@ -242,10 +229,10 @@ namespace Ant
         friend class SharedPtr;
         template <typename U, PtrThreadSafety OtherMode>
         friend class WeakPtr;
-        template <typename U, typename... TArgs>
-        friend SharedPtr<U> MakeShared(TArgs&&... args);
-        template <typename U, typename... TArgs>
-        friend SharedPtr<U> MakeSharedInPlace(TArgs&&... args);
+        template <typename U, PtrThreadSafety MakeMode, typename... TArgs>
+        friend SharedPtr<U, MakeMode> MakeShared(TArgs&&... args);
+        template <typename U, PtrThreadSafety MakeMode, typename... TArgs>
+        friend SharedPtr<U, MakeMode> MakeSharedInPlace(TArgs&&... args);
         template <typename U, typename V, PtrThreadSafety CastMode>
         friend SharedPtr<U, CastMode> StaticPointerCast(
             const SharedPtr<V, CastMode>& pointer) noexcept;
@@ -361,16 +348,19 @@ namespace Ant
     private:
         mutable WeakPtr<T> m_WeakThis;
 
-        template <typename U, typename... TArgs>
-        friend SharedPtr<U> MakeShared(TArgs&&... args);
-        template <typename U, typename... TArgs>
-        friend SharedPtr<U> MakeSharedInPlace(TArgs&&... args);
+        template <typename U, PtrThreadSafety MakeMode, typename... TArgs>
+        friend SharedPtr<U, MakeMode> MakeShared(TArgs&&... args);
+        template <typename U, PtrThreadSafety MakeMode, typename... TArgs>
+        friend SharedPtr<U, MakeMode> MakeSharedInPlace(TArgs&&... args);
     };
 
-    template <typename T, typename... TArgs>
-    [[nodiscard]] SharedPtr<T> MakeSharedInPlace(TArgs&&... args)
+    template <
+        typename T,
+        PtrThreadSafety Mode = PtrThreadSafety::ThreadSafe,
+        typename... TArgs>
+    [[nodiscard]] SharedPtr<T, Mode> MakeSharedInPlace(TArgs&&... args)
     {
-        using ControlBlock = Detail::InPlaceSharedControlBlock<T, PtrThreadSafety::ThreadSafe>;
+        using ControlBlock = Detail::InPlaceSharedControlBlock<T, Mode>;
         constexpr std::size_t alignment = alignof(ControlBlock) > alignof(std::max_align_t)
             ? alignof(ControlBlock)
             : alignof(std::max_align_t);
@@ -391,18 +381,24 @@ namespace Ant
             throw;
         }
 
-        SharedPtr<T> shared(controlBlock->GetObject(), controlBlock, false);
+        SharedPtr<T, Mode> shared(controlBlock->GetObject(), controlBlock, false);
         if constexpr (std::is_base_of_v<EnableSharedFromThis<T>, T>)
         {
+            static_assert(
+                Mode == PtrThreadSafety::ThreadSafe,
+                "EnableSharedFromThis currently supports thread-safe SharedPtr only");
             shared->m_WeakThis = shared;
         }
         return shared;
     }
 
-    template <typename T, typename... TArgs>
-    [[nodiscard]] SharedPtr<T> MakeShared(TArgs&&... args)
+    template <
+        typename T,
+        PtrThreadSafety Mode = PtrThreadSafety::ThreadSafe,
+        typename... TArgs>
+    [[nodiscard]] SharedPtr<T, Mode> MakeShared(TArgs&&... args)
     {
-        return MakeSharedInPlace<T>(std::forward<TArgs>(args)...);
+        return MakeSharedInPlace<T, Mode>(std::forward<TArgs>(args)...);
     }
 
     template <typename T, typename U, PtrThreadSafety Mode>

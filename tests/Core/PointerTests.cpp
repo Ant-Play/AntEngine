@@ -121,6 +121,27 @@ TEST_CASE("SharedPtr and WeakPtr track lifetime", "[Core][Ptr]")
     CHECK(Ant::Memory::GetStats().m_LiveBytes == 0);
 }
 
+TEST_CASE("SharedPtr not-thread-safe mode tracks weak lifetime", "[Core][Ptr]")
+{
+    Ant::Memory::ResetStatsForTesting();
+    Ant::WeakPtr<int, Ant::PtrThreadSafety::NotThreadSafe> weak;
+
+    {
+        Ant::SharedPtr<int, Ant::PtrThreadSafety::NotThreadSafe> strong =
+            Ant::MakeShared<int, Ant::PtrThreadSafety::NotThreadSafe>(13);
+        weak = strong;
+
+        Ant::SharedPtr<int, Ant::PtrThreadSafety::NotThreadSafe> locked = weak.Lock();
+        REQUIRE(locked);
+        CHECK(*locked == 13);
+        CHECK(strong.GetStrongCountForTesting() == 2);
+    }
+
+    CHECK(!weak.Lock());
+    weak.Reset();
+    CHECK(Ant::Memory::GetStats().m_LiveBytes == 0);
+}
+
 TEST_CASE("MakeShared respects over-aligned object storage", "[Core][Ptr]")
 {
     Ant::Memory::ResetStatsForTesting();
