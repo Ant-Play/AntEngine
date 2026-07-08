@@ -3,9 +3,10 @@
 #include "Application.h"
 #include "ApplicationMessageHandler.h"
 #include "WindowDesc.h"
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
-#include <memory>
 
 namespace Ant::Application
 {
@@ -42,7 +43,7 @@ namespace Ant::Application
     {
     public:
         EngineLoop();
-        explicit EngineLoop(std::unique_ptr<IApplication> application);
+        explicit EngineLoop(Ant::UniquePtr<IApplication> application);
         ~EngineLoop() override;
 
         bool PreInit();
@@ -66,8 +67,8 @@ namespace Ant::Application
 
     private:
         EngineLoopDesc m_Desc;
-        std::unique_ptr<IApplication> m_Application;
-        std::shared_ptr<IWindow> m_MainWindow;
+        Ant::UniquePtr<IApplication> m_Application;
+        Ant::SharedPtr<IWindow> m_MainWindow;
         bool m_bInitialized = false;
         bool m_bExitRequested = false;
         std::uint32_t m_FrameCounter = 0;

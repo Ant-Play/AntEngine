@@ -1,5 +1,7 @@
 #include "Application.h"
 #include "EngineLoop.h"
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -106,11 +108,11 @@ namespace
             m_MessageHandler = messageHandler;
         }
 
-        std::shared_ptr<Ant::Application::IWindow> MakeWindow(
+        Ant::SharedPtr<Ant::Application::IWindow> MakeWindow(
             const Ant::Application::WindowDesc& desc) override
         {
             m_LastDesc = desc;
-            m_Window = std::make_shared<TestWindow>();
+            m_Window = Ant::MakeShared<TestWindow>();
             return m_Window;
         }
 
@@ -125,7 +127,7 @@ namespace
 
         Ant::Application::IApplicationMessageHandler* m_MessageHandler = nullptr;
         Ant::Application::WindowDesc m_LastDesc;
-        std::shared_ptr<TestWindow> m_Window;
+        Ant::SharedPtr<TestWindow> m_Window;
         int m_PumpCount = 0;
         bool m_bShouldQuit = false;
     };
@@ -190,8 +192,8 @@ namespace
 
 TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Application][EngineLoop]")
 {
-    auto application = std::make_unique<TestApplication>();
-    TestApplication* rawApplication = application.get();
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
 
     Ant::Application::EngineLoop loop(std::move(application));
 
@@ -214,15 +216,15 @@ TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Applic
 
 TEST_CASE("EngineLoop requests exit on window close", "[Application][EngineLoop]")
 {
-    auto application = std::make_unique<TestApplication>();
-    TestApplication* rawApplication = application.get();
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
 
     Ant::Application::EngineLoop loop(std::move(application));
     Ant::Application::EngineLoopDesc desc;
     desc.m_MaxFrames = 100;
 
     REQUIRE(loop.Init(desc));
-    REQUIRE(rawApplication->m_Window != nullptr);
+    REQUIRE(rawApplication->m_Window);
 
     loop.OnWindowClose(*rawApplication->m_Window);
 
@@ -232,16 +234,16 @@ TEST_CASE("EngineLoop requests exit on window close", "[Application][EngineLoop]
 
 TEST_CASE("EngineLoop exposes main window after initialization", "[Application][EngineLoop]")
 {
-    auto application = std::make_unique<TestApplication>();
-    TestApplication* rawApplication = application.get();
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
 
     Ant::Application::EngineLoop loop(std::move(application));
     Ant::Application::EngineLoopDesc desc;
 
     REQUIRE(loop.Init(desc));
-    REQUIRE(rawApplication->m_Window != nullptr);
+    REQUIRE(rawApplication->m_Window);
 
-    CHECK(loop.GetMainWindow() == rawApplication->m_Window.get());
+    CHECK(loop.GetMainWindow() == rawApplication->m_Window.Get());
 
     loop.Exit();
     CHECK(loop.GetMainWindow() == nullptr);
@@ -249,8 +251,8 @@ TEST_CASE("EngineLoop exposes main window after initialization", "[Application][
 
 TEST_CASE("EngineLoop forwards raw native window messages to listener", "[Application][EngineLoop]")
 {
-    auto application = std::make_unique<TestApplication>();
-    TestApplication* rawApplication = application.get();
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
 
     Ant::Application::EngineLoop loop(std::move(application));
     CountingListener listener;
@@ -260,7 +262,7 @@ TEST_CASE("EngineLoop forwards raw native window messages to listener", "[Applic
     desc.m_Listener = &listener;
 
     REQUIRE(loop.Init(desc));
-    REQUIRE(rawApplication->m_Window != nullptr);
+    REQUIRE(rawApplication->m_Window);
 
     void* nativeWindowHandle = reinterpret_cast<void*>(0x1234);
     const Ant::Application::NativeWindowMessageResult result = loop.OnRawWindowMessage(
@@ -282,8 +284,8 @@ TEST_CASE("EngineLoop forwards raw native window messages to listener", "[Applic
 
 TEST_CASE("EngineLoop forwards window resize messages to listener", "[Application][EngineLoop][Resize]")
 {
-    auto application = std::make_unique<TestApplication>();
-    TestApplication* rawApplication = application.get();
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
 
     Ant::Application::EngineLoop loop(std::move(application));
     CountingListener listener;
@@ -292,7 +294,7 @@ TEST_CASE("EngineLoop forwards window resize messages to listener", "[Applicatio
     desc.m_Listener = &listener;
 
     REQUIRE(loop.Init(desc));
-    REQUIRE(rawApplication->m_Window != nullptr);
+    REQUIRE(rawApplication->m_Window);
 
     loop.OnWindowResize(*rawApplication->m_Window, 1920, 1080);
 

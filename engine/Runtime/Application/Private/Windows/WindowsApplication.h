@@ -11,7 +11,6 @@
 #include <Windows.h>
 #include <windowsx.h>
 
-#include <memory>
 #include <unordered_map>
 
 namespace Ant::Application
@@ -27,7 +26,7 @@ namespace Ant::Application
         static const wchar_t* GetWindowClassName() noexcept;
 
         void SetMessageHandler(IApplicationMessageHandler* messageHandler) override;
-        std::shared_ptr<IWindow> MakeWindow(const WindowDesc& desc) override;
+        Ant::SharedPtr<IWindow> MakeWindow(const WindowDesc& desc) override;
         void PumpMessages(float timeDeltaSeconds) override;
         bool ShouldQuit() const noexcept override;
         void RequestQuit() noexcept override;

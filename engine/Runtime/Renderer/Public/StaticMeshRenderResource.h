@@ -6,8 +6,8 @@
 #include "RHIResource.h"
 
 #include "Math/Bounds.h"
+#include "Templates/UniquePtr.h"
 
-#include <memory>
 #include <string>
 
 namespace Ant::Asset
@@ -42,10 +42,10 @@ namespace Ant::Render
         bool InitRHI(Ant::RHI::IRHIDevice& device) override;
         void ReleaseRHI() noexcept override;
 
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_VertexBuffer;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_IndexBuffer;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_StagedVertexBuffer;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> m_StagedIndexBuffer;
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> m_VertexBuffer;
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> m_IndexBuffer;
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> m_StagedVertexBuffer;
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> m_StagedIndexBuffer;
         RenderMesh m_RenderMesh;
         RenderMesh m_StagedRenderMesh;
         Ant::Math::Bounds m_LocalBounds;

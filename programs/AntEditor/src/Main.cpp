@@ -1,6 +1,8 @@
 #include "AntEditorListener.h"
 #include "AntEditorRunMode.h"
 #include "EngineLoop.h"
+#include "Logging/Log.h"
+#include "Memory/Memory.h"
 
 #include <exception>
 #include <iostream>
@@ -21,18 +23,26 @@ int main(int argc, char** argv)
 
         const Ant::Editor::AntEditorRunMode runMode =
             Ant::Editor::ResolveAntEditorRunMode(argc, argv);
-        Ant::Editor::AntEditorListener listener(runMode);
+        int result = 0;
+        bool bRenderInitializationFailed = false;
+        {
+            Ant::Editor::AntEditorListener listener(runMode);
 
-        Ant::Application::EngineLoopDesc desc;
-        desc.m_MainWindowDesc.m_Title = "AntEditor";
-        desc.m_MainWindowDesc.m_Width = 1280;
-        desc.m_MainWindowDesc.m_Height = 720;
-        desc.m_Listener = &listener;
-        desc.m_MaxFrames = runMode.m_MaxFrames;
+            Ant::Application::EngineLoopDesc desc;
+            desc.m_MainWindowDesc.m_Title = "AntEditor";
+            desc.m_MainWindowDesc.m_Width = 1280;
+            desc.m_MainWindowDesc.m_Height = 720;
+            desc.m_Listener = &listener;
+            desc.m_MaxFrames = runMode.m_MaxFrames;
 
-        Ant::Application::EngineLoop engineLoop;
-        const int result = engineLoop.Run(desc);
-        if (listener.DidRenderInitializationFail())
+            Ant::Application::EngineLoop engineLoop;
+            result = engineLoop.Run(desc);
+            bRenderInitializationFailed = listener.DidRenderInitializationFail();
+        }
+
+        Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");
+        Ant::Core::Logger::Get().Flush();
+        if (bRenderInitializationFailed)
         {
             return 1;
         }

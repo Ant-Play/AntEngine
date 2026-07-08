@@ -4,8 +4,11 @@
 #include "DebugUISystem.h"
 #include "Misc/Version.h"
 #include "Math/Vector.h"
+#include "Memory/Memory.h"
 #include "FirstLightRenderer.h"
 #include "StaticMeshAsset.h"
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 #include "World.h"
 
 #include "SandboxDemoScene.h"
@@ -15,7 +18,6 @@
 #include <cstdint>
 #include <exception>
 #include <iostream>
-#include <memory>
 
 #include "NullRHI.h"
 
@@ -157,7 +159,7 @@ namespace
                 return;
             }
 
-            m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
+            m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_Backend = m_RHIBackend;
@@ -211,11 +213,11 @@ namespace
 
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
-        std::shared_ptr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
+        Ant::SharedPtr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         Ant::DebugUI::DebugUISystem m_DebugUI;
         SandboxFirstLightPanel m_FirstLightPanel;
         Ant::DebugUI::DebugUIPanelHandle m_FirstLightPanelHandle = 0;
-        std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
+        Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
@@ -234,22 +236,30 @@ int main(int argc, char** argv)
         Ant::NullRHI::RegisterNullBackend();
 
         const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
-        SandboxListener listener(
-            runMode.m_bEnableRenderer,
-            runMode.m_bEnableDebugUI,
-            runMode.m_bEnableDynamicScene,
-            runMode.m_RHIBackend);
+        int result = 0;
+        bool bRenderInitializationFailed = false;
+        {
+            SandboxListener listener(
+                runMode.m_bEnableRenderer,
+                runMode.m_bEnableDebugUI,
+                runMode.m_bEnableDynamicScene,
+                runMode.m_RHIBackend);
 
-        Ant::Application::EngineLoopDesc desc;
-        desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";
-        desc.m_MainWindowDesc.m_Width = 1280;
-        desc.m_MainWindowDesc.m_Height = 720;
-        desc.m_Listener = &listener;
-        desc.m_MaxFrames = runMode.m_MaxFrames;
+            Ant::Application::EngineLoopDesc desc;
+            desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";
+            desc.m_MainWindowDesc.m_Width = 1280;
+            desc.m_MainWindowDesc.m_Height = 720;
+            desc.m_Listener = &listener;
+            desc.m_MaxFrames = runMode.m_MaxFrames;
 
-        Ant::Application::EngineLoop engineLoop;
-        const int result = engineLoop.Run(desc);
-        if (listener.DidRenderInitializationFail())
+            Ant::Application::EngineLoop engineLoop;
+            result = engineLoop.Run(desc);
+            bRenderInitializationFailed = listener.DidRenderInitializationFail();
+        }
+
+        Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");
+        Ant::Core::Logger::Get().Flush();
+        if (bRenderInitializationFailed)
         {
             return 1;
         }

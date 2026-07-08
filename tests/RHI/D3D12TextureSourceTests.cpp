@@ -85,7 +85,7 @@ TEST_CASE("D3D12 device separates renderer and ImGui shader resource allocators"
     CHECK(deviceHeader.find("m_ImGuiSrvDescriptorHeap") == std::string::npos);
     CHECK(deviceHeader.find("AllocateShaderResourceDescriptor") != std::string::npos);
     CHECK(deviceHeader.find("FreeShaderResourceDescriptor") != std::string::npos);
-    CHECK(deviceSource.find("std::make_unique<D3D12Texture>") != std::string::npos);
+    CHECK(deviceSource.find("Ant::MakeUnique<D3D12Texture>") != std::string::npos);
     CHECK(deviceSource.find("m_RendererSrvAllocator.Initialize") != std::string::npos);
     CHECK(deviceSource.find("m_ImGuiSrvAllocator.Initialize") != std::string::npos);
     CHECK(deviceSource.find("initInfo.SrvDescriptorHeap = m_ImGuiSrvAllocator.GetHeap()") !=

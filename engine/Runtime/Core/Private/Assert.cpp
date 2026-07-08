@@ -24,19 +24,18 @@ namespace Ant::Core
 
     [[noreturn]] void Debug::CheckFailed(
         const char* expression,
-        const char* file,
-        int line,
+        Ant::SourceLocation location,
         std::string message)
     {
-        const AssertContext context{expression, file, line, std::move(message)};
+        const AssertContext context{expression, location, std::move(message)};
 
         if (const AssertHandler handler = GetAssertHandler())
         {
             handler(context);
         }
 
-        std::cerr << "Fatal assertion failed: " << context.Expression << " at " << context.File
-                  << ":" << context.Line << '\n';
+        std::cerr << "Fatal assertion failed: " << context.Expression << " at "
+                  << context.Location.GetFile() << ":" << context.Location.GetLine() << '\n';
         if (!context.Message.empty())
         {
             std::cerr << "  " << context.Message << '\n';
@@ -47,11 +46,10 @@ namespace Ant::Core
 
     bool Debug::EnsureFailed(
         const char* expression,
-        const char* file,
-        int line,
+        Ant::SourceLocation location,
         std::string message)
     {
-        const AssertContext context{expression, file, line, std::move(message)};
+        const AssertContext context{expression, location, std::move(message)};
 
         if (const AssertHandler handler = GetEnsureHandler())
         {
@@ -59,8 +57,8 @@ namespace Ant::Core
         }
         else
         {
-            std::cerr << "Ensure failed: " << context.Expression << " at " << context.File << ":"
-                      << context.Line << '\n';
+            std::cerr << "Ensure failed: " << context.Expression << " at "
+                      << context.Location.GetFile() << ":" << context.Location.GetLine() << '\n';
             if (!context.Message.empty())
             {
                 std::cerr << "  " << context.Message << '\n';

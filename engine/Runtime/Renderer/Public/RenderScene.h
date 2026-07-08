@@ -4,9 +4,10 @@
 
 #include "Math/Color.h"
 #include "Math/Matrix.h"
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::Asset
@@ -85,17 +86,17 @@ namespace Ant::Render
         RenderPrimitive& operator=(RenderPrimitive&&) noexcept;
 
         bool SetLocalToWorld(const Ant::Math::Matrix4x4& localToWorld) noexcept;
-        bool SetStaticMesh(std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept;
-        bool SetMaterial(std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept;
+        bool SetStaticMesh(Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept;
+        bool SetMaterial(Ant::SharedPtr<const Ant::Asset::MaterialAsset> material) noexcept;
         void AddDirtyFlag(RenderPrimitiveDirtyFlags flag) noexcept;
         void ClearDirtyFlags() noexcept;
 
         RenderPrimitiveKey m_Key;
         RenderPrimitiveId m_Id;
-        std::shared_ptr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
-        std::shared_ptr<const Ant::Asset::MaterialAsset> m_Material;
-        std::unique_ptr<StaticMeshRenderResource> m_Resource;
-        std::unique_ptr<MaterialRenderResource> m_MaterialResource;
+        Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
+        Ant::SharedPtr<const Ant::Asset::MaterialAsset> m_Material;
+        Ant::UniquePtr<StaticMeshRenderResource> m_Resource;
+        Ant::UniquePtr<MaterialRenderResource> m_MaterialResource;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::LinearColor m_MaterialBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
@@ -158,7 +159,7 @@ namespace Ant::Render
     private:
         struct PrimitiveSlot
         {
-            std::unique_ptr<RenderPrimitive> m_Primitive;
+            Ant::UniquePtr<RenderPrimitive> m_Primitive;
             std::uint32_t m_Generation = 1;
         };
 

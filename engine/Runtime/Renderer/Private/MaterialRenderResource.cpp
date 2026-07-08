@@ -30,7 +30,7 @@ namespace Ant::Render
         return InitFromData(
             device,
             material.GetBaseColor(),
-            material.GetAlbedoTexture(),
+            material.GetAlbedoTexture().Get(),
             revision,
             std::move(debugName));
     }
@@ -52,12 +52,12 @@ namespace Ant::Render
     bool MaterialRenderResource::InitFromData(
         Ant::RHI::IRHIDevice& device,
         Ant::Math::LinearColor baseColor,
-        std::shared_ptr<const Ant::Asset::TextureAsset> albedoTexture,
+        const Ant::Asset::TextureAsset* albedoTexture,
         std::uint64_t revision,
         std::string debugName)
     {
-        std::unique_ptr<Ant::RHI::IRHITexture> stagedTexture;
-        std::unique_ptr<Ant::RHI::IRHISampler> stagedSampler;
+        Ant::UniquePtr<Ant::RHI::IRHITexture> stagedTexture;
+        Ant::UniquePtr<Ant::RHI::IRHISampler> stagedSampler;
         if (albedoTexture != nullptr)
         {
             const Ant::RHI::TextureDesc textureDesc{

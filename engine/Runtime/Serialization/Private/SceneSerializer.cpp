@@ -667,7 +667,7 @@ namespace Ant::Serialization
                 currentComponentType = ResolveSceneTypeRedirect(
                     documentVersion,
                     ExtractTokenValue(line, "type="));
-                std::unique_ptr<Ant::Scene::ActorComponent> component =
+                Ant::UniquePtr<Ant::Scene::ActorComponent> component =
                     Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
                 if (!component)
                 {

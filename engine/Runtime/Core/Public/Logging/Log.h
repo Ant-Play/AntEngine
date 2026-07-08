@@ -2,9 +2,11 @@
 
 #include "Misc/Assert.h"
 #include "Logging/LogCategory.h"
+#include "Logging/LogRegistry.h"
 #include "Logging/LogSink.h"
+#include "Templates/SharedPtr.h"
 
-#include <memory>
+#include <filesystem>
 #include <mutex>
 #include <vector>
 
@@ -12,46 +14,70 @@ namespace Ant::Core
 {
     ANT_DECLARE_LOG_CATEGORY_EXTERN(LogCore, Log, VeryVerbose);
 
+    enum class LogBacklogReplay
+    {
+        NewRecordsOnly,
+        Replay,
+    };
+
     class Logger
     {
     public:
         static Logger& Get();
 
-        void AddSink(std::shared_ptr<ILogSink> sink);
+        void AddSink(
+            Ant::SharedPtr<ILogSink> sink,
+            LogBacklogReplay replay = LogBacklogReplay::NewRecordsOnly);
         void ClearSinks();
         void ResetToDefaultSinks();
+        void SerializeBacklog(ILogSink& sink) const;
+        void Flush();
         void Log(
             LogCategory& category,
             LogVerbosity verbosity,
-            const char* file,
-            int line,
+            Ant::SourceLocation source,
             std::string message);
 
     private:
         Logger();
 
-        std::mutex m_Mutex;
-        std::vector<std::shared_ptr<ILogSink>> m_Sinks;
+        mutable std::mutex m_Mutex;
+        std::vector<Ant::SharedPtr<ILogSink>> m_Sinks;
+        std::vector<LogRecord> m_Backlog;
+        std::uint64_t m_NextSequence = 1;
     };
 
-    class ConsoleLogSink final : public ILogSink
+    class RingBufferLogSink final : public ILogSink
     {
     public:
+        explicit RingBufferLogSink(std::size_t capacity);
         void Serialize(const LogRecord& record) override;
+        [[nodiscard]] std::vector<LogRecord> Snapshot() const;
+
+    private:
+        mutable std::mutex m_Mutex;
+        std::vector<LogRecord> m_Records;
+        std::size_t m_Capacity = 0;
     };
+
+    [[nodiscard]] Ant::SharedPtr<ILogSink> MakeConsoleLogSink();
+    [[nodiscard]] Ant::SharedPtr<ILogSink> MakeDebuggerLogSink();
+    [[nodiscard]] Ant::SharedPtr<ILogSink> MakeFileLogSink(std::filesystem::path path);
+    [[nodiscard]] Ant::SharedPtr<RingBufferLogSink> MakeRingBufferLogSink(std::size_t capacity);
 }
 
 #define ANT_LOG(CategoryName, Verbosity, format, ...)                                              \
     do                                                                                             \
     {                                                                                              \
-        if (!CategoryName.IsSuppressed(::Ant::Core::LogVerbosity::Verbosity))                      \
+        if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                         \
+                CategoryName,                                                                      \
+                ::Ant::Core::LogVerbosity::Verbosity))                                             \
         {                                                                                          \
             ::Ant::Core::Logger::Get().Log(                                                        \
                 CategoryName,                                                                      \
                 ::Ant::Core::LogVerbosity::Verbosity,                                             \
-                __FILE__,                                                                          \
-                __LINE__,                                                                          \
-                ::Ant::Core::FormatMessage(format __VA_OPT__(, ) __VA_ARGS__));                    \
+                ::Ant::SourceLocation::Current(),                                                  \
+                ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));                \
         }                                                                                          \
     } while (false)
 

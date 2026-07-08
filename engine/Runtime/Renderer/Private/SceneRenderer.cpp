@@ -124,8 +124,8 @@ namespace Ant::Render
             const Ant::Scene::StaticMeshComponent& staticMeshComponent,
             const std::string& debugName)
         {
-            auto materialResource = std::make_unique<MaterialRenderResource>();
-            const std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+            auto materialResource = Ant::MakeUnique<MaterialRenderResource>();
+            const Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
                 staticMeshComponent.GetMaterial();
             const std::uint64_t materialRevision =
                 staticMeshComponent.GetMaterialRevision();
@@ -234,7 +234,7 @@ namespace Ant::Render
                             return;
                         }
 
-                        std::shared_ptr<const Ant::Asset::StaticMeshAsset> meshAsset =
+                        Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> meshAsset =
                             staticMeshComponent->GetStaticMesh();
                         if (meshAsset == nullptr)
                         {
@@ -253,7 +253,7 @@ namespace Ant::Render
                         RenderPrimitive* primitive = m_RenderScene.FindPrimitive(key);
                         if (primitive == nullptr)
                         {
-                            auto resource = std::make_unique<StaticMeshRenderResource>();
+                            auto resource = Ant::MakeUnique<StaticMeshRenderResource>();
                             if (!resource->Init(device, *meshAsset, debugName))
                             {
                                 bSuccess = false;
@@ -282,7 +282,7 @@ namespace Ant::Render
                                 !primitive->m_Resource->IsValid();
                             if (bNeedsResourceRebuild)
                             {
-                                auto resource = std::make_unique<StaticMeshRenderResource>();
+                                auto resource = Ant::MakeUnique<StaticMeshRenderResource>();
                                 if (!resource->Init(device, *meshAsset, debugName))
                                 {
                                     bSuccess = false;
@@ -294,7 +294,7 @@ namespace Ant::Render
                                 primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
                             }
 
-                            const std::shared_ptr<const Ant::Asset::MaterialAsset> materialAsset =
+                            const Ant::SharedPtr<const Ant::Asset::MaterialAsset> materialAsset =
                                 staticMeshComponent->GetMaterial();
                             const bool bNeedsMaterialRebuild =
                                 primitive->m_Material != materialAsset ||

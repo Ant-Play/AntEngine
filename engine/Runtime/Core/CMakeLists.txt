@@ -1,8 +1,31 @@
 add_library(AntCore STATIC
   Public/Misc/App.h
   Public/Misc/Assert.h
+  Public/Handles/Handle.h
+  Public/Handles/HandleTable.h
+  Public/Handles/ReferenceCollector.h
+  Public/Misc/Guid.h
+  Public/Misc/Name.h
+  Public/Misc/Result.h
+  Public/Misc/SourceLocation.h
+  Public/Memory/Memory.h
+  Public/Memory/MemoryScope.h
+  Public/Memory/MemoryStats.h
+  Public/Memory/MemoryTag.h
+  Public/Memory/MemoryTracker.h
+  Public/Templates/IntrusivePtr.h
+  Public/Templates/ObserverPtr.h
+  Public/Templates/PointerCasts.h
+  Public/Templates/RefCounting.h
+  Public/Templates/SharedPtr.h
+  Public/Templates/SharedRef.h
+  Public/Templates/UniquePtr.h
+  Public/Templates/WeakPtr.h
   Public/Logging/Log.h
   Public/Logging/LogCategory.h
+  Public/Logging/LogFormatter.h
+  Public/Logging/LogRecord.h
+  Public/Logging/LogRegistry.h
   Public/Logging/LogSink.h
   Public/Logging/LogVerbosity.h
   Public/HAL/Time.h
@@ -55,6 +78,14 @@ add_library(AntCore STATIC
   Private/App.cpp
   Private/Assert.cpp
   Private/Log.cpp
+  Private/Logging/ConsoleLogSink.cpp
+  Private/Logging/DebuggerLogSink.cpp
+  Private/Logging/FileLogSink.cpp
+  Private/Logging/RingBufferLogSink.cpp
+  Private/Memory/Memory.cpp
+  Private/Memory/MemoryTracker.cpp
+  Private/Misc/Guid.cpp
+  Private/Misc/Name.cpp
   Private/Time.cpp
   Private/Version.cpp
   Private/Math/Matrix.cpp

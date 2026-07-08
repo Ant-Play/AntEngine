@@ -5,7 +5,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::Scene
@@ -42,12 +41,12 @@ namespace Ant::Scene
 
         struct ActorSlot
         {
-            std::unique_ptr<Actor> m_Actor;
+            Ant::UniquePtr<Actor> m_Actor;
             std::uint32_t m_Generation = 1;
         };
 
         explicit Level(World& world) noexcept;
-        ActorHandle AddActor(std::unique_ptr<Actor> actor);
+        ActorHandle AddActor(Ant::UniquePtr<Actor> actor);
         Actor* ResolveActor(ActorHandle handle) noexcept;
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();

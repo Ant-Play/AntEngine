@@ -211,16 +211,16 @@ namespace Ant::Application
         m_MessageHandler = messageHandler;
     }
 
-    std::shared_ptr<IWindow> WindowsApplication::MakeWindow(const WindowDesc& desc)
+    Ant::SharedPtr<IWindow> WindowsApplication::MakeWindow(const WindowDesc& desc)
     {
-        auto window = std::make_shared<WindowsWindow>(*this, desc);
+        auto window = Ant::MakeShared<WindowsWindow>(*this, desc);
         if (!window->Initialize(m_InstanceHandle))
         {
             ANT_LOG(LogWindow, Error, "Failed to create Windows window '{}'", desc.m_Title);
             return nullptr;
         }
 
-        m_Windows.emplace(window->GetHwnd(), window.get());
+        m_Windows.emplace(window->GetHwnd(), window.Get());
         ANT_LOG(LogWindow, Display, "Created Windows window '{}'", desc.m_Title);
         return window;
     }

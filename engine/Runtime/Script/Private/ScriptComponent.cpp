@@ -22,7 +22,7 @@ namespace Ant::Script
         m_Registry = registry;
     }
 
-    void ScriptComponent::SetBackend(std::shared_ptr<IScriptBackend> backend)
+    void ScriptComponent::SetBackend(Ant::SharedPtr<IScriptBackend> backend)
     {
         m_Backend = std::move(backend);
         if (m_Backend == nullptr || m_bCreated)
@@ -30,7 +30,7 @@ namespace Ant::Script
             return;
         }
 
-        std::unique_ptr<ScriptContext> context = CreateContext();
+        Ant::UniquePtr<ScriptContext> context = CreateContext();
         if (context == nullptr)
         {
             return;
@@ -49,7 +49,7 @@ namespace Ant::Script
     {
         if (m_Backend != nullptr && m_bCreated)
         {
-            if (std::unique_ptr<ScriptContext> context = CreateContext())
+            if (Ant::UniquePtr<ScriptContext> context = CreateContext())
             {
                 m_Backend->OnDestroy(*context);
             }
@@ -71,7 +71,7 @@ namespace Ant::Script
             return;
         }
 
-        std::unique_ptr<ScriptContext> context = CreateContext();
+        Ant::UniquePtr<ScriptContext> context = CreateContext();
         if (context == nullptr)
         {
             return;
@@ -88,7 +88,7 @@ namespace Ant::Script
             return;
         }
 
-        std::unique_ptr<ScriptContext> context = CreateContext();
+        Ant::UniquePtr<ScriptContext> context = CreateContext();
         if (context == nullptr)
         {
             return;
@@ -104,7 +104,7 @@ namespace Ant::Script
             return;
         }
 
-        std::unique_ptr<ScriptContext> context = CreateContext();
+        Ant::UniquePtr<ScriptContext> context = CreateContext();
         if (context == nullptr)
         {
             return;
@@ -114,7 +114,7 @@ namespace Ant::Script
         m_bBegunPlay = false;
     }
 
-    std::unique_ptr<ScriptContext> ScriptComponent::CreateContext()
+    Ant::UniquePtr<ScriptContext> ScriptComponent::CreateContext()
     {
         if (m_Registry == nullptr)
         {
@@ -128,7 +128,7 @@ namespace Ant::Script
             return nullptr;
         }
 
-        return std::make_unique<ScriptContext>(m_ScriptName, *this, *m_Registry, m_Diagnostics);
+        return Ant::MakeUnique<ScriptContext>(m_ScriptName, *this, *m_Registry, m_Diagnostics);
     }
 
     void ScriptComponent::AddMissingBackendDiagnostic()

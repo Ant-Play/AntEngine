@@ -6,7 +6,7 @@ namespace Ant::Asset
 {
     MaterialAsset::MaterialAsset(
         Ant::Math::LinearColor baseColor,
-        std::shared_ptr<const TextureAsset> albedoTexture,
+        Ant::SharedPtr<const TextureAsset> albedoTexture,
         std::string debugName)
         : m_BaseColor(baseColor)
         , m_AlbedoTexture(std::move(albedoTexture))
@@ -19,7 +19,7 @@ namespace Ant::Asset
         return m_BaseColor;
     }
 
-    std::shared_ptr<const TextureAsset> MaterialAsset::GetAlbedoTexture() const noexcept
+    Ant::SharedPtr<const TextureAsset> MaterialAsset::GetAlbedoTexture() const noexcept
     {
         return m_AlbedoTexture;
     }

@@ -1,18 +1,23 @@
 #pragma once
 
+#include "Misc/SourceLocation.h"
+
 #include <format>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
 
+#if defined(FormatMessage)
+#undef FormatMessage
+#endif
+
 namespace Ant::Core
 {
     struct AssertContext
     {
         const char* Expression = "";
-        const char* File = "";
-        int Line = 0;
+        Ant::SourceLocation Location;
         std::string Message;
     };
 
@@ -35,14 +40,12 @@ namespace Ant::Core
 
         [[noreturn]] static void CheckFailed(
             const char* expression,
-            const char* file,
-            int line,
+            Ant::SourceLocation location,
             std::string message);
 
         static bool EnsureFailed(
             const char* expression,
-            const char* file,
-            int line,
+            Ant::SourceLocation location,
             std::string message);
 
     private:
@@ -50,13 +53,13 @@ namespace Ant::Core
         static AssertHandler GetEnsureHandler() noexcept;
     };
 
-    inline std::string FormatMessage(std::string_view message)
+    inline std::string FormatCoreMessage(std::string_view message)
     {
         return std::string(message);
     }
 
     template <typename... TArgs>
-    std::string FormatMessage(std::format_string<TArgs...> format, TArgs&&... args)
+    std::string FormatCoreMessage(std::format_string<TArgs...> format, TArgs&&... args)
     {
         return std::format(format, std::forward<TArgs>(args)...);
     }
@@ -69,9 +72,8 @@ namespace Ant::Core
         {                                                                                          \
             ::Ant::Core::Debug::CheckFailed(                                                       \
                 #expression,                                                                       \
-                __FILE__,                                                                          \
-                __LINE__,                                                                          \
-                ::Ant::Core::FormatMessage(format __VA_OPT__(, ) __VA_ARGS__));                    \
+                ::Ant::SourceLocation::Current(),                                                  \
+                ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));                \
         }                                                                                          \
     } while (false)
 
@@ -81,9 +83,8 @@ namespace Ant::Core
     ((expression) ? true                                                                           \
                   : (::Ant::Core::Debug::CheckFailed(                                              \
                          #expression,                                                             \
-                         __FILE__,                                                                \
-                         __LINE__,                                                                \
-                         ::Ant::Core::FormatMessage(format __VA_OPT__(, ) __VA_ARGS__)),           \
+                         ::Ant::SourceLocation::Current(),                                        \
+                         ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__)),       \
                      false))
 
 #define ANT_VERIFY(expression) ANT_VERIFYF(expression, "")
@@ -92,8 +93,7 @@ namespace Ant::Core
     ((expression) ? true                                                                           \
                   : ::Ant::Core::Debug::EnsureFailed(                                              \
                         #expression,                                                              \
-                        __FILE__,                                                                 \
-                        __LINE__,                                                                 \
-                        ::Ant::Core::FormatMessage(format __VA_OPT__(, ) __VA_ARGS__)))
+                        ::Ant::SourceLocation::Current(),                                         \
+                        ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__)))
 
 #define ANT_ENSURE(expression) ANT_ENSUREF(expression, "")

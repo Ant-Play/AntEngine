@@ -72,8 +72,8 @@ namespace Ant::Editor
         };
     }
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context)
     {
-        return std::make_unique<SceneHierarchyPanel>(context);
+        return Ant::MakeUnique<SceneHierarchyPanel>(context);
     }
 }

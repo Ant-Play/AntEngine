@@ -511,7 +511,7 @@ TEST_CASE("CameraComponent rejects non-finite perspective parameters", "[Scene]"
 
 TEST_CASE("StaticMeshComponent references mesh assets without putting render resources on Actor", "[Scene]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
@@ -543,7 +543,7 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
     CHECK(staticMesh.GetStaticMeshRevision() == 1);
     CHECK(staticMesh.GetMaterialRevision() == 1);
 
-    auto replacementMesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto replacementMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
@@ -568,11 +568,11 @@ TEST_CASE("StaticMeshComponent references mesh assets without putting render res
 
 TEST_CASE("StaticMeshComponent tracks material asset references independently from mesh data", "[Scene]")
 {
-    auto firstMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+    auto firstMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.2f, 0.4f, 0.6f, 1.0f),
         nullptr,
         "FirstMaterial");
-    auto secondMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+    auto secondMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.8f, 0.3f, 0.1f, 1.0f),
         nullptr,
         "SecondMaterial");

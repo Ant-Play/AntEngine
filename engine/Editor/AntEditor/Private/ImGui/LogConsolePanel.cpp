@@ -80,8 +80,8 @@ namespace Ant::Editor
         };
     }
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateLogConsolePanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateLogConsolePanel(EditorContext& context)
     {
-        return std::make_unique<LogConsolePanel>(context);
+        return Ant::MakeUnique<LogConsolePanel>(context);
     }
 }

@@ -24,12 +24,12 @@ namespace Ant::Editor
         }
 
         m_Records.push_back(EditorLogRecord{
-            .m_Category = record.Category,
-            .m_Verbosity = record.Verbosity,
-            .m_Message = record.Message,
-            .m_File = record.File != nullptr ? record.File : "",
-            .m_Line = record.Line,
-            .m_TimeSeconds = record.TimeSeconds,
+            .m_Category = std::string(record.m_Category.ToString()),
+            .m_Verbosity = record.m_Verbosity,
+            .m_Message = record.m_Message,
+            .m_File = record.m_Source.GetFile(),
+            .m_Line = static_cast<int>(record.m_Source.GetLine()),
+            .m_TimeSeconds = record.m_TimeSeconds,
         });
     }
 

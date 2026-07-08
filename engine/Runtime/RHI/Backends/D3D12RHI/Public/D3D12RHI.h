@@ -3,7 +3,6 @@
 #include "RHIDevice.h"
 
 #include <cstdint>
-#include <memory>
 
 namespace Ant::D3D12
 {
@@ -30,7 +29,7 @@ namespace Ant::D3D12
         virtual void ShutdownImGui() = 0;
     };
 
-    std::unique_ptr<Ant::RHI::IRHIDevice> CreateD3D12Device(
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> CreateD3D12Device(
         const Ant::RHI::DeviceDesc& desc);
     void RegisterD3D12Backend();
 

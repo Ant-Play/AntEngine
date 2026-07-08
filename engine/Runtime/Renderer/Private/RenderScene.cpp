@@ -30,7 +30,7 @@ namespace Ant::Render
     }
 
     bool RenderPrimitive::SetStaticMesh(
-        std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
+        Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
     {
         if (m_StaticMesh == staticMesh)
         {
@@ -43,7 +43,7 @@ namespace Ant::Render
     }
 
     bool RenderPrimitive::SetMaterial(
-        std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept
+        Ant::SharedPtr<const Ant::Asset::MaterialAsset> material) noexcept
     {
         if (m_Material == material)
         {
@@ -93,7 +93,7 @@ namespace Ant::Render
         }
 
         PrimitiveSlot& slot = m_Slots[slotIndex];
-        auto primitive = std::make_unique<RenderPrimitive>();
+        auto primitive = Ant::MakeUnique<RenderPrimitive>();
         primitive->m_Key = key;
         primitive->m_Id = RenderPrimitiveId{
             .m_Index = slotIndex,

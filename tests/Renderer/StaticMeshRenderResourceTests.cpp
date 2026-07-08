@@ -184,17 +184,17 @@ namespace
     public:
         std::string GetAdapterName() const override { return "TestDevice"; }
 
-        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
         {
-            return std::make_unique<TestSwapChain>();
+            return Ant::MakeUnique<TestSwapChain>();
         }
 
-        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
         {
-            return std::make_unique<TestCommandList>();
+            return Ant::MakeUnique<TestCommandList>();
         }
 
-        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData) override
         {
@@ -204,22 +204,22 @@ namespace
                 throw std::runtime_error("Injected CreateBuffer failure");
             }
 
-            return std::make_unique<TestBuffer>(desc, initialData);
+            return Ant::MakeUnique<TestBuffer>(desc, initialData);
         }
 
-        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+        Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc& desc,
             const Ant::RHI::TextureInitialData* initialData = nullptr) override
         {
             ++m_CreateTextureCount;
-            return std::make_unique<TestTexture>(desc, initialData);
+            return Ant::MakeUnique<TestTexture>(desc, initialData);
         }
 
-        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+        Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc& desc) override
         {
             ++m_CreateSamplerCount;
-            return std::make_unique<TestSampler>(desc);
+            return Ant::MakeUnique<TestSampler>(desc);
         }
 
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
@@ -373,7 +373,7 @@ TEST_CASE("StaticMeshRenderResource preserves the previous mesh when reinitializ
 
 TEST_CASE("SceneRenderer extracts camera and static mesh components into drawable render resources", "[Renderer]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
@@ -471,7 +471,7 @@ TEST_CASE("SceneRenderer can derive camera aspect from the active viewport size"
 
 TEST_CASE("SceneRenderer gathers visible mesh batches and reports render stats", "[Renderer]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
@@ -515,7 +515,7 @@ TEST_CASE("SceneRenderer gathers visible mesh batches and reports render stats",
 
 TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh buffers", "[Renderer]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
@@ -566,18 +566,18 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
 
 TEST_CASE("SceneRenderer SyncWorld updates material assets without rebuilding mesh buffers", "[Renderer][Material]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
-    auto firstMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+    auto firstMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.1f, 0.2f, 0.3f, 1.0f),
         nullptr,
         "FirstMaterial");
-    auto secondMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+    auto secondMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.7f, 0.5f, 0.3f, 1.0f),
         nullptr,
         "SecondMaterial");
@@ -610,7 +610,7 @@ TEST_CASE("SceneRenderer SyncWorld updates material assets without rebuilding me
 
 TEST_CASE("SceneRenderer binds textured material resources without rebuilding mesh buffers", "[Renderer][Material]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{
                 .m_Position = Ant::Math::Vector3(0.0, 0.0, 0.0),
@@ -626,7 +626,7 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
             },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
-    auto texture = std::make_shared<Ant::Asset::TextureAsset>(
+    auto texture = Ant::MakeShared<Ant::Asset::TextureAsset>(
         2,
         2,
         Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,
@@ -638,7 +638,7 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
             255, 255, 255, 255,
         },
         "Checker");
-    auto material = std::make_shared<Ant::Asset::MaterialAsset>(
+    auto material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
         texture,
         "TexturedMaterial");
@@ -673,7 +673,7 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
 
 TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uniforms", "[Renderer][Lighting]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
@@ -729,14 +729,14 @@ TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uni
 
 TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset changes", "[Renderer]")
 {
-    auto firstMesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto firstMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
-    auto replacementMesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto replacementMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
@@ -772,7 +772,7 @@ TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset cha
 
 TEST_CASE("SceneRenderer SyncWorld removes inactive and destroyed mesh primitives", "[Renderer]")
 {
-    auto mesh = std::make_shared<Ant::Asset::StaticMeshAsset>(
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
         std::vector<Ant::Asset::StaticMeshVertex>{
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },

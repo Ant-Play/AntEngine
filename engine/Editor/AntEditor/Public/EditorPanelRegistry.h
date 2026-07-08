@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include "Templates/UniquePtr.h"
 
 namespace Ant::DebugUI
 {
@@ -28,6 +28,6 @@ namespace Ant::Editor
 
     private:
         class Impl;
-        std::unique_ptr<Impl> m_Impl;
+        Ant::UniquePtr<Impl> m_Impl;
     };
 }

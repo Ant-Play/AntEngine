@@ -9,7 +9,7 @@ TEST_CASE("D3D12 depth buffer creates a DSV-backed texture and resizes it", "[RH
     Ant::RHI::DeviceDesc desc;
     desc.m_bEnableDebugLayer = false;
     desc.m_bEnableGpuValidation = false;
-    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
     auto* d3d12Device = dynamic_cast<Ant::D3D12::D3D12Device*>(device.get());
     REQUIRE(d3d12Device != nullptr);
 

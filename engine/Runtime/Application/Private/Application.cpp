@@ -4,14 +4,14 @@
 #include "Windows/WindowsApplication.h"
 #endif
 
-#include <memory>
+#include "Templates/UniquePtr.h"
 
 namespace Ant::Application
 {
-    std::unique_ptr<IApplication> CreateApplication()
+    Ant::UniquePtr<IApplication> CreateApplication()
     {
 #if defined(_WIN32)
-        return std::make_unique<WindowsApplication>();
+        return Ant::MakeUnique<WindowsApplication>();
 #else
         return nullptr;
 #endif

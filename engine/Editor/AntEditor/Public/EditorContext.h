@@ -4,8 +4,7 @@
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
 #include "World.h"
-
-#include <memory>
+#include "Templates/SharedPtr.h"
 
 namespace Ant::Editor
 {
@@ -28,12 +27,12 @@ namespace Ant::Editor
         [[nodiscard]] const EditorAssetBrowserModel& GetAssetBrowserModel() const noexcept;
         [[nodiscard]] EditorLogBuffer& GetLogBuffer() noexcept;
         [[nodiscard]] const EditorLogBuffer& GetLogBuffer() const noexcept;
-        [[nodiscard]] std::shared_ptr<EditorLogBuffer> GetLogBufferSink() noexcept;
+        [[nodiscard]] Ant::SharedPtr<EditorLogBuffer> GetLogBufferSink() noexcept;
 
     private:
         Ant::Scene::World m_World;
         EditorSelection m_Selection;
         EditorAssetBrowserModel m_AssetBrowserModel;
-        std::shared_ptr<EditorLogBuffer> m_LogBuffer;
+        Ant::SharedPtr<EditorLogBuffer> m_LogBuffer;
     };
 }

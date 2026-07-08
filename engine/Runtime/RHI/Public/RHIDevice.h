@@ -3,8 +3,8 @@
 #include "RHIFrame.h"
 #include "RHIResource.h"
 #include "RHISwapChain.h"
+#include "Templates/UniquePtr.h"
 
-#include <memory>
 #include <string>
 
 namespace Ant::RHI
@@ -64,15 +64,15 @@ namespace Ant::RHI
     public:
         virtual ~IRHIDevice() = default;
         virtual std::string GetAdapterName() const = 0;
-        virtual std::unique_ptr<IRHISwapChain> CreateSwapChain(const SwapChainDesc& desc) = 0;
-        virtual std::unique_ptr<IRHICommandList> CreateCommandList() = 0;
-        virtual std::unique_ptr<IRHIBuffer> CreateBuffer(
+        virtual Ant::UniquePtr<IRHISwapChain> CreateSwapChain(const SwapChainDesc& desc) = 0;
+        virtual Ant::UniquePtr<IRHICommandList> CreateCommandList() = 0;
+        virtual Ant::UniquePtr<IRHIBuffer> CreateBuffer(
             const BufferDesc& desc,
             const BufferInitialData* initialData = nullptr) = 0;
-        virtual std::unique_ptr<IRHITexture> CreateTexture(
+        virtual Ant::UniquePtr<IRHITexture> CreateTexture(
             const TextureDesc& desc,
             const TextureInitialData* initialData = nullptr) = 0;
-        virtual std::unique_ptr<IRHISampler> CreateSampler(const SamplerDesc& desc) = 0;
+        virtual Ant::UniquePtr<IRHISampler> CreateSampler(const SamplerDesc& desc) = 0;
         virtual IRHICommandQueue& GetGraphicsQueue() = 0;
     };
 }

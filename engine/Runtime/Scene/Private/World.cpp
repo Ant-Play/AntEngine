@@ -17,7 +17,7 @@ namespace Ant::Scene
 
     ActorHandle World::SpawnActor(std::string name)
     {
-        return SpawnActorInternal(std::make_unique<Actor>(std::move(name)));
+        return SpawnActorInternal(Ant::MakeUnique<Actor>(std::move(name)));
     }
 
     Actor* World::ResolveActor(ActorHandle handle) noexcept
@@ -87,7 +87,7 @@ namespace Ant::Scene
         return m_PersistentLevel.GetActorCount();
     }
 
-    ActorHandle World::SpawnActorInternal(std::unique_ptr<Actor> actor)
+    ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
         if (m_bHasBegunPlay)

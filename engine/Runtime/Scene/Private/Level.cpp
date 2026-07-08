@@ -16,7 +16,7 @@ namespace Ant::Scene
         Clear();
     }
 
-    ActorHandle Level::AddActor(std::unique_ptr<Actor> actor)
+    ActorHandle Level::AddActor(Ant::UniquePtr<Actor> actor)
     {
         if (!actor)
         {

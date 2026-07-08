@@ -101,7 +101,7 @@ namespace Ant::Render
                 m_CommandList = m_Device->CreateCommandList();
                 if (desc.m_World == nullptr)
                 {
-                    m_DemoMeshResource = std::make_unique<Ant::Render::StaticMeshRenderResource>();
+                    m_DemoMeshResource = Ant::MakeUnique<Ant::Render::StaticMeshRenderResource>();
                     if (!m_DemoMeshResource->Init(*m_Device, MakeDemoMeshAsset(), "FirstLightDemoMesh"))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to create first-light demo mesh resource");
@@ -112,7 +112,7 @@ namespace Ant::Render
 
                 if (desc.m_World != nullptr)
                 {
-                    m_SceneRenderer = std::make_unique<Ant::Render::SceneRenderer>();
+                    m_SceneRenderer = Ant::MakeUnique<Ant::Render::SceneRenderer>();
                     if (!m_SceneRenderer->Build(*m_Device, *desc.m_World))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to build scene renderer resources");

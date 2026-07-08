@@ -83,27 +83,27 @@ namespace
     {
     public:
         std::string GetAdapterName() const override { return "RenderResourceTest"; }
-        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
         {
-            return std::make_unique<TestSwapChain>();
+            return Ant::MakeUnique<TestSwapChain>();
         }
-        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
         {
-            return std::make_unique<TestCommandList>();
+            return Ant::MakeUnique<TestCommandList>();
         }
-        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData*) override
         {
-            return std::make_unique<TestBuffer>(desc);
+            return Ant::MakeUnique<TestBuffer>(desc);
         }
-        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+        Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc& desc,
             const Ant::RHI::TextureInitialData* = nullptr) override
         {
-            return std::make_unique<TestTexture>(desc);
+            return Ant::MakeUnique<TestTexture>(desc);
         }
-        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+        Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc&) override
         {
             return nullptr;

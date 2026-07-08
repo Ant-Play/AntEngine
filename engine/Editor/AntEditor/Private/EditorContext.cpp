@@ -3,7 +3,7 @@
 namespace Ant::Editor
 {
     EditorContext::EditorContext()
-        : m_LogBuffer(std::make_shared<EditorLogBuffer>())
+        : m_LogBuffer(Ant::MakeShared<EditorLogBuffer>())
     {
     }
 
@@ -49,7 +49,7 @@ namespace Ant::Editor
         return *m_LogBuffer;
     }
 
-    std::shared_ptr<EditorLogBuffer> EditorContext::GetLogBufferSink() noexcept
+    Ant::SharedPtr<EditorLogBuffer> EditorContext::GetLogBufferSink() noexcept
     {
         return m_LogBuffer;
     }

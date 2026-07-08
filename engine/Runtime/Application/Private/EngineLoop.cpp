@@ -15,7 +15,7 @@ namespace Ant::Application
     {
     }
 
-    EngineLoop::EngineLoop(std::unique_ptr<IApplication> application)
+    EngineLoop::EngineLoop(Ant::UniquePtr<IApplication> application)
         : m_Application(std::move(application))
     {
     }
@@ -29,7 +29,7 @@ namespace Ant::Application
     {
         Ant::Core::App::ResetTime();
         ANT_LOG(LogEngineLoop, Display, "Engine loop pre-initialized");
-        return m_Application != nullptr;
+        return static_cast<bool>(m_Application);
     }
 
     bool EngineLoop::Init(const EngineLoopDesc& desc)
@@ -105,7 +105,7 @@ namespace Ant::Application
         if (m_MainWindow)
         {
             m_MainWindow->Destroy();
-            m_MainWindow.reset();
+            m_MainWindow.Reset();
         }
 
         m_bInitialized = false;
@@ -131,7 +131,7 @@ namespace Ant::Application
     void EngineLoop::RequestExit() noexcept
     {
         m_bExitRequested = true;
-        if (m_Application != nullptr)
+        if (m_Application)
         {
             m_Application->RequestQuit();
         }
@@ -144,7 +144,7 @@ namespace Ant::Application
 
     IWindow* EngineLoop::GetMainWindow() const noexcept
     {
-        return m_MainWindow.get();
+        return m_MainWindow.Get();
     }
 
     NativeWindowMessageResult EngineLoop::OnRawWindowMessage(

@@ -113,7 +113,7 @@ namespace Ant::Render
             .m_Data = vertices.data(),
             .m_SizeInBytes = sizeof(PackedStaticMeshVertex) * vertices.size(),
         };
-        std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer = device.CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> vertexBuffer = device.CreateBuffer(
             Ant::RHI::BufferDesc{
                 .m_SizeInBytes = vertexInitialData.m_SizeInBytes,
                 .m_Usage = Ant::RHI::BufferUsage::Vertex,
@@ -125,7 +125,7 @@ namespace Ant::Render
             .m_Data = asset.GetIndices().data(),
             .m_SizeInBytes = sizeof(std::uint32_t) * indexCount,
         };
-        std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer = device.CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> indexBuffer = device.CreateBuffer(
             Ant::RHI::BufferDesc{
                 .m_SizeInBytes = indexInitialData.m_SizeInBytes,
                 .m_Usage = Ant::RHI::BufferUsage::Index,

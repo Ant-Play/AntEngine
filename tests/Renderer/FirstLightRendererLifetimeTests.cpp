@@ -367,7 +367,7 @@ TEST_CASE("FirstLightRenderer renders the editor scene into an offscreen viewpor
     CHECK(beginCommands < importTexture);
     CHECK(importTexture < sceneBasePass);
     CHECK(sceneBasePass < executeGraph);
-    CHECK(header.find("std::unique_ptr<Ant::RHI::IRHITexture> m_EditorViewportTexture") !=
+    CHECK(header.find("Ant::UniquePtr<Ant::RHI::IRHITexture> m_EditorViewportTexture") !=
         std::string::npos);
     CHECK(source.find("m_Device->CreateTexture(textureDesc)") != std::string::npos);
     CHECK(source.find("RenderGraphTextureImportDesc") != std::string::npos);

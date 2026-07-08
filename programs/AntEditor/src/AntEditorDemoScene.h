@@ -11,18 +11,18 @@
 
 #include "Math/Color.h"
 #include "Math/Vector.h"
+#include "Templates/SharedPtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::Editor
 {
     inline constexpr double AntEditorDemoCameraZ = -1.5;
 
-    inline std::shared_ptr<Ant::Asset::TextureAsset> BuildAntEditorCheckerTexture()
+    inline Ant::SharedPtr<Ant::Asset::TextureAsset> BuildAntEditorCheckerTexture()
     {
-        return std::make_shared<Ant::Asset::TextureAsset>(
+        return Ant::MakeShared<Ant::Asset::TextureAsset>(
             2,
             2,
             Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,
@@ -38,7 +38,7 @@ namespace Ant::Editor
 
     inline void BuildAntEditorDemoScene(Ant::Scene::World& world)
     {
-        auto frontMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        auto frontMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
             std::vector<Ant::Asset::StaticMeshVertex>{
                 Ant::Asset::StaticMeshVertex{
                     .m_Position = Ant::Math::Vector3(-0.25, -0.82, 0.0),
@@ -57,7 +57,7 @@ namespace Ant::Editor
                 },
             },
             std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto backMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        auto backMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
             std::vector<Ant::Asset::StaticMeshVertex>{
                 Ant::Asset::StaticMeshVertex{
                     .m_Position = Ant::Math::Vector3(-0.55, -0.90, 0.0),
@@ -76,11 +76,11 @@ namespace Ant::Editor
                 },
             },
             std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto frontMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        auto frontMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
             Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
             BuildAntEditorCheckerTexture(),
             "AntEditorTexturedTriangleMaterial");
-        auto backMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        auto backMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
             Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f),
             nullptr,
             "AntEditorBackTriangleMaterial");

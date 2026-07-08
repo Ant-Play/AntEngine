@@ -39,8 +39,8 @@ TEST_CASE("D3D12 command queue rejects invalid submissions before signaling a fe
     desc.m_bEnableDebugLayer = false;
     desc.m_bEnableGpuValidation = false;
 
-    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
-    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    Ant::UniquePtr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
     Ant::RHI::IRHICommandQueue& queue = device->GetGraphicsQueue();
     auto* d3d12Queue = dynamic_cast<Ant::D3D12::D3D12CommandQueue*>(&queue);
     REQUIRE(d3d12Queue != nullptr);
@@ -69,7 +69,7 @@ TEST_CASE("D3D12 static draw buffers allocate default heap resources", "[RHI][D3
     desc.m_bEnableDebugLayer = false;
     desc.m_bEnableGpuValidation = false;
 
-    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
     const float vertices[] = {
         -1.0f, -1.0f, 0.0f,
         1.0f, -1.0f, 0.0f,
@@ -90,21 +90,21 @@ TEST_CASE("D3D12 static draw buffers allocate default heap resources", "[RHI][D3
         .m_SizeInBytes = sizeof(uniformData),
     };
 
-    std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer = device->CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> vertexBuffer = device->CreateBuffer(
         Ant::RHI::BufferDesc{
             .m_SizeInBytes = sizeof(vertices),
             .m_Usage = Ant::RHI::BufferUsage::Vertex,
             .m_DebugName = "DefaultHeap.Vertices",
         },
         &vertexInitialData);
-    std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer = device->CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> indexBuffer = device->CreateBuffer(
         Ant::RHI::BufferDesc{
             .m_SizeInBytes = sizeof(indices),
             .m_Usage = Ant::RHI::BufferUsage::Index,
             .m_DebugName = "DefaultHeap.Indices",
         },
         &indexInitialData);
-    std::unique_ptr<Ant::RHI::IRHIBuffer> uniformBuffer = device->CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> uniformBuffer = device->CreateBuffer(
         Ant::RHI::BufferDesc{
             .m_SizeInBytes = sizeof(uniformData),
             .m_Usage = Ant::RHI::BufferUsage::Uniform,
@@ -146,8 +146,8 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
     desc.m_bEnableDebugLayer = false;
     desc.m_bEnableGpuValidation = false;
 
-    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
-    std::unique_ptr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    Ant::UniquePtr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
         Ant::RHI::TextureDesc{
             .m_Width = 16,
             .m_Height = 16,
@@ -163,7 +163,7 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
         .m_SizeInBytes = greenPixel.size(),
         .m_RowPitchInBytes = 4,
     };
-    std::unique_ptr<Ant::RHI::IRHITexture> albedoTexture = device->CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHITexture> albedoTexture = device->CreateTexture(
         Ant::RHI::TextureDesc{
             .m_Width = 1,
             .m_Height = 1,
@@ -172,7 +172,7 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
             .m_DebugName = "PixelGate.GreenAlbedo",
         },
         &albedoInitialData);
-    std::unique_ptr<Ant::RHI::IRHISampler> sampler =
+    Ant::UniquePtr<Ant::RHI::IRHISampler> sampler =
         device->CreateSampler(Ant::RHI::SamplerDesc{
             .m_DebugName = "PixelGate.LinearWrap",
         });
@@ -197,14 +197,14 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
         .m_Data = indices,
         .m_SizeInBytes = sizeof(indices),
     };
-    std::unique_ptr<Ant::RHI::IRHIBuffer> vertexBuffer = device->CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> vertexBuffer = device->CreateBuffer(
         Ant::RHI::BufferDesc{
             .m_SizeInBytes = sizeof(vertices),
             .m_Usage = Ant::RHI::BufferUsage::Vertex,
             .m_DebugName = "PixelGate.Vertices",
         },
         &vertexInitialData);
-    std::unique_ptr<Ant::RHI::IRHIBuffer> indexBuffer = device->CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> indexBuffer = device->CreateBuffer(
         Ant::RHI::BufferDesc{
             .m_SizeInBytes = sizeof(indices),
             .m_Usage = Ant::RHI::BufferUsage::Index,
@@ -226,7 +226,7 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
     uniformData.m_ForwardLight.m_ColorAndIntensity[2] = 1.0f;
     uniformData.m_ForwardLight.m_ColorAndIntensity[3] = 0.5f;
 
-    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    Ant::UniquePtr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
     commandList->Begin();
     commandList->BeginTextureRenderPass(Ant::RHI::TextureRenderPassDesc{
         .m_ColorTarget = renderTarget.get(),
@@ -280,9 +280,9 @@ TEST_CASE("D3D12 textured material binding rejects samplers outside the static b
     desc.m_bEnableDebugLayer = false;
     desc.m_bEnableGpuValidation = false;
 
-    std::unique_ptr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
-    std::unique_ptr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
-    std::unique_ptr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = Ant::D3D12::CreateD3D12Device(desc);
+    Ant::UniquePtr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
+    Ant::UniquePtr<Ant::RHI::IRHITexture> renderTarget = device->CreateTexture(
         Ant::RHI::TextureDesc{
             .m_Width = 16,
             .m_Height = 16,
@@ -290,7 +290,7 @@ TEST_CASE("D3D12 textured material binding rejects samplers outside the static b
             .m_Usage = Ant::RHI::TextureUsage::RenderTarget,
             .m_DebugName = "SamplerContract.Target",
         });
-    std::unique_ptr<Ant::RHI::IRHITexture> sampledTexture = device->CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHITexture> sampledTexture = device->CreateTexture(
         Ant::RHI::TextureDesc{
             .m_Width = 2,
             .m_Height = 2,
@@ -298,11 +298,11 @@ TEST_CASE("D3D12 textured material binding rejects samplers outside the static b
             .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
             .m_DebugName = "SamplerContract.Albedo",
         });
-    std::unique_ptr<Ant::RHI::IRHISampler> defaultSampler =
+    Ant::UniquePtr<Ant::RHI::IRHISampler> defaultSampler =
         device->CreateSampler(Ant::RHI::SamplerDesc{
             .m_DebugName = "SamplerContract.LinearWrap",
         });
-    std::unique_ptr<Ant::RHI::IRHISampler> pointSampler =
+    Ant::UniquePtr<Ant::RHI::IRHISampler> pointSampler =
         device->CreateSampler(Ant::RHI::SamplerDesc{
             .m_Filter = Ant::RHI::SamplerFilter::Point,
             .m_DebugName = "SamplerContract.PointWrap",

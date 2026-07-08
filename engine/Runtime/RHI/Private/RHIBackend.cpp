@@ -104,7 +104,7 @@ namespace Ant::RHI
         throw std::runtime_error("No RHI backend is registered");
     }
 
-    std::unique_ptr<IRHIDevice> CreateDevice(const DeviceDesc& desc)
+    Ant::UniquePtr<IRHIDevice> CreateDevice(const DeviceDesc& desc)
     {
         DeviceDesc resolvedDesc = desc;
         resolvedDesc.m_Backend = ResolveBackendType(desc.m_Backend);

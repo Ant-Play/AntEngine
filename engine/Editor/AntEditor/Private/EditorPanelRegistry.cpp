@@ -32,7 +32,7 @@ namespace Ant::Editor
             m_Panels.push_back(CreateLogConsolePanel(m_Context));
 
             int priority = 0;
-            for (const std::unique_ptr<Ant::DebugUI::IDebugUIPanel>& panel : m_Panels)
+            for (const Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel>& panel : m_Panels)
             {
                 if (panel != nullptr)
                 {
@@ -63,13 +63,13 @@ namespace Ant::Editor
 
     private:
         EditorContext& m_Context;
-        std::vector<std::unique_ptr<Ant::DebugUI::IDebugUIPanel>> m_Panels;
+        std::vector<Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel>> m_Panels;
         std::vector<Ant::DebugUI::DebugUIPanelHandle> m_Handles;
         bool m_bRegistered = false;
     };
 
     EditorPanelRegistry::EditorPanelRegistry(EditorContext& context)
-        : m_Impl(std::make_unique<Impl>(context))
+        : m_Impl(Ant::MakeUnique<Impl>(context))
     {
     }
 

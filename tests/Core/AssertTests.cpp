@@ -18,8 +18,8 @@ namespace
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
     {
         g_LastFailure.Expression = context.Expression;
-        g_LastFailure.File = context.File;
-        g_LastFailure.Line = context.Line;
+        g_LastFailure.File = context.Location.GetFile();
+        g_LastFailure.Line = static_cast<int>(context.Location.GetLine());
         g_LastFailure.Message = context.Message;
         throw Ant::Core::AssertionException(context.Message);
     }
@@ -27,8 +27,8 @@ namespace
     void CountingEnsureHandler(const Ant::Core::AssertContext& context)
     {
         g_LastFailure.Expression = context.Expression;
-        g_LastFailure.File = context.File;
-        g_LastFailure.Line = context.Line;
+        g_LastFailure.File = context.Location.GetFile();
+        g_LastFailure.Line = static_cast<int>(context.Location.GetLine());
         g_LastFailure.Message = context.Message;
     }
 

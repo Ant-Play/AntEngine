@@ -13,16 +13,16 @@
 
 #include "Math/Color.h"
 #include "Math/Vector.h"
+#include "Templates/SharedPtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::Sandbox
 {
-    inline std::shared_ptr<Ant::Asset::TextureAsset> BuildSandboxCheckerTexture()
+    inline Ant::SharedPtr<Ant::Asset::TextureAsset> BuildSandboxCheckerTexture()
     {
-        return std::make_shared<Ant::Asset::TextureAsset>(
+        return Ant::MakeShared<Ant::Asset::TextureAsset>(
             2,
             2,
             Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,
@@ -36,11 +36,11 @@ namespace Ant::Sandbox
             "SandboxCheckerAlbedo");
     }
 
-    inline std::shared_ptr<Ant::Asset::StaticMeshAsset> BuildSandboxDemoScene(
+    inline Ant::SharedPtr<Ant::Asset::StaticMeshAsset> BuildSandboxDemoScene(
         Ant::Scene::World& world,
         SandboxDynamicSceneState& dynamicSceneState)
     {
-        auto demoMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        auto demoMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
             std::vector<Ant::Asset::StaticMeshVertex>{
                 Ant::Asset::StaticMeshVertex{
                     .m_Position = Ant::Math::Vector3(-0.25, -0.82, 0.0),
@@ -59,7 +59,7 @@ namespace Ant::Sandbox
                 },
             },
             std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto backMeshAsset = std::make_shared<Ant::Asset::StaticMeshAsset>(
+        auto backMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
             std::vector<Ant::Asset::StaticMeshVertex>{
                 Ant::Asset::StaticMeshVertex{
                     .m_Position = Ant::Math::Vector3(-0.55, -0.90, 0.0),
@@ -78,11 +78,11 @@ namespace Ant::Sandbox
                 },
             },
             std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto frontMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        auto frontMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
             Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
             BuildSandboxCheckerTexture(),
             "SandboxTexturedTriangleMaterial");
-        auto backMaterial = std::make_shared<Ant::Asset::MaterialAsset>(
+        auto backMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
             Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f),
             nullptr,
             "SandboxBackTriangleMaterial");

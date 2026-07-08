@@ -2,8 +2,8 @@
 
 #include "ApplicationMessageHandler.h"
 #include "WindowDesc.h"
-
-#include <memory>
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
 namespace Ant::Application
 {
@@ -13,11 +13,11 @@ namespace Ant::Application
         virtual ~IApplication() = default;
 
         virtual void SetMessageHandler(IApplicationMessageHandler* messageHandler) = 0;
-        virtual std::shared_ptr<IWindow> MakeWindow(const WindowDesc& desc) = 0;
+        virtual Ant::SharedPtr<IWindow> MakeWindow(const WindowDesc& desc) = 0;
         virtual void PumpMessages(float timeDeltaSeconds) = 0;
         virtual bool ShouldQuit() const noexcept = 0;
         virtual void RequestQuit() noexcept = 0;
     };
 
-    std::unique_ptr<IApplication> CreateApplication();
+    Ant::UniquePtr<IApplication> CreateApplication();
 }

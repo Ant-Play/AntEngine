@@ -86,8 +86,8 @@ namespace Ant::Editor
         };
     }
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateAssetBrowserPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateAssetBrowserPanel(EditorContext& context)
     {
-        return std::make_unique<AssetBrowserPanel>(context);
+        return Ant::MakeUnique<AssetBrowserPanel>(context);
     }
 }

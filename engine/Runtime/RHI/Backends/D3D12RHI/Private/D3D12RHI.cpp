@@ -5,10 +5,10 @@
 
 namespace Ant::D3D12
 {
-    std::unique_ptr<Ant::RHI::IRHIDevice> CreateD3D12Device(
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> CreateD3D12Device(
         const Ant::RHI::DeviceDesc& desc)
     {
-        return std::make_unique<D3D12Device>(desc);
+        return Ant::MakeUnique<D3D12Device>(desc);
     }
 
     void RegisterD3D12Backend()

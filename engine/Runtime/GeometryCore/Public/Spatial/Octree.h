@@ -2,11 +2,11 @@
 
 #include "Math/Geometry.h"
 #include "Intersection/GeometryQueries.h"
+#include "Templates/UniquePtr.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::Math
@@ -117,7 +117,7 @@ namespace Ant::Math
 
             Boxf Bounds;
             std::vector<Entry> Entries;
-            std::array<std::unique_ptr<Node>, 8u> Children;
+            std::array<Ant::UniquePtr<Node>, 8u> Children;
         };
 
         static Boxf NormalizeBox(const Boxf& box) noexcept
@@ -170,10 +170,10 @@ namespace Ant::Math
                 const int childIndex = ContainingChildIndex(node, entry.Bounds);
                 if (childIndex >= 0)
                 {
-                    std::unique_ptr<Node>& child = node.Children[static_cast<std::size_t>(childIndex)];
+                    Ant::UniquePtr<Node>& child = node.Children[static_cast<std::size_t>(childIndex)];
                     if (!child)
                     {
-                        child = std::make_unique<Node>(ChildBounds(node.Bounds, childIndex));
+                        child = Ant::MakeUnique<Node>(ChildBounds(node.Bounds, childIndex));
                     }
 
                     Insert(*child, entry, depth + 1);
@@ -203,10 +203,10 @@ namespace Ant::Math
                 Entry entry = node.Entries[index];
                 node.Entries.erase(node.Entries.begin() + static_cast<std::ptrdiff_t>(index));
 
-                std::unique_ptr<Node>& child = node.Children[static_cast<std::size_t>(childIndex)];
+                Ant::UniquePtr<Node>& child = node.Children[static_cast<std::size_t>(childIndex)];
                 if (!child)
                 {
-                    child = std::make_unique<Node>(ChildBounds(node.Bounds, childIndex));
+                    child = Ant::MakeUnique<Node>(ChildBounds(node.Bounds, childIndex));
                 }
 
                 Insert(*child, entry, depth + 1);
@@ -224,7 +224,7 @@ namespace Ant::Math
                 }
             }
 
-            for (std::unique_ptr<Node>& child : node.Children)
+            for (Ant::UniquePtr<Node>& child : node.Children)
             {
                 if (child && RemoveFromNode(*child, id))
                 {
@@ -254,7 +254,7 @@ namespace Ant::Math
                 return true;
             }
 
-            for (const std::unique_ptr<Node>& child : node.Children)
+            for (const Ant::UniquePtr<Node>& child : node.Children)
             {
                 if (child && !VisitNode(*child, bounds, visitor))
                 {
@@ -289,7 +289,7 @@ namespace Ant::Math
                 return true;
             }
 
-            for (const std::unique_ptr<Node>& child : node.Children)
+            for (const Ant::UniquePtr<Node>& child : node.Children)
             {
                 if (child && !VisitNode(*child, sphere, sphereBounds, visitor))
                 {

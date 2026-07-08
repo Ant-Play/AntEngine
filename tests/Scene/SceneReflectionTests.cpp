@@ -53,12 +53,12 @@ TEST_CASE("Scene component factories create registered component types by reflec
     Ant::Reflection::TypeRegistry registry;
     REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
 
-    std::unique_ptr<Ant::Scene::ActorComponent> camera =
+    Ant::UniquePtr<Ant::Scene::ActorComponent> camera =
         Ant::Scene::CreateComponentByTypeName(registry, "CameraComponent");
     REQUIRE(camera != nullptr);
     CHECK(dynamic_cast<Ant::Scene::CameraComponent*>(camera.get()) != nullptr);
 
-    std::unique_ptr<Ant::Scene::ActorComponent> mesh =
+    Ant::UniquePtr<Ant::Scene::ActorComponent> mesh =
         Ant::Scene::CreateComponentByTypeName(registry, "StaticMeshComponent");
     REQUIRE(mesh != nullptr);
     CHECK(dynamic_cast<Ant::Scene::StaticMeshComponent*>(mesh.get()) != nullptr);

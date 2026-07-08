@@ -116,7 +116,7 @@ namespace Ant::Scene
         m_RootComponent->SetRelativeLocation(location);
     }
 
-    ActorComponent* Actor::AddComponent(std::unique_ptr<ActorComponent> component)
+    ActorComponent* Actor::AddComponent(Ant::UniquePtr<ActorComponent> component)
     {
         if (!component)
         {

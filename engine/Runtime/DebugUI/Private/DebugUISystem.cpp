@@ -2,6 +2,7 @@
 
 #include "DebugUIPanel.h"
 #include "Logging/Log.h"
+#include "Templates/UniquePtr.h"
 
 #include <algorithm>
 #include <exception>
@@ -10,11 +11,11 @@ ANT_DEFINE_LOG_CATEGORY_STATIC(LogDebugUI, Log, VeryVerbose);
 
 namespace Ant::DebugUI
 {
-    std::unique_ptr<IDebugUIBackend> CreateD3D12DebugUIBackend();
+    Ant::UniquePtr<IDebugUIBackend> CreateD3D12DebugUIBackend();
 
     namespace
     {
-        std::unique_ptr<IDebugUIBackend> CreateDefaultDebugUIBackend()
+        Ant::UniquePtr<IDebugUIBackend> CreateDefaultDebugUIBackend()
         {
 #if defined(_WIN32)
             return CreateD3D12DebugUIBackend();
@@ -29,7 +30,7 @@ namespace Ant::DebugUI
     {
     }
 
-    DebugUISystem::DebugUISystem(std::unique_ptr<IDebugUIBackend> backend)
+    DebugUISystem::DebugUISystem(Ant::UniquePtr<IDebugUIBackend> backend)
         : m_Backend(std::move(backend))
     {
     }
@@ -46,7 +47,7 @@ namespace Ant::DebugUI
     {
         Shutdown();
 
-        if (m_Backend == nullptr)
+        if (!m_Backend)
         {
             ANT_LOG(LogDebugUI, Error, "DebugUI backend unavailable");
             return false;
@@ -73,7 +74,7 @@ namespace Ant::DebugUI
 
     void DebugUISystem::BeginFrame()
     {
-        if (!m_bInitialized || m_Backend == nullptr)
+        if (!m_bInitialized || !m_Backend)
         {
             return;
         }
@@ -83,7 +84,7 @@ namespace Ant::DebugUI
 
     void DebugUISystem::EndFrame()
     {
-        if (!m_bInitialized || m_Backend == nullptr)
+        if (!m_bInitialized || !m_Backend)
         {
             return;
         }
@@ -94,7 +95,7 @@ namespace Ant::DebugUI
     void DebugUISystem::DrawPanels(const DebugUIFrameContext& context)
     {
         DebugUIFrameContext panelContext = context;
-        panelContext.m_ImageRenderer = m_Backend.get();
+        panelContext.m_ImageRenderer = m_Backend.Get();
 
         for (const PanelEntry& entry : m_Panels)
         {
@@ -107,7 +108,7 @@ namespace Ant::DebugUI
 
     void DebugUISystem::Render(Ant::RHI::IRHICommandList& commandList)
     {
-        if (!m_bInitialized || m_Backend == nullptr)
+        if (!m_bInitialized || !m_Backend)
         {
             return;
         }
@@ -123,7 +124,7 @@ namespace Ant::DebugUI
         std::intptr_t& outResult)
     {
         outResult = 0;
-        if (!m_bInitialized || m_Backend == nullptr)
+        if (!m_bInitialized || !m_Backend)
         {
             return false;
         }
@@ -138,7 +139,7 @@ namespace Ant::DebugUI
 
     void DebugUISystem::Shutdown()
     {
-        if (!m_bInitialized || m_Backend == nullptr)
+        if (!m_bInitialized || !m_Backend)
         {
             m_bInitialized = false;
             return;

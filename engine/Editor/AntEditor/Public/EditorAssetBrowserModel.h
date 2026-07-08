@@ -3,9 +3,9 @@
 #include "AssetDocument.h"
 #include "SerializationDiagnostics.h"
 #include "StaticMeshAsset.h"
+#include "Templates/SharedPtr.h"
 
 #include <filesystem>
-#include <memory>
 #include <string>
 #include <vector>
 
@@ -30,7 +30,7 @@ namespace Ant::Editor
     struct EditorAssetLoadResult
     {
         bool m_bSuccess = false;
-        std::shared_ptr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
+        Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
         std::string m_ErrorMessage;
     };
 

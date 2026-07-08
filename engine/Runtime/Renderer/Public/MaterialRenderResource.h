@@ -4,9 +4,9 @@
 
 #include "Math/Color.h"
 #include "RHIDevice.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <string>
 
 namespace Ant::Asset
@@ -42,7 +42,7 @@ namespace Ant::Render
         bool InitFromData(
             Ant::RHI::IRHIDevice& device,
             Ant::Math::LinearColor baseColor,
-            std::shared_ptr<const Ant::Asset::TextureAsset> albedoTexture,
+            const Ant::Asset::TextureAsset* albedoTexture,
             std::uint64_t revision,
             std::string debugName);
         bool InitRHI(Ant::RHI::IRHIDevice& device) override;
@@ -50,13 +50,13 @@ namespace Ant::Render
 
         Ant::Math::LinearColor m_BaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
         Ant::RHI::MaterialBinding m_Binding;
-        std::unique_ptr<Ant::RHI::IRHITexture> m_AlbedoTexture;
-        std::unique_ptr<Ant::RHI::IRHISampler> m_AlbedoSampler;
+        Ant::UniquePtr<Ant::RHI::IRHITexture> m_AlbedoTexture;
+        Ant::UniquePtr<Ant::RHI::IRHISampler> m_AlbedoSampler;
         std::uint64_t m_Revision = 0;
 
         Ant::Math::LinearColor m_StagedBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
-        std::unique_ptr<Ant::RHI::IRHITexture> m_StagedAlbedoTexture;
-        std::unique_ptr<Ant::RHI::IRHISampler> m_StagedAlbedoSampler;
+        Ant::UniquePtr<Ant::RHI::IRHITexture> m_StagedAlbedoTexture;
+        Ant::UniquePtr<Ant::RHI::IRHISampler> m_StagedAlbedoSampler;
         std::uint64_t m_StagedRevision = 0;
     };
 }

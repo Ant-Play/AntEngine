@@ -1,6 +1,7 @@
 #include "DebugUIFrame.h"
 #include "DebugUIPanel.h"
 #include "DebugUISystem.h"
+#include "Templates/UniquePtr.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -113,27 +114,27 @@ namespace
     {
     public:
         std::string GetAdapterName() const override { return "Fake Adapter"; }
-        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
         {
             return nullptr;
         }
-        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
         {
             return nullptr;
         }
-        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc&,
             const Ant::RHI::BufferInitialData*) override
         {
             return nullptr;
         }
-        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+        Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc&,
             const Ant::RHI::TextureInitialData* = nullptr) override
         {
             return nullptr;
         }
-        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+        Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc&) override
         {
             return nullptr;
@@ -304,8 +305,8 @@ TEST_CASE("DebugUI frame context carries passive viewport image data", "[DebugUI
 
 TEST_CASE("DebugUISystem passes the backend image renderer to panels", "[DebugUI][Viewport]")
 {
-    auto backend = std::make_unique<RecordingBackend>();
-    RecordingBackend* backendView = backend.get();
+    auto backend = Ant::MakeUnique<RecordingBackend>();
+    RecordingBackend* backendView = backend.Get();
     Ant::DebugUI::DebugUISystem system(std::move(backend));
     FakeTexture texture;
     ViewportImagePanel panel;
@@ -328,8 +329,8 @@ TEST_CASE("DebugUISystem passes the backend image renderer to panels", "[DebugUI
 
 TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwarding", "[DebugUI]")
 {
-    auto backend = std::make_unique<RecordingBackend>();
-    RecordingBackend* backendView = backend.get();
+    auto backend = Ant::MakeUnique<RecordingBackend>();
+    RecordingBackend* backendView = backend.Get();
     Ant::DebugUI::DebugUISystem system(std::move(backend));
     FakeWindow window;
     FakeDevice device;
@@ -362,8 +363,8 @@ TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwardin
 
 TEST_CASE("DebugUISystem can end an active frame without rendering", "[DebugUI][Lifetime]")
 {
-    auto backend = std::make_unique<RecordingBackend>();
-    RecordingBackend* backendView = backend.get();
+    auto backend = Ant::MakeUnique<RecordingBackend>();
+    RecordingBackend* backendView = backend.Get();
     Ant::DebugUI::DebugUISystem system(std::move(backend));
     FakeWindow window;
     FakeDevice device;

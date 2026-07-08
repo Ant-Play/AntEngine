@@ -129,7 +129,7 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
 
-    const std::shared_ptr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+    const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
         Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
 
     REQUIRE(demoMeshAsset != nullptr);
@@ -159,7 +159,7 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
 
-    const std::shared_ptr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+    const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
         Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
 
     REQUIRE(demoMeshAsset != nullptr);
@@ -179,7 +179,7 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
             if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
             {
                 ++staticMeshComponentCount;
-                if (std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+                if (Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
                         staticMesh->GetMaterial())
                 {
                     ++materialAssetCount;
@@ -214,7 +214,7 @@ TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
 
-    const std::shared_ptr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+    const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
         Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
 
     REQUIRE(demoMeshAsset != nullptr);
@@ -227,7 +227,7 @@ TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox
         {
             if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
             {
-                if (std::shared_ptr<const Ant::Asset::MaterialAsset> material =
+                if (Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
                         staticMesh->GetMaterial())
                 {
                     ++materialAssetCount;

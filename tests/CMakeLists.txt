@@ -18,10 +18,22 @@ endfunction()
 
 ant_add_test_executable(AntCoreTests
   Core/AssertTests.cpp
+  Core/GuidTests.cpp
+  Core/HandleTests.cpp
   Core/LogTests.cpp
+  Core/MemoryTests.cpp
+  Core/NameTests.cpp
+  Core/PointerTests.cpp
+  Core/PublicOwnershipBoundaryTests.cpp
+  Core/ResultTests.cpp
+  Core/SourceLocationTests.cpp
   Core/TimeTests.cpp
   Core/VersionTests.cpp
   TestSupport/TestMacros.h
+)
+
+target_compile_definitions(AntCoreTests PRIVATE
+  ANT_ENGINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
 )
 
 target_link_libraries(AntCoreTests PRIVATE

@@ -89,7 +89,7 @@ TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[
     Ant::Scene::StaticMeshComponent& mesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
     actor.SetRootComponent(&mesh);
 
-    auto backend = std::make_shared<RecordingScriptBackend>();
+    auto backend = Ant::MakeShared<RecordingScriptBackend>();
     Ant::Script::ScriptComponent& script = actor.AddComponent<Ant::Script::ScriptComponent>();
     script.SetScriptName("TestScript");
     script.SetRegistry(&registry);
@@ -193,7 +193,7 @@ TEST_CASE("ScriptComponent reports missing backend and honors disabled component
     REQUIRE(missingBackendScript.GetDiagnostics().HasErrors());
     CHECK(missingBackendScript.GetDiagnostics().GetRecords()[0].m_Message.find("backend") != std::string::npos);
 
-    auto backend = std::make_shared<RecordingScriptBackend>();
+    auto backend = Ant::MakeShared<RecordingScriptBackend>();
     Ant::Script::ScriptComponent& disabledScript = actor.AddComponent<Ant::Script::ScriptComponent>();
     disabledScript.SetScriptName("Disabled");
     disabledScript.SetRegistry(&registry);

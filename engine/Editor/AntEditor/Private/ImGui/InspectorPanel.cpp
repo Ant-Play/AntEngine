@@ -93,8 +93,8 @@ namespace Ant::Editor
         };
     }
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context)
     {
-        return std::make_unique<InspectorPanel>(context);
+        return Ant::MakeUnique<InspectorPanel>(context);
     }
 }

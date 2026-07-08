@@ -176,8 +176,8 @@ namespace Ant::Editor
         };
     }
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context)
     {
-        return std::make_unique<EditorDockspacePanel>(context);
+        return Ant::MakeUnique<EditorDockspacePanel>(context);
     }
 }

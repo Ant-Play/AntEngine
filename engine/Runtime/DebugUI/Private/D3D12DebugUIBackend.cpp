@@ -1,4 +1,5 @@
 #include "DebugUISystem.h"
+#include "Templates/UniquePtr.h"
 
 #if defined(_WIN32)
 #include "D3D12RHI.h"
@@ -87,10 +88,10 @@ namespace Ant::DebugUI
 #endif
     }
 
-    std::unique_ptr<IDebugUIBackend> CreateD3D12DebugUIBackend()
+    Ant::UniquePtr<IDebugUIBackend> CreateD3D12DebugUIBackend()
     {
 #if defined(_WIN32)
-        return std::make_unique<D3D12DebugUIBackend>();
+        return Ant::MakeUnique<D3D12DebugUIBackend>();
 #else
         return nullptr;
 #endif

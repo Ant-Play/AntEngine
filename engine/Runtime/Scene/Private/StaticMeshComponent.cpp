@@ -16,7 +16,7 @@ namespace Ant::Scene
         }
     }
 
-    std::shared_ptr<const Ant::Asset::StaticMeshAsset> StaticMeshComponent::GetStaticMesh() const noexcept
+    Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> StaticMeshComponent::GetStaticMesh() const noexcept
     {
         return m_StaticMesh;
     }
@@ -26,7 +26,7 @@ namespace Ant::Scene
         return m_StaticMesh != nullptr;
     }
 
-    void StaticMeshComponent::SetStaticMesh(std::shared_ptr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
+    void StaticMeshComponent::SetStaticMesh(Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
     {
         if (m_StaticMesh == staticMesh)
         {
@@ -58,7 +58,7 @@ namespace Ant::Scene
         return m_StaticMeshRevision;
     }
 
-    std::shared_ptr<const Ant::Asset::MaterialAsset> StaticMeshComponent::GetMaterial() const noexcept
+    Ant::SharedPtr<const Ant::Asset::MaterialAsset> StaticMeshComponent::GetMaterial() const noexcept
     {
         return m_Material;
     }
@@ -68,7 +68,7 @@ namespace Ant::Scene
         return m_Material != nullptr;
     }
 
-    void StaticMeshComponent::SetMaterial(std::shared_ptr<const Ant::Asset::MaterialAsset> material) noexcept
+    void StaticMeshComponent::SetMaterial(Ant::SharedPtr<const Ant::Asset::MaterialAsset> material) noexcept
     {
         if (m_Material == material)
         {

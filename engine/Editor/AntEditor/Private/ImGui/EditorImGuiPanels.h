@@ -1,6 +1,6 @@
 #pragma once
 
-#include <memory>
+#include "Templates/UniquePtr.h"
 
 namespace Ant::DebugUI
 {
@@ -11,10 +11,10 @@ namespace Ant::Editor
 {
     class EditorContext;
 
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context);
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateEditorViewportPanel(EditorContext& context);
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context);
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context);
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateAssetBrowserPanel(EditorContext& context);
-    std::unique_ptr<Ant::DebugUI::IDebugUIPanel> CreateLogConsolePanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorViewportPanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateAssetBrowserPanel(EditorContext& context);
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateLogConsolePanel(EditorContext& context);
 }

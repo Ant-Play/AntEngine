@@ -8,10 +8,10 @@
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
 #include "Logging/Log.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
 #include <filesystem>
-#include <memory>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogAntEditor, Log, VeryVerbose);
 
@@ -27,7 +27,9 @@ namespace Ant::Editor
 
         void OnInit(Ant::Application::EngineLoop& loop) override
         {
-            Ant::Core::Logger::Get().AddSink(m_Context.GetLogBufferSink());
+            Ant::Core::Logger::Get().AddSink(
+                m_Context.GetLogBufferSink(),
+                Ant::Core::LogBacklogReplay::Replay);
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
 
             m_Context.GetAssetBrowserModel().SetRoots({ std::filesystem::path(ANT_EDITOR_ASSET_ROOT) });
@@ -36,7 +38,7 @@ namespace Ant::Editor
 
             if (m_RunMode.m_bEnableDebugUI)
             {
-                m_PanelRegistry = std::make_unique<EditorPanelRegistry>(m_Context);
+                m_PanelRegistry = Ant::MakeUnique<EditorPanelRegistry>(m_Context);
                 m_PanelRegistry->Register(m_DebugUI);
                 ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
             }
@@ -131,7 +133,7 @@ namespace Ant::Editor
                 return;
             }
 
-            m_Renderer = std::make_unique<Ant::Render::FirstLightRenderer>();
+            m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
@@ -153,8 +155,8 @@ namespace Ant::Editor
         AntEditorRunMode m_RunMode;
         EditorContext m_Context;
         Ant::DebugUI::DebugUISystem m_DebugUI;
-        std::unique_ptr<EditorPanelRegistry> m_PanelRegistry;
-        std::unique_ptr<Ant::Render::FirstLightRenderer> m_Renderer;
+        Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
+        Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
         bool m_bRenderInitializationFailed = false;
     };
 }

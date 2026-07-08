@@ -549,41 +549,41 @@ namespace Ant::D3D12
         return m_AdapterName;
     }
 
-    std::unique_ptr<Ant::RHI::IRHISwapChain> D3D12Device::CreateSwapChain(
+    Ant::UniquePtr<Ant::RHI::IRHISwapChain> D3D12Device::CreateSwapChain(
         const Ant::RHI::SwapChainDesc& desc)
     {
-        return std::make_unique<D3D12SwapChain>(
+        return Ant::MakeUnique<D3D12SwapChain>(
             m_Factory.Get(),
             m_Device.Get(),
             m_GraphicsQueue,
             desc);
     }
 
-    std::unique_ptr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
+    Ant::UniquePtr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
     {
-        return std::make_unique<D3D12CommandList>(
+        return Ant::MakeUnique<D3D12CommandList>(
             m_Device.Get(),
             m_GraphicsQueue,
             m_RendererSrvAllocator.GetHeap());
     }
 
-    std::unique_ptr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
         const Ant::RHI::BufferDesc& desc,
         const Ant::RHI::BufferInitialData* initialData)
     {
-        return std::make_unique<D3D12Buffer>(
+        return Ant::MakeUnique<D3D12Buffer>(
             m_Device.Get(),
             m_GraphicsQueue,
             desc,
             initialData);
     }
 
-    std::unique_ptr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
         const Ant::RHI::TextureDesc& desc,
         const Ant::RHI::TextureInitialData* initialData)
     {
         RetireShaderResourceDescriptors();
-        return std::make_unique<D3D12Texture>(
+        return Ant::MakeUnique<D3D12Texture>(
             m_Device.Get(),
             m_GraphicsQueue,
             *this,
@@ -591,10 +591,10 @@ namespace Ant::D3D12
             initialData);
     }
 
-    std::unique_ptr<Ant::RHI::IRHISampler> D3D12Device::CreateSampler(
+    Ant::UniquePtr<Ant::RHI::IRHISampler> D3D12Device::CreateSampler(
         const Ant::RHI::SamplerDesc& desc)
     {
-        return std::make_unique<D3D12Sampler>(desc);
+        return Ant::MakeUnique<D3D12Sampler>(desc);
     }
 
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()

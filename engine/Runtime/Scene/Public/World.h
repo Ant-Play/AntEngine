@@ -6,7 +6,6 @@
 
 #include <concepts>
 #include <cstddef>
-#include <memory>
 #include <string>
 #include <utility>
 
@@ -30,7 +29,7 @@ namespace Ant::Scene
         ActorHandle SpawnActor(std::string name, TArgs&&... args)
         {
             return SpawnActorInternal(
-                std::make_unique<TActor>(std::move(name), std::forward<TArgs>(args)...));
+                Ant::MakeUnique<TActor>(std::move(name), std::forward<TArgs>(args)...));
         }
 
         Actor* ResolveActor(ActorHandle handle) noexcept;
@@ -53,7 +52,7 @@ namespace Ant::Scene
         std::size_t GetActorCount() const noexcept;
 
     private:
-        ActorHandle SpawnActorInternal(std::unique_ptr<Actor> actor);
+        ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
 
         Level m_PersistentLevel;
         bool m_bHasBegunPlay = false;

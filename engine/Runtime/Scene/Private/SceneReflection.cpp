@@ -21,7 +21,7 @@ namespace Ant::Scene
 {
     namespace
     {
-        using ComponentFactory = std::function<std::unique_ptr<ActorComponent>()>;
+        using ComponentFactory = std::function<Ant::UniquePtr<ActorComponent>()>;
 
         std::unordered_map<std::string, ComponentFactory>& ComponentFactories()
         {
@@ -146,7 +146,7 @@ namespace Ant::Scene
         sceneComponentType.SetConstructible(true);
         AddSceneComponentProperties(sceneComponentType);
         result = MergeRegistration(result, registry.RegisterType(std::move(sceneComponentType)));
-        RegisterComponentFactory("SceneComponent", [] { return std::make_unique<SceneComponent>(); });
+        RegisterComponentFactory("SceneComponent", [] { return Ant::MakeUnique<SceneComponent>(); });
 
         Ant::Reflection::TypeInfo meshComponentType(
             Ant::Reflection::TypeId::For<StaticMeshComponent>(),
@@ -194,7 +194,7 @@ namespace Ant::Scene
                 return Ant::Reflection::FunctionCallResult::Success();
             }));
         result = MergeRegistration(result, registry.RegisterType(std::move(meshComponentType)));
-        RegisterComponentFactory("StaticMeshComponent", [] { return std::make_unique<StaticMeshComponent>(); });
+        RegisterComponentFactory("StaticMeshComponent", [] { return Ant::MakeUnique<StaticMeshComponent>(); });
 
         Ant::Reflection::TypeInfo cameraComponentType(
             Ant::Reflection::TypeId::For<CameraComponent>(),
@@ -230,7 +230,7 @@ namespace Ant::Scene
                 .m_Category = "Camera",
             }));
         result = MergeRegistration(result, registry.RegisterType(std::move(cameraComponentType)));
-        RegisterComponentFactory("CameraComponent", [] { return std::make_unique<CameraComponent>(); });
+        RegisterComponentFactory("CameraComponent", [] { return Ant::MakeUnique<CameraComponent>(); });
 
         Ant::Reflection::TypeInfo lightComponentType(
             Ant::Reflection::TypeId::For<DirectionalLightComponent>(),
@@ -282,12 +282,12 @@ namespace Ant::Scene
                 .m_Category = "Light",
             }));
         result = MergeRegistration(result, registry.RegisterType(std::move(lightComponentType)));
-        RegisterComponentFactory("DirectionalLightComponent", [] { return std::make_unique<DirectionalLightComponent>(); });
+        RegisterComponentFactory("DirectionalLightComponent", [] { return Ant::MakeUnique<DirectionalLightComponent>(); });
 
         return result;
     }
 
-    std::unique_ptr<ActorComponent> CreateComponentByTypeName(
+    Ant::UniquePtr<ActorComponent> CreateComponentByTypeName(
         const Ant::Reflection::TypeRegistry& registry,
         const std::string& typeName)
     {

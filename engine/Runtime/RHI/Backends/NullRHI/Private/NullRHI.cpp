@@ -89,7 +89,7 @@ namespace Ant::NullRHI
                 if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
                 {
                     m_DefaultShaderResourceView =
-                        std::make_unique<NullShaderResourceView>(*this, m_Desc.m_DebugName + ".SRV");
+                        Ant::MakeUnique<NullShaderResourceView>(*this, m_Desc.m_DebugName + ".SRV");
                 }
 
                 if (initialData != nullptr && initialData->m_Data != nullptr)
@@ -121,7 +121,7 @@ namespace Ant::NullRHI
 
         private:
             Ant::RHI::TextureDesc m_Desc;
-            std::unique_ptr<NullShaderResourceView> m_DefaultShaderResourceView;
+            Ant::UniquePtr<NullShaderResourceView> m_DefaultShaderResourceView;
             Ant::RHI::ResourceAccess m_CurrentAccess = Ant::RHI::ResourceAccess::Unknown;
             std::vector<std::uint8_t> m_Bytes;
         };
@@ -622,38 +622,38 @@ namespace Ant::NullRHI
                 return "NullRHI";
             }
 
-            std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(
+            Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(
                 const Ant::RHI::SwapChainDesc& desc) override
             {
                 ValidateSwapChainDesc(desc);
-                return std::make_unique<NullSwapChain>(desc);
+                return Ant::MakeUnique<NullSwapChain>(desc);
             }
 
-            std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+            Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
             {
-                return std::make_unique<NullCommandList>();
+                return Ant::MakeUnique<NullCommandList>();
             }
 
-            std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+            Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
                 const Ant::RHI::BufferDesc& desc,
                 const Ant::RHI::BufferInitialData* initialData = nullptr) override
             {
                 ValidateBufferDesc(desc, initialData);
-                return std::make_unique<NullBuffer>(desc, initialData);
+                return Ant::MakeUnique<NullBuffer>(desc, initialData);
             }
 
-            std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+            Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
                 const Ant::RHI::TextureDesc& desc,
                 const Ant::RHI::TextureInitialData* initialData = nullptr) override
             {
                 ValidateTextureDesc(desc, initialData);
-                return std::make_unique<NullTexture>(desc, initialData);
+                return Ant::MakeUnique<NullTexture>(desc, initialData);
             }
 
-            std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+            Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
                 const Ant::RHI::SamplerDesc& desc) override
             {
-                return std::make_unique<NullSampler>(desc);
+                return Ant::MakeUnique<NullSampler>(desc);
             }
 
             Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
@@ -740,9 +740,9 @@ namespace Ant::NullRHI
             NullCommandQueue m_GraphicsQueue;
         };
 
-        std::unique_ptr<Ant::RHI::IRHIDevice> CreateNullDevice(const Ant::RHI::DeviceDesc& desc)
+        Ant::UniquePtr<Ant::RHI::IRHIDevice> CreateNullDevice(const Ant::RHI::DeviceDesc& desc)
         {
-            return std::make_unique<NullDevice>(desc);
+            return Ant::MakeUnique<NullDevice>(desc);
         }
     }
 

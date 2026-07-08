@@ -2,8 +2,9 @@
 
 #include "ActorComponent.h"
 #include "ScriptContext.h"
+#include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
-#include <memory>
 #include <string>
 
 namespace Ant::Reflection
@@ -22,7 +23,7 @@ namespace Ant::Script
         [[nodiscard]] const std::string& GetScriptName() const noexcept;
 
         void SetRegistry(const Ant::Reflection::TypeRegistry* registry) noexcept;
-        void SetBackend(std::shared_ptr<IScriptBackend> backend);
+        void SetBackend(Ant::SharedPtr<IScriptBackend> backend);
         [[nodiscard]] const ScriptDiagnostics& GetDiagnostics() const noexcept;
 
     protected:
@@ -32,12 +33,12 @@ namespace Ant::Script
         void OnOwnerEndPlay() override;
 
     private:
-        [[nodiscard]] std::unique_ptr<ScriptContext> CreateContext();
+        [[nodiscard]] Ant::UniquePtr<ScriptContext> CreateContext();
         void AddMissingBackendDiagnostic();
 
         std::string m_ScriptName;
         const Ant::Reflection::TypeRegistry* m_Registry = nullptr;
-        std::shared_ptr<IScriptBackend> m_Backend;
+        Ant::SharedPtr<IScriptBackend> m_Backend;
         ScriptDiagnostics m_Diagnostics;
         bool m_bCreated = false;
         bool m_bBegunPlay = false;

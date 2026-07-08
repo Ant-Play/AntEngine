@@ -4,9 +4,9 @@
 
 #include "RHI.h"
 #include "Window.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <vector>
 
 namespace Ant::DebugUI
@@ -40,7 +40,7 @@ namespace Ant::DebugUI
     {
     public:
         DebugUISystem();
-        explicit DebugUISystem(std::unique_ptr<IDebugUIBackend> backend);
+        explicit DebugUISystem(Ant::UniquePtr<IDebugUIBackend> backend);
         ~DebugUISystem();
 
         DebugUISystem(const DebugUISystem&) = delete;
@@ -79,7 +79,7 @@ namespace Ant::DebugUI
 
         void SortPanels();
 
-        std::unique_ptr<IDebugUIBackend> m_Backend;
+        Ant::UniquePtr<IDebugUIBackend> m_Backend;
         std::vector<PanelEntry> m_Panels;
         DebugUIPanelHandle m_NextPanelHandle = 1;
         std::uint64_t m_NextRegistrationOrder = 0;

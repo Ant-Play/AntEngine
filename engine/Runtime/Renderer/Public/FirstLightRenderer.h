@@ -3,9 +3,9 @@
 #include "Window.h"
 #include "RHI.h"
 #include "RenderFrame.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstdint>
-#include <memory>
 #include <string>
 
 namespace Ant::Render
@@ -64,12 +64,12 @@ namespace Ant::Render
         void DrawSceneContentForCurrentPass();
 
         FirstLightRendererDesc m_Desc;
-        std::unique_ptr<Ant::RHI::IRHIDevice> m_Device;
-        std::unique_ptr<Ant::RHI::IRHISwapChain> m_SwapChain;
-        std::unique_ptr<Ant::RHI::IRHICommandList> m_CommandList;
-        std::unique_ptr<Ant::RHI::IRHITexture> m_EditorViewportTexture;
-        std::unique_ptr<Ant::Render::SceneRenderer> m_SceneRenderer;
-        std::unique_ptr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
+        Ant::UniquePtr<Ant::RHI::IRHIDevice> m_Device;
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> m_SwapChain;
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> m_CommandList;
+        Ant::UniquePtr<Ant::RHI::IRHITexture> m_EditorViewportTexture;
+        Ant::UniquePtr<Ant::Render::SceneRenderer> m_SceneRenderer;
+        Ant::UniquePtr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
         Ant::Render::RenderFrame m_RenderFrame;
         std::string m_AdapterName;
         std::uint32_t m_EditorViewportTextureWidth = 0;

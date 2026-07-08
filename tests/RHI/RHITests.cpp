@@ -193,15 +193,15 @@ namespace
     {
     public:
         std::string GetAdapterName() const override { return "TestDevice"; }
-        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
         {
-            return std::make_unique<TestSwapChain>();
+            return Ant::MakeUnique<TestSwapChain>();
         }
-        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
         {
-            return std::make_unique<TestCommandList>();
+            return Ant::MakeUnique<TestCommandList>();
         }
-        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData) override
         {
@@ -217,9 +217,9 @@ namespace
                 bytes.assign(first, first + initialData->m_SizeInBytes);
             }
 
-            return std::make_unique<TestBuffer>(desc, std::move(bytes));
+            return Ant::MakeUnique<TestBuffer>(desc, std::move(bytes));
         }
-        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+        Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc& desc,
             const Ant::RHI::TextureInitialData* initialData = nullptr) override
         {
@@ -230,12 +230,12 @@ namespace
                 bytes.assign(first, first + initialData->m_SizeInBytes);
             }
 
-            return std::make_unique<TestTexture>(desc, std::move(bytes));
+            return Ant::MakeUnique<TestTexture>(desc, std::move(bytes));
         }
-        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+        Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc& desc) override
         {
-            return std::make_unique<TestSampler>(desc);
+            return Ant::MakeUnique<TestSampler>(desc);
         }
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override
         {
@@ -352,7 +352,7 @@ TEST_CASE("RHI textures describe offscreen render targets with typed shader reso
         .m_DebugName = "EditorViewport",
     };
 
-    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc);
+    Ant::UniquePtr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc);
 
     REQUIRE(texture != nullptr);
     CHECK(texture->GetDesc().m_Width == 1280u);
@@ -390,7 +390,7 @@ TEST_CASE("RHI texture initial data carries CPU pixel rows", "[RHI][Texture]")
         .m_RowPitchInBytes = 8,
     };
 
-    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc, &initialData);
+    Ant::UniquePtr<Ant::RHI::IRHITexture> texture = device.CreateTexture(desc, &initialData);
 
     REQUIRE(texture != nullptr);
     const auto* testTexture = dynamic_cast<const TestTexture*>(texture.get());
@@ -414,7 +414,7 @@ TEST_CASE("RHI samplers describe filter and address modes", "[RHI][Sampler]")
         .m_DebugName = "AlbedoSampler",
     };
 
-    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(desc);
+    Ant::UniquePtr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(desc);
 
     REQUIRE(sampler != nullptr);
     CHECK(sampler->GetDesc().m_Filter == Ant::RHI::SamplerFilter::Point);
@@ -550,7 +550,7 @@ TEST_CASE("RHI buffers describe CPU-to-GPU mesh data", "[RHI]")
         .m_SizeInBytes = sizeof(indices),
     };
 
-    std::unique_ptr<Ant::RHI::IRHIBuffer> buffer = device.CreateBuffer(desc, &initialData);
+    Ant::UniquePtr<Ant::RHI::IRHIBuffer> buffer = device.CreateBuffer(desc, &initialData);
 
     REQUIRE(buffer != nullptr);
     CHECK(buffer->GetDesc().m_SizeInBytes == sizeof(indices));
@@ -641,7 +641,7 @@ TEST_CASE("RHI command list records split mesh uniform data", "[RHI]")
 TEST_CASE("RHI command list records base-pass material bindings", "[RHI][Material]")
 {
     TestDevice device;
-    std::unique_ptr<Ant::RHI::IRHITexture> texture = device.CreateTexture(
+    Ant::UniquePtr<Ant::RHI::IRHITexture> texture = device.CreateTexture(
         Ant::RHI::TextureDesc{
             .m_Width = 2,
             .m_Height = 2,
@@ -649,7 +649,7 @@ TEST_CASE("RHI command list records base-pass material bindings", "[RHI][Materia
             .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
             .m_DebugName = "Albedo",
         });
-    std::unique_ptr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(
+    Ant::UniquePtr<Ant::RHI::IRHISampler> sampler = device.CreateSampler(
         Ant::RHI::SamplerDesc{
             .m_DebugName = "AlbedoSampler",
         });

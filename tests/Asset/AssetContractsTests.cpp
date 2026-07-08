@@ -92,7 +92,7 @@ TEST_CASE("TextureAsset rejects invalid dimensions and pixel layout", "[Asset][T
 
 TEST_CASE("MaterialAsset stores base color and optional albedo texture reference", "[Asset][Material]")
 {
-    auto texture = std::make_shared<Ant::Asset::TextureAsset>(
+    auto texture = Ant::MakeShared<Ant::Asset::TextureAsset>(
         1,
         1,
         Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,

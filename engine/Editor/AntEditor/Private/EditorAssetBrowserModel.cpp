@@ -98,7 +98,7 @@ namespace Ant::Editor
 
         return EditorAssetLoadResult{
             .m_bSuccess = true,
-            .m_StaticMesh = std::make_shared<Ant::Asset::StaticMeshAsset>(loadResult.GetAsset()),
+            .m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(loadResult.GetAsset()),
             .m_ErrorMessage = {},
         };
     }

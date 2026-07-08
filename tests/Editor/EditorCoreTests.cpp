@@ -385,19 +385,19 @@ TEST_CASE("EditorLogBuffer keeps bounded records and filters category text and v
 {
     Ant::Editor::EditorLogBuffer buffer(2);
     buffer.Serialize(Ant::Core::LogRecord{
-        .Category = "Core",
-        .Verbosity = Ant::Core::LogVerbosity::Error,
-        .Message = "boot error",
+        .m_Category = Ant::Name("Core"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Error,
+        .m_Message = "boot error",
     });
     buffer.Serialize(Ant::Core::LogRecord{
-        .Category = "Renderer",
-        .Verbosity = Ant::Core::LogVerbosity::Warning,
-        .Message = "mesh warning",
+        .m_Category = Ant::Name("Renderer"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Warning,
+        .m_Message = "mesh warning",
     });
     buffer.Serialize(Ant::Core::LogRecord{
-        .Category = "Renderer",
-        .Verbosity = Ant::Core::LogVerbosity::Display,
-        .Message = "mesh display",
+        .m_Category = Ant::Name("Renderer"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Display,
+        .m_Message = "mesh display",
     });
 
     const std::vector<Ant::Editor::EditorLogRecord> records = buffer.GetRecords();
@@ -427,9 +427,9 @@ TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[E
     context.GetSelection().SetSelectedActor(actor);
     context.GetAssetBrowserModel().SetRoots({});
     context.GetLogBuffer().Serialize(Ant::Core::LogRecord{
-        .Category = "Editor",
-        .Verbosity = Ant::Core::LogVerbosity::Display,
-        .Message = "context ready",
+        .m_Category = Ant::Name("Editor"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Display,
+        .m_Message = "context ready",
     });
 
     CHECK(context.GetWorld().GetActorCount() == 1);

@@ -31,16 +31,16 @@ namespace Ant::D3D12
         ~D3D12Device() override;
 
         std::string GetAdapterName() const override;
-        std::unique_ptr<Ant::RHI::IRHISwapChain> CreateSwapChain(
+        Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(
             const Ant::RHI::SwapChainDesc& desc) override;
-        std::unique_ptr<Ant::RHI::IRHICommandList> CreateCommandList() override;
-        std::unique_ptr<Ant::RHI::IRHIBuffer> CreateBuffer(
+        Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override;
+        Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData = nullptr) override;
-        std::unique_ptr<Ant::RHI::IRHITexture> CreateTexture(
+        Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc& desc,
             const Ant::RHI::TextureInitialData* initialData = nullptr) override;
-        std::unique_ptr<Ant::RHI::IRHISampler> CreateSampler(
+        Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc& desc) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
         ID3D12Device* GetNativeDevice() const noexcept;
