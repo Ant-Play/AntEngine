@@ -252,6 +252,8 @@ Verification:
 - Unit tests for ring-buffer ordering and capacity.
 - Unit tests for file sink output in a temporary test directory.
 - Fake-sink test for fatal flush behavior.
+- AntEditor Log Console visibly distinguishes severity rows by verbosity color
+  without changing Core log record or sink formats.
 
 ### Workstream 4: Core Identity And Results
 
@@ -371,6 +373,13 @@ Any remaining hit must be documented as an explicit exception.
 - Handle/reference foundations exist and are tested without claiming full GC.
 - Runtime public headers no longer casually expose STL smart pointer ownership, except documented platform/vendor boundaries.
 - `AntSandbox` and `AntEditor` smoke paths pass with memory/log diagnostics enabled.
+- AntEditor Log Console preserves filters and shows warning/error severity with
+  distinct row colors.
+- High-frequency renderer success paths do not spam default-visible `Display`
+  rows into AntEditor Log Console.
+- AntEditor Log Console keeps a larger bounded history, shows
+  filtered/total/dropped counts, and exposes text, category, and severity
+  filters through a compact toolbar/table layout.
 
 ## Milestone 9: Project And AssetRegistry-lite
 

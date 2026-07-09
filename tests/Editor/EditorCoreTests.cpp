@@ -381,9 +381,45 @@ TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports dia
     std::filesystem::remove_all(root, cleanupError);
 }
 
-TEST_CASE("EditorLogBuffer keeps bounded records and filters category text and verbosity", "[Editor]")
+TEST_CASE("EditorLogBuffer keeps a larger bounded history and reports drops", "[Editor]")
 {
-    Ant::Editor::EditorLogBuffer buffer(2);
+    Ant::Editor::EditorLogBuffer defaultBuffer;
+    CHECK(defaultBuffer.GetCapacity() == 10000);
+    CHECK(defaultBuffer.GetDroppedRecordCount() == 0);
+
+    Ant::Editor::EditorLogBuffer smallBuffer(2);
+    smallBuffer.Serialize(Ant::Core::LogRecord{
+        .m_Category = Ant::Name("Core"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Error,
+        .m_Message = "boot error",
+    });
+    smallBuffer.Serialize(Ant::Core::LogRecord{
+        .m_Category = Ant::Name("Renderer"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Warning,
+        .m_Message = "mesh warning",
+    });
+    smallBuffer.Serialize(Ant::Core::LogRecord{
+        .m_Category = Ant::Name("DebugUI"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Display,
+        .m_Message = "panel display",
+    });
+
+    CHECK(smallBuffer.GetCapacity() == 2);
+    CHECK(smallBuffer.GetDroppedRecordCount() == 1);
+
+    const std::vector<Ant::Editor::EditorLogRecord> records = smallBuffer.GetRecords();
+    REQUIRE(records.size() == 2);
+    CHECK(records[0].m_Category == "Renderer");
+    CHECK(records[1].m_Category == "DebugUI");
+
+    smallBuffer.Clear();
+    CHECK(smallBuffer.GetRecords().empty());
+    CHECK(smallBuffer.GetDroppedRecordCount() == 0);
+}
+
+TEST_CASE("EditorLogBuffer filters text categories and severity groups", "[Editor]")
+{
+    Ant::Editor::EditorLogBuffer buffer(8);
     buffer.Serialize(Ant::Core::LogRecord{
         .m_Category = Ant::Name("Core"),
         .m_Verbosity = Ant::Core::LogVerbosity::Error,
@@ -399,24 +435,28 @@ TEST_CASE("EditorLogBuffer keeps bounded records and filters category text and v
         .m_Verbosity = Ant::Core::LogVerbosity::Display,
         .m_Message = "mesh display",
     });
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Category = Ant::Name("Renderer"),
+        .m_Verbosity = Ant::Core::LogVerbosity::VeryVerbose,
+        .m_Message = "mesh verbose",
+    });
 
-    const std::vector<Ant::Editor::EditorLogRecord> records = buffer.GetRecords();
-    REQUIRE(records.size() == 2);
-    CHECK(records[0].m_Category == "Renderer");
-    CHECK(records[0].m_Message == "mesh warning");
-    CHECK(records[1].m_Message == "mesh display");
+    const std::vector<std::string> categories = buffer.GetCategories();
+    REQUIRE(categories.size() == 2);
+    CHECK(categories[0] == "Core");
+    CHECK(categories[1] == "Renderer");
 
     Ant::Editor::EditorLogFilter filter;
-    filter.m_CategorySubstring = "Render";
+    filter.m_DisabledCategories.push_back("Core");
     filter.m_TextSubstring = "mesh";
-    filter.m_MaxVerbosity = Ant::Core::LogVerbosity::Warning;
+    filter.m_bShowErrors = false;
+    filter.m_bShowWarnings = true;
+    filter.m_bShowMessages = false;
+    filter.m_bShowVerbose = false;
 
     const std::vector<Ant::Editor::EditorLogRecord> filtered = buffer.GetFilteredRecords(filter);
     REQUIRE(filtered.size() == 1);
     CHECK(filtered[0].m_Message == "mesh warning");
-
-    buffer.Clear();
-    CHECK(buffer.GetRecords().empty());
 }
 
 TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[Editor]")
@@ -435,6 +475,39 @@ TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[E
     CHECK(context.GetWorld().GetActorCount() == 1);
     CHECK(context.GetSelection().GetSelectedActor() == actor);
     CHECK(context.GetLogBuffer().GetRecords().size() == 1);
+}
+
+TEST_CASE("Editor log console colors rows by verbosity", "[Editor][Log]")
+{
+    const std::string logConsoleSource = ReadEditorImGuiSource("LogConsolePanel.cpp");
+
+    CHECK(logConsoleSource.find("GetLogVerbosityColor") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGui::TextColored(") != std::string::npos);
+    CHECK(logConsoleSource.find("LogVerbosity::Fatal") != std::string::npos);
+    CHECK(logConsoleSource.find("LogVerbosity::Error") != std::string::npos);
+    CHECK(logConsoleSource.find("LogVerbosity::Warning") != std::string::npos);
+    CHECK(logConsoleSource.find("LogVerbosity::Verbose") != std::string::npos);
+    CHECK(logConsoleSource.find("LogVerbosity::VeryVerbose") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGui::GetStyleColorVec4(ImGuiCol_Text)") !=
+        std::string::npos);
+}
+
+TEST_CASE("Editor log console exposes toolbar category severity and count controls", "[Editor][Log]")
+{
+    const std::string logConsoleSource = ReadEditorImGuiSource("LogConsolePanel.cpp");
+
+    CHECK(logConsoleSource.find("InputText(\"##LogSearch\"") != std::string::npos);
+    CHECK(logConsoleSource.find("InputText(\"Category\"") == std::string::npos);
+    CHECK(logConsoleSource.find("Checkbox(\"Errors\"") != std::string::npos);
+    CHECK(logConsoleSource.find("Checkbox(\"Warnings\"") != std::string::npos);
+    CHECK(logConsoleSource.find("Checkbox(\"Logs\"") != std::string::npos);
+    CHECK(logConsoleSource.find("Checkbox(\"Verbose\"") != std::string::npos);
+    CHECK(logConsoleSource.find("BeginPopup(\"LogCategoryFilter\"") != std::string::npos);
+    CHECK(logConsoleSource.find("GetCategories()") != std::string::npos);
+    CHECK(logConsoleSource.find("GetDroppedRecordCount()") != std::string::npos);
+    CHECK(logConsoleSource.find("GetCapacity()") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGui::BeginTable(\"LogRecordsTable\"") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGuiListClipper") != std::string::npos);
 }
 
 TEST_CASE("Editor viewport panel presents a texture image without scene draw callbacks", "[Editor][Viewport]")

@@ -1870,8 +1870,10 @@ git commit -m "test: close core ownership boundary gate"
 - Modify: `programs/AntEditor/src/Main.cpp`
 - Modify: `programs/AntEditor/src/AntEditorRunMode.h`
 - Modify: `programs/AntEditor/CMakeLists.txt`
+- Modify: `engine/Editor/AntEditor/Private/ImGui/LogConsolePanel.cpp`
 - Modify: `tests/Sandbox/SandboxModeTests.cpp`
 - Modify: `tests/Editor/AntEditorRunModeTests.cpp`
+- Modify: `tests/Editor/EditorCoreTests.cpp`
 
 - [x] **Step 15.1: Add smoke diagnostics helpers**
 
@@ -1905,16 +1907,38 @@ In `programs/AntEditor/CMakeLists.txt`, extend smoke regexes with the same memor
 
 - [x] **Step 15.4: Run smoke-focused targets**
 
+In `LogConsolePanel.cpp`, color log rows by `LogVerbosity` during ImGui drawing.
+Use UE-style severity cues: `Fatal`/`Error` red, `Warning` yellow, normal logs
+using the default foreground, and verbose logs muted gray. Keep this as an
+AntEditor presentation concern; do not change Core log records or sink formats.
+
+Add an editor test that guards the verbosity-color mapping and `ImGui::TextColored`
+path so later LogConsole edits do not accidentally flatten severity color again.
+Keep high-frequency renderer success messages, such as per-frame first-light
+renders, out of default-visible `Display` logs so the Log Console remains usable.
+Add a renderer logging regression test for that default noise budget.
+Refine the Log Console toward UE Output Log ergonomics without copying the full
+Slate stack: raise the editor log buffer default capacity from 512 to 10000,
+keep drop-oldest protection with a dropped-record counter, expose discovered
+categories as a checkbox popup, add explicit severity toggles for error,
+warning, normal log, and verbose groups, and render records in a compact
+`Level | Category | Message` table with a top toolbar and filtered/total/capacity
+status text.
+
+- [x] **Step 15.5: Run smoke-focused targets**
+
 ```powershell
-& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntSandbox AntEditor AntSandboxModeTests AntEditorTests
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntSandbox AntEditor AntSandboxModeTests AntEditorTests AntRendererTests
 & '.\out\build\windows-vs2026\tests\Debug\AntSandboxModeTests.exe'
 & '.\out\build\windows-vs2026\tests\Debug\AntEditorTests.exe'
+& '.\out\build\windows-vs2026\tests\Debug\AntEditorTests.exe' "Editor log console exposes toolbar category severity and count controls"
+& '.\out\build\windows-vs2026\tests\Debug\AntRendererTests.exe' "FirstLightRenderer does not spam a display log every frame"
 & 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure -R "AntSandbox.*Smoke|AntEditor.*Smoke"
 ```
 
 Expected: Sandbox smoke, Sandbox render smoke, Sandbox NullRHI smoke, AntEditor smoke, AntEditor render smoke, and AntEditor NullRHI smoke pass.
 
-- [ ] **Step 15.5: Commit**
+- [ ] **Step 15.6: Commit**
 
 ```powershell
 git add programs/Sandbox programs/AntEditor tests/Sandbox tests/Editor

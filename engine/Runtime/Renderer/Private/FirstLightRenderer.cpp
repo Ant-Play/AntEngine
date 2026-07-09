@@ -375,7 +375,6 @@ namespace Ant::Render
             m_SwapChain->Present(m_Desc.m_bEnableVSync);
 
             m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
-            ANT_LOG(LogFirstLightRenderer, Display, "Rendered first-light frame");
         }
     }
 

@@ -31,6 +31,7 @@ namespace Ant::Editor
                 m_Context.GetLogBufferSink(),
                 Ant::Core::LogBacklogReplay::Replay);
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
+            EmitLogColorDemo();
 
             m_Context.GetAssetBrowserModel().SetRoots({ std::filesystem::path(ANT_EDITOR_ASSET_ROOT) });
             m_Context.GetAssetBrowserModel().Refresh();
@@ -122,6 +123,21 @@ namespace Ant::Editor
         }
 
     private:
+        void EmitLogColorDemo()
+        {
+            Ant::Core::LogRegistry::Get().SetVerbosityOverride(
+                "LogAntEditor",
+                Ant::Core::LogVerbosity::VeryVerbose);
+
+            ANT_LOG(LogAntEditor, Display, "Log color demo: Display uses the default foreground");
+            ANT_LOG(LogAntEditor, Warning, "Log color demo: Warning should be yellow");
+            ANT_LOG(LogAntEditor, Error, "Log color demo: Error should be red");
+            ANT_LOG(LogAntEditor, Verbose, "Log color demo: Verbose should be muted gray");
+            ANT_LOG(LogAntEditor, VeryVerbose, "Log color demo: VeryVerbose should be muted gray");
+
+            Ant::Core::LogRegistry::Get().ClearVerbosityOverride("LogAntEditor");
+        }
+
         void InitRenderer(Ant::Application::EngineLoop& loop)
         {
             Ant::Application::IWindow* mainWindow = loop.GetMainWindow();

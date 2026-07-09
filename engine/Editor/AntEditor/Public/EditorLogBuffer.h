@@ -21,26 +21,38 @@ namespace Ant::Editor
 
     struct EditorLogFilter
     {
-        std::string m_CategorySubstring;
         std::string m_TextSubstring;
-        Ant::Core::LogVerbosity m_MaxVerbosity = Ant::Core::LogVerbosity::VeryVerbose;
+        std::vector<std::string> m_DisabledCategories;
+        bool m_bShowErrors = true;
+        bool m_bShowWarnings = true;
+        bool m_bShowMessages = true;
+        bool m_bShowVerbose = true;
     };
 
     class EditorLogBuffer final : public Ant::Core::ILogSink
     {
     public:
-        explicit EditorLogBuffer(std::size_t capacity = 512);
+        static constexpr std::size_t DefaultCapacity = 10000;
+
+        explicit EditorLogBuffer(std::size_t capacity = DefaultCapacity);
 
         void Serialize(const Ant::Core::LogRecord& record) override;
         void Clear();
+        [[nodiscard]] std::size_t GetCapacity() const noexcept { return m_Capacity; }
+        [[nodiscard]] std::size_t GetDroppedRecordCount() const;
+        [[nodiscard]] std::size_t GetRecordCount() const;
         [[nodiscard]] std::vector<EditorLogRecord> GetRecords() const;
+        [[nodiscard]] std::vector<std::string> GetCategories() const;
         [[nodiscard]] std::vector<EditorLogRecord> GetFilteredRecords(const EditorLogFilter& filter) const;
 
     private:
         [[nodiscard]] static bool MatchesFilter(const EditorLogRecord& record, const EditorLogFilter& filter);
+        [[nodiscard]] static bool IsCategoryDisabled(const EditorLogRecord& record, const EditorLogFilter& filter);
+        [[nodiscard]] static bool IsVerbosityEnabled(Ant::Core::LogVerbosity verbosity, const EditorLogFilter& filter);
 
         mutable std::mutex m_Mutex;
         std::vector<EditorLogRecord> m_Records;
-        std::size_t m_Capacity = 512;
+        std::size_t m_Capacity = DefaultCapacity;
+        std::size_t m_DroppedRecordCount = 0;
     };
 }

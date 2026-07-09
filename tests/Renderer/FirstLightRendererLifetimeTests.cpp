@@ -434,6 +434,13 @@ TEST_CASE("FirstLightRenderer closes an active DebugUI frame before leaving Rend
     CHECK(renderFrameBody.find("EndFrame()") != std::string::npos);
 }
 
+TEST_CASE("FirstLightRenderer does not spam a display log every frame", "[Renderer][Logging]")
+{
+    const std::string source = ReadFirstLightRendererSource();
+
+    CHECK(source.find("Rendered first-light frame") == std::string::npos);
+}
+
 TEST_CASE("FirstLightRenderer no longer defers scene drawing to a DebugUI callback", "[Renderer][DebugUI][Viewport]")
 {
     const std::string header = ReadFirstLightRendererHeader();

@@ -95,6 +95,32 @@ TEST_CASE("AntEditor max frames argument overrides smoke defaults", "[Editor][Ru
     CHECK(renderMode.m_MaxFrames == 7);
 }
 
+TEST_CASE("AntEditor log color demo emits during normal startup", "[Editor][RunMode][Log]")
+{
+    const std::string runMode = ReadAntEditorProgramFile("src/AntEditorRunMode.h");
+    const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
+
+    CHECK(runMode.find("--log-color-demo") == std::string::npos);
+    CHECK(runMode.find("m_bEmitLogColorDemo") == std::string::npos);
+    CHECK(listener.find("if (m_RunMode.m_bEmitLogColorDemo)") == std::string::npos);
+    CHECK(listener.find("EmitLogColorDemo();") != std::string::npos);
+}
+
+TEST_CASE("AntEditor log color demo emits representative severities", "[Editor][Log]")
+{
+    const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
+
+    CHECK(listener.find("EmitLogColorDemo") != std::string::npos);
+    CHECK(listener.find("Log color demo: Display") != std::string::npos);
+    CHECK(listener.find("Log color demo: Warning") != std::string::npos);
+    CHECK(listener.find("Log color demo: Error") != std::string::npos);
+    CHECK(listener.find("Log color demo: Verbose") != std::string::npos);
+    CHECK(listener.find("Log color demo: VeryVerbose") != std::string::npos);
+    CHECK(listener.find("SetVerbosityOverride") != std::string::npos);
+    CHECK(listener.find("\"LogAntEditor\"") != std::string::npos);
+    CHECK(listener.find("ClearVerbosityOverride(\"LogAntEditor\")") != std::string::npos);
+}
+
 TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Windows][DPI]")
 {
     const std::string cmake = ReadAntEditorProgramFile("CMakeLists.txt");
