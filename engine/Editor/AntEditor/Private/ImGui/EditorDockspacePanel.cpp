@@ -22,6 +22,59 @@ namespace Ant::Editor
     namespace
     {
 #if defined(_WIN32)
+        constexpr const char* EditorDockspaceIdName = "AntEditorDockSpaceV2";
+
+        void BuildDefaultEditorDockspaceLayout(
+            ImGuiID dockspaceId,
+            const ImVec2& dockspacePos,
+            const ImVec2& dockspaceSize)
+        {
+            if (dockspaceSize.x <= 0.0f || dockspaceSize.y <= 0.0f)
+            {
+                return;
+            }
+
+            ImGui::DockBuilderRemoveNode(dockspaceId);
+            ImGui::DockBuilderAddNode(dockspaceId, ImGuiDockNodeFlags_DockSpace);
+            ImGui::DockBuilderSetNodePos(dockspaceId, dockspacePos);
+            ImGui::DockBuilderSetNodeSize(dockspaceId, dockspaceSize);
+
+            ImGuiID mainDockId = dockspaceId;
+            ImGuiID bottomDockId = 0;
+            ImGui::DockBuilderSplitNode(
+                mainDockId,
+                ImGuiDir_Down,
+                0.26f,
+                &bottomDockId,
+                &mainDockId);
+
+            ImGuiID leftDockId = 0;
+            ImGui::DockBuilderSplitNode(
+                mainDockId,
+                ImGuiDir_Left,
+                0.20f,
+                &leftDockId,
+                &mainDockId);
+
+            ImGuiID rightDockId = 0;
+            ImGui::DockBuilderSplitNode(
+                mainDockId,
+                ImGuiDir_Right,
+                0.18f,
+                &rightDockId,
+                &mainDockId);
+
+            ImGui::DockBuilderDockWindow("Viewport", mainDockId);
+            ImGui::DockBuilderDockWindow("Asset Browser", leftDockId);
+            ImGui::DockBuilderDockWindow("Inspector", leftDockId);
+            ImGui::DockBuilderDockWindow("Scene Hierarchy", rightDockId);
+            ImGui::DockBuilderDockWindow("Log Console", bottomDockId);
+            ImGui::DockBuilderDockWindow("Diagnostics Reports", bottomDockId);
+            ImGui::DockBuilderDockWindow("Log Categories", bottomDockId);
+            ImGui::DockBuilderDockWindow("Ensures", bottomDockId);
+            ImGui::DockBuilderFinish(dockspaceId);
+        }
+
         void TraceOptionalWindow(
             std::ostringstream& stream,
             const char* label,
@@ -123,6 +176,14 @@ namespace Ant::Editor
                 if (ImGui::BeginMainMenuBar())
                 {
                     ImGui::TextUnformatted("AntEditor");
+                    if (ImGui::BeginMenu("Window"))
+                    {
+                        if (ImGui::MenuItem("Reset Layout"))
+                        {
+                            m_bRequestLayoutReset = true;
+                        }
+                        ImGui::EndMenu();
+                    }
                     ImGui::EndMainMenuBar();
                 }
 
@@ -159,7 +220,12 @@ namespace Ant::Editor
                 ImGui::PopStyleVar(3);
 
                 (void)bDockspaceOpen;
-                const ImGuiID dockspaceId = ImGui::GetID("DockSpace");
+                const ImGuiID dockspaceId = ImGui::GetID(EditorDockspaceIdName);
+                if (m_bRequestLayoutReset || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
+                {
+                    BuildDefaultEditorDockspaceLayout(dockspaceId, dockspacePos, dockspaceSize);
+                    m_bRequestLayoutReset = false;
+                }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
                 TraceDockspaceGeometry(
                     *viewport,
@@ -173,6 +239,7 @@ namespace Ant::Editor
 
         private:
             EditorContext& m_Context;
+            bool m_bRequestLayoutReset = false;
         };
     }
 

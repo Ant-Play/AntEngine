@@ -300,4 +300,3 @@ git diff --check
 ```
 
 Expected: no whitespace errors and full CTest passes.
-

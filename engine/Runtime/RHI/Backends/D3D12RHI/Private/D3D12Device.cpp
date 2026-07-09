@@ -609,7 +609,8 @@ namespace Ant::D3D12
 
     bool D3D12Device::InitializeImGui(
         void* nativeWindowHandle,
-        Ant::RHI::IRHISwapChain& swapChain)
+        Ant::RHI::IRHISwapChain& swapChain,
+        std::string_view debugUIIniFilename)
     {
         if (m_bImGuiInitialized)
         {
@@ -634,7 +635,12 @@ namespace Ant::D3D12
 
         ImGuiIO& io = ImGui::GetIO();
         io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-        io.IniFilename = "AntEngineDebugUI.ini";
+        m_ImGuiIniFilename = std::string(debugUIIniFilename);
+        if (m_ImGuiIniFilename.empty())
+        {
+            m_ImGuiIniFilename = "DebugUI.ini";
+        }
+        io.IniFilename = m_ImGuiIniFilename.c_str();
         ConfigureImGuiStyle();
 
         m_ImGuiWindowHandle = static_cast<HWND>(nativeWindowHandle);
@@ -855,6 +861,7 @@ namespace Ant::D3D12
         ImGui::DestroyContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         m_ImGuiContext = nullptr;
         m_ImGuiWindowHandle = nullptr;
+        m_ImGuiIniFilename.clear();
         FreeImGuiImageDescriptors(std::move(m_PendingImGuiImageDescriptors), 0);
         m_PendingImGuiImageDescriptors.clear();
         m_PendingImGuiImageResources.clear();

@@ -5,6 +5,7 @@
 #include "Logging/LogSink.h"
 #include "Templates/SharedPtr.h"
 
+#include <atomic>
 #include <cstddef>
 #include <mutex>
 #include <vector>
@@ -35,6 +36,6 @@ namespace Ant::Core
         std::vector<LogRecord> m_Backlog;
         AsyncLogQueue m_AsyncQueue;
         std::size_t m_BacklogCapacity = 128;
-        bool m_bAsyncEnabled = false;
+        std::atomic_bool m_bAsyncEnabled = false;
     };
 }

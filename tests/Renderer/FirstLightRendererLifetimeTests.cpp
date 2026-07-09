@@ -296,7 +296,8 @@ TEST_CASE("FirstLightRenderer binds the swap chain to the window render surface"
     CHECK(initBody.find("window.GetRenderNativeHandle()") != std::string::npos);
     CHECK(initBody.find("swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle()") !=
         std::string::npos);
-    CHECK(initBody.find("m_Desc.m_DebugUI->Initialize(window, *m_Device, *m_SwapChain)") !=
+    CHECK(initBody.find(
+              "m_Desc.m_DebugUI->Initialize(\n                window,\n                *m_Device,\n                *m_SwapChain,\n                m_Desc.m_DebugUIIniFilename)") !=
         std::string::npos);
 }
 
@@ -508,6 +509,53 @@ TEST_CASE("Editor dockspace follows ImGui main viewport work area", "[Editor][De
     CHECK(source.find("viewport->Size") == std::string::npos);
     CHECK(source.find("ImGuiDockNodeFlags_PassthruCentralNode") == std::string::npos);
     CHECK(source.find("ImGui::PushStyleColor(ImGuiCol_WindowBg") == std::string::npos);
+}
+
+TEST_CASE("Editor dockspace owns a recoverable default layout", "[Editor][DebugUI][Docking]")
+{
+    const std::string source = ReadEditorDockspacePanelSource();
+
+    CHECK(source.find("BuildDefaultEditorDockspaceLayout(") != std::string::npos);
+    CHECK(source.find("m_bRequestLayoutReset") != std::string::npos);
+    CHECK(source.find("Reset Layout") != std::string::npos);
+    CHECK(source.find("ImGui::MenuItem(\"Reset Layout\")") != std::string::npos);
+    CHECK(source.find("m_bRequestLayoutReset = true") != std::string::npos);
+    CHECK(source.find("m_bRequestLayoutReset || ImGui::DockBuilderGetNode(dockspaceId) == nullptr") !=
+        std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderRemoveNode(dockspaceId)") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderAddNode(") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderSetNodePos(dockspaceId, dockspacePos)") !=
+        std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderSetNodeSize(dockspaceId, dockspaceSize)") !=
+        std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderSplitNode(") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Viewport\"") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Log Console\"") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Scene Hierarchy\"") !=
+        std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Inspector\"") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Asset Browser\"") != std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderDockWindow(\"Diagnostics Reports\"") !=
+        std::string::npos);
+    CHECK(source.find("ImGui::DockBuilderFinish(dockspaceId)") != std::string::npos);
+    CHECK(source.find("m_bRequestLayoutReset = false") != std::string::npos);
+}
+
+TEST_CASE("Editor and Sandbox use separate DebugUI ini files", "[Renderer][DebugUI]")
+{
+    const std::string rendererHeader = ReadFirstLightRendererHeader();
+    const std::string rendererSource = ReadFirstLightRendererSource();
+    const std::string editorListener = ReadAntEditorListenerHeader();
+    const std::string sandboxMain = ReadSandboxMainSource();
+
+    CHECK(rendererHeader.find("m_DebugUIIniFilename") != std::string::npos);
+    CHECK(rendererSource.find("m_Desc.m_DebugUIIniFilename") != std::string::npos);
+    CHECK(rendererSource.find("m_Desc.m_DebugUI->Initialize(") != std::string::npos);
+    CHECK(editorListener.find("rendererDesc.m_DebugUIIniFilename = \"AntEditorDebugUI.ini\"") !=
+        std::string::npos);
+    CHECK(sandboxMain.find("rendererDesc.m_DebugUIIniFilename = \"AntSandboxDebugUI.ini\"") !=
+        std::string::npos);
+    CHECK(rendererHeader.find("AntEngineDebugUI.ini") == std::string::npos);
 }
 
 TEST_CASE("Editor dockspace can trace its viewport and host window geometry", "[Editor][DebugUI][Trace]")

@@ -8,15 +8,46 @@
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
 #include "Logging/Log.h"
+#include "Misc/Assert.h"
+#include "Misc/DiagnosticsReport.h"
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
 #include <filesystem>
+#include <mutex>
+#include <vector>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogAntEditor, Log, VeryVerbose);
 
 namespace Ant::Editor
 {
+    namespace DiagnosticsReportBridge
+    {
+        inline std::mutex g_Mutex;
+        inline EditorDiagnosticsModel* g_ActiveModel = nullptr;
+        inline Ant::Core::Debug::DiagnosticsReportHandler g_PreviousHandler = nullptr;
+
+        inline void HandleAntEditorDiagnosticsReport(const Ant::Core::DiagnosticsReport& report)
+        {
+            EditorDiagnosticsModel* model = nullptr;
+            Ant::Core::Debug::DiagnosticsReportHandler previousHandler = nullptr;
+            {
+                std::scoped_lock lock(g_Mutex);
+                model = g_ActiveModel;
+                previousHandler = g_PreviousHandler;
+            }
+
+            if (model != nullptr)
+            {
+                model->AddReport(report);
+            }
+            if (previousHandler != nullptr)
+            {
+                previousHandler(report);
+            }
+        }
+    }
+
     class AntEditorListener final : public Ant::Application::IEngineLoopListener
     {
     public:
@@ -27,6 +58,7 @@ namespace Ant::Editor
 
         void OnInit(Ant::Application::EngineLoop& loop) override
         {
+            InstallDiagnosticsReportHandler();
             Ant::Core::Logger::Get().AddSink(
                 m_Context.GetLogBufferSink(),
                 Ant::Core::LogBacklogReplay::Replay);
@@ -76,6 +108,7 @@ namespace Ant::Editor
             }
 
             ANT_LOG(LogAntEditor, Display, "AntEditor shutdown complete");
+            UninstallDiagnosticsReportHandler();
         }
 
         Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
@@ -125,9 +158,13 @@ namespace Ant::Editor
     private:
         void EmitLogColorDemo()
         {
-            Ant::Core::LogRegistry::Get().SetVerbosityOverride(
-                "LogAntEditor",
-                Ant::Core::LogVerbosity::VeryVerbose);
+            const bool bForceDemoVerbosity = !HasLogAntEditorRuntimeOverride();
+            if (bForceDemoVerbosity)
+            {
+                Ant::Core::LogRegistry::Get().SetVerbosityOverride(
+                    "LogAntEditor",
+                    Ant::Core::LogVerbosity::VeryVerbose);
+            }
 
             ANT_LOG(LogAntEditor, Display, "Log color demo: Display uses the default foreground");
             ANT_LOG(LogAntEditor, Warning, "Log color demo: Warning should be yellow");
@@ -135,7 +172,64 @@ namespace Ant::Editor
             ANT_LOG(LogAntEditor, Verbose, "Log color demo: Verbose should be muted gray");
             ANT_LOG(LogAntEditor, VeryVerbose, "Log color demo: VeryVerbose should be muted gray");
 
-            Ant::Core::LogRegistry::Get().ClearVerbosityOverride("LogAntEditor");
+            if (bForceDemoVerbosity)
+            {
+                Ant::Core::LogRegistry::Get().ClearVerbosityOverride("LogAntEditor");
+            }
+        }
+
+        bool HasLogAntEditorRuntimeOverride() const
+        {
+            const std::vector<Ant::Core::LogCategorySnapshot> snapshots =
+                Ant::Core::LogRegistry::Get().GetCategorySnapshots();
+            for (const Ant::Core::LogCategorySnapshot& snapshot : snapshots)
+            {
+                if (snapshot.m_Name == "LogAntEditor")
+                {
+                    return snapshot.m_bHasRuntimeOverride;
+                }
+            }
+
+            return false;
+        }
+
+        void InstallDiagnosticsReportHandler()
+        {
+            if (m_bDiagnosticsReportHandlerInstalled)
+            {
+                return;
+            }
+
+            m_PreviousDiagnosticsReportHandler =
+                Ant::Core::Debug::GetDiagnosticsReportHandler();
+            {
+                std::scoped_lock lock(DiagnosticsReportBridge::g_Mutex);
+                DiagnosticsReportBridge::g_ActiveModel = &m_Context.GetDiagnosticsModel();
+                DiagnosticsReportBridge::g_PreviousHandler = m_PreviousDiagnosticsReportHandler;
+            }
+            Ant::Core::Debug::SetDiagnosticsReportHandler(
+                &DiagnosticsReportBridge::HandleAntEditorDiagnosticsReport);
+            m_bDiagnosticsReportHandlerInstalled = true;
+        }
+
+        void UninstallDiagnosticsReportHandler()
+        {
+            if (!m_bDiagnosticsReportHandlerInstalled)
+            {
+                return;
+            }
+
+            Ant::Core::Debug::SetDiagnosticsReportHandler(m_PreviousDiagnosticsReportHandler);
+            {
+                std::scoped_lock lock(DiagnosticsReportBridge::g_Mutex);
+                if (DiagnosticsReportBridge::g_ActiveModel == &m_Context.GetDiagnosticsModel())
+                {
+                    DiagnosticsReportBridge::g_ActiveModel = nullptr;
+                    DiagnosticsReportBridge::g_PreviousHandler = nullptr;
+                }
+            }
+            m_PreviousDiagnosticsReportHandler = nullptr;
+            m_bDiagnosticsReportHandlerInstalled = false;
         }
 
         void InitRenderer(Ant::Application::EngineLoop& loop)
@@ -154,6 +248,7 @@ namespace Ant::Editor
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
+            rendererDesc.m_DebugUIIniFilename = "AntEditorDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
             {
                 rendererDesc.m_DebugUI = &m_DebugUI;
@@ -173,6 +268,8 @@ namespace Ant::Editor
         Ant::DebugUI::DebugUISystem m_DebugUI;
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
+        Ant::Core::Debug::DiagnosticsReportHandler m_PreviousDiagnosticsReportHandler = nullptr;
         bool m_bRenderInitializationFailed = false;
+        bool m_bDiagnosticsReportHandlerInstalled = false;
     };
 }

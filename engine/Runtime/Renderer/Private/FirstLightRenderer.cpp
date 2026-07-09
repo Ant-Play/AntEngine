@@ -137,7 +137,11 @@ namespace Ant::Render
 
         m_AdapterName = m_Device->GetAdapterName();
         if (m_Desc.m_DebugUI != nullptr &&
-            !m_Desc.m_DebugUI->Initialize(window, *m_Device, *m_SwapChain))
+            !m_Desc.m_DebugUI->Initialize(
+                window,
+                *m_Device,
+                *m_SwapChain,
+                m_Desc.m_DebugUIIniFilename))
         {
             Shutdown();
             return false;

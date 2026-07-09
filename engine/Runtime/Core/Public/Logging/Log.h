@@ -4,6 +4,7 @@
 #include "Logging/LogRegistry.h"
 #include "Logging/LogRedirector.h"
 #include "Logging/LogSink.h"
+#include "Misc/Build.h"
 #include "Misc/Format.h"
 #include "Templates/SharedPtr.h"
 
@@ -79,37 +80,69 @@ namespace Ant::Core
     [[nodiscard]] Ant::SharedPtr<ILogSink> MakeDebuggerLogSink();
     [[nodiscard]] Ant::SharedPtr<ILogSink> MakeFileLogSink(std::filesystem::path path);
     [[nodiscard]] Ant::SharedPtr<RingBufferLogSink> MakeRingBufferLogSink(std::size_t capacity);
+
+    [[nodiscard]] constexpr bool IsLogVerbosityCompiledIn(LogVerbosity verbosity) noexcept
+    {
+        return static_cast<unsigned char>(verbosity) <=
+            static_cast<unsigned char>(LogVerbosity::ANT_LOG_COMPILED_IN_MINIMUM_VERBOSITY);
+    }
 }
 
+#if ANT_LOG_INCLUDE_SOURCE_LOCATION
+#define ANT_PRIVATE_LOG_SOURCE_LOCATION() ::Ant::SourceLocation::Current()
+#else
+#define ANT_PRIVATE_LOG_SOURCE_LOCATION() ::Ant::SourceLocation()
+#endif
+
+#if ANT_NO_LOGGING
 #define ANT_LOG(CategoryName, Verbosity, format, ...)                                              \
     do                                                                                             \
     {                                                                                              \
-        if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                         \
-                CategoryName,                                                                      \
-                ::Ant::Core::LogVerbosity::Verbosity))                                             \
+    } while (false)
+
+#define ANT_CLOG(Condition, CategoryName, Verbosity, format, ...)                                  \
+    do                                                                                             \
+    {                                                                                              \
+    } while (false)
+#else
+#define ANT_LOG(CategoryName, Verbosity, format, ...)                                              \
+    do                                                                                             \
+    {                                                                                              \
+        if constexpr (::Ant::Core::IsLogVerbosityCompiledIn(                                       \
+                          ::Ant::Core::LogVerbosity::Verbosity))                                  \
         {                                                                                          \
-            ::Ant::Core::Logger::Get().Log(                                                        \
-                CategoryName,                                                                      \
-                ::Ant::Core::LogVerbosity::Verbosity,                                             \
-                ::Ant::SourceLocation::Current(),                                                  \
-                ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));                \
+            if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                     \
+                    CategoryName,                                                                  \
+                    ::Ant::Core::LogVerbosity::Verbosity))                                         \
+            {                                                                                      \
+                ::Ant::Core::Logger::Get().Log(                                                    \
+                    CategoryName,                                                                  \
+                    ::Ant::Core::LogVerbosity::Verbosity,                                         \
+                    ANT_PRIVATE_LOG_SOURCE_LOCATION(),                                             \
+                    ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));            \
+            }                                                                                      \
         }                                                                                          \
     } while (false)
 
 #define ANT_CLOG(Condition, CategoryName, Verbosity, format, ...)                                  \
     do                                                                                             \
     {                                                                                              \
-        if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                         \
-                CategoryName,                                                                      \
-                ::Ant::Core::LogVerbosity::Verbosity))                                             \
+        if constexpr (::Ant::Core::IsLogVerbosityCompiledIn(                                       \
+                          ::Ant::Core::LogVerbosity::Verbosity))                                  \
         {                                                                                          \
-            if (Condition)                                                                         \
-            {                                                                                      \
-                ::Ant::Core::Logger::Get().Log(                                                    \
+            if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                     \
                     CategoryName,                                                                  \
-                    ::Ant::Core::LogVerbosity::Verbosity,                                         \
-                    ::Ant::SourceLocation::Current(),                                              \
-                    ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));            \
+                    ::Ant::Core::LogVerbosity::Verbosity))                                         \
+            {                                                                                      \
+                if (Condition)                                                                     \
+                {                                                                                  \
+                    ::Ant::Core::Logger::Get().Log(                                                \
+                        CategoryName,                                                              \
+                        ::Ant::Core::LogVerbosity::Verbosity,                                     \
+                        ANT_PRIVATE_LOG_SOURCE_LOCATION(),                                         \
+                        ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));        \
+                }                                                                                  \
             }                                                                                      \
         }                                                                                          \
     } while (false)
+#endif

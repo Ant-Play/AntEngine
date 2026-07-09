@@ -7,6 +7,7 @@
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 namespace Ant::DebugUI
@@ -23,7 +24,8 @@ namespace Ant::DebugUI
         [[nodiscard]] virtual bool Initialize(
             Ant::Application::IWindow& window,
             Ant::RHI::IRHIDevice& device,
-            Ant::RHI::IRHISwapChain& swapChain) = 0;
+            Ant::RHI::IRHISwapChain& swapChain,
+            std::string_view debugUIIniFilename) = 0;
         virtual void BeginFrame() = 0;
         virtual void EndFrame() = 0;
         virtual void Render(Ant::RHI::IRHICommandList& commandList) = 0;
@@ -51,7 +53,8 @@ namespace Ant::DebugUI
         [[nodiscard]] bool Initialize(
             Ant::Application::IWindow& window,
             Ant::RHI::IRHIDevice& device,
-            Ant::RHI::IRHISwapChain& swapChain);
+            Ant::RHI::IRHISwapChain& swapChain,
+            std::string_view debugUIIniFilename);
         void BeginFrame();
         void EndFrame();
         void DrawPanels(const DebugUIFrameContext& context);

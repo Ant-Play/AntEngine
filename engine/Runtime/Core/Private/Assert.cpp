@@ -3,6 +3,7 @@
 #include "Logging/Log.h"
 #include "Misc/DiagnosticsReport.h"
 
+#include <atomic>
 #include <cstdlib>
 #include <iostream>
 #include <sstream>
@@ -14,9 +15,9 @@ namespace Ant::Core
 {
     namespace
     {
-        Debug::AssertHandler g_AssertHandler = nullptr;
-        Debug::AssertHandler g_EnsureHandler = nullptr;
-        Debug::DiagnosticsReportHandler g_DiagnosticsReportHandler = nullptr;
+        std::atomic<Debug::AssertHandler> g_AssertHandler = nullptr;
+        std::atomic<Debug::AssertHandler> g_EnsureHandler = nullptr;
+        std::atomic<Debug::DiagnosticsReportHandler> g_DiagnosticsReportHandler = nullptr;
 
         std::string BuildFailureLogMessage(const char* prefix, const AssertContext& context)
         {
@@ -56,7 +57,8 @@ namespace Ant::Core
 
         void DispatchDiagnosticsReport(const DiagnosticsReport& report)
         {
-            if (const Debug::DiagnosticsReportHandler handler = g_DiagnosticsReportHandler)
+            if (const Debug::DiagnosticsReportHandler handler =
+                    g_DiagnosticsReportHandler.load(std::memory_order_acquire))
             {
                 handler(report);
             }
@@ -65,17 +67,17 @@ namespace Ant::Core
 
     void Debug::SetAssertHandler(AssertHandler handler) noexcept
     {
-        g_AssertHandler = handler;
+        g_AssertHandler.store(handler, std::memory_order_release);
     }
 
     void Debug::SetEnsureHandler(AssertHandler handler) noexcept
     {
-        g_EnsureHandler = handler;
+        g_EnsureHandler.store(handler, std::memory_order_release);
     }
 
     void Debug::SetDiagnosticsReportHandler(DiagnosticsReportHandler handler) noexcept
     {
-        g_DiagnosticsReportHandler = handler;
+        g_DiagnosticsReportHandler.store(handler, std::memory_order_release);
     }
 
     Debug::NoRecursionScope::NoRecursionScope(int& depth, Ant::SourceLocation location)
@@ -173,16 +175,16 @@ namespace Ant::Core
 
     Debug::AssertHandler Debug::GetAssertHandler() noexcept
     {
-        return g_AssertHandler;
+        return g_AssertHandler.load(std::memory_order_acquire);
     }
 
     Debug::AssertHandler Debug::GetEnsureHandler() noexcept
     {
-        return g_EnsureHandler;
+        return g_EnsureHandler.load(std::memory_order_acquire);
     }
 
     Debug::DiagnosticsReportHandler Debug::GetDiagnosticsReportHandler() noexcept
     {
-        return g_DiagnosticsReportHandler;
+        return g_DiagnosticsReportHandler.load(std::memory_order_acquire);
     }
 }

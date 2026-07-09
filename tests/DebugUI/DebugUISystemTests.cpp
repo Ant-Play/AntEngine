@@ -151,9 +151,11 @@ namespace
         bool Initialize(
             Ant::Application::IWindow&,
             Ant::RHI::IRHIDevice&,
-            Ant::RHI::IRHISwapChain&) override
+            Ant::RHI::IRHISwapChain&,
+            std::string_view debugUIIniFilename) override
         {
             ++m_InitializeCount;
+            m_LastDebugUIIniFilename = std::string(debugUIIniFilename);
             return m_bInitializeResult;
         }
 
@@ -199,6 +201,7 @@ namespace
         int m_RenderCount = 0;
         int m_ShutdownCount = 0;
         int m_DrawImageCount = 0;
+        std::string m_LastDebugUIIniFilename;
         float m_LastImageWidth = 0.0f;
         float m_LastImageHeight = 0.0f;
         Ant::DebugUI::DebugUIViewportImage m_LastViewportImage;
@@ -337,9 +340,10 @@ TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwardin
     FakeSwapChain swapChain;
     FakeCommandList commandList;
 
-    REQUIRE(system.Initialize(window, device, swapChain));
+    REQUIRE(system.Initialize(window, device, swapChain, "TestDebugUI.ini"));
     CHECK(system.IsInitialized());
     CHECK(backendView->m_InitializeCount == 1);
+    CHECK(backendView->m_LastDebugUIIniFilename == "TestDebugUI.ini");
 
     system.BeginFrame();
     system.Render(commandList);
@@ -370,7 +374,7 @@ TEST_CASE("DebugUISystem can end an active frame without rendering", "[DebugUI][
     FakeDevice device;
     FakeSwapChain swapChain;
 
-    REQUIRE(system.Initialize(window, device, swapChain));
+    REQUIRE(system.Initialize(window, device, swapChain, "FrameOnlyDebugUI.ini"));
 
     system.BeginFrame();
     system.EndFrame();

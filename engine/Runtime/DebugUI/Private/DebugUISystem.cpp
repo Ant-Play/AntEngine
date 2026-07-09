@@ -43,7 +43,8 @@ namespace Ant::DebugUI
     bool DebugUISystem::Initialize(
         Ant::Application::IWindow& window,
         Ant::RHI::IRHIDevice& device,
-        Ant::RHI::IRHISwapChain& swapChain)
+        Ant::RHI::IRHISwapChain& swapChain,
+        std::string_view debugUIIniFilename)
     {
         Shutdown();
 
@@ -55,7 +56,7 @@ namespace Ant::DebugUI
 
         try
         {
-            if (!m_Backend->Initialize(window, device, swapChain))
+            if (!m_Backend->Initialize(window, device, swapChain, debugUIIniFilename))
             {
                 ANT_LOG(LogDebugUI, Error, "DebugUI backend failed to initialize");
                 return false;

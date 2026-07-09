@@ -109,10 +109,14 @@ TEST_CASE("AntEditor captures startup log command arguments", "[Editor][RunMode]
 TEST_CASE("AntEditor installs diagnostics report writer during startup", "[Editor][RunMode][Diagnostics]")
 {
     const std::string main = ReadAntEditorProgramFile("src/Main.cpp");
+    const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
 
     CHECK(main.find("SetDiagnosticsReportHandler") != std::string::npos);
     CHECK(main.find("WriteDiagnosticsReport") != std::string::npos);
     CHECK(main.find("Saved/Diagnostics") != std::string::npos);
+    CHECK(listener.find("GetDiagnosticsModel()") != std::string::npos);
+    CHECK(listener.find("AddReport(report)") != std::string::npos);
+    CHECK(listener.find("GetDiagnosticsReportHandler") != std::string::npos);
 }
 
 TEST_CASE("AntEditor log color demo emits during normal startup", "[Editor][RunMode][Log]")
@@ -139,6 +143,8 @@ TEST_CASE("AntEditor log color demo emits representative severities", "[Editor][
     CHECK(listener.find("SetVerbosityOverride") != std::string::npos);
     CHECK(listener.find("\"LogAntEditor\"") != std::string::npos);
     CHECK(listener.find("ClearVerbosityOverride(\"LogAntEditor\")") != std::string::npos);
+    CHECK(listener.find("m_bHasRuntimeOverride") != std::string::npos);
+    CHECK(listener.find("bForceDemoVerbosity") != std::string::npos);
 }
 
 TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Windows][DPI]")

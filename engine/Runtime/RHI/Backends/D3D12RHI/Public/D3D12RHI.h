@@ -3,6 +3,7 @@
 #include "RHIDevice.h"
 
 #include <cstdint>
+#include <string_view>
 
 namespace Ant::D3D12
 {
@@ -12,7 +13,8 @@ namespace Ant::D3D12
         virtual ~IImGuiD3D12Bridge() = default;
         [[nodiscard]] virtual bool InitializeImGui(
             void* nativeWindowHandle,
-            Ant::RHI::IRHISwapChain& swapChain) = 0;
+            Ant::RHI::IRHISwapChain& swapChain,
+            std::string_view debugUIIniFilename) = 0;
         virtual void BeginImGuiFrame() = 0;
         virtual void EndImGuiFrame() = 0;
         [[nodiscard]] virtual bool DrawImGuiImage(

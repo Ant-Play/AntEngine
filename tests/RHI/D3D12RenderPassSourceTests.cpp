@@ -133,9 +133,18 @@ TEST_CASE("D3D12 ImGui image descriptors are unique per image and retired by sub
 
 TEST_CASE("D3D12 ImGui keeps docking layout persistence enabled", "[RHI][D3D12][DebugUI]")
 {
+    const std::string deviceHeader = ReadD3D12PrivateSource("D3D12Device.h");
     const std::string deviceSource = ReadD3D12PrivateSource("D3D12Device.cpp");
 
+    CHECK(deviceHeader.find("std::string m_ImGuiIniFilename") != std::string::npos);
+    CHECK(deviceHeader.find("std::string_view debugUIIniFilename") != std::string::npos);
+    CHECK(deviceSource.find("std::string_view debugUIIniFilename") != std::string::npos);
+    CHECK(deviceSource.find("m_ImGuiIniFilename = std::string(debugUIIniFilename)") !=
+        std::string::npos);
+    CHECK(deviceSource.find("io.IniFilename = m_ImGuiIniFilename.c_str()") !=
+        std::string::npos);
     CHECK(deviceSource.find("io.IniFilename = nullptr") == std::string::npos);
+    CHECK(deviceSource.find("AntEngineDebugUI.ini") == std::string::npos);
     CHECK(deviceSource.find("SaveIniSettingsToDisk") != std::string::npos);
 }
 

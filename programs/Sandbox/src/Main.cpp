@@ -218,6 +218,7 @@ namespace
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_Backend = m_RHIBackend;
             rendererDesc.m_World = &m_World;
+            rendererDesc.m_DebugUIIniFilename = "AntSandboxDebugUI.ini";
             if (m_bEnableDebugUI)
             {
                 rendererDesc.m_DebugUI = &m_DebugUI;

@@ -63,7 +63,7 @@ namespace Ant::Core
                 effectiveVerbosity = found->second;
             }
 
-            if (state.m_GlobalOverride && *state.m_GlobalOverride < effectiveVerbosity)
+            if (state.m_GlobalOverride)
             {
                 effectiveVerbosity = *state.m_GlobalOverride;
             }
@@ -208,6 +208,14 @@ namespace Ant::Core
         return true;
     }
 
+    bool LogRegistry::ShouldBreakOnLog(const LogCategory& category) const
+    {
+        LogRegistryState& state = GetLogRegistryState();
+        std::scoped_lock lock(state.m_Mutex);
+        const auto found = state.m_BreakOnLog.find(std::string(category.GetName()));
+        return found != state.m_BreakOnLog.end() && found->second;
+    }
+
     void LogRegistry::SetVerbosityOverride(std::string_view categoryName, LogVerbosity verbosity)
     {
         LogRegistryState& state = GetLogRegistryState();
@@ -297,6 +305,15 @@ namespace Ant::Core
 
         m_Redirector.Serialize(record);
 
+        if (verbosity != LogVerbosity::Fatal && LogRegistry::Get().ShouldBreakOnLog(category))
+        {
+            Flush();
+            Debug::CheckFailed(
+                "ANT_LOG BreakOnLog",
+                source,
+                record.m_Message);
+        }
+
         if (verbosity == LogVerbosity::Fatal)
         {
             Flush();
@@ -332,6 +349,15 @@ namespace Ant::Core
         }
 
         m_Redirector.Serialize(record);
+
+        if (verbosity != LogVerbosity::Fatal && LogRegistry::Get().ShouldBreakOnLog(category))
+        {
+            Flush();
+            Debug::CheckFailed(
+                "ANT_LOG BreakOnLog",
+                source,
+                record.m_Message);
+        }
 
         if (verbosity == LogVerbosity::Fatal)
         {

@@ -65,7 +65,9 @@ namespace Ant::Core
                     m_Backlog.erase(m_Backlog.begin());
                 }
             }
-            bQueueRecord = m_bAsyncEnabled && record.m_Verbosity != LogVerbosity::Fatal;
+            bQueueRecord =
+                m_bAsyncEnabled.load(std::memory_order_acquire) &&
+                record.m_Verbosity != LogVerbosity::Fatal;
         }
 
         if (bQueueRecord)
@@ -86,7 +88,7 @@ namespace Ant::Core
     {
         {
             std::scoped_lock lock(m_Mutex);
-            m_bAsyncEnabled = bEnabled;
+            m_bAsyncEnabled.store(bEnabled, std::memory_order_release);
         }
 
         if (!bEnabled)
@@ -97,7 +99,7 @@ namespace Ant::Core
 
     bool LogRedirector::IsAsyncEnabled() const noexcept
     {
-        return m_bAsyncEnabled;
+        return m_bAsyncEnabled.load(std::memory_order_acquire);
     }
 
     void LogRedirector::FlushQueuedRecords()

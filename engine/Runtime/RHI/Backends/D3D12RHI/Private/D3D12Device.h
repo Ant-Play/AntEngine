@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -51,7 +52,8 @@ namespace Ant::D3D12
             std::uint64_t fenceValue);
         [[nodiscard]] bool InitializeImGui(
             void* nativeWindowHandle,
-            Ant::RHI::IRHISwapChain& swapChain) override;
+            Ant::RHI::IRHISwapChain& swapChain,
+            std::string_view debugUIIniFilename) override;
         void BeginImGuiFrame() override;
         void EndImGuiFrame() override;
         [[nodiscard]] bool DrawImGuiImage(
@@ -102,6 +104,7 @@ namespace Ant::D3D12
         std::string m_AdapterName = "Unknown D3D12 Adapter";
         void* m_ImGuiContext = nullptr;
         HWND m_ImGuiWindowHandle = nullptr;
+        std::string m_ImGuiIniFilename;
         bool m_bDebugLayerEnabled = false;
         bool m_bImGuiInitialized = false;
         bool m_bImGuiFrameActive = false;

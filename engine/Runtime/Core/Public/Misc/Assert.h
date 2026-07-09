@@ -4,6 +4,7 @@
 #include "Misc/Format.h"
 #include "Misc/SourceLocation.h"
 
+#include <atomic>
 #include <stdexcept>
 #include <string>
 
@@ -50,6 +51,7 @@ namespace Ant::Core
         static void SetAssertHandler(AssertHandler handler) noexcept;
         static void SetEnsureHandler(AssertHandler handler) noexcept;
         static void SetDiagnosticsReportHandler(DiagnosticsReportHandler handler) noexcept;
+        static DiagnosticsReportHandler GetDiagnosticsReportHandler() noexcept;
 
         [[noreturn]] static void CheckFailed(
             const char* expression,
@@ -69,7 +71,6 @@ namespace Ant::Core
     private:
         static AssertHandler GetAssertHandler() noexcept;
         static AssertHandler GetEnsureHandler() noexcept;
-        static DiagnosticsReportHandler GetDiagnosticsReportHandler() noexcept;
     };
 }
 
@@ -140,10 +141,10 @@ namespace Ant::Core
         {                                                                                          \
             return true;                                                                           \
         }                                                                                          \
-        static bool s_bAntEnsureReported = false;                                                  \
-        if (!s_bAntEnsureReported)                                                                 \
+        static std::atomic_bool s_bAntEnsureReported = false;                                      \
+        bool bExpected = false;                                                                    \
+        if (s_bAntEnsureReported.compare_exchange_strong(bExpected, true))                         \
         {                                                                                          \
-            s_bAntEnsureReported = true;                                                           \
             return ::Ant::Core::Debug::EnsureFailed(                                               \
                 #expression,                                                                       \
                 ::Ant::SourceLocation::Current(),                                                  \
@@ -174,9 +175,9 @@ namespace Ant::Core
 #define ANT_PRIVATE_CHECK_NO_REENTRY(Line)                                                         \
     do                                                                                             \
     {                                                                                              \
-        static bool ANT_PRIVATE_JOIN(s_bAntNoReentry_, Line) = false;                              \
-        ANT_CHECKF(!ANT_PRIVATE_JOIN(s_bAntNoReentry_, Line), "Code path reentered");             \
-        ANT_PRIVATE_JOIN(s_bAntNoReentry_, Line) = true;                                           \
+        static std::atomic_bool ANT_PRIVATE_JOIN(s_bAntNoReentry_, Line) = false;                  \
+        const bool bWasEntered = ANT_PRIVATE_JOIN(s_bAntNoReentry_, Line).exchange(true);          \
+        ANT_CHECKF(!bWasEntered, "Code path reentered");                                          \
     } while (false)
 
 #define ANT_CHECK_NO_RECURSION() ANT_PRIVATE_CHECK_NO_RECURSION(__LINE__)

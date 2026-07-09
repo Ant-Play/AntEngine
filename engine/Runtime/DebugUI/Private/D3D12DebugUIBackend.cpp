@@ -16,11 +16,15 @@ namespace Ant::DebugUI
             bool Initialize(
                 Ant::Application::IWindow& window,
                 Ant::RHI::IRHIDevice& device,
-                Ant::RHI::IRHISwapChain& swapChain) override
+                Ant::RHI::IRHISwapChain& swapChain,
+                std::string_view debugUIIniFilename) override
             {
                 m_Bridge = Ant::D3D12::GetImGuiD3D12Bridge(device);
                 return m_Bridge != nullptr &&
-                    m_Bridge->InitializeImGui(window.GetNativeHandle(), swapChain);
+                    m_Bridge->InitializeImGui(
+                        window.GetNativeHandle(),
+                        swapChain,
+                        debugUIIniFilename);
             }
 
             void BeginFrame() override

@@ -216,6 +216,21 @@ TEST_CASE("ANT_LOG records rich source and thread metadata", "[Core][Log]")
     CHECK(!sink->Records[0].m_ThreadIdText.empty());
 }
 
+TEST_CASE("Log macro source consumes diagnostics build gates", "[Core][Log][Source]")
+{
+    const std::filesystem::path logHeader =
+        std::filesystem::path(ANT_CORE_PUBLIC_DIR) / "Logging" / "Log.h";
+    std::ifstream input(logHeader);
+    REQUIRE(input);
+    const std::string source{
+        std::istreambuf_iterator<char>(input),
+        std::istreambuf_iterator<char>() };
+
+    CHECK(source.find("ANT_NO_LOGGING") != std::string::npos);
+    CHECK(source.find("ANT_LOG_INCLUDE_SOURCE_LOCATION") != std::string::npos);
+    CHECK(source.find("ANT_LOG_COMPILED_IN_MINIMUM_VERBOSITY") != std::string::npos);
+}
+
 TEST_CASE("Structured logs store fields on the record", "[Core][Log]")
 {
     auto sink = Ant::MakeShared<MemoryLogSink>();
@@ -365,6 +380,23 @@ TEST_CASE("LogRegistry global override suppresses verbose logs across categories
     CHECK(sink->Records[0].m_Message == "visible by global override");
 }
 
+TEST_CASE("LogRegistry global override can widen category verbosity", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    Ant::Core::LogRegistry::Get().SetGlobalVerbosityOverride(
+        Ant::Core::LogVerbosity::VeryVerbose);
+
+    ANT_LOG(LogCoreTests, Verbose, "visible verbose by global override");
+    ANT_LOG(LogCoreTests, VeryVerbose, "visible veryverbose by global override");
+
+    REQUIRE(sink->Records.size() == 2);
+    CHECK(sink->Records[0].m_Message == "visible verbose by global override");
+    CHECK(sink->Records[1].m_Message == "visible veryverbose by global override");
+}
+
 TEST_CASE("LogRegistry break-on-log flag is visible in snapshots", "[Core][Log]")
 {
     const ScopedLogRegistryOverrides scopedOverrides;
@@ -376,6 +408,36 @@ TEST_CASE("LogRegistry break-on-log flag is visible in snapshots", "[Core][Log]"
     const Ant::Core::LogCategorySnapshot* snapshot = FindSnapshot(snapshots, "LogCoreTests");
     REQUIRE(snapshot != nullptr);
     CHECK(snapshot->m_bBreakOnLog);
+}
+
+TEST_CASE("LogRegistry break-on-log triggers assertion on matching logs", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    struct ScopedAssertHandler
+    {
+        ScopedAssertHandler()
+        {
+            Ant::Core::Debug::SetAssertHandler(
+                [](const Ant::Core::AssertContext& context)
+                {
+                    throw Ant::Core::AssertionException(context.Message);
+                });
+        }
+
+        ~ScopedAssertHandler()
+        {
+            Ant::Core::Debug::SetAssertHandler(nullptr);
+        }
+    } handler;
+
+    REQUIRE(Ant::Core::LogRegistry::Get().SetBreakOnLog("LogCoreTests", true));
+
+    CHECK_THROWS_AS(
+        ([] { ANT_LOG(LogCoreTests, Warning, "break requested"); }()),
+        Ant::Core::AssertionException);
 }
 
 TEST_CASE("ApplyLogCommand list returns registered categories", "[Core][Log]")

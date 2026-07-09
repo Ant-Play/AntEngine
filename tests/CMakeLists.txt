@@ -34,6 +34,7 @@ ant_add_test_executable(AntCoreTests
 
 target_compile_definitions(AntCoreTests PRIVATE
   ANT_ENGINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+  ANT_CORE_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Core/Public"
 )
 
 target_link_libraries(AntCoreTests PRIVATE

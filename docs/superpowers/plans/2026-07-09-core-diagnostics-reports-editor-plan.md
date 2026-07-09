@@ -349,4 +349,3 @@ git diff --check
 ```
 
 Expected: whitespace check passes and full CTest passes.
-

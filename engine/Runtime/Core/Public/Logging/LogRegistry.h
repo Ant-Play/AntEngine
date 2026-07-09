@@ -35,6 +35,7 @@ namespace Ant::Core
         void SetGlobalVerbosityOverride(LogVerbosity verbosity);
         void ClearGlobalVerbosityOverride();
         [[nodiscard]] bool SetBreakOnLog(std::string_view categoryName, bool bBreakOnLog);
+        [[nodiscard]] bool ShouldBreakOnLog(const LogCategory& category) const;
 
         void SetVerbosityOverride(std::string_view categoryName, LogVerbosity verbosity);
         void ClearVerbosityOverride(std::string_view categoryName);
