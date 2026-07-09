@@ -1,12 +1,28 @@
 add_library(AntAsset STATIC
+  Public/AssetData.h
+  Public/AssetHandle.h
+  Public/AssetId.h
+  Public/AssetImporter.h
+  Public/AssetManager.h
+  Public/AssetMetadata.h
+  Public/AssetPath.h
   Public/AssetReference.h
   Public/AssetReflection.h
+  Public/AssetRegistry.h
+  Public/AssetType.h
   Public/AntMeshLoader.h
   Public/MaterialAsset.h
   Public/StaticMeshAsset.h
   Public/TextureAsset.h
+  Private/AssetId.cpp
+  Private/AssetImporter.cpp
+  Private/AssetManager.cpp
+  Private/AssetMetadata.cpp
+  Private/AssetPath.cpp
   Private/AssetReference.cpp
   Private/AssetReflection.cpp
+  Private/AssetRegistry.cpp
+  Private/AssetType.cpp
   Private/AntMeshLoader.cpp
   Private/MaterialAsset.cpp
   Private/StaticMeshAsset.cpp

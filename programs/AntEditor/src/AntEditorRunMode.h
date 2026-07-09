@@ -8,6 +8,10 @@
 #include <string_view>
 #include <system_error>
 
+#ifndef ANT_DEFAULT_PROJECT_FILE
+#define ANT_DEFAULT_PROJECT_FILE "tests/Fixtures/SampleProject/Sample.antproject"
+#endif
+
 namespace Ant::Editor
 {
     struct AntEditorRunMode
@@ -17,6 +21,7 @@ namespace Ant::Editor
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
+        std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -76,6 +81,25 @@ namespace Ant::Editor
         return {};
     }
 
+    inline std::string ResolveProjectArgument(int argc, char** argv)
+    {
+        constexpr std::string_view Prefix = "--project=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument == "--project" && index + 1 < argc)
+            {
+                return std::string(argv[index + 1]);
+            }
+            if (argument.starts_with(Prefix))
+            {
+                return std::string(argument.substr(Prefix.size()));
+            }
+        }
+
+        return ANT_DEFAULT_PROJECT_FILE;
+    }
+
     inline AntEditorRunMode ResolveAntEditorRunMode(int argc, char** argv)
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
@@ -98,6 +122,7 @@ namespace Ant::Editor
             argv,
             (bSmoke || bSmokeRender) ? 3u : 0u);
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
+        mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         return mode;
     }
 }

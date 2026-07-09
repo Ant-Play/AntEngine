@@ -38,6 +38,7 @@ TEST_CASE("AntEditor default mode is interactive and renderer-enabled", "[Editor
     CHECK(mode.m_bEnableDebugUI);
     CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 0);
+    CHECK(mode.m_ProjectFile.find("Sample.antproject") != std::string::npos);
 }
 
 TEST_CASE("AntEditor smoke mode is bounded and renderer-free", "[Editor][RunMode]")
@@ -106,6 +107,17 @@ TEST_CASE("AntEditor captures startup log command arguments", "[Editor][RunMode]
     CHECK(equalsMode.m_LogCommands == "LogAntEditor VeryVerbose");
 }
 
+TEST_CASE("AntEditor captures explicit project path arguments", "[Editor][RunMode][Project]")
+{
+    const Ant::Editor::AntEditorRunMode equalsMode =
+        Resolve({ "AntEditor", "--project=Custom.antproject" });
+    const Ant::Editor::AntEditorRunMode separatedMode =
+        Resolve({ "AntEditor", "--project", "Other.antproject" });
+
+    CHECK(equalsMode.m_ProjectFile == "Custom.antproject");
+    CHECK(separatedMode.m_ProjectFile == "Other.antproject");
+}
+
 TEST_CASE("AntEditor installs diagnostics report writer during startup", "[Editor][RunMode][Diagnostics]")
 {
     const std::string main = ReadAntEditorProgramFile("src/Main.cpp");
@@ -170,17 +182,16 @@ TEST_CASE("AntEditor registers NullRHI and exposes a NullRHI smoke", "[Editor][R
     CHECK(main.find("Ant::NullRHI::RegisterNullBackend()") != std::string::npos);
 }
 
-TEST_CASE("AntEditor demo scene uses material assets with a textured foreground", "[Editor][Material]")
+TEST_CASE("AntEditor demo scene uses project asset handles with a textured foreground", "[Editor][Material]")
 {
     const std::string demoScene = ReadAntEditorProgramFile("src/AntEditorDemoScene.h");
 
-    CHECK(demoScene.find("#include \"MaterialAsset.h\"") != std::string::npos);
-    CHECK(demoScene.find("#include \"TextureAsset.h\"") != std::string::npos);
+    CHECK(demoScene.find("#include \"AssetManager.h\"") != std::string::npos);
+    CHECK(demoScene.find("#include \"AssetPath.h\"") != std::string::npos);
     CHECK(demoScene.find("#include \"DirectionalLightComponent.h\"") != std::string::npos);
-    CHECK(demoScene.find("BuildAntEditorCheckerTexture") != std::string::npos);
-    CHECK(demoScene.find("AntEditorTexturedTriangleMaterial") != std::string::npos);
+    CHECK(demoScene.find("asset://Game/Materials/Checker.antmat") != std::string::npos);
     CHECK(demoScene.find("EditorKeyLight") != std::string::npos);
-    CHECK(demoScene.find("staticMesh.SetMaterial(frontMaterial)") != std::string::npos);
-    CHECK(demoScene.find("staticMesh.SetMaterial(backMaterial)") != std::string::npos);
-    CHECK(demoScene.find("SetMaterialBaseColor") == std::string::npos);
+    CHECK(demoScene.find("SetLoadedStaticMeshHandle") != std::string::npos);
+    CHECK(demoScene.find("SetLoadedMaterialHandle") != std::string::npos);
+    CHECK(demoScene.find("SetMaterialBaseColor") != std::string::npos);
 }

@@ -511,94 +511,68 @@ TEST_CASE("CameraComponent rejects non-finite perspective parameters", "[Scene]"
 
 TEST_CASE("StaticMeshComponent references mesh assets without putting render resources on Actor", "[Scene]")
 {
-    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
-        std::vector<Ant::Asset::StaticMeshVertex>{
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
-        },
-        std::vector<std::uint32_t>{ 0u, 1u, 2u });
-
     Ant::Scene::Actor actor("MeshOwner");
     Ant::Scene::StaticMeshComponent& staticMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    const Ant::Asset::AssetHandle meshHandle(0, 1);
+    const Ant::Asset::AssetHandle replacementMeshHandle(1, 1);
 
-    CHECK_FALSE(staticMesh.HasStaticMesh());
-    CHECK(staticMesh.GetStaticMesh() == nullptr);
+    CHECK_FALSE(staticMesh.GetLoadedStaticMeshHandle().IsValid());
     CHECK(staticMesh.GetStaticMeshRevision() == 0);
     CHECK(staticMesh.GetMaterialRevision() == 0);
     CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f)));
 
-    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetLoadedStaticMeshHandle(meshHandle);
     staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
     staticMesh.SetRelativeLocation(Ant::Math::Vector3(4.0, 5.0, 6.0));
 
-    REQUIRE(staticMesh.HasStaticMesh());
-    CHECK(staticMesh.GetStaticMesh() == mesh);
+    REQUIRE(staticMesh.GetLoadedStaticMeshHandle().IsValid());
+    CHECK(staticMesh.GetLoadedStaticMeshHandle() == meshHandle);
     CHECK(staticMesh.GetStaticMeshRevision() == 1);
     CHECK(staticMesh.GetMaterialRevision() == 1);
     CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f)));
 
-    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetLoadedStaticMeshHandle(meshHandle);
     staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
     CHECK(staticMesh.GetStaticMeshRevision() == 1);
     CHECK(staticMesh.GetMaterialRevision() == 1);
 
-    auto replacementMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
-        std::vector<Ant::Asset::StaticMeshVertex>{
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(2.0, 0.0, 0.0) },
-            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 2.0, 0.0) },
-        },
-        std::vector<std::uint32_t>{ 0u, 1u, 2u });
-
-    staticMesh.SetStaticMesh(replacementMesh);
+    staticMesh.SetLoadedStaticMeshHandle(replacementMeshHandle);
     CHECK(staticMesh.GetStaticMeshRevision() == 2);
+    CHECK(staticMesh.GetLoadedStaticMeshHandle() == replacementMeshHandle);
 
-    CHECK(staticMesh.GetStaticMesh()->GetIndexCount() == 3);
     CheckVector3(staticMesh.GetWorldLocation(), 4.0, 5.0, 6.0);
     CHECK(actor.GetComponent<Ant::Scene::StaticMeshComponent>() == &staticMesh);
     CHECK(actor.GetComponentCount() == 1);
 
-    staticMesh.SetStaticMesh(nullptr);
-    CHECK_FALSE(staticMesh.HasStaticMesh());
-    CHECK(staticMesh.GetStaticMesh() == nullptr);
+    staticMesh.SetLoadedStaticMeshHandle(Ant::Asset::AssetHandle{});
+    CHECK_FALSE(staticMesh.GetLoadedStaticMeshHandle().IsValid());
     CHECK(staticMesh.GetStaticMeshRevision() == 3);
     CHECK(staticMesh.GetMaterialRevision() == 1);
 }
 
 TEST_CASE("StaticMeshComponent tracks material asset references independently from mesh data", "[Scene]")
 {
-    auto firstMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-        Ant::Math::LinearColor(0.2f, 0.4f, 0.6f, 1.0f),
-        nullptr,
-        "FirstMaterial");
-    auto secondMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-        Ant::Math::LinearColor(0.8f, 0.3f, 0.1f, 1.0f),
-        nullptr,
-        "SecondMaterial");
-
     Ant::Scene::Actor actor("MaterialOwner");
     Ant::Scene::StaticMeshComponent& staticMesh = actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    const Ant::Asset::AssetHandle firstMaterialHandle(2, 1);
+    const Ant::Asset::AssetHandle secondMaterialHandle(3, 1);
 
-    CHECK_FALSE(staticMesh.HasMaterial());
-    CHECK(staticMesh.GetMaterial() == nullptr);
+    CHECK_FALSE(staticMesh.GetLoadedMaterialHandle().IsValid());
     CHECK(staticMesh.GetMaterialRevision() == 0);
 
-    staticMesh.SetMaterial(firstMaterial);
-    CHECK(staticMesh.HasMaterial());
-    CHECK(staticMesh.GetMaterial() == firstMaterial);
+    staticMesh.SetLoadedMaterialHandle(firstMaterialHandle);
+    CHECK(staticMesh.GetLoadedMaterialHandle() == firstMaterialHandle);
     CHECK(staticMesh.GetMaterialRevision() == 1);
 
-    staticMesh.SetMaterial(firstMaterial);
+    staticMesh.SetLoadedMaterialHandle(firstMaterialHandle);
     CHECK(staticMesh.GetMaterialRevision() == 1);
 
-    staticMesh.SetMaterial(secondMaterial);
-    CHECK(staticMesh.GetMaterial() == secondMaterial);
+    staticMesh.SetLoadedMaterialHandle(secondMaterialHandle);
+    CHECK(staticMesh.GetLoadedMaterialHandle() == secondMaterialHandle);
     CHECK(staticMesh.GetMaterialRevision() == 2);
 
-    staticMesh.SetMaterial(nullptr);
-    CHECK_FALSE(staticMesh.HasMaterial());
-    CHECK(staticMesh.GetMaterial() == nullptr);
+    staticMesh.SetLoadedMaterialHandle(Ant::Asset::AssetHandle{});
+    CHECK_FALSE(staticMesh.GetLoadedMaterialHandle().IsValid());
     CHECK(staticMesh.GetMaterialRevision() == 3);
 }
 
@@ -606,13 +580,13 @@ TEST_CASE("StaticMeshComponent base-color adapter remains available without a ma
 {
     Ant::Scene::StaticMeshComponent staticMesh;
 
-    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK_FALSE(staticMesh.GetLoadedMaterialHandle().IsValid());
     CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(
         Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f)));
 
     staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f));
 
-    CHECK_FALSE(staticMesh.HasMaterial());
+    CHECK_FALSE(staticMesh.GetLoadedMaterialHandle().IsValid());
     CHECK(staticMesh.GetMaterialBaseColor().IsNearlyEqual(
         Ant::Math::LinearColor(0.25f, 0.5f, 0.75f, 1.0f)));
     CHECK(staticMesh.GetMaterialRevision() == 1);

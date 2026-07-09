@@ -92,22 +92,22 @@ TEST_CASE("TextureAsset rejects invalid dimensions and pixel layout", "[Asset][T
 
 TEST_CASE("MaterialAsset stores base color and optional albedo texture reference", "[Asset][Material]")
 {
-    auto texture = Ant::MakeShared<Ant::Asset::TextureAsset>(
-        1,
-        1,
-        Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm,
-        4,
-        std::vector<std::uint8_t>{ 255, 128, 64, 255 },
-        "Albedo");
-
     const Ant::Math::LinearColor baseColor(0.2f, 0.4f, 0.6f, 1.0f);
-    const Ant::Asset::MaterialAsset material(baseColor, texture, "TexturedMaterial");
+    const Ant::Asset::AssetReference albedoReference("asset://Game/Textures/Albedo.anttex");
+    const Ant::Asset::AssetHandle albedoHandle(0, 1);
+    Ant::Asset::MaterialAsset material(baseColor, albedoReference, albedoHandle, "TexturedMaterial");
 
     CHECK(material.GetBaseColor().IsNearlyEqual(baseColor));
-    CHECK(material.GetAlbedoTexture() == texture);
+    CHECK(material.GetAlbedoTextureReference() == albedoReference);
+    CHECK(material.GetLoadedAlbedoTextureHandle() == albedoHandle);
     CHECK(material.GetDebugName() == "TexturedMaterial");
 
     const Ant::Asset::MaterialAsset untextured(baseColor);
     CHECK(untextured.GetBaseColor().IsNearlyEqual(baseColor));
-    CHECK(untextured.GetAlbedoTexture() == nullptr);
+    CHECK_FALSE(untextured.GetAlbedoTextureReference().IsValid());
+    CHECK_FALSE(untextured.GetLoadedAlbedoTextureHandle().IsValid());
+
+    const Ant::Asset::AssetHandle replacementHandle(1, 1);
+    material.SetLoadedAlbedoTextureHandle(replacementHandle);
+    CHECK(material.GetLoadedAlbedoTextureHandle() == replacementHandle);
 }

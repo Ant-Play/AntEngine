@@ -61,12 +61,18 @@ namespace Ant::Scene
                 {
                     const auto& component = *static_cast<const StaticMeshComponent*>(object);
                     return Ant::Reflection::PropertyAccessResult::Success(
-                        Ant::Reflection::PropertyValue::FromAssetReference(getter(component).GetPath()));
+                        Ant::Reflection::PropertyValue::FromAssetReference(getter(component).ToSerializedString()));
                 },
                 [setter = std::move(setter)](void* object, const Ant::Reflection::PropertyValue& value)
                 {
                     auto& component = *static_cast<StaticMeshComponent*>(object);
-                    setter(component, Ant::Asset::AssetReference(value.AsAssetReference().m_Path));
+                    Ant::Result<Ant::Asset::AssetReference, std::string> reference =
+                        Ant::Asset::AssetReference::Parse(value.AsAssetReference().m_Path);
+                    if (!reference.HasValue())
+                    {
+                        return Ant::Reflection::PropertyAccessResult::Failure(reference.GetError());
+                    }
+                    setter(component, reference.GetValue());
                     return Ant::Reflection::PropertyAccessResult::Success();
                 },
                 std::move(metadata));

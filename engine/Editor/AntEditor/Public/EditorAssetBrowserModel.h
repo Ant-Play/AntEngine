@@ -1,11 +1,14 @@
 #pragma once
 
+#include "AssetData.h"
 #include "AssetDocument.h"
+#include "AssetHandle.h"
+#include "AssetManager.h"
+#include "AssetRegistry.h"
 #include "SerializationDiagnostics.h"
-#include "StaticMeshAsset.h"
-#include "Templates/SharedPtr.h"
 
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -25,12 +28,20 @@ namespace Ant::Editor
         std::filesystem::path m_Path;
         std::string m_DisplayName;
         EditorAssetKind m_Kind = EditorAssetKind::Unknown;
+        Ant::Asset::AssetData m_Data;
+        Ant::Asset::AssetType m_Type = Ant::Asset::AssetType::Unknown;
+        std::string m_AssetPathText;
+        std::string m_IdText;
+        bool m_bHasPersistentMetadata = false;
+        bool m_bLoaded = false;
+        bool m_bHasWarning = false;
     };
 
     struct EditorAssetLoadResult
     {
         bool m_bSuccess = false;
-        Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
+        Ant::Asset::AssetHandle m_Handle;
+        Ant::Asset::AssetType m_Type = Ant::Asset::AssetType::Unknown;
         std::string m_ErrorMessage;
     };
 
@@ -44,14 +55,20 @@ namespace Ant::Editor
     class EditorAssetBrowserModel final
     {
     public:
-        void SetRoots(std::vector<std::filesystem::path> roots);
+        void SetRegistry(const Ant::Asset::AssetRegistry* registry);
+        void SetAssetManager(Ant::Asset::AssetManager* assetManager);
+        void RefreshFromRegistry();
         void Refresh();
         [[nodiscard]] const std::vector<EditorAssetEntry>& GetEntries() const noexcept;
-        [[nodiscard]] EditorAssetLoadResult LoadMesh(const EditorAssetEntry& entry) const;
-        [[nodiscard]] EditorMaterialAssetLoadResult LoadMaterial(const EditorAssetEntry& entry) const;
+        [[nodiscard]] std::size_t GetDiagnosticsCount() const noexcept;
+        [[nodiscard]] EditorAssetLoadResult LoadAsset(const EditorAssetEntry& entry);
+        [[nodiscard]] EditorAssetLoadResult LoadMesh(const EditorAssetEntry& entry);
+        [[nodiscard]] EditorMaterialAssetLoadResult LoadMaterial(const EditorAssetEntry& entry);
 
     private:
-        std::vector<std::filesystem::path> m_Roots;
+        const Ant::Asset::AssetRegistry* m_Registry = nullptr;
+        Ant::Asset::AssetManager* m_AssetManager = nullptr;
         std::vector<EditorAssetEntry> m_Entries;
+        std::map<std::string, Ant::Asset::AssetHandle> m_LoadedHandlesByPath;
     };
 }

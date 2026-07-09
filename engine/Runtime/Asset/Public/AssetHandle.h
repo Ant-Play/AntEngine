@@ -1,0 +1,41 @@
+#pragma once
+
+#include "AssetData.h"
+#include "Handles/Handle.h"
+#include "Templates/SharedPtr.h"
+
+#include <cstdint>
+#include <vector>
+
+namespace Ant::Asset
+{
+    class MaterialAsset;
+    class StaticMeshAsset;
+    class TextureAsset;
+}
+
+namespace Ant::Serialization
+{
+    struct SceneDocument;
+}
+
+namespace Ant::Asset
+{
+    struct AssetHandleTag final
+    {
+    };
+
+    using AssetHandle = Ant::Core::Handle<AssetHandleTag>;
+
+    struct LoadedAsset final
+    {
+        AssetData m_Data;
+        AssetType m_Type = AssetType::Unknown;
+        Ant::SharedPtr<StaticMeshAsset> m_StaticMesh;
+        Ant::SharedPtr<MaterialAsset> m_Material;
+        Ant::SharedPtr<TextureAsset> m_Texture;
+        Ant::SharedPtr<Ant::Serialization::SceneDocument> m_SceneDocument;
+        std::vector<AssetHandle> m_DependentHandles;
+        std::uint32_t m_ReferenceCount = 1;
+    };
+}

@@ -1,0 +1,9 @@
+{
+  "FileVersion": 1,
+  "Id": "22222222-3333-4444-5555-666666666666",
+  "Type": "Material",
+  "Tags": { "Source": "Fixture" },
+  "Dependencies": [
+    { "Id": "33333333-4444-5555-6666-777777777777", "Path": "asset://Game/Textures/Checker.anttex", "Type": "Texture" }
+  ]
+}

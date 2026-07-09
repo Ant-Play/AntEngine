@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Actor.h"
+#include "AssetManager.h"
+#include "AssetPath.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "MaterialAsset.h"
@@ -36,54 +38,16 @@ namespace Ant::Editor
             "AntEditorCheckerAlbedo");
     }
 
-    inline void BuildAntEditorDemoScene(Ant::Scene::World& world)
+    inline void BuildAntEditorDemoScene(
+        Ant::Scene::World& world,
+        Ant::Asset::AssetManager& assetManager)
     {
-        auto frontMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
-            std::vector<Ant::Asset::StaticMeshVertex>{
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(-0.25, -0.82, 0.0),
-                    .m_UV = Ant::Math::Vector2(0.0, 1.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(0.25, -0.82, 0.0),
-                    .m_UV = Ant::Math::Vector2(1.0, 1.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(0.0, -0.38, 0.0),
-                    .m_UV = Ant::Math::Vector2(0.5, 0.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-            },
-            std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto backMeshAsset = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
-            std::vector<Ant::Asset::StaticMeshVertex>{
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(-0.55, -0.90, 0.0),
-                    .m_UV = Ant::Math::Vector2(0.0, 1.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(0.55, -0.90, 0.0),
-                    .m_UV = Ant::Math::Vector2(1.0, 1.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-                Ant::Asset::StaticMeshVertex{
-                    .m_Position = Ant::Math::Vector3(0.0, 0.08, 0.0),
-                    .m_UV = Ant::Math::Vector2(0.5, 0.0),
-                    .m_Normal = Ant::Math::Vector3::ForwardVector(),
-                },
-            },
-            std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto frontMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-            Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
-            BuildAntEditorCheckerTexture(),
-            "AntEditorTexturedTriangleMaterial");
-        auto backMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-            Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f),
-            nullptr,
-            "AntEditorBackTriangleMaterial");
+        const Ant::Asset::AssetPath meshPath =
+            Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue();
+        const Ant::Asset::AssetPath materialPath =
+            Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker.antmat").GetValue();
+        const Ant::Asset::AssetLoadResult meshLoad = assetManager.Load(meshPath);
+        const Ant::Asset::AssetLoadResult materialLoad = assetManager.Load(materialPath);
 
         const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("EditorCamera");
         const Ant::Scene::ActorHandle lightHandle = world.SpawnActor("EditorKeyLight");
@@ -115,8 +79,16 @@ namespace Ant::Editor
             frontMeshActor->SetDebugLabel("Editor Triangle");
             Ant::Scene::StaticMeshComponent& staticMesh =
                 frontMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMesh(frontMeshAsset);
-            staticMesh.SetMaterial(frontMaterial);
+            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            staticMesh.SetMaterialReference(Ant::Asset::AssetReference(materialPath.ToString()));
+            if (meshLoad.IsValid())
+            {
+                staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
+            }
+            if (materialLoad.IsValid())
+            {
+                staticMesh.SetLoadedMaterialHandle(materialLoad.m_Handle);
+            }
             frontMeshActor->SetRootComponent(&staticMesh);
         }
 
@@ -125,8 +97,12 @@ namespace Ant::Editor
             backMeshActor->SetDebugLabel("Editor Back Triangle");
             Ant::Scene::StaticMeshComponent& staticMesh =
                 backMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMesh(backMeshAsset);
-            staticMesh.SetMaterial(backMaterial);
+            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            if (meshLoad.IsValid())
+            {
+                staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
+            }
+            staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f));
             backMeshActor->SetRootComponent(&staticMesh);
             backMeshActor->SetActorLocation(Ant::Math::Vector3(0.0, 0.0, 0.45));
         }

@@ -123,16 +123,33 @@ target_link_libraries(AntMathTests PRIVATE
 
 ant_add_test_executable(AntAssetTests
   Asset/AssetContractsTests.cpp
+  Asset/AssetIdentityTests.cpp
+  Asset/AssetManagerTests.cpp
+  Asset/AssetRegistryTests.cpp
   Asset/AntMeshLoaderTests.cpp
 )
 
 target_compile_definitions(AntAssetTests PRIVATE
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
+  ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
   ANT_ASSET_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Asset/Public"
 )
 
 target_link_libraries(AntAssetTests PRIVATE
   Ant::Asset
+  Ant::Project
+)
+
+ant_add_test_executable(AntProjectTests
+  Project/ProjectTests.cpp
+)
+
+target_compile_definitions(AntProjectTests PRIVATE
+  ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
+)
+
+target_link_libraries(AntProjectTests PRIVATE
+  Ant::Project
 )
 
 ant_add_test_executable(AntReflectionTests
@@ -179,6 +196,8 @@ target_include_directories(AntEditorTests PRIVATE
 
 target_compile_definitions(AntEditorTests PRIVATE
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
+  ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
+  ANT_DEFAULT_PROJECT_FILE="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Sample.antproject"
   ANT_EDITOR_PROGRAM_DIR="${PROJECT_SOURCE_DIR}/programs/AntEditor"
   ANT_EDITOR_CORE_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private"
   ANT_EDITOR_IMGUI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui"
@@ -313,10 +332,12 @@ target_include_directories(AntSandboxModeTests PRIVATE
 
 target_compile_definitions(AntSandboxModeTests PRIVATE
   ANT_SANDBOX_SOURCE_DIR="${PROJECT_SOURCE_DIR}/programs/Sandbox/src"
+  ANT_DEFAULT_PROJECT_FILE="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Sample.antproject"
 )
 
 target_link_libraries(AntSandboxModeTests PRIVATE
   Ant::Asset
+  Ant::Project
   Ant::RHI
   Ant::Scene
 )

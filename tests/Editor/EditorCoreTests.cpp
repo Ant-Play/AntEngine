@@ -14,6 +14,8 @@
 #include "Logging/LogVerbosity.h"
 #include "Misc/DiagnosticsReport.h"
 #include "SceneComponent.h"
+#include "SceneDocument.h"
+#include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
 
@@ -88,6 +90,24 @@ namespace
         std::filesystem::path m_Path;
         bool m_bCleaned = false;
     };
+
+    std::filesystem::path CopySampleProjectToEditorTemp()
+    {
+        const std::filesystem::path tempRoot = EditorAssetTempRoot();
+        const std::filesystem::path destination = tempRoot / "SampleProject";
+        std::error_code cleanupError;
+        std::filesystem::remove_all(tempRoot, cleanupError);
+        REQUIRE_FALSE(cleanupError);
+        std::error_code createError;
+        std::filesystem::create_directories(tempRoot, createError);
+        REQUIRE_FALSE(createError);
+        std::filesystem::copy(
+            std::filesystem::path(ANT_SAMPLE_PROJECT_DIR),
+            destination,
+            std::filesystem::copy_options::recursive |
+                std::filesystem::copy_options::overwrite_existing);
+        return destination;
+    }
 
     const Ant::Editor::EditorAssetEntry* FindAssetEntry(
         const std::vector<Ant::Editor::EditorAssetEntry>& entries,
@@ -369,97 +389,143 @@ TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast cha
     CHECK(source.find("ComponentTypeName") == std::string::npos);
 }
 
-TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load results", "[Editor]")
+TEST_CASE("EditorAssetBrowserModel is backed by the project asset registry", "[Editor][Asset][M9]")
 {
-    ScopedEditorAssetTempRoot tempRoot;
-    const std::filesystem::path& root = tempRoot.GetPath();
+    Ant::Editor::EditorContext context;
+    Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(std::filesystem::path(ANT_SAMPLE_PROJECT_DIR) / "Sample.antproject");
+    REQUIRE(openResult.IsValid());
 
-    const std::filesystem::path validMesh = root / "Triangle.antmesh";
-    const std::filesystem::path invalidMesh = root / "Broken.antmesh";
-    const std::filesystem::path ignoredText = root / "Ignore.txt";
-    std::filesystem::copy_file(
-        std::filesystem::path(ANT_ASSET_TEST_FIXTURE_DIR) / "Triangle.antmesh",
-        validMesh,
-        std::filesystem::copy_options::overwrite_existing);
-    {
-        std::ofstream output(invalidMesh);
-        output << "not an antmesh\n";
-    }
-    {
-        std::ofstream output(ignoredText);
-        output << "ignored\n";
-    }
-
-    Ant::Editor::EditorAssetBrowserModel model;
-    model.SetRoots({ root });
-    model.Refresh();
-
+    Ant::Editor::EditorAssetBrowserModel& model = context.GetAssetBrowserModel();
     const std::vector<Ant::Editor::EditorAssetEntry>& entries = model.GetEntries();
-    REQUIRE(entries.size() == 2);
+    REQUIRE(entries.size() == 4);
+
     const Ant::Editor::EditorAssetEntry* triangleEntry = FindAssetEntry(entries, "Triangle.antmesh");
-    const Ant::Editor::EditorAssetEntry* brokenEntry = FindAssetEntry(entries, "Broken.antmesh");
+    const Ant::Editor::EditorAssetEntry* materialEntry = FindAssetEntry(entries, "Checker.antmat");
+    const Ant::Editor::EditorAssetEntry* sceneEntry = FindAssetEntry(entries, "Startup.antscene");
+    const Ant::Editor::EditorAssetEntry* textureEntry = FindAssetEntry(entries, "Checker.anttex");
     REQUIRE(triangleEntry != nullptr);
-    REQUIRE(brokenEntry != nullptr);
-    CHECK(triangleEntry->m_DisplayName == "Triangle.antmesh");
+    REQUIRE(materialEntry != nullptr);
+    REQUIRE(sceneEntry != nullptr);
+    REQUIRE(textureEntry != nullptr);
+    CHECK(triangleEntry->m_DisplayName == "Triangle");
+    CHECK(triangleEntry->m_Kind == Ant::Editor::EditorAssetKind::StaticMesh);
+    CHECK(triangleEntry->m_AssetPathText == "asset://Game/Meshes/Triangle.antmesh");
+    CHECK(triangleEntry->m_IdText == "11111111-2222-3333-4444-555555555555");
+    CHECK(triangleEntry->m_bHasPersistentMetadata);
 
     Ant::Editor::EditorAssetLoadResult triangleResult = model.LoadMesh(*triangleEntry);
     REQUIRE(triangleResult.m_bSuccess);
-    REQUIRE(triangleResult.m_StaticMesh != nullptr);
-    CHECK(triangleResult.m_StaticMesh->GetVertexCount() == 3);
+    CHECK(triangleResult.m_Type == Ant::Asset::AssetType::StaticMesh);
+    Ant::SharedPtr<Ant::Asset::StaticMeshAsset> triangleMesh =
+        context.GetAssetManager().ResolveStaticMesh(triangleResult.m_Handle);
+    REQUIRE(triangleMesh != nullptr);
+    CHECK(triangleMesh->GetVertexCount() == 3);
+    CHECK(context.GetAssetManager().IsLoaded(triangleResult.m_Handle));
 
-    Ant::Editor::EditorAssetLoadResult brokenResult = model.LoadMesh(*brokenEntry);
-    CHECK_FALSE(brokenResult.m_bSuccess);
-    CHECK_FALSE(brokenResult.m_ErrorMessage.empty());
-
-    tempRoot.CleanupAndRequire();
-}
-
-TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports diagnostics", "[Editor][Asset]")
-{
-    ScopedEditorAssetTempRoot tempRoot;
-    const std::filesystem::path& root = tempRoot.GetPath();
-
-    {
-        std::ofstream output(root / "Checker.antmat");
-        output << "AntMaterial 1\n";
-        output << "DebugName = \"Checker\"\n";
-        output << "BaseColor = Color(0.2, 0.4, 0.6, 1)\n";
-        output << "AlbedoTexture = asset://Textures/Checker.anttex\n";
-    }
-    {
-        std::ofstream output(root / "Broken.antmat");
-        output << "AntMaterial 1\n";
-        output << "BaseColor = nope\n";
-    }
-    {
-        std::ofstream output(root / "Level.antscene");
-        output << "AntScene 1\n";
-    }
-
-    Ant::Editor::EditorAssetBrowserModel model;
-    model.SetRoots({ root });
     model.Refresh();
-
-    const Ant::Editor::EditorAssetEntry* materialEntry = FindAssetEntry(model.GetEntries(), "Checker.antmat");
-    const Ant::Editor::EditorAssetEntry* brokenMaterialEntry = FindAssetEntry(model.GetEntries(), "Broken.antmat");
-    const Ant::Editor::EditorAssetEntry* sceneEntry = FindAssetEntry(model.GetEntries(), "Level.antscene");
-    REQUIRE(materialEntry != nullptr);
-    REQUIRE(brokenMaterialEntry != nullptr);
-    REQUIRE(sceneEntry != nullptr);
-    CHECK(materialEntry->m_Kind == Ant::Editor::EditorAssetKind::MaterialDocument);
-    CHECK(sceneEntry->m_Kind == Ant::Editor::EditorAssetKind::SceneDocument);
+    const Ant::Editor::EditorAssetEntry* loadedTriangle = FindAssetEntry(model.GetEntries(), "Triangle.antmesh");
+    REQUIRE(loadedTriangle != nullptr);
+    CHECK(loadedTriangle->m_bLoaded);
 
     Ant::Editor::EditorMaterialAssetLoadResult materialResult = model.LoadMaterial(*materialEntry);
-    REQUIRE(materialResult.m_bSuccess);
-    CHECK(materialResult.m_Document.m_BaseColor.B() == Catch::Approx(0.6f));
-    CHECK(materialResult.m_Document.m_AlbedoTexture.GetPath() == "asset://Textures/Checker.anttex");
+    CHECK(materialResult.m_bSuccess);
+    CHECK(materialResult.m_Document.m_AlbedoTexture.GetAssetPath().ToString() ==
+        "asset://Game/Textures/Checker.anttex");
 
-    Ant::Editor::EditorMaterialAssetLoadResult brokenResult = model.LoadMaterial(*brokenMaterialEntry);
-    CHECK_FALSE(brokenResult.m_bSuccess);
-    CHECK_FALSE(brokenResult.m_Diagnostics.GetRecords().empty());
-    CHECK(brokenResult.m_Diagnostics.GetRecords()[0].m_FilePath.find("Broken.antmat") != std::string::npos);
+    model.Refresh();
+    const Ant::Editor::EditorAssetEntry* loadedTexture = FindAssetEntry(model.GetEntries(), "Checker.anttex");
+    REQUIRE(loadedTexture != nullptr);
+    CHECK(loadedTexture->m_bLoaded);
 
-    tempRoot.CleanupAndRequire();
+    Ant::Editor::EditorAssetLoadResult sceneResult = model.LoadAsset(*sceneEntry);
+    REQUIRE(sceneResult.m_bSuccess);
+    Ant::SharedPtr<Ant::Serialization::SceneDocument> sceneDocument =
+        context.GetAssetManager().ResolveSceneDocument(sceneResult.m_Handle);
+    REQUIRE(sceneDocument != nullptr);
+    REQUIRE(sceneDocument->m_Actors.size() == 1);
+    CHECK(sceneDocument->m_Actors[0].m_Label == "Triangle");
+    REQUIRE(sceneDocument->m_Actors[0].m_Components.size() == 1);
+    CHECK(sceneDocument->m_Actors[0].m_Components[0].m_TypeName == "StaticMeshComponent");
+}
+
+TEST_CASE("EditorContext loads scene assets into the editor world", "[Editor][Asset][Scene][M9]")
+{
+    Ant::Editor::EditorContext context;
+    Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(std::filesystem::path(ANT_SAMPLE_PROJECT_DIR) / "Sample.antproject");
+    REQUIRE(openResult.IsValid());
+
+    const Ant::Editor::EditorAssetEntry* sceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+
+    const Ant::Scene::ActorHandle transientActor =
+        context.GetWorld().SpawnActor("TransientEditorActor");
+    REQUIRE(context.GetWorld().ResolveActor(transientActor) != nullptr);
+    context.GetSelection().SetSelectedActor(transientActor);
+
+    const Ant::Editor::EditorAssetLoadResult sceneResult =
+        context.LoadSceneAsset(*sceneEntry);
+
+    REQUIRE(sceneResult.m_bSuccess);
+    CHECK(sceneResult.m_Type == Ant::Asset::AssetType::Scene);
+    CHECK(context.GetWorld().GetActorCount() == 1);
+    REQUIRE(context.GetSelection().HasSelectedActor());
+
+    Ant::Scene::Actor* loadedActor =
+        context.GetWorld().ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(loadedActor != nullptr);
+    CHECK(loadedActor->GetDebugLabel() == "Triangle");
+
+    Ant::Scene::StaticMeshComponent* mesh =
+        loadedActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(mesh != nullptr);
+    CHECK(mesh->GetStaticMeshReference().GetAssetPath().ToString() ==
+        "asset://Game/Meshes/Triangle.antmesh");
+    CHECK(mesh->GetMaterialReference().GetAssetPath().ToString() ==
+        "asset://Game/Materials/Checker.antmat");
+    CHECK(mesh->GetLoadedStaticMeshHandle().IsValid());
+    CHECK(mesh->GetLoadedMaterialHandle().IsValid());
+    REQUIRE(context.GetAssetManager().ResolveStaticMesh(mesh->GetLoadedStaticMeshHandle()) != nullptr);
+    REQUIRE(context.GetAssetManager().ResolveMaterial(mesh->GetLoadedMaterialHandle()) != nullptr);
+}
+
+TEST_CASE("AssetBrowserPanel routes scene load through EditorContext", "[Editor][Asset][Scene][M9][Source]")
+{
+    const std::string source = ReadEditorImGuiSource("AssetBrowserPanel.cpp");
+
+    CHECK(source.find("LoadSceneAsset") != std::string::npos);
+}
+
+TEST_CASE("EditorContext rescans project content roots for Asset Browser", "[Editor][Asset][M9]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+
+    Ant::Editor::EditorContext context;
+    Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(tempProjectRoot / "Sample.antproject");
+    REQUIRE(openResult.IsValid());
+    REQUIRE(FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Checker.anttex") != nullptr);
+
+    std::filesystem::remove(tempProjectRoot / "Content" / "Textures" / "Checker.anttex");
+    Ant::Editor::EditorProjectOpenResult rescanResult = context.RescanProject();
+    REQUIRE(rescanResult.IsValid());
+
+    CHECK(FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Checker.anttex") == nullptr);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("EditorAssetBrowserModel source no longer owns recursive root scanning", "[Editor][Asset][M9][Source]")
+{
+    const std::string source = ReadEditorCorePrivateSource("EditorAssetBrowserModel.cpp");
+    CHECK(source.find("recursive_directory_iterator") == std::string::npos);
+    CHECK(source.find("SetRoots") == std::string::npos);
+    CHECK(source.find("ScanContentRoots") == std::string::npos);
+    CHECK(source.find("EnumerateAssets") != std::string::npos);
 }
 
 TEST_CASE("EditorLogBuffer keeps a larger bounded history and reports drops", "[Editor]")
@@ -625,7 +691,6 @@ TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[E
 
     const Ant::Scene::ActorHandle actor = context.GetWorld().SpawnActor("ContextActor");
     context.GetSelection().SetSelectedActor(actor);
-    context.GetAssetBrowserModel().SetRoots({});
     context.GetLogBuffer().Serialize(Ant::Core::LogRecord{
         .m_Category = Ant::Name("Editor"),
         .m_Verbosity = Ant::Core::LogVerbosity::Display,

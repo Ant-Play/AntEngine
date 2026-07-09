@@ -1,0 +1,10 @@
+{
+  "FileVersion": 1,
+  "Name": "SampleProject",
+  "EngineVersion": "0.1.0",
+  "ContentRoots": [
+    { "Name": "Game", "Path": "Content" }
+  ],
+  "StartupScene": "asset://Game/Scenes/Startup.antscene",
+  "Modules": []
+}

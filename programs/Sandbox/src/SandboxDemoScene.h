@@ -3,6 +3,8 @@
 #include "SandboxDynamicScene.h"
 
 #include "Actor.h"
+#include "AssetManager.h"
+#include "AssetPath.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "MaterialAsset.h"
@@ -78,14 +80,82 @@ namespace Ant::Sandbox
                 },
             },
             std::vector<std::uint32_t>{ 2u, 1u, 0u });
-        auto frontMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-            Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
-            BuildSandboxCheckerTexture(),
-            "SandboxTexturedTriangleMaterial");
-        auto backMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-            Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f),
-            nullptr,
-            "SandboxBackTriangleMaterial");
+        const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("SandboxCamera");
+        const Ant::Scene::ActorHandle lightHandle = world.SpawnActor("SandboxKeyLight");
+        const Ant::Scene::ActorHandle meshHandle = world.SpawnActor("SandboxTriangle");
+        const Ant::Scene::ActorHandle backMeshHandle = world.SpawnActor("SandboxBackTriangle");
+        dynamicSceneState.m_CameraActor = cameraHandle;
+        dynamicSceneState.m_MeshActor = meshHandle;
+        dynamicSceneState.m_BackMeshActor = backMeshHandle;
+
+        if (Ant::Scene::Actor* cameraActor = world.ResolveActor(cameraHandle))
+        {
+            Ant::Scene::CameraComponent& camera =
+                cameraActor->AddComponent<Ant::Scene::CameraComponent>();
+            camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
+            cameraActor->SetRootComponent(&camera);
+            cameraActor->SetActorLocation(Ant::Math::Vector3(0.0, 0.0, SandboxDemoCameraZ));
+        }
+
+        if (Ant::Scene::Actor* lightActor = world.ResolveActor(lightHandle))
+        {
+            Ant::Scene::DirectionalLightComponent& light =
+                lightActor->AddComponent<Ant::Scene::DirectionalLightComponent>();
+            light.SetLightColor(Ant::Math::LinearColor(1.0f, 0.96f, 0.88f, 1.0f));
+            light.SetIntensity(1.0f);
+            lightActor->SetRootComponent(&light);
+        }
+
+        if (Ant::Scene::Actor* meshActor = world.ResolveActor(meshHandle))
+        {
+            Ant::Scene::StaticMeshComponent& staticMesh =
+                meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+            staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f));
+            meshActor->SetRootComponent(&staticMesh);
+        }
+
+        if (Ant::Scene::Actor* backMeshActor = world.ResolveActor(backMeshHandle))
+        {
+            Ant::Scene::StaticMeshComponent& staticMesh =
+                backMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+            staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f));
+            backMeshActor->SetRootComponent(&staticMesh);
+            backMeshActor->SetActorLocation(Ant::Math::Vector3(0.0, 0.0, 0.45));
+        }
+
+        return demoMeshAsset;
+    }
+
+    inline Ant::SharedPtr<Ant::Asset::StaticMeshAsset> BuildSandboxDemoSceneFromProjectAssets(
+        Ant::Scene::World& world,
+        SandboxDynamicSceneState& dynamicSceneState,
+        Ant::Asset::AssetManager& assetManager)
+    {
+        const Ant::Asset::AssetPath meshPath =
+            Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue();
+        const Ant::Asset::AssetPath materialPath =
+            Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker.antmat").GetValue();
+        const Ant::Asset::AssetPath texturePath =
+            Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
+
+        const Ant::Asset::AssetLoadResult meshLoad = assetManager.Load(meshPath);
+        const Ant::Asset::AssetLoadResult materialLoad = assetManager.Load(materialPath);
+        const Ant::Asset::AssetLoadResult textureLoad = assetManager.Load(texturePath);
+        if (!meshLoad.IsValid() || !materialLoad.IsValid() || !textureLoad.IsValid())
+        {
+            return nullptr;
+        }
+
+        Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+            assetManager.ResolveStaticMesh(meshLoad.m_Handle);
+        Ant::SharedPtr<Ant::Asset::MaterialAsset> loadedMaterial =
+            assetManager.ResolveMaterial(materialLoad.m_Handle);
+        Ant::SharedPtr<Ant::Asset::TextureAsset> loadedTexture =
+            assetManager.ResolveTexture(textureLoad.m_Handle);
+        if (demoMeshAsset == nullptr || loadedMaterial == nullptr || loadedTexture == nullptr)
+        {
+            return nullptr;
+        }
 
         const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("SandboxCamera");
         const Ant::Scene::ActorHandle lightHandle = world.SpawnActor("SandboxKeyLight");
@@ -117,8 +187,10 @@ namespace Ant::Sandbox
         {
             Ant::Scene::StaticMeshComponent& staticMesh =
                 meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMesh(demoMeshAsset);
-            staticMesh.SetMaterial(frontMaterial);
+            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            staticMesh.SetMaterialReference(Ant::Asset::AssetReference(materialPath.ToString()));
+            staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
+            staticMesh.SetLoadedMaterialHandle(materialLoad.m_Handle);
             meshActor->SetRootComponent(&staticMesh);
         }
 
@@ -126,8 +198,9 @@ namespace Ant::Sandbox
         {
             Ant::Scene::StaticMeshComponent& staticMesh =
                 backMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMesh(backMeshAsset);
-            staticMesh.SetMaterial(backMaterial);
+            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
+            staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f));
             backMeshActor->SetRootComponent(&staticMesh);
             backMeshActor->SetActorLocation(Ant::Math::Vector3(0.0, 0.0, 0.45));
         }

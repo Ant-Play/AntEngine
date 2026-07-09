@@ -113,6 +113,7 @@ namespace Ant::Render
                 if (desc.m_World != nullptr)
                 {
                     m_SceneRenderer = Ant::MakeUnique<Ant::Render::SceneRenderer>();
+                    m_SceneRenderer->SetAssetManager(desc.m_AssetManager);
                     if (!m_SceneRenderer->Build(*m_Device, *desc.m_World))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to build scene renderer resources");

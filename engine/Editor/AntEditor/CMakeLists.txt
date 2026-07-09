@@ -40,6 +40,7 @@ target_link_libraries(AntEditorCore
   PUBLIC
     Ant::Asset
     Ant::Core
+    Ant::Project
     Ant::Scene
     Ant::Serialization
   PRIVATE

@@ -2,6 +2,7 @@
 
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "AssetManager.h"
 #include "BasePassProcessor.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
@@ -122,17 +123,22 @@ namespace Ant::Render
             Ant::RHI::IRHIDevice& device,
             RenderPrimitive& primitive,
             const Ant::Scene::StaticMeshComponent& staticMeshComponent,
+            Ant::SharedPtr<const Ant::Asset::MaterialAsset> material,
+            Ant::SharedPtr<const Ant::Asset::TextureAsset> albedoTexture,
             const std::string& debugName)
         {
             auto materialResource = Ant::MakeUnique<MaterialRenderResource>();
-            const Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
-                staticMeshComponent.GetMaterial();
             const std::uint64_t materialRevision =
                 staticMeshComponent.GetMaterialRevision();
             const std::string materialDebugName = debugName + ".Material";
 
             const bool bInitialized = material != nullptr
-                ? materialResource->Init(device, *material, materialRevision, materialDebugName)
+                ? materialResource->Init(
+                    device,
+                    *material,
+                    albedoTexture.Get(),
+                    materialRevision,
+                    materialDebugName)
                 : materialResource->InitFallback(
                     device,
                     staticMeshComponent.GetMaterialBaseColor(),
@@ -149,6 +155,40 @@ namespace Ant::Render
             primitive.m_MaterialRevision = materialRevision;
             return true;
         }
+
+        Ant::SharedPtr<Ant::Asset::StaticMeshAsset> ResolveStaticMesh(
+            const Ant::Asset::AssetManager* assetManager,
+            Ant::Asset::AssetHandle handle) noexcept
+        {
+            return assetManager != nullptr && handle.IsValid()
+                ? assetManager->ResolveStaticMesh(handle)
+                : nullptr;
+        }
+
+        Ant::SharedPtr<Ant::Asset::MaterialAsset> ResolveMaterial(
+            const Ant::Asset::AssetManager* assetManager,
+            Ant::Asset::AssetHandle handle) noexcept
+        {
+            return assetManager != nullptr && handle.IsValid()
+                ? assetManager->ResolveMaterial(handle)
+                : nullptr;
+        }
+
+        Ant::SharedPtr<Ant::Asset::TextureAsset> ResolveMaterialAlbedoTexture(
+            const Ant::Asset::AssetManager* assetManager,
+            const Ant::Asset::MaterialAsset* material) noexcept
+        {
+            if (assetManager == nullptr || material == nullptr)
+            {
+                return nullptr;
+            }
+
+            const Ant::Asset::AssetHandle textureHandle =
+                material->GetLoadedAlbedoTextureHandle();
+            return textureHandle.IsValid()
+                ? assetManager->ResolveTexture(textureHandle)
+                : nullptr;
+        }
     }
 
     SceneRenderer::SceneRenderer() = default;
@@ -159,6 +199,11 @@ namespace Ant::Render
     {
         Reset();
         return SyncWorld(device, world);
+    }
+
+    void SceneRenderer::SetAssetManager(const Ant::Asset::AssetManager* assetManager) noexcept
+    {
+        m_AssetManager = assetManager;
     }
 
     bool SceneRenderer::SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world)
@@ -229,17 +274,25 @@ namespace Ant::Render
                         }
 
                         const auto* staticMeshComponent = dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component);
-                        if (staticMeshComponent == nullptr || !staticMeshComponent->HasStaticMesh())
+                        if (staticMeshComponent == nullptr)
                         {
                             return;
                         }
 
                         Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> meshAsset =
-                            staticMeshComponent->GetStaticMesh();
+                            ResolveStaticMesh(
+                                m_AssetManager,
+                                staticMeshComponent->GetLoadedStaticMeshHandle());
                         if (meshAsset == nullptr)
                         {
                             return;
                         }
+                        Ant::SharedPtr<const Ant::Asset::MaterialAsset> materialAsset =
+                            ResolveMaterial(
+                                m_AssetManager,
+                                staticMeshComponent->GetLoadedMaterialHandle());
+                        Ant::SharedPtr<const Ant::Asset::TextureAsset> albedoTexture =
+                            ResolveMaterialAlbedoTexture(m_AssetManager, materialAsset.Get());
 
                         const RenderPrimitiveKey key{
                             .m_Actor = actor.GetHandle(),
@@ -267,7 +320,13 @@ namespace Ant::Render
                             primitive->m_PreviousLocalToWorld = localToWorld;
                             primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
                             primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
-                            if (!RebuildMaterialResource(device, *primitive, *staticMeshComponent, debugName))
+                            if (!RebuildMaterialResource(
+                                    device,
+                                    *primitive,
+                                    *staticMeshComponent,
+                                    materialAsset,
+                                    albedoTexture,
+                                    debugName))
                             {
                                 bSuccess = false;
                                 return;
@@ -294,8 +353,6 @@ namespace Ant::Render
                                 primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
                             }
 
-                            const Ant::SharedPtr<const Ant::Asset::MaterialAsset> materialAsset =
-                                staticMeshComponent->GetMaterial();
                             const bool bNeedsMaterialRebuild =
                                 primitive->m_Material != materialAsset ||
                                 primitive->m_MaterialRevision != staticMeshComponent->GetMaterialRevision() ||
@@ -303,7 +360,13 @@ namespace Ant::Render
                                 !primitive->m_MaterialResource->IsValid();
                             if (bNeedsMaterialRebuild)
                             {
-                                if (!RebuildMaterialResource(device, *primitive, *staticMeshComponent, debugName))
+                                if (!RebuildMaterialResource(
+                                        device,
+                                        *primitive,
+                                        *staticMeshComponent,
+                                        materialAsset,
+                                        albedoTexture,
+                                        debugName))
                                 {
                                     bSuccess = false;
                                     return;

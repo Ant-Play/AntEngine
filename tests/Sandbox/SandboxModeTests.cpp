@@ -1,7 +1,13 @@
 #include <Actor.h>
+#include <AssetImporter.h>
+#include <AssetManager.h>
+#include <AssetPath.h>
+#include <AssetRegistry.h>
 #include <CameraComponent.h>
 #include <DirectionalLightComponent.h>
 #include <MaterialAsset.h>
+#include <Math/Color.h>
+#include <ProjectContext.h>
 #include <SandboxDemoScene.h>
 #include <SandboxRunMode.h>
 #include <SandboxDynamicScene.h>
@@ -17,6 +23,8 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace
 {
@@ -37,6 +45,50 @@ namespace
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
     }
+
+    Ant::Asset::AssetImporter CreateSandboxTestAssetImporter()
+    {
+        Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+        importer.Register(
+            Ant::Asset::AssetType::Material,
+            ".antmat",
+            [](const Ant::Asset::AssetImportRequest& request)
+            {
+                Ant::Asset::LoadedAsset loaded;
+                loaded.m_Data = request.m_Data;
+                loaded.m_Type = Ant::Asset::AssetType::Material;
+                loaded.m_Material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
+                    Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
+                    Ant::Asset::AssetReference("asset://Game/Textures/Checker.anttex"),
+                    Ant::Asset::AssetHandle{},
+                    request.m_Data.m_DisplayName);
+                return Ant::Asset::AssetImportResult{
+                    .m_bSuccess = true,
+                    .m_LoadedAsset = std::move(loaded),
+                };
+            });
+        return importer;
+    }
+
+    struct SandboxProjectAssetFixture
+    {
+        SandboxProjectAssetFixture()
+            : m_Importer(CreateSandboxTestAssetImporter())
+            , m_Manager(m_Registry, m_Importer)
+        {
+            Ant::Project::ProjectContextOpenResult projectResult =
+                Ant::Project::ProjectContext::Open(ANT_DEFAULT_PROJECT_FILE);
+            REQUIRE(projectResult.IsValid());
+            m_Context = std::move(projectResult.m_Context);
+            m_Registry.ScanContentRoots(m_Context);
+            m_Manager.Reset(m_Registry, m_Importer);
+        }
+
+        Ant::Project::ProjectContext m_Context;
+        Ant::Asset::AssetRegistry m_Registry;
+        Ant::Asset::AssetImporter m_Importer;
+        Ant::Asset::AssetManager m_Manager;
+    };
 }
 
 TEST_CASE("Sandbox starts the renderer by default", "[Sandbox]")
@@ -50,6 +102,7 @@ TEST_CASE("Sandbox starts the renderer by default", "[Sandbox]")
     CHECK_FALSE(mode.m_bEnableDebugUI);
     CHECK_FALSE(mode.m_bEnableDynamicScene);
     CHECK(mode.m_MaxFrames == 0);
+    CHECK(mode.m_ProjectFile.find("Sample.antproject") != std::string::npos);
 }
 
 TEST_CASE("Sandbox smoke mode stays log-only and bounded", "[Sandbox]")
@@ -142,6 +195,19 @@ TEST_CASE("Sandbox captures startup log command arguments", "[Sandbox][Log]")
     CHECK(equalsMode.m_LogCommands == "LogSandbox VeryVerbose");
 }
 
+TEST_CASE("Sandbox captures explicit project path arguments", "[Sandbox][Project]")
+{
+    char executable[] = "AntSandbox.exe";
+    char project[] = "--project=Custom.antproject";
+    char projectFlag[] = "--project";
+    char projectValue[] = "Other.antproject";
+    char* equalsArgv[] = {Arg(executable), Arg(project)};
+    char* separatedArgv[] = {Arg(executable), Arg(projectFlag), Arg(projectValue)};
+
+    CHECK(Ant::Sandbox::ResolveSandboxRunMode(2, equalsArgv).m_ProjectFile == "Custom.antproject");
+    CHECK(Ant::Sandbox::ResolveSandboxRunMode(3, separatedArgv).m_ProjectFile == "Other.antproject");
+}
+
 TEST_CASE("Sandbox installs diagnostics report writer during startup", "[Sandbox][Diagnostics]")
 {
     const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
@@ -155,9 +221,13 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
 {
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
+    SandboxProjectAssetFixture fixture;
 
     const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
-        Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
+        Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
+            world,
+            dynamicState,
+            fixture.m_Manager);
 
     REQUIRE(demoMeshAsset != nullptr);
 
@@ -170,7 +240,7 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
     const auto* staticMesh = meshActor->GetComponent<Ant::Scene::StaticMeshComponent>();
     REQUIRE(camera != nullptr);
     REQUIRE(staticMesh != nullptr);
-    REQUIRE(staticMesh->HasStaticMesh());
+    REQUIRE(staticMesh->GetLoadedStaticMeshHandle().IsValid());
 
     CHECK(cameraActor->GetActorLocation().Z() == Catch::Approx(Ant::Sandbox::SandboxDemoCameraZ));
     CHECK(meshActor->GetActorLocation().Z() == Catch::Approx(0.0));
@@ -181,13 +251,42 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
     CHECK(cameraSpaceMeshOrigin.Z() > camera->GetNearClipPlane());
 }
 
+TEST_CASE("Sample project triangle mesh carries visible demo render data", "[Sandbox][M9]")
+{
+    SandboxProjectAssetFixture fixture;
+    const Ant::Asset::AssetPath meshPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue();
+
+    const Ant::Asset::AssetLoadResult loadResult = fixture.m_Manager.Load(meshPath);
+    REQUIRE(loadResult.IsValid());
+    const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> mesh =
+        fixture.m_Manager.ResolveStaticMesh(loadResult.m_Handle);
+    REQUIRE(mesh != nullptr);
+
+    REQUIRE(mesh->GetVertices().size() == 3);
+    CHECK(mesh->GetVertices()[0].m_Position.IsNearlyEqual(Ant::Math::Vector3(-0.25, -0.82, 0.0)));
+    CHECK(mesh->GetVertices()[1].m_Position.IsNearlyEqual(Ant::Math::Vector3(0.25, -0.82, 0.0)));
+    CHECK(mesh->GetVertices()[2].m_Position.IsNearlyEqual(Ant::Math::Vector3(0.0, -0.38, 0.0)));
+    CHECK(mesh->GetIndices() == std::vector<std::uint32_t>{ 2u, 1u, 0u });
+    CHECK(mesh->GetVertices()[0].m_UV.IsNearlyEqual(Ant::Math::Vector2(0.0, 1.0)));
+    CHECK(mesh->GetVertices()[1].m_UV.IsNearlyEqual(Ant::Math::Vector2(1.0, 1.0)));
+    CHECK(mesh->GetVertices()[2].m_UV.IsNearlyEqual(Ant::Math::Vector2(0.5, 0.0)));
+    CHECK(mesh->GetVertices()[0].m_Normal.IsNearlyEqual(Ant::Math::Vector3::ForwardVector()));
+    CHECK(mesh->GetVertices()[1].m_Normal.IsNearlyEqual(Ant::Math::Vector3::ForwardVector()));
+    CHECK(mesh->GetVertices()[2].m_Normal.IsNearlyEqual(Ant::Math::Vector3::ForwardVector()));
+}
+
 TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[Sandbox]")
 {
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
+    SandboxProjectAssetFixture fixture;
 
     const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
-        Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
+        Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
+            world,
+            dynamicState,
+            fixture.m_Manager);
 
     REQUIRE(demoMeshAsset != nullptr);
     REQUIRE(dynamicState.m_MeshActor.IsValid());
@@ -206,16 +305,23 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
             if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
             {
                 ++staticMeshComponentCount;
-                if (Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
-                        staticMesh->GetMaterial())
+                if (staticMesh->GetLoadedMaterialHandle().IsValid())
                 {
                     ++materialAssetCount;
-                    if (material->GetAlbedoTexture() != nullptr)
+                    if (Ant::SharedPtr<Ant::Asset::MaterialAsset> material =
+                            fixture.m_Manager.ResolveMaterial(staticMesh->GetLoadedMaterialHandle()))
                     {
-                        ++texturedMaterialCount;
-                        CHECK(material->GetAlbedoTexture()->GetWidth() == 2u);
-                        CHECK(material->GetAlbedoTexture()->GetFormat() ==
-                            Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm);
+                        if (material->GetLoadedAlbedoTextureHandle().IsValid())
+                        {
+                            ++texturedMaterialCount;
+                            Ant::SharedPtr<Ant::Asset::TextureAsset> texture =
+                                fixture.m_Manager.ResolveTexture(
+                                    material->GetLoadedAlbedoTextureHandle());
+                            REQUIRE(texture != nullptr);
+                            CHECK(texture->GetWidth() == 2u);
+                            CHECK(texture->GetFormat() ==
+                                Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm);
+                        }
                     }
                 }
                 bSawFrontDepth = bSawFrontDepth || actor.GetActorLocation().Z() == Catch::Approx(0.0);
@@ -228,7 +334,7 @@ TEST_CASE("Sandbox demo scene contains depth-separated material variants", "[San
         });
 
     CHECK(staticMeshComponentCount >= 2);
-    CHECK(materialAssetCount >= 2);
+    CHECK(materialAssetCount == 1);
     CHECK(texturedMaterialCount == 1);
     CHECK(directionalLightCount == 1);
     CHECK(bSawFrontDepth);
@@ -240,9 +346,13 @@ TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox
     const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
     Ant::Scene::World world;
     Ant::Sandbox::SandboxDynamicSceneState dynamicState;
+    SandboxProjectAssetFixture fixture;
 
     const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
-        Ant::Sandbox::BuildSandboxDemoScene(world, dynamicState);
+        Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
+            world,
+            dynamicState,
+            fixture.m_Manager);
 
     REQUIRE(demoMeshAsset != nullptr);
     CHECK(mainSource.find("!m_bEnableDebugUI") == std::string::npos);
@@ -254,11 +364,12 @@ TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox
         {
             if (const auto* staticMesh = actor.GetComponent<Ant::Scene::StaticMeshComponent>())
             {
-                if (Ant::SharedPtr<const Ant::Asset::MaterialAsset> material =
-                        staticMesh->GetMaterial())
+                if (staticMesh->GetLoadedMaterialHandle().IsValid())
                 {
                     ++materialAssetCount;
-                    if (material->GetAlbedoTexture() != nullptr)
+                    if (Ant::SharedPtr<Ant::Asset::MaterialAsset> material =
+                            fixture.m_Manager.ResolveMaterial(staticMesh->GetLoadedMaterialHandle());
+                        material != nullptr && material->GetLoadedAlbedoTextureHandle().IsValid())
                     {
                         ++texturedMaterialCount;
                     }
@@ -266,7 +377,7 @@ TEST_CASE("Sandbox debug UI path keeps the textured material enabled", "[Sandbox
             }
         });
 
-    CHECK(materialAssetCount >= 2);
+    CHECK(materialAssetCount == 1);
     CHECK(texturedMaterialCount == 1);
 }
 

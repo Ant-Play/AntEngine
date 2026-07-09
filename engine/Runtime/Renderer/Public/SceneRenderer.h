@@ -15,6 +15,11 @@ namespace Ant::Scene
     class World;
 }
 
+namespace Ant::Asset
+{
+    class AssetManager;
+}
+
 namespace Ant::Render
 {
     struct SceneRenderStats
@@ -48,6 +53,7 @@ namespace Ant::Render
 
         bool Build(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
         bool SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
+        void SetAssetManager(const Ant::Asset::AssetManager* assetManager) noexcept;
         void Reset() noexcept;
         void SetViewportSize(std::uint32_t width, std::uint32_t height) noexcept;
         void Draw(Ant::RHI::IRHICommandList& commandList) const;
@@ -65,6 +71,7 @@ namespace Ant::Render
         RenderCamera m_Camera;
         ForwardLightUniformData m_ForwardLightUniformData;
         mutable SceneRenderStats m_LastRenderStats;
+        const Ant::Asset::AssetManager* m_AssetManager = nullptr;
         std::uint32_t m_ViewportWidth = 0;
         std::uint32_t m_ViewportHeight = 0;
         bool m_bHasCamera = false;

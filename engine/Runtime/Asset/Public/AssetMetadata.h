@@ -1,0 +1,38 @@
+#pragma once
+
+#include "AssetData.h"
+
+#include <filesystem>
+#include <string>
+
+namespace Ant::Asset
+{
+    struct AssetMetadata final
+    {
+        int m_FileVersion = 1;
+        AssetId m_Id;
+        AssetType m_Type = AssetType::Unknown;
+        std::map<std::string, std::string> m_Tags;
+        std::vector<AssetReference> m_Dependencies;
+    };
+
+    struct AssetMetadataLoadResult final
+    {
+        AssetMetadata m_Metadata;
+        bool m_bSuccess = false;
+        std::string m_ErrorMessage;
+
+        [[nodiscard]] bool IsValid() const noexcept { return m_bSuccess; }
+        [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }
+    };
+
+    class AssetMetadataSerializer final
+    {
+    public:
+        [[nodiscard]] static AssetMetadataLoadResult LoadFromFile(const std::filesystem::path& path);
+        [[nodiscard]] static AssetMetadataLoadResult LoadFromText(
+            const std::string& text,
+            const std::string& sourceName = {});
+        [[nodiscard]] static std::string SaveToText(const AssetMetadata& metadata);
+    };
+}

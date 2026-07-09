@@ -1,4 +1,7 @@
 #include "RHIDevice.h"
+#include "AssetImporter.h"
+#include "AssetManager.h"
+#include "AssetRegistry.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "MaterialAsset.h"
@@ -11,9 +14,13 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <map>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -252,6 +259,184 @@ namespace
             sizeof(PackedStaticMeshVertex));
         return vertex;
     }
+
+    class RendererAssetLibrary final
+    {
+    public:
+        RendererAssetLibrary()
+            : m_Root(
+                std::filesystem::temp_directory_path() /
+                ("AntRendererAssetLibrary-" + std::to_string(++s_Sequence)))
+            , m_Manager(m_Registry, m_Importer)
+        {
+            std::filesystem::create_directories(m_Root);
+            m_Importer.Register(
+                Ant::Asset::AssetType::StaticMesh,
+                ".antmesh",
+                [this](const Ant::Asset::AssetImportRequest& request)
+                {
+                    const auto found = m_StaticMeshes.find(Key(request.m_Data.m_SourceFile));
+                    if (found == m_StaticMeshes.end())
+                    {
+                        return Ant::Asset::AssetImportResult{
+                            .m_ErrorMessage = "missing test static mesh payload",
+                        };
+                    }
+
+                    Ant::Asset::LoadedAsset loaded;
+                    loaded.m_Data = request.m_Data;
+                    loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+                    loaded.m_StaticMesh = found->second;
+                    return Ant::Asset::AssetImportResult{
+                        .m_bSuccess = true,
+                        .m_LoadedAsset = std::move(loaded),
+                    };
+                });
+            m_Importer.Register(
+                Ant::Asset::AssetType::Material,
+                ".antmat",
+                [this](const Ant::Asset::AssetImportRequest& request)
+                {
+                    const auto found = m_Materials.find(Key(request.m_Data.m_SourceFile));
+                    if (found == m_Materials.end())
+                    {
+                        return Ant::Asset::AssetImportResult{
+                            .m_ErrorMessage = "missing test material payload",
+                        };
+                    }
+
+                    Ant::Asset::LoadedAsset loaded;
+                    loaded.m_Data = request.m_Data;
+                    loaded.m_Type = Ant::Asset::AssetType::Material;
+                    loaded.m_Material = found->second;
+                    return Ant::Asset::AssetImportResult{
+                        .m_bSuccess = true,
+                        .m_LoadedAsset = std::move(loaded),
+                    };
+                });
+            m_Importer.Register(
+                Ant::Asset::AssetType::Texture,
+                ".anttex",
+                [this](const Ant::Asset::AssetImportRequest& request)
+                {
+                    const auto found = m_Textures.find(Key(request.m_Data.m_SourceFile));
+                    if (found == m_Textures.end())
+                    {
+                        return Ant::Asset::AssetImportResult{
+                            .m_ErrorMessage = "missing test texture payload",
+                        };
+                    }
+
+                    Ant::Asset::LoadedAsset loaded;
+                    loaded.m_Data = request.m_Data;
+                    loaded.m_Type = Ant::Asset::AssetType::Texture;
+                    loaded.m_Texture = found->second;
+                    return Ant::Asset::AssetImportResult{
+                        .m_bSuccess = true,
+                        .m_LoadedAsset = std::move(loaded),
+                    };
+                });
+        }
+
+        ~RendererAssetLibrary()
+        {
+            std::error_code error;
+            std::filesystem::remove_all(m_Root, error);
+        }
+
+        RendererAssetLibrary(const RendererAssetLibrary&) = delete;
+        RendererAssetLibrary& operator=(const RendererAssetLibrary&) = delete;
+
+        void RegisterStaticMesh(
+            std::string relativePath,
+            Ant::SharedPtr<Ant::Asset::StaticMeshAsset> mesh)
+        {
+            const std::filesystem::path sourceFile = WriteAssetFile(relativePath);
+            m_StaticMeshes[Key(sourceFile)] = std::move(mesh);
+            m_bDirty = true;
+        }
+
+        void RegisterMaterial(
+            std::string relativePath,
+            Ant::SharedPtr<Ant::Asset::MaterialAsset> material)
+        {
+            const std::filesystem::path sourceFile = WriteAssetFile(relativePath);
+            m_Materials[Key(sourceFile)] = std::move(material);
+            m_bDirty = true;
+        }
+
+        void RegisterTexture(
+            std::string relativePath,
+            Ant::SharedPtr<Ant::Asset::TextureAsset> texture)
+        {
+            const std::filesystem::path sourceFile = WriteAssetFile(relativePath);
+            m_Textures[Key(sourceFile)] = std::move(texture);
+            m_bDirty = true;
+        }
+
+        Ant::Asset::AssetHandle Load(std::string relativePath)
+        {
+            EnsureScanned();
+            std::replace(relativePath.begin(), relativePath.end(), '\\', '/');
+            Ant::Result<Ant::Asset::AssetPath, std::string> path =
+                Ant::Asset::AssetPath::Parse("asset://Game/" + relativePath);
+            REQUIRE(path.HasValue());
+            Ant::Asset::AssetLoadResult load = m_Manager.Load(path.GetValue());
+            REQUIRE(load.IsValid());
+            return load.m_Handle;
+        }
+
+        Ant::Asset::AssetManager& GetManager() noexcept
+        {
+            EnsureScanned();
+            return m_Manager;
+        }
+
+    private:
+        std::filesystem::path WriteAssetFile(const std::string& relativePath)
+        {
+            const std::filesystem::path sourceFile = m_Root / std::filesystem::path(relativePath);
+            std::filesystem::create_directories(sourceFile.parent_path());
+            std::ofstream output(sourceFile, std::ios::binary);
+            output << "test asset";
+            return sourceFile;
+        }
+
+        void EnsureScanned()
+        {
+            if (!m_bDirty)
+            {
+                return;
+            }
+
+            m_Registry.ScanContentRoots(
+                "RendererTests",
+                std::vector<Ant::Asset::AssetContentRoot>{
+                    Ant::Asset::AssetContentRoot{
+                        .m_Name = "Game",
+                        .m_Path = m_Root,
+                    },
+                });
+            m_Manager.Reset(m_Registry, m_Importer);
+            m_bDirty = false;
+        }
+
+        static std::string Key(const std::filesystem::path& path)
+        {
+            return std::filesystem::absolute(path).lexically_normal().string();
+        }
+
+        inline static std::uint64_t s_Sequence = 0;
+
+        std::filesystem::path m_Root;
+        Ant::Asset::AssetRegistry m_Registry;
+        Ant::Asset::AssetImporter m_Importer;
+        Ant::Asset::AssetManager m_Manager;
+        std::map<std::string, Ant::SharedPtr<Ant::Asset::StaticMeshAsset>> m_StaticMeshes;
+        std::map<std::string, Ant::SharedPtr<Ant::Asset::MaterialAsset>> m_Materials;
+        std::map<std::string, Ant::SharedPtr<Ant::Asset::TextureAsset>> m_Textures;
+        bool m_bDirty = false;
+    };
 }
 
 TEST_CASE("StaticMeshRenderResource uploads StaticMeshAsset data into render mesh buffers", "[Renderer]")
@@ -380,6 +565,9 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
 
     Ant::Scene::World world;
     const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("Camera");
@@ -393,11 +581,12 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
     staticMesh.SetRelativeLocation(Ant::Math::Vector3(0.0, 0.0, 6.0));
-    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
     staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.1f, 0.3f, 0.7f, 1.0f));
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
 
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(sceneRenderer.HasCamera());
@@ -478,6 +667,9 @@ TEST_CASE("SceneRenderer gathers visible mesh batches and reports render stats",
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
 
     Ant::Scene::World world;
     Ant::Scene::Actor* cameraActor = world.ResolveActor(world.SpawnActor("Camera"));
@@ -491,15 +683,16 @@ TEST_CASE("SceneRenderer gathers visible mesh batches and reports render stats",
     camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
 
     Ant::Scene::StaticMeshComponent& visibleMesh = visibleActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    visibleMesh.SetStaticMesh(mesh);
+    visibleMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
     visibleMesh.SetRelativeLocation(Ant::Math::Vector3(0.0, 0.0, 5.0));
 
     Ant::Scene::StaticMeshComponent& hiddenMesh = hiddenActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    hiddenMesh.SetStaticMesh(mesh);
+    hiddenMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
     hiddenMesh.SetRelativeLocation(Ant::Math::Vector3(0.0, 0.0, 2000.0));
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
 
@@ -522,6 +715,9 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
 
     Ant::Scene::World world;
     const Ant::Scene::ActorHandle cameraHandle = world.SpawnActor("Camera");
@@ -533,11 +729,12 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
 
     Ant::Scene::CameraComponent& camera = cameraActor->AddComponent<Ant::Scene::CameraComponent>();
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
     staticMesh.SetRelativeLocation(Ant::Math::Vector3(1.0, 2.0, 3.0));
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(device.m_CreateBufferCount == 2);
 
@@ -575,26 +772,36 @@ TEST_CASE("SceneRenderer SyncWorld updates material assets without rebuilding me
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
     auto firstMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.1f, 0.2f, 0.3f, 1.0f),
-        nullptr,
+        Ant::Asset::AssetReference{},
+        Ant::Asset::AssetHandle{},
         "FirstMaterial");
     auto secondMaterial = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(0.7f, 0.5f, 0.3f, 1.0f),
-        nullptr,
+        Ant::Asset::AssetReference{},
+        Ant::Asset::AssetHandle{},
         "SecondMaterial");
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    assets.RegisterMaterial("Materials/First.antmat", firstMaterial);
+    assets.RegisterMaterial("Materials/Second.antmat", secondMaterial);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetHandle firstMaterialHandle = assets.Load("Materials/First.antmat");
+    const Ant::Asset::AssetHandle secondMaterialHandle = assets.Load("Materials/Second.antmat");
 
     Ant::Scene::World world;
     Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("Mesh"));
     REQUIRE(meshActor != nullptr);
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    staticMesh.SetStaticMesh(mesh);
-    staticMesh.SetMaterial(firstMaterial);
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
+    staticMesh.SetLoadedMaterialHandle(firstMaterialHandle);
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(device.m_CreateBufferCount == 2);
 
-    staticMesh.SetMaterial(secondMaterial);
+    staticMesh.SetLoadedMaterialHandle(secondMaterialHandle);
 
     REQUIRE(sceneRenderer.SyncWorld(device, world));
     CHECK(device.m_CreateBufferCount == 2);
@@ -640,18 +847,26 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
         "Checker");
     auto material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
         Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
-        texture,
+        Ant::Asset::AssetReference("asset://Game/Textures/Checker.anttex"),
+        Ant::Asset::AssetHandle{},
         "TexturedMaterial");
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    assets.RegisterTexture("Textures/Checker.anttex", texture);
+    assets.RegisterMaterial("Materials/Textured.antmat", material);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetHandle materialHandle = assets.Load("Materials/Textured.antmat");
 
     Ant::Scene::World world;
     Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("TexturedMesh"));
     REQUIRE(meshActor != nullptr);
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    staticMesh.SetStaticMesh(mesh);
-    staticMesh.SetMaterial(material);
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
+    staticMesh.SetLoadedMaterialHandle(materialHandle);
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(device.m_CreateBufferCount == 2);
     CHECK(device.m_CreateTextureCount == 1);
@@ -680,6 +895,9 @@ TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uni
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
 
     Ant::Scene::World world;
     Ant::Scene::Actor* disabledLightActor = world.ResolveActor(world.SpawnActor("DisabledLight"));
@@ -706,10 +924,11 @@ TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uni
 
     Ant::Scene::StaticMeshComponent& staticMesh =
         meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    staticMesh.SetStaticMesh(mesh);
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
 
     TestCommandList commandList;
@@ -743,6 +962,11 @@ TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset cha
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 2.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/First.antmesh", firstMesh);
+    assets.RegisterStaticMesh("Meshes/Replacement.antmesh", replacementMesh);
+    const Ant::Asset::AssetHandle firstMeshHandle = assets.Load("Meshes/First.antmesh");
+    const Ant::Asset::AssetHandle replacementMeshHandle = assets.Load("Meshes/Replacement.antmesh");
 
     Ant::Scene::World world;
     Ant::Scene::Actor* firstActor = world.ResolveActor(world.SpawnActor("FirstMesh"));
@@ -754,16 +978,17 @@ TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset cha
         firstActor->AddComponent<Ant::Scene::StaticMeshComponent>();
     Ant::Scene::StaticMeshComponent& secondStaticMesh =
         secondActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    firstStaticMesh.SetStaticMesh(firstMesh);
-    secondStaticMesh.SetStaticMesh(firstMesh);
+    firstStaticMesh.SetLoadedStaticMeshHandle(firstMeshHandle);
+    secondStaticMesh.SetLoadedStaticMeshHandle(firstMeshHandle);
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
     CHECK(device.m_CreateBufferCount == 4);
 
-    firstStaticMesh.SetStaticMesh(replacementMesh);
+    firstStaticMesh.SetLoadedStaticMeshHandle(replacementMeshHandle);
 
     REQUIRE(sceneRenderer.SyncWorld(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
@@ -779,6 +1004,9 @@ TEST_CASE("SceneRenderer SyncWorld removes inactive and destroyed mesh primitive
             Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
         },
         std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Triangle.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Triangle.antmesh");
 
     Ant::Scene::World world;
     const Ant::Scene::ActorHandle firstHandle = world.SpawnActor("FirstMesh");
@@ -792,11 +1020,12 @@ TEST_CASE("SceneRenderer SyncWorld removes inactive and destroyed mesh primitive
         firstActor->AddComponent<Ant::Scene::StaticMeshComponent>();
     Ant::Scene::StaticMeshComponent& secondStaticMesh =
         secondActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    firstStaticMesh.SetStaticMesh(mesh);
-    secondStaticMesh.SetStaticMesh(mesh);
+    firstStaticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
+    secondStaticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
 
     TestDevice device;
     Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
 

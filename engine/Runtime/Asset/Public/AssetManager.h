@@ -1,0 +1,53 @@
+#pragma once
+
+#include "AssetHandle.h"
+#include "AssetImporter.h"
+#include "AssetRegistry.h"
+#include "Handles/HandleTable.h"
+
+#include <cstddef>
+#include <map>
+#include <string>
+
+namespace Ant::Asset
+{
+    struct AssetLoadResult final
+    {
+        AssetHandle m_Handle;
+        bool m_bSuccess = false;
+        std::string m_ErrorMessage;
+
+        [[nodiscard]] bool IsValid() const noexcept { return m_bSuccess; }
+        [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }
+    };
+
+    class AssetManager final
+    {
+    public:
+        AssetManager(const AssetRegistry& registry, const AssetImporter& importer);
+        void Reset(const AssetRegistry& registry, const AssetImporter& importer);
+
+        [[nodiscard]] AssetLoadResult Load(const AssetReference& reference);
+        [[nodiscard]] AssetLoadResult Load(const AssetPath& path);
+
+        [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
+        [[nodiscard]] AssetHandle FindLoadedHandle(const AssetPath& path) const noexcept;
+
+        [[nodiscard]] bool Release(AssetHandle handle);
+        [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
+        [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
+
+    private:
+        [[nodiscard]] AssetLoadResult LoadData(const AssetData& data);
+        void RemoveCacheKeys(const LoadedAsset& asset);
+
+        const AssetRegistry* m_Registry = nullptr;
+        const AssetImporter* m_Importer = nullptr;
+        Ant::Core::HandleTable<LoadedAsset, AssetHandleTag> m_LoadedAssets;
+        std::map<std::string, AssetHandle> m_ByPath;
+        std::map<std::string, AssetHandle> m_ById;
+    };
+}

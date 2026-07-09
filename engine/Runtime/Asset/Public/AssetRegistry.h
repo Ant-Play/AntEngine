@@ -1,0 +1,76 @@
+#pragma once
+
+#include "AssetData.h"
+
+#include <cstddef>
+#include <filesystem>
+#include <map>
+#include <string>
+#include <vector>
+
+namespace Ant::Asset
+{
+    enum class AssetDiagnosticSeverity
+    {
+        Warning,
+        Error,
+    };
+
+    struct AssetDiagnostic final
+    {
+        AssetDiagnosticSeverity m_Severity = AssetDiagnosticSeverity::Warning;
+        std::string m_Message;
+        std::filesystem::path m_SourceFile;
+        AssetPath m_AssetPath;
+    };
+
+    struct AssetContentRoot final
+    {
+        std::string m_Name;
+        std::filesystem::path m_Path;
+    };
+
+    class AssetRegistry final
+    {
+    public:
+        void Clear();
+
+        template <typename TProjectContext>
+        void ScanContentRoots(const TProjectContext& context)
+        {
+            std::vector<AssetContentRoot> roots;
+            roots.reserve(context.GetContentRoots().size());
+            for (const auto& root : context.GetContentRoots())
+            {
+                roots.push_back(AssetContentRoot{
+                    .m_Name = root.m_Name,
+                    .m_Path = root.m_Path,
+                });
+            }
+            ScanContentRoots(context.GetProjectName(), roots);
+        }
+
+        void ScanContentRoots(std::string projectName, std::vector<AssetContentRoot> roots);
+
+        [[nodiscard]] const AssetData* FindById(const AssetId& id) const noexcept;
+        [[nodiscard]] const AssetData* FindByPath(const AssetPath& path) const noexcept;
+        [[nodiscard]] std::vector<AssetData> GetAssetsByType(AssetType type) const;
+        [[nodiscard]] std::vector<AssetData> EnumerateAssets() const;
+        [[nodiscard]] std::vector<AssetReference> GetDependencies(const AssetPath& path) const;
+        [[nodiscard]] const std::vector<AssetDiagnostic>& GetDiagnostics() const noexcept;
+
+    private:
+        void RebuildIndexes();
+        void AddDiagnostic(
+            AssetDiagnosticSeverity severity,
+            std::string message,
+            std::filesystem::path sourceFile = {},
+            AssetPath assetPath = {});
+
+        std::vector<AssetData> m_Assets;
+        std::vector<AssetDiagnostic> m_Diagnostics;
+        std::map<std::string, std::size_t> m_ByPath;
+        std::map<std::string, std::size_t> m_ById;
+        std::map<AssetType, std::vector<std::size_t>> m_ByType;
+    };
+}

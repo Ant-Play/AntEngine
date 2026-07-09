@@ -6,10 +6,12 @@ namespace Ant::Asset
 {
     MaterialAsset::MaterialAsset(
         Ant::Math::LinearColor baseColor,
-        Ant::SharedPtr<const TextureAsset> albedoTexture,
+        AssetReference albedoTextureReference,
+        AssetHandle loadedAlbedoTextureHandle,
         std::string debugName)
         : m_BaseColor(baseColor)
-        , m_AlbedoTexture(std::move(albedoTexture))
+        , m_AlbedoTextureReference(std::move(albedoTextureReference))
+        , m_LoadedAlbedoTextureHandle(loadedAlbedoTextureHandle)
         , m_DebugName(std::move(debugName))
     {
     }
@@ -19,9 +21,19 @@ namespace Ant::Asset
         return m_BaseColor;
     }
 
-    Ant::SharedPtr<const TextureAsset> MaterialAsset::GetAlbedoTexture() const noexcept
+    const AssetReference& MaterialAsset::GetAlbedoTextureReference() const noexcept
     {
-        return m_AlbedoTexture;
+        return m_AlbedoTextureReference;
+    }
+
+    AssetHandle MaterialAsset::GetLoadedAlbedoTextureHandle() const noexcept
+    {
+        return m_LoadedAlbedoTextureHandle;
+    }
+
+    void MaterialAsset::SetLoadedAlbedoTextureHandle(AssetHandle handle) noexcept
+    {
+        m_LoadedAlbedoTextureHandle = handle;
     }
 
     const std::string& MaterialAsset::GetDebugName() const noexcept

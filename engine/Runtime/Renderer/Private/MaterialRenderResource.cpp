@@ -27,10 +27,20 @@ namespace Ant::Render
         std::uint64_t revision,
         std::string debugName)
     {
+        return Init(device, material, nullptr, revision, std::move(debugName));
+    }
+
+    bool MaterialRenderResource::Init(
+        Ant::RHI::IRHIDevice& device,
+        const Ant::Asset::MaterialAsset& material,
+        const Ant::Asset::TextureAsset* albedoTexture,
+        std::uint64_t revision,
+        std::string debugName)
+    {
         return InitFromData(
             device,
             material.GetBaseColor(),
-            material.GetAlbedoTexture().Get(),
+            albedoTexture,
             revision,
             std::move(debugName));
     }

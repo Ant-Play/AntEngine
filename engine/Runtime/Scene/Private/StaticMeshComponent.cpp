@@ -16,27 +16,6 @@ namespace Ant::Scene
         }
     }
 
-    Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> StaticMeshComponent::GetStaticMesh() const noexcept
-    {
-        return m_StaticMesh;
-    }
-
-    bool StaticMeshComponent::HasStaticMesh() const noexcept
-    {
-        return m_StaticMesh != nullptr;
-    }
-
-    void StaticMeshComponent::SetStaticMesh(Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept
-    {
-        if (m_StaticMesh == staticMesh)
-        {
-            return;
-        }
-
-        m_StaticMesh = std::move(staticMesh);
-        AdvanceRevision(m_StaticMeshRevision);
-    }
-
     const Ant::Asset::AssetReference& StaticMeshComponent::GetStaticMeshReference() const noexcept
     {
         return m_StaticMeshReference;
@@ -53,30 +32,25 @@ namespace Ant::Scene
         AdvanceRevision(m_StaticMeshRevision);
     }
 
-    std::uint64_t StaticMeshComponent::GetStaticMeshRevision() const noexcept
+    Ant::Asset::AssetHandle StaticMeshComponent::GetLoadedStaticMeshHandle() const noexcept
     {
-        return m_StaticMeshRevision;
+        return m_StaticMeshHandle;
     }
 
-    Ant::SharedPtr<const Ant::Asset::MaterialAsset> StaticMeshComponent::GetMaterial() const noexcept
+    void StaticMeshComponent::SetLoadedStaticMeshHandle(Ant::Asset::AssetHandle staticMeshHandle) noexcept
     {
-        return m_Material;
-    }
-
-    bool StaticMeshComponent::HasMaterial() const noexcept
-    {
-        return m_Material != nullptr;
-    }
-
-    void StaticMeshComponent::SetMaterial(Ant::SharedPtr<const Ant::Asset::MaterialAsset> material) noexcept
-    {
-        if (m_Material == material)
+        if (m_StaticMeshHandle == staticMeshHandle)
         {
             return;
         }
 
-        m_Material = std::move(material);
-        AdvanceRevision(m_MaterialRevision);
+        m_StaticMeshHandle = staticMeshHandle;
+        AdvanceRevision(m_StaticMeshRevision);
+    }
+
+    std::uint64_t StaticMeshComponent::GetStaticMeshRevision() const noexcept
+    {
+        return m_StaticMeshRevision;
     }
 
     const Ant::Asset::AssetReference& StaticMeshComponent::GetMaterialReference() const noexcept
@@ -92,6 +66,22 @@ namespace Ant::Scene
         }
 
         m_MaterialReference = std::move(materialReference);
+        AdvanceRevision(m_MaterialRevision);
+    }
+
+    Ant::Asset::AssetHandle StaticMeshComponent::GetLoadedMaterialHandle() const noexcept
+    {
+        return m_MaterialHandle;
+    }
+
+    void StaticMeshComponent::SetLoadedMaterialHandle(Ant::Asset::AssetHandle materialHandle) noexcept
+    {
+        if (m_MaterialHandle == materialHandle)
+        {
+            return;
+        }
+
+        m_MaterialHandle = materialHandle;
         AdvanceRevision(m_MaterialRevision);
     }
 

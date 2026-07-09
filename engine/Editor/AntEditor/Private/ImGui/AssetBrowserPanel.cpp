@@ -39,27 +39,48 @@ namespace Ant::Editor
 #if defined(_WIN32)
                 if (ImGui::Begin("Asset Browser"))
                 {
-                    if (ImGui::Button("Refresh"))
+                    if (ImGui::Button("Rescan"))
                     {
-                        m_Context.GetAssetBrowserModel().Refresh();
+                        const EditorProjectOpenResult rescanResult = m_Context.RescanProject();
+                        (void)rescanResult;
                     }
+                    ImGui::SameLine();
+                    ImGui::Text("Diagnostics: %zu", m_Context.GetAssetBrowserModel().GetDiagnosticsCount());
 
                     const std::vector<EditorAssetEntry>& entries =
                         m_Context.GetAssetBrowserModel().GetEntries();
+                    bool bRefreshAfterLoad = false;
                     for (const EditorAssetEntry& entry : entries)
                     {
+                        ImGui::Separator();
                         ImGui::Text("%s", entry.m_DisplayName.c_str());
                         ImGuiTrace::TraceLastItem(
                             "Asset Browser",
                             "AssetText",
                             entry.m_DisplayName);
-                        ImGui::SameLine();
-                        const std::string buttonLabel = "Load##" + entry.m_Path.string();
+                        ImGui::Text("Path: %s", entry.m_AssetPathText.c_str());
+                        ImGui::Text("Type: %s", Ant::Asset::AssetTypeToString(entry.m_Type));
+                        ImGui::Text("Id: %s", entry.m_IdText.empty() ? "<none>" : entry.m_IdText.c_str());
+                        ImGui::Text(
+                            "State: %s%s",
+                            entry.m_bLoaded ? "Loaded" : "Not loaded",
+                            entry.m_bHasWarning ? " / Warning" : "");
+                        const std::string buttonLabel =
+                            "Load " + std::string(Ant::Asset::AssetTypeToString(entry.m_Type)) +
+                            "##" + entry.m_Path.string();
                         if (ImGui::Button(buttonLabel.c_str()))
                         {
-                            EditorAssetLoadResult loadResult =
-                                m_Context.GetAssetBrowserModel().LoadMesh(entry);
-                            if (loadResult.m_bSuccess && loadResult.m_StaticMesh != nullptr)
+                            EditorAssetLoadResult loadResult;
+                            if (entry.m_Type == Ant::Asset::AssetType::Scene)
+                            {
+                                loadResult = m_Context.LoadSceneAsset(entry);
+                            }
+                            else
+                            {
+                                loadResult = m_Context.GetAssetBrowserModel().LoadAsset(entry);
+                            }
+                            bRefreshAfterLoad = bRefreshAfterLoad || loadResult.m_bSuccess;
+                            if (loadResult.m_bSuccess && loadResult.m_Type == Ant::Asset::AssetType::StaticMesh)
                             {
                                 const std::string actorName = entry.m_Path.stem().string();
                                 const Ant::Scene::ActorHandle actorHandle =
@@ -69,12 +90,18 @@ namespace Ant::Editor
                                 {
                                     Ant::Scene::StaticMeshComponent& mesh =
                                         actor->AddComponent<Ant::Scene::StaticMeshComponent>();
-                                    mesh.SetStaticMesh(loadResult.m_StaticMesh);
+                                    mesh.SetStaticMeshReference(
+                                        Ant::Asset::AssetReference(entry.m_AssetPathText));
+                                    mesh.SetLoadedStaticMeshHandle(loadResult.m_Handle);
                                     actor->SetRootComponent(&mesh);
                                     m_Context.GetSelection().SetSelectedActor(actorHandle);
                                 }
                             }
                         }
+                    }
+                    if (bRefreshAfterLoad)
+                    {
+                        m_Context.GetAssetBrowserModel().Refresh();
                     }
                 }
                 ImGui::End();

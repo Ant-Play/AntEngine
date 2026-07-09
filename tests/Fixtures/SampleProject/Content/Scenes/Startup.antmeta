@@ -1,0 +1,10 @@
+{
+  "FileVersion": 1,
+  "Id": "44444444-5555-6666-7777-888888888888",
+  "Type": "Scene",
+  "Tags": { "Source": "Fixture" },
+  "Dependencies": [
+    { "Id": "11111111-2222-3333-4444-555555555555", "Path": "asset://Game/Meshes/Triangle.antmesh", "Type": "StaticMesh" },
+    { "Id": "22222222-3333-4444-5555-666666666666", "Path": "asset://Game/Materials/Checker.antmat", "Type": "Material" }
+  ]
+}

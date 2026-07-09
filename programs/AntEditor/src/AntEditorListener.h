@@ -65,9 +65,32 @@ namespace Ant::Editor
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
             EmitLogColorDemo();
 
-            m_Context.GetAssetBrowserModel().SetRoots({ std::filesystem::path(ANT_EDITOR_ASSET_ROOT) });
+            EditorProjectOpenResult projectOpenResult =
+                m_Context.OpenProject(m_RunMode.m_ProjectFile);
+            if (!projectOpenResult.IsValid())
+            {
+                ANT_LOG(
+                    LogAntEditor,
+                    Error,
+                    "Failed to open project {}: {}",
+                    m_RunMode.m_ProjectFile,
+                    projectOpenResult.GetErrorMessage());
+                loop.RequestExit();
+                return;
+            }
+            ANT_LOG(
+                LogAntEditor,
+                Display,
+                "Project opened: {}",
+                m_Context.GetProjectContext().GetProjectName());
+            ANT_LOG(
+                LogAntEditor,
+                Display,
+                "Asset Browser registry entries: {} diagnostics={}",
+                m_Context.GetAssetBrowserModel().GetEntries().size(),
+                m_Context.GetAssetBrowserModel().GetDiagnosticsCount());
+            BuildAntEditorDemoScene(m_Context.GetWorld(), m_Context.GetAssetManager());
             m_Context.GetAssetBrowserModel().Refresh();
-            BuildAntEditorDemoScene(m_Context.GetWorld());
 
             if (m_RunMode.m_bEnableDebugUI)
             {
@@ -248,6 +271,7 @@ namespace Ant::Editor
             rendererDesc.m_bEnableDebugLayer = false;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
+            rendererDesc.m_AssetManager = &m_Context.GetAssetManager();
             rendererDesc.m_DebugUIIniFilename = "AntEditorDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
             {

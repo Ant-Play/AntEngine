@@ -25,6 +25,12 @@ namespace Ant::Render
             const Ant::Asset::MaterialAsset& material,
             std::uint64_t revision,
             std::string debugName);
+        bool Init(
+            Ant::RHI::IRHIDevice& device,
+            const Ant::Asset::MaterialAsset& material,
+            const Ant::Asset::TextureAsset* albedoTexture,
+            std::uint64_t revision,
+            std::string debugName);
         bool InitFallback(
             Ant::RHI::IRHIDevice& device,
             const Ant::Math::LinearColor& baseColor,

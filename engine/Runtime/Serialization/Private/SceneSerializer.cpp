@@ -8,6 +8,7 @@
 #include "SceneObjectId.h"
 #include "SerializationDiagnostics.h"
 
+#include "AssetReference.h"
 #include "Actor.h"
 #include "PropertyInfo.h"
 #include "SceneReflection.h"
@@ -426,12 +427,16 @@ namespace Ant::Serialization
                     return true;
                 }
                 case Ant::Reflection::PropertyValueType::AssetReference:
-                    if (!StartsWith(text, "asset://"))
+                {
+                    Ant::Result<Ant::Asset::AssetReference, std::string> reference =
+                        Ant::Asset::AssetReference::Parse(text);
+                    if (!reference.HasValue())
                     {
                         return false;
                     }
-                    value = Ant::Reflection::PropertyValue::FromAssetReference(text);
+                    value = Ant::Reflection::PropertyValue::FromAssetReference(reference.GetValue().ToSerializedString());
                     return true;
+                }
                 default:
                     return false;
                 }

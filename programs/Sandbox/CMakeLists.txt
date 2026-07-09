@@ -11,8 +11,14 @@ target_link_libraries(AntSandbox PRIVATE
   Ant::DebugUI
   Ant::ImGui
   Ant::NullRHI
+  Ant::Project
   Ant::Renderer
   Ant::Scene
+  Ant::Serialization
+)
+
+target_compile_definitions(AntSandbox PRIVATE
+  ANT_DEFAULT_PROJECT_FILE="${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject/Sample.antproject"
 )
 
 if(WIN32)
@@ -28,7 +34,7 @@ if(ANT_BUILD_TESTS)
     "\\[Display\\]\\[LogEngineLoop\\] Engine loop exited\r?\n\\[Display\\]\\[LogCore\\] Shutdown memory summary: live=[0-9]+ peak=[0-9]+ allocations=[0-9]+ frees=[0-9]+"
   )
   set(ANT_SANDBOX_SMOKE_OUTPUT_REGEX
-    "\\[Display\\]\\[LogSandbox\\] AntEngine ${PROJECT_VERSION}\r?\n\\[Display\\]\\[LogSandbox\\] Vector3 dot: 32\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+    "\\[Display\\]\\[LogSandbox\\] AntEngine ${PROJECT_VERSION}\r?\n\\[Display\\]\\[LogSandbox\\] Vector3 dot: 32\r?\n\\[Display\\]\\[LogAssetRegistry\\] Asset scan complete: project=SampleProject roots=1 scanned=4 registered=4 diagnostics=0 warnings=0 duplicates=0\r?\n\\[Display\\]\\[LogSandbox\\] Project opened: SampleProject\r?\n\\[Display\\]\\[LogSandbox\\] Asset registry scan completed: entries=4 diagnostics=0\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
   )
 
   add_test(NAME AntSandboxSmoke COMMAND AntSandbox --smoke)
@@ -38,10 +44,10 @@ if(ANT_BUILD_TESTS)
 
   if(WIN32)
     set(ANT_SANDBOX_RENDER_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+      "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
     set(ANT_SANDBOX_DEBUGUI_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+      "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
 
     add_test(NAME AntSandboxRenderSmoke COMMAND AntSandbox --smoke-render)
@@ -52,7 +58,7 @@ if(ANT_BUILD_TESTS)
     add_test(NAME AntSandboxNullRHISmoke COMMAND AntSandbox --smoke-render --rhi=null)
     set_tests_properties(AntSandboxNullRHISmoke PROPERTIES
       PASS_REGULAR_EXPRESSION
-        "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+        "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
 
     add_test(NAME AntSandboxDebugUISmoke COMMAND AntSandbox --smoke-render --debug-ui)

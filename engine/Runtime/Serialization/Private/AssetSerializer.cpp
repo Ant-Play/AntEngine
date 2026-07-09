@@ -179,7 +179,16 @@ namespace Ant::Serialization
         output << "AntMaterial 1\n";
         output << "DebugName = \"" << EscapeString(document.m_DebugName) << "\"\n";
         output << "BaseColor = " << FormatColor(document.m_BaseColor) << "\n";
-        output << "AlbedoTexture = " << document.m_AlbedoTexture.GetPath() << "\n";
+        output << "AlbedoTexture = " << document.m_AlbedoTexture.ToSerializedString() << "\n";
+        if (document.m_AlbedoTexture.IsValid() && !document.m_AlbedoTexture.IsPersistent())
+        {
+            result.m_Diagnostics.Add(SerializationDiagnostic{
+                .m_Severity = SerializationDiagnosticSeverity::Warning,
+                .m_TypeName = "MaterialAsset",
+                .m_PropertyPath = BuildMaterialPath("AlbedoTexture"),
+                .m_Message = "saving non-persistent AlbedoTexture reference as path-only",
+            });
+        }
         result.m_Text = output.str();
         return result;
     }
@@ -251,18 +260,20 @@ namespace Ant::Serialization
             }
             else if (name == "AlbedoTexture")
             {
-                if (value.rfind("asset://", 0) != 0)
+                Ant::Result<Ant::Asset::AssetReference, std::string> reference =
+                    Ant::Asset::AssetReference::Parse(value);
+                if (!reference.HasValue())
                 {
                     AddMaterialError(
                         result.m_Diagnostics,
                         sourceName,
-                        "invalid AlbedoTexture",
+                        "invalid AlbedoTexture: " + reference.GetError(),
                         lineNumber,
                         FindColumn(rawLine, rawName),
                         "AlbedoTexture");
                     continue;
                 }
-                result.m_Document.m_AlbedoTexture = Ant::Asset::AssetReference(value);
+                result.m_Document.m_AlbedoTexture = reference.GetValue();
             }
             else
             {

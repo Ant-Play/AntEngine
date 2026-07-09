@@ -364,6 +364,94 @@ TEST_CASE("AssetSerializer round-trips minimal material documents", "[Serializat
     CHECK(secondSave.m_Text == saveResult.m_Text);
 }
 
+TEST_CASE("AssetSerializer round-trips persistent material texture references", "[Serialization][Asset][M9]")
+{
+    const auto id = Ant::Asset::AssetId::Parse("33333333-4444-5555-6666-777777777777");
+    const auto path = Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex");
+    REQUIRE(id.HasValue());
+    REQUIRE(path.HasValue());
+
+    Ant::Serialization::MaterialAssetDocument document;
+    document.m_DebugName = "Checker";
+    document.m_AlbedoTexture = Ant::Asset::AssetReference::FromIdAndPath(
+        id.GetValue(),
+        path.GetValue(),
+        Ant::Asset::AssetType::Texture);
+
+    Ant::Serialization::AssetSaveResult saveResult =
+        Ant::Serialization::AssetSerializer::SaveMaterial(document);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find(
+        "AlbedoTexture = AssetRef(Id=33333333-4444-5555-6666-777777777777, Path=asset://Game/Textures/Checker.anttex, Type=Texture)") !=
+        std::string::npos);
+
+    Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(saveResult.m_Text);
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    CHECK(loadResult.m_Document.m_AlbedoTexture.IsPersistent());
+    CHECK(loadResult.m_Document.m_AlbedoTexture.GetTypeHint() == Ant::Asset::AssetType::Texture);
+    CHECK(loadResult.m_Document.m_AlbedoTexture.GetAssetPath().ToString() == "asset://Game/Textures/Checker.anttex");
+}
+
+TEST_CASE("AssetSerializer reports diagnostics for malformed persistent references", "[Serialization][Asset][M9]")
+{
+    const std::string invalidId =
+        "AntMaterial 1\n"
+        "AlbedoTexture = AssetRef(Id=not-a-guid, Path=asset://Game/Textures/Checker.anttex, Type=Texture)\n";
+    Ant::Serialization::MaterialAssetLoadResult idResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(invalidId, "BadMaterial.antmat");
+    REQUIRE(idResult.m_Diagnostics.HasErrors());
+    CHECK(idResult.m_Diagnostics.GetRecords()[0].m_Message.find("guid") != std::string::npos);
+
+    const std::string invalidPath =
+        "AntMaterial 1\n"
+        "AlbedoTexture = AssetRef(Id=33333333-4444-5555-6666-777777777777, Path=asset://Game/../Checker.anttex, Type=Texture)\n";
+    Ant::Serialization::MaterialAssetLoadResult pathResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(invalidPath, "BadMaterial.antmat");
+    REQUIRE(pathResult.m_Diagnostics.HasErrors());
+    CHECK(pathResult.m_Diagnostics.GetRecords()[0].m_Message.find("path") != std::string::npos);
+
+    const std::string invalidType =
+        "AntMaterial 1\n"
+        "AlbedoTexture = AssetRef(Id=33333333-4444-5555-6666-777777777777, Path=asset://Game/Textures/Checker.anttex, Type=Typo)\n";
+    Ant::Serialization::MaterialAssetLoadResult typeResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(invalidType, "BadMaterial.antmat");
+    REQUIRE(typeResult.m_Diagnostics.HasErrors());
+    CHECK(typeResult.m_Diagnostics.GetRecords()[0].m_Message.find("type") != std::string::npos);
+}
+
+TEST_CASE("SceneSerializer loads and saves persistent asset references", "[Serialization][M9]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+
+    const std::string text =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Mesh\"\n"
+        "  Component 2 type=StaticMeshComponent\n"
+        "    StaticMesh = AssetRef(Id=11111111-2222-3333-4444-555555555555, Path=asset://Game/Meshes/Triangle.antmesh, Type=StaticMesh)\n"
+        "    Material = AssetRef(Id=22222222-3333-4444-5555-666666666666, Path=asset://Game/Materials/Checker.antmat, Type=Material)\n";
+
+    Ant::Scene::World world;
+    Ant::Serialization::SceneLoadResult loadResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(text, world, registry, "PersistentScene.antscene");
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    REQUIRE(world.GetActorCount() == 1);
+
+    const Ant::Scene::Actor* actor = nullptr;
+    world.ForEachActor([&](const Ant::Scene::Actor& candidate) { actor = &candidate; });
+    REQUIRE(actor != nullptr);
+    const auto* mesh = actor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(mesh != nullptr);
+    CHECK(mesh->GetStaticMeshReference().IsPersistent());
+    CHECK(mesh->GetMaterialReference().GetTypeHint() == Ant::Asset::AssetType::Material);
+
+    Ant::Serialization::SceneSaveResult saveResult =
+        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("StaticMesh = AssetRef(Id=11111111-2222-3333-4444-555555555555") != std::string::npos);
+    CHECK(saveResult.m_Text.find("Material = AssetRef(Id=22222222-3333-4444-5555-666666666666") != std::string::npos);
+}
+
 TEST_CASE("AssetSerializer round-trips the checked-in golden material fixture", "[Serialization][Asset][Fixture]")
 {
     const std::string goldenText = NormalizeLineEndings(ReadTextFile(

@@ -19,6 +19,11 @@ namespace Ant::Scene
     class World;
 }
 
+namespace Ant::Asset
+{
+    class AssetManager;
+}
+
 namespace Ant::DebugUI
 {
     class DebugUISystem;
@@ -33,6 +38,7 @@ namespace Ant::Render
         bool m_bEnableVSync = true;
         Ant::RHI::RHIBackendType m_Backend = Ant::RHI::RHIBackendType::Default;
         const Ant::Scene::World* m_World = nullptr;
+        const Ant::Asset::AssetManager* m_AssetManager = nullptr;
         Ant::DebugUI::DebugUISystem* m_DebugUI = nullptr;
         std::string m_DebugUIIniFilename;
         Ant::RHI::ClearColor m_ClearColor = Ant::RHI::ClearColor(0.02f, 0.04f, 0.08f, 1.0f);
