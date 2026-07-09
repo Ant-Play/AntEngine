@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <format>
 #include <sstream>
 #include <string>
 #include <vector>

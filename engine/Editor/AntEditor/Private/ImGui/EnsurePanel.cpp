@@ -62,12 +62,13 @@ namespace Ant::Editor
                             ImGuiTableFlags_RowBg |
                                 ImGuiTableFlags_BordersInnerV |
                                 ImGuiTableFlags_Resizable |
-                                ImGuiTableFlags_SizingStretchProp))
+                                ImGuiTableFlags_NoSavedSettings |
+                                ImGuiTableFlags_SizingStretchSame))
                     {
                         ImGui::TableSetupColumn("Hits", ImGuiTableColumnFlags_WidthFixed, 64.0f);
-                        ImGui::TableSetupColumn("Expression");
-                        ImGui::TableSetupColumn("Source");
-                        ImGui::TableSetupColumn("Message");
+                        ImGui::TableSetupColumn("Expression", ImGuiTableColumnFlags_WidthFixed, 260.0f);
+                        ImGui::TableSetupColumn("Source", ImGuiTableColumnFlags_WidthFixed, 260.0f);
+                        ImGui::TableSetupColumn("Message", ImGuiTableColumnFlags_WidthStretch, 1.0f);
                         ImGui::TableHeadersRow();
 
                         for (const EditorEnsureSummary& summary : summaries)

@@ -75,6 +75,69 @@ namespace Ant::Editor
             ImGui::DockBuilderFinish(dockspaceId);
         }
 
+        float GetPositiveSizeRef(const ImGuiDockNode& node, int axis)
+        {
+            const float sizeRef = node.SizeRef[axis];
+            if (sizeRef > 0.0f)
+            {
+                return sizeRef;
+            }
+
+            const float size = node.Size[axis];
+            return size > 0.0f ? size : 1.0f;
+        }
+
+        void NormalizeSplitSizeRefs(ImGuiDockNode& node, const ImVec2& nodeSize)
+        {
+            if (node.IsLeafNode())
+            {
+                return;
+            }
+
+            ImGuiDockNode* child0 = node.ChildNodes[0];
+            ImGuiDockNode* child1 = node.ChildNodes[1];
+            if (child0 == nullptr || child1 == nullptr)
+            {
+                return;
+            }
+
+            const int axis = static_cast<int>(node.SplitAxis);
+            const int crossAxis = axis == ImGuiAxis_X ? ImGuiAxis_Y : ImGuiAxis_X;
+            const float separatorSize = ImGui::GetStyle().DockingSeparatorSize;
+            const float availableSize = ImMax(nodeSize[axis] - separatorSize, 2.0f);
+            const float child0Ref = GetPositiveSizeRef(*child0, axis);
+            const float child1Ref = GetPositiveSizeRef(*child1, axis);
+            const float totalRef = child0Ref + child1Ref;
+            const float child0Ratio = totalRef > 0.0f ? child0Ref / totalRef : 0.5f;
+
+            ImVec2 child0Size = nodeSize;
+            ImVec2 child1Size = nodeSize;
+            child0Size[axis] = ImClamp(ImTrunc(availableSize * child0Ratio + 0.5f), 1.0f, availableSize - 1.0f);
+            child1Size[axis] = availableSize - child0Size[axis];
+            child0Size[crossAxis] = nodeSize[crossAxis];
+            child1Size[crossAxis] = nodeSize[crossAxis];
+
+            child0->SizeRef[axis] = child0Size[axis];
+            child1->SizeRef[axis] = child1Size[axis];
+            child0->SizeRef[crossAxis] = child0Size[crossAxis];
+            child1->SizeRef[crossAxis] = child1Size[crossAxis];
+
+            NormalizeSplitSizeRefs(*child0, child0Size);
+            NormalizeSplitSizeRefs(*child1, child1Size);
+        }
+
+        void NormalizeEditorDockspaceSizeRefs(ImGuiDockNode& dockspaceNode, const ImVec2& dockspaceSize)
+        {
+            if (dockspaceSize.x <= 0.0f || dockspaceSize.y <= 0.0f)
+            {
+                return;
+            }
+
+            dockspaceNode.Size = dockspaceSize;
+            dockspaceNode.SizeRef = dockspaceSize;
+            NormalizeSplitSizeRefs(dockspaceNode, dockspaceSize);
+        }
+
         void TraceOptionalWindow(
             std::ostringstream& stream,
             const char* label,
@@ -225,6 +288,10 @@ namespace Ant::Editor
                 {
                     BuildDefaultEditorDockspaceLayout(dockspaceId, dockspacePos, dockspaceSize);
                     m_bRequestLayoutReset = false;
+                }
+                if (ImGuiDockNode* dockspaceNode = ImGui::DockBuilderGetNode(dockspaceId))
+                {
+                    NormalizeEditorDockspaceSizeRefs(*dockspaceNode, dockspaceSize);
                 }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
                 TraceDockspaceGeometry(

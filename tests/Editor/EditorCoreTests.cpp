@@ -41,9 +41,53 @@ namespace
     std::filesystem::path EditorAssetTempRoot()
     {
         const auto suffix = std::chrono::steady_clock::now().time_since_epoch().count();
-        return std::filesystem::current_path() /
+        return std::filesystem::temp_directory_path() /
             ("EditorAssetBrowserModelTests-" + std::to_string(suffix));
     }
+
+    class ScopedEditorAssetTempRoot final
+    {
+    public:
+        ScopedEditorAssetTempRoot()
+            : m_Path(EditorAssetTempRoot())
+        {
+            std::error_code cleanupError;
+            std::filesystem::remove_all(m_Path, cleanupError);
+            REQUIRE_FALSE(cleanupError);
+
+            std::error_code createError;
+            std::filesystem::create_directories(m_Path, createError);
+            REQUIRE_FALSE(createError);
+        }
+
+        ~ScopedEditorAssetTempRoot()
+        {
+            if (m_bCleaned)
+            {
+                return;
+            }
+
+            std::error_code cleanupError;
+            std::filesystem::remove_all(m_Path, cleanupError);
+        }
+
+        [[nodiscard]] const std::filesystem::path& GetPath() const noexcept
+        {
+            return m_Path;
+        }
+
+        void CleanupAndRequire()
+        {
+            std::error_code cleanupError;
+            std::filesystem::remove_all(m_Path, cleanupError);
+            CHECK_FALSE(cleanupError);
+            m_bCleaned = true;
+        }
+
+    private:
+        std::filesystem::path m_Path;
+        bool m_bCleaned = false;
+    };
 
     const Ant::Editor::EditorAssetEntry* FindAssetEntry(
         const std::vector<Ant::Editor::EditorAssetEntry>& entries,
@@ -103,6 +147,14 @@ namespace
             .m_ThreadIdText = "editor-thread",
         };
     }
+}
+
+TEST_CASE("Editor asset tests use the system temporary directory", "[Editor][Asset]")
+{
+    const std::filesystem::path root = EditorAssetTempRoot();
+    std::error_code equivalentError;
+    CHECK(std::filesystem::equivalent(root.parent_path(), std::filesystem::temp_directory_path(), equivalentError));
+    CHECK_FALSE(equivalentError);
 }
 
 TEST_CASE("EditorSelection stores actor handles and clears invalid selection", "[Editor]")
@@ -319,10 +371,8 @@ TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast cha
 
 TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load results", "[Editor]")
 {
-    const std::filesystem::path root = EditorAssetTempRoot();
-    std::error_code cleanupError;
-    std::filesystem::remove_all(root, cleanupError);
-    std::filesystem::create_directories(root);
+    ScopedEditorAssetTempRoot tempRoot;
+    const std::filesystem::path& root = tempRoot.GetPath();
 
     const std::filesystem::path validMesh = root / "Triangle.antmesh";
     const std::filesystem::path invalidMesh = root / "Broken.antmesh";
@@ -361,15 +411,13 @@ TEST_CASE("EditorAssetBrowserModel enumerates antmesh files and reports load res
     CHECK_FALSE(brokenResult.m_bSuccess);
     CHECK_FALSE(brokenResult.m_ErrorMessage.empty());
 
-    std::filesystem::remove_all(root, cleanupError);
+    tempRoot.CleanupAndRequire();
 }
 
 TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports diagnostics", "[Editor][Asset]")
 {
-    const std::filesystem::path root = EditorAssetTempRoot();
-    std::error_code cleanupError;
-    std::filesystem::remove_all(root, cleanupError);
-    std::filesystem::create_directories(root);
+    ScopedEditorAssetTempRoot tempRoot;
+    const std::filesystem::path& root = tempRoot.GetPath();
 
     {
         std::ofstream output(root / "Checker.antmat");
@@ -411,7 +459,7 @@ TEST_CASE("EditorAssetBrowserModel recognizes M8 asset documents and reports dia
     CHECK_FALSE(brokenResult.m_Diagnostics.GetRecords().empty());
     CHECK(brokenResult.m_Diagnostics.GetRecords()[0].m_FilePath.find("Broken.antmat") != std::string::npos);
 
-    std::filesystem::remove_all(root, cleanupError);
+    tempRoot.CleanupAndRequire();
 }
 
 TEST_CASE("EditorLogBuffer keeps a larger bounded history and reports drops", "[Editor]")
@@ -632,6 +680,21 @@ TEST_CASE("Editor log console exposes toolbar category severity and count contro
     CHECK(logConsoleSource.find("m_Fields") != std::string::npos);
 }
 
+TEST_CASE("Editor log console table uses explicit non-persisted column sizing", "[Editor][Log]")
+{
+    const std::string logConsoleSource = ReadEditorImGuiSource("LogConsolePanel.cpp");
+
+    CHECK(logConsoleSource.find("ImGuiTableFlags_NoSavedSettings") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGuiTableFlags_SizingStretchSame") != std::string::npos);
+    CHECK(logConsoleSource.find("ImGuiTableFlags_SizingStretchProp") == std::string::npos);
+    CHECK(logConsoleSource.find(
+              "ImGui::TableSetupColumn(\n                                \"Message\",\n                                ImGuiTableColumnFlags_WidthStretch,\n                                1.0f)") !=
+        std::string::npos);
+    CHECK(logConsoleSource.find(
+              "ImGui::TableSetupColumn(\n                                \"Context\",\n                                ImGuiTableColumnFlags_WidthFixed") !=
+        std::string::npos);
+}
+
 TEST_CASE("Editor diagnostics panels expose log categories ensures and reports", "[Editor][Diagnostics]")
 {
     const std::string logCategorySource = ReadEditorImGuiSource("LogCategoryPanel.cpp");
@@ -664,6 +727,34 @@ TEST_CASE("Editor diagnostics panels expose log categories ensures and reports",
     CHECK(registrySource.find("CreateLogCategoryPanel") != std::string::npos);
     CHECK(registrySource.find("CreateEnsurePanel") != std::string::npos);
     CHECK(registrySource.find("CreateDiagnosticsReportPanel") != std::string::npos);
+}
+
+TEST_CASE("Editor log category table uses explicit non-persisted column sizing", "[Editor][Diagnostics][Log]")
+{
+    const std::string logCategorySource = ReadEditorImGuiSource("LogCategoryPanel.cpp");
+
+    CHECK(logCategorySource.find("ImGuiTableFlags_NoSavedSettings") != std::string::npos);
+    CHECK(logCategorySource.find("ImGuiTableFlags_SizingStretchSame") != std::string::npos);
+    CHECK(logCategorySource.find("ImGuiTableFlags_SizingStretchProp") == std::string::npos);
+    CHECK(logCategorySource.find(
+              "ImGui::TableSetupColumn(\"Category\", ImGuiTableColumnFlags_WidthStretch, 1.0f)") !=
+        std::string::npos);
+    CHECK(logCategorySource.find(
+              "ImGui::TableSetupColumn(\"Break\", ImGuiTableColumnFlags_WidthFixed") !=
+        std::string::npos);
+}
+
+TEST_CASE("Editor ensure summary table uses explicit non-persisted column sizing", "[Editor][Diagnostics]")
+{
+    const std::string ensureSource = ReadEditorImGuiSource("EnsurePanel.cpp");
+
+    CHECK(ensureSource.find("ImGuiTableFlags_NoSavedSettings") != std::string::npos);
+    CHECK(ensureSource.find("ImGuiTableFlags_SizingStretchSame") != std::string::npos);
+    CHECK(ensureSource.find("ImGuiTableFlags_SizingStretchProp") == std::string::npos);
+    CHECK(ensureSource.find("ImGui::TableSetupColumn(\"Hits\", ImGuiTableColumnFlags_WidthFixed, 64.0f)") !=
+        std::string::npos);
+    CHECK(ensureSource.find("ImGui::TableSetupColumn(\"Message\", ImGuiTableColumnFlags_WidthStretch, 1.0f)") !=
+        std::string::npos);
 }
 
 TEST_CASE("Editor viewport panel presents a texture image without scene draw callbacks", "[Editor][Viewport]")

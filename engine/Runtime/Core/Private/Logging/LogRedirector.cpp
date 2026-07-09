@@ -26,7 +26,7 @@ namespace Ant::Core
 
         for (const LogRecord& record : backlog)
         {
-            sinkToReplay->Serialize(record);
+            SerializeToSink(sinkToReplay, record);
         }
     }
 
@@ -45,10 +45,20 @@ namespace Ant::Core
 
     void LogRedirector::SerializeBacklog(ILogSink& sink) const
     {
-        std::scoped_lock lock(m_Mutex);
-        for (const LogRecord& record : m_Backlog)
+        if (sink.RequiresMainThread())
         {
-            sink.Serialize(record);
+            return;
+        }
+
+        std::vector<LogRecord> backlog;
+        {
+            std::scoped_lock lock(m_Mutex);
+            backlog = m_Backlog;
+        }
+
+        for (const LogRecord& record : backlog)
+        {
+            SerializeRecordToSink(sink, record);
         }
     }
 
@@ -65,9 +75,20 @@ namespace Ant::Core
                     m_Backlog.erase(m_Backlog.begin());
                 }
             }
+            bool bRequiresMainThreadSink = false;
+            for (const Ant::SharedPtr<ILogSink>& sink : m_Sinks)
+            {
+                if (sink->RequiresMainThread())
+                {
+                    bRequiresMainThreadSink = true;
+                    break;
+                }
+            }
+
             bQueueRecord =
                 m_bAsyncEnabled.load(std::memory_order_acquire) &&
-                record.m_Verbosity != LogVerbosity::Fatal;
+                record.m_Verbosity != LogVerbosity::Fatal &&
+                !bRequiresMainThreadSink;
         }
 
         if (bQueueRecord)
@@ -102,6 +123,12 @@ namespace Ant::Core
         return m_bAsyncEnabled.load(std::memory_order_acquire);
     }
 
+    void LogRedirector::SetMainThreadDispatcher(MainThreadDispatcher dispatcher)
+    {
+        std::scoped_lock lock(m_Mutex);
+        m_MainThreadDispatcher = std::move(dispatcher);
+    }
+
     void LogRedirector::FlushQueuedRecords()
     {
         std::vector<LogRecord> records = m_AsyncQueue.Drain();
@@ -132,6 +159,50 @@ namespace Ant::Core
         return m_Backlog;
     }
 
+    void LogRedirector::SerializeRecordToSink(ILogSink& sink, const LogRecord& record)
+    {
+        if (record.m_Verbosity == LogVerbosity::Fatal && !sink.CanUseDuringFatal())
+        {
+            return;
+        }
+
+        if (!record.m_Fields.empty() && !sink.SupportsStructuredRecord())
+        {
+            LogRecord textRecord = record;
+            textRecord.m_Fields.clear();
+            sink.Serialize(textRecord);
+            return;
+        }
+
+        sink.Serialize(record);
+    }
+
+    void LogRedirector::SerializeToSink(const Ant::SharedPtr<ILogSink>& sink, const LogRecord& record)
+    {
+        if (!sink->RequiresMainThread())
+        {
+            SerializeRecordToSink(*sink, record);
+            return;
+        }
+
+        MainThreadDispatcher dispatcher;
+        {
+            std::scoped_lock lock(m_Mutex);
+            dispatcher = m_MainThreadDispatcher;
+        }
+
+        if (!dispatcher)
+        {
+            return;
+        }
+
+        dispatcher(
+            [sink, record]()
+            {
+                SerializeRecordToSink(*sink, record);
+            });
+    }
+
     void LogRedirector::SerializeToSinks(const LogRecord& record)
     {
         std::vector<Ant::SharedPtr<ILogSink>> sinks;
@@ -142,7 +213,7 @@ namespace Ant::Core
 
         for (const Ant::SharedPtr<ILogSink>& sink : sinks)
         {
-            sink->Serialize(record);
+            SerializeToSink(sink, record);
         }
     }
 }

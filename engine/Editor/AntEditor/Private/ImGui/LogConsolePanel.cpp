@@ -123,7 +123,8 @@ namespace Ant::Editor
                                 ImGuiTableFlags_RowBg |
                                     ImGuiTableFlags_BordersInnerV |
                                     ImGuiTableFlags_Resizable |
-                                    ImGuiTableFlags_SizingStretchProp))
+                                    ImGuiTableFlags_NoSavedSettings |
+                                    ImGuiTableFlags_SizingStretchSame))
                         {
                             ImGui::TableSetupColumn(
                                 "Level",
@@ -137,7 +138,10 @@ namespace Ant::Editor
                                 "Context",
                                 ImGuiTableColumnFlags_WidthFixed,
                                 220.0f);
-                            ImGui::TableSetupColumn("Message");
+                            ImGui::TableSetupColumn(
+                                "Message",
+                                ImGuiTableColumnFlags_WidthStretch,
+                                1.0f);
                             ImGui::TableHeadersRow();
 
                             ImGuiListClipper clipper;

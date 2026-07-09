@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -30,6 +31,11 @@ namespace
             Records.push_back(record);
         }
 
+        [[nodiscard]] bool SupportsStructuredRecord() const noexcept override
+        {
+            return true;
+        }
+
         void Flush() override
         {
             ++FlushCount;
@@ -38,6 +44,47 @@ namespace
         std::vector<Ant::Core::LogRecord> Records;
         int FlushCount = 0;
     };
+
+    class ConfigurableLogSink final : public Ant::Core::ILogSink
+    {
+    public:
+        void Serialize(const Ant::Core::LogRecord& record) override
+        {
+            Records.push_back(record);
+        }
+
+        [[nodiscard]] bool CanUseDuringFatal() const noexcept override
+        {
+            return m_bCanUseDuringFatal;
+        }
+
+        [[nodiscard]] bool RequiresMainThread() const noexcept override
+        {
+            return m_bRequiresMainThread;
+        }
+
+        [[nodiscard]] bool SupportsStructuredRecord() const noexcept override
+        {
+            return m_bSupportsStructuredRecord;
+        }
+
+        bool m_bCanUseDuringFatal = true;
+        bool m_bRequiresMainThread = false;
+        bool m_bSupportsStructuredRecord = false;
+        std::vector<Ant::Core::LogRecord> Records;
+    };
+
+#if defined(ANT_LOG_CONTEXT)
+#define ANT_TEST_HAS_LOG_CONTEXT 1
+#else
+#define ANT_TEST_HAS_LOG_CONTEXT 0
+#endif
+
+#if defined(ANT_LOG_STRUCTURED)
+#define ANT_TEST_HAS_LOG_STRUCTURED 1
+#else
+#define ANT_TEST_HAS_LOG_STRUCTURED 0
+#endif
 
     class ScopedLogSink final
     {
@@ -252,6 +299,31 @@ TEST_CASE("Structured logs store fields on the record", "[Core][Log]")
     CHECK(sink->Records[0].m_Fields[0].m_Value == "ExampleMesh");
     CHECK(sink->Records[0].m_Fields[1].m_Name == "Count");
     CHECK(sink->Records[0].m_Fields[1].m_Value == "3");
+}
+
+TEST_CASE("Structured log macros emit context fields", "[Core][Log]")
+{
+#if ANT_TEST_HAS_LOG_CONTEXT && ANT_TEST_HAS_LOG_STRUCTURED
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    ANT_LOG_STRUCTURED(
+        LogCoreTests,
+        Display,
+        "asset loaded",
+        ANT_LOG_FIELD("Asset", "ExampleMesh"),
+        ANT_LOG_CONTEXT("Phase", "Import"));
+
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].m_Message == "asset loaded");
+    REQUIRE(sink->Records[0].m_Fields.size() == 2);
+    CHECK(sink->Records[0].m_Fields[0].m_Name == "Asset");
+    CHECK(sink->Records[0].m_Fields[0].m_Value == "ExampleMesh");
+    CHECK(sink->Records[0].m_Fields[1].m_Name == "Phase");
+    CHECK(sink->Records[0].m_Fields[1].m_Value == "Import");
+#else
+    FAIL("ANT_LOG_CONTEXT and ANT_LOG_STRUCTURED must be defined");
+#endif
 }
 
 TEST_CASE("Structured log formatters expose fields", "[Core][Log]")
@@ -625,6 +697,69 @@ TEST_CASE("LogRedirector fatal records flush queued records before themselves", 
     CHECK(sink->Records[1].m_Message == "fatal");
 }
 
+TEST_CASE("LogRedirector consumes sink traits while routing records", "[Core][Log]")
+{
+    Ant::Core::LogRedirector redirector(4);
+    auto nonFatalSink = Ant::MakeShared<ConfigurableLogSink>();
+    auto mainThreadSink = Ant::MakeShared<ConfigurableLogSink>();
+    auto textOnlySink = Ant::MakeShared<ConfigurableLogSink>();
+    auto structuredSink = Ant::MakeShared<ConfigurableLogSink>();
+
+    nonFatalSink->m_bCanUseDuringFatal = false;
+    mainThreadSink->m_bRequiresMainThread = true;
+    structuredSink->m_bSupportsStructuredRecord = true;
+
+    redirector.AddSink(nonFatalSink, false);
+    redirector.AddSink(mainThreadSink, false);
+    redirector.AddSink(textOnlySink, false);
+    redirector.AddSink(structuredSink, false);
+
+    redirector.SetAsyncEnabled(true);
+
+    Ant::Core::LogRecord structured = MakeTestRecord(1, "structured");
+    structured.m_Fields.push_back(ANT_LOG_FIELD("Asset", "ExampleMesh"));
+    redirector.Serialize(structured);
+
+    CHECK(mainThreadSink->Records.empty());
+    REQUIRE(textOnlySink->Records.size() == 1);
+    CHECK(textOnlySink->Records[0].m_Fields.empty());
+    REQUIRE(structuredSink->Records.size() == 1);
+    REQUIRE(structuredSink->Records[0].m_Fields.size() == 1);
+    CHECK(structuredSink->Records[0].m_Fields[0].m_Name == "Asset");
+
+    Ant::Core::LogRecord fatal = MakeTestRecord(2, "fatal");
+    fatal.m_Verbosity = Ant::Core::LogVerbosity::Fatal;
+    redirector.Serialize(fatal);
+
+    REQUIRE(nonFatalSink->Records.size() == 1);
+    CHECK(nonFatalSink->Records[0].m_Message == "structured");
+}
+
+TEST_CASE("LogRedirector dispatches main-thread sinks through dispatcher", "[Core][Log]")
+{
+    Ant::Core::LogRedirector redirector(4);
+    auto mainThreadSink = Ant::MakeShared<ConfigurableLogSink>();
+    mainThreadSink->m_bRequiresMainThread = true;
+
+    std::vector<std::function<void()>> dispatchedWork;
+    redirector.SetMainThreadDispatcher(
+        [&dispatchedWork](std::function<void()> work)
+        {
+            dispatchedWork.push_back(std::move(work));
+        });
+    redirector.AddSink(mainThreadSink, false);
+    redirector.SetAsyncEnabled(true);
+
+    redirector.Serialize(MakeTestRecord(1, "main thread only"));
+
+    CHECK(mainThreadSink->Records.empty());
+    REQUIRE(dispatchedWork.size() == 1);
+
+    dispatchedWork[0]();
+    REQUIRE(mainThreadSink->Records.size() == 1);
+    CHECK(mainThreadSink->Records[0].m_Message == "main thread only");
+}
+
 TEST_CASE("RingBufferLogSink preserves newest records", "[Core][Log]")
 {
     Ant::SharedPtr<Ant::Core::RingBufferLogSink> ring =
@@ -693,10 +828,25 @@ TEST_CASE("Log sinks expose initial trait policy", "[Core][Log]")
 
         CHECK_FALSE(ringSink->CanUseDuringFatal());
         CHECK_FALSE(ringSink->RequiresMainThread());
-        CHECK_FALSE(ringSink->SupportsStructuredRecord());
+        CHECK(ringSink->SupportsStructuredRecord());
     }
 
     std::filesystem::remove(filePath);
+}
+
+TEST_CASE("LogCommand includes format for std format usage", "[Core][Log][Source]")
+{
+    const std::filesystem::path sourcePath =
+        std::filesystem::path(ANT_ENGINE_SOURCE_DIR) /
+        "engine/Runtime/Core/Private/Logging/LogCommand.cpp";
+    std::ifstream input(sourcePath);
+    REQUIRE(input);
+    const std::string source{
+        std::istreambuf_iterator<char>(input),
+        std::istreambuf_iterator<char>() };
+
+    CHECK(source.find("#include <format>") != std::string::npos);
+    CHECK(source.find("std::format(") != std::string::npos);
 }
 
 TEST_CASE("Fatal logs flush sinks before assertion handling", "[Core][Log]")

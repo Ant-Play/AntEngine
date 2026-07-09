@@ -7,6 +7,7 @@
 
 #include <atomic>
 #include <cstddef>
+#include <functional>
 #include <mutex>
 #include <vector>
 
@@ -15,6 +16,8 @@ namespace Ant::Core
     class LogRedirector final
     {
     public:
+        using MainThreadDispatcher = std::function<void(std::function<void()>)>;
+
         explicit LogRedirector(std::size_t backlogCapacity = 128);
 
         void AddSink(Ant::SharedPtr<ILogSink> sink, bool bReplayBacklog);
@@ -24,11 +27,14 @@ namespace Ant::Core
         void Serialize(const LogRecord& record);
         void SetAsyncEnabled(bool bEnabled);
         [[nodiscard]] bool IsAsyncEnabled() const noexcept;
+        void SetMainThreadDispatcher(MainThreadDispatcher dispatcher);
         void FlushQueuedRecords();
         void Flush();
         [[nodiscard]] std::vector<LogRecord> SnapshotBacklog() const;
 
     private:
+        static void SerializeRecordToSink(ILogSink& sink, const LogRecord& record);
+        void SerializeToSink(const Ant::SharedPtr<ILogSink>& sink, const LogRecord& record);
         void SerializeToSinks(const LogRecord& record);
 
         mutable std::mutex m_Mutex;
@@ -37,5 +43,6 @@ namespace Ant::Core
         AsyncLogQueue m_AsyncQueue;
         std::size_t m_BacklogCapacity = 128;
         std::atomic_bool m_bAsyncEnabled = false;
+        MainThreadDispatcher m_MainThreadDispatcher;
     };
 }

@@ -68,6 +68,7 @@ namespace Ant::Core
         explicit RingBufferLogSink(std::size_t capacity);
         void Serialize(const LogRecord& record) override;
         [[nodiscard]] bool CanUseDuringFatal() const noexcept override { return false; }
+        [[nodiscard]] bool SupportsStructuredRecord() const noexcept override { return true; }
         [[nodiscard]] std::vector<LogRecord> Snapshot() const;
 
     private:

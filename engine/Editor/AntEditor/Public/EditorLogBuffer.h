@@ -44,6 +44,7 @@ namespace Ant::Editor
         explicit EditorLogBuffer(std::size_t capacity = DefaultCapacity);
 
         void Serialize(const Ant::Core::LogRecord& record) override;
+        [[nodiscard]] bool SupportsStructuredRecord() const noexcept override { return true; }
         void Clear();
         [[nodiscard]] std::size_t GetCapacity() const noexcept { return m_Capacity; }
         [[nodiscard]] std::size_t GetDroppedRecordCount() const;

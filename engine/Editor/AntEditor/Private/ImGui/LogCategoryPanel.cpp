@@ -63,14 +63,15 @@ namespace Ant::Editor
                             ImGuiTableFlags_RowBg |
                                 ImGuiTableFlags_BordersInnerV |
                                 ImGuiTableFlags_Resizable |
-                                ImGuiTableFlags_SizingStretchProp))
+                                ImGuiTableFlags_NoSavedSettings |
+                                ImGuiTableFlags_SizingStretchSame))
                     {
-                        ImGui::TableSetupColumn("Category");
-                        ImGui::TableSetupColumn("Current");
-                        ImGui::TableSetupColumn("Default");
-                        ImGui::TableSetupColumn("Compiled");
-                        ImGui::TableSetupColumn("Override");
-                        ImGui::TableSetupColumn("Break");
+                        ImGui::TableSetupColumn("Category", ImGuiTableColumnFlags_WidthStretch, 1.0f);
+                        ImGui::TableSetupColumn("Current", ImGuiTableColumnFlags_WidthFixed, 96.0f);
+                        ImGui::TableSetupColumn("Default", ImGuiTableColumnFlags_WidthFixed, 96.0f);
+                        ImGui::TableSetupColumn("Compiled", ImGuiTableColumnFlags_WidthFixed, 96.0f);
+                        ImGui::TableSetupColumn("Override", ImGuiTableColumnFlags_WidthFixed, 112.0f);
+                        ImGui::TableSetupColumn("Break", ImGuiTableColumnFlags_WidthFixed, 56.0f);
                         ImGui::TableHeadersRow();
 
                         for (const Ant::Core::LogCategorySnapshot& snapshot : snapshots)

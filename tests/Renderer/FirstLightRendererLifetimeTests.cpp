@@ -541,6 +541,26 @@ TEST_CASE("Editor dockspace owns a recoverable default layout", "[Editor][DebugU
     CHECK(source.find("m_bRequestLayoutReset = false") != std::string::npos);
 }
 
+TEST_CASE("Editor dockspace rescales split size refs before docking", "[Editor][DebugUI][Docking]")
+{
+    const std::string source = ReadEditorDockspacePanelSource();
+
+    CHECK(source.find("NormalizeEditorDockspaceSizeRefs(") != std::string::npos);
+    CHECK(source.find("NormalizeSplitSizeRefs(") != std::string::npos);
+    CHECK(source.find("ImGui::GetStyle().DockingSeparatorSize") != std::string::npos);
+    CHECK(source.find("node.SplitAxis") != std::string::npos);
+    CHECK(source.find("node.ChildNodes[0]") != std::string::npos);
+    CHECK(source.find("node.ChildNodes[1]") != std::string::npos);
+    CHECK(source.find("child0->SizeRef[axis]") != std::string::npos);
+    CHECK(source.find("child1->SizeRef[axis]") != std::string::npos);
+    CHECK(source.find("child0Size[axis]") != std::string::npos);
+    CHECK(source.find("child1Size[axis]") != std::string::npos);
+    CHECK(source.find("NormalizeEditorDockspaceSizeRefs(*dockspaceNode, dockspaceSize)") !=
+        std::string::npos);
+    CHECK(source.find("NormalizeEditorDockspaceSizeRefs(*dockspaceNode, dockspaceSize)") <
+        source.find("ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f))"));
+}
+
 TEST_CASE("Editor and Sandbox use separate DebugUI ini files", "[Renderer][DebugUI]")
 {
     const std::string rendererHeader = ReadFirstLightRendererHeader();
