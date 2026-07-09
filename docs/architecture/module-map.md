@@ -15,8 +15,16 @@ Path: `engine/Runtime/Core`
 Responsibilities:
 
 - engine name and version
-- UE-like assertions through `ANT_CHECK`, `ANT_VERIFY`, and `ANT_ENSURE`
-- logging categories through `ANT_LOG`, `ANT_CLOG`, and `LogCategory`
+- diagnostics build gates through `ANT_DO_CHECK`, `ANT_DO_GUARD_SLOW`,
+  `ANT_DO_ENSURE`, and `ANT_NO_LOGGING`
+- UE-like assertions, verifies, ensures, slow guards, no-entry, no-reentry,
+  no-recursion, and unimplemented guards through the `ANT_` diagnostics macros
+- logging categories, registry, runtime suppression, log commands, and sinks
+  through `ANT_LOG`, `ANT_CLOG`, `LogCategory`, and `LogRegistry`
+- log redirector, fixed backlog, optional async queue, sink traits, structured
+  log fields, verbose text formatting, and JSON-lines formatting
+- handled ensure and fatal diagnostic report model, formatting, file writing,
+  and stack-trace facade
 - monotonic time utilities through `PlatformTime`, `TimeSpan`, `Timeout`, and `App`
 - public service headers grouped under `Misc`, `Logging`, and `HAL`
 - foundational Math headers under `Core/Public/Math`, included as `Math/...`
@@ -194,8 +202,10 @@ Path: `engine/Editor/AntEditor`
 Responsibilities:
 
 - editor-side models for scene hierarchy, inspector, asset browser, selection,
-  and log views;
+  log views, and diagnostics reports;
 - private ImGui panel adapters that present those models through DebugUI;
+- diagnostics panels for log category overrides, handled ensure summaries, and
+  recent fatal/ensure reports;
 - viewport panel size request and image presentation for the offscreen editor
   viewport;
 - public editor headers that stay model-oriented and ImGui-free;
@@ -222,6 +232,8 @@ Responsibilities:
   checks
 - supports `--debug-ui` with `--smoke-render` to exercise the DebugUI-backed
   first-light overlay
+- supports `--log-cmds` for startup log category and global verbosity commands
+- writes handled ensure and fatal diagnostics reports under `Saved/Diagnostics`
 - registers D3D12 on Windows and NullRHI at the program boundary
 - becomes the early runtime playground before the editor exists
 
@@ -238,6 +250,8 @@ Responsibilities:
 - supports `--smoke-render` for bounded render smoke checks;
 - supports `--smoke-render --rhi=null` for bounded NullRHI renderer lifecycle
   checks with DebugUI disabled;
+- supports `--log-cmds` for startup log category and global verbosity commands;
+- writes handled ensure and fatal diagnostics reports under `Saved/Diagnostics`;
 - registers D3D12 on Windows and NullRHI at the program boundary;
 - validates dock layout, viewport presentation, resize behavior, and editor
   panel interactions during Milestone 5.

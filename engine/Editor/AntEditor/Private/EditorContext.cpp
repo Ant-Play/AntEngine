@@ -53,4 +53,14 @@ namespace Ant::Editor
     {
         return m_LogBuffer;
     }
+
+    EditorDiagnosticsModel& EditorContext::GetDiagnosticsModel() noexcept
+    {
+        return m_DiagnosticsModel;
+    }
+
+    const EditorDiagnosticsModel& EditorContext::GetDiagnosticsModel() const noexcept
+    {
+        return m_DiagnosticsModel;
+    }
 }

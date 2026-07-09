@@ -26,11 +26,15 @@ namespace Ant::Editor
         }
 
         m_Records.push_back(EditorLogRecord{
+            .m_Sequence = record.m_Sequence,
             .m_Category = std::string(record.m_Category.ToString()),
             .m_Verbosity = record.m_Verbosity,
             .m_Message = record.m_Message,
             .m_File = record.m_Source.GetFile(),
             .m_Line = static_cast<int>(record.m_Source.GetLine()),
+            .m_ThreadIdText = record.m_ThreadIdText,
+            .m_Function = record.m_Source.GetFunction(),
+            .m_Fields = record.m_Fields,
             .m_TimeSeconds = record.m_TimeSeconds,
         });
     }
@@ -104,6 +108,19 @@ namespace Ant::Editor
             record.m_Message.find(filter.m_TextSubstring) == std::string::npos)
         {
             return false;
+        }
+
+        if (!filter.m_FieldSubstring.empty())
+        {
+            const auto fieldMatches = [&filter](const Ant::Core::LogField& field)
+            {
+                return field.m_Name.find(filter.m_FieldSubstring) != std::string::npos ||
+                    field.m_Value.find(filter.m_FieldSubstring) != std::string::npos;
+            };
+            if (std::none_of(record.m_Fields.begin(), record.m_Fields.end(), fieldMatches))
+            {
+                return false;
+            }
         }
 
         return IsVerbosityEnabled(record.m_Verbosity, filter);

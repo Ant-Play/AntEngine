@@ -1,5 +1,6 @@
 #include "EditorAssetBrowserModel.h"
 #include "EditorContext.h"
+#include "EditorDiagnosticsModel.h"
 #include "EditorInspectorModel.h"
 #include "EditorLogBuffer.h"
 #include "EditorSceneModel.h"
@@ -11,6 +12,7 @@
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "Logging/LogVerbosity.h"
+#include "Misc/DiagnosticsReport.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
@@ -18,11 +20,13 @@
 #include <catch_amalgamated.hpp>
 
 #include <chrono>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <utility>
 #include <vector>
 
 namespace
@@ -69,6 +73,35 @@ namespace
         return std::string(
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
+    }
+
+    std::string ReadEditorCorePrivateSource(const std::string& fileName)
+    {
+        const std::filesystem::path filePath =
+            std::filesystem::path(ANT_EDITOR_CORE_PRIVATE_DIR) / fileName;
+        std::ifstream input(filePath);
+        if (!input)
+        {
+            throw std::runtime_error("Failed to open " + filePath.string());
+        }
+
+        return std::string(
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>());
+    }
+
+    Ant::Core::DiagnosticsReport MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind kind,
+        std::string expression,
+        std::uint_least32_t line)
+    {
+        return Ant::Core::DiagnosticsReport{
+            .m_Kind = kind,
+            .m_Expression = std::move(expression),
+            .m_Message = "diagnostic captured",
+            .m_Source = Ant::SourceLocation("EditorDiagnostics.cpp", line, "RunEditorDiagnostics"),
+            .m_ThreadIdText = "editor-thread",
+        };
     }
 }
 
@@ -459,6 +492,85 @@ TEST_CASE("EditorLogBuffer filters text categories and severity groups", "[Edito
     CHECK(filtered[0].m_Message == "mesh warning");
 }
 
+TEST_CASE("EditorLogBuffer preserves structured metadata and filters fields", "[Editor][Log]")
+{
+    Ant::Editor::EditorLogBuffer buffer(4);
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 42,
+        .m_TimeSeconds = 12.5,
+        .m_ThreadIdText = "worker-thread",
+        .m_Category = Ant::Name("Renderer"),
+        .m_Verbosity = Ant::Core::LogVerbosity::Display,
+        .m_Source = Ant::SourceLocation("Renderer.cpp", 77, "RenderFrame"),
+        .m_Message = "draw submitted",
+        .m_Fields = {
+            Ant::Core::LogField{ .m_Name = "pass", .m_Value = "base" },
+            Ant::Core::LogField{ .m_Name = "mesh", .m_Value = "ship" },
+        },
+    });
+
+    const std::vector<Ant::Editor::EditorLogRecord> records = buffer.GetRecords();
+    REQUIRE(records.size() == 1);
+    CHECK(records[0].m_Sequence == 42);
+    CHECK(records[0].m_ThreadIdText == "worker-thread");
+    CHECK(records[0].m_Function == "RenderFrame");
+    REQUIRE(records[0].m_Fields.size() == 2);
+    CHECK(records[0].m_Fields[0].m_Name == "pass");
+    CHECK(records[0].m_Fields[1].m_Value == "ship");
+
+    Ant::Editor::EditorLogFilter fieldFilter;
+    fieldFilter.m_FieldSubstring = "ship";
+    CHECK(buffer.GetFilteredRecords(fieldFilter).size() == 1);
+
+    fieldFilter.m_FieldSubstring = "shadow";
+    CHECK(buffer.GetFilteredRecords(fieldFilter).empty());
+}
+
+TEST_CASE("EditorDiagnosticsModel stores bounded reports and groups ensure callsites", "[Editor][Diagnostics]")
+{
+    Ant::Editor::EditorDiagnosticsModel model(2);
+    model.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "first",
+        10));
+    model.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "second",
+        20));
+    model.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Fatal,
+        "fatal",
+        30));
+
+    CHECK(model.GetDroppedReportCount() == 1);
+    const std::vector<Ant::Core::DiagnosticsReport> reports = model.GetReports();
+    REQUIRE(reports.size() == 2);
+    CHECK(reports[0].m_Expression == "second");
+    CHECK(reports[1].m_Expression == "fatal");
+
+    Ant::Editor::EditorDiagnosticsModel groupingModel(4);
+    groupingModel.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "repeat",
+        44));
+    groupingModel.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "repeat",
+        44));
+    groupingModel.AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "other",
+        45));
+
+    const std::vector<Ant::Editor::EditorEnsureSummary> summaries =
+        groupingModel.GetEnsureSummaries();
+    REQUIRE(summaries.size() == 2);
+    CHECK(summaries[0].m_Expression == "repeat");
+    CHECK(summaries[0].m_HitCount == 2);
+    CHECK(summaries[1].m_Expression == "other");
+    CHECK(summaries[1].m_HitCount == 1);
+}
+
 TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[Editor]")
 {
     Ant::Editor::EditorContext context;
@@ -471,10 +583,15 @@ TEST_CASE("EditorContext owns world selection asset browser and log buffer", "[E
         .m_Verbosity = Ant::Core::LogVerbosity::Display,
         .m_Message = "context ready",
     });
+    context.GetDiagnosticsModel().AddReport(MakeEditorDiagnosticsReport(
+        Ant::Core::DiagnosticsReportKind::Ensure,
+        "context ensure",
+        90));
 
     CHECK(context.GetWorld().GetActorCount() == 1);
     CHECK(context.GetSelection().GetSelectedActor() == actor);
     CHECK(context.GetLogBuffer().GetRecords().size() == 1);
+    CHECK(context.GetDiagnosticsModel().GetReports().size() == 1);
 }
 
 TEST_CASE("Editor log console colors rows by verbosity", "[Editor][Log]")
@@ -497,6 +614,7 @@ TEST_CASE("Editor log console exposes toolbar category severity and count contro
     const std::string logConsoleSource = ReadEditorImGuiSource("LogConsolePanel.cpp");
 
     CHECK(logConsoleSource.find("InputText(\"##LogSearch\"") != std::string::npos);
+    CHECK(logConsoleSource.find("InputText(\"##LogFieldSearch\"") != std::string::npos);
     CHECK(logConsoleSource.find("InputText(\"Category\"") == std::string::npos);
     CHECK(logConsoleSource.find("Checkbox(\"Errors\"") != std::string::npos);
     CHECK(logConsoleSource.find("Checkbox(\"Warnings\"") != std::string::npos);
@@ -508,6 +626,44 @@ TEST_CASE("Editor log console exposes toolbar category severity and count contro
     CHECK(logConsoleSource.find("GetCapacity()") != std::string::npos);
     CHECK(logConsoleSource.find("ImGui::BeginTable(\"LogRecordsTable\"") != std::string::npos);
     CHECK(logConsoleSource.find("ImGuiListClipper") != std::string::npos);
+    CHECK(logConsoleSource.find("m_FieldSubstring") != std::string::npos);
+    CHECK(logConsoleSource.find("m_ThreadIdText") != std::string::npos);
+    CHECK(logConsoleSource.find("m_Function") != std::string::npos);
+    CHECK(logConsoleSource.find("m_Fields") != std::string::npos);
+}
+
+TEST_CASE("Editor diagnostics panels expose log categories ensures and reports", "[Editor][Diagnostics]")
+{
+    const std::string logCategorySource = ReadEditorImGuiSource("LogCategoryPanel.cpp");
+    const std::string ensureSource = ReadEditorImGuiSource("EnsurePanel.cpp");
+    const std::string reportSource = ReadEditorImGuiSource("DiagnosticsReportPanel.cpp");
+    const std::string panelHeader = ReadEditorImGuiSource("EditorImGuiPanels.h");
+    const std::string registrySource = ReadEditorCorePrivateSource("EditorPanelRegistry.cpp");
+    const std::string cmakeSource = ReadEditorCorePrivateSource("../CMakeLists.txt");
+
+    CHECK(cmakeSource.find("Private/ImGui/LogCategoryPanel.cpp") != std::string::npos);
+    CHECK(cmakeSource.find("Private/ImGui/EnsurePanel.cpp") != std::string::npos);
+    CHECK(cmakeSource.find("Private/ImGui/DiagnosticsReportPanel.cpp") != std::string::npos);
+
+    CHECK(logCategorySource.find("Logging/LogRegistry.h") != std::string::npos);
+    CHECK(logCategorySource.find("GetCategorySnapshots") != std::string::npos);
+    CHECK(logCategorySource.find("ResetCategoryVerbosity") != std::string::npos);
+    CHECK(logCategorySource.find("SetBreakOnLog") != std::string::npos);
+
+    CHECK(ensureSource.find("DiagnosticsReportKind::Ensure") != std::string::npos);
+    CHECK(ensureSource.find("GetEnsureSummaries") != std::string::npos);
+    CHECK(ensureSource.find("m_HitCount") != std::string::npos);
+
+    CHECK(reportSource.find("Diagnostics Reports") != std::string::npos);
+    CHECK(reportSource.find("FormatDiagnosticsReport") != std::string::npos);
+    CHECK(reportSource.find("GetReports") != std::string::npos);
+
+    CHECK(panelHeader.find("CreateLogCategoryPanel") != std::string::npos);
+    CHECK(panelHeader.find("CreateEnsurePanel") != std::string::npos);
+    CHECK(panelHeader.find("CreateDiagnosticsReportPanel") != std::string::npos);
+    CHECK(registrySource.find("CreateLogCategoryPanel") != std::string::npos);
+    CHECK(registrySource.find("CreateEnsurePanel") != std::string::npos);
+    CHECK(registrySource.find("CreateDiagnosticsReportPanel") != std::string::npos);
 }
 
 TEST_CASE("Editor viewport panel presents a texture image without scene draw callbacks", "[Editor][Viewport]")

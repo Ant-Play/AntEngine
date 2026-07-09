@@ -542,9 +542,9 @@ TEST_CASE("Editor text-heavy panels expose item-level debug UI trace points", "[
     CHECK(hierarchySource.find("\"ComponentText\"") != std::string::npos);
 
     CHECK(logConsoleSource.find("#include \"EditorImGuiTrace.h\"") != std::string::npos);
-    CHECK(logConsoleSource.find("TraceLastItem(\"Log Console\", \"CategoryInput\"") !=
+    CHECK(logConsoleSource.find("TraceLastItem(\"Log Console\", \"SearchInput\"") !=
         std::string::npos);
-    CHECK(logConsoleSource.find("TraceLastItem(\"Log Console\", \"TextInput\"") !=
+    CHECK(logConsoleSource.find("BeginPopup(\"LogCategoryFilter\"") !=
         std::string::npos);
 
     CHECK(inspectorSource.find("#include \"EditorImGuiTrace.h\"") != std::string::npos);

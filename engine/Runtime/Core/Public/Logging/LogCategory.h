@@ -6,18 +6,29 @@
 
 namespace Ant::Core
 {
+    class LogCategory;
+
+    void RegisterLogCategory(LogCategory& category);
+    void UnregisterLogCategory(LogCategory& category) noexcept;
+
     class LogCategory
     {
     public:
-        constexpr LogCategory(
+        LogCategory(
             std::string_view name,
             LogVerbosity defaultVerbosity,
-            LogVerbosity compileTimeVerbosity) noexcept
+            LogVerbosity compileTimeVerbosity)
             : m_Name(name)
             , m_DefaultVerbosity(defaultVerbosity)
             , m_CompileTimeVerbosity(compileTimeVerbosity)
             , m_CurrentVerbosity(defaultVerbosity)
         {
+            RegisterLogCategory(*this);
+        }
+
+        ~LogCategory() noexcept
+        {
+            UnregisterLogCategory(*this);
         }
 
         std::string_view GetName() const noexcept { return m_Name; }

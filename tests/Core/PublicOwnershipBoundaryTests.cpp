@@ -15,6 +15,14 @@ namespace
         return path.extension() == ".h" || path.extension() == ".hpp";
     }
 
+    std::string ReadTextFile(const std::filesystem::path& path)
+    {
+        std::ifstream input(path);
+        std::ostringstream buffer;
+        buffer << input.rdbuf();
+        return buffer.str();
+    }
+
     bool IsPublicPath(const std::filesystem::path& path)
     {
         const std::string text = path.generic_string();
@@ -119,6 +127,16 @@ namespace
 
         return false;
     }
+}
+
+TEST_CASE("Log public header depends on shared formatting, not assertions", "[Core][Ownership]")
+{
+    const std::filesystem::path root = ANT_ENGINE_SOURCE_DIR;
+    const std::string logHeader =
+        ReadTextFile(root / "engine/Runtime/Core/Public/Logging/Log.h");
+
+    CHECK(logHeader.find("#include \"Misc/Assert.h\"") == std::string::npos);
+    CHECK(logHeader.find("#include \"Misc/Format.h\"") != std::string::npos);
 }
 
 TEST_CASE("Runtime public headers do not expose STL smart pointer ownership", "[Core][Ownership]")

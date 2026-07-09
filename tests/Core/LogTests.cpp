@@ -1,5 +1,13 @@
+#include "Logging/AsyncLogQueue.h"
 #include "Logging/Log.h"
+#include "Logging/LogCommand.h"
+#include "Logging/LogFormatter.h"
 #include "Logging/LogRegistry.h"
+#include "Logging/LogRedirector.h"
+#include "Logging/StructuredLog.h"
+#include "Misc/Assert.h"
+#include "Misc/DiagnosticsReport.h"
+#include "Misc/StackTrace.h"
 #include "Templates/SharedPtr.h"
 
 #include <catch_amalgamated.hpp>
@@ -69,6 +77,50 @@ namespace
         Ant::Core::LogCategory& m_Category;
         Ant::Core::LogVerbosity m_PreviousVerbosity;
     };
+
+    bool g_bAssertHandlerInvoked = false;
+
+    void RecordingThrowingAssertHandler(const Ant::Core::AssertContext& context)
+    {
+        g_bAssertHandlerInvoked = true;
+        throw Ant::Core::AssertionException(context.Message);
+    }
+
+    class ScopedLogRegistryOverrides final
+    {
+    public:
+        ~ScopedLogRegistryOverrides()
+        {
+            Ant::Core::LogRegistry::Get().ResetAllCategoryVerbosity();
+            Ant::Core::LogRegistry::Get().ClearGlobalVerbosityOverride();
+            (void)Ant::Core::LogRegistry::Get().SetBreakOnLog("LogCoreTests", false);
+        }
+    };
+
+    const Ant::Core::LogCategorySnapshot* FindSnapshot(
+        const std::vector<Ant::Core::LogCategorySnapshot>& snapshots,
+        std::string_view categoryName)
+    {
+        const auto found = std::find_if(
+            snapshots.begin(),
+            snapshots.end(),
+            [categoryName](const Ant::Core::LogCategorySnapshot& snapshot)
+            {
+                return snapshot.m_Name == categoryName;
+            });
+        return found == snapshots.end() ? nullptr : &*found;
+    }
+
+    Ant::Core::LogRecord MakeTestRecord(std::uint64_t sequence, std::string message)
+    {
+        Ant::Core::LogRecord record;
+        record.m_Sequence = sequence;
+        record.m_Category = Ant::Name("LogCoreTests");
+        record.m_Verbosity = Ant::Core::LogVerbosity::Display;
+        record.m_Source = Ant::SourceLocation::Current();
+        record.m_Message = std::move(message);
+        return record;
+    }
 }
 
 TEST_CASE("ANT_LOG writes active records to registered sinks", "[Core][Log]")
@@ -110,6 +162,36 @@ TEST_CASE("ANT_CLOG only logs when condition is true", "[Core][Log]")
     CHECK(sink->Records[0].m_Message == "visible");
 }
 
+TEST_CASE("ANT_CLOG checks suppression before evaluating condition", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    REQUIRE(Ant::Core::LogRegistry::Get().SetCategoryVerbosity(
+        "LogCoreTests",
+        Ant::Core::LogVerbosity::Warning));
+    int conditionSideEffect = 0;
+
+    ANT_CLOG(++conditionSideEffect > 0, LogCoreTests, Verbose, "hidden");
+
+    CHECK(conditionSideEffect == 0);
+    CHECK(sink->Records.empty());
+}
+
+TEST_CASE("ANT_CLOG keeps format arguments lazy when condition is false", "[Core][Log]")
+{
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    int formatSideEffect = 0;
+
+    ANT_CLOG(false, LogCoreTests, Warning, "{}", ++formatSideEffect);
+
+    CHECK(formatSideEffect == 0);
+    CHECK(sink->Records.empty());
+}
+
 TEST_CASE("ANT_LOG records a timestamp", "[Core][Log]")
 {
     auto sink = Ant::MakeShared<MemoryLogSink>();
@@ -134,6 +216,96 @@ TEST_CASE("ANT_LOG records rich source and thread metadata", "[Core][Log]")
     CHECK(!sink->Records[0].m_ThreadIdText.empty());
 }
 
+TEST_CASE("Structured logs store fields on the record", "[Core][Log]")
+{
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    Ant::Core::Logger::Get().LogStructured(
+        LogCoreTests,
+        Ant::Core::LogVerbosity::Display,
+        Ant::SourceLocation::Current(),
+        "asset loaded",
+        {
+            ANT_LOG_FIELD("Asset", "ExampleMesh"),
+            ANT_LOG_FIELD("Count", 3),
+        });
+
+    REQUIRE(sink->Records.size() == 1);
+    REQUIRE(sink->Records[0].m_Fields.size() == 2);
+    CHECK(sink->Records[0].m_Fields[0].m_Name == "Asset");
+    CHECK(sink->Records[0].m_Fields[0].m_Value == "ExampleMesh");
+    CHECK(sink->Records[0].m_Fields[1].m_Name == "Count");
+    CHECK(sink->Records[0].m_Fields[1].m_Value == "3");
+}
+
+TEST_CASE("Structured log formatters expose fields", "[Core][Log]")
+{
+    Ant::Core::LogRecord record = MakeTestRecord(17, "loaded\nasset");
+    record.m_TimeSeconds = 1.25;
+    record.m_ThreadIdText = "thread-a";
+    record.m_Source = Ant::SourceLocation("Asset.cpp", 42, "LoadAsset");
+    record.m_Fields.push_back(Ant::Core::LogField{.m_Name = "Asset", .m_Value = "Example\"Mesh"});
+
+    const std::string verbose = Ant::Core::FormatLogRecordVerbose(record);
+    CHECK(verbose.find("seq=17") != std::string::npos);
+    CHECK(verbose.find("thread=thread-a") != std::string::npos);
+    CHECK(verbose.find("Asset.cpp:42") != std::string::npos);
+    CHECK(verbose.find("Asset=Example\"Mesh") != std::string::npos);
+
+    const std::string json = Ant::Core::FormatLogRecordJsonLine(record);
+    CHECK(json.find("\"sequence\":17") != std::string::npos);
+    CHECK(json.find("\"message\":\"loaded\\nasset\"") != std::string::npos);
+    CHECK(json.find("\"Asset\":\"Example\\\"Mesh\"") != std::string::npos);
+}
+
+TEST_CASE("DiagnosticsReport formats failure context and backlog", "[Core][Log]")
+{
+    Ant::Core::DiagnosticsReport report;
+    report.m_Kind = Ant::Core::DiagnosticsReportKind::Fatal;
+    report.m_Expression = "value != nullptr";
+    report.m_Message = "missing asset";
+    report.m_Source = Ant::SourceLocation("Asset.cpp", 42, "LoadAsset");
+    report.m_ThreadIdText = "thread-a";
+    report.m_Backlog.push_back(MakeTestRecord(1, "before failure"));
+
+    const std::string text = Ant::Core::FormatDiagnosticsReport(report);
+
+    CHECK(text.find("Kind: Fatal") != std::string::npos);
+    CHECK(text.find("Expression: value != nullptr") != std::string::npos);
+    CHECK(text.find("Message: missing asset") != std::string::npos);
+    CHECK(text.find("Asset.cpp:42") != std::string::npos);
+    CHECK(text.find("[Display][LogCoreTests] before failure") != std::string::npos);
+}
+
+TEST_CASE("DiagnosticsReport writes text files", "[Core][Log]")
+{
+    const std::filesystem::path path =
+        std::filesystem::temp_directory_path() / "antengine-diagnostics-report-test.txt";
+    std::filesystem::remove(path);
+
+    Ant::Core::DiagnosticsReport report;
+    report.m_Kind = Ant::Core::DiagnosticsReportKind::Ensure;
+    report.m_Expression = "false";
+    report.m_Message = "recoverable";
+    report.m_Source = Ant::SourceLocation("Assert.cpp", 7, "Check");
+
+    REQUIRE(Ant::Core::WriteDiagnosticsReport(report, path));
+    std::string text;
+    {
+        std::ifstream input(path);
+        text.assign(std::istreambuf_iterator<char>(input), {});
+    }
+    CHECK(text.find("Kind: Ensure") != std::string::npos);
+    CHECK(text.find("recoverable") != std::string::npos);
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("Stack trace facade returns non-empty text", "[Core][Log]")
+{
+    CHECK_FALSE(Ant::Core::CaptureStackTraceText().empty());
+}
+
 TEST_CASE("LogRegistry runtime override filters categories", "[Core][Log]")
 {
     auto sink = Ant::MakeShared<MemoryLogSink>();
@@ -148,6 +320,140 @@ TEST_CASE("LogRegistry runtime override filters categories", "[Core][Log]")
 
     REQUIRE(sink->Records.size() == 1);
     CHECK(sink->Records[0].m_Message == "visible");
+}
+
+TEST_CASE("LogRegistry enumerates registered categories", "[Core][Log]")
+{
+    const std::vector<Ant::Core::LogCategorySnapshot> snapshots =
+        Ant::Core::LogRegistry::Get().GetCategorySnapshots();
+
+    const Ant::Core::LogCategorySnapshot* snapshot = FindSnapshot(snapshots, "LogCoreTests");
+    REQUIRE(snapshot != nullptr);
+    CHECK(snapshot->m_DefaultVerbosity == Ant::Core::LogVerbosity::Log);
+    CHECK(snapshot->m_CompileTimeVerbosity == Ant::Core::LogVerbosity::VeryVerbose);
+}
+
+TEST_CASE("LogRegistry category override can be set and reset by name", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+
+    REQUIRE(Ant::Core::LogRegistry::Get().SetCategoryVerbosity(
+        "LogCoreTests",
+        Ant::Core::LogVerbosity::Warning));
+    CHECK(
+        Ant::Core::LogRegistry::Get().ResolveVerbosity(LogCoreTests) ==
+        Ant::Core::LogVerbosity::Warning);
+
+    REQUIRE(Ant::Core::LogRegistry::Get().ResetCategoryVerbosity("LogCoreTests"));
+    CHECK(
+        Ant::Core::LogRegistry::Get().ResolveVerbosity(LogCoreTests) ==
+        Ant::Core::LogVerbosity::Log);
+}
+
+TEST_CASE("LogRegistry global override suppresses verbose logs across categories", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    Ant::Core::LogRegistry::Get().SetGlobalVerbosityOverride(Ant::Core::LogVerbosity::Error);
+
+    ANT_LOG(LogCoreTests, Warning, "hidden by global override");
+    ANT_LOG(LogCoreTests, Error, "visible by global override");
+
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].m_Message == "visible by global override");
+}
+
+TEST_CASE("LogRegistry break-on-log flag is visible in snapshots", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+
+    REQUIRE(Ant::Core::LogRegistry::Get().SetBreakOnLog("LogCoreTests", true));
+
+    const std::vector<Ant::Core::LogCategorySnapshot> snapshots =
+        Ant::Core::LogRegistry::Get().GetCategorySnapshots();
+    const Ant::Core::LogCategorySnapshot* snapshot = FindSnapshot(snapshots, "LogCoreTests");
+    REQUIRE(snapshot != nullptr);
+    CHECK(snapshot->m_bBreakOnLog);
+}
+
+TEST_CASE("ApplyLogCommand list returns registered categories", "[Core][Log]")
+{
+    const Ant::Result<Ant::Core::LogCommandOutput, std::string> result =
+        Ant::Core::ApplyLogCommand("list");
+
+    REQUIRE(result);
+    CHECK(std::any_of(
+        result.GetValue().m_Lines.begin(),
+        result.GetValue().m_Lines.end(),
+        [](const std::string& line)
+        {
+            return line.find("LogCoreTests") != std::string::npos;
+        }));
+}
+
+TEST_CASE("ApplyLogCommand applies category verbosity overrides", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+
+    const Ant::Result<Ant::Core::LogCommandOutput, std::string> result =
+        Ant::Core::ApplyLogCommand("LogCoreTests Warning");
+
+    REQUIRE(result);
+    CHECK(
+        Ant::Core::LogRegistry::Get().ResolveVerbosity(LogCoreTests) ==
+        Ant::Core::LogVerbosity::Warning);
+}
+
+TEST_CASE("ApplyLogCommand global override suppresses warning logs", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    REQUIRE(Ant::Core::ApplyLogCommand("global Error"));
+
+    ANT_LOG(LogCoreTests, Warning, "hidden by command");
+    ANT_LOG(LogCoreTests, Error, "visible by command");
+
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].m_Message == "visible by command");
+}
+
+TEST_CASE("ApplyLogCommand reset clears overrides", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+
+    REQUIRE(Ant::Core::ApplyLogCommand("LogCoreTests Warning"));
+    REQUIRE(Ant::Core::ApplyLogCommand("global Error"));
+    REQUIRE(Ant::Core::ApplyLogCommand("reset"));
+
+    CHECK(
+        Ant::Core::LogRegistry::Get().ResolveVerbosity(LogCoreTests) ==
+        Ant::Core::LogVerbosity::Log);
+}
+
+TEST_CASE("ApplyLogCommand reports invalid verbosity", "[Core][Log]")
+{
+    const Ant::Result<Ant::Core::LogCommandOutput, std::string> result =
+        Ant::Core::ApplyLogCommand("LogCoreTests Loudly");
+
+    REQUIRE_FALSE(result);
+    CHECK(result.GetError().find("Unknown verbosity") != std::string::npos);
+}
+
+TEST_CASE("ApplyLogCommandList applies comma separated commands in order", "[Core][Log]")
+{
+    const ScopedLogRegistryOverrides scopedOverrides;
+
+    const Ant::Result<Ant::Core::LogCommandOutput, std::string> result =
+        Ant::Core::ApplyLogCommandList("LogCoreTests Warning, LogCoreTests default");
+
+    REQUIRE(result);
+    CHECK(
+        Ant::Core::LogRegistry::Get().ResolveVerbosity(LogCoreTests) ==
+        Ant::Core::LogVerbosity::Log);
 }
 
 TEST_CASE("Logger sends records to multiple sinks", "[Core][Log]")
@@ -184,6 +490,77 @@ TEST_CASE("Logger can replay backlog to a newly added sink", "[Core][Log]")
         });
     CHECK(bFound);
     Ant::Core::Logger::Get().ResetToDefaultSinks();
+}
+
+TEST_CASE("LogRedirector keeps bounded backlog and replays it to new sinks", "[Core][Log]")
+{
+    Ant::Core::LogRedirector redirector(2);
+    redirector.Serialize(MakeTestRecord(1, "one"));
+    redirector.Serialize(MakeTestRecord(2, "two"));
+    redirector.Serialize(MakeTestRecord(3, "three"));
+
+    const std::vector<Ant::Core::LogRecord> backlog = redirector.SnapshotBacklog();
+    REQUIRE(backlog.size() == 2);
+    CHECK(backlog[0].m_Message == "two");
+    CHECK(backlog[1].m_Message == "three");
+
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    redirector.AddSink(sink, true);
+
+    REQUIRE(sink->Records.size() == 2);
+    CHECK(sink->Records[0].m_Message == "two");
+    CHECK(sink->Records[1].m_Message == "three");
+}
+
+TEST_CASE("AsyncLogQueue drains queued records in order", "[Core][Log]")
+{
+    Ant::Core::AsyncLogQueue queue;
+
+    queue.Enqueue(MakeTestRecord(1, "one"));
+    queue.Enqueue(MakeTestRecord(2, "two"));
+
+    CHECK(queue.GetPendingCount() == 2);
+    const std::vector<Ant::Core::LogRecord> records = queue.Drain();
+    REQUIRE(records.size() == 2);
+    CHECK(records[0].m_Message == "one");
+    CHECK(records[1].m_Message == "two");
+    CHECK(queue.GetPendingCount() == 0);
+}
+
+TEST_CASE("LogRedirector async mode queues non-fatal records until flushed", "[Core][Log]")
+{
+    Ant::Core::LogRedirector redirector(4);
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    redirector.AddSink(sink, false);
+
+    redirector.SetAsyncEnabled(true);
+    CHECK(redirector.IsAsyncEnabled());
+
+    redirector.Serialize(MakeTestRecord(1, "queued"));
+    CHECK(sink->Records.empty());
+
+    redirector.FlushQueuedRecords();
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].m_Message == "queued");
+}
+
+TEST_CASE("LogRedirector fatal records flush queued records before themselves", "[Core][Log]")
+{
+    Ant::Core::LogRedirector redirector(4);
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    redirector.AddSink(sink, false);
+    redirector.SetAsyncEnabled(true);
+
+    Ant::Core::LogRecord queued = MakeTestRecord(1, "queued before fatal");
+    Ant::Core::LogRecord fatal = MakeTestRecord(2, "fatal");
+    fatal.m_Verbosity = Ant::Core::LogVerbosity::Fatal;
+
+    redirector.Serialize(queued);
+    redirector.Serialize(fatal);
+
+    REQUIRE(sink->Records.size() == 2);
+    CHECK(sink->Records[0].m_Message == "queued before fatal");
+    CHECK(sink->Records[1].m_Message == "fatal");
 }
 
 TEST_CASE("RingBufferLogSink preserves newest records", "[Core][Log]")
@@ -225,6 +602,41 @@ TEST_CASE("FileLogSink writes formatted records", "[Core][Log]")
     std::filesystem::remove(path);
 }
 
+TEST_CASE("Log sinks expose initial trait policy", "[Core][Log]")
+{
+    const std::filesystem::path filePath =
+        std::filesystem::temp_directory_path() / "antengine-log-traits-test.txt";
+
+    {
+        const Ant::SharedPtr<Ant::Core::ILogSink> consoleSink =
+            Ant::Core::MakeConsoleLogSink();
+        const Ant::SharedPtr<Ant::Core::ILogSink> fileSink =
+            Ant::Core::MakeFileLogSink(filePath);
+        const Ant::SharedPtr<Ant::Core::ILogSink> debuggerSink =
+            Ant::Core::MakeDebuggerLogSink();
+        const Ant::SharedPtr<Ant::Core::RingBufferLogSink> ringSink =
+            Ant::Core::MakeRingBufferLogSink(2);
+
+        CHECK(consoleSink->CanUseDuringFatal());
+        CHECK_FALSE(consoleSink->RequiresMainThread());
+        CHECK_FALSE(consoleSink->SupportsStructuredRecord());
+
+        CHECK(fileSink->CanUseDuringFatal());
+        CHECK_FALSE(fileSink->RequiresMainThread());
+        CHECK_FALSE(fileSink->SupportsStructuredRecord());
+
+        CHECK(debuggerSink->CanUseDuringFatal());
+        CHECK_FALSE(debuggerSink->RequiresMainThread());
+        CHECK_FALSE(debuggerSink->SupportsStructuredRecord());
+
+        CHECK_FALSE(ringSink->CanUseDuringFatal());
+        CHECK_FALSE(ringSink->RequiresMainThread());
+        CHECK_FALSE(ringSink->SupportsStructuredRecord());
+    }
+
+    std::filesystem::remove(filePath);
+}
+
 TEST_CASE("Fatal logs flush sinks before assertion handling", "[Core][Log]")
 {
     auto sink = Ant::MakeShared<MemoryLogSink>();
@@ -251,4 +663,37 @@ TEST_CASE("Fatal logs flush sinks before assertion handling", "[Core][Log]")
         ([] { ANT_LOG(LogCoreTests, Fatal, "fatal path"); }()),
         Ant::Core::AssertionException);
     CHECK(sink->FlushCount == 1);
+}
+
+TEST_CASE("Fatal logs can be recorded and flushed without assertion handling", "[Core][Log]")
+{
+    auto sink = Ant::MakeShared<MemoryLogSink>();
+    const ScopedLogSink scopedSink(sink);
+
+    struct ScopedAssertHandler
+    {
+        ScopedAssertHandler()
+        {
+            g_bAssertHandlerInvoked = false;
+            Ant::Core::Debug::SetAssertHandler(&RecordingThrowingAssertHandler);
+        }
+
+        ~ScopedAssertHandler()
+        {
+            Ant::Core::Debug::SetAssertHandler(nullptr);
+        }
+    } handler;
+
+    CHECK_NOTHROW(Ant::Core::Logger::Get().Log(
+        LogCoreTests,
+        Ant::Core::LogVerbosity::Fatal,
+        Ant::SourceLocation::Current(),
+        "record only",
+        Ant::Core::LogFatalBehavior::RecordOnly));
+
+    REQUIRE(sink->Records.size() == 1);
+    CHECK(sink->Records[0].m_Verbosity == Ant::Core::LogVerbosity::Fatal);
+    CHECK(sink->Records[0].m_Message == "record only");
+    CHECK(sink->FlushCount == 1);
+    CHECK_FALSE(g_bAssertHandlerInvoked);
 }

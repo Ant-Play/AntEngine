@@ -124,6 +124,33 @@ TEST_CASE("Sandbox render stress mode runs enough frames to reuse frame resource
     CHECK(mode.m_MaxFrames > 3);
 }
 
+TEST_CASE("Sandbox captures startup log command arguments", "[Sandbox][Log]")
+{
+    char executable[] = "AntSandbox.exe";
+    char logCmds[] = "--log-cmds";
+    char separatedCommand[] = "LogCore Verbose";
+    char equalsCommand[] = "--log-cmds=LogSandbox VeryVerbose";
+    char* separatedArgv[] = {Arg(executable), Arg(logCmds), Arg(separatedCommand)};
+    char* equalsArgv[] = {Arg(executable), Arg(equalsCommand)};
+
+    const Ant::Sandbox::SandboxRunMode separatedMode =
+        Ant::Sandbox::ResolveSandboxRunMode(3, separatedArgv);
+    const Ant::Sandbox::SandboxRunMode equalsMode =
+        Ant::Sandbox::ResolveSandboxRunMode(2, equalsArgv);
+
+    CHECK(separatedMode.m_LogCommands == "LogCore Verbose");
+    CHECK(equalsMode.m_LogCommands == "LogSandbox VeryVerbose");
+}
+
+TEST_CASE("Sandbox installs diagnostics report writer during startup", "[Sandbox][Diagnostics]")
+{
+    const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
+
+    CHECK(mainSource.find("SetDiagnosticsReportHandler") != std::string::npos);
+    CHECK(mainSource.find("WriteDiagnosticsReport") != std::string::npos);
+    CHECK(mainSource.find("Saved/Diagnostics") != std::string::npos);
+}
+
 TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera frustum", "[Sandbox]")
 {
     Ant::Scene::World world;

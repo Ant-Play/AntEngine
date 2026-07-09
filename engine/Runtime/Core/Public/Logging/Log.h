@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Misc/Assert.h"
 #include "Logging/LogCategory.h"
 #include "Logging/LogRegistry.h"
+#include "Logging/LogRedirector.h"
 #include "Logging/LogSink.h"
+#include "Misc/Format.h"
 #include "Templates/SharedPtr.h"
 
 #include <filesystem>
@@ -20,6 +21,12 @@ namespace Ant::Core
         Replay,
     };
 
+    enum class LogFatalBehavior
+    {
+        TriggerAssertion,
+        RecordOnly,
+    };
+
     class Logger
     {
     public:
@@ -31,19 +38,26 @@ namespace Ant::Core
         void ClearSinks();
         void ResetToDefaultSinks();
         void SerializeBacklog(ILogSink& sink) const;
+        [[nodiscard]] std::vector<LogRecord> SnapshotBacklog() const;
         void Flush();
         void Log(
             LogCategory& category,
             LogVerbosity verbosity,
             Ant::SourceLocation source,
-            std::string message);
+            std::string message,
+            LogFatalBehavior fatalBehavior = LogFatalBehavior::TriggerAssertion);
+        void LogStructured(
+            LogCategory& category,
+            LogVerbosity verbosity,
+            Ant::SourceLocation source,
+            std::string message,
+            std::vector<LogField> fields);
 
     private:
         Logger();
 
         mutable std::mutex m_Mutex;
-        std::vector<Ant::SharedPtr<ILogSink>> m_Sinks;
-        std::vector<LogRecord> m_Backlog;
+        LogRedirector m_Redirector;
         std::uint64_t m_NextSequence = 1;
     };
 
@@ -52,6 +66,7 @@ namespace Ant::Core
     public:
         explicit RingBufferLogSink(std::size_t capacity);
         void Serialize(const LogRecord& record) override;
+        [[nodiscard]] bool CanUseDuringFatal() const noexcept override { return false; }
         [[nodiscard]] std::vector<LogRecord> Snapshot() const;
 
     private:
@@ -84,8 +99,17 @@ namespace Ant::Core
 #define ANT_CLOG(Condition, CategoryName, Verbosity, format, ...)                                  \
     do                                                                                             \
     {                                                                                              \
-        if (Condition)                                                                             \
+        if (!::Ant::Core::LogRegistry::Get().IsSuppressed(                                         \
+                CategoryName,                                                                      \
+                ::Ant::Core::LogVerbosity::Verbosity))                                             \
         {                                                                                          \
-            ANT_LOG(CategoryName, Verbosity, format __VA_OPT__(, ) __VA_ARGS__);                   \
+            if (Condition)                                                                         \
+            {                                                                                      \
+                ::Ant::Core::Logger::Get().Log(                                                    \
+                    CategoryName,                                                                  \
+                    ::Ant::Core::LogVerbosity::Verbosity,                                         \
+                    ::Ant::SourceLocation::Current(),                                              \
+                    ::Ant::Core::FormatCoreMessage(format __VA_OPT__(, ) __VA_ARGS__));            \
+            }                                                                                      \
         }                                                                                          \
     } while (false)

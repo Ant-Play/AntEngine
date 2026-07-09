@@ -29,7 +29,10 @@ namespace Ant::Editor
             m_Panels.push_back(CreateSceneHierarchyPanel(m_Context));
             m_Panels.push_back(CreateInspectorPanel(m_Context));
             m_Panels.push_back(CreateAssetBrowserPanel(m_Context));
+            m_Panels.push_back(CreateLogCategoryPanel(m_Context));
             m_Panels.push_back(CreateLogConsolePanel(m_Context));
+            m_Panels.push_back(CreateEnsurePanel(m_Context));
+            m_Panels.push_back(CreateDiagnosticsReportPanel(m_Context));
 
             int priority = 0;
             for (const Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel>& panel : m_Panels)

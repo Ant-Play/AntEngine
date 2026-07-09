@@ -1,11 +1,13 @@
 #pragma once
 
+#include "Logging/LogField.h"
 #include "Logging/LogVerbosity.h"
 #include "Misc/Name.h"
 #include "Misc/SourceLocation.h"
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace Ant::Core
 {
@@ -18,5 +20,6 @@ namespace Ant::Core
         LogVerbosity m_Verbosity = LogVerbosity::Log;
         Ant::SourceLocation m_Source;
         std::string m_Message;
+        std::vector<LogField> m_Fields;
     };
 }

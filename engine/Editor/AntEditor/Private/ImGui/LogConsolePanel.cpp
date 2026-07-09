@@ -72,6 +72,12 @@ namespace Ant::Editor
                     ImGui::InputText("##LogSearch", m_TextFilter.data(), m_TextFilter.size());
                     ImGuiTrace::TraceLastItem("Log Console", "SearchInput", "Search");
                     ImGui::SameLine();
+                    ImGui::SetNextItemWidth(std::max(
+                        140.0f,
+                        std::min(320.0f, ImGui::GetContentRegionAvail().x * 0.24f)));
+                    ImGui::InputText("##LogFieldSearch", m_FieldFilter.data(), m_FieldFilter.size());
+                    ImGuiTrace::TraceLastItem("Log Console", "FieldSearchInput", "Fields");
+                    ImGui::SameLine();
                     if (ImGui::Button(MakeCategoryButtonLabel(categories).c_str()))
                     {
                         ImGui::OpenPopup("LogCategoryFilter");
@@ -95,6 +101,7 @@ namespace Ant::Editor
 
                     EditorLogFilter filter;
                     filter.m_TextSubstring = m_TextFilter.data();
+                    filter.m_FieldSubstring = m_FieldFilter.data();
                     filter.m_DisabledCategories = m_DisabledCategories;
                     filter.m_bShowErrors = m_bShowErrors;
                     filter.m_bShowWarnings = m_bShowWarnings;
@@ -112,7 +119,7 @@ namespace Ant::Editor
 
                     if (ImGui::BeginChild("LogRecords"))
                     {
-                        if (ImGui::BeginTable("LogRecordsTable", 3,
+                        if (ImGui::BeginTable("LogRecordsTable", 4,
                                 ImGuiTableFlags_RowBg |
                                     ImGuiTableFlags_BordersInnerV |
                                     ImGuiTableFlags_Resizable |
@@ -126,6 +133,10 @@ namespace Ant::Editor
                                 "Category",
                                 ImGuiTableColumnFlags_WidthFixed,
                                 180.0f);
+                            ImGui::TableSetupColumn(
+                                "Context",
+                                ImGuiTableColumnFlags_WidthFixed,
+                                220.0f);
                             ImGui::TableSetupColumn("Message");
                             ImGui::TableHeadersRow();
 
@@ -259,14 +270,32 @@ namespace Ant::Editor
                 ImGui::TextColored(color, "%s", record.m_Category.c_str());
 
                 ImGui::TableSetColumnIndex(2);
+                ImGui::TextDisabled("#%llu %s",
+                    static_cast<unsigned long long>(record.m_Sequence),
+                    record.m_ThreadIdText.c_str());
+                if (!record.m_File.empty() || !record.m_Function.empty())
+                {
+                    ImGui::TextDisabled(
+                        "%s:%d %s",
+                        record.m_File.c_str(),
+                        record.m_Line,
+                        record.m_Function.c_str());
+                }
+
+                ImGui::TableSetColumnIndex(3);
                 ImGui::PushStyleColor(ImGuiCol_Text, color);
                 ImGui::TextWrapped("%s", record.m_Message.c_str());
                 ImGui::PopStyleColor();
+                for (const Ant::Core::LogField& field : record.m_Fields)
+                {
+                    ImGui::TextDisabled("%s=%s", field.m_Name.c_str(), field.m_Value.c_str());
+                }
             }
 #endif
 
             EditorContext& m_Context;
             std::array<char, 128> m_TextFilter{};
+            std::array<char, 128> m_FieldFilter{};
             std::vector<std::string> m_DisabledCategories;
             bool m_bShowErrors = true;
             bool m_bShowWarnings = true;

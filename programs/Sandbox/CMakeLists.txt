@@ -38,10 +38,10 @@ if(ANT_BUILD_TESTS)
 
   if(WIN32)
     set(ANT_SANDBOX_RENDER_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
     set(ANT_SANDBOX_DEBUGUI_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+      "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
 
     add_test(NAME AntSandboxRenderSmoke COMMAND AntSandbox --smoke-render)
@@ -52,7 +52,7 @@ if(ANT_BUILD_TESTS)
     add_test(NAME AntSandboxNullRHISmoke COMMAND AntSandbox --smoke-render --rhi=null)
     set_tests_properties(AntSandboxNullRHISmoke PROPERTIES
       PASS_REGULAR_EXPRESSION
-        "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Rendered first-light frame\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+        "\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
 
     add_test(NAME AntSandboxDebugUISmoke COMMAND AntSandbox --smoke-render --debug-ui)

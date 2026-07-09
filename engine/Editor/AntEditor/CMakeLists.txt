@@ -1,6 +1,7 @@
 add_library(AntEditorCore STATIC
   Public/EditorAssetBrowserModel.h
   Public/EditorContext.h
+  Public/EditorDiagnosticsModel.h
   Public/EditorInspectorModel.h
   Public/EditorLogBuffer.h
   Public/EditorPanelRegistry.h
@@ -8,14 +9,18 @@ add_library(AntEditorCore STATIC
   Public/EditorSelection.h
   Private/EditorAssetBrowserModel.cpp
   Private/EditorContext.cpp
+  Private/EditorDiagnosticsModel.cpp
   Private/EditorInspectorModel.cpp
   Private/EditorLogBuffer.cpp
   Private/EditorPanelRegistry.cpp
   Private/ImGui/AssetBrowserPanel.cpp
+  Private/ImGui/DiagnosticsReportPanel.cpp
   Private/ImGui/EditorDockspacePanel.cpp
   Private/ImGui/EditorImGuiPanels.h
   Private/ImGui/EditorViewportPanel.cpp
+  Private/ImGui/EnsurePanel.cpp
   Private/ImGui/InspectorPanel.cpp
+  Private/ImGui/LogCategoryPanel.cpp
   Private/ImGui/LogConsolePanel.cpp
   Private/ImGui/SceneHierarchyPanel.cpp
   Private/EditorSceneModel.cpp

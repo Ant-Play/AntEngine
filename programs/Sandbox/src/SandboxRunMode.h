@@ -3,6 +3,7 @@
 #include "RHIDevice.h"
 
 #include <cstdint>
+#include <string>
 #include <string_view>
 
 namespace Ant::Sandbox
@@ -14,6 +15,7 @@ namespace Ant::Sandbox
         bool m_bEnableDynamicScene = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
+        std::string m_LogCommands;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -27,6 +29,25 @@ namespace Ant::Sandbox
         }
 
         return false;
+    }
+
+    inline std::string ResolveLogCommandsArgument(int argc, char** argv)
+    {
+        constexpr std::string_view Prefix = "--log-cmds=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument == "--log-cmds" && index + 1 < argc)
+            {
+                return std::string(argv[index + 1]);
+            }
+            if (argument.starts_with(Prefix))
+            {
+                return std::string(argument.substr(Prefix.size()));
+            }
+        }
+
+        return {};
     }
 
     inline SandboxRunMode ResolveSandboxRunMode(int argc, char** argv)
@@ -52,6 +73,7 @@ namespace Ant::Sandbox
             bDebugUI &&
             mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
         mode.m_MaxFrames = bStressRender ? 16u : ((bSmoke || bSmokeRender) ? 3u : 0u);
+        mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         return mode;
     }
 }

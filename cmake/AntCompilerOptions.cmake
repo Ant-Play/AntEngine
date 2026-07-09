@@ -76,6 +76,8 @@ function(ant_configure_target target_name)
     $<$<CONFIG:Release>:ANT_RELEASE=1>
     $<$<CONFIG:RelWithDebInfo>:ANT_RELEASE=1>
     $<$<CONFIG:MinSizeRel>:ANT_RELEASE=1>
+    "$<$<CONFIG:Debug>:ANT_DO_CHECK=1;ANT_DO_GUARD_SLOW=1;ANT_DO_ENSURE=1;ANT_NO_LOGGING=0>"
+    "$<$<NOT:$<CONFIG:Debug>>:ANT_DO_CHECK=1;ANT_DO_GUARD_SLOW=0;ANT_DO_ENSURE=1;ANT_NO_LOGGING=0>"
   )
 
   # Conservative fallback for MSVC/Ninja localized /showIncludes dependency issues.

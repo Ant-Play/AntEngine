@@ -95,6 +95,26 @@ TEST_CASE("AntEditor max frames argument overrides smoke defaults", "[Editor][Ru
     CHECK(renderMode.m_MaxFrames == 7);
 }
 
+TEST_CASE("AntEditor captures startup log command arguments", "[Editor][RunMode][Log]")
+{
+    const Ant::Editor::AntEditorRunMode separatedMode =
+        Resolve({ "AntEditor", "--log-cmds", "LogCore Verbose" });
+    const Ant::Editor::AntEditorRunMode equalsMode =
+        Resolve({ "AntEditor", "--log-cmds=LogAntEditor VeryVerbose" });
+
+    CHECK(separatedMode.m_LogCommands == "LogCore Verbose");
+    CHECK(equalsMode.m_LogCommands == "LogAntEditor VeryVerbose");
+}
+
+TEST_CASE("AntEditor installs diagnostics report writer during startup", "[Editor][RunMode][Diagnostics]")
+{
+    const std::string main = ReadAntEditorProgramFile("src/Main.cpp");
+
+    CHECK(main.find("SetDiagnosticsReportHandler") != std::string::npos);
+    CHECK(main.find("WriteDiagnosticsReport") != std::string::npos);
+    CHECK(main.find("Saved/Diagnostics") != std::string::npos);
+}
+
 TEST_CASE("AntEditor log color demo emits during normal startup", "[Editor][RunMode][Log]")
 {
     const std::string runMode = ReadAntEditorProgramFile("src/AntEditorRunMode.h");

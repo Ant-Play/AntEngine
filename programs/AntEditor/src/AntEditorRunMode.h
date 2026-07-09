@@ -4,6 +4,7 @@
 
 #include <charconv>
 #include <cstdint>
+#include <string>
 #include <string_view>
 #include <system_error>
 
@@ -15,6 +16,7 @@ namespace Ant::Editor
         bool m_bEnableDebugUI = true;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
+        std::string m_LogCommands;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -55,6 +57,25 @@ namespace Ant::Editor
         return fallback;
     }
 
+    inline std::string ResolveLogCommandsArgument(int argc, char** argv)
+    {
+        constexpr std::string_view Prefix = "--log-cmds=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument == "--log-cmds" && index + 1 < argc)
+            {
+                return std::string(argv[index + 1]);
+            }
+            if (argument.starts_with(Prefix))
+            {
+                return std::string(argument.substr(Prefix.size()));
+            }
+        }
+
+        return {};
+    }
+
     inline AntEditorRunMode ResolveAntEditorRunMode(int argc, char** argv)
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
@@ -76,6 +97,7 @@ namespace Ant::Editor
             argc,
             argv,
             (bSmoke || bSmokeRender) ? 3u : 0u);
+        mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         return mode;
     }
 }

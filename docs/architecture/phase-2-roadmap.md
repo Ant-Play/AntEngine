@@ -9,6 +9,7 @@ Related documents:
 - [Milestone 8 Reflection, Serialization, And Script Prototype](milestone-8-reflection-serialization-script-prototype.md)
 - [Milestone 7 Landing Plan](milestone-7-landing-plan.md)
 - [Module Map](module-map.md)
+- [Core Diagnostics Big Alignment](core-diagnostics-big-alignment.md)
 
 ## Phase 2 Target
 
@@ -62,6 +63,13 @@ Harden Core before higher-level systems take dependencies on weak ownership and 
 This milestone is not the main Phase 2 feature milestone. It is a foundation insert before M9 Project And AssetRegistry-lite. Its job is to stop Asset, Scene, Editor, RenderGraph, Script, and future GC work from growing on top of accidental `std` ownership patterns.
 
 Status on 2026-07-08: M9.0 is implemented in code and smoke paths. Core now owns memory diagnostics, pointer vocabulary, rich logging, identity/result primitives, handle tables, and public Runtime/AntEditor ownership boundaries. Final verification used `windows-vs2026-debug`: full CTest passed 24/24, public ownership grep produced no hits, and Sandbox/AntEditor smoke tests emit memory summary diagnostics.
+
+Status on 2026-07-09: Core Diagnostics Big Alignment extends M9.0 with explicit
+diagnostics build gates, assert/ensure report hooks, self-registering log
+categories, startup log commands, a log redirector, structured log fields,
+local diagnostics reports, and AntEditor diagnostics panels. This is a deeper
+follow-up to the Core foundation. It does not replace Milestone 9 Project And
+AssetRegistry-lite.
 
 ### UE Reference
 

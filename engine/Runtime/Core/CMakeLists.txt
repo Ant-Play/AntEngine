@@ -1,6 +1,9 @@
 add_library(AntCore STATIC
   Public/Misc/App.h
   Public/Misc/Assert.h
+  Public/Misc/Build.h
+  Public/Misc/DiagnosticsReport.h
+  Public/Misc/Format.h
   Public/Handles/Handle.h
   Public/Handles/HandleTable.h
   Public/Handles/ReferenceCollector.h
@@ -8,6 +11,7 @@ add_library(AntCore STATIC
   Public/Misc/Name.h
   Public/Misc/Result.h
   Public/Misc/SourceLocation.h
+  Public/Misc/StackTrace.h
   Public/Memory/Memory.h
   Public/Memory/MemoryScope.h
   Public/Memory/MemoryStats.h
@@ -22,12 +26,17 @@ add_library(AntCore STATIC
   Public/Templates/UniquePtr.h
   Public/Templates/WeakPtr.h
   Public/Logging/Log.h
+  Public/Logging/AsyncLogQueue.h
   Public/Logging/LogCategory.h
+  Public/Logging/LogCommand.h
+  Public/Logging/LogField.h
   Public/Logging/LogFormatter.h
   Public/Logging/LogRecord.h
+  Public/Logging/LogRedirector.h
   Public/Logging/LogRegistry.h
   Public/Logging/LogSink.h
   Public/Logging/LogVerbosity.h
+  Public/Logging/StructuredLog.h
   Public/HAL/Time.h
   Public/Misc/Version.h
   Public/Math/Angle.h
@@ -78,14 +87,19 @@ add_library(AntCore STATIC
   Private/App.cpp
   Private/Assert.cpp
   Private/Log.cpp
+  Private/Logging/AsyncLogQueue.cpp
+  Private/Logging/LogCommand.cpp
   Private/Logging/ConsoleLogSink.cpp
   Private/Logging/DebuggerLogSink.cpp
   Private/Logging/FileLogSink.cpp
+  Private/Logging/LogRedirector.cpp
   Private/Logging/RingBufferLogSink.cpp
   Private/Memory/Memory.cpp
   Private/Memory/MemoryTracker.cpp
+  Private/Misc/DiagnosticsReport.cpp
   Private/Misc/Guid.cpp
   Private/Misc/Name.cpp
+  Private/Misc/StackTrace.cpp
   Private/Time.cpp
   Private/Version.cpp
   Private/Math/Matrix.cpp

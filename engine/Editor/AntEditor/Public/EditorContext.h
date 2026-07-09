@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EditorAssetBrowserModel.h"
+#include "EditorDiagnosticsModel.h"
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
 #include "World.h"
@@ -28,11 +29,14 @@ namespace Ant::Editor
         [[nodiscard]] EditorLogBuffer& GetLogBuffer() noexcept;
         [[nodiscard]] const EditorLogBuffer& GetLogBuffer() const noexcept;
         [[nodiscard]] Ant::SharedPtr<EditorLogBuffer> GetLogBufferSink() noexcept;
+        [[nodiscard]] EditorDiagnosticsModel& GetDiagnosticsModel() noexcept;
+        [[nodiscard]] const EditorDiagnosticsModel& GetDiagnosticsModel() const noexcept;
 
     private:
         Ant::Scene::World m_World;
         EditorSelection m_Selection;
         EditorAssetBrowserModel m_AssetBrowserModel;
         Ant::SharedPtr<EditorLogBuffer> m_LogBuffer;
+        EditorDiagnosticsModel m_DiagnosticsModel;
     };
 }

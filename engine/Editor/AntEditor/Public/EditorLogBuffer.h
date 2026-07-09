@@ -1,8 +1,10 @@
 #pragma once
 
+#include "Logging/LogField.h"
 #include "Logging/LogSink.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -11,17 +13,22 @@ namespace Ant::Editor
 {
     struct EditorLogRecord
     {
+        std::uint64_t m_Sequence = 0;
         std::string m_Category;
         Ant::Core::LogVerbosity m_Verbosity = Ant::Core::LogVerbosity::Log;
         std::string m_Message;
         std::string m_File;
         int m_Line = 0;
+        std::string m_ThreadIdText;
+        std::string m_Function;
+        std::vector<Ant::Core::LogField> m_Fields;
         double m_TimeSeconds = 0.0;
     };
 
     struct EditorLogFilter
     {
         std::string m_TextSubstring;
+        std::string m_FieldSubstring;
         std::vector<std::string> m_DisabledCategories;
         bool m_bShowErrors = true;
         bool m_bShowWarnings = true;
