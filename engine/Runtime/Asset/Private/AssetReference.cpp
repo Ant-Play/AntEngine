@@ -62,6 +62,11 @@ namespace Ant::Asset
     Ant::Result<AssetReference, std::string> AssetReference::Parse(std::string_view text)
     {
         const std::string trimmed = Trim(text);
+        if (trimmed.empty() || trimmed == "None")
+        {
+            return Ant::Success<AssetReference, std::string>(AssetReference{});
+        }
+
         if (trimmed.starts_with("asset://"))
         {
             Ant::Result<AssetPath, std::string> path = AssetPath::Parse(trimmed);
@@ -150,6 +155,11 @@ namespace Ant::Asset
 
     std::string AssetReference::ToSerializedString() const
     {
+        if (!IsValid())
+        {
+            return "None";
+        }
+
         if (!IsPersistent() || !m_AssetPath.IsValid())
         {
             return m_Path;

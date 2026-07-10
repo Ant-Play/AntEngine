@@ -63,3 +63,20 @@ TEST_CASE("AssetReference keeps path compatibility while carrying stable identit
     CHECK(reference.GetTypeHint() == Ant::Asset::AssetType::Material);
     CHECK(reference.GetPath() == "asset://Game/Materials/Checker.antmat");
 }
+
+TEST_CASE("AssetReference parses and serializes optional references", "[Asset][Identity][M9]")
+{
+    const auto none = Ant::Asset::AssetReference::Parse("None");
+    REQUIRE(none.HasValue());
+    CHECK_FALSE(none.GetValue().IsValid());
+
+    const auto empty = Ant::Asset::AssetReference::Parse("");
+    REQUIRE(empty.HasValue());
+    CHECK_FALSE(empty.GetValue().IsValid());
+
+    const auto whitespace = Ant::Asset::AssetReference::Parse(" \t\r\n");
+    REQUIRE(whitespace.HasValue());
+    CHECK_FALSE(whitespace.GetValue().IsValid());
+
+    CHECK(Ant::Asset::AssetReference{}.ToSerializedString() == "None");
+}

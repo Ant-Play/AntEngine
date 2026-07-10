@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SceneDocument.h"
 #include "SceneObjectId.h"
 #include "SerializationDiagnostics.h"
 
@@ -15,6 +16,7 @@ namespace Ant::Serialization
 
     struct SceneLoadResult
     {
+        SceneDocument m_Document;
         SceneObjectRemap m_Remap;
         SerializationDiagnostics m_Diagnostics;
     };

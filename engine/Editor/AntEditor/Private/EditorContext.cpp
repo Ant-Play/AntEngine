@@ -103,30 +103,12 @@ namespace Ant::Editor
                         };
                     }
 
-                    auto document = Ant::MakeShared<Ant::Serialization::SceneDocument>();
-                    std::uint64_t nextObjectId = 1;
-                    world.ForEachActor(
-                        [&](const Ant::Scene::Actor& actor)
-                        {
-                            Ant::Serialization::SceneActorRecord actorRecord;
-                            actorRecord.m_Id = Ant::Serialization::SceneObjectId(nextObjectId++);
-                            actorRecord.m_TypeName = "Actor";
-                            actorRecord.m_Label = actor.GetDebugLabel();
-                            actor.ForEachComponent(
-                                [&](const Ant::Scene::ActorComponent& component)
-                                {
-                                    actorRecord.m_Components.push_back(Ant::Serialization::SceneComponentRecord{
-                                        .m_Id = Ant::Serialization::SceneObjectId(nextObjectId++),
-                                        .m_TypeName = Ant::Scene::GetComponentReflectionTypeName(component),
-                                    });
-                                });
-                            document->m_Actors.push_back(std::move(actorRecord));
-                        });
-
                     Ant::Asset::LoadedAsset loaded;
                     loaded.m_Data = request.m_Data;
                     loaded.m_Type = Ant::Asset::AssetType::Scene;
-                    loaded.m_SceneDocument = std::move(document);
+                    loaded.m_SceneDocument =
+                        Ant::MakeShared<Ant::Serialization::SceneDocument>(
+                            std::move(loadResult.m_Document));
                     return Ant::Asset::AssetImportResult{
                         .m_bSuccess = true,
                         .m_LoadedAsset = std::move(loaded),

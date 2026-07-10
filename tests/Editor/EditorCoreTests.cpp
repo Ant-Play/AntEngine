@@ -15,8 +15,11 @@
 #include "Misc/DiagnosticsReport.h"
 #include "SceneComponent.h"
 #include "SceneDocument.h"
+#include "SceneReflection.h"
+#include "SceneSerializer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
+#include "TypeRegistry.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
@@ -121,6 +124,20 @@ namespace
             }
         }
 
+        return nullptr;
+    }
+
+    const Ant::Serialization::ScenePropertyRecord* FindSceneProperty(
+        const Ant::Serialization::SceneComponentRecord& component,
+        const std::string& name)
+    {
+        for (const Ant::Serialization::ScenePropertyRecord& property : component.m_Properties)
+        {
+            if (property.m_Name == name)
+            {
+                return &property;
+            }
+        }
         return nullptr;
     }
 
@@ -489,6 +506,111 @@ TEST_CASE("EditorContext loads scene assets into the editor world", "[Editor][As
     CHECK(mesh->GetLoadedMaterialHandle().IsValid());
     REQUIRE(context.GetAssetManager().ResolveStaticMesh(mesh->GetLoadedStaticMeshHandle()) != nullptr);
     REQUIRE(context.GetAssetManager().ResolveMaterial(mesh->GetLoadedMaterialHandle()) != nullptr);
+}
+
+TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on reopen", "[Editor][Asset][Scene][M9]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+    const std::filesystem::path sceneFile =
+        tempProjectRoot / "Content" / "Scenes" / "Startup.antscene";
+    {
+        std::ofstream scene(sceneFile, std::ios::binary | std::ios::trunc);
+        REQUIRE(scene);
+        scene <<
+            "AntScene 1\n"
+            "Actor 41 type=Actor label=\"PersistentTriangle\"\n"
+            "  Component 99 type=StaticMeshComponent\n"
+            "    StaticMesh = AssetRef(Id=11111111-2222-3333-4444-555555555555, Path=asset://Game/Meshes/Triangle.antmesh, Type=StaticMesh)\n"
+            "    Material = AssetRef(Id=22222222-3333-4444-5555-666666666666, Path=asset://Game/Materials/Checker.antmat, Type=Material)\n";
+    }
+
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(tempProjectRoot / "Sample.antproject").IsValid());
+    const Ant::Editor::EditorAssetEntry* sceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+
+    const Ant::Editor::EditorAssetLoadResult firstLoad = context.LoadSceneAsset(*sceneEntry);
+    REQUIRE(firstLoad.m_bSuccess);
+    Ant::SharedPtr<Ant::Serialization::SceneDocument> sourceDocument =
+        context.GetAssetManager().ResolveSceneDocument(firstLoad.m_Handle);
+    REQUIRE(sourceDocument != nullptr);
+    REQUIRE(sourceDocument->m_Actors.size() == 1);
+    CHECK(sourceDocument->m_Actors[0].m_Id == Ant::Serialization::SceneObjectId(41));
+    REQUIRE(sourceDocument->m_Actors[0].m_Components.size() == 1);
+    const Ant::Serialization::SceneComponentRecord& sourceComponent =
+        sourceDocument->m_Actors[0].m_Components[0];
+    CHECK(sourceComponent.m_Id == Ant::Serialization::SceneObjectId(99));
+    REQUIRE(sourceComponent.m_Properties.size() == 2);
+    const Ant::Serialization::ScenePropertyRecord* meshProperty =
+        FindSceneProperty(sourceComponent, "StaticMesh");
+    const Ant::Serialization::ScenePropertyRecord* materialProperty =
+        FindSceneProperty(sourceComponent, "Material");
+    REQUIRE(meshProperty != nullptr);
+    REQUIRE(materialProperty != nullptr);
+    CHECK(meshProperty->m_Value.AsAssetReference().m_Path.find(
+        "Id=11111111-2222-3333-4444-555555555555") != std::string::npos);
+    CHECK(materialProperty->m_Value.AsAssetReference().m_Path.find(
+        "Id=22222222-3333-4444-5555-666666666666") != std::string::npos);
+
+    REQUIRE(context.GetSelection().HasSelectedActor());
+    Ant::Scene::Actor* firstActor =
+        context.GetWorld().ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(firstActor != nullptr);
+    Ant::Scene::StaticMeshComponent* firstMesh =
+        firstActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(firstMesh != nullptr);
+    const Ant::Asset::AssetReference meshReference = firstMesh->GetStaticMeshReference();
+    const Ant::Asset::AssetReference materialReference = firstMesh->GetMaterialReference();
+    const Ant::Asset::AssetHandle firstMeshHandle = firstMesh->GetLoadedStaticMeshHandle();
+    const Ant::Asset::AssetHandle firstMaterialHandle = firstMesh->GetLoadedMaterialHandle();
+    CHECK(meshReference.GetId().ToString() == "11111111-2222-3333-4444-555555555555");
+    CHECK(meshReference.GetTypeHint() == Ant::Asset::AssetType::StaticMesh);
+    CHECK(materialReference.GetId().ToString() == "22222222-3333-4444-5555-666666666666");
+    CHECK(materialReference.GetTypeHint() == Ant::Asset::AssetType::Material);
+    REQUIRE(context.GetAssetManager().ResolveStaticMesh(firstMeshHandle) != nullptr);
+    REQUIRE(context.GetAssetManager().ResolveMaterial(firstMaterialHandle) != nullptr);
+
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+    const Ant::Serialization::SceneSaveResult saved =
+        Ant::Serialization::SceneSerializer::SaveWorld(context.GetWorld(), registry);
+    REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+    {
+        std::ofstream scene(sceneFile, std::ios::binary | std::ios::trunc);
+        REQUIRE(scene);
+        scene << saved.m_Text;
+    }
+
+    REQUIRE(context.RescanProject().IsValid());
+    CHECK(context.GetAssetManager().ResolveStaticMesh(firstMeshHandle) == nullptr);
+    CHECK(context.GetAssetManager().ResolveMaterial(firstMaterialHandle) == nullptr);
+    CHECK(firstMesh->GetStaticMeshReference() == meshReference);
+    CHECK(firstMesh->GetMaterialReference() == materialReference);
+
+    sceneEntry = FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+    const Ant::Editor::EditorAssetLoadResult reopened = context.LoadSceneAsset(*sceneEntry);
+    REQUIRE(reopened.m_bSuccess);
+    REQUIRE(context.GetSelection().HasSelectedActor());
+    Ant::Scene::Actor* reopenedActor =
+        context.GetWorld().ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(reopenedActor != nullptr);
+    Ant::Scene::StaticMeshComponent* reopenedMesh =
+        reopenedActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(reopenedMesh != nullptr);
+    CHECK(reopenedMesh->GetStaticMeshReference() == meshReference);
+    CHECK(reopenedMesh->GetMaterialReference() == materialReference);
+    CHECK(reopenedMesh->GetLoadedStaticMeshHandle().IsValid());
+    CHECK(reopenedMesh->GetLoadedMaterialHandle().IsValid());
+    REQUIRE(context.GetAssetManager().ResolveStaticMesh(
+        reopenedMesh->GetLoadedStaticMeshHandle()) != nullptr);
+    REQUIRE(context.GetAssetManager().ResolveMaterial(
+        reopenedMesh->GetLoadedMaterialHandle()) != nullptr);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE("AssetBrowserPanel routes scene load through EditorContext", "[Editor][Asset][Scene][M9][Source]")

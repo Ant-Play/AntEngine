@@ -570,6 +570,8 @@ namespace Ant::Serialization
         int documentVersion = 1;
         Ant::Scene::Actor* currentActor = nullptr;
         Ant::Scene::ActorComponent* currentComponent = nullptr;
+        SceneActorRecord* currentActorRecord = nullptr;
+        SceneComponentRecord* currentComponentRecord = nullptr;
         std::string currentComponentType;
         SceneObjectId currentComponentId;
         std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
@@ -588,6 +590,7 @@ namespace Ant::Serialization
                 if (std::optional<int> parsedVersion = ParseHeader(line, result.m_Diagnostics, sourceName))
                 {
                     documentVersion = *parsedVersion;
+                    result.m_Document.m_Version = documentVersion;
                 }
                 else
                 {
@@ -598,6 +601,12 @@ namespace Ant::Serialization
 
             if (StartsWith(line, "Actor "))
             {
+                currentActor = nullptr;
+                currentComponent = nullptr;
+                currentActorRecord = nullptr;
+                currentComponentRecord = nullptr;
+                currentComponentType.clear();
+
                 const std::size_t idStart = 6;
                 const std::size_t idEnd = line.find(' ', idStart);
                 const std::optional<std::uint64_t> parsedActorId =
@@ -633,18 +642,25 @@ namespace Ant::Serialization
                 const std::string label = Unquote(ExtractTokenValue(line, "label="));
                 const Ant::Scene::ActorHandle handle = world.SpawnActor(label.empty() ? "Actor" : label);
                 currentActor = world.ResolveActor(handle);
-                currentComponent = nullptr;
-                currentComponentType.clear();
                 if (currentActor != nullptr)
                 {
                     currentActor->SetDebugLabel(label);
                     result.m_Remap.AddActor(actorId, handle);
+                    result.m_Document.m_Actors.push_back(SceneActorRecord{
+                        .m_Id = actorId,
+                        .m_TypeName = typeName,
+                        .m_Label = label,
+                    });
+                    currentActorRecord = &result.m_Document.m_Actors.back();
                 }
                 continue;
             }
 
             if (StartsWith(line, "Component "))
             {
+                currentComponent = nullptr;
+                currentComponentRecord = nullptr;
+
                 if (currentActor == nullptr)
                 {
                     AddLoadError(result.m_Diagnostics, sourceName, "component record appears before actor", lineNumber);
@@ -689,6 +705,11 @@ namespace Ant::Serialization
                 }
 
                 currentComponent = currentActor->AddComponent(std::move(component));
+                currentActorRecord->m_Components.push_back(SceneComponentRecord{
+                    .m_Id = currentComponentId,
+                    .m_TypeName = currentComponentType,
+                });
+                currentComponentRecord = &currentActorRecord->m_Components.back();
                 if (auto* sceneComponent = Ant::Scene::TryGetSceneComponent(*currentComponent);
                     sceneComponent != nullptr && currentActor->GetRootComponent() == nullptr)
                 {
@@ -761,7 +782,13 @@ namespace Ant::Serialization
                     currentComponentId,
                     currentComponentType,
                     BuildPropertyPath(currentComponentType, propertyName));
+                continue;
             }
+
+            currentComponentRecord->m_Properties.push_back(ScenePropertyRecord{
+                .m_Name = propertyName,
+                .m_Value = std::move(parsedValue),
+            });
         }
 
         return result;

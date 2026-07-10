@@ -364,6 +364,72 @@ TEST_CASE("AssetSerializer round-trips minimal material documents", "[Serializat
     CHECK(secondSave.m_Text == saveResult.m_Text);
 }
 
+TEST_CASE("AssetSerializer saves and reopens untextured materials", "[Serialization][Asset][M9]")
+{
+    Ant::Serialization::MaterialAssetDocument document;
+    document.m_DebugName = "Untextured";
+
+    const Ant::Serialization::AssetSaveResult saveResult =
+        Ant::Serialization::AssetSerializer::SaveMaterial(document);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("AlbedoTexture = None") != std::string::npos);
+
+    const Ant::Serialization::MaterialAssetLoadResult loadResult =
+        Ant::Serialization::AssetSerializer::LoadMaterial(
+            saveResult.m_Text,
+            "Untextured.antmat");
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    CHECK_FALSE(loadResult.m_Document.m_AlbedoTexture.IsValid());
+
+    const Ant::Serialization::AssetSaveResult reopenSave =
+        Ant::Serialization::AssetSerializer::SaveMaterial(loadResult.m_Document);
+    REQUIRE_FALSE(reopenSave.m_Diagnostics.HasErrors());
+    CHECK(reopenSave.m_Text == saveResult.m_Text);
+}
+
+TEST_CASE("SceneSerializer saves and reopens empty static mesh components", "[Serialization][M9]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+    Ant::Scene::World world;
+    Ant::Scene::Actor& actor = RequireActor(world, world.SpawnActor("EmptyMeshActor"));
+    Ant::Scene::StaticMeshComponent& mesh =
+        actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actor.SetRootComponent(&mesh);
+
+    const Ant::Serialization::SceneSaveResult saveResult =
+        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+    REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
+    CHECK(saveResult.m_Text.find("StaticMesh = None") != std::string::npos);
+    CHECK(saveResult.m_Text.find("Material = None") != std::string::npos);
+
+    Ant::Scene::World reopenedWorld;
+    const Ant::Serialization::SceneLoadResult loadResult =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            saveResult.m_Text,
+            reopenedWorld,
+            registry,
+            "EmptyMesh.antscene");
+    REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    const Ant::Scene::Actor* reopenedActor = nullptr;
+    reopenedWorld.ForEachActor(
+        [&](const Ant::Scene::Actor& candidate)
+        {
+            reopenedActor = &candidate;
+        });
+    REQUIRE(reopenedActor != nullptr);
+    const auto* reopenedMesh =
+        reopenedActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(reopenedMesh != nullptr);
+    CHECK_FALSE(reopenedMesh->GetStaticMeshReference().IsValid());
+    CHECK_FALSE(reopenedMesh->GetMaterialReference().IsValid());
+
+    const Ant::Serialization::SceneSaveResult reopenSave =
+        Ant::Serialization::SceneSerializer::SaveWorld(reopenedWorld, registry);
+    REQUIRE_FALSE(reopenSave.m_Diagnostics.HasErrors());
+    CHECK(reopenSave.m_Text == saveResult.m_Text);
+}
+
 TEST_CASE("AssetSerializer round-trips persistent material texture references", "[Serialization][Asset][M9]")
 {
     const auto id = Ant::Asset::AssetId::Parse("33333333-4444-5555-6666-777777777777");
