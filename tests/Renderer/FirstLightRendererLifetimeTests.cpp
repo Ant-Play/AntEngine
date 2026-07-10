@@ -319,7 +319,7 @@ TEST_CASE("AntEditor defers drawing until the normal tick after resize notificat
     const std::string resizeBody = ExtractFunctionBody(
         editorListenerHeader,
         "void OnWindowResize(",
-        "[[nodiscard]] bool DidRenderInitializationFail");
+        "private:");
 
     const std::size_t resizeCall = resizeBody.find("m_Renderer->Resize(width, height)");
 
