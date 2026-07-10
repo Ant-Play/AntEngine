@@ -272,7 +272,7 @@ namespace
         {
         }
 
-        void Tick(Ant::Application::EngineLoop&, double deltaSeconds) override
+        Ant::Status Tick(Ant::Application::EngineLoop&, double deltaSeconds) override
         {
             if (m_Renderer)
             {
@@ -282,6 +282,8 @@ namespace
                 }
                 m_Renderer->RenderFrame();
             }
+
+            return Ant::Status::Success();
         }
 
         void OnExit(Ant::Application::EngineLoop&) override
@@ -332,19 +334,18 @@ namespace
             }
         }
 
-        void OnInitRender(Ant::Application::EngineLoop& loop)
+        Ant::Status OnInitRender(Ant::Application::EngineLoop& loop)
         {
             if (!m_bEnableRenderer)
             {
-                return;
+                return Ant::Status::Success();
             }
 
             Ant::Application::IWindow* mainWindow = loop.GetMainWindow();
             if (mainWindow == nullptr)
             {
                 ANT_LOG(LogSandbox, Error, "Cannot initialize renderer without a main window");
-                loop.RequestExit();
-                return;
+                return Ant::Status::Failure("Cannot initialize renderer without a main window");
             }
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
@@ -363,12 +364,13 @@ namespace
             {
                 ANT_LOG(LogSandbox, Error, "Failed to initialize first-light renderer");
                 m_Renderer.reset();
-                m_bRenderInitializationFailed = true;
-                loop.RequestExit();
+                return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
+
+            return Ant::Status::Success();
         }
 
-        void OnInit(Ant::Application::EngineLoop& loop) override
+        Ant::Status OnInit(Ant::Application::EngineLoop& loop) override
         {
             const Ant::Math::Vector3 left(1.0f, 2.0f, 3.0f);
             const Ant::Math::Vector3 right(4.0f, 5.0f, 6.0f);
@@ -381,30 +383,26 @@ namespace
                 Ant::Core::GetEngineVersion());
             ANT_LOG(LogSandbox, Display, "Vector3 dot: {}", left.Dot(right));
 
-            if (!OpenProject())
+            const Ant::Status projectOpenStatus = OpenProject();
+            if (!projectOpenStatus)
             {
-                loop.RequestExit();
-                return;
+                return projectOpenStatus;
             }
 
             if (m_bEnableRenderer)
             {
-                if (!BuildDemoScene())
+                const Ant::Status buildDemoSceneStatus = BuildDemoScene();
+                if (!buildDemoSceneStatus)
                 {
-                    loop.RequestExit();
-                    return;
+                    return buildDemoSceneStatus;
                 }
             }
-            OnInitRender(loop);
-        }
 
-        bool DidRenderInitializationFail() const noexcept
-        {
-            return m_bRenderInitializationFailed;
+            return OnInitRender(loop);
         }
 
     private:
-        bool OpenProject()
+        Ant::Status OpenProject()
         {
             Ant::Project::ProjectContextOpenResult projectResult =
                 Ant::Project::ProjectContext::Open(m_ProjectFile);
@@ -416,7 +414,8 @@ namespace
                     "Failed to open project {}: {}",
                     m_ProjectFile.string(),
                     projectResult.GetErrorMessage());
-                return false;
+                return Ant::Status::Failure("Failed to open project: " +
+                    projectResult.GetErrorMessage());
             }
 
             m_ProjectContext = std::move(projectResult.m_Context);
@@ -430,10 +429,10 @@ namespace
                 "Asset registry scan completed: entries={} diagnostics={}",
                 m_AssetRegistry.EnumerateAssets().size(),
                 m_AssetRegistry.GetDiagnostics().size());
-            return true;
+            return Ant::Status::Success();
         }
 
-        bool BuildDemoScene()
+        Ant::Status BuildDemoScene()
         {
             m_DemoMeshAsset = Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
                 m_World,
@@ -442,11 +441,12 @@ namespace
             if (m_DemoMeshAsset == nullptr)
             {
                 ANT_LOG(LogSandbox, Error, "Failed to build demo scene from project asset references");
-                return false;
+                return Ant::Status::Failure(
+                    "Failed to build demo scene from project asset references");
             }
 
             ANT_LOG(LogSandbox, Display, "Sandbox demo scene built from project asset references");
-            return true;
+            return Ant::Status::Success();
         }
 
         Ant::Scene::World m_World;
@@ -465,7 +465,6 @@ namespace
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
-        bool m_bRenderInitializationFailed = false;
     };
 }
 
@@ -492,7 +491,6 @@ int main(int argc, char** argv)
         }
 
         int result = 0;
-        bool bRenderInitializationFailed = false;
         {
             SandboxListener listener(
                 runMode.m_bEnableRenderer,
@@ -510,16 +508,10 @@ int main(int argc, char** argv)
 
             Ant::Application::EngineLoop engineLoop;
             result = engineLoop.Run(desc);
-            bRenderInitializationFailed = listener.DidRenderInitializationFail();
         }
 
         Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");
         Ant::Core::Logger::Get().Flush();
-        if (bRenderInitializationFailed)
-        {
-            return 1;
-        }
-
         return result;
     }
     catch (const std::exception& exception)

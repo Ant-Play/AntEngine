@@ -42,6 +42,33 @@ if(ANT_BUILD_TESTS)
     PASS_REGULAR_EXPRESSION "${ANT_SANDBOX_SMOKE_OUTPUT_REGEX}"
   )
 
+  file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+    CONTENT [=[
+execute_process(
+  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" "--smoke" "--project=MissingProject.antproject"
+  RESULT_VARIABLE result
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE error
+)
+string(CONCAT output "${output}" "${error}")
+if(result EQUAL 0 OR NOT output MATCHES "Failed to open project")
+  return()
+endif()
+message(FATAL_ERROR "${output}")
+]=]
+  )
+  # CTest inverts WILL_FAIL, so this verifier fails only for the expected rejection.
+  add_test(
+    NAME AntSandboxInvalidProject
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+  set_tests_properties(AntSandboxInvalidProject PROPERTIES
+    WILL_FAIL TRUE
+  )
+
   if(WIN32)
     set(ANT_SANDBOX_RENDER_SMOKE_OUTPUT_REGEX
       "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"

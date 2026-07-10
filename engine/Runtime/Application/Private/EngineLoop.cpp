@@ -42,10 +42,11 @@ namespace Ant::Application
         m_Desc = desc;
         m_bExitRequested = false;
         m_FrameCounter = 0;
+        m_ExitCode = EngineExitCode::Success;
 
         if (!PreInit())
         {
-            ANT_LOG(LogEngineLoop, Error, "Failed to create platform application");
+            Fail(EngineExitCode::ApplicationInitializationFailed, "Failed to create platform application");
             return false;
         }
 
@@ -53,14 +54,18 @@ namespace Ant::Application
         m_MainWindow = m_Application->MakeWindow(m_Desc.m_MainWindowDesc);
         if (!m_MainWindow)
         {
-            ANT_LOG(LogEngineLoop, Error, "Failed to create main window");
+            Fail(EngineExitCode::ApplicationInitializationFailed, "Failed to create main window");
             return false;
         }
 
         m_bInitialized = true;
         if (m_Desc.m_Listener != nullptr)
         {
-            m_Desc.m_Listener->OnInit(*this);
+            const Ant::Status initStatus = m_Desc.m_Listener->OnInit(*this);
+            if (!initStatus)
+            {
+                Fail(EngineExitCode::ListenerInitializationFailed, initStatus.GetError());
+            }
         }
 
         return true;
@@ -80,7 +85,12 @@ namespace Ant::Application
 
         if (!IsExitRequested() && m_Desc.m_Listener != nullptr)
         {
-            m_Desc.m_Listener->Tick(*this, Ant::Core::App::GetDeltaTime());
+            const Ant::Status tickStatus =
+                m_Desc.m_Listener->Tick(*this, Ant::Core::App::GetDeltaTime());
+            if (!tickStatus)
+            {
+                Fail(EngineExitCode::ListenerTickFailed, tickStatus.GetError());
+            }
         }
 
         ++m_FrameCounter;
@@ -116,7 +126,7 @@ namespace Ant::Application
     {
         if (!Init(desc))
         {
-            return 1;
+            return static_cast<int>(m_ExitCode);
         }
 
         while (!IsExitRequested())
@@ -125,7 +135,24 @@ namespace Ant::Application
         }
 
         Exit();
-        return 0;
+        return static_cast<int>(m_ExitCode);
+    }
+
+    void EngineLoop::Fail(EngineExitCode exitCode, std::string message)
+    {
+        if (m_ExitCode != EngineExitCode::Success)
+        {
+            return;
+        }
+
+        m_ExitCode = exitCode;
+        ANT_LOG(
+            LogEngineLoop,
+            Error,
+            "Engine loop failed with exit code {}: {}",
+            static_cast<int>(exitCode),
+            message);
+        RequestExit();
     }
 
     void EngineLoop::RequestExit() noexcept

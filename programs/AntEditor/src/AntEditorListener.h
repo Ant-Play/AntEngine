@@ -56,7 +56,7 @@ namespace Ant::Editor
         {
         }
 
-        void OnInit(Ant::Application::EngineLoop& loop) override
+        Ant::Status OnInit(Ant::Application::EngineLoop& loop) override
         {
             InstallDiagnosticsReportHandler();
             Ant::Core::Logger::Get().AddSink(
@@ -75,8 +75,8 @@ namespace Ant::Editor
                     "Failed to open project {}: {}",
                     m_RunMode.m_ProjectFile,
                     projectOpenResult.GetErrorMessage());
-                loop.RequestExit();
-                return;
+                return Ant::Status::Failure("Failed to open project: " +
+                    projectOpenResult.GetErrorMessage());
             }
             ANT_LOG(
                 LogAntEditor,
@@ -101,11 +101,13 @@ namespace Ant::Editor
 
             if (m_RunMode.m_bEnableRenderer)
             {
-                InitRenderer(loop);
+                return InitRenderer(loop);
             }
+
+            return Ant::Status::Success();
         }
 
-        void Tick(Ant::Application::EngineLoop&, double) override
+        Ant::Status Tick(Ant::Application::EngineLoop&, double) override
         {
             if (m_Renderer != nullptr)
             {
@@ -114,6 +116,8 @@ namespace Ant::Editor
                 (void)bSelectionCleared;
                 m_Renderer->RenderFrame();
             }
+
+            return Ant::Status::Success();
         }
 
         void OnExit(Ant::Application::EngineLoop&) override
@@ -171,11 +175,6 @@ namespace Ant::Editor
             {
                 m_Renderer->Resize(width, height);
             }
-        }
-
-        [[nodiscard]] bool DidRenderInitializationFail() const noexcept
-        {
-            return m_bRenderInitializationFailed;
         }
 
     private:
@@ -255,15 +254,13 @@ namespace Ant::Editor
             m_bDiagnosticsReportHandlerInstalled = false;
         }
 
-        void InitRenderer(Ant::Application::EngineLoop& loop)
+        Ant::Status InitRenderer(Ant::Application::EngineLoop& loop)
         {
             Ant::Application::IWindow* mainWindow = loop.GetMainWindow();
             if (mainWindow == nullptr)
             {
                 ANT_LOG(LogAntEditor, Error, "Cannot initialize renderer without a main window");
-                m_bRenderInitializationFailed = true;
-                loop.RequestExit();
-                return;
+                return Ant::Status::Failure("Cannot initialize renderer without a main window");
             }
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
@@ -282,9 +279,10 @@ namespace Ant::Editor
             {
                 ANT_LOG(LogAntEditor, Error, "Failed to initialize first-light renderer");
                 m_Renderer.reset();
-                m_bRenderInitializationFailed = true;
-                loop.RequestExit();
+                return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
+
+            return Ant::Status::Success();
         }
 
         AntEditorRunMode m_RunMode;
@@ -293,7 +291,6 @@ namespace Ant::Editor
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
         Ant::Core::Debug::DiagnosticsReportHandler m_PreviousDiagnosticsReportHandler = nullptr;
-        bool m_bRenderInitializationFailed = false;
         bool m_bDiagnosticsReportHandlerInstalled = false;
     };
 }

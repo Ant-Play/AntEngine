@@ -94,7 +94,6 @@ int main(int argc, char** argv)
         }
 
         int result = 0;
-        bool bRenderInitializationFailed = false;
         {
             Ant::Editor::AntEditorListener listener(runMode);
 
@@ -107,16 +106,10 @@ int main(int argc, char** argv)
 
             Ant::Application::EngineLoop engineLoop;
             result = engineLoop.Run(desc);
-            bRenderInitializationFailed = listener.DidRenderInitializationFail();
         }
 
         Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");
         Ant::Core::Logger::Get().Flush();
-        if (bRenderInitializationFailed)
-        {
-            return 1;
-        }
-
         return result;
     }
     catch (const std::exception& exception)

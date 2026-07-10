@@ -48,6 +48,33 @@ if(ANT_BUILD_TESTS)
     PASS_REGULAR_EXPRESSION "${ANT_EDITOR_SMOKE_OUTPUT_REGEX}"
   )
 
+  file(GENERATE
+    OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+    CONTENT [=[
+execute_process(
+  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" "--smoke" "--project=MissingProject.antproject"
+  RESULT_VARIABLE result
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE error
+)
+string(CONCAT output "${output}" "${error}")
+if(result EQUAL 0 OR NOT output MATCHES "Failed to open project")
+  return()
+endif()
+message(FATAL_ERROR "${output}")
+]=]
+  )
+  # CTest inverts WILL_FAIL, so this verifier fails only for the expected rejection.
+  add_test(
+    NAME AntEditorInvalidProject
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+  set_tests_properties(AntEditorInvalidProject PROPERTIES
+    WILL_FAIL TRUE
+  )
+
   if(WIN32)
     set(ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX
       "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] Log color demo: Display uses the default foreground\r?\n\\[Warning\\]\\[LogAntEditor\\] Log color demo: Warning should be yellow\r?\n\\[Error\\]\\[LogAntEditor\\] Log color demo: Error should be red\r?\n\\[Verbose\\]\\[LogAntEditor\\] Log color demo: Verbose should be muted gray\r?\n\\[VeryVerbose\\]\\[LogAntEditor\\] Log color demo: VeryVerbose should be muted gray\r?\n\\[Display\\]\\[LogAssetRegistry\\] Asset scan complete: project=SampleProject roots=1 scanned=4 registered=4 diagnostics=0 warnings=0 duplicates=0\r?\n\\[Display\\]\\[LogAntEditor\\] Project opened: SampleProject\r?\n\\[Display\\]\\[LogAntEditor\\] Asset Browser registry entries: 4 diagnostics=0\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"

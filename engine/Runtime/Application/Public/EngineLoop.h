@@ -2,22 +2,32 @@
 
 #include "Application.h"
 #include "ApplicationMessageHandler.h"
+#include "Misc/Result.h"
 #include "WindowDesc.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
+#include <string>
 
 namespace Ant::Application
 {
     class EngineLoop;
 
+    enum class EngineExitCode : int
+    {
+        Success = 0,
+        ApplicationInitializationFailed = 10,
+        ListenerInitializationFailed = 11,
+        ListenerTickFailed = 12,
+    };
+
     class IEngineLoopListener
     {
     public:
         virtual ~IEngineLoopListener() = default;
-        virtual void OnInit(EngineLoop&) {}
-        virtual void Tick(EngineLoop&, double) {}
+        virtual Ant::Status OnInit(EngineLoop&) { return Ant::Status::Success(); }
+        virtual Ant::Status Tick(EngineLoop&, double) { return Ant::Status::Success(); }
         virtual void OnExit(EngineLoop&) {}
         virtual NativeWindowMessageResult OnRawWindowMessage(
             EngineLoop&,
@@ -66,11 +76,14 @@ namespace Ant::Application
         void OnWindowClose(IWindow& window) override;
 
     private:
+        void Fail(EngineExitCode exitCode, std::string message);
+
         EngineLoopDesc m_Desc;
         Ant::UniquePtr<IApplication> m_Application;
         Ant::SharedPtr<IWindow> m_MainWindow;
         bool m_bInitialized = false;
         bool m_bExitRequested = false;
         std::uint32_t m_FrameCounter = 0;
+        EngineExitCode m_ExitCode = EngineExitCode::Success;
     };
 }

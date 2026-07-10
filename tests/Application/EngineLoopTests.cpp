@@ -1,5 +1,6 @@
 #include "Application.h"
 #include "EngineLoop.h"
+#include "Misc/Result.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
 
@@ -135,14 +136,16 @@ namespace
     class CountingListener final : public Ant::Application::IEngineLoopListener
     {
     public:
-        void OnInit(Ant::Application::EngineLoop&) override
+        Ant::Status OnInit(Ant::Application::EngineLoop&) override
         {
             ++m_InitCount;
+            return Ant::Status::Success();
         }
 
-        void Tick(Ant::Application::EngineLoop&, double) override
+        Ant::Status Tick(Ant::Application::EngineLoop&, double) override
         {
             ++m_TickCount;
+            return Ant::Status::Success();
         }
 
         void OnExit(Ant::Application::EngineLoop&) override
@@ -188,6 +191,18 @@ namespace
         std::intptr_t m_LastLParam = 0;
         Ant::Application::NativeWindowMessageResult m_RawMessageResult;
     };
+
+    class StatusListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        Ant::Status m_Init = Ant::Status::Success();
+        Ant::Status m_Tick = Ant::Status::Success();
+        int m_ExitCount = 0;
+
+        Ant::Status OnInit(Ant::Application::EngineLoop&) override { return m_Init; }
+        Ant::Status Tick(Ant::Application::EngineLoop&, double) override { return m_Tick; }
+        void OnExit(Ant::Application::EngineLoop&) override { ++m_ExitCount; }
+    };
 }
 
 TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Application][EngineLoop]")
@@ -211,6 +226,37 @@ TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Applic
     CHECK(rawApplication->m_PumpCount == 3);
     CHECK(listener.m_InitCount == 1);
     CHECK(listener.m_TickCount == 3);
+    CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop returns the listener initialization failure code", "[Application][EngineLoop][Status]")
+{
+    Ant::Application::EngineLoop loop(Ant::MakeUnique<TestApplication>());
+    StatusListener listener;
+    listener.m_Init = Ant::Status::Failure("listener initialization failed");
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+
+    const int result = loop.Run(desc);
+
+    CHECK(result == static_cast<int>(
+        Ant::Application::EngineExitCode::ListenerInitializationFailed));
+    CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop returns the listener tick failure code", "[Application][EngineLoop][Status]")
+{
+    Ant::Application::EngineLoop loop(Ant::MakeUnique<TestApplication>());
+    StatusListener listener;
+    listener.m_Tick = Ant::Status::Failure("listener tick failed");
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+
+    const int result = loop.Run(desc);
+
+    CHECK(result == static_cast<int>(Ant::Application::EngineExitCode::ListenerTickFailed));
     CHECK(listener.m_ExitCount == 1);
 }
 
