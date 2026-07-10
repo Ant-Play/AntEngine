@@ -7,6 +7,7 @@
 #include <cctype>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 
 namespace Ant::Asset
 {
@@ -61,6 +62,11 @@ namespace Ant::Asset
         }
     }
 
+    AssetRegistry::AssetRegistry(DirectoryAccessProbe directoryAccessProbe)
+        : m_DirectoryAccessProbe(std::move(directoryAccessProbe))
+    {
+    }
+
     void AssetRegistry::Clear()
     {
         m_Assets.clear();
@@ -77,9 +83,18 @@ namespace Ant::Asset
         AssetRegistry staging;
         const auto makeFatalResult = [&staging]()
         {
+            AssetDiagnostic fatalDiagnostic = std::move(staging.m_Diagnostics.back());
+            staging.m_Diagnostics.pop_back();
             SortDiagnostics(staging.m_Diagnostics);
+            std::vector<AssetDiagnostic> diagnostics;
+            diagnostics.reserve(staging.m_Diagnostics.size() + 1);
+            diagnostics.push_back(std::move(fatalDiagnostic));
+            for (AssetDiagnostic& diagnostic : staging.m_Diagnostics)
+            {
+                diagnostics.push_back(std::move(diagnostic));
+            }
             return AssetRegistryScanResult{
-                .m_Diagnostics = std::move(staging.m_Diagnostics),
+                .m_Diagnostics = std::move(diagnostics),
             };
         };
 
@@ -125,14 +140,12 @@ namespace Ant::Asset
                 return makeFatalResult();
             }
 
-            std::error_code rootAccessError;
-            const std::filesystem::directory_iterator rootAccessProbe(root.m_Path, rootAccessError);
-            (void)rootAccessProbe;
-            if (rootAccessError)
+            const DirectoryAccessProbeResult rootAccess = ProbeDirectoryAccess(root.m_Path);
+            if (rootAccess.m_Error)
             {
                 staging.AddDiagnostic(
                     AssetDiagnosticSeverity::Error,
-                    DescribeFilesystemError("could not access content root", root.m_Path, rootAccessError),
+                    DescribeFilesystemError("could not access content root", root.m_Path, rootAccess.m_Error),
                     root.m_Path);
                 return makeFatalResult();
             }
@@ -152,11 +165,25 @@ namespace Ant::Asset
             }
 
             const std::filesystem::recursive_directory_iterator end;
+            if (rootAccess.m_bHasEntries && it == end)
+            {
+                const std::error_code skippedError = std::make_error_code(std::errc::io_error);
+                staging.AddDiagnostic(
+                    AssetDiagnosticSeverity::Error,
+                    DescribeFilesystemError(
+                        "content root changed or was skipped during scan",
+                        root.m_Path,
+                        skippedError),
+                    root.m_Path);
+                return makeFatalResult();
+            }
             while (it != end)
             {
                 const std::filesystem::path entryPath = it->path();
+                const int entryDepth = it.depth();
+                bool bExpectedDescent = false;
                 std::error_code entryTypeError;
-                const bool bIsRegularFile = it->is_regular_file(entryTypeError);
+                const std::filesystem::file_status entryType = it->symlink_status(entryTypeError);
                 if (entryTypeError)
                 {
                     staging.AddDiagnostic(
@@ -164,67 +191,106 @@ namespace Ant::Asset
                         DescribeFilesystemError("could not inspect content entry", entryPath, entryTypeError),
                         entryPath);
                 }
-                else if (bIsRegularFile && IsRecognizedAssetFile(entryPath))
+                else if (std::filesystem::is_directory(entryType))
                 {
-                    ++scannedFileCount;
-                    std::error_code relativeError;
-                    const std::filesystem::path relativePath =
-                        std::filesystem::relative(entryPath, root.m_Path, relativeError);
-                    if (relativeError)
+                    const DirectoryAccessProbeResult childAccess = ProbeDirectoryAccess(entryPath);
+                    if (childAccess.m_Error)
                     {
                         staging.AddDiagnostic(
                             AssetDiagnosticSeverity::Error,
-                            DescribeFilesystemError("could not map asset source", entryPath, relativeError),
+                            DescribeFilesystemError(
+                                "could not access content directory",
+                                entryPath,
+                                childAccess.m_Error),
+                            entryPath);
+                        return makeFatalResult();
+                    }
+                    bExpectedDescent = childAccess.m_bHasEntries;
+                }
+                else
+                {
+                    std::error_code regularFileError;
+                    const bool bIsRegularFile = it->is_regular_file(regularFileError);
+                    if (regularFileError)
+                    {
+                        staging.AddDiagnostic(
+                            AssetDiagnosticSeverity::Error,
+                            DescribeFilesystemError(
+                                "could not inspect content entry",
+                                entryPath,
+                                regularFileError),
                             entryPath);
                     }
-                    else
+                    else if (bIsRegularFile && IsRecognizedAssetFile(entryPath))
                     {
-                        Ant::Result<AssetPath, std::string> assetPath =
-                            AssetPath::FromRootAndRelativePath(root.m_Name, relativePath.generic_string());
-                        if (!assetPath.HasValue())
+                        ++scannedFileCount;
+                        std::error_code relativeError;
+                        const std::filesystem::path relativePath =
+                            std::filesystem::relative(entryPath, root.m_Path, relativeError);
+                        if (relativeError)
                         {
                             staging.AddDiagnostic(
                                 AssetDiagnosticSeverity::Error,
-                                assetPath.GetError(),
+                                DescribeFilesystemError("could not map asset source", entryPath, relativeError),
                                 entryPath);
                         }
                         else
                         {
-                            AssetData data;
-                            data.m_Path = assetPath.GetValue();
-                            data.m_Type = InferAssetTypeFromExtension(entryPath);
-                            data.m_SourceFile = entryPath;
-                            data.m_DisplayName = entryPath.stem().string();
-
-                            const std::filesystem::path metadataPath = MetadataPathForSource(entryPath);
-                            std::error_code metadataExistsError;
-                            const bool bMetadataExists =
-                                std::filesystem::exists(metadataPath, metadataExistsError);
-                            if (metadataExistsError)
+                            Ant::Result<AssetPath, std::string> assetPath =
+                                AssetPath::FromRootAndRelativePath(root.m_Name, relativePath.generic_string());
+                            if (!assetPath.HasValue())
                             {
                                 staging.AddDiagnostic(
                                     AssetDiagnosticSeverity::Error,
-                                    DescribeFilesystemError(
-                                        "could not inspect asset metadata",
-                                        metadataPath,
-                                        metadataExistsError),
-                                    metadataPath,
-                                    data.m_Path);
+                                    assetPath.GetError(),
+                                    entryPath);
                             }
-                            else if (bMetadataExists)
+                            else
                             {
-                                AssetMetadataLoadResult metadata = AssetMetadataSerializer::LoadFromFile(metadataPath);
-                                if (metadata.IsValid())
+                                AssetData data;
+                                data.m_Path = assetPath.GetValue();
+                                data.m_Type = InferAssetTypeFromExtension(entryPath);
+                                data.m_SourceFile = entryPath;
+                                data.m_DisplayName = entryPath.stem().string();
+
+                                const std::filesystem::path metadataPath = MetadataPathForSource(entryPath);
+                                std::error_code metadataExistsError;
+                                const bool bMetadataExists =
+                                    std::filesystem::exists(metadataPath, metadataExistsError);
+                                if (metadataExistsError)
                                 {
-                                    data.m_Id = metadata.m_Metadata.m_Id;
-                                    data.m_Tags = std::move(metadata.m_Metadata.m_Tags);
-                                    data.m_Dependencies = std::move(metadata.m_Metadata.m_Dependencies);
-                                    data.m_bHasPersistentMetadata = true;
-                                    if (metadata.m_Metadata.m_Type != data.m_Type)
+                                    staging.AddDiagnostic(
+                                        AssetDiagnosticSeverity::Error,
+                                        DescribeFilesystemError(
+                                            "could not inspect asset metadata",
+                                            metadataPath,
+                                            metadataExistsError),
+                                        metadataPath,
+                                        data.m_Path);
+                                }
+                                else if (bMetadataExists)
+                                {
+                                    AssetMetadataLoadResult metadata = AssetMetadataSerializer::LoadFromFile(metadataPath);
+                                    if (metadata.IsValid())
+                                    {
+                                        data.m_Id = metadata.m_Metadata.m_Id;
+                                        data.m_Tags = std::move(metadata.m_Metadata.m_Tags);
+                                        data.m_Dependencies = std::move(metadata.m_Metadata.m_Dependencies);
+                                        data.m_bHasPersistentMetadata = true;
+                                        if (metadata.m_Metadata.m_Type != data.m_Type)
+                                        {
+                                            staging.AddDiagnostic(
+                                                AssetDiagnosticSeverity::Error,
+                                                "metadata type mismatch for " + data.m_Path.ToString(),
+                                                metadataPath,
+                                                data.m_Path);
+                                        }
+                                    }
+                                    else
                                     {
                                         staging.AddDiagnostic(
                                             AssetDiagnosticSeverity::Error,
-                                            "metadata type mismatch for " + data.m_Path.ToString(),
+                                            metadata.GetErrorMessage(),
                                             metadataPath,
                                             data.m_Path);
                                     }
@@ -232,22 +298,14 @@ namespace Ant::Asset
                                 else
                                 {
                                     staging.AddDiagnostic(
-                                        AssetDiagnosticSeverity::Error,
-                                        metadata.GetErrorMessage(),
-                                        metadataPath,
+                                        AssetDiagnosticSeverity::Warning,
+                                        "missing persistent metadata for " + data.m_Path.ToString(),
+                                        entryPath,
                                         data.m_Path);
                                 }
-                            }
-                            else
-                            {
-                                staging.AddDiagnostic(
-                                    AssetDiagnosticSeverity::Warning,
-                                    "missing persistent metadata for " + data.m_Path.ToString(),
-                                    entryPath,
-                                    data.m_Path);
-                            }
 
-                            staging.m_Assets.push_back(std::move(data));
+                                staging.m_Assets.push_back(std::move(data));
+                            }
                         }
                     }
                 }
@@ -261,6 +319,18 @@ namespace Ant::Asset
                         entryPath);
                     return makeFatalResult();
                 }
+                if (bExpectedDescent && (it == end || it.depth() <= entryDepth))
+                {
+                    const std::error_code skippedError = std::make_error_code(std::errc::io_error);
+                    staging.AddDiagnostic(
+                        AssetDiagnosticSeverity::Error,
+                        DescribeFilesystemError(
+                            "content directory changed or was skipped before descent",
+                            entryPath,
+                            skippedError),
+                        entryPath);
+                    return makeFatalResult();
+                }
             }
         }
 
@@ -269,11 +339,23 @@ namespace Ant::Asset
             staging.m_Assets.end(),
             [](const AssetData& left, const AssetData& right)
             {
-                if (left.m_Path.ToString() != right.m_Path.ToString())
-                {
-                    return left.m_Path.ToString() < right.m_Path.ToString();
-                }
-                return left.m_DisplayName < right.m_DisplayName;
+                const auto leftKey = std::tuple{
+                    left.m_Path.ToString(),
+                    left.m_DisplayName,
+                    left.m_SourceFile.lexically_normal().generic_string(),
+                    left.m_Id.ToString(),
+                    left.m_Type,
+                    left.m_bHasPersistentMetadata,
+                };
+                const auto rightKey = std::tuple{
+                    right.m_Path.ToString(),
+                    right.m_DisplayName,
+                    right.m_SourceFile.lexically_normal().generic_string(),
+                    right.m_Id.ToString(),
+                    right.m_Type,
+                    right.m_bHasPersistentMetadata,
+                };
+                return leftKey < rightKey;
             });
         staging.RebuildIndexes();
         SortDiagnostics(staging.m_Diagnostics);
@@ -313,6 +395,27 @@ namespace Ant::Asset
         return AssetRegistryScanResult{
             .m_bPublished = true,
             .m_Diagnostics = m_Diagnostics,
+        };
+    }
+
+    AssetRegistry::DirectoryAccessProbeResult AssetRegistry::ProbeDirectoryAccess(
+        const std::filesystem::path& directory) const
+    {
+        if (m_DirectoryAccessProbe)
+        {
+            return m_DirectoryAccessProbe(directory);
+        }
+
+        std::error_code accessError;
+        const std::filesystem::directory_iterator probe(
+            directory,
+            std::filesystem::directory_options::none,
+            accessError);
+        (void)probe;
+        const std::filesystem::directory_iterator end;
+        return DirectoryAccessProbeResult{
+            .m_Error = accessError,
+            .m_bHasEntries = !accessError && probe != end,
         };
     }
 

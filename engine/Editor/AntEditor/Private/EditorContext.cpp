@@ -393,9 +393,33 @@ namespace Ant::Editor
             return EditorProjectOpenResult{ .m_ErrorMessage = projectResult.GetErrorMessage() };
         }
 
-        m_ProjectContext = std::move(projectResult.m_Context);
-        m_AssetImporter = CreateEditorAssetImporter();
-        return RescanProject();
+        Ant::Project::ProjectContext candidateContext = std::move(projectResult.m_Context);
+        Ant::Asset::AssetImporter candidateImporter = CreateEditorAssetImporter();
+        Ant::Asset::AssetRegistry candidateRegistry;
+        const Ant::Asset::AssetRegistryScanResult scanResult =
+            candidateRegistry.ScanContentRoots(candidateContext);
+        if (!scanResult.m_bPublished)
+        {
+            const std::string diagnosticMessage = scanResult.m_Diagnostics.empty()
+                ? "unknown fatal scan error"
+                : scanResult.m_Diagnostics.front().m_Message;
+            return EditorProjectOpenResult{
+                .m_ErrorMessage = "asset registry initialization failed: " + diagnosticMessage,
+                .m_Diagnostics = scanResult.m_Diagnostics,
+            };
+        }
+
+        m_ProjectContext = std::move(candidateContext);
+        m_AssetImporter = std::move(candidateImporter);
+        m_AssetRegistry = std::move(candidateRegistry);
+        m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
+        m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
+        m_AssetBrowserModel.SetAssetManager(&m_AssetManager);
+        m_AssetBrowserModel.RefreshFromRegistry();
+        return EditorProjectOpenResult{
+            .m_bSuccess = true,
+            .m_Diagnostics = scanResult.m_Diagnostics,
+        };
     }
 
     EditorProjectOpenResult EditorContext::RescanProject()

@@ -559,6 +559,50 @@ TEST_CASE("EditorContext preserves cache and browser state when a rescan is fata
     CHECK_FALSE(cleanupError);
 }
 
+TEST_CASE("EditorContext preserves project and asset bindings when opening invalid project B", "[Editor][Asset][M9][OpenProjectAtomic]")
+{
+    const std::filesystem::path sampleProjectFile =
+        std::filesystem::path(ANT_SAMPLE_PROJECT_DIR) / "Sample.antproject";
+    const std::filesystem::path invalidProjectFile =
+        std::filesystem::path(ANT_SAMPLE_PROJECT_DIR).parent_path() /
+        "InvalidContentRootProject" /
+        "BrokenContentRoot.antproject";
+
+    Ant::Editor::EditorContext context;
+    const Ant::Editor::EditorProjectOpenResult openA = context.OpenProject(sampleProjectFile);
+    REQUIRE(openA.IsValid());
+
+    const Ant::Asset::AssetPath texturePath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
+    const Ant::Asset::AssetLoadResult textureLoad = context.GetAssetManager().Load(texturePath);
+    REQUIRE(textureLoad.IsValid());
+    const std::filesystem::path publishedProjectFile = context.GetProjectContext().GetProjectFile();
+    const std::string publishedProjectName = context.GetProjectContext().GetProjectName();
+    const std::size_t publishedLoadedCount = context.GetAssetManager().GetLoadedCount();
+    const std::vector<Ant::Editor::EditorAssetEntry> publishedEntries =
+        context.GetAssetBrowserModel().GetEntries();
+    REQUIRE(publishedEntries.size() == 4);
+
+    const Ant::Editor::EditorProjectOpenResult openB = context.OpenProject(invalidProjectFile);
+
+    CHECK_FALSE(openB.IsValid());
+    CHECK(openB.GetErrorMessage().find("content root does not exist") != std::string::npos);
+    CHECK(context.GetProjectContext().GetProjectFile() == publishedProjectFile);
+    CHECK(context.GetProjectContext().GetProjectName() == publishedProjectName);
+    CHECK(context.GetAssetRegistry().FindByPath(texturePath) != nullptr);
+    CHECK(context.GetAssetManager().GetLoadedCount() == publishedLoadedCount);
+    CHECK(context.GetAssetManager().IsLoaded(textureLoad.m_Handle));
+
+    const std::vector<Ant::Editor::EditorAssetEntry>& entriesAfterFailure =
+        context.GetAssetBrowserModel().GetEntries();
+    REQUIRE(entriesAfterFailure.size() == publishedEntries.size());
+    for (std::size_t index = 0; index < publishedEntries.size(); ++index)
+    {
+        CHECK(entriesAfterFailure[index].m_AssetPathText == publishedEntries[index].m_AssetPathText);
+        CHECK(entriesAfterFailure[index].m_IdText == publishedEntries[index].m_IdText);
+    }
+}
+
 TEST_CASE("EditorContext opens projects with recoverable metadata errors", "[Editor][Asset][M9][Recoverable]")
 {
     const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();

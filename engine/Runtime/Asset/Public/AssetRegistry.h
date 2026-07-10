@@ -4,8 +4,10 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <functional>
 #include <map>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace Ant::Asset
@@ -41,6 +43,18 @@ namespace Ant::Asset
     class AssetRegistry final
     {
     public:
+        struct DirectoryAccessProbeResult final
+        {
+            std::error_code m_Error;
+            bool m_bHasEntries = false;
+        };
+
+        using DirectoryAccessProbe =
+            std::function<DirectoryAccessProbeResult(const std::filesystem::path&)>;
+
+        AssetRegistry() = default;
+        explicit AssetRegistry(DirectoryAccessProbe directoryAccessProbe);
+
         void Clear();
 
         template <typename TProjectContext>
@@ -70,6 +84,8 @@ namespace Ant::Asset
         [[nodiscard]] const std::vector<AssetDiagnostic>& GetDiagnostics() const noexcept;
 
     private:
+        [[nodiscard]] DirectoryAccessProbeResult ProbeDirectoryAccess(
+            const std::filesystem::path& directory) const;
         void RebuildIndexes();
         void AddDiagnostic(
             AssetDiagnosticSeverity severity,
@@ -82,5 +98,6 @@ namespace Ant::Asset
         std::map<std::string, std::size_t> m_ByPath;
         std::map<std::string, std::size_t> m_ById;
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
+        DirectoryAccessProbe m_DirectoryAccessProbe;
     };
 }
