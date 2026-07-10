@@ -685,9 +685,10 @@ namespace Ant::Serialization
                 }
                 seenIds.insert(currentComponentId);
 
+                const std::string sourceComponentType = ExtractTokenValue(line, "type=");
                 currentComponentType = ResolveSceneTypeRedirect(
                     documentVersion,
-                    ExtractTokenValue(line, "type="));
+                    sourceComponentType);
                 Ant::UniquePtr<Ant::Scene::ActorComponent> component =
                     Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
                 if (!component)
@@ -707,7 +708,7 @@ namespace Ant::Serialization
                 currentComponent = currentActor->AddComponent(std::move(component));
                 currentActorRecord->m_Components.push_back(SceneComponentRecord{
                     .m_Id = currentComponentId,
-                    .m_TypeName = currentComponentType,
+                    .m_TypeName = sourceComponentType,
                 });
                 currentComponentRecord = &currentActorRecord->m_Components.back();
                 if (auto* sceneComponent = Ant::Scene::TryGetSceneComponent(*currentComponent);
@@ -786,7 +787,7 @@ namespace Ant::Serialization
             }
 
             currentComponentRecord->m_Properties.push_back(ScenePropertyRecord{
-                .m_Name = propertyName,
+                .m_Name = rawPropertyName,
                 .m_Value = std::move(parsedValue),
             });
         }

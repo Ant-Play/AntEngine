@@ -510,6 +510,10 @@ TEST_CASE("EditorContext loads scene assets into the editor world", "[Editor][As
 
 TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on reopen", "[Editor][Asset][Scene][M9]")
 {
+    const std::string expectedMeshReference =
+        "AssetRef(Id=11111111-2222-3333-4444-555555555555, Path=asset://Game/Meshes/Triangle.antmesh, Type=StaticMesh)";
+    const std::string expectedMaterialReference =
+        "AssetRef(Id=22222222-3333-4444-5555-666666666666, Path=asset://Game/Materials/Checker.antmat, Type=Material)";
     const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
     const std::filesystem::path sceneFile =
         tempProjectRoot / "Content" / "Scenes" / "Startup.antscene";
@@ -520,8 +524,8 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
             "AntScene 1\n"
             "Actor 41 type=Actor label=\"PersistentTriangle\"\n"
             "  Component 99 type=StaticMeshComponent\n"
-            "    StaticMesh = AssetRef(Id=11111111-2222-3333-4444-555555555555, Path=asset://Game/Meshes/Triangle.antmesh, Type=StaticMesh)\n"
-            "    Material = AssetRef(Id=22222222-3333-4444-5555-666666666666, Path=asset://Game/Materials/Checker.antmat, Type=Material)\n";
+            "    StaticMesh = " << expectedMeshReference << "\n"
+            "    Material = " << expectedMaterialReference << "\n";
     }
 
     Ant::Editor::EditorContext context;
@@ -535,12 +539,17 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
     Ant::SharedPtr<Ant::Serialization::SceneDocument> sourceDocument =
         context.GetAssetManager().ResolveSceneDocument(firstLoad.m_Handle);
     REQUIRE(sourceDocument != nullptr);
+    CHECK(sourceDocument->m_Version == 1);
     REQUIRE(sourceDocument->m_Actors.size() == 1);
-    CHECK(sourceDocument->m_Actors[0].m_Id == Ant::Serialization::SceneObjectId(41));
-    REQUIRE(sourceDocument->m_Actors[0].m_Components.size() == 1);
+    const Ant::Serialization::SceneActorRecord& sourceActor = sourceDocument->m_Actors[0];
+    CHECK(sourceActor.m_Id == Ant::Serialization::SceneObjectId(41));
+    CHECK(sourceActor.m_TypeName == "Actor");
+    CHECK(sourceActor.m_Label == "PersistentTriangle");
+    REQUIRE(sourceActor.m_Components.size() == 1);
     const Ant::Serialization::SceneComponentRecord& sourceComponent =
-        sourceDocument->m_Actors[0].m_Components[0];
+        sourceActor.m_Components[0];
     CHECK(sourceComponent.m_Id == Ant::Serialization::SceneObjectId(99));
+    CHECK(sourceComponent.m_TypeName == "StaticMeshComponent");
     REQUIRE(sourceComponent.m_Properties.size() == 2);
     const Ant::Serialization::ScenePropertyRecord* meshProperty =
         FindSceneProperty(sourceComponent, "StaticMesh");
@@ -548,10 +557,31 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
         FindSceneProperty(sourceComponent, "Material");
     REQUIRE(meshProperty != nullptr);
     REQUIRE(materialProperty != nullptr);
-    CHECK(meshProperty->m_Value.AsAssetReference().m_Path.find(
-        "Id=11111111-2222-3333-4444-555555555555") != std::string::npos);
-    CHECK(materialProperty->m_Value.AsAssetReference().m_Path.find(
-        "Id=22222222-3333-4444-5555-666666666666") != std::string::npos);
+    const std::string& documentMeshReference =
+        meshProperty->m_Value.AsAssetReference().m_Path;
+    const std::string& documentMaterialReference =
+        materialProperty->m_Value.AsAssetReference().m_Path;
+    CHECK(documentMeshReference == expectedMeshReference);
+    CHECK(documentMaterialReference == expectedMaterialReference);
+
+    const auto parsedDocumentMeshReference =
+        Ant::Asset::AssetReference::Parse(documentMeshReference);
+    const auto parsedDocumentMaterialReference =
+        Ant::Asset::AssetReference::Parse(documentMaterialReference);
+    REQUIRE(parsedDocumentMeshReference.HasValue());
+    REQUIRE(parsedDocumentMaterialReference.HasValue());
+    CHECK(parsedDocumentMeshReference.GetValue().GetId().ToString() ==
+        "11111111-2222-3333-4444-555555555555");
+    CHECK(parsedDocumentMeshReference.GetValue().GetAssetPath().ToString() ==
+        "asset://Game/Meshes/Triangle.antmesh");
+    CHECK(parsedDocumentMeshReference.GetValue().GetTypeHint() ==
+        Ant::Asset::AssetType::StaticMesh);
+    CHECK(parsedDocumentMaterialReference.GetValue().GetId().ToString() ==
+        "22222222-3333-4444-5555-666666666666");
+    CHECK(parsedDocumentMaterialReference.GetValue().GetAssetPath().ToString() ==
+        "asset://Game/Materials/Checker.antmat");
+    CHECK(parsedDocumentMaterialReference.GetValue().GetTypeHint() ==
+        Ant::Asset::AssetType::Material);
 
     REQUIRE(context.GetSelection().HasSelectedActor());
     Ant::Scene::Actor* firstActor =
@@ -603,6 +633,12 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
     CHECK(reopenedMesh->GetMaterialReference() == materialReference);
     CHECK(reopenedMesh->GetLoadedStaticMeshHandle().IsValid());
     CHECK(reopenedMesh->GetLoadedMaterialHandle().IsValid());
+    CHECK(reopenedMesh->GetLoadedStaticMeshHandle() ==
+        context.GetAssetManager().FindLoadedHandle(
+            reopenedMesh->GetStaticMeshReference().GetAssetPath()));
+    CHECK(reopenedMesh->GetLoadedMaterialHandle() ==
+        context.GetAssetManager().FindLoadedHandle(
+            reopenedMesh->GetMaterialReference().GetAssetPath()));
     REQUIRE(context.GetAssetManager().ResolveStaticMesh(
         reopenedMesh->GetLoadedStaticMeshHandle()) != nullptr);
     REQUIRE(context.GetAssetManager().ResolveMaterial(

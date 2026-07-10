@@ -282,6 +282,15 @@ TEST_CASE("SceneSerializer loads bounded legacy scene redirects and saves curren
     Ant::Serialization::SceneLoadResult loadResult =
         Ant::Serialization::SceneSerializer::LoadWorld(legacyScene, world, registry, "LegacyScene.antscene");
     REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
+    CHECK(loadResult.m_Document.m_Version == 0);
+    REQUIRE(loadResult.m_Document.m_Actors.size() == 1);
+    REQUIRE(loadResult.m_Document.m_Actors[0].m_Components.size() == 1);
+    const Ant::Serialization::SceneComponentRecord& sourceComponent =
+        loadResult.m_Document.m_Actors[0].m_Components[0];
+    CHECK(sourceComponent.m_TypeName == "MeshComponent");
+    REQUIRE(sourceComponent.m_Properties.size() == 2);
+    CHECK(sourceComponent.m_Properties[0].m_Name == "Active");
+    CHECK(sourceComponent.m_Properties[1].m_Name == "BaseColor");
 
     Ant::Serialization::SceneSaveResult saveResult =
         Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
