@@ -267,6 +267,7 @@ TEST_CASE("Asset metadata file save atomically replaces and preserves valid cont
     invalid.m_FileVersion = 2;
     const Ant::Status failure = Ant::Asset::AssetMetadataSerializer::SaveToFile(target, invalid);
     CHECK_FALSE(failure.HasValue());
+    CHECK(failure.GetError().find("temporary metadata validation failed") != std::string::npos);
     CHECK(ReadTextFile(target) == validContents);
     CHECK(CountMetadataTempFiles(target) == 0);
 
@@ -285,6 +286,7 @@ TEST_CASE("Asset metadata file save atomically replaces and preserves valid cont
     const Ant::Status replacementFailure =
         Ant::Asset::AssetMetadataSerializer::SaveToFile(target, blockedReplacement);
     CHECK_FALSE(replacementFailure.HasValue());
+    CHECK(replacementFailure.GetError().find("could not replace metadata file") != std::string::npos);
     REQUIRE(::CloseHandle(lockedTarget) != 0);
     CHECK(ReadTextFile(target) == validContents);
     CHECK(CountMetadataTempFiles(target) == 0);
@@ -294,6 +296,7 @@ TEST_CASE("Asset metadata file save atomically replaces and preserves valid cont
     const Ant::Status replacementFailure =
         Ant::Asset::AssetMetadataSerializer::SaveToFile(blockedTarget, replacement);
     CHECK_FALSE(replacementFailure.HasValue());
+    CHECK(replacementFailure.GetError().find("could not replace metadata file") != std::string::npos);
     CHECK(std::filesystem::is_directory(blockedTarget));
     CHECK(CountMetadataTempFiles(blockedTarget) == 0);
 #endif

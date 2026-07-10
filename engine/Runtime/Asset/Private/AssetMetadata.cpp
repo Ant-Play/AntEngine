@@ -153,77 +153,46 @@ namespace Ant::Asset
             return directory / (prefix + std::to_string(timestamp) + "." + std::to_string(sequence));
         }
 
-        class TemporaryFileCleanup final
+        class NativeFileOwner final
         {
         public:
-            explicit TemporaryFileCleanup(std::filesystem::path path)
-                : m_Path(std::move(path))
-            {
-            }
-
-            ~TemporaryFileCleanup()
-            {
-                if (!m_bReleased)
-                {
-                    std::error_code cleanupError;
-                    std::filesystem::remove(m_Path, cleanupError);
-                }
-            }
-
-            Ant::Status Fail(std::string message)
-            {
-                std::error_code cleanupError;
-                std::filesystem::remove(m_Path, cleanupError);
-                m_bReleased = true;
-                if (cleanupError)
-                {
-                    message.append(
-                        "; could not clean temporary file '" + m_Path.string() + "': " +
-                        cleanupError.message());
-                }
-                return Ant::Status::Failure(std::move(message));
-            }
-
-            void Release() noexcept { m_bReleased = true; }
-
-        private:
-            std::filesystem::path m_Path;
-            bool m_bReleased = false;
-        };
-
-        Ant::Status WriteTemporaryFileExclusive(
-            const std::filesystem::path& target,
-            std::string_view text,
-            std::filesystem::path& outTemporaryPath)
-        {
-            constexpr std::size_t MaximumAttempts = 128;
-            for (std::size_t attempt = 0; attempt < MaximumAttempts; ++attempt)
-            {
-                const std::filesystem::path candidate = MakeTemporaryCandidate(target);
-
 #if defined(_WIN32)
-                const HANDLE file = ::CreateFileW(
-                    candidate.c_str(),
-                    GENERIC_WRITE,
-                    0,
-                    nullptr,
-                    CREATE_NEW,
-                    FILE_ATTRIBUTE_TEMPORARY,
-                    nullptr);
-                if (file == INVALID_HANDLE_VALUE)
-                {
-                    const DWORD createError = ::GetLastError();
-                    if (createError == ERROR_FILE_EXISTS || createError == ERROR_ALREADY_EXISTS)
-                    {
-                        continue;
-                    }
-                    const std::error_code error(static_cast<int>(createError), std::system_category());
-                    return Ant::Status::Failure(
-                        "could not create temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
-                }
+            using Handle = HANDLE;
+#else
+            using Handle = int;
+#endif
 
-                TemporaryFileCleanup cleanup(candidate);
+            explicit NativeFileOwner(Handle handle) noexcept
+                : m_Handle(handle)
+            {
+            }
+
+            NativeFileOwner(const NativeFileOwner&) = delete;
+            NativeFileOwner& operator=(const NativeFileOwner&) = delete;
+
+            NativeFileOwner(NativeFileOwner&& other) noexcept
+                : m_Handle(std::exchange(other.m_Handle, InvalidHandle()))
+            {
+            }
+
+            NativeFileOwner& operator=(NativeFileOwner&& other) noexcept
+            {
+                if (this != &other)
+                {
+                    CloseNoThrow();
+                    m_Handle = std::exchange(other.m_Handle, InvalidHandle());
+                }
+                return *this;
+            }
+
+            ~NativeFileOwner()
+            {
+                CloseNoThrow();
+            }
+
+            [[nodiscard]] Ant::Status WriteAll(std::string_view text)
+            {
+#if defined(_WIN32)
                 std::size_t offset = 0;
                 while (offset < text.size())
                 {
@@ -231,38 +200,251 @@ namespace Ant::Asset
                         text.size() - offset,
                         std::numeric_limits<DWORD>::max()));
                     DWORD bytesWritten = 0;
-                    if (::WriteFile(file, text.data() + offset, chunkSize, &bytesWritten, nullptr) == 0 ||
+                    if (::WriteFile(
+                            m_Handle,
+                            text.data() + offset,
+                            chunkSize,
+                            &bytesWritten,
+                            nullptr) == 0 ||
                         bytesWritten == 0)
                     {
+                        DWORD errorCode = ::GetLastError();
+                        if (errorCode == ERROR_SUCCESS)
+                        {
+                            errorCode = ERROR_WRITE_FAULT;
+                        }
                         const std::error_code error(
-                            static_cast<int>(::GetLastError()), std::system_category());
-                        ::CloseHandle(file);
-                        return cleanup.Fail(
-                            "could not write temporary metadata file '" + candidate.string() + "': " +
-                            error.message());
+                            static_cast<int>(errorCode), std::system_category());
+                        return Ant::Status::Failure(error.message());
                     }
                     offset += bytesWritten;
                 }
-                if (::FlushFileBuffers(file) == 0)
+                return Ant::Status::Success();
+#else
+                std::size_t offset = 0;
+                while (offset < text.size())
                 {
-                    const std::error_code error(
-                        static_cast<int>(::GetLastError()), std::system_category());
-                    ::CloseHandle(file);
-                    return cleanup.Fail(
-                        "could not flush temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
+                    const ssize_t bytesWritten =
+                        ::write(m_Handle, text.data() + offset, text.size() - offset);
+                    if (bytesWritten == -1 && errno == EINTR)
+                    {
+                        continue;
+                    }
+                    if (bytesWritten <= 0)
+                    {
+                        const int errorCode = bytesWritten == 0 ? EIO : errno;
+                        const std::error_code error(errorCode, std::generic_category());
+                        return Ant::Status::Failure(error.message());
+                    }
+                    offset += static_cast<std::size_t>(bytesWritten);
                 }
-                if (::CloseHandle(file) == 0)
+                return Ant::Status::Success();
+#endif
+            }
+
+            [[nodiscard]] Ant::Status Flush()
+            {
+#if defined(_WIN32)
+                if (::FlushFileBuffers(m_Handle) == 0)
                 {
                     const std::error_code error(
                         static_cast<int>(::GetLastError()), std::system_category());
-                    return cleanup.Fail(
-                        "could not close temporary metadata file '" + candidate.string() + "': " +
+                    return Ant::Status::Failure(error.message());
+                }
+                return Ant::Status::Success();
+#else
+                if (::fsync(m_Handle) != 0)
+                {
+                    const std::error_code error(errno, std::generic_category());
+                    return Ant::Status::Failure(error.message());
+                }
+                return Ant::Status::Success();
+#endif
+            }
+
+            [[nodiscard]] Ant::Status Close()
+            {
+                if (!IsOpen())
+                {
+                    return Ant::Status::Success();
+                }
+
+#if defined(_WIN32)
+                if (::CloseHandle(m_Handle) == 0)
+                {
+                    const std::error_code error(
+                        static_cast<int>(::GetLastError()), std::system_category());
+                    return Ant::Status::Failure(error.message());
+                }
+                m_Handle = InvalidHandle();
+#else
+                const int handle = std::exchange(m_Handle, InvalidHandle());
+                if (::close(handle) != 0)
+                {
+                    const std::error_code error(errno, std::generic_category());
+                    return Ant::Status::Failure(error.message());
+                }
+#endif
+                return Ant::Status::Success();
+            }
+
+            void CloseNoThrow() noexcept
+            {
+                if (!IsOpen())
+                {
+                    return;
+                }
+
+#if defined(_WIN32)
+                if (::CloseHandle(m_Handle) != 0)
+                {
+                    m_Handle = InvalidHandle();
+                }
+#else
+                const int handle = std::exchange(m_Handle, InvalidHandle());
+                (void)::close(handle);
+#endif
+            }
+
+        private:
+            [[nodiscard]] static Handle InvalidHandle() noexcept
+            {
+#if defined(_WIN32)
+                return INVALID_HANDLE_VALUE;
+#else
+                return -1;
+#endif
+            }
+
+            [[nodiscard]] bool IsOpen() const noexcept
+            {
+                return m_Handle != InvalidHandle();
+            }
+
+            Handle m_Handle = InvalidHandle();
+        };
+
+        class PendingTemporaryFile final
+        {
+        public:
+            PendingTemporaryFile(std::filesystem::path path, NativeFileOwner file) noexcept
+                : m_Path(std::move(path))
+                , m_File(std::move(file))
+            {
+            }
+
+            PendingTemporaryFile(const PendingTemporaryFile&) = delete;
+            PendingTemporaryFile& operator=(const PendingTemporaryFile&) = delete;
+
+            PendingTemporaryFile(PendingTemporaryFile&& other) noexcept
+                : m_Path(std::move(other.m_Path))
+                , m_File(std::move(other.m_File))
+                , m_bOwnsPath(std::exchange(other.m_bOwnsPath, false))
+            {
+            }
+
+            PendingTemporaryFile& operator=(PendingTemporaryFile&&) = delete;
+
+            ~PendingTemporaryFile()
+            {
+                CleanupBestEffort();
+            }
+
+            [[nodiscard]] const std::filesystem::path& GetPath() const noexcept { return m_Path; }
+            [[nodiscard]] Ant::Status WriteAll(std::string_view text) { return m_File.WriteAll(text); }
+            [[nodiscard]] Ant::Status Flush() { return m_File.Flush(); }
+            [[nodiscard]] Ant::Status Close() { return m_File.Close(); }
+
+            [[nodiscard]] Ant::Status Fail(std::string message)
+            {
+                const Ant::Status closeStatus = m_File.Close();
+                if (!closeStatus.HasValue())
+                {
+                    message.append("; could not close native temp file: " + closeStatus.GetError());
+                }
+
+                if (m_bOwnsPath)
+                {
+                    std::error_code cleanupError;
+                    std::filesystem::remove(m_Path, cleanupError);
+                    if (cleanupError)
+                    {
+                        message.append(
+                            "; could not clean temporary file '" + m_Path.string() + "': " +
+                            cleanupError.message());
+                    }
+                    else
+                    {
+                        m_bOwnsPath = false;
+                    }
+                }
+                return Ant::Status::Failure(std::move(message));
+            }
+
+            void ReleaseAfterReplacement() noexcept { m_bOwnsPath = false; }
+
+        private:
+            void CleanupBestEffort() noexcept
+            {
+                m_File.CloseNoThrow();
+                if (m_bOwnsPath)
+                {
+                    try
+                    {
+                        std::error_code cleanupError;
+                        std::filesystem::remove(m_Path, cleanupError);
+                        if (!cleanupError)
+                        {
+                            m_bOwnsPath = false;
+                        }
+                    }
+                    catch (...)
+                    {
+                        // Explicit failure paths report cleanup errors; destruction is best effort.
+                    }
+                }
+            }
+
+            std::filesystem::path m_Path;
+            NativeFileOwner m_File;
+            bool m_bOwnsPath = true;
+        };
+
+        using PendingTemporaryFileResult = Ant::Result<PendingTemporaryFile, std::string>;
+
+        PendingTemporaryFileResult WriteTemporaryFileExclusive(
+            const std::filesystem::path& target,
+            std::string_view text)
+        {
+            constexpr std::size_t MaximumAttempts = 128;
+            for (std::size_t attempt = 0; attempt < MaximumAttempts; ++attempt)
+            {
+                std::filesystem::path candidate = MakeTemporaryCandidate(target);
+
+#if defined(_WIN32)
+                const HANDLE rawFile = ::CreateFileW(
+                    candidate.c_str(),
+                    GENERIC_WRITE,
+                    0,
+                    nullptr,
+                    CREATE_NEW,
+                    FILE_ATTRIBUTE_TEMPORARY,
+                    nullptr);
+                if (rawFile == INVALID_HANDLE_VALUE)
+                {
+                    const DWORD createError = ::GetLastError();
+                    if (createError == ERROR_FILE_EXISTS || createError == ERROR_ALREADY_EXISTS)
+                    {
+                        continue;
+                    }
+                    const std::error_code error(static_cast<int>(createError), std::system_category());
+                    return Ant::Failure<PendingTemporaryFile, std::string>(
+                        "could not create temporary metadata file '" + candidate.string() + "': " +
                         error.message());
                 }
 #else
-                const int file = ::open(candidate.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
-                if (file == -1)
+                const int rawFile = ::open(candidate.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
+                if (rawFile == -1)
                 {
                     const int createError = errno;
                     if (createError == EEXIST)
@@ -270,54 +452,37 @@ namespace Ant::Asset
                         continue;
                     }
                     const std::error_code error(createError, std::generic_category());
-                    return Ant::Status::Failure(
+                    return Ant::Failure<PendingTemporaryFile, std::string>(
                         "could not create temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
-                }
-
-                TemporaryFileCleanup cleanup(candidate);
-                std::size_t offset = 0;
-                while (offset < text.size())
-                {
-                    const ssize_t bytesWritten =
-                        ::write(file, text.data() + offset, text.size() - offset);
-                    if (bytesWritten == -1 && errno == EINTR)
-                    {
-                        continue;
-                    }
-                    if (bytesWritten <= 0)
-                    {
-                        const std::error_code error(errno, std::generic_category());
-                        ::close(file);
-                        return cleanup.Fail(
-                            "could not write temporary metadata file '" + candidate.string() + "': " +
-                            error.message());
-                    }
-                    offset += static_cast<std::size_t>(bytesWritten);
-                }
-                if (::fsync(file) != 0)
-                {
-                    const std::error_code error(errno, std::generic_category());
-                    ::close(file);
-                    return cleanup.Fail(
-                        "could not flush temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
-                }
-                if (::close(file) != 0)
-                {
-                    const std::error_code error(errno, std::generic_category());
-                    return cleanup.Fail(
-                        "could not close temporary metadata file '" + candidate.string() + "': " +
                         error.message());
                 }
 #endif
 
-                cleanup.Release();
-                outTemporaryPath = candidate;
-                return Ant::Status::Success();
+                NativeFileOwner nativeFile(rawFile);
+                PendingTemporaryFile temporary(std::move(candidate), std::move(nativeFile));
+
+                const Ant::Status writeStatus = temporary.WriteAll(text);
+                if (!writeStatus.HasValue())
+                {
+                    const Ant::Status failure = temporary.Fail(
+                        "could not write temporary metadata file '" + temporary.GetPath().string() +
+                        "': " + writeStatus.GetError());
+                    return Ant::Failure<PendingTemporaryFile, std::string>(failure.GetError());
+                }
+
+                const Ant::Status flushStatus = temporary.Flush();
+                if (!flushStatus.HasValue())
+                {
+                    const Ant::Status failure = temporary.Fail(
+                        "could not flush temporary metadata file '" + temporary.GetPath().string() +
+                        "': " + flushStatus.GetError());
+                    return Ant::Failure<PendingTemporaryFile, std::string>(failure.GetError());
+                }
+
+                return Ant::Success<PendingTemporaryFile, std::string>(std::move(temporary));
             }
 
-            return Ant::Status::Failure(
+            return Ant::Failure<PendingTemporaryFile, std::string>(
                 "could not reserve a unique sibling temporary file for '" + target.string() + "'");
         }
 
@@ -571,48 +736,55 @@ namespace Ant::Asset
                 "could not encode metadata for '" + path.string() + "' as valid JSON");
         }
 
-        std::filesystem::path temporaryPath;
-        const Ant::Status writeStatus = WriteTemporaryFileExclusive(path, text, temporaryPath);
-        if (!writeStatus.HasValue())
+        PendingTemporaryFileResult temporaryResult = WriteTemporaryFileExclusive(path, text);
+        if (!temporaryResult.HasValue())
         {
-            return writeStatus;
+            return Ant::Status::Failure(temporaryResult.GetError());
         }
-        TemporaryFileCleanup cleanup(temporaryPath);
+        PendingTemporaryFile temporary = std::move(temporaryResult.GetValue());
 
-        const AssetMetadataLoadResult validation = LoadFromFile(temporaryPath);
+        const Ant::Status closeStatus = temporary.Close();
+        if (!closeStatus.HasValue())
+        {
+            return temporary.Fail(
+                "could not close temporary metadata file '" + temporary.GetPath().string() +
+                "': " + closeStatus.GetError());
+        }
+
+        const AssetMetadataLoadResult validation = LoadFromFile(temporary.GetPath());
         if (!validation.IsValid())
         {
-            return cleanup.Fail(
+            return temporary.Fail(
                 "temporary metadata validation failed: " + validation.GetErrorMessage());
         }
         if (!MetadataEquals(validation.m_Metadata, metadata))
         {
-            return cleanup.Fail(
+            return temporary.Fail(
                 "temporary metadata validation changed content for '" + path.string() + "'");
         }
 
 #if defined(_WIN32)
         if (::MoveFileExW(
-                temporaryPath.c_str(),
+                temporary.GetPath().c_str(),
                 path.c_str(),
                 MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0)
         {
             const std::error_code replaceError(
                 static_cast<int>(::GetLastError()), std::system_category());
-            return cleanup.Fail(
+            return temporary.Fail(
                 "could not replace metadata file '" + path.string() + "': " + replaceError.message());
         }
 #else
         std::error_code replaceError;
-        std::filesystem::rename(temporaryPath, path, replaceError);
+        std::filesystem::rename(temporary.GetPath(), path, replaceError);
         if (replaceError)
         {
-            return cleanup.Fail(
+            return temporary.Fail(
                 "could not replace metadata file '" + path.string() + "': " + replaceError.message());
         }
 #endif
 
-        cleanup.Release();
+        temporary.ReleaseAfterReplacement();
         return Ant::Status::Success();
     }
 }
