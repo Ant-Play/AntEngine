@@ -97,6 +97,17 @@ TEST_CASE("Json rejects duplicate object keys", "[Core][Json]")
         "Duplicate.json");
 }
 
+TEST_CASE("Json rejects duplicate decoded object keys", "[Core][Json]")
+{
+    CheckFailure(
+        R"({"A":1,"\u0041":2})",
+        "duplicate",
+        1,
+        8,
+        "$.A",
+        "DecodedDuplicate.json");
+}
+
 TEST_CASE("Json rejects trailing tokens", "[Core][Json]")
 {
     CheckFailure("true false", "trailing", 1, 6);
@@ -119,6 +130,25 @@ TEST_CASE("Json reports nested failure source path line and column", "[Core][Jso
         5,
         "$.Items[1]",
         "Scene.json");
+}
+
+TEST_CASE("Json escapes object keys in diagnostic paths", "[Core][Json]")
+{
+    CheckFailure(
+        R"({"line\u000Abreak": nope})",
+        "value",
+        1,
+        21,
+        R"($["line\nbreak"])",
+        "ControlKey.json");
+
+    CheckFailure(
+        R"({"\u0000\b\f\n\r\t\"\\\u001F": nope})",
+        "value",
+        1,
+        32,
+        R"($["\u0000\b\f\n\r\t\"\\\u001F"])",
+        "AllControlKeys.json");
 }
 
 TEST_CASE("Json counts CR and CRLF as source line endings", "[Core][Json]")

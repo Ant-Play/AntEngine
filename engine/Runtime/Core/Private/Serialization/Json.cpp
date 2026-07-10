@@ -34,6 +34,8 @@ namespace Ant::Json
             return IsIdentifierStart(character) || IsDigit(character);
         }
 
+        void AppendEscapedString(std::string& output, std::string_view value);
+
         [[nodiscard]] std::string AppendKeyPath(std::string_view path, std::string_view key)
         {
             if (!key.empty() && IsIdentifierStart(key.front()))
@@ -58,16 +60,9 @@ namespace Ant::Json
             }
 
             std::string result(path);
-            result.append("[\"");
-            for (const char character : key)
-            {
-                if (character == '\\' || character == '"')
-                {
-                    result.push_back('\\');
-                }
-                result.push_back(character);
-            }
-            result.append("\"]");
+            result.push_back('[');
+            AppendEscapedString(result, key);
+            result.push_back(']');
             return result;
         }
 
