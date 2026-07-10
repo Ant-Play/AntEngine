@@ -51,6 +51,13 @@ namespace
         return destination;
     }
 
+    std::filesystem::path UniqueAssetRegistryTempPath(std::string_view prefix)
+    {
+        return std::filesystem::temp_directory_path() /
+            (std::string(prefix) + "-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    }
+
     std::string MetadataWithDependencies(std::string_view dependencies)
     {
         return std::string(
@@ -377,4 +384,173 @@ TEST_CASE("AssetRegistry rescans deterministically and reports duplicate ids", "
         Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue());
     REQUIRE(texture != nullptr);
     CHECK(texture->m_Tags.at("Changed") == "Yes");
+}
+
+TEST_CASE("AssetRegistry preserves its published snapshot when a content root is missing", "[Asset][Registry][Atomic]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProject();
+    Ant::Asset::AssetRegistry registry;
+    registry.ScanContentRoots(context);
+
+    const std::vector<Ant::Asset::AssetData> publishedAssets = registry.EnumerateAssets();
+    REQUIRE(publishedAssets.size() == 4);
+    REQUIRE(registry.GetDiagnostics().empty());
+
+    const std::filesystem::path missingRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-MissingRoot");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(missingRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+
+    const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(
+        "BrokenProject",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{
+                .m_Name = "Game",
+                .m_Path = missingRoot,
+            },
+        });
+
+    CHECK_FALSE(scanResult.m_bPublished);
+    CHECK(scanResult.HasFatalErrors());
+    REQUIRE(scanResult.m_Diagnostics.size() == 1);
+    CHECK(scanResult.m_Diagnostics[0].m_SourceFile == missingRoot);
+    CHECK(scanResult.m_Diagnostics[0].m_Message.find("does not exist") != std::string::npos);
+    const std::vector<Ant::Asset::AssetData> assetsAfterFailure = registry.EnumerateAssets();
+    REQUIRE(assetsAfterFailure.size() == publishedAssets.size());
+    for (std::size_t index = 0; index < publishedAssets.size(); ++index)
+    {
+        CHECK(assetsAfterFailure[index].m_Path == publishedAssets[index].m_Path);
+        CHECK(assetsAfterFailure[index].m_Id == publishedAssets[index].m_Id);
+    }
+    CHECK(registry.GetDiagnostics().empty());
+    CHECK(registry.FindByPath(
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue()) != nullptr);
+}
+
+TEST_CASE("AssetRegistry treats a regular-file content root as a non-throwing atomic failure", "[Asset][Registry][Atomic]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProject();
+    Ant::Asset::AssetRegistry registry;
+    registry.ScanContentRoots(context);
+    const std::vector<Ant::Asset::AssetData> publishedAssets = registry.EnumerateAssets();
+
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-RegularFileRoot");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    {
+        std::ofstream output(tempRoot);
+        output << "not a directory";
+    }
+
+    bool bThrewFilesystemError = false;
+    try
+    {
+        const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(
+            "BrokenProject",
+            std::vector<Ant::Asset::AssetContentRoot>{
+                Ant::Asset::AssetContentRoot{
+                    .m_Name = "Game",
+                    .m_Path = tempRoot,
+                },
+            });
+        CHECK_FALSE(scanResult.m_bPublished);
+        CHECK(scanResult.HasFatalErrors());
+        REQUIRE(scanResult.m_Diagnostics.size() == 1);
+        CHECK(scanResult.m_Diagnostics[0].m_SourceFile == tempRoot);
+        CHECK(scanResult.m_Diagnostics[0].m_Message.find("not a directory") != std::string::npos);
+    }
+    catch (const std::filesystem::filesystem_error&)
+    {
+        bThrewFilesystemError = true;
+    }
+
+    CHECK_FALSE(bThrewFilesystemError);
+    const std::vector<Ant::Asset::AssetData> assetsAfterFailure = registry.EnumerateAssets();
+    REQUIRE(assetsAfterFailure.size() == publishedAssets.size());
+    for (std::size_t index = 0; index < publishedAssets.size(); ++index)
+    {
+        CHECK(assetsAfterFailure[index].m_Path == publishedAssets[index].m_Path);
+        CHECK(assetsAfterFailure[index].m_Id == publishedAssets[index].m_Id);
+    }
+
+    std::filesystem::remove(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetRegistry publishes diagnostics in deterministic path order", "[Asset][Registry][Atomic]")
+{
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-DiagnosticOrder");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot / "A");
+    std::filesystem::create_directories(tempRoot / "B");
+    {
+        std::ofstream first(tempRoot / "A" / "First.anttex");
+        first << "first";
+        std::ofstream second(tempRoot / "B" / "Second.anttex");
+        second << "second";
+    }
+
+    Ant::Asset::AssetRegistry registry;
+    registry.ScanContentRoots(
+        "DiagnosticOrder",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "B", .m_Path = tempRoot / "B" },
+            Ant::Asset::AssetContentRoot{ .m_Name = "A", .m_Path = tempRoot / "A" },
+        });
+
+    const std::vector<Ant::Asset::AssetDiagnostic>& diagnostics = registry.GetDiagnostics();
+    REQUIRE(diagnostics.size() == 2);
+    CHECK(diagnostics[0].m_SourceFile.generic_string() < diagnostics[1].m_SourceFile.generic_string());
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetRegistry publishes recognized assets with recoverable metadata diagnostics", "[Asset][Registry][Recoverable]")
+{
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-RecoverableMetadata");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot);
+
+    const std::filesystem::path sourceFile = tempRoot / "Broken.anttex";
+    const std::filesystem::path metadataFile = tempRoot / "Broken.antmeta";
+    {
+        std::ofstream source(sourceFile);
+        source << "recognized source";
+        std::ofstream metadata(metadataFile);
+        metadata << R"({"FileVersion":1,"Id":7,"Type":"Texture"})";
+    }
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(
+        "RecoverableMetadata",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = tempRoot },
+        });
+
+    CHECK(scanResult.m_bPublished);
+    CHECK_FALSE(scanResult.HasFatalErrors());
+    REQUIRE(scanResult.m_Diagnostics.size() == 1);
+    CHECK(scanResult.m_Diagnostics[0].m_Severity == Ant::Asset::AssetDiagnosticSeverity::Error);
+    CHECK(scanResult.m_Diagnostics[0].m_SourceFile == metadataFile);
+    CHECK(scanResult.m_Diagnostics[0].m_Message.find(metadataFile.string()) != std::string::npos);
+
+    const Ant::Asset::AssetData* asset = registry.FindByPath(
+        Ant::Asset::AssetPath::Parse("asset://Game/Broken.anttex").GetValue());
+    REQUIRE(asset != nullptr);
+    CHECK_FALSE(asset->m_bHasPersistentMetadata);
+    REQUIRE(registry.GetDiagnostics().size() == 1);
+    CHECK(registry.GetDiagnostics()[0].m_SourceFile == metadataFile);
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
 }

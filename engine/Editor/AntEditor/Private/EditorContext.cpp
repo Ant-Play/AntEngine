@@ -405,22 +405,27 @@ namespace Ant::Editor
             return EditorProjectOpenResult{ .m_ErrorMessage = "no project is open" };
         }
 
-        m_AssetRegistry.ScanContentRoots(m_ProjectContext);
-        for (const Ant::Asset::AssetDiagnostic& diagnostic : m_AssetRegistry.GetDiagnostics())
+        const Ant::Asset::AssetRegistryScanResult scanResult =
+            m_AssetRegistry.ScanContentRoots(m_ProjectContext);
+        if (!scanResult.m_bPublished)
         {
-            if (diagnostic.m_Severity == Ant::Asset::AssetDiagnosticSeverity::Error)
-            {
-                return EditorProjectOpenResult{
-                    .m_ErrorMessage = "asset registry initialization failed: " + diagnostic.m_Message,
-                };
-            }
+            const std::string diagnosticMessage = scanResult.m_Diagnostics.empty()
+                ? "unknown fatal scan error"
+                : scanResult.m_Diagnostics.front().m_Message;
+            return EditorProjectOpenResult{
+                .m_ErrorMessage = "asset registry initialization failed: " + diagnosticMessage,
+                .m_Diagnostics = scanResult.m_Diagnostics,
+            };
         }
 
         m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(&m_AssetManager);
         m_AssetBrowserModel.RefreshFromRegistry();
-        return EditorProjectOpenResult{ .m_bSuccess = true };
+        return EditorProjectOpenResult{
+            .m_bSuccess = true,
+            .m_Diagnostics = scanResult.m_Diagnostics,
+        };
     }
 
     EditorAssetLoadResult EditorContext::LoadSceneAsset(const EditorAssetEntry& entry)

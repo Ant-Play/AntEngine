@@ -30,13 +30,21 @@ namespace Ant::Asset
         std::filesystem::path m_Path;
     };
 
+    struct AssetRegistryScanResult final
+    {
+        bool m_bPublished = false;
+        std::vector<AssetDiagnostic> m_Diagnostics;
+
+        [[nodiscard]] bool HasFatalErrors() const noexcept { return !m_bPublished; }
+    };
+
     class AssetRegistry final
     {
     public:
         void Clear();
 
         template <typename TProjectContext>
-        void ScanContentRoots(const TProjectContext& context)
+        AssetRegistryScanResult ScanContentRoots(const TProjectContext& context)
         {
             std::vector<AssetContentRoot> roots;
             roots.reserve(context.GetContentRoots().size());
@@ -47,10 +55,12 @@ namespace Ant::Asset
                     .m_Path = root.m_Path,
                 });
             }
-            ScanContentRoots(context.GetProjectName(), roots);
+            return ScanContentRoots(context.GetProjectName(), roots);
         }
 
-        void ScanContentRoots(std::string projectName, std::vector<AssetContentRoot> roots);
+        AssetRegistryScanResult ScanContentRoots(
+            std::string projectName,
+            std::vector<AssetContentRoot> roots);
 
         [[nodiscard]] const AssetData* FindById(const AssetId& id) const noexcept;
         [[nodiscard]] const AssetData* FindByPath(const AssetPath& path) const noexcept;

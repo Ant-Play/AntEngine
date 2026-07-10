@@ -20,6 +20,7 @@ namespace Ant::Editor
     {
         bool m_bSuccess = false;
         std::string m_ErrorMessage;
+        std::vector<Ant::Asset::AssetDiagnostic> m_Diagnostics;
 
         [[nodiscard]] bool IsValid() const noexcept { return m_bSuccess; }
         [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }

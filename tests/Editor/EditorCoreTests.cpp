@@ -519,6 +519,79 @@ TEST_CASE("EditorContext rescans project content roots for Asset Browser", "[Edi
     CHECK_FALSE(cleanupError);
 }
 
+TEST_CASE("EditorContext preserves cache and browser state when a rescan is fatal", "[Editor][Asset][M9][Atomic]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+
+    Ant::Editor::EditorContext context;
+    Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(tempProjectRoot / "Sample.antproject");
+    REQUIRE(openResult.IsValid());
+
+    const Ant::Asset::AssetPath texturePath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
+    const Ant::Asset::AssetLoadResult loadResult = context.GetAssetManager().Load(texturePath);
+    REQUIRE(loadResult.IsValid());
+    const std::size_t publishedEntryCount = context.GetAssetBrowserModel().GetEntries().size();
+    const std::size_t publishedLoadedCount = context.GetAssetManager().GetLoadedCount();
+    REQUIRE(publishedEntryCount == 4);
+
+    std::error_code renameError;
+    std::filesystem::rename(
+        tempProjectRoot / "Content",
+        tempProjectRoot / "ContentMoved",
+        renameError);
+    REQUIRE_FALSE(renameError);
+
+    const Ant::Editor::EditorProjectOpenResult rescanResult = context.RescanProject();
+
+    CHECK_FALSE(rescanResult.IsValid());
+    CHECK(rescanResult.GetErrorMessage().find("content root does not exist") != std::string::npos);
+    REQUIRE(rescanResult.m_Diagnostics.size() == 1);
+    CHECK(rescanResult.m_Diagnostics[0].m_SourceFile == tempProjectRoot / "Content");
+    CHECK(context.GetAssetRegistry().FindByPath(texturePath) != nullptr);
+    CHECK(context.GetAssetBrowserModel().GetEntries().size() == publishedEntryCount);
+    CHECK(context.GetAssetManager().GetLoadedCount() == publishedLoadedCount);
+    CHECK(context.GetAssetManager().IsLoaded(loadResult.m_Handle));
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("EditorContext opens projects with recoverable metadata errors", "[Editor][Asset][M9][Recoverable]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+    const std::filesystem::path metadataFile =
+        tempProjectRoot / "Content" / "Textures" / "Checker.antmeta";
+    {
+        std::ofstream metadata(metadataFile);
+        metadata << R"({"FileVersion":1,"Id":7,"Type":"Texture"})";
+    }
+
+    Ant::Editor::EditorContext context;
+    const Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(tempProjectRoot / "Sample.antproject");
+
+    REQUIRE(openResult.IsValid());
+    REQUIRE(openResult.m_Diagnostics.size() == 1);
+    CHECK(openResult.m_Diagnostics[0].m_Severity == Ant::Asset::AssetDiagnosticSeverity::Error);
+    CHECK(openResult.m_Diagnostics[0].m_SourceFile == metadataFile);
+    REQUIRE(context.GetAssetRegistry().GetDiagnostics().size() == 1);
+    CHECK(context.GetAssetRegistry().GetDiagnostics()[0].m_Severity ==
+        Ant::Asset::AssetDiagnosticSeverity::Error);
+    CHECK(context.GetAssetRegistry().GetDiagnostics()[0].m_SourceFile == metadataFile);
+
+    const Ant::Editor::EditorAssetEntry* textureEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Checker.anttex");
+    REQUIRE(textureEntry != nullptr);
+    CHECK_FALSE(textureEntry->m_bHasPersistentMetadata);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
 TEST_CASE("EditorAssetBrowserModel source no longer owns recursive root scanning", "[Editor][Asset][M9][Source]")
 {
     const std::string source = ReadEditorCorePrivateSource("EditorAssetBrowserModel.cpp");
