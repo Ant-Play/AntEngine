@@ -5,12 +5,81 @@
 #include "TextureAsset.h"
 #include "Logging/Log.h"
 
+#include <algorithm>
+#include <vector>
+
 namespace Ant::Asset
 {
     ANT_DEFINE_LOG_CATEGORY_STATIC(LogAssetManager, Log, VeryVerbose);
 
+    struct AssetLoadContext final
+    {
+        std::vector<AssetHandle> m_AcquiredHandles;
+        std::vector<AssetPath> m_LoadStack;
+    };
+
     namespace
     {
+        class AssetLoadStackGuard final
+        {
+        public:
+            AssetLoadStackGuard(std::vector<AssetPath>& loadStack, const AssetPath& path)
+                : m_LoadStack(loadStack)
+            {
+                m_LoadStack.push_back(path);
+            }
+
+            AssetLoadStackGuard(const AssetLoadStackGuard&) = delete;
+            AssetLoadStackGuard& operator=(const AssetLoadStackGuard&) = delete;
+
+            ~AssetLoadStackGuard()
+            {
+                m_LoadStack.pop_back();
+            }
+
+        private:
+            std::vector<AssetPath>& m_LoadStack;
+        };
+
+        class AssetLoadTransaction final
+        {
+        public:
+            AssetLoadTransaction(AssetManager& manager, AssetLoadContext& context) noexcept
+                : m_Manager(manager)
+                , m_Context(context)
+            {
+            }
+
+            AssetLoadTransaction(const AssetLoadTransaction&) = delete;
+            AssetLoadTransaction& operator=(const AssetLoadTransaction&) = delete;
+
+            ~AssetLoadTransaction()
+            {
+                if (m_bCommitted)
+                {
+                    return;
+                }
+
+                for (auto acquired = m_Context.m_AcquiredHandles.rbegin();
+                     acquired != m_Context.m_AcquiredHandles.rend();
+                     ++acquired)
+                {
+                    const bool bReleased = m_Manager.Release(*acquired);
+                    (void)bReleased;
+                }
+            }
+
+            void Commit() noexcept
+            {
+                m_bCommitted = true;
+            }
+
+        private:
+            AssetManager& m_Manager;
+            AssetLoadContext& m_Context;
+            bool m_bCommitted = false;
+        };
+
         [[nodiscard]] AssetLoadResult ValidateReferenceMatchesData(
             const AssetReference& reference,
             const AssetData& data)
@@ -40,6 +109,45 @@ namespace Ant::Asset
 
             return AssetLoadResult{ .m_bSuccess = true };
         }
+
+        [[nodiscard]] AssetLoadResult MakeCycleFailure(
+            const AssetLoadContext& context,
+            const AssetPath& repeatedPath)
+        {
+            std::string message = "asset dependency cycle detected: ";
+            for (const AssetPath& path : context.m_LoadStack)
+            {
+                message += path.ToString() + " -> ";
+            }
+            message += repeatedPath.ToString();
+            return AssetLoadResult{ .m_ErrorMessage = std::move(message) };
+        }
+
+        void PrepareAcquisitionRecord(AssetLoadContext& context)
+        {
+            context.m_AcquiredHandles.reserve(context.m_AcquiredHandles.size() + 1);
+        }
+
+        void ReplaceDependentAcquisitionsWithOwner(
+            AssetLoadContext& context,
+            const std::vector<AssetHandle>& dependentHandles,
+            AssetHandle ownerHandle)
+        {
+            context.m_AcquiredHandles.push_back(ownerHandle);
+            for (const AssetHandle dependentHandle : dependentHandles)
+            {
+                for (std::size_t index = context.m_AcquiredHandles.size(); index > 0; --index)
+                {
+                    if (context.m_AcquiredHandles[index - 1] == dependentHandle)
+                    {
+                        context.m_AcquiredHandles.erase(
+                            context.m_AcquiredHandles.begin() +
+                            static_cast<std::ptrdiff_t>(index - 1));
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     AssetManager::AssetManager(const AssetRegistry& registry, const AssetImporter& importer)
@@ -59,6 +167,20 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
     {
+        AssetLoadContext context;
+        AssetLoadTransaction transaction(*this, context);
+        AssetLoadResult result = LoadReference(reference, context);
+        if (result.IsValid())
+        {
+            transaction.Commit();
+        }
+        return result;
+    }
+
+    AssetLoadResult AssetManager::LoadReference(
+        const AssetReference& reference,
+        AssetLoadContext& context)
+    {
         if (m_Registry == nullptr)
         {
             return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
@@ -72,7 +194,7 @@ namespace Ant::Asset
                 {
                     return validation;
                 }
-                return LoadData(*data);
+                return LoadData(*data, context);
             }
             return AssetLoadResult{
                 .m_ErrorMessage = "missing persistent asset id " + reference.GetId().ToString(),
@@ -92,13 +214,15 @@ namespace Ant::Asset
             {
                 return validation;
             }
-            return LoadData(*data);
+            return LoadData(*data, context);
         }
         return AssetLoadResult{ .m_ErrorMessage = "invalid asset reference" };
     }
 
     AssetLoadResult AssetManager::Load(const AssetPath& path)
     {
+        AssetLoadContext context;
+        AssetLoadTransaction transaction(*this, context);
         if (m_Registry == nullptr)
         {
             return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
@@ -108,7 +232,12 @@ namespace Ant::Asset
         {
             return AssetLoadResult{ .m_ErrorMessage = "missing asset " + path.ToString() };
         }
-        return LoadData(*data);
+        AssetLoadResult result = LoadData(*data, context);
+        if (result.IsValid())
+        {
+            transaction.Commit();
+        }
+        return result;
     }
 
     Ant::SharedPtr<StaticMeshAsset> AssetManager::ResolveStaticMesh(AssetHandle handle) const noexcept
@@ -158,7 +287,7 @@ namespace Ant::Asset
             return true;
         }
 
-        std::vector<AssetHandle> dependentHandles = asset->m_DependentHandles;
+        std::vector<AssetHandle> dependentHandles = std::move(asset->m_DependentHandles);
         RemoveCacheKeys(*asset);
         const bool bRemoved = m_LoadedAssets.Remove(handle);
         for (const AssetHandle dependentHandle : dependentHandles)
@@ -179,7 +308,15 @@ namespace Ant::Asset
         return m_LoadedAssets.GetLiveCount();
     }
 
-    AssetLoadResult AssetManager::LoadData(const AssetData& data)
+    std::uint32_t AssetManager::GetReferenceCountForTesting(AssetHandle handle) const noexcept
+    {
+        const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
+        return asset != nullptr ? asset->m_ReferenceCount : 0;
+    }
+
+    AssetLoadResult AssetManager::LoadData(
+        const AssetData& data,
+        AssetLoadContext& context)
     {
         if (m_Importer == nullptr)
         {
@@ -193,7 +330,9 @@ namespace Ant::Asset
             {
                 if (LoadedAsset* loaded = m_LoadedAssets.Resolve(found->second))
                 {
+                    PrepareAcquisitionRecord(context);
                     ++loaded->m_ReferenceCount;
+                    context.m_AcquiredHandles.push_back(found->second);
                     ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by id: {}", data.m_Id.ToString());
                     return AssetLoadResult{ .m_Handle = found->second, .m_bSuccess = true };
                 }
@@ -205,11 +344,20 @@ namespace Ant::Asset
         {
             if (LoadedAsset* loaded = m_LoadedAssets.Resolve(foundByPath->second))
             {
+                PrepareAcquisitionRecord(context);
                 ++loaded->m_ReferenceCount;
+                context.m_AcquiredHandles.push_back(foundByPath->second);
                 ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by path: {}", data.m_Path.ToString());
                 return AssetLoadResult{ .m_Handle = foundByPath->second, .m_bSuccess = true };
             }
         }
+
+        if (std::find(context.m_LoadStack.begin(), context.m_LoadStack.end(), data.m_Path) !=
+            context.m_LoadStack.end())
+        {
+            return MakeCycleFailure(context, data.m_Path);
+        }
+        AssetLoadStackGuard loadStackGuard(context.m_LoadStack, data.m_Path);
 
         AssetImportResult importResult = m_Importer->Import(data);
         if (!importResult.IsValid())
@@ -230,7 +378,7 @@ namespace Ant::Asset
                 importedAsset.m_Material->GetAlbedoTextureReference();
             if (albedoReference.IsValid())
             {
-                AssetLoadResult textureLoad = Load(albedoReference);
+                AssetLoadResult textureLoad = LoadReference(albedoReference, context);
                 if (!textureLoad.IsValid())
                 {
                     return AssetLoadResult{
@@ -250,7 +398,14 @@ namespace Ant::Asset
             }
         }
 
+        PrepareAcquisitionRecord(context);
         AssetHandle handle = m_LoadedAssets.Insert(std::move(importResult.m_LoadedAsset));
+        const LoadedAsset* loadedAsset = m_LoadedAssets.Resolve(handle);
+        ANT_CHECK(loadedAsset != nullptr);
+        ReplaceDependentAcquisitionsWithOwner(
+            context,
+            loadedAsset->m_DependentHandles,
+            handle);
         m_ByPath[data.m_Path.ToString()] = handle;
         if (data.m_Id.IsPersistent())
         {

@@ -6,11 +6,14 @@
 #include "Handles/HandleTable.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <map>
 #include <string>
 
 namespace Ant::Asset
 {
+    struct AssetLoadContext;
+
     struct AssetLoadResult final
     {
         AssetHandle m_Handle;
@@ -39,9 +42,16 @@ namespace Ant::Asset
         [[nodiscard]] bool Release(AssetHandle handle);
         [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
+        // Test-only state inspection; production ownership behavior remains unchanged.
+        [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
 
     private:
-        [[nodiscard]] AssetLoadResult LoadData(const AssetData& data);
+        [[nodiscard]] AssetLoadResult LoadReference(
+            const AssetReference& reference,
+            AssetLoadContext& context);
+        [[nodiscard]] AssetLoadResult LoadData(
+            const AssetData& data,
+            AssetLoadContext& context);
         void RemoveCacheKeys(const LoadedAsset& asset);
 
         const AssetRegistry* m_Registry = nullptr;

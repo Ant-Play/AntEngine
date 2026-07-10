@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <exception>
 #include <fstream>
 #include <iterator>
 #include <sstream>
@@ -153,7 +154,18 @@ namespace Ant::Asset
                     " asset '" + data.m_SourceFile.string() + "'",
             };
         }
-        return found->second(AssetImportRequest{ .m_Data = data });
+        try
+        {
+            return found->second(AssetImportRequest{ .m_Data = data });
+        }
+        catch (const std::exception& exception)
+        {
+            return AssetImportResult{
+                .m_ErrorMessage = "importer exception for " + data.m_Path.ToString() +
+                    " (expected " + std::string(AssetTypeToString(data.m_Type)) + "): " +
+                    exception.what(),
+            };
+        }
     }
 
     bool AssetImporter::HasImporter(AssetType type, const std::filesystem::path& sourceFile) const
