@@ -406,6 +406,16 @@ namespace Ant::Editor
         }
 
         m_AssetRegistry.ScanContentRoots(m_ProjectContext);
+        for (const Ant::Asset::AssetDiagnostic& diagnostic : m_AssetRegistry.GetDiagnostics())
+        {
+            if (diagnostic.m_Severity == Ant::Asset::AssetDiagnosticSeverity::Error)
+            {
+                return EditorProjectOpenResult{
+                    .m_ErrorMessage = "asset registry initialization failed: " + diagnostic.m_Message,
+                };
+            }
+        }
+
         m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(&m_AssetManager);

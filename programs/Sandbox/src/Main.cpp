@@ -421,6 +421,15 @@ namespace
             m_ProjectContext = std::move(projectResult.m_Context);
             m_AssetImporter = CreateSandboxAssetImporter();
             m_AssetRegistry.ScanContentRoots(m_ProjectContext);
+            for (const Ant::Asset::AssetDiagnostic& diagnostic : m_AssetRegistry.GetDiagnostics())
+            {
+                if (diagnostic.m_Severity == Ant::Asset::AssetDiagnosticSeverity::Error)
+                {
+                    return Ant::Status::Failure(
+                        "asset registry initialization failed: " + diagnostic.m_Message);
+                }
+            }
+
             m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
             ANT_LOG(LogSandbox, Display, "Project opened: {}", m_ProjectContext.GetProjectName());
             ANT_LOG(

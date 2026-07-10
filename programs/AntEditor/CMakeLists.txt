@@ -52,13 +52,13 @@ if(ANT_BUILD_TESTS)
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
     CONTENT [=[
 execute_process(
-  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" "--smoke" "--project=MissingProject.antproject"
+  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" "--smoke" "${ANT_INVALID_PROJECT_ARGUMENT}"
   RESULT_VARIABLE result
   OUTPUT_VARIABLE output
   ERROR_VARIABLE error
 )
 string(CONCAT output "${output}" "${error}")
-if(result EQUAL 0 OR NOT output MATCHES "Failed to open project")
+if(result EQUAL 0 OR NOT output MATCHES "${ANT_INVALID_PROJECT_DIAGNOSTIC}")
   return()
 endif()
 message(FATAL_ERROR "${output}")
@@ -69,9 +69,23 @@ message(FATAL_ERROR "${output}")
     NAME AntEditorInvalidProject
     COMMAND "${CMAKE_COMMAND}"
       "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project=MissingProject.antproject"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to open project"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
   )
   set_tests_properties(AntEditorInvalidProject PROPERTIES
+    WILL_FAIL TRUE
+  )
+
+  add_test(
+    NAME AntEditorInvalidContentRoot
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/InvalidContentRootProject/BrokenContentRoot.antproject"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=content root does not exist"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+  set_tests_properties(AntEditorInvalidContentRoot PROPERTIES
     WILL_FAIL TRUE
   )
 

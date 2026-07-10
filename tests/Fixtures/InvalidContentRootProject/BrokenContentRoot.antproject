@@ -1,0 +1,9 @@
+{
+  "FileVersion": 1,
+  "Name": "BrokenContentRootProject",
+  "EngineVersion": "0.1.0",
+  "ContentRoots": [
+    { "Name": "Game", "Path": "MissingContent" }
+  ],
+  "Modules": []
+}
