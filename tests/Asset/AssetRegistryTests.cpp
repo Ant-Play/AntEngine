@@ -1,4 +1,5 @@
 #include "AssetRegistry.h"
+#include "AssetMetadata.h"
 #include "ProjectContext.h"
 
 #include <catch_amalgamated.hpp>
@@ -6,6 +7,19 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <string>
+#include <string_view>
+
+#if defined(_WIN32)
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <Windows.h>
+#endif
 
 namespace
 {
@@ -36,6 +50,257 @@ namespace
                 std::filesystem::copy_options::overwrite_existing);
         return destination;
     }
+
+    std::string MetadataWithDependencies(std::string_view dependencies)
+    {
+        return std::string(
+            R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Material","Dependencies":[)") +
+            std::string(dependencies) + "]}";
+    }
+
+    Ant::Asset::AssetMetadataLoadResult CheckMetadataFailure(
+        std::string_view text,
+        std::string_view expectedPath,
+        std::string_view expectedMessage)
+    {
+        Ant::Asset::AssetMetadataLoadResult result =
+            Ant::Asset::AssetMetadataSerializer::LoadFromText(std::string(text), "broken.antmeta");
+        REQUIRE_FALSE(result.IsValid());
+        CHECK(result.GetErrorMessage().find("broken.antmeta") != std::string::npos);
+        CHECK(result.GetErrorMessage().find(expectedPath) != std::string::npos);
+        CHECK(result.GetErrorMessage().find(expectedMessage) != std::string::npos);
+        return result;
+    }
+
+    std::string ReadTextFile(const std::filesystem::path& path)
+    {
+        std::ifstream input(path, std::ios::binary);
+        REQUIRE(input);
+        return std::string{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() };
+    }
+
+    std::size_t CountMetadataTempFiles(const std::filesystem::path& target)
+    {
+        const std::string prefix = target.filename().string() + ".tmp.";
+        std::size_t count = 0;
+        for (const std::filesystem::directory_entry& entry :
+             std::filesystem::directory_iterator(target.parent_path()))
+        {
+            if (entry.path().filename().string().starts_with(prefix))
+            {
+                ++count;
+            }
+        }
+        return count;
+    }
+}
+
+TEST_CASE("Asset metadata validates required fields types versions and integer range", "[Asset][Metadata]")
+{
+    const Ant::Asset::AssetMetadataLoadResult missing = CheckMetadataFailure(
+        R"({"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "required");
+    const Ant::Asset::AssetMetadataLoadResult wrongType = CheckMetadataFailure(
+        R"({"FileVersion":"1","Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "integer");
+    CheckMetadataFailure(
+        R"({"FileVersion":9223372036854775808,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "range");
+    CheckMetadataFailure(
+        R"({"FileVersion":2147483648,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "supported range");
+    CheckMetadataFailure(
+        R"({"FileVersion":-2147483649,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "supported range");
+    CheckMetadataFailure(
+        R"({"FileVersion":2,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})",
+        "$.FileVersion",
+        "unsupported");
+    CheckMetadataFailure(
+        R"({"FileVersion":1,"Id":7,"Type":"Texture"})",
+        "$.Id",
+        "string");
+    CheckMetadataFailure(
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":false})",
+        "$.Type",
+        "string");
+    CheckMetadataFailure(
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Id":"11111111-2222-3333-4444-555555555555","Type":"Texture"})",
+        "$.Id",
+        "duplicate");
+
+    CHECK(missing.GetErrorMessage() != wrongType.GetErrorMessage());
+}
+
+TEST_CASE("Asset metadata preserves optional defaults and tolerates unknown fields", "[Asset][Metadata]")
+{
+    const Ant::Asset::AssetMetadataLoadResult result =
+        Ant::Asset::AssetMetadataSerializer::LoadFromText(
+            R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture","Future":{"Enabled":true}})",
+            "minimal.antmeta");
+
+    REQUIRE(result.IsValid());
+    CHECK(result.m_Metadata.m_Tags.empty());
+    CHECK(result.m_Metadata.m_Dependencies.empty());
+}
+
+TEST_CASE("Asset metadata accepts legacy and current dependency records", "[Asset][Metadata]")
+{
+    const Ant::Asset::AssetMetadataLoadResult legacy =
+        Ant::Asset::AssetMetadataSerializer::LoadFromText(
+            MetadataWithDependencies(R"({"Path":"asset://Game/Textures/Legacy.anttex"})"),
+            "legacy.antmeta");
+    REQUIRE(legacy.IsValid());
+    REQUIRE(legacy.m_Metadata.m_Dependencies.size() == 1);
+    CHECK(legacy.m_Metadata.m_Dependencies[0].GetPath() == "asset://Game/Textures/Legacy.anttex");
+    CHECK_FALSE(legacy.m_Metadata.m_Dependencies[0].IsPersistent());
+
+    const Ant::Asset::AssetMetadataLoadResult current =
+        Ant::Asset::AssetMetadataSerializer::LoadFromText(
+            MetadataWithDependencies(
+                R"({"Id":"11111111-2222-3333-4444-555555555555","Path":"asset://Game/Meshes/Triangle.antmesh","Type":"StaticMesh"})"),
+            "current.antmeta");
+    REQUIRE(current.IsValid());
+    REQUIRE(current.m_Metadata.m_Dependencies.size() == 1);
+    CHECK(current.m_Metadata.m_Dependencies[0].IsPersistent());
+    CHECK(current.m_Metadata.m_Dependencies[0].GetTypeHint() == Ant::Asset::AssetType::StaticMesh);
+}
+
+TEST_CASE("Asset metadata rejects malformed dependency records instead of degrading them", "[Asset][Metadata]")
+{
+    CheckMetadataFailure(MetadataWithDependencies(R"("not-an-object")"), "$.Dependencies[0]", "object");
+    CheckMetadataFailure(MetadataWithDependencies(R"({"Path":7})"), "$.Dependencies[0].Path", "string");
+    CheckMetadataFailure(
+        MetadataWithDependencies(R"({"Path":"asset://Game/A.anttex","Id":"not-a-guid","Type":"Texture"})"),
+        "$.Dependencies[0].Id",
+        "guid");
+    CheckMetadataFailure(
+        MetadataWithDependencies(
+            R"({"Path":"asset://Game/A.anttex","Id":"11111111-2222-3333-4444-555555555555","Type":"Bogus"})"),
+        "$.Dependencies[0].Type",
+        "unknown asset type");
+    CheckMetadataFailure(
+        MetadataWithDependencies(
+            R"({"Path":"asset://Game/A.anttex","Id":"11111111-2222-3333-4444-555555555555"})"),
+        "$.Dependencies[0].Type",
+        "required");
+    CheckMetadataFailure(
+        MetadataWithDependencies(R"({"Path":"asset://Game/A.anttex","Type":"Texture"})"),
+        "$.Dependencies[0].Id",
+        "required");
+}
+
+TEST_CASE("Asset metadata rejects malformed tags", "[Asset][Metadata]")
+{
+    CheckMetadataFailure(
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture","Tags":{"Source":7}})",
+        "$.Tags.Source",
+        "string");
+}
+
+TEST_CASE("Asset metadata text save losslessly round trips escaped tags and dependencies", "[Asset][Metadata]")
+{
+    Ant::Asset::AssetMetadata metadata;
+    metadata.m_FileVersion = 1;
+    metadata.m_Id = Ant::Asset::AssetId::Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").GetValue();
+    metadata.m_Type = Ant::Asset::AssetType::Material;
+    metadata.m_Tags.emplace("quote\"slash\\line\n", "tab\tcontrol\b utf8 \xC3\xA9");
+    metadata.m_Dependencies.push_back(Ant::Asset::AssetReference::FromIdAndPath(
+        Ant::Asset::AssetId::Parse("11111111-2222-3333-4444-555555555555").GetValue(),
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue(),
+        Ant::Asset::AssetType::StaticMesh));
+    metadata.m_Dependencies.push_back(Ant::Asset::AssetReference::FromIdAndPath(
+        Ant::Asset::AssetId::Parse("33333333-4444-5555-6666-777777777777").GetValue(),
+        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue(),
+        Ant::Asset::AssetType::Texture));
+
+    const std::string saved = Ant::Asset::AssetMetadataSerializer::SaveToText(metadata);
+    const Ant::Asset::AssetMetadataLoadResult loaded =
+        Ant::Asset::AssetMetadataSerializer::LoadFromText(saved, "roundtrip.antmeta");
+
+    REQUIRE(loaded.IsValid());
+    CHECK(loaded.m_Metadata.m_FileVersion == metadata.m_FileVersion);
+    CHECK(loaded.m_Metadata.m_Id == metadata.m_Id);
+    CHECK(loaded.m_Metadata.m_Type == metadata.m_Type);
+    CHECK(loaded.m_Metadata.m_Dependencies == metadata.m_Dependencies);
+    CHECK(loaded.m_Metadata.m_Tags == metadata.m_Tags);
+}
+
+TEST_CASE("Asset metadata file save atomically replaces and preserves valid content on failure", "[Asset][Metadata]")
+{
+    const std::filesystem::path root = std::filesystem::temp_directory_path() /
+        ("AntMetadataSaveTests-" +
+         std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    const std::filesystem::path target = root / "Saved.antmeta";
+    std::filesystem::create_directories(root);
+
+    Ant::Asset::AssetMetadata original;
+    original.m_Id = Ant::Asset::AssetId::Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee").GetValue();
+    original.m_Type = Ant::Asset::AssetType::Texture;
+    original.m_Tags.emplace("State", "Original");
+    REQUIRE(Ant::Asset::AssetMetadataSerializer::SaveToFile(target, original).HasValue());
+
+    Ant::Asset::AssetMetadata replacement = original;
+    replacement.m_Type = Ant::Asset::AssetType::Material;
+    replacement.m_Tags["State"] = "Replacement";
+    replacement.m_Dependencies.push_back(Ant::Asset::AssetReference::FromIdAndPath(
+        Ant::Asset::AssetId::Parse("11111111-2222-3333-4444-555555555555").GetValue(),
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue(),
+        Ant::Asset::AssetType::StaticMesh));
+    REQUIRE(Ant::Asset::AssetMetadataSerializer::SaveToFile(target, replacement).HasValue());
+
+    const Ant::Asset::AssetMetadataLoadResult loaded =
+        Ant::Asset::AssetMetadataSerializer::LoadFromFile(target);
+    REQUIRE(loaded.IsValid());
+    CHECK(loaded.m_Metadata.m_Type == replacement.m_Type);
+    CHECK(loaded.m_Metadata.m_Tags == replacement.m_Tags);
+    CHECK(loaded.m_Metadata.m_Dependencies == replacement.m_Dependencies);
+    CHECK(CountMetadataTempFiles(target) == 0);
+
+    const std::string validContents = ReadTextFile(target);
+    Ant::Asset::AssetMetadata invalid = replacement;
+    invalid.m_FileVersion = 2;
+    const Ant::Status failure = Ant::Asset::AssetMetadataSerializer::SaveToFile(target, invalid);
+    CHECK_FALSE(failure.HasValue());
+    CHECK(ReadTextFile(target) == validContents);
+    CHECK(CountMetadataTempFiles(target) == 0);
+
+#if defined(_WIN32)
+    const HANDLE lockedTarget = ::CreateFileW(
+        target.c_str(),
+        GENERIC_READ,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        nullptr,
+        OPEN_EXISTING,
+        FILE_ATTRIBUTE_NORMAL,
+        nullptr);
+    REQUIRE(lockedTarget != INVALID_HANDLE_VALUE);
+    Ant::Asset::AssetMetadata blockedReplacement = replacement;
+    blockedReplacement.m_Tags["State"] = "BlockedReplacement";
+    const Ant::Status replacementFailure =
+        Ant::Asset::AssetMetadataSerializer::SaveToFile(target, blockedReplacement);
+    CHECK_FALSE(replacementFailure.HasValue());
+    REQUIRE(::CloseHandle(lockedTarget) != 0);
+    CHECK(ReadTextFile(target) == validContents);
+    CHECK(CountMetadataTempFiles(target) == 0);
+#else
+    const std::filesystem::path blockedTarget = root / "Blocked.antmeta";
+    std::filesystem::create_directory(blockedTarget);
+    const Ant::Status replacementFailure =
+        Ant::Asset::AssetMetadataSerializer::SaveToFile(blockedTarget, replacement);
+    CHECK_FALSE(replacementFailure.HasValue());
+    CHECK(std::filesystem::is_directory(blockedTarget));
+    CHECK(CountMetadataTempFiles(blockedTarget) == 0);
+#endif
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE("AssetRegistry scans sample project content into stable records", "[Asset][Registry]")

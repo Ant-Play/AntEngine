@@ -33,6 +33,20 @@ namespace
         return std::filesystem::temp_directory_path() /
             ("AntProjectTests-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     }
+
+    Ant::Project::ProjectDescriptorLoadResult CheckProjectFailure(
+        std::string_view text,
+        std::string_view expectedPath,
+        std::string_view expectedMessage)
+    {
+        Ant::Project::ProjectDescriptorLoadResult result =
+            Ant::Project::ProjectDescriptor::LoadFromText(std::string(text));
+        REQUIRE_FALSE(result.IsValid());
+        CHECK(result.GetErrorMessage().find("<project descriptor>") != std::string::npos);
+        CHECK(result.GetErrorMessage().find(expectedPath) != std::string::npos);
+        CHECK(result.GetErrorMessage().find(expectedMessage) != std::string::npos);
+        return result;
+    }
 }
 
 TEST_CASE("ProjectDescriptor loads project identity content roots and startup scene", "[Project]")
@@ -76,10 +90,108 @@ TEST_CASE("ProjectDescriptor rejects invalid descriptor contracts", "[Project]")
     const std::filesystem::path outsideRoot = projectRoot.parent_path() / "OutsideContent";
     const Ant::Project::ProjectDescriptorLoadResult escapingResult =
         Ant::Project::ProjectDescriptor::LoadFromText(
-            SampleDescriptorText(outsideRoot.string()),
+            SampleDescriptorText(outsideRoot.generic_string()),
             projectRoot);
     CHECK_FALSE(escapingResult.IsValid());
     CHECK(escapingResult.GetErrorMessage().find("escapes") != std::string::npos);
+}
+
+TEST_CASE("ProjectDescriptor validates required fields types versions and integer range", "[Project][Descriptor]")
+{
+    const Ant::Project::ProjectDescriptorLoadResult missing =
+        CheckProjectFailure(R"({"Name":"MissingVersion"})", "$.FileVersion", "required");
+    const Ant::Project::ProjectDescriptorLoadResult wrongType =
+        CheckProjectFailure(R"({"FileVersion":"1","Name":"WrongType"})", "$.FileVersion", "integer");
+    CheckProjectFailure(
+        R"({"FileVersion":9223372036854775808,"Name":"Overflow"})",
+        "$.FileVersion",
+        "range");
+    CheckProjectFailure(
+        R"({"FileVersion":2147483648,"Name":"NarrowOverflow"})",
+        "$.FileVersion",
+        "supported range");
+    CheckProjectFailure(
+        R"({"FileVersion":-2147483649,"Name":"NarrowUnderflow"})",
+        "$.FileVersion",
+        "supported range");
+    CheckProjectFailure(R"({"FileVersion":2,"Name":"Future"})", "$.FileVersion", "unsupported");
+    CheckProjectFailure(R"({"FileVersion":1,"Name":7})", "$.Name", "string");
+
+    CHECK(missing.GetErrorMessage() != wrongType.GetErrorMessage());
+}
+
+TEST_CASE("ProjectDescriptor rejects duplicate fields and keeps failed results unpublished", "[Project][Descriptor]")
+{
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"First","Name":"Second"})",
+        "$.Name",
+        "duplicate");
+
+    const Ant::Project::ProjectDescriptorLoadResult result = CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"DoNotPublish","ContentRoots":[{"Name":"Game","Path":"Content"}],"Modules":[3]})",
+        "$.Modules[0]",
+        "string");
+    CHECK(result.m_Descriptor.m_Name.empty());
+    CHECK(result.m_Descriptor.m_ContentRoots.empty());
+}
+
+TEST_CASE("ProjectDescriptor preserves optional defaults and tolerates unknown fields", "[Project][Descriptor]")
+{
+    const Ant::Project::ProjectDescriptorLoadResult result =
+        Ant::Project::ProjectDescriptor::LoadFromText(
+            R"({"FileVersion":1,"Name":"Minimal","Future":{"Enabled":true}})");
+
+    REQUIRE(result.IsValid());
+    CHECK(result.m_Descriptor.m_EngineVersion.empty());
+    CHECK(result.m_Descriptor.m_ContentRoots.empty());
+    CHECK_FALSE(result.m_Descriptor.m_StartupScene.IsValid());
+    CHECK(result.m_Descriptor.m_Modules.empty());
+}
+
+TEST_CASE("ProjectDescriptor validates optional field and content root shapes", "[Project][Descriptor]")
+{
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"WrongEngine","EngineVersion":1})",
+        "$.EngineVersion",
+        "string");
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"WrongRoots","ContentRoots":{}})",
+        "$.ContentRoots",
+        "array");
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"WrongRoot","ContentRoots":[{"Name":"Game","Path":7}]})",
+        "$.ContentRoots[0].Path",
+        "string");
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"WrongScene","StartupScene":false})",
+        "$.StartupScene",
+        "string");
+    CheckProjectFailure(
+        R"({"FileVersion":1,"Name":"WrongModules","Modules":"Gameplay"})",
+        "$.Modules",
+        "array");
+}
+
+TEST_CASE("ProjectDescriptor file diagnostics include source and json path", "[Project][Descriptor]")
+{
+    const std::filesystem::path root = UniqueTempProjectRoot();
+    const std::filesystem::path descriptorPath = root / "Broken.antproject";
+    std::filesystem::create_directories(root);
+    {
+        std::ofstream output(descriptorPath);
+        REQUIRE(output);
+        output << R"({"FileVersion":1,"Name":false})";
+    }
+
+    const Ant::Project::ProjectDescriptorLoadResult result =
+        Ant::Project::ProjectDescriptor::LoadFromFile(descriptorPath);
+    REQUIRE_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find(descriptorPath.string()) != std::string::npos);
+    CHECK(result.GetErrorMessage().find("$.Name") != std::string::npos);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE("ProjectContext opens sample project and maps asset paths", "[Project]")

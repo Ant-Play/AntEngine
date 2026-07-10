@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssetData.h"
+#include "Misc/Result.h"
 
 #include <filesystem>
 #include <string>
@@ -34,5 +35,8 @@ namespace Ant::Asset
             const std::string& text,
             const std::string& sourceName = {});
         [[nodiscard]] static std::string SaveToText(const AssetMetadata& metadata);
+        [[nodiscard]] static Ant::Status SaveToFile(
+            const std::filesystem::path& path,
+            const AssetMetadata& metadata);
     };
 }

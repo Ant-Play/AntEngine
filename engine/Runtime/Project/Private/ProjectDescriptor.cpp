@@ -1,100 +1,229 @@
 #include "ProjectDescriptor.h"
 
 #include "ProjectPaths.h"
+#include "Serialization/Json.h"
 
 #include <fstream>
 #include <iterator>
-#include <regex>
+#include <limits>
 #include <set>
+#include <string_view>
+#include <utility>
 
 namespace Ant::Project
 {
     namespace
     {
-        ProjectDescriptorLoadResult Failure(std::string message)
+        constexpr std::string_view DefaultSourceName = "<project descriptor>";
+
+        ProjectDescriptorLoadResult Failure(
+            std::string_view sourceName,
+            std::string_view path,
+            std::string message)
         {
             return ProjectDescriptorLoadResult{
                 .m_bSuccess = false,
-                .m_ErrorMessage = std::move(message),
+                .m_ErrorMessage = std::string(sourceName) + " " + std::string(path) + ": " + std::move(message),
             };
         }
 
-        bool LooksLikeJsonObject(const std::string& text)
+        ProjectDescriptorLoadResult ParseFailure(const Ant::Json::ParseError& error)
         {
-            const std::size_t first = text.find_first_not_of(" \t\r\n");
-            const std::size_t last = text.find_last_not_of(" \t\r\n");
-            return first != std::string::npos && text[first] == '{' && text[last] == '}';
+            const std::string_view sourceName =
+                error.m_SourceName.empty() ? DefaultSourceName : std::string_view(error.m_SourceName);
+            return ProjectDescriptorLoadResult{
+                .m_bSuccess = false,
+                .m_ErrorMessage = std::string(sourceName) + ":" + std::to_string(error.m_Line) + ":" +
+                    std::to_string(error.m_Column) + " " + error.m_Path + ": " + error.m_Message,
+            };
         }
 
-        bool ExtractInt(const std::string& text, const char* name, int& outValue)
+        const Ant::Json::Value* FindField(
+            const Ant::Json::Value::Object& object,
+            std::string_view name)
         {
-            const std::regex pattern(std::string("\"") + name + R"("\s*:\s*([0-9]+))");
-            std::smatch match;
-            if (!std::regex_search(text, match, pattern))
-            {
-                return false;
-            }
-            outValue = std::stoi(match[1].str());
-            return true;
+            const auto it = object.find(name);
+            return it != object.end() ? &it->second : nullptr;
         }
 
-        bool ExtractString(const std::string& text, const char* name, std::string& outValue)
+        ProjectDescriptorLoadResult LoadFromTextInternal(
+            const std::string& text,
+            std::filesystem::path projectDirectory,
+            std::string sourceName)
         {
-            const std::regex pattern(std::string("\"") + name + R"REGEX("\s*:\s*"([^"]*)")REGEX");
-            std::smatch match;
-            if (!std::regex_search(text, match, pattern))
+            if (sourceName.empty())
             {
-                return false;
-            }
-            outValue = match[1].str();
-            return true;
-        }
-
-        std::vector<std::string> ExtractStringArray(const std::string& text, const char* name)
-        {
-            std::vector<std::string> values;
-            const std::regex arrayPattern(std::string("\"") + name + R"("\s*:\s*\[([^\]]*)\])");
-            std::smatch arrayMatch;
-            if (!std::regex_search(text, arrayMatch, arrayPattern))
-            {
-                return values;
+                sourceName = DefaultSourceName;
             }
 
-            const std::string body = arrayMatch[1].str();
-            const std::regex stringPattern(R"REGEX("([^"]*)")REGEX");
-            for (std::sregex_iterator it(body.begin(), body.end(), stringPattern), end; it != end; ++it)
+            const Ant::Json::ParseResult parsed = Ant::Json::Parse(text, sourceName);
+            if (!parsed.HasValue())
             {
-                values.push_back((*it)[1].str());
+                return ParseFailure(parsed.GetError());
             }
-            return values;
-        }
-
-        std::vector<ProjectContentRoot> ExtractContentRoots(const std::string& text)
-        {
-            std::vector<ProjectContentRoot> roots;
-            const std::regex rootsPattern(R"("ContentRoots"\s*:\s*\[([\s\S]*?)\]\s*(,|\}))");
-            std::smatch rootsMatch;
-            if (!std::regex_search(text, rootsMatch, rootsPattern))
+            if (parsed.GetValue().GetType() != Ant::Json::ValueType::Object)
             {
-                return roots;
+                return Failure(sourceName, "$", "project descriptor must be an object");
             }
 
-            const std::string body = rootsMatch[1].str();
-            const std::regex objectPattern(R"(\{([^}]*)\})");
-            for (std::sregex_iterator it(body.begin(), body.end(), objectPattern), end; it != end; ++it)
+            const Ant::Json::Value::Object& object = parsed.GetValue().GetObject();
+            ProjectDescriptor descriptor;
+
+            const Ant::Json::Value* fileVersion = FindField(object, "FileVersion");
+            if (fileVersion == nullptr)
             {
-                const std::string objectText = (*it)[1].str();
-                std::string name;
-                std::string path;
-                if (ExtractString(objectText, "Name", name) && ExtractString(objectText, "Path", path))
+                return Failure(sourceName, "$.FileVersion", "required field is missing");
+            }
+            if (fileVersion->GetType() != Ant::Json::ValueType::Integer)
+            {
+                return Failure(sourceName, "$.FileVersion", "expected integer");
+            }
+            const std::int64_t fileVersionValue = fileVersion->GetInteger();
+            if (fileVersionValue < std::numeric_limits<int>::min() ||
+                fileVersionValue > std::numeric_limits<int>::max())
+            {
+                return Failure(sourceName, "$.FileVersion", "integer is outside supported range");
+            }
+            descriptor.m_FileVersion = static_cast<int>(fileVersionValue);
+            if (descriptor.m_FileVersion != 1)
+            {
+                return Failure(sourceName, "$.FileVersion", "unsupported project FileVersion");
+            }
+
+            const Ant::Json::Value* name = FindField(object, "Name");
+            if (name == nullptr)
+            {
+                return Failure(sourceName, "$.Name", "required field is missing");
+            }
+            if (name->GetType() != Ant::Json::ValueType::String)
+            {
+                return Failure(sourceName, "$.Name", "expected string");
+            }
+            descriptor.m_Name = name->GetString();
+            if (descriptor.m_Name.empty())
+            {
+                return Failure(sourceName, "$.Name", "required string must not be empty");
+            }
+
+            if (const Ant::Json::Value* engineVersion = FindField(object, "EngineVersion"))
+            {
+                if (engineVersion->GetType() != Ant::Json::ValueType::String)
                 {
-                    roots.push_back(ProjectContentRoot{
-                        .m_Name = std::move(name),
-                        .m_Path = std::move(path),
-                    });
+                    return Failure(sourceName, "$.EngineVersion", "expected string");
+                }
+                descriptor.m_EngineVersion = engineVersion->GetString();
+            }
+
+            std::set<std::string> rootNames;
+            if (const Ant::Json::Value* contentRoots = FindField(object, "ContentRoots"))
+            {
+                if (contentRoots->GetType() != Ant::Json::ValueType::Array)
+                {
+                    return Failure(sourceName, "$.ContentRoots", "expected array");
+                }
+
+                const Ant::Json::Value::Array& roots = contentRoots->GetArray();
+                descriptor.m_ContentRoots.reserve(roots.size());
+                for (std::size_t index = 0; index < roots.size(); ++index)
+                {
+                    const std::string rootPath = "$.ContentRoots[" + std::to_string(index) + "]";
+                    if (roots[index].GetType() != Ant::Json::ValueType::Object)
+                    {
+                        return Failure(sourceName, rootPath, "expected object");
+                    }
+
+                    const Ant::Json::Value::Object& rootObject = roots[index].GetObject();
+                    const Ant::Json::Value* rootName = FindField(rootObject, "Name");
+                    if (rootName == nullptr)
+                    {
+                        return Failure(sourceName, rootPath + ".Name", "required field is missing");
+                    }
+                    if (rootName->GetType() != Ant::Json::ValueType::String)
+                    {
+                        return Failure(sourceName, rootPath + ".Name", "expected string");
+                    }
+
+                    const Ant::Json::Value* path = FindField(rootObject, "Path");
+                    if (path == nullptr)
+                    {
+                        return Failure(sourceName, rootPath + ".Path", "required field is missing");
+                    }
+                    if (path->GetType() != Ant::Json::ValueType::String)
+                    {
+                        return Failure(sourceName, rootPath + ".Path", "expected string");
+                    }
+
+                    ProjectContentRoot root{
+                        .m_Name = rootName->GetString(),
+                        .m_Path = path->GetString(),
+                    };
+                    if (root.m_Name.empty())
+                    {
+                        return Failure(sourceName, rootPath + ".Name", "required string must not be empty");
+                    }
+                    if (root.m_Path.empty())
+                    {
+                        return Failure(sourceName, rootPath + ".Path", "required string must not be empty");
+                    }
+                    if (!rootNames.insert(root.m_Name).second)
+                    {
+                        return Failure(sourceName, rootPath + ".Name", "duplicate content root name '" + root.m_Name + "'");
+                    }
+                    if (!projectDirectory.empty())
+                    {
+                        const std::filesystem::path candidate =
+                            root.m_Path.is_absolute() ? root.m_Path : projectDirectory / root.m_Path;
+                        if (!IsPathInsideDirectory(candidate, projectDirectory))
+                        {
+                            return Failure(
+                                sourceName,
+                                rootPath + ".Path",
+                                "content root '" + root.m_Name + "' escapes project directory");
+                        }
+                    }
+                    descriptor.m_ContentRoots.push_back(std::move(root));
                 }
             }
-            return roots;
+
+            if (const Ant::Json::Value* startupScene = FindField(object, "StartupScene"))
+            {
+                if (startupScene->GetType() != Ant::Json::ValueType::String)
+                {
+                    return Failure(sourceName, "$.StartupScene", "expected string");
+                }
+                if (!startupScene->GetString().empty())
+                {
+                    descriptor.m_StartupScene = Ant::Asset::AssetReference(startupScene->GetString());
+                    if (!descriptor.m_StartupScene.GetAssetPath().IsValid())
+                    {
+                        return Failure(sourceName, "$.StartupScene", "must be an asset:// path");
+                    }
+                }
+            }
+
+            if (const Ant::Json::Value* modules = FindField(object, "Modules"))
+            {
+                if (modules->GetType() != Ant::Json::ValueType::Array)
+                {
+                    return Failure(sourceName, "$.Modules", "expected array");
+                }
+                const Ant::Json::Value::Array& moduleValues = modules->GetArray();
+                descriptor.m_Modules.reserve(moduleValues.size());
+                for (std::size_t index = 0; index < moduleValues.size(); ++index)
+                {
+                    const std::string modulePath = "$.Modules[" + std::to_string(index) + "]";
+                    if (moduleValues[index].GetType() != Ant::Json::ValueType::String)
+                    {
+                        return Failure(sourceName, modulePath, "expected string");
+                    }
+                    descriptor.m_Modules.push_back(moduleValues[index].GetString());
+                }
+            }
+
+            return ProjectDescriptorLoadResult{
+                .m_Descriptor = std::move(descriptor),
+                .m_bSuccess = true,
+            };
         }
     }
 
@@ -103,75 +232,19 @@ namespace Ant::Project
         std::ifstream input(path, std::ios::binary);
         if (!input)
         {
-            return Failure("could not open project descriptor '" + path.string() + "'");
+            return Failure(path.string(), "$", "could not open project descriptor");
         }
 
-        return LoadFromText(
+        return LoadFromTextInternal(
             std::string{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() },
-            path.parent_path());
+            path.parent_path(),
+            path.string());
     }
 
     ProjectDescriptorLoadResult ProjectDescriptor::LoadFromText(
         const std::string& text,
         std::filesystem::path projectDirectory)
     {
-        if (!LooksLikeJsonObject(text))
-        {
-            return Failure("malformed project json");
-        }
-
-        ProjectDescriptor descriptor;
-        if (!ExtractInt(text, "FileVersion", descriptor.m_FileVersion))
-        {
-            return Failure("missing project FileVersion");
-        }
-        if (descriptor.m_FileVersion != 1)
-        {
-            return Failure("unsupported project FileVersion");
-        }
-        if (!ExtractString(text, "Name", descriptor.m_Name) || descriptor.m_Name.empty())
-        {
-            return Failure("missing project Name");
-        }
-        ExtractString(text, "EngineVersion", descriptor.m_EngineVersion);
-
-        descriptor.m_ContentRoots = ExtractContentRoots(text);
-        std::set<std::string> rootNames;
-        for (const ProjectContentRoot& root : descriptor.m_ContentRoots)
-        {
-            if (root.m_Name.empty() || root.m_Path.empty())
-            {
-                return Failure("content roots require Name and Path");
-            }
-            if (!rootNames.insert(root.m_Name).second)
-            {
-                return Failure("duplicate content root name '" + root.m_Name + "'");
-            }
-            if (!projectDirectory.empty())
-            {
-                const std::filesystem::path candidate =
-                    root.m_Path.is_absolute() ? root.m_Path : projectDirectory / root.m_Path;
-                if (!IsPathInsideDirectory(candidate, projectDirectory))
-                {
-                    return Failure("content root '" + root.m_Name + "' escapes project directory");
-                }
-            }
-        }
-
-        std::string startupScene;
-        if (ExtractString(text, "StartupScene", startupScene) && !startupScene.empty())
-        {
-            descriptor.m_StartupScene = Ant::Asset::AssetReference(startupScene);
-            if (!descriptor.m_StartupScene.GetAssetPath().IsValid())
-            {
-                return Failure("StartupScene must be an asset:// path");
-            }
-        }
-
-        descriptor.m_Modules = ExtractStringArray(text, "Modules");
-        return ProjectDescriptorLoadResult{
-            .m_Descriptor = std::move(descriptor),
-            .m_bSuccess = true,
-        };
+        return LoadFromTextInternal(text, std::move(projectDirectory), std::string(DefaultSourceName));
     }
 }
