@@ -20,6 +20,7 @@ ant_add_test_executable(AntCoreTests
   Core/AssertTests.cpp
   Core/GuidTests.cpp
   Core/HandleTests.cpp
+  Core/JsonTests.cpp
   Core/LogTests.cpp
   Core/MemoryTests.cpp
   Core/NameTests.cpp

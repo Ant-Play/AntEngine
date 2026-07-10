@@ -10,6 +10,7 @@ add_library(AntCore STATIC
   Public/Misc/Guid.h
   Public/Misc/Name.h
   Public/Misc/Result.h
+  Public/Serialization/Json.h
   Public/Misc/SourceLocation.h
   Public/Misc/StackTrace.h
   Public/Memory/Memory.h
@@ -96,6 +97,7 @@ add_library(AntCore STATIC
   Private/Logging/RingBufferLogSink.cpp
   Private/Memory/Memory.cpp
   Private/Memory/MemoryTracker.cpp
+  Private/Serialization/Json.cpp
   Private/Misc/DiagnosticsReport.cpp
   Private/Misc/Guid.cpp
   Private/Misc/Name.cpp
