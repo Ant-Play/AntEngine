@@ -472,7 +472,192 @@ TEST_CASE("AssetManager never releases borrowed handles from rejected importer o
     }
 }
 
-TEST_CASE("AssetManager rolls back reentrant loads when an importer fails", "[Asset][Manager][Transaction][Ownership]")
+TEST_CASE("AssetManager blocks importer callbacks from reacquiring public ownership", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    for (const bool bPreloadDependency : { false, true })
+    {
+        for (const bool bThrowFromImporter : { false, true })
+        {
+            CAPTURE(bPreloadDependency, bThrowFromImporter);
+            bool bReentrantLoadSucceeded = false;
+            bool bImporterReleaseAttempted = false;
+            bool bImporterReleaseSucceeded = false;
+            std::string reentrantLoadError;
+            Ant::Asset::AssetManager* managerPtr = nullptr;
+            Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+            importer.Register(
+                Ant::Asset::AssetType::Material,
+                ".antmat",
+                [&managerPtr,
+                 dependencyPath,
+                 bThrowFromImporter,
+                 &bReentrantLoadSucceeded,
+                 &bImporterReleaseAttempted,
+                 &bImporterReleaseSucceeded,
+                 &reentrantLoadError](
+                    const Ant::Asset::AssetImportRequest&) -> Ant::Asset::AssetImportResult
+                {
+                    const Ant::Asset::AssetLoadResult dependency =
+                        managerPtr->Load(dependencyPath);
+                    bReentrantLoadSucceeded = dependency.IsValid();
+                    reentrantLoadError = dependency.GetErrorMessage();
+                    if (dependency.IsValid())
+                    {
+                        bImporterReleaseAttempted = true;
+                        bImporterReleaseSucceeded = managerPtr->Release(dependency.m_Handle);
+                    }
+                    if (bThrowFromImporter)
+                    {
+                        throw std::runtime_error("throw after importer ownership attempt");
+                    }
+                    return Ant::Asset::AssetImportResult{
+                        .m_ErrorMessage = "returned failure after importer ownership attempt",
+                    };
+                });
+            Ant::Asset::AssetManager manager(registry, importer);
+            managerPtr = &manager;
+
+            Ant::Asset::AssetLoadResult preloaded;
+            if (bPreloadDependency)
+            {
+                preloaded = manager.Load(dependencyPath);
+                REQUIRE(preloaded.IsValid());
+            }
+            const std::size_t loadedCountBefore = manager.GetLoadedCount();
+            const std::uint32_t referenceCountBefore = bPreloadDependency
+                ? manager.GetReferenceCountForTesting(preloaded.m_Handle)
+                : 0;
+
+            const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+            CHECK_FALSE(result.IsValid());
+            CHECK_FALSE(bReentrantLoadSucceeded);
+            CHECK(reentrantLoadError.find("not allowed during importer execution") !=
+                std::string::npos);
+            CHECK_FALSE(bImporterReleaseAttempted);
+            CHECK_FALSE(bImporterReleaseSucceeded);
+            CHECK(manager.GetLoadedCount() == loadedCountBefore);
+            CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+            if (bPreloadDependency)
+            {
+                CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+                CHECK(manager.IsLoaded(preloaded.m_Handle));
+                CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) ==
+                    referenceCountBefore);
+            }
+            else
+            {
+                CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
+            }
+        }
+    }
+}
+
+TEST_CASE("AssetManager blocks importer callbacks from releasing existing ownership", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    for (const bool bImporterReportsSuccess : { false, true })
+    {
+        CAPTURE(bImporterReportsSuccess);
+        Ant::Asset::AssetManager* managerPtr = nullptr;
+        Ant::Asset::AssetHandle preloadedHandle;
+        bool bImporterReleaseSucceeded = false;
+        Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+        importer.Register(
+            Ant::Asset::AssetType::Material,
+            ".antmat",
+            [&managerPtr,
+             &preloadedHandle,
+             &bImporterReleaseSucceeded,
+             bImporterReportsSuccess](const Ant::Asset::AssetImportRequest& request)
+            {
+                bImporterReleaseSucceeded = managerPtr->Release(preloadedHandle);
+                if (bImporterReportsSuccess)
+                {
+                    return MakeMaterialImportResult(request, {}, "IgnoredReleaseViolation");
+                }
+                return Ant::Asset::AssetImportResult{
+                    .m_ErrorMessage = "returned failure after direct importer release",
+                };
+            });
+        Ant::Asset::AssetManager manager(registry, importer);
+        managerPtr = &manager;
+
+        const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+        REQUIRE(preloaded.IsValid());
+        preloadedHandle = preloaded.m_Handle;
+        const std::size_t loadedCountBefore = manager.GetLoadedCount();
+        const std::uint32_t referenceCountBefore =
+            manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+        const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+        CHECK_FALSE(result.IsValid());
+        CHECK(result.GetErrorMessage().find("public AssetManager ownership operation") !=
+            std::string::npos);
+        CHECK_FALSE(bImporterReleaseSucceeded);
+        CHECK(manager.GetLoadedCount() == loadedCountBefore);
+        CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+        CHECK(manager.IsLoaded(preloaded.m_Handle));
+        CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+        CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+    }
+}
+
+TEST_CASE("AssetManager blocks importer callbacks from resetting ownership state", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    Ant::Asset::AssetManager* managerPtr = nullptr;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&managerPtr, &registry, &importer](const Ant::Asset::AssetImportRequest& request)
+        {
+            managerPtr->Reset(registry, importer);
+            return MakeMaterialImportResult(request, {}, "IgnoredResetViolation");
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+    managerPtr = &manager;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("public AssetManager ownership operation") !=
+        std::string::npos);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+    CHECK(manager.IsLoaded(preloaded.m_Handle));
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+}
+
+TEST_CASE("AssetManager rejects importer load attempts before acquisition", "[Asset][Manager][Transaction][Ownership]")
 {
     const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
     Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
@@ -510,14 +695,15 @@ TEST_CASE("AssetManager rolls back reentrant loads when an importer fails", "[As
     const Ant::Asset::AssetLoadResult result = manager.Load(throwingPath);
 
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("throw after reentrant load") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("public AssetManager ownership operation") !=
+        std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
     CHECK_FALSE(manager.FindLoadedHandle(throwingPath).IsValid());
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
 }
 
-TEST_CASE("AssetManager rejects successful importers with unmanaged reentrant loads", "[Asset][Manager][Transaction][Ownership]")
+TEST_CASE("AssetManager rejects successful importers that ignore ownership violations", "[Asset][Manager][Transaction][Ownership]")
 {
     const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
     Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
@@ -534,12 +720,7 @@ TEST_CASE("AssetManager rejects successful importers with unmanaged reentrant lo
         [&managerPtr, dependencyPath](const Ant::Asset::AssetImportRequest& request)
         {
             const Ant::Asset::AssetLoadResult dependency = managerPtr->Load(dependencyPath);
-            if (!dependency.IsValid())
-            {
-                return Ant::Asset::AssetImportResult{
-                    .m_ErrorMessage = dependency.GetErrorMessage(),
-                };
-            }
+            (void)dependency;
             return MakeMaterialImportResult(request, {}, "UnmanagedDependency");
         });
     Ant::Asset::AssetManager manager(registry, importer);
@@ -554,11 +735,58 @@ TEST_CASE("AssetManager rejects successful importers with unmanaged reentrant lo
     const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
 
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("unmanaged asset loads") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("public AssetManager ownership operation") !=
+        std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+}
+
+TEST_CASE("AssetManager guards AssetReference loads during importer execution", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    Ant::Asset::AssetManager* managerPtr = nullptr;
+    Ant::Asset::AssetLoadResult importerLoad;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&managerPtr, dependencyPath, &importerLoad](
+            const Ant::Asset::AssetImportRequest& request)
+        {
+            importerLoad = managerPtr->Load(
+                Ant::Asset::AssetReference(dependencyPath.ToString()));
+            return MakeMaterialImportResult(request, {}, "IgnoredReferenceLoadViolation");
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+    managerPtr = &manager;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+    CHECK_FALSE(importerLoad.IsValid());
+    CHECK(importerLoad.GetErrorMessage().find("not allowed during importer execution") !=
+        std::string::npos);
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("public AssetManager ownership operation") !=
+        std::string::npos);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+    CHECK(manager.IsLoaded(preloaded.m_Handle));
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
 }
 
 TEST_CASE("AssetManager releases material texture dependencies with the material", "[Asset][Manager][M9]")

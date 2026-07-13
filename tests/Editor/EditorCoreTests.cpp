@@ -645,6 +645,101 @@ TEST_CASE("AntEditor demo scene balances one mesh acquisition per component", "[
     CHECK(materialReferenceCount == 1);
 }
 
+TEST_CASE("AntEditor generated scene preserves persistent asset identity across rename and reopen", "[Editor][Asset][Scene][Startup][M9]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+    const std::filesystem::path sceneFile =
+        tempProjectRoot / "Content" / "Scenes" / "Startup.antscene";
+
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(tempProjectRoot / "Sample.antproject").IsValid());
+
+    std::vector<Ant::Asset::AssetHandle> acquisitions;
+    REQUIRE(Ant::Editor::BuildAntEditorDemoScene(
+        context.GetWorld(),
+        context.GetAssetManager(),
+        acquisitions));
+    context.AdoptWorldAssetAcquisitions(std::move(acquisitions));
+
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+    const Ant::Serialization::SceneSaveResult saved =
+        Ant::Serialization::SceneSerializer::SaveWorld(context.GetWorld(), registry);
+    REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+    {
+        std::ofstream scene(sceneFile, std::ios::binary | std::ios::trunc);
+        REQUIRE(scene);
+        scene << saved.m_Text;
+    }
+
+    const std::filesystem::path oldMeshFile =
+        tempProjectRoot / "Content" / "Meshes" / "Triangle.antmesh";
+    const std::filesystem::path oldMeshMetadata =
+        tempProjectRoot / "Content" / "Meshes" / "Triangle.antmeta";
+    const std::filesystem::path renamedMeshFile =
+        tempProjectRoot / "Content" / "Meshes" / "RenamedTriangle.antmesh";
+    const std::filesystem::path renamedMeshMetadata =
+        tempProjectRoot / "Content" / "Meshes" / "RenamedTriangle.antmeta";
+    std::filesystem::rename(oldMeshFile, renamedMeshFile);
+    std::filesystem::rename(oldMeshMetadata, renamedMeshMetadata);
+    const Ant::Asset::AssetPath renamedMeshPath = Ant::Asset::AssetPath::Parse(
+        "asset://Game/Meshes/RenamedTriangle.antmesh").GetValue();
+
+    REQUIRE(context.RescanProject().IsValid());
+    const Ant::Editor::EditorAssetEntry* sceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+    const Ant::Editor::EditorAssetLoadResult reopened = context.LoadSceneAsset(*sceneEntry);
+    REQUIRE(reopened.m_bSuccess);
+
+    int meshComponentCount = 0;
+    int materialReferenceCount = 0;
+    context.GetWorld().ForEachActor(
+        [&](const Ant::Scene::Actor& actor)
+        {
+            const auto* component = actor.GetComponent<Ant::Scene::StaticMeshComponent>();
+            if (component == nullptr)
+            {
+                return;
+            }
+
+            ++meshComponentCount;
+            const Ant::Asset::AssetReference& meshReference =
+                component->GetStaticMeshReference();
+            REQUIRE(meshReference.IsPersistent());
+            CHECK(meshReference.GetId().ToString() ==
+                "11111111-2222-3333-4444-555555555555");
+            const Ant::Asset::AssetHandle meshHandle =
+                component->GetLoadedStaticMeshHandle();
+            REQUIRE(meshHandle.IsValid());
+            CHECK(context.GetAssetManager().GetAssetReference(meshHandle).GetAssetPath() ==
+                renamedMeshPath);
+            REQUIRE(context.GetAssetManager().ResolveStaticMesh(meshHandle) != nullptr);
+
+            const Ant::Asset::AssetReference& materialReference =
+                component->GetMaterialReference();
+            if (!materialReference.IsValid())
+            {
+                return;
+            }
+
+            ++materialReferenceCount;
+            REQUIRE(materialReference.IsPersistent());
+            CHECK(materialReference.GetId().ToString() ==
+                "22222222-3333-4444-5555-666666666666");
+            const Ant::Asset::AssetHandle materialHandle =
+                component->GetLoadedMaterialHandle();
+            REQUIRE(materialHandle.IsValid());
+            REQUIRE(context.GetAssetManager().ResolveMaterial(materialHandle) != nullptr);
+        });
+    CHECK(meshComponentCount == 2);
+    CHECK(materialReferenceCount == 1);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot.parent_path(), cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
 TEST_CASE("EditorContext rolls back scene dependency loads when validation fails", "[Editor][Asset][Scene][M9][Atomic]")
 {
     const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();

@@ -105,6 +105,29 @@ namespace Ant::Asset
             AssetLoadContext* m_PreviousContext = nullptr;
         };
 
+        class ImporterExecutionGuard final
+        {
+        public:
+            explicit ImporterExecutionGuard(bool& importerExecutionActive) noexcept
+                : m_ImporterExecutionActive(importerExecutionActive)
+                , m_bPreviousState(importerExecutionActive)
+            {
+                m_ImporterExecutionActive = true;
+            }
+
+            ImporterExecutionGuard(const ImporterExecutionGuard&) = delete;
+            ImporterExecutionGuard& operator=(const ImporterExecutionGuard&) = delete;
+
+            ~ImporterExecutionGuard()
+            {
+                m_ImporterExecutionActive = m_bPreviousState;
+            }
+
+        private:
+            bool& m_ImporterExecutionActive;
+            bool m_bPreviousState = false;
+        };
+
         [[nodiscard]] AssetLoadResult ValidateReferenceMatchesData(
             const AssetReference& reference,
             const AssetData& data)
@@ -222,6 +245,11 @@ namespace Ant::Asset
 
     void AssetManager::Reset(const AssetRegistry& registry, const AssetImporter& importer)
     {
+        if (m_bImporterExecutionActive)
+        {
+            m_bImporterOwnershipViolation = true;
+            return;
+        }
         m_Registry = &registry;
         m_Importer = &importer;
         m_LoadedAssets.Clear();
@@ -231,6 +259,13 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
     {
+        if (m_bImporterExecutionActive)
+        {
+            m_bImporterOwnershipViolation = true;
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed during importer execution",
+            };
+        }
         if (m_ActiveLoadContext != nullptr)
         {
             return LoadReference(reference, *m_ActiveLoadContext);
@@ -305,6 +340,13 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetPath& path)
     {
+        if (m_bImporterExecutionActive)
+        {
+            m_bImporterOwnershipViolation = true;
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed during importer execution",
+            };
+        }
         if (m_ActiveLoadContext != nullptr)
         {
             if (m_Registry == nullptr)
@@ -390,6 +432,11 @@ namespace Ant::Asset
 
     bool AssetManager::Release(AssetHandle handle)
     {
+        if (m_bImporterExecutionActive)
+        {
+            m_bImporterOwnershipViolation = true;
+            return false;
+        }
         LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         if (asset == nullptr)
         {
@@ -477,7 +524,21 @@ namespace Ant::Asset
         AssetLoadStackGuard loadStackGuard(context.m_LoadStack, data.m_Path);
 
         const std::size_t importAcquisitionStart = context.m_AcquiredHandles.size();
-        AssetImportResult importResult = m_Importer->Import(data);
+        m_bImporterOwnershipViolation = false;
+        AssetImportResult importResult;
+        {
+            ImporterExecutionGuard importerExecutionGuard(m_bImporterExecutionActive);
+            importResult = m_Importer->Import(data);
+        }
+        const bool bImporterOwnershipViolation = m_bImporterOwnershipViolation;
+        m_bImporterOwnershipViolation = false;
+        if (bImporterOwnershipViolation)
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "importer attempted a public AssetManager ownership operation for " +
+                    data.m_Path.ToString(),
+            };
+        }
         if (!importResult.IsValid())
         {
             ANT_LOG(

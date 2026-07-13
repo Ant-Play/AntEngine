@@ -61,5 +61,7 @@ namespace Ant::Asset
         std::map<std::string, AssetHandle> m_ByPath;
         std::map<std::string, AssetHandle> m_ById;
         AssetLoadContext* m_ActiveLoadContext = nullptr;
+        bool m_bImporterExecutionActive = false;
+        bool m_bImporterOwnershipViolation = false;
     };
 }

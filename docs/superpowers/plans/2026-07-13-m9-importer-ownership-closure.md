@@ -1,0 +1,112 @@
+# M9 Importer Ownership Closure Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Prevent importer callbacks from mutating `AssetManager` ownership through public `Load`, `Release`, and `Reset`, and close the generated-scene persistence coverage gap.
+
+**Architecture:** Treat an importer as a pure payload parser. `AssetManager` marks the dynamic extent of `AssetImporter::Import`; public ownership-changing calls fail during that extent, while Manager-owned dependency resolution continues afterward through private `LoadReference`. Tests cover preloaded and newly loaded dependencies for returned failures and exceptions, direct release/reset attempts, then exercise the editor demo scene through save, rename, rescan, and reopen.
+
+**Tech Stack:** C++20, AntEngine Asset runtime, Catch2, CMake/CTest, PowerShell.
+
+---
+
+### Task 1: Reproduce Importer Ownership Reentry
+
+**Files:**
+- Modify: `tests/Asset/AssetManagerTests.cpp`
+
+- [ ] **Step 1: Add a failing ownership matrix**
+
+Add a Catch2 test that runs `preloaded/new dependency x returned failure/exception`. Each importer attempts `manager.Load(dependencyPath)` and, when that succeeds, `manager.Release(handle)`. Assert that importer-side `Load` is rejected, importer-side `Release` cannot consume ownership, and the baseline loaded count, cache lookup, handle validity, and reference count are unchanged after the root load fails. Add a direct `Reset` attempt that returns a valid payload and prove it is rejected without clearing the live cache.
+
+- [ ] **Step 2: Add a direct Release regression**
+
+Preload a dependency, capture its handle in an importer callback, call `manager.Release(preloadedHandle)`, and return failure. Assert `Release` returns false and the preloaded acquisition remains live at the original reference count.
+
+- [ ] **Step 3: Build and verify RED**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
+& '.\out\build\windows-vs2026\tests\Debug\AntAssetTests.exe' '[Asset][Manager][Transaction][Ownership]'
+```
+
+Expected: the new reentry cases fail because current public `Load` and `Release` succeed inside importer execution and rollback releases the same acquisition twice.
+
+### Task 2: Enforce the Pure Importer Boundary
+
+**Files:**
+- Modify: `engine/Runtime/Asset/Public/AssetManager.h`
+- Modify: `engine/Runtime/Asset/Private/AssetManager.cpp`
+- Test: `tests/Asset/AssetManagerTests.cpp`
+
+- [ ] **Step 1: Add importer execution state**
+
+Add a private `bool m_bImporterExecutionActive = false;` member and an RAII guard in `AssetManager.cpp` that sets it for exactly the call to `m_Importer->Import(data)` and restores the previous value on every return or exception path.
+
+- [ ] **Step 2: Reject public ownership changes during import**
+
+At the start of both public `Load` overloads, return an invalid `AssetLoadResult` with a stable diagnostic when importer execution is active. At the start of public `Release`, return `false`; at the start of `Reset`, record the violation and leave the current registry, importer, cache, and handles unchanged. Keep private `LoadReference` available after import returns so material texture dependencies still load normally.
+
+- [ ] **Step 3: Build and verify GREEN**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
+& '.\out\build\windows-vs2026\tests\Debug\AntAssetTests.exe' '[Asset][Manager][Transaction][Ownership]'
+```
+
+Expected: all ownership tests pass and existing material dependency tests remain green.
+
+### Task 3: Cover Generated Scene Persistence
+
+**Files:**
+- Modify: `tests/Editor/EditorCoreTests.cpp`
+
+- [ ] **Step 1: Add the generated-scene end-to-end test**
+
+Open a temporary copy of `SampleProject`, call `BuildAntEditorDemoScene`, adopt its acquisitions, serialize the resulting world into `Startup.antscene`, rename `Triangle.antmesh` and its metadata, rescan, and reopen the saved scene through `EditorContext::LoadSceneAsset`.
+
+- [ ] **Step 2: Verify persistent identity after rename**
+
+Assert every reopened static-mesh component retains persistent mesh/material IDs, has valid loaded handles, and resolves the mesh handle to `asset://Game/Meshes/RenamedTriangle.antmesh`.
+
+- [ ] **Step 3: Run the editor tests**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntEditorTests
+& '.\out\build\windows-vs2026\tests\Debug\AntEditorTests.exe' '[Editor][Asset][Scene][M9]'
+```
+
+Expected: generated scene save, rename, rescan, and reopen pass end to end.
+
+### Task 4: Verify and Commit
+
+**Files:**
+- Verify only: all files changed above
+
+- [ ] **Step 1: Run the corrected focused process tests**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug -R 'AntApplicationTests|InvalidProject' --output-on-failure
+```
+
+Expected: `AntApplicationTests`, `AntEditorInvalidProject`, and `AntSandboxInvalidProject` all run and pass.
+
+- [ ] **Step 2: Run the full gate**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
+```
+
+Expected: build succeeds and all 30 CTest entries pass.
+
+- [ ] **Step 3: Run runtime smoke and hygiene checks**
+
+Run AntEditor and AntSandbox D3D12 project smoke, `git diff --check`, public ownership grep, and an independent code review. Confirm the feature worktree is clean after commit and leave `master` unmerged.
+
+- [ ] **Step 4: Commit**
+
+```powershell
+git add -- engine/Runtime/Asset/Public/AssetManager.h engine/Runtime/Asset/Private/AssetManager.cpp tests/Asset/AssetManagerTests.cpp tests/Editor/EditorCoreTests.cpp docs/superpowers/plans/2026-07-13-m9-importer-ownership-closure.md
+git commit -m "fix: seal m9 importer ownership boundary"
+```
