@@ -5,6 +5,7 @@
 #include "ProjectContext.h"
 #include "StaticMeshAsset.h"
 #include "TextureAsset.h"
+#include "Logging/Log.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -13,11 +14,52 @@
 #include <functional>
 #include <stdexcept>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace
 {
+    static_assert(!std::is_copy_constructible_v<Ant::Asset::AssetManager>);
+    static_assert(!std::is_copy_assignable_v<Ant::Asset::AssetManager>);
+    static_assert(!std::is_move_constructible_v<Ant::Asset::AssetManager>);
+    static_assert(!std::is_move_assignable_v<Ant::Asset::AssetManager>);
+
+    class CallbackLogSink final : public Ant::Core::ILogSink
+    {
+    public:
+        explicit CallbackLogSink(std::function<void(const Ant::Core::LogRecord&)> callback)
+            : m_Callback(std::move(callback))
+        {
+        }
+
+        void Serialize(const Ant::Core::LogRecord& record) override
+        {
+            m_Callback(record);
+        }
+
+    private:
+        std::function<void(const Ant::Core::LogRecord&)> m_Callback;
+    };
+
+    class ScopedLogSink final
+    {
+    public:
+        explicit ScopedLogSink(Ant::SharedPtr<Ant::Core::ILogSink> sink)
+        {
+            Ant::Core::Logger::Get().ClearSinks();
+            Ant::Core::Logger::Get().AddSink(std::move(sink));
+        }
+
+        ScopedLogSink(const ScopedLogSink&) = delete;
+        ScopedLogSink& operator=(const ScopedLogSink&) = delete;
+
+        ~ScopedLogSink()
+        {
+            Ant::Core::Logger::Get().ResetToDefaultSinks();
+        }
+    };
+
     Ant::Project::ProjectContext OpenSampleProjectForManager()
     {
         const std::filesystem::path sampleProject =
@@ -470,6 +512,76 @@ TEST_CASE("AssetManager never releases borrowed handles from rejected importer o
         CHECK_FALSE(manager.FindLoadedHandle(rejectedPath).IsValid());
         CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
     }
+}
+
+TEST_CASE(
+    "AssetManager blocks public ownership reentry from synchronous failure logging",
+    "[Asset][Manager][Transaction][Ownership][Logging]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [](const Ant::Asset::AssetImportRequest&)
+        {
+            return Ant::Asset::AssetImportResult{
+                .m_ErrorMessage = "synchronous ownership reentry sentinel",
+            };
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    bool bSinkInvoked = false;
+    bool bReleaseSucceeded = false;
+    Ant::Asset::AssetLoadResult reentrantPathLoad;
+    Ant::Asset::AssetLoadResult reentrantReferenceLoad;
+    auto sink = Ant::MakeShared<CallbackLogSink>(
+        [&](const Ant::Core::LogRecord& record)
+        {
+            if (bSinkInvoked ||
+                record.m_Message.find("synchronous ownership reentry sentinel") ==
+                    std::string::npos)
+            {
+                return;
+            }
+
+            bSinkInvoked = true;
+            reentrantPathLoad = manager.Load(dependencyPath);
+            reentrantReferenceLoad = manager.Load(
+                Ant::Asset::AssetReference(dependencyPath.ToString()));
+            bReleaseSucceeded = manager.Release(preloaded.m_Handle);
+            manager.Reset(registry, importer);
+        });
+    const ScopedLogSink scopedSink(std::move(sink));
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+    REQUIRE(bSinkInvoked);
+    CHECK_FALSE(reentrantPathLoad.IsValid());
+    CHECK(reentrantPathLoad.GetErrorMessage().find("load transaction is active") !=
+        std::string::npos);
+    CHECK_FALSE(reentrantReferenceLoad.IsValid());
+    CHECK(reentrantReferenceLoad.GetErrorMessage().find("load transaction is active") !=
+        std::string::npos);
+    CHECK_FALSE(bReleaseSucceeded);
+    CHECK_FALSE(result.IsValid());
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+    CHECK(manager.IsLoaded(preloaded.m_Handle));
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
 }
 
 TEST_CASE("AssetManager blocks importer callbacks from reacquiring public ownership", "[Asset][Manager][Transaction][Ownership]")

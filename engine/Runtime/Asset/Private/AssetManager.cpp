@@ -250,6 +250,10 @@ namespace Ant::Asset
             m_bImporterOwnershipViolation = true;
             return;
         }
+        if (m_ActiveLoadContext != nullptr)
+        {
+            return;
+        }
         m_Registry = &registry;
         m_Importer = &importer;
         m_LoadedAssets.Clear();
@@ -268,7 +272,9 @@ namespace Ant::Asset
         }
         if (m_ActiveLoadContext != nullptr)
         {
-            return LoadReference(reference, *m_ActiveLoadContext);
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed while an asset load transaction is active",
+            };
         }
 
         AssetLoadContext context;
@@ -349,14 +355,9 @@ namespace Ant::Asset
         }
         if (m_ActiveLoadContext != nullptr)
         {
-            if (m_Registry == nullptr)
-            {
-                return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
-            }
-            const AssetData* data = m_Registry->FindByPath(path);
-            return data != nullptr
-                ? LoadData(*data, *m_ActiveLoadContext)
-                : AssetLoadResult{ .m_ErrorMessage = "missing asset " + path.ToString() };
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed while an asset load transaction is active",
+            };
         }
 
         AssetLoadContext context;
@@ -435,6 +436,10 @@ namespace Ant::Asset
         if (m_bImporterExecutionActive)
         {
             m_bImporterOwnershipViolation = true;
+            return false;
+        }
+        if (m_ActiveLoadContext != nullptr)
+        {
             return false;
         }
         LoadedAsset* asset = m_LoadedAssets.Resolve(handle);

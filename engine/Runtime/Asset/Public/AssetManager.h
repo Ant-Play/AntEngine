@@ -28,6 +28,11 @@ namespace Ant::Asset
     {
     public:
         AssetManager(const AssetRegistry& registry, const AssetImporter& importer);
+        AssetManager(const AssetManager&) = delete;
+        AssetManager& operator=(const AssetManager&) = delete;
+        AssetManager(AssetManager&&) = delete;
+        AssetManager& operator=(AssetManager&&) = delete;
+
         void Reset(const AssetRegistry& registry, const AssetImporter& importer);
 
         [[nodiscard]] AssetLoadResult Load(const AssetReference& reference);

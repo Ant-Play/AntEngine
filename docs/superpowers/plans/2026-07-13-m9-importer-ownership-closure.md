@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Prevent importer callbacks from mutating `AssetManager` ownership through public `Load`, `Release`, and `Reset`, and close the generated-scene persistence coverage gap.
+**Goal:** Prevent importer callbacks and synchronous callbacks during an active load transaction from mutating `AssetManager` ownership through public `Load`, `Release`, and `Reset`; make manager ownership state non-transferable; and close the generated-scene persistence coverage gap.
 
-**Architecture:** Treat an importer as a pure payload parser. `AssetManager` marks the dynamic extent of `AssetImporter::Import`; public ownership-changing calls fail during that extent, while Manager-owned dependency resolution continues afterward through private `LoadReference`. Tests cover preloaded and newly loaded dependencies for returned failures and exceptions, direct release/reset attempts, then exercise the editor demo scene through save, rename, rescan, and reopen.
+**Architecture:** Treat an importer as a pure payload parser and `AssetManager` as a non-copyable, non-movable ownership authority. `AssetManager` marks the dynamic extent of `AssetImporter::Import` and the full lifetime of each root `AssetLoadContext`; public ownership-changing calls fail during either interval, while Manager-owned dependency resolution continues through private `LoadReference`. Tests cover importer callbacks, synchronous failure-log reentry, preloaded and newly loaded dependencies, returned failures and exceptions, direct release/reset attempts, then exercise the editor demo scene through save, rename, rescan, and reopen.
 
 **Tech Stack:** C++20, AntEngine Asset runtime, Catch2, CMake/CTest, PowerShell.
 
@@ -78,7 +78,35 @@ Assert every reopened static-mesh component retains persistent mesh/material IDs
 
 Expected: generated scene save, rename, rescan, and reopen pass end to end.
 
-### Task 4: Verify and Commit
+### Task 4: Seal the Full Transaction Lifetime
+
+**Files:**
+- Modify: `engine/Runtime/Asset/Public/AssetManager.h`
+- Modify: `engine/Runtime/Asset/Private/AssetManager.cpp`
+- Test: `tests/Asset/AssetManagerTests.cpp`
+
+- [ ] **Step 1: Reproduce synchronous callback reentry**
+
+Install a real synchronous `ILogSink`, trigger an importer failure, and call both public `Load` overloads, `Release`, and `Reset` from the failure-log callback. Assert all calls are rejected and the preloaded handle, cache entry, loaded count, and reference count remain unchanged.
+
+- [ ] **Step 2: Guard the active transaction interval**
+
+Reject both public `Load` overloads, `Release`, and `Reset` whenever `m_ActiveLoadContext` is non-null. Preserve the importer-specific violation flag by checking importer execution first. Keep transaction rollback valid by relying on `ActiveAssetLoadContextGuard` unwinding before `AssetLoadTransaction` releases its acquisition ledger.
+
+- [ ] **Step 3: Make ownership state non-transferable**
+
+Delete copy construction, copy assignment, move construction, and move assignment on `AssetManager`. Add `std::is_*` static assertions so later member changes cannot silently reopen whole-manager ownership transfer.
+
+- [ ] **Step 4: Run focused ownership verification**
+
+```powershell
+& 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
+& '.\out\build\windows-vs2026\tests\Debug\AntAssetTests.exe' '[Asset][Manager][Transaction][Ownership]'
+```
+
+Expected: importer and synchronous-log reentry cases pass, all manager type-trait assertions compile, and existing material dependency rollback remains green.
+
+### Task 5: Verify and Commit
 
 **Files:**
 - Verify only: all files changed above
