@@ -266,8 +266,22 @@ namespace Ant::Asset
     {
     }
 
+    AssetManager::~AssetManager() noexcept
+    {
+        m_bPermanentTeardown = true;
+        m_bOwnershipMutationActive = true;
+        m_ActiveLoadContext = nullptr;
+        m_ByPath.clear();
+        m_ById.clear();
+        m_LoadedAssets.DestroyAll();
+    }
+
     void AssetManager::Reset(const AssetRegistry& registry, const AssetImporter& importer)
     {
+        if (m_bPermanentTeardown)
+        {
+            return;
+        }
         if (m_bImporterExecutionActive)
         {
             m_bImporterOwnershipViolation = true;
@@ -283,15 +297,19 @@ namespace Ant::Asset
         }
 
         OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
-        m_Registry = &registry;
-        m_Importer = &importer;
         m_LoadedAssets.Clear();
         m_ByPath.clear();
         m_ById.clear();
+        m_Registry = &registry;
+        m_Importer = &importer;
     }
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
     {
+        if (m_bPermanentTeardown)
+        {
+            return AssetLoadResult{ .m_ErrorMessage = "AssetManager is tearing down" };
+        }
         if (m_bImporterExecutionActive)
         {
             m_bImporterOwnershipViolation = true;
@@ -382,6 +400,10 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetPath& path)
     {
+        if (m_bPermanentTeardown)
+        {
+            return AssetLoadResult{ .m_ErrorMessage = "AssetManager is tearing down" };
+        }
         if (m_bImporterExecutionActive)
         {
             m_bImporterOwnershipViolation = true;
@@ -425,30 +447,50 @@ namespace Ant::Asset
 
     Ant::SharedPtr<StaticMeshAsset> AssetManager::ResolveStaticMesh(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return nullptr;
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr && asset->m_Type == AssetType::StaticMesh ? asset->m_StaticMesh : nullptr;
     }
 
     Ant::SharedPtr<MaterialAsset> AssetManager::ResolveMaterial(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return nullptr;
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr && asset->m_Type == AssetType::Material ? asset->m_Material : nullptr;
     }
 
     Ant::SharedPtr<TextureAsset> AssetManager::ResolveTexture(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return nullptr;
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr && asset->m_Type == AssetType::Texture ? asset->m_Texture : nullptr;
     }
 
     Ant::SharedPtr<Ant::Serialization::SceneDocument> AssetManager::ResolveSceneDocument(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return nullptr;
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr && asset->m_Type == AssetType::Scene ? asset->m_SceneDocument : nullptr;
     }
 
     AssetHandle AssetManager::FindLoadedHandle(const AssetPath& path) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return {};
+        }
         const auto found = m_ByPath.find(path.ToString());
         if (found == m_ByPath.end())
         {
@@ -459,6 +501,10 @@ namespace Ant::Asset
 
     AssetReference AssetManager::GetAssetReference(AssetHandle handle) const
     {
+        if (m_bPermanentTeardown)
+        {
+            return {};
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         if (asset == nullptr)
         {
@@ -476,6 +522,10 @@ namespace Ant::Asset
 
     bool AssetManager::Release(AssetHandle handle)
     {
+        if (m_bPermanentTeardown)
+        {
+            return false;
+        }
         if (m_bImporterExecutionActive)
         {
             m_bImporterOwnershipViolation = true;
@@ -520,16 +570,28 @@ namespace Ant::Asset
 
     bool AssetManager::IsLoaded(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return false;
+        }
         return m_LoadedAssets.Resolve(handle) != nullptr;
     }
 
     std::size_t AssetManager::GetLoadedCount() const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return 0;
+        }
         return m_LoadedAssets.GetLiveCount();
     }
 
     std::uint32_t AssetManager::GetReferenceCountForTesting(AssetHandle handle) const noexcept
     {
+        if (m_bPermanentTeardown)
+        {
+            return 0;
+        }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr ? asset->m_ReferenceCount : 0;
     }

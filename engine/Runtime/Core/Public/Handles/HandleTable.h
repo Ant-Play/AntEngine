@@ -14,9 +14,18 @@ namespace Ant::Core
     class HandleTable final
     {
     public:
+        ~HandleTable() noexcept
+        {
+            DestroyAll();
+        }
+
         template <typename... TArgs>
         [[nodiscard]] Handle<TTag> Emplace(TArgs&&... args)
         {
+            if (m_bPayloadDestructionActive)
+            {
+                return {};
+            }
             if (!m_FreeList.empty())
             {
                 const std::uint32_t index = m_FreeList.back();
@@ -55,42 +64,62 @@ namespace Ant::Core
 
         bool Remove(Handle<TTag> handle)
         {
+            if (m_bPayloadDestructionActive)
+            {
+                return false;
+            }
             Slot* slot = ResolveSlot(handle);
             if (slot == nullptr)
             {
                 return false;
             }
 
-            slot->m_Object.reset();
-            ++slot->m_Generation;
-            if (slot->m_Generation == 0)
-            {
-                slot->m_Generation = 1;
-            }
-
-            m_FreeList.push_back(handle.m_Index);
+            m_FreeList.reserve(m_FreeList.size() + 1);
+            AdvanceGeneration(*slot);
             --m_LiveCount;
+            {
+                PayloadDestructionGuard payloadDestructionGuard(m_bPayloadDestructionActive);
+                slot->m_Object.reset();
+            }
+            m_FreeList.push_back(handle.m_Index);
             return true;
         }
 
         void Clear()
         {
-            m_FreeList.clear();
+            if (m_bPayloadDestructionActive)
+            {
+                return;
+            }
+            m_FreeList.reserve(m_Slots.size());
+            DestroyAll();
             for (std::uint32_t index = 0; index < m_Slots.size(); ++index)
             {
-                Slot& slot = m_Slots[index];
-                if (slot.m_Object.has_value())
-                {
-                    slot.m_Object.reset();
-                    ++slot.m_Generation;
-                    if (slot.m_Generation == 0)
-                    {
-                        slot.m_Generation = 1;
-                    }
-                }
                 m_FreeList.push_back(index);
             }
+        }
+
+        void DestroyAll() noexcept
+        {
+            if (m_bPayloadDestructionActive)
+            {
+                return;
+            }
+            m_FreeList.clear();
+            for (Slot& slot : m_Slots)
+            {
+                if (slot.m_Object.has_value())
+                {
+                    AdvanceGeneration(slot);
+                }
+            }
             m_LiveCount = 0;
+
+            PayloadDestructionGuard payloadDestructionGuard(m_bPayloadDestructionActive);
+            for (Slot& slot : m_Slots)
+            {
+                slot.m_Object.reset();
+            }
         }
 
         [[nodiscard]] std::size_t GetLiveCount() const noexcept { return m_LiveCount; }
@@ -101,6 +130,36 @@ namespace Ant::Core
             std::uint32_t m_Generation = 1;
             std::optional<TObject> m_Object;
         };
+
+        class PayloadDestructionGuard final
+        {
+        public:
+            explicit PayloadDestructionGuard(bool& active) noexcept
+                : m_Active(active)
+            {
+                m_Active = true;
+            }
+
+            PayloadDestructionGuard(const PayloadDestructionGuard&) = delete;
+            PayloadDestructionGuard& operator=(const PayloadDestructionGuard&) = delete;
+
+            ~PayloadDestructionGuard()
+            {
+                m_Active = false;
+            }
+
+        private:
+            bool& m_Active;
+        };
+
+        static void AdvanceGeneration(Slot& slot) noexcept
+        {
+            ++slot.m_Generation;
+            if (slot.m_Generation == 0)
+            {
+                slot.m_Generation = 1;
+            }
+        }
 
         [[nodiscard]] Slot* ResolveSlot(Handle<TTag> handle) noexcept
         {
@@ -137,5 +196,6 @@ namespace Ant::Core
         std::vector<Slot> m_Slots;
         std::vector<std::uint32_t> m_FreeList;
         std::size_t m_LiveCount = 0;
+        bool m_bPayloadDestructionActive = false;
     };
 }

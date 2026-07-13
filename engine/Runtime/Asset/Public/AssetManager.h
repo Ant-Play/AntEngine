@@ -28,6 +28,7 @@ namespace Ant::Asset
     {
     public:
         AssetManager(const AssetRegistry& registry, const AssetImporter& importer);
+        ~AssetManager() noexcept;
         AssetManager(const AssetManager&) = delete;
         AssetManager& operator=(const AssetManager&) = delete;
         AssetManager(AssetManager&&) = delete;
@@ -72,5 +73,6 @@ namespace Ant::Asset
         bool m_bOwnershipMutationActive = false;
         bool m_bImporterExecutionActive = false;
         bool m_bImporterOwnershipViolation = false;
+        bool m_bPermanentTeardown = false;
     };
 }

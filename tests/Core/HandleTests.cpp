@@ -3,6 +3,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -45,6 +46,37 @@ namespace
         {
             collector.AddAssetReference("Owner", "Mesh", "/Game/Meshes/Cube.antmesh");
         }
+    };
+
+    class DestructionObserver final
+    {
+    public:
+        explicit DestructionObserver(std::function<void()> callback)
+            : m_Callback(std::move(callback))
+        {
+        }
+
+        DestructionObserver(const DestructionObserver&) = delete;
+        DestructionObserver& operator=(const DestructionObserver&) = delete;
+
+        DestructionObserver(DestructionObserver&& other) noexcept
+            : m_Callback(std::move(other.m_Callback))
+        {
+            other.m_Callback = {};
+        }
+
+        DestructionObserver& operator=(DestructionObserver&&) = delete;
+
+        ~DestructionObserver()
+        {
+            if (m_Callback)
+            {
+                m_Callback();
+            }
+        }
+
+    private:
+        std::function<void()> m_Callback;
     };
 }
 
@@ -107,6 +139,56 @@ TEST_CASE("HandleTable clear keeps slots removed before clear reusable", "[Core]
     CHECK(firstReused.m_Index != secondReused.m_Index);
     CHECK(table.Resolve(removedBeforeClear) == nullptr);
     CHECK(table.Resolve(liveBeforeClear) == nullptr);
+}
+
+TEST_CASE("HandleTable invalidates handles before destroying payloads", "[Core][Handle][Lifetime]")
+{
+    Ant::Core::HandleTable<DestructionObserver, TestHandleTag> table;
+    TestHandle handle;
+    bool bDestructorInvoked = false;
+    bool bResolvedDuringDestruction = false;
+    handle = table.Emplace(
+        [&table, &handle, &bDestructorInvoked, &bResolvedDuringDestruction]()
+        {
+            bDestructorInvoked = true;
+            bResolvedDuringDestruction = table.Resolve(handle) != nullptr;
+        });
+
+    SECTION("Remove")
+    {
+        REQUIRE(table.Remove(handle));
+    }
+
+    SECTION("Clear")
+    {
+        table.Clear();
+    }
+
+    SECTION("DestroyAll")
+    {
+        table.DestroyAll();
+    }
+
+    REQUIRE(bDestructorInvoked);
+    CHECK_FALSE(bResolvedDuringDestruction);
+    CHECK(table.Resolve(handle) == nullptr);
+}
+
+TEST_CASE("HandleTable rejects mutation from payload destructors", "[Core][Handle][Lifetime][Reentry]")
+{
+    Ant::Core::HandleTable<DestructionObserver, TestHandleTag> table;
+    TestHandle reentrantHandle;
+    const TestHandle target = table.Emplace(
+        [&table, &reentrantHandle]()
+        {
+            reentrantHandle = table.Emplace([] {});
+        });
+    const TestHandle reusable = table.Emplace([] {});
+    REQUIRE(table.Remove(reusable));
+
+    REQUIRE(table.Remove(target));
+    CHECK_FALSE(reentrantHandle.IsValid());
+    CHECK(table.GetLiveCount() == 0);
 }
 
 TEST_CASE("ReferenceCollector records fake traversal", "[Core][Handle]")

@@ -9,6 +9,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -60,6 +61,37 @@ namespace
         }
     };
 
+    class ScopedNamedLogVerbosity final
+    {
+    public:
+        ScopedNamedLogVerbosity(
+            std::string categoryName,
+            Ant::Core::LogVerbosity verbosity)
+            : m_CategoryName(std::move(categoryName))
+            , m_bSet(Ant::Core::LogRegistry::Get().SetCategoryVerbosity(
+                  m_CategoryName,
+                  verbosity))
+        {
+        }
+
+        ScopedNamedLogVerbosity(const ScopedNamedLogVerbosity&) = delete;
+        ScopedNamedLogVerbosity& operator=(const ScopedNamedLogVerbosity&) = delete;
+
+        ~ScopedNamedLogVerbosity()
+        {
+            if (m_bSet)
+            {
+                (void)Ant::Core::LogRegistry::Get().ResetCategoryVerbosity(m_CategoryName);
+            }
+        }
+
+        [[nodiscard]] bool IsValid() const noexcept { return m_bSet; }
+
+    private:
+        std::string m_CategoryName;
+        bool m_bSet = false;
+    };
+
     struct DestructorReentryProbe final
     {
         Ant::Asset::AssetManager* m_Manager = nullptr;
@@ -67,9 +99,12 @@ namespace
         const Ant::Asset::AssetImporter* m_Importer = nullptr;
         Ant::Asset::AssetPath m_PreloadedPath;
         Ant::Asset::AssetHandle m_PreloadedHandle;
+        Ant::Asset::AssetHandle m_SelfHandle;
         Ant::Asset::AssetLoadResult m_PathLoad;
         Ant::Asset::AssetLoadResult m_ReferenceLoad;
         bool m_bReleaseSucceeded = false;
+        bool m_bSelfResolved = false;
+        bool m_bSelfReportedLoaded = false;
         bool m_bResetAttempted = false;
         bool m_bInvoked = false;
     };
@@ -91,6 +126,12 @@ namespace
 
             DestructorReentryProbe& probe = *m_Probe;
             probe.m_bInvoked = true;
+            if (probe.m_SelfHandle.IsValid())
+            {
+                probe.m_bSelfReportedLoaded = probe.m_Manager->IsLoaded(probe.m_SelfHandle);
+                probe.m_bSelfResolved =
+                    probe.m_Manager->ResolveStaticMesh(probe.m_SelfHandle) != nullptr;
+            }
             probe.m_PathLoad = probe.m_Manager->Load(probe.m_PreloadedPath);
             probe.m_ReferenceLoad = probe.m_Manager->Load(
                 Ant::Asset::AssetReference(probe.m_PreloadedPath.ToString()));
@@ -101,6 +142,78 @@ namespace
 
     private:
         DestructorReentryProbe* m_Probe = nullptr;
+    };
+
+    struct ManagerTeardownProbe final
+    {
+        Ant::Asset::AssetManager* m_Manager = nullptr;
+        const Ant::Asset::AssetRegistry* m_Registry = nullptr;
+        const Ant::Asset::AssetImporter* m_Importer = nullptr;
+        Ant::Asset::AssetPath m_Path;
+        Ant::Asset::AssetHandle m_SelfHandle;
+        Ant::Asset::AssetHandle m_FoundHandle;
+        Ant::Asset::AssetReference m_Reference;
+        Ant::Asset::AssetLoadResult m_LoadResult;
+        std::size_t m_ObservedLoadedCount = 0;
+        std::uint32_t m_ObservedReferenceCount = 0;
+        bool m_bAnyResolveSucceeded = false;
+        bool m_bReleaseSucceeded = false;
+        bool m_bSelfReportedLoaded = false;
+        bool m_bResetReturned = false;
+        bool m_bInvoked = false;
+        bool m_bCompleted = false;
+    };
+
+    class ManagerTeardownStaticMeshAsset final : public Ant::Asset::StaticMeshAsset
+    {
+    public:
+        explicit ManagerTeardownStaticMeshAsset(ManagerTeardownProbe& probe) noexcept
+            : m_Probe(&probe)
+        {
+        }
+
+        ~ManagerTeardownStaticMeshAsset()
+        {
+            if (m_Probe == nullptr || m_Probe->m_bInvoked)
+            {
+                return;
+            }
+
+            ManagerTeardownProbe& probe = *m_Probe;
+            probe.m_bInvoked = true;
+            probe.m_ObservedLoadedCount = probe.m_Manager->GetLoadedCount();
+            probe.m_bSelfReportedLoaded = probe.m_Manager->IsLoaded(probe.m_SelfHandle);
+            probe.m_bAnyResolveSucceeded =
+                probe.m_Manager->ResolveStaticMesh(probe.m_SelfHandle) != nullptr;
+            probe.m_bAnyResolveSucceeded =
+                probe.m_bAnyResolveSucceeded ||
+                probe.m_Manager->ResolveMaterial(probe.m_SelfHandle) != nullptr;
+            probe.m_bAnyResolveSucceeded =
+                probe.m_bAnyResolveSucceeded ||
+                probe.m_Manager->ResolveTexture(probe.m_SelfHandle) != nullptr;
+            probe.m_bAnyResolveSucceeded =
+                probe.m_bAnyResolveSucceeded ||
+                probe.m_Manager->ResolveSceneDocument(probe.m_SelfHandle) != nullptr;
+            probe.m_FoundHandle = probe.m_Manager->FindLoadedHandle(probe.m_Path);
+            probe.m_Reference = probe.m_Manager->GetAssetReference(probe.m_SelfHandle);
+            probe.m_ObservedReferenceCount =
+                probe.m_Manager->GetReferenceCountForTesting(probe.m_SelfHandle);
+            probe.m_LoadResult = probe.m_Manager->Load(probe.m_Path);
+            probe.m_bReleaseSucceeded = probe.m_Manager->Release(probe.m_SelfHandle);
+            probe.m_Manager->Reset(*probe.m_Registry, *probe.m_Importer);
+            probe.m_bResetReturned = true;
+            probe.m_bCompleted = true;
+        }
+
+    private:
+        ManagerTeardownProbe* m_Probe = nullptr;
+    };
+
+    struct NestedWrongTypeImportCounts final
+    {
+        std::uint32_t m_Root = 0;
+        std::uint32_t m_Dependency = 0;
+        std::uint32_t m_Nested = 0;
     };
 
     Ant::Project::ProjectContext OpenSampleProjectForManager()
@@ -216,42 +329,97 @@ namespace
         return importer;
     }
 
-    Ant::Asset::AssetImporter BuildNestedWrongTypeImporter()
+    std::filesystem::path UniqueNestedWrongTypeRoot(std::string_view suffix)
+    {
+        return std::filesystem::temp_directory_path() /
+            ("AntAssetManagerNestedRollback-" + std::string(suffix) + "-" +
+             std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    }
+
+    Ant::Asset::AssetRegistry BuildNestedWrongTypeRegistry(const std::filesystem::path& root)
+    {
+        std::error_code cleanupError;
+        std::filesystem::remove_all(root, cleanupError);
+        REQUIRE_FALSE(cleanupError);
+        std::filesystem::create_directories(root, cleanupError);
+        REQUIRE_FALSE(cleanupError);
+
+        const auto writeFile = [](const std::filesystem::path& path, std::string_view contents)
+        {
+            std::ofstream output(path);
+            REQUIRE(output.is_open());
+            output << contents;
+        };
+        writeFile(root / "Root.antmat", "root material");
+        writeFile(
+            root / "Root.antmeta",
+            R"({"FileVersion":1,"Id":"11111111-1111-1111-1111-111111111111","Type":"Material"})");
+        writeFile(root / "Nested.antmat", "nested material");
+        writeFile(
+            root / "Nested.antmeta",
+            R"({"FileVersion":1,"Id":"22222222-2222-2222-2222-222222222222","Type":"Material"})");
+        writeFile(root / "Leaf.anttex", "leaf texture");
+        writeFile(
+            root / "Leaf.antmeta",
+            R"({"FileVersion":1,"Id":"33333333-3333-3333-3333-333333333333","Type":"Texture"})");
+
+        Ant::Asset::AssetRegistry registry;
+        const Ant::Asset::AssetRegistryScanResult scan = registry.ScanContentRoots(
+            "NestedRollback",
+            std::vector<Ant::Asset::AssetContentRoot>{
+                Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = root },
+            });
+        REQUIRE(scan.m_bPublished);
+        REQUIRE(scan.m_Diagnostics.empty());
+        return registry;
+    }
+
+    Ant::Asset::AssetImporter BuildNestedWrongTypeImporter(
+        NestedWrongTypeImportCounts& counts,
+        const Ant::Asset::AssetPath& rootPath,
+        const Ant::Asset::AssetPath& dependencyPath,
+        const Ant::Asset::AssetPath& nestedPath)
     {
         Ant::Asset::AssetImporter importer;
         importer.Register(
             Ant::Asset::AssetType::Material,
             ".antmat",
-            [](const Ant::Asset::AssetImportRequest& request)
+            [&counts, rootPath, dependencyPath, nestedPath](
+                const Ant::Asset::AssetImportRequest& request)
             {
-                return MakeMaterialImportResult(
-                    request,
-                    "asset://Game/Textures/Checker.anttex",
-                    "TransactionRoot");
+                if (request.m_Data.m_Path == rootPath)
+                {
+                    ++counts.m_Root;
+                    return MakeMaterialImportResult(
+                        request,
+                        dependencyPath.ToString(),
+                        "TransactionRoot");
+                }
+                if (request.m_Data.m_Path == dependencyPath)
+                {
+                    ++counts.m_Dependency;
+                    return MakeMaterialImportResult(
+                        request,
+                        nestedPath.ToString(),
+                        "NestedMaterial");
+                }
+                return Ant::Asset::AssetImportResult{
+                    .m_ErrorMessage = "unexpected material in nested rollback test",
+                };
             });
         importer.Register(
             Ant::Asset::AssetType::Texture,
             ".anttex",
-            [](const Ant::Asset::AssetImportRequest& request)
+            [&counts, nestedPath](const Ant::Asset::AssetImportRequest& request)
             {
-                return MakeMaterialImportResult(
-                    request,
-                    "asset://Game/Meshes/Triangle.antmesh",
-                    "WrongTypeDependency");
-            });
-        importer.Register(
-            Ant::Asset::AssetType::StaticMesh,
-            ".antmesh",
-            [](const Ant::Asset::AssetImportRequest& request)
-            {
-                Ant::Asset::LoadedAsset loaded;
-                loaded.m_Data = request.m_Data;
-                loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
-                loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
-                return Ant::Asset::AssetImportResult{
-                    .m_bSuccess = true,
-                    .m_LoadedAsset = std::move(loaded),
-                };
+                if (request.m_Data.m_Path != nestedPath)
+                {
+                    return Ant::Asset::AssetImportResult{
+                        .m_ErrorMessage = "unexpected texture in nested rollback test",
+                    };
+                }
+                ++counts.m_Nested;
+                return MakeTextureImportResult(request);
             });
         return importer;
     }
@@ -739,6 +907,7 @@ TEST_CASE(
     REQUIRE(preloaded.IsValid());
     REQUIRE(reentrant.IsValid());
     probe.m_PreloadedHandle = preloaded.m_Handle;
+    probe.m_SelfHandle = reentrant.m_Handle;
     const std::uint32_t referenceCountBefore =
         manager.GetReferenceCountForTesting(preloaded.m_Handle);
 
@@ -746,6 +915,8 @@ TEST_CASE(
 
     REQUIRE(bReleased);
     REQUIRE(probe.m_bInvoked);
+    CHECK_FALSE(probe.m_bSelfResolved);
+    CHECK_FALSE(probe.m_bSelfReportedLoaded);
     CHECK(probe.m_bResetAttempted);
     CHECK_FALSE(probe.m_PathLoad.IsValid());
     CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
@@ -793,10 +964,13 @@ TEST_CASE(
     REQUIRE(reentrant.IsValid());
     REQUIRE(preloaded.IsValid());
     probe.m_PreloadedHandle = preloaded.m_Handle;
+    probe.m_SelfHandle = reentrant.m_Handle;
 
     manager.Reset(registry, importer);
 
     REQUIRE(probe.m_bInvoked);
+    CHECK_FALSE(probe.m_bSelfResolved);
+    CHECK_FALSE(probe.m_bSelfReportedLoaded);
     CHECK(probe.m_bResetAttempted);
     CHECK_FALSE(probe.m_PathLoad.IsValid());
     CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
@@ -813,6 +987,55 @@ TEST_CASE(
     REQUIRE(normalLoad.IsValid());
     CHECK(manager.Release(normalLoad.m_Handle));
     CHECK(manager.GetLoadedCount() == 0);
+}
+
+TEST_CASE(
+    "AssetManager enters teardown before destroying live payloads",
+    "[Asset][Manager][Ownership][Destructor][Teardown]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    ManagerTeardownProbe probe;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::StaticMesh,
+        ".antmesh",
+        [&probe](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+            loaded.m_StaticMesh = Ant::MakeShared<ManagerTeardownStaticMeshAsset>(probe);
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
+
+    {
+        Ant::Asset::AssetManager manager(registry, importer);
+        probe.m_Manager = &manager;
+        probe.m_Registry = &registry;
+        probe.m_Importer = &importer;
+        probe.m_Path = ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+        const Ant::Asset::AssetLoadResult loaded = manager.Load(probe.m_Path);
+        REQUIRE(loaded.IsValid());
+        probe.m_SelfHandle = loaded.m_Handle;
+        REQUIRE(manager.IsLoaded(loaded.m_Handle));
+    }
+
+    REQUIRE(probe.m_bInvoked);
+    CHECK(probe.m_bCompleted);
+    CHECK(probe.m_ObservedLoadedCount == 0);
+    CHECK_FALSE(probe.m_bSelfReportedLoaded);
+    CHECK_FALSE(probe.m_bAnyResolveSucceeded);
+    CHECK_FALSE(probe.m_FoundHandle.IsValid());
+    CHECK_FALSE(probe.m_Reference.IsValid());
+    CHECK(probe.m_ObservedReferenceCount == 0);
+    CHECK_FALSE(probe.m_LoadResult.IsValid());
+    CHECK(probe.m_LoadResult.GetErrorMessage().find("tearing down") != std::string::npos);
+    CHECK_FALSE(probe.m_bReleaseSucceeded);
+    CHECK(probe.m_bResetReturned);
 }
 
 TEST_CASE("AssetManager blocks importer callbacks from reacquiring public ownership", "[Asset][Manager][Transaction][Ownership]")
@@ -1188,63 +1411,108 @@ TEST_CASE("AssetManager reports missing assets wrong typed resolves and metadata
 }
 
 TEST_CASE(
-    "AssetManager rolls back a newly loaded dependency tree after wrong-type validation",
+    "AssetManager rolls back a newly loaded tree after wrong-type dependency resolution",
     "[Asset][Manager][Transaction]")
 {
-    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
-    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
-    Ant::Asset::AssetImporter importer = BuildNestedWrongTypeImporter();
-    Ant::Asset::AssetManager manager(registry, importer);
-
+    const std::filesystem::path root = UniqueNestedWrongTypeRoot("NewTree");
+    Ant::Asset::AssetRegistry registry = BuildNestedWrongTypeRegistry(root);
     const Ant::Asset::AssetPath rootPath =
-        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+        ParseAssetPath("asset://Game/Root.antmat");
     const Ant::Asset::AssetPath dependencyPath =
-        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+        ParseAssetPath("asset://Game/Nested.antmat");
     const Ant::Asset::AssetPath nestedPath =
-        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+        ParseAssetPath("asset://Game/Leaf.anttex");
+    NestedWrongTypeImportCounts importCounts;
+    Ant::Asset::AssetImporter importer = BuildNestedWrongTypeImporter(
+        importCounts,
+        rootPath,
+        dependencyPath,
+        nestedPath);
+    Ant::Asset::AssetManager manager(registry, importer);
     const std::size_t loadedCountBefore = manager.GetLoadedCount();
 
     const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
 
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("mismatched type") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("wrong asset type") != std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(nestedPath).IsValid());
+    CHECK(importCounts.m_Root == 1);
+    CHECK(importCounts.m_Dependency == 1);
+    CHECK(importCounts.m_Nested == 1);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE(
     "AssetManager rolls back a preloaded nested dependency exactly once",
     "[Asset][Manager][Transaction]")
 {
-    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
-    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
-    Ant::Asset::AssetImporter importer = BuildNestedWrongTypeImporter();
-    Ant::Asset::AssetManager manager(registry, importer);
-
+    const std::filesystem::path root = UniqueNestedWrongTypeRoot("PreloadedLeaf");
+    Ant::Asset::AssetRegistry registry = BuildNestedWrongTypeRegistry(root);
     const Ant::Asset::AssetPath rootPath =
-        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+        ParseAssetPath("asset://Game/Root.antmat");
     const Ant::Asset::AssetPath dependencyPath =
-        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+        ParseAssetPath("asset://Game/Nested.antmat");
     const Ant::Asset::AssetPath nestedPath =
-        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+        ParseAssetPath("asset://Game/Leaf.anttex");
+    NestedWrongTypeImportCounts importCounts;
+    Ant::Asset::AssetImporter importer = BuildNestedWrongTypeImporter(
+        importCounts,
+        rootPath,
+        dependencyPath,
+        nestedPath);
+    Ant::Asset::AssetManager manager(registry, importer);
     const Ant::Asset::AssetLoadResult preloaded = manager.Load(nestedPath);
     REQUIRE(preloaded.IsValid());
-    REQUIRE(manager.ResolveStaticMesh(preloaded.m_Handle) != nullptr);
+    REQUIRE(manager.ResolveTexture(preloaded.m_Handle) != nullptr);
     const std::size_t loadedCountBefore = manager.GetLoadedCount();
     const std::uint32_t referenceCountBefore =
         manager.GetReferenceCountForTesting(preloaded.m_Handle);
 
+    bool bNestedMaterialLoaded = false;
+    std::uint32_t peakNestedReferenceCount = 0;
+    const std::string nestedLoadedMessage =
+        "Loaded Material asset " + dependencyPath.ToString();
+    auto sink = Ant::MakeShared<CallbackLogSink>(
+        [&](const Ant::Core::LogRecord& record)
+        {
+            if (record.m_Message.find(nestedLoadedMessage) == std::string::npos)
+            {
+                return;
+            }
+            bNestedMaterialLoaded = true;
+            peakNestedReferenceCount =
+                manager.GetReferenceCountForTesting(preloaded.m_Handle);
+        });
+    const ScopedNamedLogVerbosity scopedVerbosity(
+        "LogAssetManager",
+        Ant::Core::LogVerbosity::Verbose);
+    REQUIRE(scopedVerbosity.IsValid());
+    const ScopedLogSink scopedSink(std::move(sink));
+
     const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
 
+    REQUIRE(bNestedMaterialLoaded);
+    CHECK(peakNestedReferenceCount == referenceCountBefore + 1);
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("mismatched type") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("wrong asset type") != std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
     CHECK(manager.FindLoadedHandle(nestedPath) == preloaded.m_Handle);
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(importCounts.m_Root == 1);
+    CHECK(importCounts.m_Dependency == 1);
+    CHECK(importCounts.m_Nested == 1);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE(
