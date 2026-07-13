@@ -60,6 +60,49 @@ namespace
         }
     };
 
+    struct DestructorReentryProbe final
+    {
+        Ant::Asset::AssetManager* m_Manager = nullptr;
+        const Ant::Asset::AssetRegistry* m_Registry = nullptr;
+        const Ant::Asset::AssetImporter* m_Importer = nullptr;
+        Ant::Asset::AssetPath m_PreloadedPath;
+        Ant::Asset::AssetHandle m_PreloadedHandle;
+        Ant::Asset::AssetLoadResult m_PathLoad;
+        Ant::Asset::AssetLoadResult m_ReferenceLoad;
+        bool m_bReleaseSucceeded = false;
+        bool m_bResetAttempted = false;
+        bool m_bInvoked = false;
+    };
+
+    class ReentrantStaticMeshAsset final : public Ant::Asset::StaticMeshAsset
+    {
+    public:
+        explicit ReentrantStaticMeshAsset(DestructorReentryProbe& probe) noexcept
+            : m_Probe(&probe)
+        {
+        }
+
+        ~ReentrantStaticMeshAsset()
+        {
+            if (m_Probe == nullptr || m_Probe->m_bInvoked)
+            {
+                return;
+            }
+
+            DestructorReentryProbe& probe = *m_Probe;
+            probe.m_bInvoked = true;
+            probe.m_PathLoad = probe.m_Manager->Load(probe.m_PreloadedPath);
+            probe.m_ReferenceLoad = probe.m_Manager->Load(
+                Ant::Asset::AssetReference(probe.m_PreloadedPath.ToString()));
+            probe.m_bReleaseSucceeded = probe.m_Manager->Release(probe.m_PreloadedHandle);
+            probe.m_bResetAttempted = true;
+            probe.m_Manager->Reset(*probe.m_Registry, *probe.m_Importer);
+        }
+
+    private:
+        DestructorReentryProbe* m_Probe = nullptr;
+    };
+
     Ant::Project::ProjectContext OpenSampleProjectForManager()
     {
         const std::filesystem::path sampleProject =
@@ -83,6 +126,26 @@ namespace
         const auto result = Ant::Asset::AssetPath::Parse(path);
         REQUIRE(result.HasValue());
         return result.GetValue();
+    }
+
+    void RegisterReentrantStaticMeshImporter(
+        Ant::Asset::AssetImporter& importer,
+        DestructorReentryProbe& probe)
+    {
+        importer.Register(
+            Ant::Asset::AssetType::StaticMesh,
+            ".antmesh",
+            [&probe](const Ant::Asset::AssetImportRequest& request)
+            {
+                Ant::Asset::LoadedAsset loaded;
+                loaded.m_Data = request.m_Data;
+                loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+                loaded.m_StaticMesh = Ant::MakeShared<ReentrantStaticMeshAsset>(probe);
+                return Ant::Asset::AssetImportResult{
+                    .m_bSuccess = true,
+                    .m_LoadedAsset = std::move(loaded),
+                };
+            });
     }
 
     Ant::Asset::AssetImportResult MakeMaterialImportResult(
@@ -582,6 +645,174 @@ TEST_CASE(
     CHECK(manager.IsLoaded(preloaded.m_Handle));
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+}
+
+TEST_CASE(
+    "AssetManager blocks payload destructor reentry throughout transaction rollback",
+    "[Asset][Manager][Transaction][Ownership][Destructor]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath preloadedPath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    DestructorReentryProbe probe;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [dependencyPath](const Ant::Asset::AssetImportRequest& request)
+        {
+            return MakeMaterialImportResult(
+                request,
+                dependencyPath.ToString(),
+                "WrongTypeRollbackRoot");
+        });
+    RegisterReentrantStaticMeshImporter(importer, probe);
+    Ant::Asset::AssetManager manager(registry, importer);
+    probe.m_Manager = &manager;
+    probe.m_Registry = &registry;
+    probe.m_Importer = &importer;
+    probe.m_PreloadedPath = preloadedPath;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(preloadedPath);
+    REQUIRE(preloaded.IsValid());
+    probe.m_PreloadedHandle = preloaded.m_Handle;
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+    REQUIRE(probe.m_bInvoked);
+    CHECK(probe.m_bResetAttempted);
+    CHECK_FALSE(probe.m_PathLoad.IsValid());
+    CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_ReferenceLoad.IsValid());
+    CHECK(probe.m_ReferenceLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_bReleaseSucceeded);
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("wrong asset type") != std::string::npos);
+    REQUIRE(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(preloadedPath) == preloaded.m_Handle);
+    CHECK(manager.IsLoaded(preloaded.m_Handle));
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+
+    const Ant::Asset::AssetLoadResult normalLoad = manager.Load(dependencyPath);
+    REQUIRE(normalLoad.IsValid());
+    CHECK(manager.Release(normalLoad.m_Handle));
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.Release(preloaded.m_Handle));
+    CHECK(manager.GetLoadedCount() == 0);
+}
+
+TEST_CASE(
+    "AssetManager blocks payload destructor reentry throughout public release",
+    "[Asset][Manager][Transaction][Ownership][Destructor]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath preloadedPath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const Ant::Asset::AssetPath reentrantPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+
+    DestructorReentryProbe probe;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    RegisterReentrantStaticMeshImporter(importer, probe);
+    Ant::Asset::AssetManager manager(registry, importer);
+    probe.m_Manager = &manager;
+    probe.m_Registry = &registry;
+    probe.m_Importer = &importer;
+    probe.m_PreloadedPath = preloadedPath;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(preloadedPath);
+    const Ant::Asset::AssetLoadResult reentrant = manager.Load(reentrantPath);
+    REQUIRE(preloaded.IsValid());
+    REQUIRE(reentrant.IsValid());
+    probe.m_PreloadedHandle = preloaded.m_Handle;
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const bool bReleased = manager.Release(reentrant.m_Handle);
+
+    REQUIRE(bReleased);
+    REQUIRE(probe.m_bInvoked);
+    CHECK(probe.m_bResetAttempted);
+    CHECK_FALSE(probe.m_PathLoad.IsValid());
+    CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_ReferenceLoad.IsValid());
+    CHECK(probe.m_ReferenceLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_bReleaseSucceeded);
+    REQUIRE(manager.GetLoadedCount() == 1);
+    CHECK(manager.FindLoadedHandle(preloadedPath) == preloaded.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(reentrantPath).IsValid());
+
+    const Ant::Asset::AssetLoadResult normalLoad = manager.Load(reentrantPath);
+    REQUIRE(normalLoad.IsValid());
+    CHECK(manager.Release(normalLoad.m_Handle));
+    CHECK(manager.Release(preloaded.m_Handle));
+    CHECK(manager.GetLoadedCount() == 0);
+}
+
+TEST_CASE(
+    "AssetManager blocks payload destructor reentry throughout reset",
+    "[Asset][Manager][Transaction][Ownership][Destructor]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath reentrantPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath preloadedPath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+
+    DestructorReentryProbe probe;
+    Ant::Asset::AssetRegistry reentrantResetRegistry;
+    Ant::Asset::AssetImporter reentrantResetImporter;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    RegisterReentrantStaticMeshImporter(importer, probe);
+    Ant::Asset::AssetManager manager(registry, importer);
+    probe.m_Manager = &manager;
+    probe.m_Registry = &reentrantResetRegistry;
+    probe.m_Importer = &reentrantResetImporter;
+    probe.m_PreloadedPath = preloadedPath;
+
+    const Ant::Asset::AssetLoadResult reentrant = manager.Load(reentrantPath);
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(preloadedPath);
+    REQUIRE(reentrant.IsValid());
+    REQUIRE(preloaded.IsValid());
+    probe.m_PreloadedHandle = preloaded.m_Handle;
+
+    manager.Reset(registry, importer);
+
+    REQUIRE(probe.m_bInvoked);
+    CHECK(probe.m_bResetAttempted);
+    CHECK_FALSE(probe.m_PathLoad.IsValid());
+    CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_ReferenceLoad.IsValid());
+    CHECK(probe.m_ReferenceLoad.GetErrorMessage().find("ownership mutation is active") !=
+        std::string::npos);
+    CHECK_FALSE(probe.m_bReleaseSucceeded);
+    REQUIRE(manager.GetLoadedCount() == 0);
+    CHECK_FALSE(manager.FindLoadedHandle(reentrantPath).IsValid());
+    CHECK_FALSE(manager.FindLoadedHandle(preloadedPath).IsValid());
+
+    const Ant::Asset::AssetLoadResult normalLoad = manager.Load(preloadedPath);
+    REQUIRE(normalLoad.IsValid());
+    CHECK(manager.Release(normalLoad.m_Handle));
+    CHECK(manager.GetLoadedCount() == 0);
 }
 
 TEST_CASE("AssetManager blocks importer callbacks from reacquiring public ownership", "[Asset][Manager][Transaction][Ownership]")

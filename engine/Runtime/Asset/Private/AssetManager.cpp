@@ -18,6 +18,45 @@ namespace Ant::Asset
         std::vector<AssetPath> m_LoadStack;
     };
 
+    class AssetManager::AssetLoadTransaction final
+    {
+    public:
+        AssetLoadTransaction(AssetManager& manager, AssetLoadContext& context) noexcept
+            : m_Manager(manager)
+            , m_Context(context)
+        {
+        }
+
+        AssetLoadTransaction(const AssetLoadTransaction&) = delete;
+        AssetLoadTransaction& operator=(const AssetLoadTransaction&) = delete;
+
+        ~AssetLoadTransaction()
+        {
+            if (m_bCommitted)
+            {
+                return;
+            }
+
+            for (auto acquired = m_Context.m_AcquiredHandles.rbegin();
+                 acquired != m_Context.m_AcquiredHandles.rend();
+                 ++acquired)
+            {
+                const bool bReleased = m_Manager.ReleaseInternal(*acquired);
+                (void)bReleased;
+            }
+        }
+
+        void Commit() noexcept
+        {
+            m_bCommitted = true;
+        }
+
+    private:
+        AssetManager& m_Manager;
+        AssetLoadContext& m_Context;
+        bool m_bCommitted = false;
+    };
+
     namespace
     {
         class AssetLoadStackGuard final
@@ -39,45 +78,6 @@ namespace Ant::Asset
 
         private:
             std::vector<AssetPath>& m_LoadStack;
-        };
-
-        class AssetLoadTransaction final
-        {
-        public:
-            AssetLoadTransaction(AssetManager& manager, AssetLoadContext& context) noexcept
-                : m_Manager(manager)
-                , m_Context(context)
-            {
-            }
-
-            AssetLoadTransaction(const AssetLoadTransaction&) = delete;
-            AssetLoadTransaction& operator=(const AssetLoadTransaction&) = delete;
-
-            ~AssetLoadTransaction()
-            {
-                if (m_bCommitted)
-                {
-                    return;
-                }
-
-                for (auto acquired = m_Context.m_AcquiredHandles.rbegin();
-                     acquired != m_Context.m_AcquiredHandles.rend();
-                     ++acquired)
-                {
-                    const bool bReleased = m_Manager.Release(*acquired);
-                    (void)bReleased;
-                }
-            }
-
-            void Commit() noexcept
-            {
-                m_bCommitted = true;
-            }
-
-        private:
-            AssetManager& m_Manager;
-            AssetLoadContext& m_Context;
-            bool m_bCommitted = false;
         };
 
         class ActiveAssetLoadContextGuard final
@@ -103,6 +103,29 @@ namespace Ant::Asset
         private:
             AssetLoadContext*& m_ActiveContext;
             AssetLoadContext* m_PreviousContext = nullptr;
+        };
+
+        class OwnershipMutationGuard final
+        {
+        public:
+            explicit OwnershipMutationGuard(bool& ownershipMutationActive) noexcept
+                : m_OwnershipMutationActive(ownershipMutationActive)
+                , m_bPreviousState(ownershipMutationActive)
+            {
+                m_OwnershipMutationActive = true;
+            }
+
+            OwnershipMutationGuard(const OwnershipMutationGuard&) = delete;
+            OwnershipMutationGuard& operator=(const OwnershipMutationGuard&) = delete;
+
+            ~OwnershipMutationGuard()
+            {
+                m_OwnershipMutationActive = m_bPreviousState;
+            }
+
+        private:
+            bool& m_OwnershipMutationActive;
+            bool m_bPreviousState = false;
         };
 
         class ImporterExecutionGuard final
@@ -254,6 +277,12 @@ namespace Ant::Asset
         {
             return;
         }
+        if (m_bOwnershipMutationActive)
+        {
+            return;
+        }
+
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
         m_Registry = &registry;
         m_Importer = &importer;
         m_LoadedAssets.Clear();
@@ -276,7 +305,14 @@ namespace Ant::Asset
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an asset load transaction is active",
             };
         }
+        if (m_bOwnershipMutationActive)
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
+            };
+        }
 
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
         AssetLoadContext context;
         AssetLoadTransaction transaction(*this, context);
         ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
@@ -359,7 +395,14 @@ namespace Ant::Asset
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an asset load transaction is active",
             };
         }
+        if (m_bOwnershipMutationActive)
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
+            };
+        }
 
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
         AssetLoadContext context;
         AssetLoadTransaction transaction(*this, context);
         ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
@@ -442,6 +485,17 @@ namespace Ant::Asset
         {
             return false;
         }
+        if (m_bOwnershipMutationActive)
+        {
+            return false;
+        }
+
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+        return ReleaseInternal(handle);
+    }
+
+    bool AssetManager::ReleaseInternal(AssetHandle handle)
+    {
         LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         if (asset == nullptr)
         {
@@ -458,7 +512,7 @@ namespace Ant::Asset
         const bool bRemoved = m_LoadedAssets.Remove(handle);
         for (const AssetHandle dependentHandle : dependentHandles)
         {
-            const bool bDependencyReleased = Release(dependentHandle);
+            const bool bDependencyReleased = ReleaseInternal(dependentHandle);
             (void)bDependencyReleased;
         }
         return bRemoved;

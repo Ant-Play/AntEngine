@@ -52,12 +52,15 @@ namespace Ant::Asset
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
 
     private:
+        class AssetLoadTransaction;
+
         [[nodiscard]] AssetLoadResult LoadReference(
             const AssetReference& reference,
             AssetLoadContext& context);
         [[nodiscard]] AssetLoadResult LoadData(
             const AssetData& data,
             AssetLoadContext& context);
+        [[nodiscard]] bool ReleaseInternal(AssetHandle handle);
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle);
 
         const AssetRegistry* m_Registry = nullptr;
@@ -66,6 +69,7 @@ namespace Ant::Asset
         std::map<std::string, AssetHandle> m_ByPath;
         std::map<std::string, AssetHandle> m_ById;
         AssetLoadContext* m_ActiveLoadContext = nullptr;
+        bool m_bOwnershipMutationActive = false;
         bool m_bImporterExecutionActive = false;
         bool m_bImporterOwnershipViolation = false;
     };

@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Prevent importer callbacks and synchronous callbacks during an active load transaction from mutating `AssetManager` ownership through public `Load`, `Release`, and `Reset`; make manager ownership state non-transferable; and close the generated-scene persistence coverage gap.
+**Goal:** Prevent importer callbacks, synchronous callbacks, and payload destructors from reentering `AssetManager` ownership through public `Load`, `Release`, and `Reset`; make manager ownership state non-transferable; and close the generated-scene persistence coverage gap.
 
-**Architecture:** Treat an importer as a pure payload parser and `AssetManager` as a non-copyable, non-movable ownership authority. `AssetManager` marks the dynamic extent of `AssetImporter::Import` and the full lifetime of each root `AssetLoadContext`; public ownership-changing calls fail during either interval, while Manager-owned dependency resolution continues through private `LoadReference`. Tests cover importer callbacks, synchronous failure-log reentry, preloaded and newly loaded dependencies, returned failures and exceptions, direct release/reset attempts, then exercise the editor demo scene through save, rename, rescan, and reopen.
+**Architecture:** Treat an importer as a pure payload parser and `AssetManager` as a non-copyable, non-movable ownership authority. `AssetManager` marks the dynamic extent of `AssetImporter::Import` and every ownership mutation, including root loads, transaction rollback, public release, dependency release, reset, and payload destruction. Public ownership-changing calls fail during either interval, while Manager-owned dependency resolution continues through private `LoadReference` and rollback uses private `ReleaseInternal`. Tests cover importer callbacks, synchronous failure-log reentry, destructor reentry, preloaded and newly loaded dependencies, returned failures and exceptions, direct release/reset attempts, then exercise the editor demo scene through save, rename, rescan, and reopen.
 
 **Tech Stack:** C++20, AntEngine Asset runtime, Catch2, CMake/CTest, PowerShell.
 
@@ -78,7 +78,7 @@ Assert every reopened static-mesh component retains persistent mesh/material IDs
 
 Expected: generated scene save, rename, rescan, and reopen pass end to end.
 
-### Task 4: Seal the Full Transaction Lifetime
+### Task 4: Seal the Full Ownership Mutation Lifetime
 
 **Files:**
 - Modify: `engine/Runtime/Asset/Public/AssetManager.h`
@@ -89,22 +89,30 @@ Expected: generated scene save, rename, rescan, and reopen pass end to end.
 
 Install a real synchronous `ILogSink`, trigger an importer failure, and call both public `Load` overloads, `Release`, and `Reset` from the failure-log callback. Assert all calls are rejected and the preloaded handle, cache entry, loaded count, and reference count remain unchanged.
 
-- [ ] **Step 2: Guard the active transaction interval**
+- [ ] **Step 2: Guard every ownership mutation interval**
 
-Reject both public `Load` overloads, `Release`, and `Reset` whenever `m_ActiveLoadContext` is non-null. Preserve the importer-specific violation flag by checking importer execution first. Keep transaction rollback valid by relying on `ActiveAssetLoadContextGuard` unwinding before `AssetLoadTransaction` releases its acquisition ledger.
+Add an `OwnershipMutationGuard` around both public `Load` overloads, public `Release`, and `Reset`. Reject public `Load`, `Release`, and `Reset` while that guard is active, while preserving the importer-specific violation flag by checking importer execution first. Construct the guard before the root transaction so it remains active through rollback and every payload destructor.
 
-- [ ] **Step 3: Make ownership state non-transferable**
+- [ ] **Step 3: Separate public release from internal rollback**
+
+Add private `ReleaseInternal` and use it from `AssetLoadTransaction`, public `Release` after acquiring the mutation guard, and recursive dependency release. This keeps Manager-owned rollback functional without reopening public reentry while `HandleTable::Remove` is destroying a payload.
+
+- [ ] **Step 4: Cover destructor reentry**
+
+Import a derived `StaticMeshAsset` whose destructor calls both public `Load` overloads, `Release`, and `Reset`. Trigger that destructor from wrong-type transaction rollback, ordinary public release, and reset. Assert all reentrant calls are rejected, handle-table counts and cache keys remain coherent, and the same manager can subsequently load and release assets normally.
+
+- [ ] **Step 5: Make ownership state non-transferable**
 
 Delete copy construction, copy assignment, move construction, and move assignment on `AssetManager`. Add `std::is_*` static assertions so later member changes cannot silently reopen whole-manager ownership transfer.
 
-- [ ] **Step 4: Run focused ownership verification**
+- [ ] **Step 6: Run focused ownership verification**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
 & '.\out\build\windows-vs2026\tests\Debug\AntAssetTests.exe' '[Asset][Manager][Transaction][Ownership]'
 ```
 
-Expected: importer and synchronous-log reentry cases pass, all manager type-trait assertions compile, and existing material dependency rollback remains green.
+Expected: importer, synchronous-log, and destructor reentry cases pass; all manager type-trait assertions compile; and existing material dependency rollback remains green.
 
 ### Task 5: Verify and Commit
 
