@@ -27,6 +27,7 @@
 #include "World.h"
 
 #include "SandboxDemoScene.h"
+#include "SandboxAssetImporter.h"
 #include "SandboxDynamicScene.h"
 #include "SandboxRunMode.h"
 
@@ -176,41 +177,9 @@ namespace
                         world,
                         registry,
                         request.m_Data.m_SourceFile.string());
-                if (loadResult.m_Diagnostics.HasErrors())
-                {
-                    return Ant::Asset::AssetImportResult{
-                        .m_ErrorMessage = "failed to load scene document",
-                    };
-                }
-
-                auto document = Ant::MakeShared<Ant::Serialization::SceneDocument>();
-                std::uint64_t nextObjectId = 1;
-                world.ForEachActor(
-                    [&](const Ant::Scene::Actor& actor)
-                    {
-                        Ant::Serialization::SceneActorRecord actorRecord;
-                        actorRecord.m_Id = Ant::Serialization::SceneObjectId(nextObjectId++);
-                        actorRecord.m_TypeName = "Actor";
-                        actorRecord.m_Label = actor.GetDebugLabel();
-                        actor.ForEachComponent(
-                            [&](const Ant::Scene::ActorComponent& component)
-                            {
-                                actorRecord.m_Components.push_back(Ant::Serialization::SceneComponentRecord{
-                                    .m_Id = Ant::Serialization::SceneObjectId(nextObjectId++),
-                                    .m_TypeName = Ant::Scene::GetComponentReflectionTypeName(component),
-                                });
-                            });
-                        document->m_Actors.push_back(std::move(actorRecord));
-                    });
-
-                Ant::Asset::LoadedAsset loaded;
-                loaded.m_Data = request.m_Data;
-                loaded.m_Type = Ant::Asset::AssetType::Scene;
-                loaded.m_SceneDocument = std::move(document);
-                return Ant::Asset::AssetImportResult{
-                    .m_bSuccess = true,
-                    .m_LoadedAsset = std::move(loaded),
-                };
+                return Ant::Sandbox::MakeSandboxSceneImportResult(
+                    request.m_Data,
+                    std::move(loadResult));
             });
         return importer;
     }

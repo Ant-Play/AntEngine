@@ -182,11 +182,107 @@ namespace Ant::Editor
             world.ProcessPendingDestroy();
         }
 
+        class ScopedAssetAcquisitions final
+        {
+        public:
+            explicit ScopedAssetAcquisitions(Ant::Asset::AssetManager& assetManager) noexcept
+                : m_AssetManager(assetManager)
+            {
+            }
+
+            ScopedAssetAcquisitions(const ScopedAssetAcquisitions&) = delete;
+            ScopedAssetAcquisitions& operator=(const ScopedAssetAcquisitions&) = delete;
+
+            ~ScopedAssetAcquisitions()
+            {
+                Release();
+            }
+
+            void Track(Ant::Asset::AssetHandle handle)
+            {
+                try
+                {
+                    m_Handles.push_back(handle);
+                }
+                catch (...)
+                {
+                    const bool bReleased = m_AssetManager.Release(handle);
+                    (void)bReleased;
+                    throw;
+                }
+            }
+
+            void Release() noexcept
+            {
+                for (auto handle = m_Handles.rbegin(); handle != m_Handles.rend(); ++handle)
+                {
+                    const bool bReleased = m_AssetManager.Release(*handle);
+                    (void)bReleased;
+                }
+                m_Handles.clear();
+            }
+
+            void Commit() noexcept
+            {
+                m_Handles.clear();
+            }
+
+            [[nodiscard]] std::vector<Ant::Asset::AssetHandle> Take() noexcept
+            {
+                std::vector<Ant::Asset::AssetHandle> handles = std::move(m_Handles);
+                m_Handles.clear();
+                return handles;
+            }
+
+        private:
+            Ant::Asset::AssetManager& m_AssetManager;
+            std::vector<Ant::Asset::AssetHandle> m_Handles;
+        };
+
+        void InvalidateLoadedSceneHandles(Ant::Scene::World& world)
+        {
+            const std::vector<Ant::Scene::ActorHandle> handles = CollectActorHandles(world);
+            for (const Ant::Scene::ActorHandle actorHandle : handles)
+            {
+                Ant::Scene::Actor* actor = world.ResolveActor(actorHandle);
+                if (actor == nullptr)
+                {
+                    continue;
+                }
+
+                actor->ForEachComponent(
+                    [&](Ant::Scene::ActorComponent& component)
+                    {
+                        auto* staticMesh =
+                            dynamic_cast<Ant::Scene::StaticMeshComponent*>(&component);
+                        if (staticMesh == nullptr)
+                        {
+                            return;
+                        }
+
+                        const Ant::Asset::AssetHandle meshHandle =
+                            staticMesh->GetLoadedStaticMeshHandle();
+                        if (meshHandle.IsValid())
+                        {
+                            staticMesh->SetLoadedStaticMeshHandle({});
+                        }
+
+                        const Ant::Asset::AssetHandle materialHandle =
+                            staticMesh->GetLoadedMaterialHandle();
+                        if (materialHandle.IsValid())
+                        {
+                            staticMesh->SetLoadedMaterialHandle({});
+                        }
+                    });
+            }
+        }
+
         bool LoadComponentAssetReference(
             Ant::Asset::AssetManager& assetManager,
             const Ant::Asset::AssetReference& reference,
             Ant::Asset::AssetType expectedType,
             Ant::Asset::AssetHandle& outHandle,
+            ScopedAssetAcquisitions& acquisitions,
             std::string& outError)
         {
             if (!reference.IsValid())
@@ -202,6 +298,7 @@ namespace Ant::Editor
                     loadResult.GetErrorMessage();
                 return false;
             }
+            acquisitions.Track(loadResult.m_Handle);
 
             switch (expectedType)
             {
@@ -232,6 +329,7 @@ namespace Ant::Editor
         bool ResolveLoadedSceneHandles(
             Ant::Scene::World& world,
             Ant::Asset::AssetManager& assetManager,
+            ScopedAssetAcquisitions& acquisitions,
             std::string& outError)
         {
             const std::vector<Ant::Scene::ActorHandle> handles = CollectActorHandles(world);
@@ -265,6 +363,7 @@ namespace Ant::Editor
                                 staticMesh->GetStaticMeshReference(),
                                 Ant::Asset::AssetType::StaticMesh,
                                 meshHandle,
+                                acquisitions,
                                 outError))
                         {
                             bSuccess = false;
@@ -281,6 +380,7 @@ namespace Ant::Editor
                                 staticMesh->GetMaterialReference(),
                                 Ant::Asset::AssetType::Material,
                                 materialHandle,
+                                acquisitions,
                                 outError))
                         {
                             bSuccess = false;
@@ -309,7 +409,15 @@ namespace Ant::Editor
         m_AssetBrowserModel.SetAssetManager(&m_AssetManager);
     }
 
-    EditorContext::~EditorContext() = default;
+    EditorContext::~EditorContext()
+    {
+        ReleaseWorldAssetAcquisitions();
+        if (m_LoadedSceneAssetHandle.IsValid())
+        {
+            const bool bReleased = m_AssetManager.Release(m_LoadedSceneAssetHandle);
+            (void)bReleased;
+        }
+    }
 
     Ant::Scene::World& EditorContext::GetWorld() noexcept
     {
@@ -366,6 +474,43 @@ namespace Ant::Editor
         return m_DiagnosticsModel;
     }
 
+    void EditorContext::AdoptWorldAssetAcquisitions(
+        std::vector<Ant::Asset::AssetHandle> acquisitions)
+    {
+        try
+        {
+            m_WorldAssetAcquisitions.reserve(
+                m_WorldAssetAcquisitions.size() + acquisitions.size());
+        }
+        catch (...)
+        {
+            for (auto acquisition = acquisitions.rbegin();
+                 acquisition != acquisitions.rend();
+                 ++acquisition)
+            {
+                const bool bReleased = m_AssetManager.Release(*acquisition);
+                (void)bReleased;
+            }
+            throw;
+        }
+        m_WorldAssetAcquisitions.insert(
+            m_WorldAssetAcquisitions.end(),
+            acquisitions.begin(),
+            acquisitions.end());
+    }
+
+    void EditorContext::ReleaseWorldAssetAcquisitions() noexcept
+    {
+        for (auto acquisition = m_WorldAssetAcquisitions.rbegin();
+             acquisition != m_WorldAssetAcquisitions.rend();
+             ++acquisition)
+        {
+            const bool bReleased = m_AssetManager.Release(*acquisition);
+            (void)bReleased;
+        }
+        m_WorldAssetAcquisitions.clear();
+    }
+
     EditorProjectOpenResult EditorContext::OpenProject(const std::filesystem::path& projectFile)
     {
         Ant::Project::ProjectContextOpenResult projectResult =
@@ -389,6 +534,15 @@ namespace Ant::Editor
                 .m_ErrorMessage = "asset registry initialization failed: " + diagnosticMessage,
                 .m_Diagnostics = scanResult.m_Diagnostics,
             };
+        }
+
+        ReleaseWorldAssetAcquisitions();
+        InvalidateLoadedSceneHandles(m_World);
+        if (m_LoadedSceneAssetHandle.IsValid())
+        {
+            const bool bReleased = m_AssetManager.Release(m_LoadedSceneAssetHandle);
+            (void)bReleased;
+            m_LoadedSceneAssetHandle = {};
         }
 
         m_ProjectContext = std::move(candidateContext);
@@ -424,6 +578,14 @@ namespace Ant::Editor
             };
         }
 
+        ReleaseWorldAssetAcquisitions();
+        InvalidateLoadedSceneHandles(m_World);
+        if (m_LoadedSceneAssetHandle.IsValid())
+        {
+            const bool bReleased = m_AssetManager.Release(m_LoadedSceneAssetHandle);
+            (void)bReleased;
+            m_LoadedSceneAssetHandle = {};
+        }
         m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(&m_AssetManager);
@@ -446,6 +608,8 @@ namespace Ant::Editor
         {
             return loadResult;
         }
+        ScopedAssetAcquisitions sceneAssetAcquisition(m_AssetManager);
+        sceneAssetAcquisition.Track(loadResult.m_Handle);
 
         std::string sceneText;
         std::string errorMessage;
@@ -473,11 +637,18 @@ namespace Ant::Editor
                 .m_ErrorMessage = BuildSceneDiagnosticsMessage(validationLoad.m_Diagnostics),
             };
         }
-        if (!ResolveLoadedSceneHandles(validationWorld, m_AssetManager, errorMessage))
+        ScopedAssetAcquisitions validationAcquisitions(m_AssetManager);
+        if (!ResolveLoadedSceneHandles(
+                validationWorld,
+                m_AssetManager,
+                validationAcquisitions,
+                errorMessage))
         {
             return EditorAssetLoadResult{ .m_ErrorMessage = std::move(errorMessage) };
         }
+        validationAcquisitions.Release();
 
+        ReleaseWorldAssetAcquisitions();
         ClearWorld(m_World);
         m_Selection.Clear();
 
@@ -489,14 +660,30 @@ namespace Ant::Editor
                 entry.m_Data.m_SourceFile.string());
         if (sceneLoad.m_Diagnostics.HasErrors())
         {
+            ClearWorld(m_World);
             return EditorAssetLoadResult{
                 .m_ErrorMessage = BuildSceneDiagnosticsMessage(sceneLoad.m_Diagnostics),
             };
         }
-        if (!ResolveLoadedSceneHandles(m_World, m_AssetManager, errorMessage))
+        ScopedAssetAcquisitions worldAcquisitions(m_AssetManager);
+        if (!ResolveLoadedSceneHandles(
+                m_World,
+                m_AssetManager,
+                worldAcquisitions,
+                errorMessage))
         {
+            ClearWorld(m_World);
             return EditorAssetLoadResult{ .m_ErrorMessage = std::move(errorMessage) };
         }
+
+        if (m_LoadedSceneAssetHandle.IsValid())
+        {
+            const bool bReleased = m_AssetManager.Release(m_LoadedSceneAssetHandle);
+            (void)bReleased;
+        }
+        m_LoadedSceneAssetHandle = loadResult.m_Handle;
+        sceneAssetAcquisition.Commit();
+        m_WorldAssetAcquisitions = worldAcquisitions.Take();
 
         const std::vector<Ant::Scene::ActorHandle> loadedActors =
             CollectActorHandles(m_World);

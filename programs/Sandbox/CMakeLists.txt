@@ -1,5 +1,6 @@
 add_executable(AntSandbox
   src/Main.cpp
+  src/SandboxAssetImporter.h
   src/SandboxDemoScene.h
   src/SandboxDynamicScene.h
 )

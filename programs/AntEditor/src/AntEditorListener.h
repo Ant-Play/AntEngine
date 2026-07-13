@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
+#include <utility>
 #include <vector>
 
 ANT_DEFINE_LOG_CATEGORY_STATIC(LogAntEditor, Log, VeryVerbose);
@@ -89,7 +90,17 @@ namespace Ant::Editor
                 "Asset Browser registry entries: {} diagnostics={}",
                 m_Context.GetAssetBrowserModel().GetEntries().size(),
                 m_Context.GetAssetBrowserModel().GetDiagnosticsCount());
-            BuildAntEditorDemoScene(m_Context.GetWorld(), m_Context.GetAssetManager());
+            std::vector<Ant::Asset::AssetHandle> demoSceneAcquisitions;
+            const Ant::Status buildDemoSceneStatus = BuildAntEditorDemoScene(
+                m_Context.GetWorld(),
+                m_Context.GetAssetManager(),
+                demoSceneAcquisitions);
+            if (!buildDemoSceneStatus)
+            {
+                ANT_LOG(LogAntEditor, Error, "{}", buildDemoSceneStatus.GetError());
+                return buildDemoSceneStatus;
+            }
+            m_Context.AdoptWorldAssetAcquisitions(std::move(demoSceneAcquisitions));
             m_Context.GetAssetBrowserModel().Refresh();
 
             if (m_RunMode.m_bEnableDebugUI)

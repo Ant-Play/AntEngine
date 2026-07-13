@@ -9,6 +9,7 @@
 #include <Math/Color.h>
 #include <ProjectContext.h>
 #include <SandboxDemoScene.h>
+#include <SandboxAssetImporter.h>
 #include <SandboxRunMode.h>
 #include <SandboxDynamicScene.h>
 #include <StaticMeshComponent.h>
@@ -249,6 +250,47 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
         camera->BuildViewMatrix().TransformPoint(meshActor->GetActorLocation());
 
     CHECK(cameraSpaceMeshOrigin.Z() > camera->GetNearClipPlane());
+}
+
+TEST_CASE("Sandbox scene imports retain the exact parsed document", "[Sandbox][Asset][Scene][M9]")
+{
+    Ant::Serialization::SceneLoadResult loadResult;
+    loadResult.m_Document.m_Version = 0;
+    Ant::Serialization::SceneActorRecord actor;
+    actor.m_Id = Ant::Serialization::SceneObjectId(41);
+    actor.m_TypeName = "Actor";
+    actor.m_Label = "LegacyActor";
+    Ant::Serialization::SceneComponentRecord component;
+    component.m_Id = Ant::Serialization::SceneObjectId(99);
+    component.m_TypeName = "StaticMeshComponent";
+    component.m_Properties.push_back(Ant::Serialization::ScenePropertyRecord{
+        .m_Name = "MeshComponent.BaseColor",
+        .m_Value = Ant::Reflection::PropertyValue::FromString("0.1,0.2,0.3,1.0"),
+    });
+    actor.m_Components.push_back(std::move(component));
+    loadResult.m_Document.m_Actors.push_back(std::move(actor));
+
+    Ant::Asset::AssetData data;
+    data.m_Path = Ant::Asset::AssetPath::Parse(
+        "asset://Game/Scenes/Legacy.antscene").GetValue();
+    data.m_Type = Ant::Asset::AssetType::Scene;
+    const Ant::Asset::AssetImportResult result =
+        Ant::Sandbox::MakeSandboxSceneImportResult(data, std::move(loadResult));
+
+    REQUIRE(result.IsValid());
+    REQUIRE(result.m_LoadedAsset.m_SceneDocument != nullptr);
+    const Ant::Serialization::SceneDocument& document =
+        *result.m_LoadedAsset.m_SceneDocument;
+    CHECK(document.m_Version == 0);
+    REQUIRE(document.m_Actors.size() == 1);
+    CHECK(document.m_Actors[0].m_Id == Ant::Serialization::SceneObjectId(41));
+    CHECK(document.m_Actors[0].m_Label == "LegacyActor");
+    REQUIRE(document.m_Actors[0].m_Components.size() == 1);
+    CHECK(document.m_Actors[0].m_Components[0].m_Id ==
+        Ant::Serialization::SceneObjectId(99));
+    CHECK(document.m_Actors[0].m_Components[0].m_Properties.size() == 1);
+    CHECK(document.m_Actors[0].m_Components[0].m_Properties[0].m_Name ==
+        "MeshComponent.BaseColor");
 }
 
 TEST_CASE("Sample project triangle mesh carries visible demo render data", "[Sandbox][M9]")

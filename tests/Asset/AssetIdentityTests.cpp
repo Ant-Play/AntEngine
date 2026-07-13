@@ -80,3 +80,46 @@ TEST_CASE("AssetReference parses and serializes optional references", "[Asset][I
 
     CHECK(Ant::Asset::AssetReference{}.ToSerializedString() == "None");
 }
+
+TEST_CASE("AssetReference round-trips comma-containing paths with ordered fields", "[Asset][Identity][M9]")
+{
+    const auto id = Ant::Asset::AssetId::Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+    const auto path = Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker,High.antmat");
+    REQUIRE(id.HasValue());
+    REQUIRE(path.HasValue());
+
+    const Ant::Asset::AssetReference reference = Ant::Asset::AssetReference::FromIdAndPath(
+        id.GetValue(),
+        path.GetValue(),
+        Ant::Asset::AssetType::Material);
+    const auto roundTrip = Ant::Asset::AssetReference::Parse(reference.ToSerializedString());
+
+    REQUIRE(roundTrip.HasValue());
+    CHECK(roundTrip.GetValue() == reference);
+
+    const auto ambiguousPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker, Junk=x.antmat");
+    REQUIRE(ambiguousPath.HasValue());
+    const Ant::Asset::AssetReference ambiguousReference =
+        Ant::Asset::AssetReference::FromIdAndPath(
+            id.GetValue(),
+            ambiguousPath.GetValue(),
+            Ant::Asset::AssetType::Material);
+    const std::string ambiguousSerialized = ambiguousReference.ToSerializedString();
+    CHECK(ambiguousSerialized.find("Path=\"") != std::string::npos);
+    const auto ambiguousRoundTrip =
+        Ant::Asset::AssetReference::Parse(ambiguousSerialized);
+    REQUIRE(ambiguousRoundTrip.HasValue());
+    CHECK(ambiguousRoundTrip.GetValue() == ambiguousReference);
+
+    CHECK_FALSE(Ant::Asset::AssetReference::Parse(
+        "AssetRef(Path=asset://Game/Materials/Checker.antmat, Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee, Type=Material)").HasValue());
+    CHECK_FALSE(Ant::Asset::AssetReference::Parse(
+        "AssetRef(Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee, Type=Material, Path=asset://Game/Materials/Checker.antmat)").HasValue());
+    CHECK_FALSE(Ant::Asset::AssetReference::Parse(
+        "AssetRef(Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee, Path=asset://Game/Materials/Checker.antmat, Type=Material, Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee)").HasValue());
+    CHECK_FALSE(Ant::Asset::AssetReference::Parse(
+        "AssetRef(Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee, Path=asset://Game/Materials/Checker.antmat, Junk=x, Type=Material)").HasValue());
+    CHECK_FALSE(Ant::Asset::AssetReference::Parse(
+        "AssetRef(Id=aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee, Path=asset://Game/Materials/Checker.antmat, Path=asset://Game/Other.antmat, Type=Material)").HasValue());
+}

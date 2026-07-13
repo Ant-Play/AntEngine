@@ -1,0 +1,10 @@
+{
+  "FileVersion": 1,
+  "Name": "MissingDemoAssets",
+  "EngineVersion": "0.1.0",
+  "ContentRoots": [
+    { "Name": "Game", "Path": "Content" }
+  ],
+  "StartupScene": "asset://Game/Scenes/Missing.antscene",
+  "Modules": []
+}

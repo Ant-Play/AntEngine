@@ -9,6 +9,8 @@
 #include <catch_amalgamated.hpp>
 
 #include <filesystem>
+#include <fstream>
+#include <functional>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -79,6 +81,36 @@ namespace
         };
     }
 
+    Ant::Asset::AssetImporter BuildInvalidTextureImporter(
+        std::function<void(Ant::Asset::LoadedAsset&)> invalidate)
+    {
+        Ant::Asset::AssetImporter importer;
+        importer.Register(
+            Ant::Asset::AssetType::StaticMesh,
+            ".antmesh",
+            [](const Ant::Asset::AssetImportRequest& request)
+            {
+                Ant::Asset::LoadedAsset loaded;
+                loaded.m_Data = request.m_Data;
+                loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+                loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
+                return Ant::Asset::AssetImportResult{
+                    .m_bSuccess = true,
+                    .m_LoadedAsset = std::move(loaded),
+                };
+            });
+        importer.Register(
+            Ant::Asset::AssetType::Texture,
+            ".anttex",
+            [invalidate = std::move(invalidate)](const Ant::Asset::AssetImportRequest& request)
+            {
+                Ant::Asset::AssetImportResult result = MakeTextureImportResult(request);
+                invalidate(result.m_LoadedAsset);
+                return result;
+            });
+        return importer;
+    }
+
     Ant::Asset::AssetImporter BuildNestedWrongTypeImporter()
     {
         Ant::Asset::AssetImporter importer;
@@ -107,7 +139,14 @@ namespace
             ".antmesh",
             [](const Ant::Asset::AssetImportRequest& request)
             {
-                return MakeTextureImportResult(request);
+                Ant::Asset::LoadedAsset loaded;
+                loaded.m_Data = request.m_Data;
+                loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+                loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
+                return Ant::Asset::AssetImportResult{
+                    .m_bSuccess = true,
+                    .m_LoadedAsset = std::move(loaded),
+                };
             });
         return importer;
     }
@@ -214,6 +253,192 @@ TEST_CASE("AssetManager validates persistent references against path and type", 
     CHECK(typeMismatch.GetErrorMessage().find("type mismatch") != std::string::npos);
 }
 
+TEST_CASE("AssetManager keeps duplicate persistent ids path-correct and canonical", "[Asset][Manager][M9]")
+{
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() / "AntAssetManagerDuplicatePersistentId";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+
+    const auto writeFile = [](const std::filesystem::path& path, std::string_view contents)
+    {
+        std::ofstream output(path);
+        REQUIRE(output.is_open());
+        output << contents;
+    };
+    constexpr std::string_view SharedId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+    writeFile(root / "A.anttex", "A");
+    writeFile(root / "A.antmeta", "{\"FileVersion\":1,\"Id\":\"" + std::string(SharedId) + "\",\"Type\":\"Texture\"}");
+    writeFile(root / "B.anttex", "B");
+    writeFile(root / "B.antmeta", "{\"FileVersion\":1,\"Id\":\"" + std::string(SharedId) + "\",\"Type\":\"Texture\"}");
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scan = registry.ScanContentRoots(
+        "DuplicatePersistentId",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = root },
+        });
+    REQUIRE(scan.m_bPublished);
+
+    const Ant::Asset::AssetPath pathA = ParseAssetPath("asset://Game/A.anttex");
+    const Ant::Asset::AssetPath pathB = ParseAssetPath("asset://Game/B.anttex");
+    const Ant::Asset::AssetData* canonicalData = registry.FindByPath(pathA);
+    REQUIRE(canonicalData != nullptr);
+    CHECK(registry.FindById(canonicalData->m_Id)->m_Path == pathA);
+
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::Texture,
+        ".anttex",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            return MakeTextureImportResult(request);
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+
+    const Ant::Asset::AssetLoadResult loadA = manager.Load(pathA);
+    const Ant::Asset::AssetLoadResult loadB = manager.Load(pathB);
+    REQUIRE(loadA.IsValid());
+    REQUIRE(loadB.IsValid());
+    CHECK(loadB.m_Handle != loadA.m_Handle);
+    CHECK(manager.FindLoadedHandle(pathA) == loadA.m_Handle);
+    CHECK(manager.FindLoadedHandle(pathB) == loadB.m_Handle);
+    CHECK(manager.GetLoadedCount() == 2);
+
+    CHECK(manager.Release(loadA.m_Handle));
+    CHECK(manager.IsLoaded(loadB.m_Handle));
+    CHECK(manager.GetLoadedCount() == 1);
+
+    const Ant::Asset::AssetReference canonicalReference = Ant::Asset::AssetReference::FromIdAndPath(
+        canonicalData->m_Id,
+        pathA,
+        Ant::Asset::AssetType::Texture);
+    const Ant::Asset::AssetLoadResult canonicalLoad = manager.Load(canonicalReference);
+    REQUIRE(canonicalLoad.IsValid());
+    CHECK(canonicalLoad.m_Handle != loadB.m_Handle);
+    CHECK(manager.FindLoadedHandle(pathA) == canonicalLoad.m_Handle);
+
+    CHECK(manager.Release(loadB.m_Handle));
+    CHECK(manager.IsLoaded(canonicalLoad.m_Handle));
+    CHECK(manager.FindLoadedHandle(pathA) == canonicalLoad.m_Handle);
+    const Ant::Asset::AssetLoadResult canonicalReload = manager.Load(canonicalReference);
+    REQUIRE(canonicalReload.IsValid());
+    CHECK(canonicalReload.m_Handle == canonicalLoad.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(canonicalLoad.m_Handle) == 2);
+    CHECK(manager.Release(canonicalReload.m_Handle));
+    CHECK(manager.Release(canonicalLoad.m_Handle));
+    CHECK(manager.GetLoadedCount() == 0);
+
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetManager rejects malformed successful importer results before load state changes", "[Asset][Manager][M9]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath preloadedPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const Ant::Asset::AssetPath incorrectPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    const std::vector<std::pair<std::string_view, std::function<void(Ant::Asset::LoadedAsset&)>>>
+        invalidResults{
+            { "identity", [incorrectPath](Ant::Asset::LoadedAsset& asset) { asset.m_Data.m_Path = incorrectPath; } },
+            { "type", [](Ant::Asset::LoadedAsset& asset) { asset.m_Type = Ant::Asset::AssetType::Material; } },
+            { "embedded data type", [](Ant::Asset::LoadedAsset& asset) { asset.m_Data.m_Type = Ant::Asset::AssetType::Material; } },
+            { "payload", [](Ant::Asset::LoadedAsset& asset) { asset.m_Material = Ant::MakeShared<Ant::Asset::MaterialAsset>(); } },
+            { "reference count", [](Ant::Asset::LoadedAsset& asset) { asset.m_ReferenceCount = 2; } },
+            { "dependent handles", [](Ant::Asset::LoadedAsset& asset) { asset.m_DependentHandles.push_back({}); } },
+        };
+
+    for (const auto& [description, invalidate] : invalidResults)
+    {
+        INFO(description);
+        Ant::Asset::AssetImporter importer = BuildInvalidTextureImporter(invalidate);
+        Ant::Asset::AssetManager manager(registry, importer);
+
+        const Ant::Asset::AssetLoadResult preloaded = manager.Load(preloadedPath);
+        REQUIRE(preloaded.IsValid());
+        const std::size_t loadedCountBefore = manager.GetLoadedCount();
+        const std::uint32_t referenceCountBefore =
+            manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+        const Ant::Asset::AssetLoadResult result = manager.Load(texturePath);
+
+        CHECK_FALSE(result.IsValid());
+        CHECK(manager.GetLoadedCount() == loadedCountBefore);
+        CHECK(manager.FindLoadedHandle(preloadedPath) == preloaded.m_Handle);
+        CHECK_FALSE(manager.FindLoadedHandle(texturePath).IsValid());
+        CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    }
+}
+
+TEST_CASE("AssetManager rolls back valid dependencies from rejected importer output", "[Asset][Manager][M9]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rejectedPath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+
+    Ant::Asset::AssetManager* managerPtr = nullptr;
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::StaticMesh,
+        ".antmesh",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+            loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
+    importer.Register(
+        Ant::Asset::AssetType::Texture,
+        ".anttex",
+        [&managerPtr, dependencyPath](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::AssetImportResult result = MakeTextureImportResult(request);
+            const Ant::Asset::AssetLoadResult dependency = managerPtr->Load(dependencyPath);
+            if (!dependency.IsValid())
+            {
+                return Ant::Asset::AssetImportResult{
+                    .m_ErrorMessage = dependency.GetErrorMessage(),
+                };
+            }
+            result.m_LoadedAsset.m_DependentHandles.push_back(dependency.m_Handle);
+            return result;
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+    managerPtr = &manager;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const Ant::Asset::AssetLoadResult rejected = manager.Load(rejectedPath);
+
+    CHECK_FALSE(rejected.IsValid());
+    CHECK(rejected.GetErrorMessage().find("prepopulated dependencies") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+    CHECK_FALSE(manager.FindLoadedHandle(rejectedPath).IsValid());
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+}
+
 TEST_CASE("AssetManager releases material texture dependencies with the material", "[Asset][Manager][M9]")
 {
     const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
@@ -289,7 +514,7 @@ TEST_CASE(
     const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
 
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("wrong asset type") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("mismatched type") != std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
@@ -313,7 +538,7 @@ TEST_CASE(
         ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
     const Ant::Asset::AssetLoadResult preloaded = manager.Load(nestedPath);
     REQUIRE(preloaded.IsValid());
-    REQUIRE(manager.ResolveTexture(preloaded.m_Handle) != nullptr);
+    REQUIRE(manager.ResolveStaticMesh(preloaded.m_Handle) != nullptr);
     const std::size_t loadedCountBefore = manager.GetLoadedCount();
     const std::uint32_t referenceCountBefore =
         manager.GetReferenceCountForTesting(preloaded.m_Handle);
@@ -321,7 +546,7 @@ TEST_CASE(
     const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
 
     CHECK_FALSE(result.IsValid());
-    CHECK(result.GetErrorMessage().find("wrong asset type") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("mismatched type") != std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
@@ -372,45 +597,73 @@ TEST_CASE(
     "AssetManager reports the full cycle chain and restores prior load state",
     "[Asset][Manager][Transaction]")
 {
-    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
-    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
-    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() / "AntAssetManagerDependencyCycle";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+
+    const auto writeFile = [](const std::filesystem::path& path, std::string_view contents)
+    {
+        std::ofstream output(path);
+        REQUIRE(output.is_open());
+        output << contents;
+    };
+    writeFile(root / "Stable.antmesh", "stable");
+    writeFile(root / "Stable.antmeta", R"({"FileVersion":1,"Id":"11111111-1111-1111-1111-111111111111","Type":"StaticMesh"})");
+    writeFile(root / "CycleA.antmat", "cycle a");
+    writeFile(root / "CycleA.antmeta", R"({"FileVersion":1,"Id":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa","Type":"Material"})");
+    writeFile(root / "CycleB.antmat", "cycle b");
+    writeFile(root / "CycleB.antmeta", R"({"FileVersion":1,"Id":"bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb","Type":"Material"})");
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scan = registry.ScanContentRoots(
+        "DependencyCycle",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = root },
+        });
+    REQUIRE(scan.m_bPublished);
+
+    const Ant::Asset::AssetPath preloadedPath =
+        ParseAssetPath("asset://Game/Stable.antmesh");
+    const Ant::Asset::AssetPath cycleAPath =
+        ParseAssetPath("asset://Game/CycleA.antmat");
+    const Ant::Asset::AssetPath cycleBPath =
+        ParseAssetPath("asset://Game/CycleB.antmat");
+
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::StaticMesh,
+        ".antmesh",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
+            loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
     std::uint32_t rootImportCount = 0;
     importer.Register(
         Ant::Asset::AssetType::Material,
         ".antmat",
-        [&rootImportCount](const Ant::Asset::AssetImportRequest& request)
+        [&rootImportCount, cycleAPath, cycleBPath](const Ant::Asset::AssetImportRequest& request)
         {
             ++rootImportCount;
-            if (rootImportCount > 1)
-            {
-                return Ant::Asset::AssetImportResult{
-                    .m_ErrorMessage = "cycle recursion fallback reached",
-                };
-            }
             return MakeMaterialImportResult(
                 request,
-                "asset://Game/Textures/Checker.anttex",
-                "CycleA");
-        });
-    importer.Register(
-        Ant::Asset::AssetType::Texture,
-        ".anttex",
-        [](const Ant::Asset::AssetImportRequest& request)
-        {
-            return MakeMaterialImportResult(
-                request,
-                "asset://Game/Materials/Checker.antmat",
-                "CycleB");
+                request.m_Data.m_Path == cycleAPath
+                    ? cycleBPath.ToString()
+                    : cycleAPath.ToString(),
+                request.m_Data.m_Path == cycleAPath ? "CycleA" : "CycleB");
         });
     Ant::Asset::AssetManager manager(registry, importer);
 
-    const Ant::Asset::AssetPath preloadedPath =
-        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
-    const Ant::Asset::AssetPath cycleAPath =
-        ParseAssetPath("asset://Game/Materials/Checker.antmat");
-    const Ant::Asset::AssetPath cycleBPath =
-        ParseAssetPath("asset://Game/Textures/Checker.anttex");
     const Ant::Asset::AssetLoadResult preloaded = manager.Load(preloadedPath);
     REQUIRE(preloaded.IsValid());
     const std::size_t loadedCountBefore = manager.GetLoadedCount();
@@ -424,10 +677,13 @@ TEST_CASE(
         result.GetErrorMessage().find(
             "asset dependency cycle detected: " + cycleAPath.ToString() + " -> " +
             cycleBPath.ToString() + " -> " + cycleAPath.ToString()) != std::string::npos);
-    CHECK(rootImportCount == 1);
+    CHECK(rootImportCount == 2);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK(manager.FindLoadedHandle(preloadedPath) == preloaded.m_Handle);
     CHECK_FALSE(manager.FindLoadedHandle(cycleAPath).IsValid());
     CHECK_FALSE(manager.FindLoadedHandle(cycleBPath).IsValid());
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
 }

@@ -13,6 +13,7 @@
 
 #include <filesystem>
 #include <string>
+#include <vector>
 
 namespace Ant::Editor
 {
@@ -56,8 +57,12 @@ namespace Ant::Editor
         [[nodiscard]] Ant::Asset::AssetRegistry& GetAssetRegistry() noexcept;
         [[nodiscard]] Ant::Asset::AssetManager& GetAssetManager() noexcept;
         [[nodiscard]] const Ant::Asset::AssetManager& GetAssetManager() const noexcept;
+        void AdoptWorldAssetAcquisitions(
+            std::vector<Ant::Asset::AssetHandle> acquisitions);
 
     private:
+        void ReleaseWorldAssetAcquisitions() noexcept;
+
         Ant::Scene::World m_World;
         EditorSelection m_Selection;
         EditorAssetBrowserModel m_AssetBrowserModel;
@@ -67,5 +72,7 @@ namespace Ant::Editor
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::Asset::AssetImporter m_AssetImporter;
         Ant::Asset::AssetManager m_AssetManager;
+        Ant::Asset::AssetHandle m_LoadedSceneAssetHandle;
+        std::vector<Ant::Asset::AssetHandle> m_WorldAssetAcquisitions;
     };
 }

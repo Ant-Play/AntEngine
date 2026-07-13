@@ -5,8 +5,12 @@
 #include "EditorLogBuffer.h"
 #include "EditorSceneModel.h"
 #include "EditorSelection.h"
+#include "AntEditorDemoScene.h"
 
+#include "AssetImporter.h"
+#include "AssetManager.h"
 #include "AssetReference.h"
+#include "AssetRegistry.h"
 #include "AssetSerializer.h"
 #include "Actor.h"
 #include "CameraComponent.h"
@@ -506,6 +510,155 @@ TEST_CASE("EditorContext loads scene assets into the editor world", "[Editor][As
     CHECK(mesh->GetLoadedMaterialHandle().IsValid());
     REQUIRE(context.GetAssetManager().ResolveStaticMesh(mesh->GetLoadedStaticMeshHandle()) != nullptr);
     REQUIRE(context.GetAssetManager().ResolveMaterial(mesh->GetLoadedMaterialHandle()) != nullptr);
+
+    const Ant::Asset::AssetHandle firstMeshHandle = mesh->GetLoadedStaticMeshHandle();
+    const Ant::Asset::AssetHandle firstMaterialHandle = mesh->GetLoadedMaterialHandle();
+    const std::size_t firstLoadedCount = context.GetAssetManager().GetLoadedCount();
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(sceneResult.m_Handle) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(firstMeshHandle) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(firstMaterialHandle) == 1);
+
+    const Ant::Editor::EditorAssetEntry* reopenedSceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(reopenedSceneEntry != nullptr);
+    const Ant::Editor::EditorAssetLoadResult reopened =
+        context.LoadSceneAsset(*reopenedSceneEntry);
+    REQUIRE(reopened.m_bSuccess);
+
+    REQUIRE(context.GetSelection().HasSelectedActor());
+    Ant::Scene::Actor* reopenedActor =
+        context.GetWorld().ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(reopenedActor != nullptr);
+    Ant::Scene::StaticMeshComponent* reopenedMesh =
+        reopenedActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(reopenedMesh != nullptr);
+    CHECK(context.GetAssetManager().GetLoadedCount() == firstLoadedCount);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(reopened.m_Handle) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(
+        reopenedMesh->GetLoadedStaticMeshHandle()) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(
+        reopenedMesh->GetLoadedMaterialHandle()) == 1);
+
+    const Ant::Scene::ActorHandle reopenedActorHandle =
+        context.GetSelection().GetSelectedActor();
+    REQUIRE(context.GetWorld().DestroyActor(reopenedActorHandle));
+    context.GetWorld().ProcessPendingDestroy();
+    REQUIRE(context.GetWorld().GetActorCount() == 0);
+
+    const Ant::Editor::EditorAssetEntry* thirdSceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(thirdSceneEntry != nullptr);
+    const Ant::Editor::EditorAssetLoadResult thirdLoad =
+        context.LoadSceneAsset(*thirdSceneEntry);
+    REQUIRE(thirdLoad.m_bSuccess);
+    REQUIRE(context.GetSelection().HasSelectedActor());
+    Ant::Scene::Actor* thirdActor =
+        context.GetWorld().ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(thirdActor != nullptr);
+    Ant::Scene::StaticMeshComponent* thirdMesh =
+        thirdActor->GetComponent<Ant::Scene::StaticMeshComponent>();
+    REQUIRE(thirdMesh != nullptr);
+    CHECK(context.GetAssetManager().GetLoadedCount() == firstLoadedCount);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(thirdLoad.m_Handle) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(
+        thirdMesh->GetLoadedStaticMeshHandle()) == 1);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(
+        thirdMesh->GetLoadedMaterialHandle()) == 1);
+}
+
+TEST_CASE("AntEditor demo scene reports asset-load failures before mutating the world", "[Editor][Asset][Startup][M9]")
+{
+    Ant::Asset::AssetRegistry registry;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    Ant::Scene::World world;
+    std::vector<Ant::Asset::AssetHandle> acquisitions;
+
+    const Ant::Status status =
+        Ant::Editor::BuildAntEditorDemoScene(world, manager, acquisitions);
+
+    CHECK_FALSE(status);
+    CHECK(status.GetError().find("editor demo mesh") != std::string::npos);
+    CHECK(world.GetActorCount() == 0);
+    CHECK(manager.GetLoadedCount() == 0);
+    CHECK(acquisitions.empty());
+}
+
+TEST_CASE("AntEditor demo scene balances one mesh acquisition per component", "[Editor][Asset][Startup][M9]")
+{
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(
+        std::filesystem::path(ANT_SAMPLE_PROJECT_DIR) / "Sample.antproject").IsValid());
+
+    std::vector<Ant::Asset::AssetHandle> acquisitions;
+    const Ant::Status status = Ant::Editor::BuildAntEditorDemoScene(
+        context.GetWorld(),
+        context.GetAssetManager(),
+        acquisitions);
+
+    REQUIRE(status);
+    REQUIRE(acquisitions.size() == 3);
+    context.AdoptWorldAssetAcquisitions(std::move(acquisitions));
+    CHECK(context.GetWorld().GetActorCount() == 4);
+    const Ant::Asset::AssetPath meshPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue();
+    const Ant::Asset::AssetPath materialPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker.antmat").GetValue();
+    const Ant::Asset::AssetHandle meshHandle =
+        context.GetAssetManager().FindLoadedHandle(meshPath);
+    const Ant::Asset::AssetHandle materialHandle =
+        context.GetAssetManager().FindLoadedHandle(materialPath);
+    REQUIRE(meshHandle.IsValid());
+    REQUIRE(materialHandle.IsValid());
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(meshHandle) == 2);
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(materialHandle) == 1);
+}
+
+TEST_CASE("EditorContext rolls back scene dependency loads when validation fails", "[Editor][Asset][Scene][M9][Atomic]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();
+    const std::filesystem::path materialFile =
+        tempProjectRoot / "Content" / "Materials" / "Checker.antmat";
+    {
+        std::ofstream material(materialFile, std::ios::binary | std::ios::trunc);
+        REQUIRE(material);
+        material << "not a material document\n";
+    }
+
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(tempProjectRoot / "Sample.antproject").IsValid());
+    const Ant::Editor::EditorAssetEntry* sceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+
+    const Ant::Scene::ActorHandle existingActor = context.GetWorld().SpawnActor("ExistingActor");
+    Ant::Scene::Actor* existingActorPtr = context.GetWorld().ResolveActor(existingActor);
+    REQUIRE(existingActorPtr != nullptr);
+    existingActorPtr->SetDebugLabel("Keep Me");
+    context.GetSelection().SetSelectedActor(existingActor);
+
+    const Ant::Asset::AssetPath scenePath = sceneEntry->m_Data.m_Path;
+    const Ant::Asset::AssetPath meshPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue();
+    const Ant::Asset::AssetPath materialPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker.antmat").GetValue();
+    const std::size_t loadedCountBefore = context.GetAssetManager().GetLoadedCount();
+
+    const Ant::Editor::EditorAssetLoadResult result = context.LoadSceneAsset(*sceneEntry);
+
+    CHECK_FALSE(result.m_bSuccess);
+    CHECK(context.GetAssetManager().GetLoadedCount() == loadedCountBefore);
+    CHECK_FALSE(context.GetAssetManager().FindLoadedHandle(scenePath).IsValid());
+    CHECK_FALSE(context.GetAssetManager().FindLoadedHandle(meshPath).IsValid());
+    CHECK_FALSE(context.GetAssetManager().FindLoadedHandle(materialPath).IsValid());
+    CHECK(context.GetWorld().GetActorCount() == 1);
+    CHECK(context.GetWorld().ResolveActor(existingActor) == existingActorPtr);
+    CHECK(existingActorPtr->GetDebugLabel() == "Keep Me");
+    CHECK(context.GetSelection().GetSelectedActor() == existingActor);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot.parent_path(), cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on reopen", "[Editor][Asset][Scene][M9]")

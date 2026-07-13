@@ -341,4 +341,5 @@ target_link_libraries(AntSandboxModeTests PRIVATE
   Ant::Project
   Ant::RHI
   Ant::Scene
+  Ant::Serialization
 )

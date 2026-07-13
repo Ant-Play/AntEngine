@@ -110,6 +110,45 @@ namespace Ant::Asset
             return AssetLoadResult{ .m_bSuccess = true };
         }
 
+        [[nodiscard]] AssetLoadResult ValidateImportedAsset(
+            const LoadedAsset& asset,
+            const AssetData& expectedData)
+        {
+            if (asset.m_Data.m_Id != expectedData.m_Id || asset.m_Data.m_Path != expectedData.m_Path)
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with mismatched identity" };
+            }
+            if (asset.m_Data.m_Type != expectedData.m_Type ||
+                asset.m_Type != expectedData.m_Type)
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with mismatched type" };
+            }
+
+            const bool bHasUnexpectedPayload =
+                (expectedData.m_Type != AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
+                (expectedData.m_Type != AssetType::Material && asset.m_Material != nullptr) ||
+                (expectedData.m_Type != AssetType::Texture && asset.m_Texture != nullptr) ||
+                (expectedData.m_Type != AssetType::Scene && asset.m_SceneDocument != nullptr);
+            const bool bHasExpectedPayload =
+                (expectedData.m_Type == AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
+                (expectedData.m_Type == AssetType::Material && asset.m_Material != nullptr) ||
+                (expectedData.m_Type == AssetType::Texture && asset.m_Texture != nullptr) ||
+                (expectedData.m_Type == AssetType::Scene && asset.m_SceneDocument != nullptr);
+            if (!bHasExpectedPayload || bHasUnexpectedPayload)
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with invalid payload" };
+            }
+            if (!asset.m_DependentHandles.empty())
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with prepopulated dependencies" };
+            }
+            if (asset.m_ReferenceCount != 1)
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with invalid reference count" };
+            }
+            return AssetLoadResult{ .m_bSuccess = true };
+        }
+
         [[nodiscard]] AssetLoadResult MakeCycleFailure(
             const AssetLoadContext& context,
             const AssetPath& repeatedPath)
@@ -288,7 +327,7 @@ namespace Ant::Asset
         }
 
         std::vector<AssetHandle> dependentHandles = std::move(asset->m_DependentHandles);
-        RemoveCacheKeys(*asset);
+        RemoveCacheKeys(*asset, handle);
         const bool bRemoved = m_LoadedAssets.Remove(handle);
         for (const AssetHandle dependentHandle : dependentHandles)
         {
@@ -330,11 +369,14 @@ namespace Ant::Asset
             {
                 if (LoadedAsset* loaded = m_LoadedAssets.Resolve(found->second))
                 {
-                    PrepareAcquisitionRecord(context);
-                    ++loaded->m_ReferenceCount;
-                    context.m_AcquiredHandles.push_back(found->second);
-                    ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by id: {}", data.m_Id.ToString());
-                    return AssetLoadResult{ .m_Handle = found->second, .m_bSuccess = true };
+                    if (loaded->m_Data.m_Id == data.m_Id && loaded->m_Data.m_Path == data.m_Path)
+                    {
+                        PrepareAcquisitionRecord(context);
+                        ++loaded->m_ReferenceCount;
+                        context.m_AcquiredHandles.push_back(found->second);
+                        ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by id: {}", data.m_Id.ToString());
+                        return AssetLoadResult{ .m_Handle = found->second, .m_bSuccess = true };
+                    }
                 }
             }
         }
@@ -360,8 +402,21 @@ namespace Ant::Asset
         AssetLoadStackGuard loadStackGuard(context.m_LoadStack, data.m_Path);
 
         AssetImportResult importResult = m_Importer->Import(data);
+        const auto releaseImportedDependencies =
+            [this](LoadedAsset& importedAsset)
+            {
+                for (auto dependent = importedAsset.m_DependentHandles.rbegin();
+                     dependent != importedAsset.m_DependentHandles.rend();
+                     ++dependent)
+                {
+                    const bool bReleased = Release(*dependent);
+                    (void)bReleased;
+                }
+                importedAsset.m_DependentHandles.clear();
+            };
         if (!importResult.IsValid())
         {
+            releaseImportedDependencies(importResult.m_LoadedAsset);
             ANT_LOG(
                 LogAssetManager,
                 Warning,
@@ -372,6 +427,12 @@ namespace Ant::Asset
         }
 
         LoadedAsset& importedAsset = importResult.m_LoadedAsset;
+        AssetLoadResult importedAssetValidation = ValidateImportedAsset(importedAsset, data);
+        if (!importedAssetValidation.IsValid())
+        {
+            releaseImportedDependencies(importedAsset);
+            return importedAssetValidation;
+        }
         if (importedAsset.m_Type == AssetType::Material && importedAsset.m_Material != nullptr)
         {
             const AssetReference& albedoReference =
@@ -421,12 +482,20 @@ namespace Ant::Asset
         return AssetLoadResult{ .m_Handle = handle, .m_bSuccess = true };
     }
 
-    void AssetManager::RemoveCacheKeys(const LoadedAsset& asset)
+    void AssetManager::RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle)
     {
-        m_ByPath.erase(asset.m_Data.m_Path.ToString());
+        const auto pathIt = m_ByPath.find(asset.m_Data.m_Path.ToString());
+        if (pathIt != m_ByPath.end() && pathIt->second == handle)
+        {
+            m_ByPath.erase(pathIt);
+        }
         if (asset.m_Data.m_Id.IsPersistent())
         {
-            m_ById.erase(asset.m_Data.m_Id.ToString());
+            const auto idIt = m_ById.find(asset.m_Data.m_Id.ToString());
+            if (idIt != m_ById.end() && idIt->second == handle)
+            {
+                m_ById.erase(idIt);
+            }
         }
     }
 }

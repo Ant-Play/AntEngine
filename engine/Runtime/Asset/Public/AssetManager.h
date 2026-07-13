@@ -52,7 +52,7 @@ namespace Ant::Asset
         [[nodiscard]] AssetLoadResult LoadData(
             const AssetData& data,
             AssetLoadContext& context);
-        void RemoveCacheKeys(const LoadedAsset& asset);
+        void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle);
 
         const AssetRegistry* m_Registry = nullptr;
         const AssetImporter* m_Importer = nullptr;

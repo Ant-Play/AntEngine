@@ -89,6 +89,18 @@ message(FATAL_ERROR "${output}")
     WILL_FAIL TRUE
   )
 
+  add_test(
+    NAME AntEditorMissingDemoAssets
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/MissingDemoAssetsProject/MissingDemoAssets.antproject"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to load editor demo mesh"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+  set_tests_properties(AntEditorMissingDemoAssets PROPERTIES
+    WILL_FAIL TRUE
+  )
+
   if(WIN32)
     set(ANT_EDITOR_RENDER_SMOKE_OUTPUT_REGEX
       "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] Log color demo: Display uses the default foreground\r?\n\\[Warning\\]\\[LogAntEditor\\] Log color demo: Warning should be yellow\r?\n\\[Error\\]\\[LogAntEditor\\] Log color demo: Error should be red\r?\n\\[Verbose\\]\\[LogAntEditor\\] Log color demo: Verbose should be muted gray\r?\n\\[VeryVerbose\\]\\[LogAntEditor\\] Log color demo: VeryVerbose should be muted gray\r?\n\\[Display\\]\\[LogAssetRegistry\\] Asset scan complete: project=SampleProject roots=1 scanned=4 registered=4 diagnostics=0 warnings=0 duplicates=0\r?\n\\[Display\\]\\[LogAntEditor\\] Project opened: SampleProject\r?\n\\[Display\\]\\[LogAntEditor\\] Asset Browser registry entries: 4 diagnostics=0\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
