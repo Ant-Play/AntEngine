@@ -242,6 +242,12 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
     REQUIRE(camera != nullptr);
     REQUIRE(staticMesh != nullptr);
     REQUIRE(staticMesh->GetLoadedStaticMeshHandle().IsValid());
+    REQUIRE(staticMesh->GetStaticMeshReference().IsPersistent());
+    CHECK(staticMesh->GetStaticMeshReference().GetId().ToString() ==
+        "11111111-2222-3333-4444-555555555555");
+    REQUIRE(staticMesh->GetMaterialReference().IsPersistent());
+    CHECK(staticMesh->GetMaterialReference().GetId().ToString() ==
+        "22222222-3333-4444-5555-666666666666");
 
     CHECK(cameraActor->GetActorLocation().Z() == Catch::Approx(Ant::Sandbox::SandboxDemoCameraZ));
     CHECK(meshActor->GetActorLocation().Z() == Catch::Approx(0.0));

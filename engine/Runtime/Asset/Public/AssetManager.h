@@ -38,6 +38,7 @@ namespace Ant::Asset
         [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
         [[nodiscard]] AssetHandle FindLoadedHandle(const AssetPath& path) const noexcept;
+        [[nodiscard]] AssetReference GetAssetReference(AssetHandle handle) const;
 
         [[nodiscard]] bool Release(AssetHandle handle);
         [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
@@ -59,5 +60,6 @@ namespace Ant::Asset
         Ant::Core::HandleTable<LoadedAsset, AssetHandleTag> m_LoadedAssets;
         std::map<std::string, AssetHandle> m_ByPath;
         std::map<std::string, AssetHandle> m_ById;
+        AssetLoadContext* m_ActiveLoadContext = nullptr;
     };
 }

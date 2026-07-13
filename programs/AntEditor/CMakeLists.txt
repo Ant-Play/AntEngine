@@ -58,13 +58,14 @@ execute_process(
   ERROR_VARIABLE error
 )
 string(CONCAT output "${output}" "${error}")
-if(result EQUAL 0 OR NOT output MATCHES "${ANT_INVALID_PROJECT_DIAGNOSTIC}")
-  return()
+if(NOT "${result}" STREQUAL "11")
+  message(FATAL_ERROR "Expected exit code 11, got '${result}'\n${output}")
 endif()
-message(FATAL_ERROR "${output}")
+if(NOT output MATCHES "${ANT_INVALID_PROJECT_DIAGNOSTIC}")
+  message(FATAL_ERROR "Expected diagnostic was not found\n${output}")
+endif()
 ]=]
   )
-  # CTest inverts WILL_FAIL, so this verifier fails only for the expected rejection.
   add_test(
     NAME AntEditorInvalidProject
     COMMAND "${CMAKE_COMMAND}"
@@ -72,9 +73,6 @@ message(FATAL_ERROR "${output}")
       "-DANT_INVALID_PROJECT_ARGUMENT=--project=MissingProject.antproject"
       "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to open project"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
-  )
-  set_tests_properties(AntEditorInvalidProject PROPERTIES
-    WILL_FAIL TRUE
   )
 
   add_test(
@@ -85,9 +83,6 @@ message(FATAL_ERROR "${output}")
       "-DANT_INVALID_PROJECT_DIAGNOSTIC=content root does not exist"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
   )
-  set_tests_properties(AntEditorInvalidContentRoot PROPERTIES
-    WILL_FAIL TRUE
-  )
 
   add_test(
     NAME AntEditorMissingDemoAssets
@@ -96,9 +91,6 @@ message(FATAL_ERROR "${output}")
       "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/MissingDemoAssetsProject/MissingDemoAssets.antproject"
       "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to load editor demo mesh"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
-  )
-  set_tests_properties(AntEditorMissingDemoAssets PROPERTIES
-    WILL_FAIL TRUE
   )
 
   if(WIN32)

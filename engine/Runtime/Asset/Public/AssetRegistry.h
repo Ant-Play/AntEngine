@@ -43,6 +43,14 @@ namespace Ant::Asset
     class AssetRegistry final
     {
     public:
+        enum class ScanOperation
+        {
+            InspectEntryType,
+            InspectRegularFile,
+            MapRelativePath,
+            InspectMetadata,
+        };
+
         struct DirectoryAccessProbeResult final
         {
             std::error_code m_Error;
@@ -51,9 +59,13 @@ namespace Ant::Asset
 
         using DirectoryAccessProbe =
             std::function<DirectoryAccessProbeResult(const std::filesystem::path&)>;
+        using ScanOperationProbe =
+            std::function<std::error_code(ScanOperation, const std::filesystem::path&)>;
 
         AssetRegistry() = default;
-        explicit AssetRegistry(DirectoryAccessProbe directoryAccessProbe);
+        explicit AssetRegistry(
+            DirectoryAccessProbe directoryAccessProbe,
+            ScanOperationProbe scanOperationProbe = {});
 
         void Clear();
 
@@ -86,6 +98,9 @@ namespace Ant::Asset
     private:
         [[nodiscard]] DirectoryAccessProbeResult ProbeDirectoryAccess(
             const std::filesystem::path& directory) const;
+        [[nodiscard]] std::error_code ProbeScanOperation(
+            ScanOperation operation,
+            const std::filesystem::path& path) const;
         void RebuildIndexes();
         void AddDiagnostic(
             AssetDiagnosticSeverity severity,
@@ -99,5 +114,6 @@ namespace Ant::Asset
         std::map<std::string, std::size_t> m_ById;
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
         DirectoryAccessProbe m_DirectoryAccessProbe;
+        ScanOperationProbe m_ScanOperationProbe;
     };
 }

@@ -80,11 +80,36 @@ namespace Ant::Asset
             bool m_bCommitted = false;
         };
 
+        class ActiveAssetLoadContextGuard final
+        {
+        public:
+            ActiveAssetLoadContextGuard(
+                AssetLoadContext*& activeContext,
+                AssetLoadContext& context) noexcept
+                : m_ActiveContext(activeContext)
+                , m_PreviousContext(activeContext)
+            {
+                m_ActiveContext = &context;
+            }
+
+            ActiveAssetLoadContextGuard(const ActiveAssetLoadContextGuard&) = delete;
+            ActiveAssetLoadContextGuard& operator=(const ActiveAssetLoadContextGuard&) = delete;
+
+            ~ActiveAssetLoadContextGuard()
+            {
+                m_ActiveContext = m_PreviousContext;
+            }
+
+        private:
+            AssetLoadContext*& m_ActiveContext;
+            AssetLoadContext* m_PreviousContext = nullptr;
+        };
+
         [[nodiscard]] AssetLoadResult ValidateReferenceMatchesData(
             const AssetReference& reference,
             const AssetData& data)
         {
-            if (reference.GetAssetPath().IsValid() &&
+            if (!reference.IsPersistent() && reference.GetAssetPath().IsValid() &&
                 reference.GetAssetPath() != data.m_Path)
             {
                 return AssetLoadResult{
@@ -206,8 +231,14 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
     {
+        if (m_ActiveLoadContext != nullptr)
+        {
+            return LoadReference(reference, *m_ActiveLoadContext);
+        }
+
         AssetLoadContext context;
         AssetLoadTransaction transaction(*this, context);
+        ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
         AssetLoadResult result = LoadReference(reference, context);
         if (result.IsValid())
         {
@@ -226,7 +257,21 @@ namespace Ant::Asset
         }
         if (reference.IsPersistent())
         {
-            if (const AssetData* data = m_Registry->FindById(reference.GetId()))
+            const AssetData* data = nullptr;
+            if (reference.GetAssetPath().IsValid())
+            {
+                const AssetData* pathData =
+                    m_Registry->FindByPath(reference.GetAssetPath());
+                if (pathData != nullptr && pathData->m_Id == reference.GetId())
+                {
+                    data = pathData;
+                }
+            }
+            if (data == nullptr)
+            {
+                data = m_Registry->FindById(reference.GetId());
+            }
+            if (data != nullptr)
             {
                 AssetLoadResult validation = ValidateReferenceMatchesData(reference, *data);
                 if (!validation.IsValid())
@@ -260,8 +305,21 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetPath& path)
     {
+        if (m_ActiveLoadContext != nullptr)
+        {
+            if (m_Registry == nullptr)
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
+            }
+            const AssetData* data = m_Registry->FindByPath(path);
+            return data != nullptr
+                ? LoadData(*data, *m_ActiveLoadContext)
+                : AssetLoadResult{ .m_ErrorMessage = "missing asset " + path.ToString() };
+        }
+
         AssetLoadContext context;
         AssetLoadTransaction transaction(*this, context);
+        ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
         if (m_Registry == nullptr)
         {
             return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
@@ -311,6 +369,23 @@ namespace Ant::Asset
             return {};
         }
         return IsLoaded(found->second) ? found->second : AssetHandle{};
+    }
+
+    AssetReference AssetManager::GetAssetReference(AssetHandle handle) const
+    {
+        const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
+        if (asset == nullptr)
+        {
+            return {};
+        }
+        if (asset->m_Data.m_Id.IsPersistent())
+        {
+            return AssetReference::FromIdAndPath(
+                asset->m_Data.m_Id,
+                asset->m_Data.m_Path,
+                asset->m_Data.m_Type);
+        }
+        return AssetReference(asset->m_Data.m_Path.ToString());
     }
 
     bool AssetManager::Release(AssetHandle handle)
@@ -401,22 +476,10 @@ namespace Ant::Asset
         }
         AssetLoadStackGuard loadStackGuard(context.m_LoadStack, data.m_Path);
 
+        const std::size_t importAcquisitionStart = context.m_AcquiredHandles.size();
         AssetImportResult importResult = m_Importer->Import(data);
-        const auto releaseImportedDependencies =
-            [this](LoadedAsset& importedAsset)
-            {
-                for (auto dependent = importedAsset.m_DependentHandles.rbegin();
-                     dependent != importedAsset.m_DependentHandles.rend();
-                     ++dependent)
-                {
-                    const bool bReleased = Release(*dependent);
-                    (void)bReleased;
-                }
-                importedAsset.m_DependentHandles.clear();
-            };
         if (!importResult.IsValid())
         {
-            releaseImportedDependencies(importResult.m_LoadedAsset);
             ANT_LOG(
                 LogAssetManager,
                 Warning,
@@ -425,12 +488,18 @@ namespace Ant::Asset
                 importResult.m_ErrorMessage);
             return AssetLoadResult{ .m_ErrorMessage = importResult.m_ErrorMessage };
         }
+        if (context.m_AcquiredHandles.size() != importAcquisitionStart)
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "importer performed unmanaged asset loads for " +
+                    data.m_Path.ToString(),
+            };
+        }
 
         LoadedAsset& importedAsset = importResult.m_LoadedAsset;
         AssetLoadResult importedAssetValidation = ValidateImportedAsset(importedAsset, data);
         if (!importedAssetValidation.IsValid())
         {
-            releaseImportedDependencies(importedAsset);
             return importedAssetValidation;
         }
         if (importedAsset.m_Type == AssetType::Material && importedAsset.m_Material != nullptr)

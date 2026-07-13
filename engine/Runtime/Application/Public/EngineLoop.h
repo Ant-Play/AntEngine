@@ -76,12 +76,21 @@ namespace Ant::Application
         void OnWindowClose(IWindow& window) override;
 
     private:
+        enum class State
+        {
+            Exited,
+            Initializing,
+            Running,
+            Exiting,
+        };
+
         void Fail(EngineExitCode exitCode, std::string message);
 
         EngineLoopDesc m_Desc;
         Ant::UniquePtr<IApplication> m_Application;
         Ant::SharedPtr<IWindow> m_MainWindow;
-        bool m_bInitialized = false;
+        State m_State = State::Exited;
+        bool m_bListenerInitEntered = false;
         bool m_bExitRequested = false;
         std::uint32_t m_FrameCounter = 0;
         EngineExitCode m_ExitCode = EngineExitCode::Success;

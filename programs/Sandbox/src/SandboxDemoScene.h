@@ -187,8 +187,10 @@ namespace Ant::Sandbox
         {
             Ant::Scene::StaticMeshComponent& staticMesh =
                 meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
-            staticMesh.SetMaterialReference(Ant::Asset::AssetReference(materialPath.ToString()));
+            staticMesh.SetStaticMeshReference(
+                assetManager.GetAssetReference(meshLoad.m_Handle));
+            staticMesh.SetMaterialReference(
+                assetManager.GetAssetReference(materialLoad.m_Handle));
             staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
             staticMesh.SetLoadedMaterialHandle(materialLoad.m_Handle);
             meshActor->SetRootComponent(&staticMesh);
@@ -198,7 +200,8 @@ namespace Ant::Sandbox
         {
             Ant::Scene::StaticMeshComponent& staticMesh =
                 backMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            staticMesh.SetStaticMeshReference(
+                assetManager.GetAssetReference(meshLoad.m_Handle));
             staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
             staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f));
             backMeshActor->SetRootComponent(&staticMesh);

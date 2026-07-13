@@ -220,11 +220,43 @@ TEST_CASE("AssetManager caches loads by stable identity and invalidates stale ha
     CHECK(manager.GetLoadedCount() == 0);
 }
 
-TEST_CASE("AssetManager validates persistent references against path and type", "[Asset][Manager][M9]")
+TEST_CASE("AssetManager builds canonical references from loaded assets", "[Asset][Manager][Identity][M9]")
 {
     const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
     Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
     Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetPath meshPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetData* meshData = registry.FindByPath(meshPath);
+    REQUIRE(meshData != nullptr);
+
+    const Ant::Asset::AssetLoadResult load = manager.Load(meshPath);
+    REQUIRE(load.IsValid());
+    const Ant::Asset::AssetReference reference = manager.GetAssetReference(load.m_Handle);
+
+    CHECK(reference.IsPersistent());
+    CHECK(reference.GetId() == meshData->m_Id);
+    CHECK(reference.GetAssetPath() == meshData->m_Path);
+    CHECK(reference.GetTypeHint() == meshData->m_Type);
+    CHECK_FALSE(manager.GetAssetReference(Ant::Asset::AssetHandle{}).IsValid());
+
+    REQUIRE(manager.Release(load.m_Handle));
+    CHECK_FALSE(manager.GetAssetReference(load.m_Handle).IsValid());
+}
+
+TEST_CASE("AssetManager treats persistent ids as authoritative while validating type", "[Asset][Manager][M9]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            return MakeMaterialImportResult(request, {}, "PersistentMaterial");
+        });
     Ant::Asset::AssetManager manager(registry, importer);
 
     const Ant::Asset::AssetData* mesh = registry.FindByPath(
@@ -240,8 +272,10 @@ TEST_CASE("AssetManager validates persistent references against path and type", 
             mesh->m_Path,
             Ant::Asset::AssetType::Material);
     const Ant::Asset::AssetLoadResult pathMismatch = manager.Load(mismatchedPath);
-    CHECK_FALSE(pathMismatch.IsValid());
-    CHECK(pathMismatch.GetErrorMessage().find("id/path mismatch") != std::string::npos);
+    REQUIRE(pathMismatch.IsValid());
+    CHECK(manager.ResolveMaterial(pathMismatch.m_Handle) != nullptr);
+    CHECK(manager.GetAssetReference(pathMismatch.m_Handle).GetAssetPath() == material->m_Path);
+    CHECK(manager.Release(pathMismatch.m_Handle));
 
     const Ant::Asset::AssetReference mismatchedType =
         Ant::Asset::AssetReference::FromIdAndPath(
@@ -307,6 +341,18 @@ TEST_CASE("AssetManager keeps duplicate persistent ids path-correct and canonica
     CHECK(manager.FindLoadedHandle(pathA) == loadA.m_Handle);
     CHECK(manager.FindLoadedHandle(pathB) == loadB.m_Handle);
     CHECK(manager.GetLoadedCount() == 2);
+
+    const Ant::Asset::AssetData* dataB = registry.FindByPath(pathB);
+    REQUIRE(dataB != nullptr);
+    const Ant::Asset::AssetReference referenceB = Ant::Asset::AssetReference::FromIdAndPath(
+        dataB->m_Id,
+        pathB,
+        Ant::Asset::AssetType::Texture);
+    const Ant::Asset::AssetLoadResult loadBByReference = manager.Load(referenceB);
+    REQUIRE(loadBByReference.IsValid());
+    CHECK(loadBByReference.m_Handle == loadB.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(loadB.m_Handle) == 2);
+    CHECK(manager.Release(loadBByReference.m_Handle));
 
     CHECK(manager.Release(loadA.m_Handle));
     CHECK(manager.IsLoaded(loadB.m_Handle));
@@ -379,7 +425,7 @@ TEST_CASE("AssetManager rejects malformed successful importer results before loa
     }
 }
 
-TEST_CASE("AssetManager rolls back valid dependencies from rejected importer output", "[Asset][Manager][M9]")
+TEST_CASE("AssetManager never releases borrowed handles from rejected importer output", "[Asset][Manager][Transaction][Ownership]")
 {
     const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
     Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
@@ -388,28 +434,61 @@ TEST_CASE("AssetManager rolls back valid dependencies from rejected importer out
     const Ant::Asset::AssetPath rejectedPath =
         ParseAssetPath("asset://Game/Textures/Checker.anttex");
 
+    for (const bool bImporterReportsSuccess : { false, true })
+    {
+        CAPTURE(bImporterReportsSuccess);
+        Ant::Asset::AssetHandle borrowedHandle;
+        Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+        importer.Register(
+            Ant::Asset::AssetType::Texture,
+            ".anttex",
+            [&borrowedHandle, bImporterReportsSuccess](
+                const Ant::Asset::AssetImportRequest& request)
+            {
+                Ant::Asset::AssetImportResult result = bImporterReportsSuccess
+                    ? MakeTextureImportResult(request)
+                    : Ant::Asset::AssetImportResult{
+                        .m_ErrorMessage = "rejected importer sentinel",
+                    };
+                result.m_LoadedAsset.m_DependentHandles.push_back(borrowedHandle);
+                return result;
+            });
+        Ant::Asset::AssetManager manager(registry, importer);
+
+        const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+        REQUIRE(preloaded.IsValid());
+        borrowedHandle = preloaded.m_Handle;
+        const std::size_t loadedCountBefore = manager.GetLoadedCount();
+        const std::uint32_t referenceCountBefore =
+            manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+        const Ant::Asset::AssetLoadResult rejected = manager.Load(rejectedPath);
+
+        CHECK_FALSE(rejected.IsValid());
+        CHECK(manager.GetLoadedCount() == loadedCountBefore);
+        CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+        CHECK_FALSE(manager.FindLoadedHandle(rejectedPath).IsValid());
+        CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    }
+}
+
+TEST_CASE("AssetManager rolls back reentrant loads when an importer fails", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath throwingPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
     Ant::Asset::AssetManager* managerPtr = nullptr;
-    Ant::Asset::AssetImporter importer;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
     importer.Register(
-        Ant::Asset::AssetType::StaticMesh,
-        ".antmesh",
-        [](const Ant::Asset::AssetImportRequest& request)
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&managerPtr, dependencyPath](
+            const Ant::Asset::AssetImportRequest&) -> Ant::Asset::AssetImportResult
         {
-            Ant::Asset::LoadedAsset loaded;
-            loaded.m_Data = request.m_Data;
-            loaded.m_Type = Ant::Asset::AssetType::StaticMesh;
-            loaded.m_StaticMesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>();
-            return Ant::Asset::AssetImportResult{
-                .m_bSuccess = true,
-                .m_LoadedAsset = std::move(loaded),
-            };
-        });
-    importer.Register(
-        Ant::Asset::AssetType::Texture,
-        ".anttex",
-        [&managerPtr, dependencyPath](const Ant::Asset::AssetImportRequest& request)
-        {
-            Ant::Asset::AssetImportResult result = MakeTextureImportResult(request);
             const Ant::Asset::AssetLoadResult dependency = managerPtr->Load(dependencyPath);
             if (!dependency.IsValid())
             {
@@ -417,8 +496,7 @@ TEST_CASE("AssetManager rolls back valid dependencies from rejected importer out
                     .m_ErrorMessage = dependency.GetErrorMessage(),
                 };
             }
-            result.m_LoadedAsset.m_DependentHandles.push_back(dependency.m_Handle);
-            return result;
+            throw std::runtime_error("throw after reentrant load");
         });
     Ant::Asset::AssetManager manager(registry, importer);
     managerPtr = &manager;
@@ -429,13 +507,57 @@ TEST_CASE("AssetManager rolls back valid dependencies from rejected importer out
     const std::uint32_t referenceCountBefore =
         manager.GetReferenceCountForTesting(preloaded.m_Handle);
 
-    const Ant::Asset::AssetLoadResult rejected = manager.Load(rejectedPath);
+    const Ant::Asset::AssetLoadResult result = manager.Load(throwingPath);
 
-    CHECK_FALSE(rejected.IsValid());
-    CHECK(rejected.GetErrorMessage().find("prepopulated dependencies") != std::string::npos);
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("throw after reentrant load") != std::string::npos);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
-    CHECK_FALSE(manager.FindLoadedHandle(rejectedPath).IsValid());
+    CHECK_FALSE(manager.FindLoadedHandle(throwingPath).IsValid());
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+}
+
+TEST_CASE("AssetManager rejects successful importers with unmanaged reentrant loads", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh");
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    Ant::Asset::AssetManager* managerPtr = nullptr;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&managerPtr, dependencyPath](const Ant::Asset::AssetImportRequest& request)
+        {
+            const Ant::Asset::AssetLoadResult dependency = managerPtr->Load(dependencyPath);
+            if (!dependency.IsValid())
+            {
+                return Ant::Asset::AssetImportResult{
+                    .m_ErrorMessage = dependency.GetErrorMessage(),
+                };
+            }
+            return MakeMaterialImportResult(request, {}, "UnmanagedDependency");
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+    managerPtr = &manager;
+
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(dependencyPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(rootPath);
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("unmanaged asset loads") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(dependencyPath) == preloaded.m_Handle);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
 }
 

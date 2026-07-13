@@ -203,6 +203,21 @@ namespace
         Ant::Status Tick(Ant::Application::EngineLoop&, double) override { return m_Tick; }
         void OnExit(Ant::Application::EngineLoop&) override { ++m_ExitCount; }
     };
+
+    class ReentrantExitListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        void OnExit(Ant::Application::EngineLoop& loop) override
+        {
+            ++m_ExitCount;
+            if (m_ExitCount == 1)
+            {
+                loop.Exit();
+            }
+        }
+
+        int m_ExitCount = 0;
+    };
 }
 
 TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Application][EngineLoop]")
@@ -243,6 +258,38 @@ TEST_CASE("EngineLoop returns the listener initialization failure code", "[Appli
     CHECK(result == static_cast<int>(
         Ant::Application::EngineExitCode::ListenerInitializationFailed));
     CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop Init reports listener failure and cleans up partial initialization", "[Application][EngineLoop][Status][Lifecycle]")
+{
+    Ant::Application::EngineLoop loop(Ant::MakeUnique<TestApplication>());
+    StatusListener listener;
+    listener.m_Init = Ant::Status::Failure("listener initialization failed");
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+
+    CHECK_FALSE(loop.Init(desc));
+    CHECK(loop.IsExitRequested());
+    CHECK(loop.GetMainWindow() == nullptr);
+    CHECK(listener.m_ExitCount == 1);
+
+    loop.Exit();
+    CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop ignores Exit reentry from OnExit", "[Application][EngineLoop][Status][Lifecycle]")
+{
+    Ant::Application::EngineLoop loop(Ant::MakeUnique<TestApplication>());
+    ReentrantExitListener listener;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    desc.m_MaxFrames = 1;
+
+    CHECK(loop.Run(desc) == static_cast<int>(Ant::Application::EngineExitCode::Success));
+    CHECK(listener.m_ExitCount == 1);
+    CHECK(loop.GetMainWindow() == nullptr);
 }
 
 TEST_CASE("EngineLoop returns the listener tick failure code", "[Application][EngineLoop][Status]")

@@ -62,8 +62,11 @@ namespace Ant::Asset
         }
     }
 
-    AssetRegistry::AssetRegistry(DirectoryAccessProbe directoryAccessProbe)
+    AssetRegistry::AssetRegistry(
+        DirectoryAccessProbe directoryAccessProbe,
+        ScanOperationProbe scanOperationProbe)
         : m_DirectoryAccessProbe(std::move(directoryAccessProbe))
+        , m_ScanOperationProbe(std::move(scanOperationProbe))
     {
     }
 
@@ -182,14 +185,20 @@ namespace Ant::Asset
                 const std::filesystem::path entryPath = it->path();
                 const int entryDepth = it.depth();
                 bool bExpectedDescent = false;
-                std::error_code entryTypeError;
-                const std::filesystem::file_status entryType = it->symlink_status(entryTypeError);
+                std::error_code entryTypeError =
+                    ProbeScanOperation(ScanOperation::InspectEntryType, entryPath);
+                std::filesystem::file_status entryType;
+                if (!entryTypeError)
+                {
+                    entryType = it->symlink_status(entryTypeError);
+                }
                 if (entryTypeError)
                 {
                     staging.AddDiagnostic(
                         AssetDiagnosticSeverity::Error,
                         DescribeFilesystemError("could not inspect content entry", entryPath, entryTypeError),
                         entryPath);
+                    return makeFatalResult();
                 }
                 else if (std::filesystem::is_directory(entryType))
                 {
@@ -209,8 +218,10 @@ namespace Ant::Asset
                 }
                 else
                 {
-                    std::error_code regularFileError;
-                    const bool bIsRegularFile = it->is_regular_file(regularFileError);
+                    std::error_code regularFileError =
+                        ProbeScanOperation(ScanOperation::InspectRegularFile, entryPath);
+                    const bool bIsRegularFile =
+                        !regularFileError && it->is_regular_file(regularFileError);
                     if (regularFileError)
                     {
                         staging.AddDiagnostic(
@@ -220,19 +231,26 @@ namespace Ant::Asset
                                 entryPath,
                                 regularFileError),
                             entryPath);
+                        return makeFatalResult();
                     }
                     else if (bIsRegularFile && IsRecognizedAssetFile(entryPath))
                     {
                         ++scannedFileCount;
-                        std::error_code relativeError;
-                        const std::filesystem::path relativePath =
-                            std::filesystem::relative(entryPath, root.m_Path, relativeError);
+                        std::error_code relativeError =
+                            ProbeScanOperation(ScanOperation::MapRelativePath, entryPath);
+                        std::filesystem::path relativePath;
+                        if (!relativeError)
+                        {
+                            relativePath =
+                                std::filesystem::relative(entryPath, root.m_Path, relativeError);
+                        }
                         if (relativeError)
                         {
                             staging.AddDiagnostic(
                                 AssetDiagnosticSeverity::Error,
                                 DescribeFilesystemError("could not map asset source", entryPath, relativeError),
                                 entryPath);
+                            return makeFatalResult();
                         }
                         else
                         {
@@ -244,6 +262,7 @@ namespace Ant::Asset
                                     AssetDiagnosticSeverity::Error,
                                     assetPath.GetError(),
                                     entryPath);
+                                return makeFatalResult();
                             }
                             else
                             {
@@ -254,8 +273,10 @@ namespace Ant::Asset
                                 data.m_DisplayName = entryPath.stem().string();
 
                                 const std::filesystem::path metadataPath = MetadataPathForSource(entryPath);
-                                std::error_code metadataExistsError;
+                                std::error_code metadataExistsError =
+                                    ProbeScanOperation(ScanOperation::InspectMetadata, metadataPath);
                                 const bool bMetadataExists =
+                                    !metadataExistsError &&
                                     std::filesystem::exists(metadataPath, metadataExistsError);
                                 if (metadataExistsError)
                                 {
@@ -267,6 +288,7 @@ namespace Ant::Asset
                                             metadataExistsError),
                                         metadataPath,
                                         data.m_Path);
+                                    return makeFatalResult();
                                 }
                                 else if (bMetadataExists)
                                 {
@@ -417,6 +439,15 @@ namespace Ant::Asset
             .m_Error = accessError,
             .m_bHasEntries = !accessError && probe != end,
         };
+    }
+
+    std::error_code AssetRegistry::ProbeScanOperation(
+        ScanOperation operation,
+        const std::filesystem::path& path) const
+    {
+        return m_ScanOperationProbe
+            ? m_ScanOperationProbe(operation, path)
+            : std::error_code{};
     }
 
     const AssetData* AssetRegistry::FindById(const AssetId& id) const noexcept

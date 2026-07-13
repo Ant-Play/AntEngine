@@ -612,6 +612,37 @@ TEST_CASE("AntEditor demo scene balances one mesh acquisition per component", "[
     REQUIRE(materialHandle.IsValid());
     CHECK(context.GetAssetManager().GetReferenceCountForTesting(meshHandle) == 2);
     CHECK(context.GetAssetManager().GetReferenceCountForTesting(materialHandle) == 1);
+
+    int meshReferenceCount = 0;
+    int materialReferenceCount = 0;
+    context.GetWorld().ForEachActor(
+        [&](const Ant::Scene::Actor& actor)
+        {
+            const auto* component = actor.GetComponent<Ant::Scene::StaticMeshComponent>();
+            if (component == nullptr)
+            {
+                return;
+            }
+
+            const Ant::Asset::AssetReference& meshReference =
+                component->GetStaticMeshReference();
+            REQUIRE(meshReference.IsPersistent());
+            CHECK(meshReference.GetId().ToString() ==
+                "11111111-2222-3333-4444-555555555555");
+            ++meshReferenceCount;
+
+            const Ant::Asset::AssetReference& materialReference =
+                component->GetMaterialReference();
+            if (materialReference.IsValid())
+            {
+                REQUIRE(materialReference.IsPersistent());
+                CHECK(materialReference.GetId().ToString() ==
+                    "22222222-3333-4444-5555-666666666666");
+                ++materialReferenceCount;
+            }
+        });
+    CHECK(meshReferenceCount == 2);
+    CHECK(materialReferenceCount == 1);
 }
 
 TEST_CASE("EditorContext rolls back scene dependency loads when validation fails", "[Editor][Asset][Scene][M9][Atomic]")
@@ -661,7 +692,7 @@ TEST_CASE("EditorContext rolls back scene dependency loads when validation fails
     CHECK_FALSE(cleanupError);
 }
 
-TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on reopen", "[Editor][Asset][Scene][M9]")
+TEST_CASE("EditorContext preserves scene identity across asset rename and reopen", "[Editor][Asset][Scene][M9]")
 {
     const std::string expectedMeshReference =
         "AssetRef(Id=11111111-2222-3333-4444-555555555555, Path=asset://Game/Meshes/Triangle.antmesh, Type=StaticMesh)";
@@ -765,6 +796,19 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
         scene << saved.m_Text;
     }
 
+    const std::filesystem::path oldMeshFile =
+        tempProjectRoot / "Content" / "Meshes" / "Triangle.antmesh";
+    const std::filesystem::path oldMeshMetadata =
+        tempProjectRoot / "Content" / "Meshes" / "Triangle.antmeta";
+    const std::filesystem::path renamedMeshFile =
+        tempProjectRoot / "Content" / "Meshes" / "RenamedTriangle.antmesh";
+    const std::filesystem::path renamedMeshMetadata =
+        tempProjectRoot / "Content" / "Meshes" / "RenamedTriangle.antmeta";
+    std::filesystem::rename(oldMeshFile, renamedMeshFile);
+    std::filesystem::rename(oldMeshMetadata, renamedMeshMetadata);
+    const Ant::Asset::AssetPath renamedMeshPath = Ant::Asset::AssetPath::Parse(
+        "asset://Game/Meshes/RenamedTriangle.antmesh").GetValue();
+
     REQUIRE(context.RescanProject().IsValid());
     CHECK(context.GetAssetManager().ResolveStaticMesh(firstMeshHandle) == nullptr);
     CHECK(context.GetAssetManager().ResolveMaterial(firstMaterialHandle) == nullptr);
@@ -787,8 +831,9 @@ TEST_CASE("EditorContext preserves scene identity and rebinds asset handles on r
     CHECK(reopenedMesh->GetLoadedStaticMeshHandle().IsValid());
     CHECK(reopenedMesh->GetLoadedMaterialHandle().IsValid());
     CHECK(reopenedMesh->GetLoadedStaticMeshHandle() ==
-        context.GetAssetManager().FindLoadedHandle(
-            reopenedMesh->GetStaticMeshReference().GetAssetPath()));
+        context.GetAssetManager().FindLoadedHandle(renamedMeshPath));
+    CHECK(context.GetAssetManager().GetAssetReference(
+        reopenedMesh->GetLoadedStaticMeshHandle()).GetAssetPath() == renamedMeshPath);
     CHECK(reopenedMesh->GetLoadedMaterialHandle() ==
         context.GetAssetManager().FindLoadedHandle(
             reopenedMesh->GetMaterialReference().GetAssetPath()));
@@ -807,6 +852,8 @@ TEST_CASE("AssetBrowserPanel routes scene load through EditorContext", "[Editor]
     const std::string source = ReadEditorImGuiSource("AssetBrowserPanel.cpp");
 
     CHECK(source.find("LoadSceneAsset") != std::string::npos);
+    CHECK(source.find("GetAssetReference") != std::string::npos);
+    CHECK(source.find("AssetReference(entry.m_AssetPathText)") == std::string::npos);
 }
 
 TEST_CASE("EditorContext rescans project content roots for Asset Browser", "[Editor][Asset][M9]")

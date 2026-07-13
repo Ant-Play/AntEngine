@@ -135,8 +135,10 @@ namespace Ant::Editor
             frontMeshActor->SetDebugLabel("Editor Triangle");
             Ant::Scene::StaticMeshComponent& staticMesh =
                 frontMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
-            staticMesh.SetMaterialReference(Ant::Asset::AssetReference(materialPath.ToString()));
+            staticMesh.SetStaticMeshReference(
+                assetManager.GetAssetReference(meshLoad.m_Handle));
+            staticMesh.SetMaterialReference(
+                assetManager.GetAssetReference(materialLoad.m_Handle));
             if (meshLoad.IsValid())
             {
                 staticMesh.SetLoadedStaticMeshHandle(meshLoad.m_Handle);
@@ -153,7 +155,8 @@ namespace Ant::Editor
             backMeshActor->SetDebugLabel("Editor Back Triangle");
             Ant::Scene::StaticMeshComponent& staticMesh =
                 backMeshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-            staticMesh.SetStaticMeshReference(Ant::Asset::AssetReference(meshPath.ToString()));
+            staticMesh.SetStaticMeshReference(
+                assetManager.GetAssetReference(backMeshLoad.m_Handle));
             staticMesh.SetLoadedStaticMeshHandle(backMeshLoad.m_Handle);
             staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.12f, 0.42f, 1.0f, 1.0f));
             backMeshActor->SetRootComponent(&staticMesh);

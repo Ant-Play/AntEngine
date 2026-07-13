@@ -34,12 +34,18 @@ namespace Ant::Application
 
     bool EngineLoop::Init(const EngineLoopDesc& desc)
     {
-        if (m_bInitialized)
+        if (m_State == State::Running)
         {
             return true;
         }
+        if (m_State != State::Exited)
+        {
+            return false;
+        }
 
+        m_State = State::Initializing;
         m_Desc = desc;
+        m_bListenerInitEntered = false;
         m_bExitRequested = false;
         m_FrameCounter = 0;
         m_ExitCode = EngineExitCode::Success;
@@ -47,6 +53,7 @@ namespace Ant::Application
         if (!PreInit())
         {
             Fail(EngineExitCode::ApplicationInitializationFailed, "Failed to create platform application");
+            Exit();
             return false;
         }
 
@@ -55,25 +62,33 @@ namespace Ant::Application
         if (!m_MainWindow)
         {
             Fail(EngineExitCode::ApplicationInitializationFailed, "Failed to create main window");
+            Exit();
             return false;
         }
 
-        m_bInitialized = true;
         if (m_Desc.m_Listener != nullptr)
         {
+            m_bListenerInitEntered = true;
             const Ant::Status initStatus = m_Desc.m_Listener->OnInit(*this);
             if (!initStatus)
             {
                 Fail(EngineExitCode::ListenerInitializationFailed, initStatus.GetError());
+                Exit();
+                return false;
             }
         }
 
+        if (m_State != State::Initializing)
+        {
+            return false;
+        }
+        m_State = State::Running;
         return true;
     }
 
     void EngineLoop::Tick()
     {
-        ANT_CHECK(m_bInitialized);
+        ANT_CHECK(m_State == State::Running);
 
         Ant::Core::App::UpdateTime();
         m_Application->PumpMessages(static_cast<float>(Ant::Core::App::GetDeltaTime()));
@@ -102,15 +117,17 @@ namespace Ant::Application
 
     void EngineLoop::Exit()
     {
-        if (!m_bInitialized)
+        if (m_State == State::Exited || m_State == State::Exiting)
         {
             return;
         }
 
-        if (m_Desc.m_Listener != nullptr)
+        m_State = State::Exiting;
+        if (m_bListenerInitEntered && m_Desc.m_Listener != nullptr)
         {
             m_Desc.m_Listener->OnExit(*this);
         }
+        m_bListenerInitEntered = false;
 
         if (m_MainWindow)
         {
@@ -118,7 +135,7 @@ namespace Ant::Application
             m_MainWindow.Reset();
         }
 
-        m_bInitialized = false;
+        m_State = State::Exited;
         ANT_LOG(LogEngineLoop, Display, "Engine loop exited");
     }
 

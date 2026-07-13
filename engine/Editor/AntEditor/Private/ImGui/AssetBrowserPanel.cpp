@@ -91,7 +91,8 @@ namespace Ant::Editor
                                     Ant::Scene::StaticMeshComponent& mesh =
                                         actor->AddComponent<Ant::Scene::StaticMeshComponent>();
                                     mesh.SetStaticMeshReference(
-                                        Ant::Asset::AssetReference(entry.m_AssetPathText));
+                                        m_Context.GetAssetManager().GetAssetReference(
+                                            loadResult.m_Handle));
                                     mesh.SetLoadedStaticMeshHandle(loadResult.m_Handle);
                                     actor->SetRootComponent(&mesh);
                                     m_Context.GetSelection().SetSelectedActor(actorHandle);

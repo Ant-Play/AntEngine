@@ -4,6 +4,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <array>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -426,6 +427,103 @@ TEST_CASE("AssetRegistry preserves its published snapshot when a content root is
     CHECK(registry.GetDiagnostics().empty());
     CHECK(registry.FindByPath(
         Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue()) != nullptr);
+}
+
+TEST_CASE("AssetRegistry preserves its published snapshot on entry filesystem failures", "[Asset][Registry][Atomic][EntryError]")
+{
+    using ScanOperation = Ant::Asset::AssetRegistry::ScanOperation;
+    constexpr std::array operations{
+        ScanOperation::InspectEntryType,
+        ScanOperation::InspectRegularFile,
+        ScanOperation::MapRelativePath,
+        ScanOperation::InspectMetadata,
+    };
+
+    for (const ScanOperation operation : operations)
+    {
+        CAPTURE(static_cast<int>(operation));
+        bool bInjectFailure = false;
+        Ant::Asset::AssetRegistry registry(
+            Ant::Asset::AssetRegistry::DirectoryAccessProbe{},
+            [&bInjectFailure, operation](
+                ScanOperation candidate,
+                const std::filesystem::path& path)
+            {
+                const std::filesystem::path expectedExtension =
+                    operation == ScanOperation::InspectMetadata ? ".antmeta" : ".anttex";
+                if (bInjectFailure && candidate == operation &&
+                    path.extension() == expectedExtension)
+                {
+                    return std::make_error_code(std::errc::permission_denied);
+                }
+                return std::error_code{};
+            });
+
+        const Ant::Project::ProjectContext context = OpenSampleProject();
+        REQUIRE(registry.ScanContentRoots(context).m_bPublished);
+        const std::vector<Ant::Asset::AssetData> publishedAssets = registry.EnumerateAssets();
+        const std::vector<Ant::Asset::AssetDiagnostic> publishedDiagnostics =
+            registry.GetDiagnostics();
+        REQUIRE(publishedAssets.size() == 4);
+
+        bInjectFailure = true;
+        const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(context);
+
+        CHECK_FALSE(scanResult.m_bPublished);
+        CHECK(scanResult.HasFatalErrors());
+        REQUIRE_FALSE(scanResult.m_Diagnostics.empty());
+        CHECK(
+            scanResult.m_Diagnostics.front().m_SourceFile.extension() ==
+            (operation == ScanOperation::InspectMetadata ? ".antmeta" : ".anttex"));
+        const std::vector<Ant::Asset::AssetData> assetsAfterFailure = registry.EnumerateAssets();
+        REQUIRE(assetsAfterFailure.size() == publishedAssets.size());
+        for (std::size_t index = 0; index < publishedAssets.size(); ++index)
+        {
+            CHECK(assetsAfterFailure[index].m_Path == publishedAssets[index].m_Path);
+            CHECK(assetsAfterFailure[index].m_Id == publishedAssets[index].m_Id);
+        }
+        REQUIRE(registry.GetDiagnostics().size() == publishedDiagnostics.size());
+    }
+}
+
+TEST_CASE("AssetRegistry rejects an asset source that cannot form an asset path", "[Asset][Registry][Atomic][AssetPath]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProject();
+    Ant::Asset::AssetRegistry registry;
+    REQUIRE(registry.ScanContentRoots(context).m_bPublished);
+    const std::vector<Ant::Asset::AssetData> publishedAssets = registry.EnumerateAssets();
+
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-InvalidAssetPath");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot);
+    {
+        std::ofstream source(tempRoot / "Visible.anttex");
+        source << "visible";
+    }
+
+    const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(
+        "InvalidAssetPath",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "", .m_Path = tempRoot },
+        });
+
+    CHECK_FALSE(scanResult.m_bPublished);
+    CHECK(scanResult.HasFatalErrors());
+    REQUIRE_FALSE(scanResult.m_Diagnostics.empty());
+    CHECK(scanResult.m_Diagnostics.front().m_SourceFile == tempRoot / "Visible.anttex");
+    const std::vector<Ant::Asset::AssetData> assetsAfterFailure = registry.EnumerateAssets();
+    REQUIRE(assetsAfterFailure.size() == publishedAssets.size());
+    for (std::size_t index = 0; index < publishedAssets.size(); ++index)
+    {
+        CHECK(assetsAfterFailure[index].m_Path == publishedAssets[index].m_Path);
+        CHECK(assetsAfterFailure[index].m_Id == publishedAssets[index].m_Id);
+    }
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
 }
 
 TEST_CASE("AssetRegistry treats a regular-file content root as a non-throwing atomic failure", "[Asset][Registry][Atomic]")
