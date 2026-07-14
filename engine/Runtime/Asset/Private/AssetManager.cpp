@@ -491,7 +491,7 @@ namespace Ant::Asset
         {
             return {};
         }
-        const auto found = m_ByPath.find(path.ToString());
+        const auto found = m_ByPath.find(path);
         if (found == m_ByPath.end())
         {
             return {};
@@ -544,7 +544,7 @@ namespace Ant::Asset
         return ReleaseInternal(handle);
     }
 
-    bool AssetManager::ReleaseInternal(AssetHandle handle)
+    bool AssetManager::ReleaseInternal(AssetHandle handle) noexcept
     {
         LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         if (asset == nullptr)
@@ -557,6 +557,8 @@ namespace Ant::Asset
             return true;
         }
 
+        // Transaction rollback reaches this noexcept path; all ownership teardown below is
+        // allocation-free so failure cannot strand a partially released asset graph.
         std::vector<AssetHandle> dependentHandles = std::move(asset->m_DependentHandles);
         RemoveCacheKeys(*asset, handle);
         const bool bRemoved = m_LoadedAssets.Remove(handle);
@@ -596,6 +598,16 @@ namespace Ant::Asset
         return asset != nullptr ? asset->m_ReferenceCount : 0;
     }
 
+    std::size_t AssetManager::GetPathCacheEntryCountForTesting() const noexcept
+    {
+        return m_ByPath.size();
+    }
+
+    std::size_t AssetManager::GetIdCacheEntryCountForTesting() const noexcept
+    {
+        return m_ById.size();
+    }
+
     AssetLoadResult AssetManager::LoadData(
         const AssetData& data,
         AssetLoadContext& context)
@@ -607,7 +619,7 @@ namespace Ant::Asset
 
         if (data.m_Id.IsPersistent())
         {
-            const auto found = m_ById.find(data.m_Id.ToString());
+            const auto found = m_ById.find(data.m_Id);
             if (found != m_ById.end())
             {
                 if (LoadedAsset* loaded = m_LoadedAssets.Resolve(found->second))
@@ -624,7 +636,7 @@ namespace Ant::Asset
             }
         }
 
-        const auto foundByPath = m_ByPath.find(data.m_Path.ToString());
+        const auto foundByPath = m_ByPath.find(data.m_Path);
         if (foundByPath != m_ByPath.end())
         {
             if (LoadedAsset* loaded = m_LoadedAssets.Resolve(foundByPath->second))
@@ -718,10 +730,10 @@ namespace Ant::Asset
             context,
             loadedAsset->m_DependentHandles,
             handle);
-        m_ByPath[data.m_Path.ToString()] = handle;
+        m_ByPath[data.m_Path] = handle;
         if (data.m_Id.IsPersistent())
         {
-            m_ById[data.m_Id.ToString()] = handle;
+            m_ById[data.m_Id] = handle;
         }
 
         ANT_LOG(
@@ -733,16 +745,16 @@ namespace Ant::Asset
         return AssetLoadResult{ .m_Handle = handle, .m_bSuccess = true };
     }
 
-    void AssetManager::RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle)
+    void AssetManager::RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept
     {
-        const auto pathIt = m_ByPath.find(asset.m_Data.m_Path.ToString());
+        const auto pathIt = m_ByPath.find(asset.m_Data.m_Path);
         if (pathIt != m_ByPath.end() && pathIt->second == handle)
         {
             m_ByPath.erase(pathIt);
         }
         if (asset.m_Data.m_Id.IsPersistent())
         {
-            const auto idIt = m_ById.find(asset.m_Data.m_Id.ToString());
+            const auto idIt = m_ById.find(asset.m_Data.m_Id);
             if (idIt != m_ById.end() && idIt->second == handle)
             {
                 m_ById.erase(idIt);

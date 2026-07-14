@@ -430,12 +430,12 @@ namespace
 
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
-        Ant::SharedPtr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         std::filesystem::path m_ProjectFile;
         Ant::Project::ProjectContext m_ProjectContext;
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::Asset::AssetImporter m_AssetImporter;
         Ant::Asset::AssetManager m_AssetManager;
+        Ant::SharedPtr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         Ant::DebugUI::DebugUISystem m_DebugUI;
         SandboxFirstLightPanel m_FirstLightPanel;
         Ant::DebugUI::DebugUIPanelHandle m_FirstLightPanelHandle = 0;

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <optional>
 #include <utility>
 #include <vector>
@@ -14,6 +15,12 @@ namespace Ant::Core
     class HandleTable final
     {
     public:
+        HandleTable() = default;
+        HandleTable(const HandleTable&) = delete;
+        HandleTable& operator=(const HandleTable&) = delete;
+        HandleTable(HandleTable&&) = delete;
+        HandleTable& operator=(HandleTable&&) = delete;
+
         ~HandleTable() noexcept
         {
             DestroyAll();
@@ -26,19 +33,28 @@ namespace Ant::Core
             {
                 return {};
             }
-            if (!m_FreeList.empty())
+            if (m_FreeHead != InvalidFreeIndex)
             {
-                const std::uint32_t index = m_FreeList.back();
-                m_FreeList.pop_back();
+                const std::uint32_t index = m_FreeHead;
                 Slot& slot = m_Slots[index];
                 slot.m_Object.emplace(std::forward<TArgs>(args)...);
+                m_FreeHead = slot.m_NextFree;
+                slot.m_NextFree = InvalidFreeIndex;
                 ++m_LiveCount;
                 return Handle<TTag>(index, slot.m_Generation);
             }
 
             Slot& slot = m_Slots.emplace_back();
             slot.m_Generation = 1;
-            slot.m_Object.emplace(std::forward<TArgs>(args)...);
+            try
+            {
+                slot.m_Object.emplace(std::forward<TArgs>(args)...);
+            }
+            catch (...)
+            {
+                m_Slots.pop_back();
+                throw;
+            }
             ++m_LiveCount;
             return Handle<TTag>(
                 static_cast<std::uint32_t>(m_Slots.size() - 1),
@@ -62,7 +78,7 @@ namespace Ant::Core
             return slot != nullptr ? std::addressof(*slot->m_Object) : nullptr;
         }
 
-        bool Remove(Handle<TTag> handle)
+        bool Remove(Handle<TTag> handle) noexcept
         {
             if (m_bPayloadDestructionActive)
             {
@@ -74,28 +90,29 @@ namespace Ant::Core
                 return false;
             }
 
-            m_FreeList.reserve(m_FreeList.size() + 1);
             AdvanceGeneration(*slot);
             --m_LiveCount;
             {
                 PayloadDestructionGuard payloadDestructionGuard(m_bPayloadDestructionActive);
                 slot->m_Object.reset();
             }
-            m_FreeList.push_back(handle.m_Index);
+            slot->m_NextFree = m_FreeHead;
+            m_FreeHead = handle.m_Index;
             return true;
         }
 
-        void Clear()
+        void Clear() noexcept
         {
             if (m_bPayloadDestructionActive)
             {
                 return;
             }
-            m_FreeList.reserve(m_Slots.size());
             DestroyAll();
-            for (std::uint32_t index = 0; index < m_Slots.size(); ++index)
+            for (std::size_t index = m_Slots.size(); index > 0; --index)
             {
-                m_FreeList.push_back(index);
+                const std::uint32_t slotIndex = static_cast<std::uint32_t>(index - 1);
+                m_Slots[slotIndex].m_NextFree = m_FreeHead;
+                m_FreeHead = slotIndex;
             }
         }
 
@@ -105,9 +122,10 @@ namespace Ant::Core
             {
                 return;
             }
-            m_FreeList.clear();
+            m_FreeHead = InvalidFreeIndex;
             for (Slot& slot : m_Slots)
             {
+                slot.m_NextFree = InvalidFreeIndex;
                 if (slot.m_Object.has_value())
                 {
                     AdvanceGeneration(slot);
@@ -125,9 +143,13 @@ namespace Ant::Core
         [[nodiscard]] std::size_t GetLiveCount() const noexcept { return m_LiveCount; }
 
     private:
+        static constexpr std::uint32_t InvalidFreeIndex =
+            std::numeric_limits<std::uint32_t>::max();
+
         struct Slot final
         {
             std::uint32_t m_Generation = 1;
+            std::uint32_t m_NextFree = InvalidFreeIndex;
             std::optional<TObject> m_Object;
         };
 
@@ -163,7 +185,8 @@ namespace Ant::Core
 
         [[nodiscard]] Slot* ResolveSlot(Handle<TTag> handle) noexcept
         {
-            if (!handle.IsValid() || handle.m_Index >= m_Slots.size())
+            if (m_bPayloadDestructionActive || !handle.IsValid() ||
+                handle.m_Index >= m_Slots.size())
             {
                 return nullptr;
             }
@@ -179,7 +202,8 @@ namespace Ant::Core
 
         [[nodiscard]] const Slot* ResolveSlot(Handle<TTag> handle) const noexcept
         {
-            if (!handle.IsValid() || handle.m_Index >= m_Slots.size())
+            if (m_bPayloadDestructionActive || !handle.IsValid() ||
+                handle.m_Index >= m_Slots.size())
             {
                 return nullptr;
             }
@@ -194,7 +218,7 @@ namespace Ant::Core
         }
 
         std::vector<Slot> m_Slots;
-        std::vector<std::uint32_t> m_FreeList;
+        std::uint32_t m_FreeHead = InvalidFreeIndex;
         std::size_t m_LiveCount = 0;
         bool m_bPayloadDestructionActive = false;
     };

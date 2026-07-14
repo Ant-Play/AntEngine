@@ -13,6 +13,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
@@ -105,6 +106,7 @@ namespace
         bool m_bReleaseSucceeded = false;
         bool m_bSelfResolved = false;
         bool m_bSelfReportedLoaded = false;
+        bool m_bForgedNextGenerationReportedLoaded = false;
         bool m_bResetAttempted = false;
         bool m_bInvoked = false;
     };
@@ -131,6 +133,15 @@ namespace
                 probe.m_bSelfReportedLoaded = probe.m_Manager->IsLoaded(probe.m_SelfHandle);
                 probe.m_bSelfResolved =
                     probe.m_Manager->ResolveStaticMesh(probe.m_SelfHandle) != nullptr;
+                const Ant::Asset::AssetHandle forgedNextGeneration{
+                    probe.m_SelfHandle.m_Index,
+                    probe.m_SelfHandle.m_Generation ==
+                            std::numeric_limits<std::uint32_t>::max()
+                        ? 1u
+                        : probe.m_SelfHandle.m_Generation + 1u,
+                };
+                probe.m_bForgedNextGenerationReportedLoaded =
+                    probe.m_Manager->IsLoaded(forgedNextGeneration);
             }
             probe.m_PathLoad = probe.m_Manager->Load(probe.m_PreloadedPath);
             probe.m_ReferenceLoad = probe.m_Manager->Load(
@@ -917,6 +928,7 @@ TEST_CASE(
     REQUIRE(probe.m_bInvoked);
     CHECK_FALSE(probe.m_bSelfResolved);
     CHECK_FALSE(probe.m_bSelfReportedLoaded);
+    CHECK_FALSE(probe.m_bForgedNextGenerationReportedLoaded);
     CHECK(probe.m_bResetAttempted);
     CHECK_FALSE(probe.m_PathLoad.IsValid());
     CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
@@ -971,6 +983,7 @@ TEST_CASE(
     REQUIRE(probe.m_bInvoked);
     CHECK_FALSE(probe.m_bSelfResolved);
     CHECK_FALSE(probe.m_bSelfReportedLoaded);
+    CHECK_FALSE(probe.m_bForgedNextGenerationReportedLoaded);
     CHECK(probe.m_bResetAttempted);
     CHECK_FALSE(probe.m_PathLoad.IsValid());
     CHECK(probe.m_PathLoad.GetErrorMessage().find("ownership mutation is active") !=
@@ -1473,6 +1486,10 @@ TEST_CASE(
     const std::size_t loadedCountBefore = manager.GetLoadedCount();
     const std::uint32_t referenceCountBefore =
         manager.GetReferenceCountForTesting(preloaded.m_Handle);
+    const std::size_t pathCacheCountBefore =
+        manager.GetPathCacheEntryCountForTesting();
+    const std::size_t idCacheCountBefore =
+        manager.GetIdCacheEntryCountForTesting();
 
     bool bNestedMaterialLoaded = false;
     std::uint32_t peakNestedReferenceCount = 0;
@@ -1506,9 +1523,178 @@ TEST_CASE(
     CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
     CHECK(manager.FindLoadedHandle(nestedPath) == preloaded.m_Handle);
     CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == pathCacheCountBefore);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == idCacheCountBefore);
     CHECK(importCounts.m_Root == 1);
     CHECK(importCounts.m_Dependency == 1);
     CHECK(importCounts.m_Nested == 1);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE(
+    "AssetManager rolls back a published nested load when a success log sink throws",
+    "[Asset][Manager][Transaction][Logging]")
+{
+    const std::filesystem::path root = UniqueNestedWrongTypeRoot("ThrowingSuccessLog");
+    Ant::Asset::AssetRegistry registry = BuildNestedWrongTypeRegistry(root);
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Root.antmat");
+    const Ant::Asset::AssetPath dependencyPath =
+        ParseAssetPath("asset://Game/Nested.antmat");
+    const Ant::Asset::AssetPath nestedPath =
+        ParseAssetPath("asset://Game/Leaf.anttex");
+    NestedWrongTypeImportCounts importCounts;
+    Ant::Asset::AssetImporter importer = BuildNestedWrongTypeImporter(
+        importCounts,
+        rootPath,
+        dependencyPath,
+        nestedPath);
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(nestedPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+    const std::size_t pathCacheCountBefore =
+        manager.GetPathCacheEntryCountForTesting();
+    const std::size_t idCacheCountBefore =
+        manager.GetIdCacheEntryCountForTesting();
+
+    bool bSinkInvoked = false;
+    const std::string nestedLoadedMessage =
+        "Loaded Material asset " + dependencyPath.ToString();
+    {
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                if (record.m_Message.find(nestedLoadedMessage) == std::string::npos)
+                {
+                    return;
+                }
+                bSinkInvoked = true;
+                throw std::runtime_error("throwing successful load sink");
+            });
+        const ScopedNamedLogVerbosity scopedVerbosity(
+            "LogAssetManager",
+            Ant::Core::LogVerbosity::Verbose);
+        REQUIRE(scopedVerbosity.IsValid());
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        CHECK_THROWS_WITH(manager.Load(rootPath), "throwing successful load sink");
+    }
+
+    REQUIRE(bSinkInvoked);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+    CHECK_FALSE(manager.FindLoadedHandle(dependencyPath).IsValid());
+    CHECK(manager.FindLoadedHandle(nestedPath) == preloaded.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == pathCacheCountBefore);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == idCacheCountBefore);
+
+    const Ant::Asset::AssetLoadResult recovered = manager.Load(dependencyPath);
+    REQUIRE(recovered.IsValid());
+    CHECK(manager.ResolveMaterial(recovered.m_Handle) != nullptr);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore + 1);
+    REQUIRE(manager.Release(recovered.m_Handle));
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(nestedPath) == preloaded.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == pathCacheCountBefore);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == idCacheCountBefore);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE(
+    "AssetManager rolls back a published root load when a success log sink throws",
+    "[Asset][Manager][Transaction][Logging]")
+{
+    const std::filesystem::path root = UniqueNestedWrongTypeRoot("ThrowingRootSuccessLog");
+    Ant::Asset::AssetRegistry registry = BuildNestedWrongTypeRegistry(root);
+    const Ant::Asset::AssetPath rootPath =
+        ParseAssetPath("asset://Game/Root.antmat");
+    const Ant::Asset::AssetPath leafPath =
+        ParseAssetPath("asset://Game/Leaf.anttex");
+    std::uint32_t materialImportCount = 0;
+    std::uint32_t textureImportCount = 0;
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&](const Ant::Asset::AssetImportRequest& request)
+        {
+            ++materialImportCount;
+            return MakeMaterialImportResult(
+                request,
+                leafPath.ToString(),
+                "PublishedRoot");
+        });
+    importer.Register(
+        Ant::Asset::AssetType::Texture,
+        ".anttex",
+        [&](const Ant::Asset::AssetImportRequest& request)
+        {
+            ++textureImportCount;
+            return MakeTextureImportResult(request);
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetLoadResult preloaded = manager.Load(leafPath);
+    REQUIRE(preloaded.IsValid());
+    const std::size_t loadedCountBefore = manager.GetLoadedCount();
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(preloaded.m_Handle);
+    const std::size_t pathCacheCountBefore =
+        manager.GetPathCacheEntryCountForTesting();
+    const std::size_t idCacheCountBefore =
+        manager.GetIdCacheEntryCountForTesting();
+
+    bool bSinkInvoked = false;
+    const std::string rootLoadedMessage =
+        "Loaded Material asset " + rootPath.ToString();
+    {
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                if (record.m_Message.find(rootLoadedMessage) == std::string::npos)
+                {
+                    return;
+                }
+                bSinkInvoked = true;
+                throw std::runtime_error("throwing published root load sink");
+            });
+        const ScopedNamedLogVerbosity scopedVerbosity(
+            "LogAssetManager",
+            Ant::Core::LogVerbosity::Verbose);
+        REQUIRE(scopedVerbosity.IsValid());
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        CHECK_THROWS_WITH(manager.Load(rootPath), "throwing published root load sink");
+    }
+
+    REQUIRE(bSinkInvoked);
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
+    CHECK(manager.FindLoadedHandle(leafPath) == preloaded.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == pathCacheCountBefore);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == idCacheCountBefore);
+
+    const Ant::Asset::AssetLoadResult recovered = manager.Load(rootPath);
+    REQUIRE(recovered.IsValid());
+    REQUIRE(manager.Release(recovered.m_Handle));
+    CHECK(manager.GetLoadedCount() == loadedCountBefore);
+    CHECK(manager.FindLoadedHandle(leafPath) == preloaded.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(preloaded.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == pathCacheCountBefore);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == idCacheCountBefore);
+    CHECK(materialImportCount == 2);
+    CHECK(textureImportCount == 1);
 
     std::error_code cleanupError;
     std::filesystem::remove_all(root, cleanupError);

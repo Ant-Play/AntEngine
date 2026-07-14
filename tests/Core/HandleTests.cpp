@@ -4,7 +4,11 @@
 #include <catch_amalgamated.hpp>
 
 #include <functional>
+#include <limits>
+#include <stdexcept>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 namespace
@@ -13,6 +17,14 @@ namespace
     {
     };
     using TestHandle = Ant::Core::Handle<TestHandleTag>;
+    using TestHandleTable = Ant::Core::HandleTable<int, TestHandleTag>;
+
+    static_assert(!std::is_copy_constructible_v<TestHandleTable>);
+    static_assert(!std::is_copy_assignable_v<TestHandleTable>);
+    static_assert(!std::is_move_constructible_v<TestHandleTable>);
+    static_assert(!std::is_move_assignable_v<TestHandleTable>);
+    static_assert(noexcept(std::declval<TestHandleTable&>().Remove(TestHandle{})));
+    static_assert(noexcept(std::declval<TestHandleTable&>().Clear()));
 
     class RecordingReferenceCollector final : public Ant::Core::ReferenceCollector
     {
@@ -77,6 +89,18 @@ namespace
 
     private:
         std::function<void()> m_Callback;
+    };
+
+    class ThrowingConstruction final
+    {
+    public:
+        explicit ThrowingConstruction(bool bThrow)
+        {
+            if (bThrow)
+            {
+                throw std::runtime_error("throwing handle payload construction");
+            }
+        }
     };
 }
 
@@ -147,11 +171,24 @@ TEST_CASE("HandleTable invalidates handles before destroying payloads", "[Core][
     TestHandle handle;
     bool bDestructorInvoked = false;
     bool bResolvedDuringDestruction = false;
+    bool bForgedNextGenerationResolvedDuringDestruction = false;
     handle = table.Emplace(
-        [&table, &handle, &bDestructorInvoked, &bResolvedDuringDestruction]()
+        [&table,
+         &handle,
+         &bDestructorInvoked,
+         &bResolvedDuringDestruction,
+         &bForgedNextGenerationResolvedDuringDestruction]()
         {
             bDestructorInvoked = true;
             bResolvedDuringDestruction = table.Resolve(handle) != nullptr;
+            const TestHandle forgedNextGeneration{
+                handle.m_Index,
+                handle.m_Generation == std::numeric_limits<std::uint32_t>::max()
+                    ? 1u
+                    : handle.m_Generation + 1u,
+            };
+            bForgedNextGenerationResolvedDuringDestruction =
+                table.Resolve(forgedNextGeneration) != nullptr;
         });
 
     SECTION("Remove")
@@ -171,6 +208,7 @@ TEST_CASE("HandleTable invalidates handles before destroying payloads", "[Core][
 
     REQUIRE(bDestructorInvoked);
     CHECK_FALSE(bResolvedDuringDestruction);
+    CHECK_FALSE(bForgedNextGenerationResolvedDuringDestruction);
     CHECK(table.Resolve(handle) == nullptr);
 }
 
@@ -189,6 +227,33 @@ TEST_CASE("HandleTable rejects mutation from payload destructors", "[Core][Handl
     REQUIRE(table.Remove(target));
     CHECK_FALSE(reentrantHandle.IsValid());
     CHECK(table.GetLiveCount() == 0);
+}
+
+TEST_CASE("HandleTable preserves slot reuse after payload construction throws", "[Core][Handle][Exception]")
+{
+    Ant::Core::HandleTable<ThrowingConstruction, TestHandleTag> table;
+
+    SECTION("new slot")
+    {
+        CHECK_THROWS_WITH(table.Emplace(true), "throwing handle payload construction");
+        CHECK(table.GetLiveCount() == 0);
+
+        const TestHandle recovered = table.Emplace(false);
+        CHECK(recovered.m_Index == 0);
+    }
+
+    SECTION("recycled slot")
+    {
+        const TestHandle first = table.Emplace(false);
+        REQUIRE(table.Remove(first));
+
+        CHECK_THROWS_WITH(table.Emplace(true), "throwing handle payload construction");
+        CHECK(table.GetLiveCount() == 0);
+
+        const TestHandle recovered = table.Emplace(false);
+        CHECK(recovered.m_Index == first.m_Index);
+        CHECK(recovered.m_Generation != first.m_Generation);
+    }
 }
 
 TEST_CASE("ReferenceCollector records fake traversal", "[Core][Handle]")

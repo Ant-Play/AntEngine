@@ -39,6 +39,8 @@ namespace Ant::Asset
         [[nodiscard]] AssetLoadResult Load(const AssetReference& reference);
         [[nodiscard]] AssetLoadResult Load(const AssetPath& path);
 
+        // Resolve returns an owning reference that may outlive this manager. Asset payloads
+        // must not retain or dereference a non-owning AssetManager pointer after its lifetime.
         [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept;
@@ -51,6 +53,8 @@ namespace Ant::Asset
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
         // Test-only state inspection; production ownership behavior remains unchanged.
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
+        [[nodiscard]] std::size_t GetPathCacheEntryCountForTesting() const noexcept;
+        [[nodiscard]] std::size_t GetIdCacheEntryCountForTesting() const noexcept;
 
     private:
         class AssetLoadTransaction;
@@ -61,14 +65,14 @@ namespace Ant::Asset
         [[nodiscard]] AssetLoadResult LoadData(
             const AssetData& data,
             AssetLoadContext& context);
-        [[nodiscard]] bool ReleaseInternal(AssetHandle handle);
-        void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle);
+        [[nodiscard]] bool ReleaseInternal(AssetHandle handle) noexcept;
+        void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 
         const AssetRegistry* m_Registry = nullptr;
         const AssetImporter* m_Importer = nullptr;
         Ant::Core::HandleTable<LoadedAsset, AssetHandleTag> m_LoadedAssets;
-        std::map<std::string, AssetHandle> m_ByPath;
-        std::map<std::string, AssetHandle> m_ById;
+        std::map<AssetPath, AssetHandle> m_ByPath;
+        std::map<AssetId, AssetHandle> m_ById;
         AssetLoadContext* m_ActiveLoadContext = nullptr;
         bool m_bOwnershipMutationActive = false;
         bool m_bImporterExecutionActive = false;
