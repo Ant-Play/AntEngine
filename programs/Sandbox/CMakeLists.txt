@@ -46,8 +46,16 @@ if(ANT_BUILD_TESTS)
   file(GENERATE
     OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
     CONTENT [=[
+if(NOT DEFINED ANT_INVALID_PROJECT_MODE)
+  set(ANT_INVALID_PROJECT_MODE "--smoke")
+endif()
+set(invalid_project_arguments "${ANT_INVALID_PROJECT_MODE}")
+if(DEFINED ANT_INVALID_PROJECT_RHI_ARGUMENT AND NOT "${ANT_INVALID_PROJECT_RHI_ARGUMENT}" STREQUAL "")
+  list(APPEND invalid_project_arguments "${ANT_INVALID_PROJECT_RHI_ARGUMENT}")
+endif()
+list(APPEND invalid_project_arguments "${ANT_INVALID_PROJECT_ARGUMENT}")
 execute_process(
-  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" "--smoke" "${ANT_INVALID_PROJECT_ARGUMENT}"
+  COMMAND "${ANT_INVALID_PROJECT_EXECUTABLE}" ${invalid_project_arguments}
   RESULT_VARIABLE result
   OUTPUT_VARIABLE output
   ERROR_VARIABLE error
@@ -71,11 +79,31 @@ endif()
   )
 
   add_test(
+    NAME AntSandboxMissingProjectValue
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to open project"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+
+  add_test(
     NAME AntSandboxInvalidContentRoot
     COMMAND "${CMAKE_COMMAND}"
       "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
       "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/InvalidContentRootProject/BrokenContentRoot.antproject"
       "-DANT_INVALID_PROJECT_DIAGNOSTIC=content root does not exist"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+
+  add_test(
+    NAME AntSandboxMissingDemoAssets
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+      "-DANT_INVALID_PROJECT_MODE=--smoke-render"
+      "-DANT_INVALID_PROJECT_RHI_ARGUMENT=--rhi=null"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/MissingDemoAssetsProject/MissingDemoAssets.antproject"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to build demo scene from project asset references"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
   )
 

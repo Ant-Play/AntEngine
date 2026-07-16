@@ -44,6 +44,16 @@ namespace Ant::Asset
             };
         }
 
+        AssetMetadataLoadResult IoFailure(
+            std::string_view sourceName,
+            std::string_view path,
+            std::string message)
+        {
+            AssetMetadataLoadResult result = Failure(sourceName, path, std::move(message));
+            result.m_bIoFailure = true;
+            return result;
+        }
+
         AssetMetadataLoadResult ParseFailure(const Ant::Json::ParseError& error)
         {
             const std::string_view sourceName =
@@ -499,12 +509,17 @@ namespace Ant::Asset
         std::ifstream input(path, std::ios::binary);
         if (!input)
         {
-            return Failure(path.string(), "$", "could not open metadata file");
+            return IoFailure(path.string(), "$", "could not open metadata file");
         }
 
-        return LoadFromText(
-            std::string{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() },
-            path.string());
+        std::string text{
+            std::istreambuf_iterator<char>(input),
+            std::istreambuf_iterator<char>() };
+        if (input.bad())
+        {
+            return IoFailure(path.string(), "$", "could not read metadata file");
+        }
+        return LoadFromText(text, path.string());
     }
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromText(

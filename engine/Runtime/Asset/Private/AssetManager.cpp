@@ -15,6 +15,7 @@ namespace Ant::Asset
     struct AssetLoadContext final
     {
         std::vector<AssetHandle> m_AcquiredHandles;
+        std::vector<AssetHandle> m_TentativeHandles;
         std::vector<AssetPath> m_LoadStack;
     };
 
@@ -59,6 +60,8 @@ namespace Ant::Asset
 
     namespace
     {
+        constexpr std::size_t MaxAssetDependencyDepth = 64;
+
         class AssetLoadStackGuard final
         {
         public:
@@ -213,6 +216,11 @@ namespace Ant::Asset
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with prepopulated dependencies" };
             }
+            if (asset.m_Material != nullptr &&
+                asset.m_Material->GetLoadedAlbedoTextureHandle().IsValid())
+            {
+                return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with a prepopulated runtime handle" };
+            }
             if (asset.m_ReferenceCount != 1)
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with invalid reference count" };
@@ -236,6 +244,12 @@ namespace Ant::Asset
         void PrepareAcquisitionRecord(AssetLoadContext& context)
         {
             context.m_AcquiredHandles.reserve(context.m_AcquiredHandles.size() + 1);
+        }
+
+        void PreparePublicationRecord(AssetLoadContext& context)
+        {
+            PrepareAcquisitionRecord(context);
+            context.m_TentativeHandles.reserve(context.m_TentativeHandles.size() + 1);
         }
 
         void ReplaceDependentAcquisitionsWithOwner(
@@ -447,7 +461,7 @@ namespace Ant::Asset
 
     Ant::SharedPtr<StaticMeshAsset> AssetManager::ResolveStaticMesh(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -457,7 +471,7 @@ namespace Ant::Asset
 
     Ant::SharedPtr<MaterialAsset> AssetManager::ResolveMaterial(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -467,7 +481,7 @@ namespace Ant::Asset
 
     Ant::SharedPtr<TextureAsset> AssetManager::ResolveTexture(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -477,7 +491,7 @@ namespace Ant::Asset
 
     Ant::SharedPtr<Ant::Serialization::SceneDocument> AssetManager::ResolveSceneDocument(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -501,7 +515,7 @@ namespace Ant::Asset
 
     AssetReference AssetManager::GetAssetReference(AssetHandle handle) const
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return {};
         }
@@ -522,7 +536,7 @@ namespace Ant::Asset
 
     bool AssetManager::Release(AssetHandle handle)
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return false;
         }
@@ -572,7 +586,7 @@ namespace Ant::Asset
 
     bool AssetManager::IsLoaded(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return false;
         }
@@ -590,7 +604,7 @@ namespace Ant::Asset
 
     std::uint32_t AssetManager::GetReferenceCountForTesting(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || IsTentativeHandle(handle))
         {
             return 0;
         }
@@ -606,6 +620,18 @@ namespace Ant::Asset
     std::size_t AssetManager::GetIdCacheEntryCountForTesting() const noexcept
     {
         return m_ById.size();
+    }
+
+    bool AssetManager::IsTentativeHandle(AssetHandle handle) const noexcept
+    {
+        if (m_ActiveLoadContext == nullptr)
+        {
+            return false;
+        }
+        return std::find(
+                   m_ActiveLoadContext->m_TentativeHandles.begin(),
+                   m_ActiveLoadContext->m_TentativeHandles.end(),
+                   handle) != m_ActiveLoadContext->m_TentativeHandles.end();
     }
 
     AssetLoadResult AssetManager::LoadData(
@@ -653,6 +679,13 @@ namespace Ant::Asset
             context.m_LoadStack.end())
         {
             return MakeCycleFailure(context, data.m_Path);
+        }
+        if (context.m_LoadStack.size() >= MaxAssetDependencyDepth)
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "asset dependency depth limit 64 exceeded while loading " +
+                    data.m_Path.ToString(),
+            };
         }
         AssetLoadStackGuard loadStackGuard(context.m_LoadStack, data.m_Path);
 
@@ -710,7 +743,9 @@ namespace Ant::Asset
                             data.m_Path.ToString() + ": " + textureLoad.GetErrorMessage(),
                     };
                 }
-                if (ResolveTexture(textureLoad.m_Handle) == nullptr)
+                const LoadedAsset* textureAsset = m_LoadedAssets.Resolve(textureLoad.m_Handle);
+                if (textureAsset == nullptr || textureAsset->m_Type != AssetType::Texture ||
+                    textureAsset->m_Texture == nullptr)
                 {
                     return AssetLoadResult{
                         .m_ErrorMessage = "material texture dependency resolved to the wrong asset type for " +
@@ -722,8 +757,9 @@ namespace Ant::Asset
             }
         }
 
-        PrepareAcquisitionRecord(context);
+        PreparePublicationRecord(context);
         AssetHandle handle = m_LoadedAssets.Insert(std::move(importResult.m_LoadedAsset));
+        context.m_TentativeHandles.push_back(handle);
         const LoadedAsset* loadedAsset = m_LoadedAssets.Resolve(handle);
         ANT_CHECK(loadedAsset != nullptr);
         ReplaceDependentAcquisitionsWithOwner(

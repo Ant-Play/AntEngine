@@ -21,9 +21,11 @@ namespace Ant::Asset
     {
         AssetMetadata m_Metadata;
         bool m_bSuccess = false;
+        bool m_bIoFailure = false;
         std::string m_ErrorMessage;
 
         [[nodiscard]] bool IsValid() const noexcept { return m_bSuccess; }
+        [[nodiscard]] bool IsIoFailure() const noexcept { return m_bIoFailure; }
         [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }
     };
 

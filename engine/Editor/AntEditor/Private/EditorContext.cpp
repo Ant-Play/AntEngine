@@ -544,6 +544,8 @@ namespace Ant::Editor
             (void)bReleased;
             m_LoadedSceneAssetHandle = {};
         }
+        ClearWorld(m_World);
+        m_Selection.Clear();
 
         m_ProjectContext = std::move(candidateContext);
         m_AssetImporter = std::move(candidateImporter);

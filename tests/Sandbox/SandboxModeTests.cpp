@@ -209,6 +209,18 @@ TEST_CASE("Sandbox captures explicit project path arguments", "[Sandbox][Project
     CHECK(Ant::Sandbox::ResolveSandboxRunMode(3, separatedArgv).m_ProjectFile == "Other.antproject");
 }
 
+TEST_CASE("Sandbox rejects a project flag without a value", "[Sandbox][Project]")
+{
+    char executable[] = "AntSandbox.exe";
+    char projectFlag[] = "--project";
+    char smoke[] = "--smoke";
+    char* terminalArgv[] = {Arg(executable), Arg(projectFlag)};
+    char* optionArgv[] = {Arg(executable), Arg(projectFlag), Arg(smoke)};
+
+    CHECK(Ant::Sandbox::ResolveSandboxRunMode(2, terminalArgv).m_ProjectFile.empty());
+    CHECK(Ant::Sandbox::ResolveSandboxRunMode(3, optionArgv).m_ProjectFile.empty());
+}
+
 TEST_CASE("Sandbox installs diagnostics report writer during startup", "[Sandbox][Diagnostics]")
 {
     const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
@@ -256,6 +268,34 @@ TEST_CASE("Sandbox demo scene starts with the mesh inside the default camera fru
         camera->BuildViewMatrix().TransformPoint(meshActor->GetActorLocation());
 
     CHECK(cameraSpaceMeshOrigin.Z() > camera->GetNearClipPlane());
+}
+
+TEST_CASE("Sandbox demo scene releases partial asset loads when a later load fails", "[Sandbox][Asset][Atomic]")
+{
+    SandboxProjectAssetFixture fixture;
+    fixture.m_Importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [](const Ant::Asset::AssetImportRequest&)
+        {
+            return Ant::Asset::AssetImportResult{
+                .m_ErrorMessage = "injected material import failure",
+            };
+        });
+    Ant::Scene::World world;
+    Ant::Sandbox::SandboxDynamicSceneState dynamicState;
+
+    const Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
+        Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
+            world,
+            dynamicState,
+            fixture.m_Manager);
+
+    CHECK(demoMeshAsset == nullptr);
+    CHECK(fixture.m_Manager.GetLoadedCount() == 0);
+    CHECK(fixture.m_Manager.GetPathCacheEntryCountForTesting() == 0);
+    CHECK(fixture.m_Manager.GetIdCacheEntryCountForTesting() == 0);
+    CHECK(world.GetActorCount() == 0);
 }
 
 TEST_CASE("Sandbox scene imports retain the exact parsed document", "[Sandbox][Asset][Scene][M9]")

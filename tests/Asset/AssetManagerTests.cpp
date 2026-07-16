@@ -756,6 +756,52 @@ TEST_CASE("AssetManager never releases borrowed handles from rejected importer o
     }
 }
 
+TEST_CASE("AssetManager rejects prepopulated material runtime handles", "[Asset][Manager][Transaction][Ownership]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath materialPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    Ant::Asset::AssetHandle borrowedHandle;
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&borrowedHandle](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::Material;
+            loaded.m_Material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
+                Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
+                Ant::Asset::AssetReference{},
+                borrowedHandle,
+                "BorrowedHandle");
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+
+    const Ant::Asset::AssetLoadResult texture = manager.Load(texturePath);
+    REQUIRE(texture.IsValid());
+    borrowedHandle = texture.m_Handle;
+    const std::uint32_t referenceCountBefore =
+        manager.GetReferenceCountForTesting(texture.m_Handle);
+
+    const Ant::Asset::AssetLoadResult material = manager.Load(materialPath);
+
+    CHECK_FALSE(material.IsValid());
+    CHECK(material.GetErrorMessage().find("prepopulated runtime handle") != std::string::npos);
+    CHECK_FALSE(manager.FindLoadedHandle(materialPath).IsValid());
+    CHECK(manager.FindLoadedHandle(texturePath) == texture.m_Handle);
+    CHECK(manager.GetReferenceCountForTesting(texture.m_Handle) == referenceCountBefore);
+    CHECK(manager.GetLoadedCount() == 1);
+}
+
 TEST_CASE(
     "AssetManager blocks public ownership reentry from synchronous failure logging",
     "[Asset][Manager][Transaction][Ownership][Logging]")
@@ -1655,6 +1701,8 @@ TEST_CASE(
         manager.GetIdCacheEntryCountForTesting();
 
     bool bSinkInvoked = false;
+    Ant::Asset::AssetHandle observedTentativeHandle;
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedTentativePayload;
     const std::string rootLoadedMessage =
         "Loaded Material asset " + rootPath.ToString();
     {
@@ -1666,6 +1714,8 @@ TEST_CASE(
                     return;
                 }
                 bSinkInvoked = true;
+                observedTentativeHandle = manager.FindLoadedHandle(rootPath);
+                escapedTentativePayload = manager.ResolveMaterial(observedTentativeHandle);
                 throw std::runtime_error("throwing published root load sink");
             });
         const ScopedNamedLogVerbosity scopedVerbosity(
@@ -1678,6 +1728,8 @@ TEST_CASE(
     }
 
     REQUIRE(bSinkInvoked);
+    CHECK_FALSE(observedTentativeHandle.IsValid());
+    CHECK(escapedTentativePayload == nullptr);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK(manager.FindLoadedHandle(leafPath) == preloaded.m_Handle);
@@ -1697,6 +1749,82 @@ TEST_CASE(
     CHECK(textureImportCount == 1);
 
     std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetManager bounds deep acyclic dependency chains", "[Asset][Manager][Transaction][Depth]")
+{
+    constexpr std::size_t DependencyCount = 65;
+    const std::filesystem::path root =
+        UniqueNestedWrongTypeRoot("DependencyDepth");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(root);
+
+    std::vector<Ant::Asset::AssetPath> paths;
+    paths.reserve(DependencyCount);
+    for (std::size_t index = 0; index < DependencyCount; ++index)
+    {
+        const std::string fileName = "M" + std::to_string(index) + ".antmat";
+        {
+            std::ofstream source(root / fileName);
+            source << "material";
+        }
+        paths.push_back(ParseAssetPath("asset://Game/" + fileName));
+    }
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scan = registry.ScanContentRoots(
+        "DependencyDepth",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{
+                .m_Name = "Game",
+                .m_Path = root,
+            },
+        });
+    REQUIRE(scan.m_bPublished);
+
+    std::size_t importCount = 0;
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [&paths, &importCount](const Ant::Asset::AssetImportRequest& request)
+        {
+            ++importCount;
+            const auto found = std::find(paths.begin(), paths.end(), request.m_Data.m_Path);
+            REQUIRE(found != paths.end());
+            const std::size_t index = static_cast<std::size_t>(found - paths.begin());
+            const Ant::Asset::AssetReference dependency = index + 1 < paths.size()
+                ? Ant::Asset::AssetReference(paths[index + 1].ToString())
+                : Ant::Asset::AssetReference{};
+
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::Material;
+            loaded.m_Material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
+                Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
+                dependency,
+                Ant::Asset::AssetHandle{},
+                request.m_Data.m_DisplayName);
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(paths.front());
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("dependency depth limit 64") != std::string::npos);
+    CHECK(importCount == 64);
+    CHECK(manager.GetLoadedCount() == 0);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == 0);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == 0);
+
     std::filesystem::remove_all(root, cleanupError);
     CHECK_FALSE(cleanupError);
 }

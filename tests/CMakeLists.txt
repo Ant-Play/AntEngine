@@ -178,6 +178,11 @@ target_link_libraries(AntApplicationTests PRIVATE
   Ant::Application
 )
 
+add_test(
+  NAME EngineLoopStatusTests
+  COMMAND AntApplicationTests "[Application][EngineLoop][Status]"
+)
+
 ant_add_test_executable(AntDebugUITests
   DebugUI/DebugUISystemTests.cpp
 )

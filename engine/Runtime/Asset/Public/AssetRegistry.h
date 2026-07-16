@@ -115,5 +115,6 @@ namespace Ant::Asset
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
         DirectoryAccessProbe m_DirectoryAccessProbe;
         ScanOperationProbe m_ScanOperationProbe;
+        bool m_bMutationActive = false;
     };
 }

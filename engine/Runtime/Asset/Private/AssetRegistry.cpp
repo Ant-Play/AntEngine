@@ -15,6 +15,27 @@ namespace Ant::Asset
 
     namespace
     {
+        class RegistryMutationGuard final
+        {
+        public:
+            explicit RegistryMutationGuard(bool& mutationActive) noexcept
+                : m_MutationActive(mutationActive)
+            {
+                m_MutationActive = true;
+            }
+
+            RegistryMutationGuard(const RegistryMutationGuard&) = delete;
+            RegistryMutationGuard& operator=(const RegistryMutationGuard&) = delete;
+
+            ~RegistryMutationGuard()
+            {
+                m_MutationActive = false;
+            }
+
+        private:
+            bool& m_MutationActive;
+        };
+
         bool IsRecognizedAssetFile(const std::filesystem::path& path)
         {
             return InferAssetTypeFromExtension(path) != AssetType::Unknown;
@@ -72,6 +93,10 @@ namespace Ant::Asset
 
     void AssetRegistry::Clear()
     {
+        if (m_bMutationActive)
+        {
+            return;
+        }
         m_Assets.clear();
         m_Diagnostics.clear();
         m_ByPath.clear();
@@ -83,6 +108,18 @@ namespace Ant::Asset
         std::string projectName,
         std::vector<AssetContentRoot> roots)
     {
+        if (m_bMutationActive)
+        {
+            return AssetRegistryScanResult{
+                .m_Diagnostics = std::vector<AssetDiagnostic>{
+                    AssetDiagnostic{
+                        .m_Severity = AssetDiagnosticSeverity::Error,
+                        .m_Message = "reentrant asset registry scan is not allowed",
+                    },
+                },
+            };
+        }
+        RegistryMutationGuard mutationGuard(m_bMutationActive);
         AssetRegistry staging;
         const auto makeFatalResult = [&staging]()
         {
@@ -315,6 +352,10 @@ namespace Ant::Asset
                                             metadata.GetErrorMessage(),
                                             metadataPath,
                                             data.m_Path);
+                                        if (metadata.IsIoFailure())
+                                        {
+                                            return makeFatalResult();
+                                        }
                                     }
                                 }
                                 else
@@ -397,12 +438,10 @@ namespace Ant::Asset
                 return diagnostic.m_Message.find("duplicate") != std::string::npos;
             }));
 
-        m_Assets.swap(staging.m_Assets);
-        m_Diagnostics.swap(staging.m_Diagnostics);
-        m_ByPath.swap(staging.m_ByPath);
-        m_ById.swap(staging.m_ById);
-        m_ByType.swap(staging.m_ByType);
-
+        AssetRegistryScanResult result{
+            .m_bPublished = true,
+            .m_Diagnostics = staging.m_Diagnostics,
+        };
         ANT_LOG(
             LogAssetRegistry,
             Display,
@@ -410,14 +449,17 @@ namespace Ant::Asset
             projectName,
             roots.size(),
             scannedFileCount,
-            m_Assets.size(),
-            m_Diagnostics.size(),
+            staging.m_Assets.size(),
+            staging.m_Diagnostics.size(),
             warningCount,
             duplicateCount);
-        return AssetRegistryScanResult{
-            .m_bPublished = true,
-            .m_Diagnostics = m_Diagnostics,
-        };
+
+        m_Assets.swap(staging.m_Assets);
+        m_Diagnostics.swap(staging.m_Diagnostics);
+        m_ByPath.swap(staging.m_ByPath);
+        m_ById.swap(staging.m_ById);
+        m_ByType.swap(staging.m_ByType);
+        return result;
     }
 
     AssetRegistry::DirectoryAccessProbeResult AssetRegistry::ProbeDirectoryAccess(

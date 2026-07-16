@@ -17,11 +17,51 @@
 #include "Math/Vector.h"
 #include "Templates/SharedPtr.h"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
 namespace Ant::Sandbox
 {
+    class ScopedSandboxAssetAcquisitions final
+    {
+    public:
+        explicit ScopedSandboxAssetAcquisitions(Ant::Asset::AssetManager& assetManager) noexcept
+            : m_AssetManager(assetManager)
+        {
+        }
+
+        ScopedSandboxAssetAcquisitions(const ScopedSandboxAssetAcquisitions&) = delete;
+        ScopedSandboxAssetAcquisitions& operator=(const ScopedSandboxAssetAcquisitions&) = delete;
+
+        ~ScopedSandboxAssetAcquisitions()
+        {
+            while (m_Count > 0)
+            {
+                --m_Count;
+                const bool bReleased = m_AssetManager.Release(m_Handles[m_Count]);
+                (void)bReleased;
+            }
+        }
+
+        void Track(Ant::Asset::AssetHandle handle) noexcept
+        {
+            m_Handles[m_Count] = handle;
+            ++m_Count;
+        }
+
+        void Commit() noexcept
+        {
+            m_Count = 0;
+        }
+
+    private:
+        Ant::Asset::AssetManager& m_AssetManager;
+        std::array<Ant::Asset::AssetHandle, 3> m_Handles{};
+        std::size_t m_Count = 0;
+    };
+
     inline Ant::SharedPtr<Ant::Asset::TextureAsset> BuildSandboxCheckerTexture()
     {
         return Ant::MakeShared<Ant::Asset::TextureAsset>(
@@ -138,13 +178,25 @@ namespace Ant::Sandbox
         const Ant::Asset::AssetPath texturePath =
             Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
 
+        ScopedSandboxAssetAcquisitions acquisitions(assetManager);
         const Ant::Asset::AssetLoadResult meshLoad = assetManager.Load(meshPath);
-        const Ant::Asset::AssetLoadResult materialLoad = assetManager.Load(materialPath);
-        const Ant::Asset::AssetLoadResult textureLoad = assetManager.Load(texturePath);
-        if (!meshLoad.IsValid() || !materialLoad.IsValid() || !textureLoad.IsValid())
+        if (!meshLoad.IsValid())
         {
             return nullptr;
         }
+        acquisitions.Track(meshLoad.m_Handle);
+        const Ant::Asset::AssetLoadResult materialLoad = assetManager.Load(materialPath);
+        if (!materialLoad.IsValid())
+        {
+            return nullptr;
+        }
+        acquisitions.Track(materialLoad.m_Handle);
+        const Ant::Asset::AssetLoadResult textureLoad = assetManager.Load(texturePath);
+        if (!textureLoad.IsValid())
+        {
+            return nullptr;
+        }
+        acquisitions.Track(textureLoad.m_Handle);
 
         Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
             assetManager.ResolveStaticMesh(meshLoad.m_Handle);
@@ -208,6 +260,7 @@ namespace Ant::Sandbox
             backMeshActor->SetActorLocation(Ant::Math::Vector3(0.0, 0.0, 0.45));
         }
 
+        acquisitions.Commit();
         return demoMeshAsset;
     }
 }

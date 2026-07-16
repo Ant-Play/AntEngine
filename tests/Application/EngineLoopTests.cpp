@@ -218,6 +218,25 @@ namespace
 
         int m_ExitCount = 0;
     };
+
+    class TickExitListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        Ant::Status Tick(Ant::Application::EngineLoop& loop, double) override
+        {
+            ++m_TickCount;
+            loop.Exit();
+            return Ant::Status::Success();
+        }
+
+        void OnExit(Ant::Application::EngineLoop&) override
+        {
+            ++m_ExitCount;
+        }
+
+        int m_TickCount = 0;
+        int m_ExitCount = 0;
+    };
 }
 
 TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Application][EngineLoop]")
@@ -290,6 +309,26 @@ TEST_CASE("EngineLoop ignores Exit reentry from OnExit", "[Application][EngineLo
     CHECK(loop.Run(desc) == static_cast<int>(Ant::Application::EngineExitCode::Success));
     CHECK(listener.m_ExitCount == 1);
     CHECK(loop.GetMainWindow() == nullptr);
+}
+
+TEST_CASE("EngineLoop direct Exit from Tick requests loop termination", "[Application][EngineLoop][Status][Lifecycle]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    TickExitListener listener;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    REQUIRE(loop.Init(desc));
+
+    loop.Tick();
+
+    CHECK(loop.IsExitRequested());
+    CHECK(rawApplication->ShouldQuit());
+    CHECK(loop.GetMainWindow() == nullptr);
+    CHECK(listener.m_TickCount == 1);
+    CHECK(listener.m_ExitCount == 1);
 }
 
 TEST_CASE("EngineLoop returns the listener tick failure code", "[Application][EngineLoop][Status]")

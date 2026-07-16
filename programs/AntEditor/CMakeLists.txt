@@ -76,6 +76,15 @@ endif()
   )
 
   add_test(
+    NAME AntEditorMissingProjectValue
+    COMMAND "${CMAKE_COMMAND}"
+      "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
+      "-DANT_INVALID_PROJECT_ARGUMENT=--project"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to open project"
+      -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
+  )
+
+  add_test(
     NAME AntEditorInvalidContentRoot
     COMMAND "${CMAKE_COMMAND}"
       "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"

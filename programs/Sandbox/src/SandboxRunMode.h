@@ -61,9 +61,14 @@ namespace Ant::Sandbox
         for (int index = 1; index < argc; ++index)
         {
             const std::string_view argument(argv[index]);
-            if (argument == "--project" && index + 1 < argc)
+            if (argument == "--project")
             {
-                return std::string(argv[index + 1]);
+                if (index + 1 >= argc)
+                {
+                    return {};
+                }
+                const std::string_view value(argv[index + 1]);
+                return value.empty() || value.starts_with("--") ? std::string{} : std::string(value);
             }
             if (argument.starts_with(Prefix))
             {

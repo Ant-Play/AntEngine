@@ -118,6 +118,17 @@ TEST_CASE("AntEditor captures explicit project path arguments", "[Editor][RunMod
     CHECK(separatedMode.m_ProjectFile == "Other.antproject");
 }
 
+TEST_CASE("AntEditor rejects a project flag without a value", "[Editor][RunMode][Project]")
+{
+    const Ant::Editor::AntEditorRunMode terminalMode =
+        Resolve({ "AntEditor", "--project" });
+    const Ant::Editor::AntEditorRunMode optionMode =
+        Resolve({ "AntEditor", "--project", "--smoke" });
+
+    CHECK(terminalMode.m_ProjectFile.empty());
+    CHECK(optionMode.m_ProjectFile.empty());
+}
+
 TEST_CASE("AntEditor installs diagnostics report writer during startup", "[Editor][RunMode][Diagnostics]")
 {
     const std::string main = ReadAntEditorProgramFile("src/Main.cpp");

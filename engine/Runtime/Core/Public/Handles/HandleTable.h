@@ -4,10 +4,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <exception>
 #include <limits>
 #include <optional>
 #include <utility>
-#include <vector>
 
 namespace Ant::Core
 {
@@ -23,16 +24,24 @@ namespace Ant::Core
 
         ~HandleTable() noexcept
         {
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle)
+            {
+                std::terminate();
+            }
             DestroyAll();
         }
 
         template <typename... TArgs>
         [[nodiscard]] Handle<TTag> Emplace(TArgs&&... args)
         {
-            if (m_bPayloadDestructionActive)
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle)
             {
                 return {};
             }
+            PayloadMutationGuard payloadMutationGuard(
+                m_PayloadMutationPhase,
+                PayloadMutationPhase::Constructing);
+
             if (m_FreeHead != InvalidFreeIndex)
             {
                 const std::uint32_t index = m_FreeHead;
@@ -42,6 +51,10 @@ namespace Ant::Core
                 slot.m_NextFree = InvalidFreeIndex;
                 ++m_LiveCount;
                 return Handle<TTag>(index, slot.m_Generation);
+            }
+            if (m_Slots.size() >= static_cast<std::size_t>(InvalidFreeIndex))
+            {
+                return {};
             }
 
             Slot& slot = m_Slots.emplace_back();
@@ -80,7 +93,7 @@ namespace Ant::Core
 
         bool Remove(Handle<TTag> handle) noexcept
         {
-            if (m_bPayloadDestructionActive)
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle)
             {
                 return false;
             }
@@ -90,12 +103,12 @@ namespace Ant::Core
                 return false;
             }
 
+            PayloadMutationGuard payloadMutationGuard(
+                m_PayloadMutationPhase,
+                PayloadMutationPhase::Destroying);
             AdvanceGeneration(*slot);
             --m_LiveCount;
-            {
-                PayloadDestructionGuard payloadDestructionGuard(m_bPayloadDestructionActive);
-                slot->m_Object.reset();
-            }
+            slot->m_Object.reset();
             slot->m_NextFree = m_FreeHead;
             m_FreeHead = handle.m_Index;
             return true;
@@ -103,25 +116,75 @@ namespace Ant::Core
 
         void Clear() noexcept
         {
-            if (m_bPayloadDestructionActive)
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle)
             {
                 return;
             }
-            DestroyAll();
-            for (std::size_t index = m_Slots.size(); index > 0; --index)
-            {
-                const std::uint32_t slotIndex = static_cast<std::uint32_t>(index - 1);
-                m_Slots[slotIndex].m_NextFree = m_FreeHead;
-                m_FreeHead = slotIndex;
-            }
+            PayloadMutationGuard payloadMutationGuard(
+                m_PayloadMutationPhase,
+                PayloadMutationPhase::Destroying);
+            DestroyAllInternal();
+            RebuildFreeList();
         }
 
         void DestroyAll() noexcept
         {
-            if (m_bPayloadDestructionActive)
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle)
             {
                 return;
             }
+            PayloadMutationGuard payloadMutationGuard(
+                m_PayloadMutationPhase,
+                PayloadMutationPhase::Destroying);
+            DestroyAllInternal();
+            RebuildFreeList();
+        }
+
+        [[nodiscard]] std::size_t GetLiveCount() const noexcept { return m_LiveCount; }
+
+    private:
+        static constexpr std::uint32_t InvalidFreeIndex =
+            std::numeric_limits<std::uint32_t>::max();
+
+        enum class PayloadMutationPhase : std::uint8_t
+        {
+            Idle,
+            Constructing,
+            Destroying,
+        };
+
+        struct Slot final
+        {
+            std::uint32_t m_Generation = 1;
+            std::uint32_t m_NextFree = InvalidFreeIndex;
+            std::optional<TObject> m_Object;
+        };
+
+        class PayloadMutationGuard final
+        {
+        public:
+            PayloadMutationGuard(
+                PayloadMutationPhase& activePhase,
+                PayloadMutationPhase guardedPhase) noexcept
+                : m_ActivePhase(activePhase)
+            {
+                m_ActivePhase = guardedPhase;
+            }
+
+            PayloadMutationGuard(const PayloadMutationGuard&) = delete;
+            PayloadMutationGuard& operator=(const PayloadMutationGuard&) = delete;
+
+            ~PayloadMutationGuard() noexcept
+            {
+                m_ActivePhase = PayloadMutationPhase::Idle;
+            }
+
+        private:
+            PayloadMutationPhase& m_ActivePhase;
+        };
+
+        void DestroyAllInternal() noexcept
+        {
             m_FreeHead = InvalidFreeIndex;
             for (Slot& slot : m_Slots)
             {
@@ -133,46 +196,22 @@ namespace Ant::Core
             }
             m_LiveCount = 0;
 
-            PayloadDestructionGuard payloadDestructionGuard(m_bPayloadDestructionActive);
             for (Slot& slot : m_Slots)
             {
                 slot.m_Object.reset();
             }
         }
 
-        [[nodiscard]] std::size_t GetLiveCount() const noexcept { return m_LiveCount; }
-
-    private:
-        static constexpr std::uint32_t InvalidFreeIndex =
-            std::numeric_limits<std::uint32_t>::max();
-
-        struct Slot final
+        void RebuildFreeList() noexcept
         {
-            std::uint32_t m_Generation = 1;
-            std::uint32_t m_NextFree = InvalidFreeIndex;
-            std::optional<TObject> m_Object;
-        };
-
-        class PayloadDestructionGuard final
-        {
-        public:
-            explicit PayloadDestructionGuard(bool& active) noexcept
-                : m_Active(active)
+            m_FreeHead = InvalidFreeIndex;
+            for (std::size_t index = m_Slots.size(); index > 0; --index)
             {
-                m_Active = true;
+                const std::uint32_t slotIndex = static_cast<std::uint32_t>(index - 1);
+                m_Slots[slotIndex].m_NextFree = m_FreeHead;
+                m_FreeHead = slotIndex;
             }
-
-            PayloadDestructionGuard(const PayloadDestructionGuard&) = delete;
-            PayloadDestructionGuard& operator=(const PayloadDestructionGuard&) = delete;
-
-            ~PayloadDestructionGuard()
-            {
-                m_Active = false;
-            }
-
-        private:
-            bool& m_Active;
-        };
+        }
 
         static void AdvanceGeneration(Slot& slot) noexcept
         {
@@ -185,7 +224,7 @@ namespace Ant::Core
 
         [[nodiscard]] Slot* ResolveSlot(Handle<TTag> handle) noexcept
         {
-            if (m_bPayloadDestructionActive || !handle.IsValid() ||
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle || !handle.IsValid() ||
                 handle.m_Index >= m_Slots.size())
             {
                 return nullptr;
@@ -202,7 +241,7 @@ namespace Ant::Core
 
         [[nodiscard]] const Slot* ResolveSlot(Handle<TTag> handle) const noexcept
         {
-            if (m_bPayloadDestructionActive || !handle.IsValid() ||
+            if (m_PayloadMutationPhase != PayloadMutationPhase::Idle || !handle.IsValid() ||
                 handle.m_Index >= m_Slots.size())
             {
                 return nullptr;
@@ -217,9 +256,9 @@ namespace Ant::Core
             return &slot;
         }
 
-        std::vector<Slot> m_Slots;
+        std::deque<Slot> m_Slots;
         std::uint32_t m_FreeHead = InvalidFreeIndex;
         std::size_t m_LiveCount = 0;
-        bool m_bPayloadDestructionActive = false;
+        PayloadMutationPhase m_PayloadMutationPhase = PayloadMutationPhase::Idle;
     };
 }

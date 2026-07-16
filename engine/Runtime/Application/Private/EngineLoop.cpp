@@ -123,6 +123,7 @@ namespace Ant::Application
         }
 
         m_State = State::Exiting;
+        RequestExit();
         if (m_bListenerInitEntered && m_Desc.m_Listener != nullptr)
         {
             m_Desc.m_Listener->OnExit(*this);

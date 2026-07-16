@@ -1056,6 +1056,29 @@ TEST_CASE("EditorContext preserves project and asset bindings when opening inval
     }
 }
 
+TEST_CASE("EditorContext clears the old world and selection after a successful project switch", "[Editor][Asset][M9][OpenProject]")
+{
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(
+        std::filesystem::path(ANT_SAMPLE_PROJECT_DIR) / "Sample.antproject").IsValid());
+
+    const Ant::Scene::ActorHandle oldActor = context.GetWorld().SpawnActor("OldProjectActor");
+    REQUIRE(oldActor.IsValid());
+    context.GetSelection().SetSelectedActor(oldActor);
+    REQUIRE(context.GetSelection().HasSelectedActor());
+
+    const std::filesystem::path nextProject =
+        std::filesystem::path(ANT_SAMPLE_PROJECT_DIR).parent_path() /
+        "MissingDemoAssetsProject" / "MissingDemoAssets.antproject";
+    const Ant::Editor::EditorProjectOpenResult switched = context.OpenProject(nextProject);
+
+    REQUIRE(switched.IsValid());
+    CHECK(context.GetProjectContext().GetProjectName() == "MissingDemoAssets");
+    CHECK(context.GetWorld().GetActorCount() == 0);
+    CHECK_FALSE(context.GetSelection().HasSelectedActor());
+    CHECK(context.GetWorld().ResolveActor(oldActor) == nullptr);
+}
+
 TEST_CASE("EditorContext opens projects with recoverable metadata errors", "[Editor][Asset][M9][Recoverable]")
 {
     const std::filesystem::path tempProjectRoot = CopySampleProjectToEditorTemp();

@@ -1,6 +1,7 @@
 #include "AssetRegistry.h"
 #include "AssetMetadata.h"
 #include "ProjectContext.h"
+#include "Logging/Log.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -8,9 +9,12 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #if defined(_WIN32)
 #ifndef WIN32_LEAN_AND_MEAN
@@ -24,6 +28,71 @@
 
 namespace
 {
+#if defined(_WIN32)
+    class ScopedWin32Handle final
+    {
+    public:
+        explicit ScopedWin32Handle(HANDLE handle) noexcept
+            : m_Handle(handle)
+        {
+        }
+
+        ScopedWin32Handle(const ScopedWin32Handle&) = delete;
+        ScopedWin32Handle& operator=(const ScopedWin32Handle&) = delete;
+
+        ~ScopedWin32Handle()
+        {
+            if (m_Handle != INVALID_HANDLE_VALUE)
+            {
+                CloseHandle(m_Handle);
+            }
+        }
+
+        [[nodiscard]] bool IsValid() const noexcept
+        {
+            return m_Handle != INVALID_HANDLE_VALUE;
+        }
+
+    private:
+        HANDLE m_Handle = INVALID_HANDLE_VALUE;
+    };
+#endif
+
+    class CallbackLogSink final : public Ant::Core::ILogSink
+    {
+    public:
+        explicit CallbackLogSink(std::function<void(const Ant::Core::LogRecord&)> callback)
+            : m_Callback(std::move(callback))
+        {
+        }
+
+        void Serialize(const Ant::Core::LogRecord& record) override
+        {
+            m_Callback(record);
+        }
+
+    private:
+        std::function<void(const Ant::Core::LogRecord&)> m_Callback;
+    };
+
+    class ScopedLogSink final
+    {
+    public:
+        explicit ScopedLogSink(Ant::SharedPtr<Ant::Core::ILogSink> sink)
+        {
+            Ant::Core::Logger::Get().ClearSinks();
+            Ant::Core::Logger::Get().AddSink(std::move(sink));
+        }
+
+        ScopedLogSink(const ScopedLogSink&) = delete;
+        ScopedLogSink& operator=(const ScopedLogSink&) = delete;
+
+        ~ScopedLogSink()
+        {
+            Ant::Core::Logger::Get().ResetToDefaultSinks();
+        }
+    };
+
     Ant::Project::ProjectContext OpenSampleProject()
     {
         const std::filesystem::path sampleProject =
@@ -429,6 +498,82 @@ TEST_CASE("AssetRegistry preserves its published snapshot when a content root is
         Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue()) != nullptr);
 }
 
+TEST_CASE("AssetRegistry preserves its published snapshot when success logging throws", "[Asset][Registry][Atomic][Logging]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProject();
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult baseline = registry.ScanContentRoots(context);
+    REQUIRE(baseline.m_bPublished);
+    REQUIRE(registry.EnumerateAssets().size() == 4);
+
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-ThrowingSuccessLog");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot);
+    {
+        std::ofstream source(tempRoot / "Visible.anttex");
+        source << "texture";
+    }
+
+    const Ant::Asset::AssetPath visiblePath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Visible.anttex").GetValue();
+    bool bSinkInvoked = false;
+    Ant::Asset::AssetRegistryScanResult reentrantScan;
+    {
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&bSinkInvoked, &reentrantScan, &registry](const Ant::Core::LogRecord& record)
+            {
+                if (record.m_Message.find("Asset scan complete: project=ThrowingLogProject") ==
+                    std::string::npos)
+                {
+                    return;
+                }
+                bSinkInvoked = true;
+                registry.Clear();
+                reentrantScan = registry.ScanContentRoots("ReentrantProject", {});
+                throw std::runtime_error("throwing registry success sink");
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        CHECK_THROWS_WITH(
+            registry.ScanContentRoots(
+                "ThrowingLogProject",
+                std::vector<Ant::Asset::AssetContentRoot>{
+                    Ant::Asset::AssetContentRoot{
+                        .m_Name = "Game",
+                        .m_Path = tempRoot,
+                    },
+                }),
+            "throwing registry success sink");
+    }
+
+    REQUIRE(bSinkInvoked);
+    CHECK_FALSE(reentrantScan.m_bPublished);
+    REQUIRE(reentrantScan.m_Diagnostics.size() == 1);
+    CHECK(reentrantScan.m_Diagnostics[0].m_Message.find("reentrant") != std::string::npos);
+    CHECK(registry.EnumerateAssets().size() == 4);
+    CHECK(registry.FindByPath(visiblePath) == nullptr);
+    CHECK(registry.FindByPath(
+        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue()) != nullptr);
+
+    const Ant::Asset::AssetRegistryScanResult retry = registry.ScanContentRoots(
+        "ThrowingLogProject",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{
+                .m_Name = "Game",
+                .m_Path = tempRoot,
+            },
+        });
+    REQUIRE(retry.m_bPublished);
+    CHECK(registry.EnumerateAssets().size() == 1);
+    CHECK(registry.FindByPath(visiblePath) != nullptr);
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
 TEST_CASE("AssetRegistry preserves its published snapshot on entry filesystem failures", "[Asset][Registry][Atomic][EntryError]")
 {
     using ScanOperation = Ant::Asset::AssetRegistry::ScanOperation;
@@ -485,6 +630,56 @@ TEST_CASE("AssetRegistry preserves its published snapshot on entry filesystem fa
         REQUIRE(registry.GetDiagnostics().size() == publishedDiagnostics.size());
     }
 }
+
+#if defined(_WIN32)
+TEST_CASE("AssetRegistry preserves its published snapshot when metadata cannot be opened", "[Asset][Registry][Atomic][MetadataIO]")
+{
+    const std::filesystem::path tempProjectRoot = CopySampleProjectToTemp();
+    const std::filesystem::path projectFile = tempProjectRoot / "Sample.antproject";
+    const Ant::Project::ProjectContextOpenResult projectResult =
+        Ant::Project::ProjectContext::Open(projectFile);
+    REQUIRE(projectResult.IsValid());
+
+    Ant::Asset::AssetRegistry registry;
+    REQUIRE(registry.ScanContentRoots(projectResult.m_Context).m_bPublished);
+    const Ant::Asset::AssetPath checkerPath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
+    const Ant::Asset::AssetData* publishedChecker = registry.FindByPath(checkerPath);
+    REQUIRE(publishedChecker != nullptr);
+    const Ant::Asset::AssetId publishedId = publishedChecker->m_Id;
+    REQUIRE(publishedId.IsPersistent());
+
+    Ant::Asset::AssetRegistryScanResult failedScan;
+    {
+        const std::filesystem::path metadataPath =
+            tempProjectRoot / "Content" / "Textures" / "Checker.antmeta";
+        const ScopedWin32Handle metadataLock(CreateFileW(
+            metadataPath.c_str(),
+            GENERIC_READ,
+            0,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr));
+        REQUIRE(metadataLock.IsValid());
+        failedScan = registry.ScanContentRoots(projectResult.m_Context);
+    }
+
+    CHECK_FALSE(failedScan.m_bPublished);
+    CHECK(failedScan.HasFatalErrors());
+    REQUIRE_FALSE(failedScan.m_Diagnostics.empty());
+    CHECK(failedScan.m_Diagnostics.front().m_Message.find("could not open metadata file") != std::string::npos);
+    CHECK(registry.EnumerateAssets().size() == 4);
+    const Ant::Asset::AssetData* checkerAfterFailure = registry.FindByPath(checkerPath);
+    REQUIRE(checkerAfterFailure != nullptr);
+    CHECK(checkerAfterFailure->m_Id == publishedId);
+    CHECK(registry.FindById(publishedId) == checkerAfterFailure);
+
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempProjectRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+#endif
 
 TEST_CASE("AssetRegistry rejects an asset source that cannot form an asset path", "[Asset][Registry][Atomic][AssetPath]")
 {

@@ -65,6 +65,7 @@ namespace Ant::Asset
         [[nodiscard]] AssetLoadResult LoadData(
             const AssetData& data,
             AssetLoadContext& context);
+        [[nodiscard]] bool IsTentativeHandle(AssetHandle handle) const noexcept;
         [[nodiscard]] bool ReleaseInternal(AssetHandle handle) noexcept;
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 

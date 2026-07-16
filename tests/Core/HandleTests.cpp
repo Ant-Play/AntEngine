@@ -25,6 +25,7 @@ namespace
     static_assert(!std::is_move_assignable_v<TestHandleTable>);
     static_assert(noexcept(std::declval<TestHandleTable&>().Remove(TestHandle{})));
     static_assert(noexcept(std::declval<TestHandleTable&>().Clear()));
+    static_assert(noexcept(std::declval<TestHandleTable&>().DestroyAll()));
 
     class RecordingReferenceCollector final : public Ant::Core::ReferenceCollector
     {
@@ -101,6 +102,55 @@ namespace
                 throw std::runtime_error("throwing handle payload construction");
             }
         }
+    };
+
+    class ConstructionObserver final
+    {
+    public:
+        explicit ConstructionObserver(
+            std::function<void()> callback,
+            bool bThrowAfterCallback = false)
+        {
+            if (callback)
+            {
+                callback();
+            }
+            if (bThrowAfterCallback)
+            {
+                throw std::runtime_error("throwing observed handle payload construction");
+            }
+        }
+    };
+
+    class RelocationSensitive final
+    {
+    public:
+        RelocationSensitive(int value, bool& bThrowOnMove) noexcept
+            : m_Value(value)
+            , m_bThrowOnMove(&bThrowOnMove)
+        {
+        }
+
+        RelocationSensitive(const RelocationSensitive&) = delete;
+        RelocationSensitive& operator=(const RelocationSensitive&) = delete;
+
+        RelocationSensitive(RelocationSensitive&& other)
+            : m_Value(other.m_Value)
+            , m_bThrowOnMove(other.m_bThrowOnMove)
+        {
+            if (*m_bThrowOnMove)
+            {
+                throw std::runtime_error("handle payload relocation was attempted");
+            }
+            other.m_Value = 0;
+        }
+
+        RelocationSensitive& operator=(RelocationSensitive&&) = delete;
+
+        int m_Value = 0;
+
+    private:
+        bool* m_bThrowOnMove = nullptr;
     };
 }
 
@@ -215,18 +265,53 @@ TEST_CASE("HandleTable invalidates handles before destroying payloads", "[Core][
 TEST_CASE("HandleTable rejects mutation from payload destructors", "[Core][Handle][Lifetime][Reentry]")
 {
     Ant::Core::HandleTable<DestructionObserver, TestHandleTag> table;
-    TestHandle reentrantHandle;
+    TestHandle nested;
+    TestHandle survivor;
+    bool bSurvivorResolvedDuringDestruction = true;
+    bool bSurvivorRemovedDuringDestruction = false;
+    std::function<void()> reentrantMutation;
+
+    SECTION("Emplace")
+    {
+        reentrantMutation = [&table, &nested]() { nested = table.Emplace([] {}); };
+    }
+
+    SECTION("Remove")
+    {
+        reentrantMutation =
+            [&table, &survivor, &bSurvivorRemovedDuringDestruction]()
+            {
+                bSurvivorRemovedDuringDestruction = table.Remove(survivor);
+            };
+    }
+
+    SECTION("Clear")
+    {
+        reentrantMutation = [&table]() { table.Clear(); };
+    }
+
+    SECTION("DestroyAll")
+    {
+        reentrantMutation = [&table]() { table.DestroyAll(); };
+    }
+
     const TestHandle target = table.Emplace(
-        [&table, &reentrantHandle]()
+        [&table,
+         &survivor,
+         &bSurvivorResolvedDuringDestruction,
+         &reentrantMutation]()
         {
-            reentrantHandle = table.Emplace([] {});
+            bSurvivorResolvedDuringDestruction = table.Resolve(survivor) != nullptr;
+            reentrantMutation();
         });
-    const TestHandle reusable = table.Emplace([] {});
-    REQUIRE(table.Remove(reusable));
+    survivor = table.Emplace([] {});
 
     REQUIRE(table.Remove(target));
-    CHECK_FALSE(reentrantHandle.IsValid());
-    CHECK(table.GetLiveCount() == 0);
+    CHECK_FALSE(bSurvivorResolvedDuringDestruction);
+    CHECK_FALSE(bSurvivorRemovedDuringDestruction);
+    CHECK_FALSE(nested.IsValid());
+    CHECK(table.Resolve(survivor) != nullptr);
+    CHECK(table.GetLiveCount() == 1);
 }
 
 TEST_CASE("HandleTable preserves slot reuse after payload construction throws", "[Core][Handle][Exception]")
@@ -254,6 +339,166 @@ TEST_CASE("HandleTable preserves slot reuse after payload construction throws", 
         CHECK(recovered.m_Index == first.m_Index);
         CHECK(recovered.m_Generation != first.m_Generation);
     }
+}
+
+TEST_CASE("HandleTable rejects nested emplacement from payload constructors", "[Core][Handle][Lifetime][Reentry]")
+{
+    Ant::Core::HandleTable<ConstructionObserver, TestHandleTag> table;
+    TestHandle nested;
+    TestHandle outer;
+
+    SECTION("new slot")
+    {
+        outer = table.Emplace(
+            [&table, &nested]()
+            {
+                nested = table.Emplace([] {});
+            });
+        CHECK(outer.m_Index == 0);
+    }
+
+    SECTION("recycled slot")
+    {
+        const TestHandle recycled = table.Emplace([] {});
+        REQUIRE(table.Remove(recycled));
+
+        outer = table.Emplace(
+            [&table, &nested]()
+            {
+                nested = table.Emplace([] {});
+            });
+        CHECK(outer.m_Index == recycled.m_Index);
+    }
+
+    REQUIRE(outer.IsValid());
+    CHECK_FALSE(nested.IsValid());
+    CHECK(table.GetLiveCount() == 1);
+    CHECK(table.Resolve(outer) != nullptr);
+
+    const TestHandle next = table.Emplace([] {});
+    CHECK(next.IsValid());
+    CHECK(next != outer);
+    CHECK(table.GetLiveCount() == 2);
+}
+
+TEST_CASE("HandleTable rejects access from payload constructors", "[Core][Handle][Lifetime][Reentry]")
+{
+    Ant::Core::HandleTable<ConstructionObserver, TestHandleTag> table;
+    const TestHandle existing = table.Emplace([] {});
+    TestHandle outer;
+
+    SECTION("Resolve")
+    {
+        bool bResolvedDuringConstruction = true;
+        outer = table.Emplace(
+            [&table, existing, &bResolvedDuringConstruction]()
+            {
+                bResolvedDuringConstruction = table.Resolve(existing) != nullptr;
+            });
+        CHECK_FALSE(bResolvedDuringConstruction);
+    }
+
+    SECTION("Remove")
+    {
+        bool bRemovedDuringConstruction = true;
+        outer = table.Emplace(
+            [&table, existing, &bRemovedDuringConstruction]()
+            {
+                bRemovedDuringConstruction = table.Remove(existing);
+            });
+        CHECK_FALSE(bRemovedDuringConstruction);
+    }
+
+    SECTION("Clear")
+    {
+        outer = table.Emplace([&table]() { table.Clear(); });
+    }
+
+    SECTION("DestroyAll")
+    {
+        outer = table.Emplace([&table]() { table.DestroyAll(); });
+    }
+
+    REQUIRE(outer.IsValid());
+    CHECK(table.Resolve(existing) != nullptr);
+    CHECK(table.Resolve(outer) != nullptr);
+    CHECK(table.GetLiveCount() == 2);
+}
+
+TEST_CASE("HandleTable restores construction guard after exceptions", "[Core][Handle][Exception][Reentry]")
+{
+    Ant::Core::HandleTable<ConstructionObserver, TestHandleTag> table;
+    TestHandle nested;
+
+    CHECK_THROWS_WITH(
+        table.Emplace(
+            [&table, &nested]()
+            {
+                nested = table.Emplace([] {});
+            },
+            true),
+        "throwing observed handle payload construction");
+
+    CHECK_FALSE(nested.IsValid());
+    CHECK(table.GetLiveCount() == 0);
+
+    const TestHandle recovered = table.Emplace([] {});
+    CHECK(recovered.IsValid());
+    CHECK(recovered.m_Index == 0);
+    CHECK(table.GetLiveCount() == 1);
+}
+
+TEST_CASE("HandleTable keeps resolved payload addresses stable across growth", "[Core][Handle][Lifetime][Growth]")
+{
+    Ant::Core::HandleTable<std::string, TestHandleTag> table;
+    const TestHandle first = table.Emplace("stable");
+    const std::string* firstAddress = table.Resolve(first);
+    REQUIRE(firstAddress != nullptr);
+
+    for (int index = 0; index < 128; ++index)
+    {
+        REQUIRE(table.Emplace("filler-" + std::to_string(index)).IsValid());
+    }
+
+    REQUIRE(table.Resolve(first) != nullptr);
+    CHECK(table.Resolve(first) == firstAddress);
+    CHECK(*table.Resolve(first) == "stable");
+}
+
+TEST_CASE("HandleTable growth does not relocate existing payloads", "[Core][Handle][Exception][Growth]")
+{
+    Ant::Core::HandleTable<RelocationSensitive, TestHandleTag> table;
+    bool bThrowOnMove = false;
+    const TestHandle first = table.Emplace(7, bThrowOnMove);
+    REQUIRE(first.IsValid());
+
+    bThrowOnMove = true;
+    TestHandle second;
+    CHECK_NOTHROW(second = table.Emplace(9, bThrowOnMove));
+
+    REQUIRE(second.IsValid());
+    REQUIRE(table.Resolve(first) != nullptr);
+    REQUIRE(table.Resolve(second) != nullptr);
+    CHECK(table.Resolve(first)->m_Value == 7);
+    CHECK(table.Resolve(second)->m_Value == 9);
+    CHECK(table.GetLiveCount() == 2);
+}
+
+TEST_CASE("HandleTable reuses slots after explicit destruction", "[Core][Handle][Lifetime]")
+{
+    Ant::Core::HandleTable<int, TestHandleTag> table;
+    const TestHandle first = table.Emplace(7);
+
+    table.DestroyAll();
+
+    CHECK(table.GetLiveCount() == 0);
+    CHECK(table.Resolve(first) == nullptr);
+
+    const TestHandle second = table.Emplace(9);
+    REQUIRE(second.IsValid());
+    CHECK(second.m_Index == first.m_Index);
+    CHECK(second.m_Generation != first.m_Generation);
+    CHECK(*table.Resolve(second) == 9);
 }
 
 TEST_CASE("ReferenceCollector records fake traversal", "[Core][Handle]")
