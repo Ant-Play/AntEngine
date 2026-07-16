@@ -26,6 +26,39 @@ namespace
     static_assert(!std::is_copy_assignable_v<Ant::Asset::AssetManager>);
     static_assert(!std::is_move_constructible_v<Ant::Asset::AssetManager>);
     static_assert(!std::is_move_assignable_v<Ant::Asset::AssetManager>);
+    static_assert(!std::is_constructible_v<
+        Ant::Asset::AssetManager,
+        Ant::Asset::AssetRegistry&&,
+        const Ant::Asset::AssetImporter&>);
+    static_assert(!std::is_constructible_v<
+        Ant::Asset::AssetManager,
+        const Ant::Asset::AssetRegistry&,
+        Ant::Asset::AssetImporter&&>);
+    static_assert(!std::is_constructible_v<
+        Ant::Asset::AssetManager,
+        Ant::Asset::AssetRegistry&&,
+        Ant::Asset::AssetImporter&&>);
+
+    template <typename TRegistry, typename TImporter>
+    concept CanResetAssetManager = requires(
+        Ant::Asset::AssetManager& manager,
+        TRegistry&& registry,
+        TImporter&& importer)
+    {
+        manager.Reset(
+            std::forward<TRegistry>(registry),
+            std::forward<TImporter>(importer));
+    };
+
+    static_assert(!CanResetAssetManager<
+        Ant::Asset::AssetRegistry,
+        const Ant::Asset::AssetImporter&>);
+    static_assert(!CanResetAssetManager<
+        const Ant::Asset::AssetRegistry&,
+        Ant::Asset::AssetImporter>);
+    static_assert(!CanResetAssetManager<
+        Ant::Asset::AssetRegistry,
+        Ant::Asset::AssetImporter>);
 
     class CallbackLogSink final : public Ant::Core::ILogSink
     {
@@ -660,6 +693,98 @@ TEST_CASE("AssetManager keeps duplicate persistent ids path-correct and canonica
     CHECK(manager.GetReferenceCountForTesting(canonicalLoad.m_Handle) == 2);
     CHECK(manager.Release(canonicalReload.m_Handle));
     CHECK(manager.Release(canonicalLoad.m_Handle));
+    CHECK(manager.GetLoadedCount() == 0);
+
+    Ant::Asset::AssetManager canonicalCacheManager(registry, importer);
+    const Ant::Asset::AssetLoadResult canonicalFirst = canonicalCacheManager.Load(pathA);
+    const Ant::Asset::AssetLoadResult duplicateSecond = canonicalCacheManager.Load(pathB);
+    REQUIRE(canonicalFirst.IsValid());
+    REQUIRE(duplicateSecond.IsValid());
+    REQUIRE(canonicalCacheManager.Release(duplicateSecond.m_Handle));
+    CHECK(canonicalCacheManager.IsLoaded(canonicalFirst.m_Handle));
+    CHECK(canonicalCacheManager.GetIdCacheEntryCountForTesting() == 1);
+    CHECK(canonicalCacheManager.Release(canonicalFirst.m_Handle));
+
+    std::filesystem::remove_all(root, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetManager keeps duplicate paths isolated by full identity", "[Asset][Manager][M9]")
+{
+    const std::filesystem::path root =
+        std::filesystem::temp_directory_path() / "AntAssetManagerDuplicatePathIdentity";
+    const std::filesystem::path rootA = root / "A";
+    const std::filesystem::path rootB = root / "B";
+    std::error_code cleanupError;
+    std::filesystem::remove_all(root, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(rootA, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(rootB, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+
+    const auto writeAsset = [](const std::filesystem::path& directory, std::string_view id)
+    {
+        std::ofstream source(directory / "Duplicate.anttex");
+        REQUIRE(source.is_open());
+        source << directory.filename().string();
+        std::ofstream metadata(directory / "Duplicate.antmeta");
+        REQUIRE(metadata.is_open());
+        metadata << "{\"FileVersion\":1,\"Id\":\"" << id
+                 << "\",\"Type\":\"Texture\"}";
+    };
+    writeAsset(rootA, "11111111-2222-3333-4444-555555555555");
+    writeAsset(rootB, "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scan = registry.ScanContentRoots(
+        "DuplicatePathIdentity",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = rootA },
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = rootB },
+        });
+    REQUIRE(scan.m_bPublished);
+    REQUIRE(scan.m_Diagnostics.size() == 1);
+
+    const Ant::Asset::AssetPath duplicatePath = ParseAssetPath(
+        "asset://Game/Duplicate.anttex");
+    const Ant::Asset::AssetData* canonical = registry.FindByPath(duplicatePath);
+    REQUIRE(canonical != nullptr);
+    const std::vector<Ant::Asset::AssetData> assets = registry.EnumerateAssets();
+    const auto loser = std::find_if(
+        assets.begin(),
+        assets.end(),
+        [canonical](const Ant::Asset::AssetData& data)
+        {
+            return data.m_Path == canonical->m_Path && data.m_Id != canonical->m_Id;
+        });
+    REQUIRE(loser != assets.end());
+
+    Ant::Asset::AssetImporter importer;
+    importer.Register(
+        Ant::Asset::AssetType::Texture,
+        ".anttex",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            return MakeTextureImportResult(request);
+        });
+    Ant::Asset::AssetManager manager(registry, importer);
+
+    const Ant::Asset::AssetReference loserReference =
+        Ant::Asset::AssetReference::FromIdAndPath(
+            loser->m_Id,
+            loser->m_Path,
+            loser->m_Type);
+    const Ant::Asset::AssetLoadResult loserLoad = manager.Load(loserReference);
+    REQUIRE(loserLoad.IsValid());
+    const Ant::Asset::AssetLoadResult canonicalLoad = manager.Load(duplicatePath);
+    REQUIRE(canonicalLoad.IsValid());
+    CHECK(canonicalLoad.m_Handle != loserLoad.m_Handle);
+    CHECK(manager.GetAssetReference(canonicalLoad.m_Handle).GetId() == canonical->m_Id);
+    CHECK(manager.FindLoadedHandle(duplicatePath) == canonicalLoad.m_Handle);
+
+    CHECK(manager.Release(canonicalLoad.m_Handle));
+    CHECK(manager.Release(loserLoad.m_Handle));
     CHECK(manager.GetLoadedCount() == 0);
 
     std::filesystem::remove_all(root, cleanupError);
@@ -1703,6 +1828,9 @@ TEST_CASE(
     bool bSinkInvoked = false;
     Ant::Asset::AssetHandle observedTentativeHandle;
     Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedTentativePayload;
+    std::size_t observedLoadedCount = 0;
+    std::size_t observedPathCacheCount = 0;
+    std::size_t observedIdCacheCount = 0;
     const std::string rootLoadedMessage =
         "Loaded Material asset " + rootPath.ToString();
     {
@@ -1716,6 +1844,9 @@ TEST_CASE(
                 bSinkInvoked = true;
                 observedTentativeHandle = manager.FindLoadedHandle(rootPath);
                 escapedTentativePayload = manager.ResolveMaterial(observedTentativeHandle);
+                observedLoadedCount = manager.GetLoadedCount();
+                observedPathCacheCount = manager.GetPathCacheEntryCountForTesting();
+                observedIdCacheCount = manager.GetIdCacheEntryCountForTesting();
                 throw std::runtime_error("throwing published root load sink");
             });
         const ScopedNamedLogVerbosity scopedVerbosity(
@@ -1730,6 +1861,9 @@ TEST_CASE(
     REQUIRE(bSinkInvoked);
     CHECK_FALSE(observedTentativeHandle.IsValid());
     CHECK(escapedTentativePayload == nullptr);
+    CHECK(observedLoadedCount == loadedCountBefore);
+    CHECK(observedPathCacheCount == pathCacheCountBefore);
+    CHECK(observedIdCacheCount == idCacheCountBefore);
     CHECK(manager.GetLoadedCount() == loadedCountBefore);
     CHECK_FALSE(manager.FindLoadedHandle(rootPath).IsValid());
     CHECK(manager.FindLoadedHandle(leafPath) == preloaded.m_Handle);

@@ -3,11 +3,12 @@
 #include "Serialization/Json.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <fstream>
-#include <iterator>
 #include <limits>
+#include <optional>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -52,6 +53,95 @@ namespace Ant::Asset
             AssetMetadataLoadResult result = Failure(sourceName, path, std::move(message));
             result.m_bIoFailure = true;
             return result;
+        }
+
+        struct MetadataTextReadResult final
+        {
+            std::string m_Text;
+            AssetMetadataLoadResult m_Failure;
+            bool m_bSuccess = false;
+        };
+
+        MetadataTextReadResult ReadMetadataText(
+            std::istream& input,
+            const std::string& sourceName,
+            std::optional<std::uintmax_t> expectedByteCount)
+        {
+            std::string text;
+            std::array<char, 4096> buffer{};
+            try
+            {
+                while (true)
+                {
+                    input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+                    const std::streamsize readCount = input.gcount();
+                    if (readCount > 0)
+                    {
+                        text.append(buffer.data(), static_cast<std::size_t>(readCount));
+                    }
+
+                    if (input.bad())
+                    {
+                        return MetadataTextReadResult{
+                            .m_Failure = IoFailure(
+                                sourceName,
+                                "$",
+                                "could not read metadata stream"),
+                        };
+                    }
+                    if (input.eof())
+                    {
+                        break;
+                    }
+                    if (input.fail() || readCount == 0)
+                    {
+                        return MetadataTextReadResult{
+                            .m_Failure = IoFailure(
+                                sourceName,
+                                "$",
+                                "could not read metadata stream"),
+                        };
+                    }
+                }
+            }
+            catch (const std::ios_base::failure&)
+            {
+                return MetadataTextReadResult{
+                    .m_Failure = IoFailure(
+                        sourceName,
+                        "$",
+                        "could not read metadata stream"),
+                };
+            }
+
+            if (expectedByteCount.has_value())
+            {
+                const std::uintmax_t actualByteCount =
+                    static_cast<std::uintmax_t>(text.size());
+                if (actualByteCount < *expectedByteCount)
+                {
+                    return MetadataTextReadResult{
+                        .m_Failure = IoFailure(
+                            sourceName,
+                            "$",
+                            "metadata stream ended before the expected byte count"),
+                    };
+                }
+                if (actualByteCount > *expectedByteCount)
+                {
+                    return MetadataTextReadResult{
+                        .m_Failure = IoFailure(
+                            sourceName,
+                            "$",
+                            "metadata stream exceeded the expected byte count"),
+                    };
+                }
+            }
+
+            return MetadataTextReadResult{
+                .m_Text = std::move(text),
+                .m_bSuccess = true,
+            };
         }
 
         AssetMetadataLoadResult ParseFailure(const Ant::Json::ParseError& error)
@@ -506,20 +596,60 @@ namespace Ant::Asset
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromFile(const std::filesystem::path& path)
     {
+        std::error_code sizeError;
+        const std::uintmax_t expectedByteCount =
+            std::filesystem::file_size(path, sizeError);
+        if (sizeError)
+        {
+            return IoFailure(path.string(), "$", "could not inspect metadata file size");
+        }
+
         std::ifstream input(path, std::ios::binary);
         if (!input)
         {
             return IoFailure(path.string(), "$", "could not open metadata file");
         }
 
-        std::string text{
-            std::istreambuf_iterator<char>(input),
-            std::istreambuf_iterator<char>() };
-        if (input.bad())
+        AssetMetadataLoadResult result =
+            LoadFromStream(input, expectedByteCount, path.string());
+        const std::uintmax_t finalByteCount =
+            std::filesystem::file_size(path, sizeError);
+        if (sizeError || finalByteCount != expectedByteCount)
         {
-            return IoFailure(path.string(), "$", "could not read metadata file");
+            return IoFailure(path.string(), "$", "metadata file changed while it was being read");
         }
-        return LoadFromText(text, path.string());
+        return result;
+    }
+
+    AssetMetadataLoadResult AssetMetadataSerializer::LoadFromStream(
+        std::istream& input,
+        const std::string& sourceName)
+    {
+        const std::string effectiveSource =
+            sourceName.empty() ? std::string(DefaultSourceName) : sourceName;
+        MetadataTextReadResult readResult =
+            ReadMetadataText(input, effectiveSource, std::nullopt);
+        if (!readResult.m_bSuccess)
+        {
+            return std::move(readResult.m_Failure);
+        }
+        return LoadFromText(readResult.m_Text, effectiveSource);
+    }
+
+    AssetMetadataLoadResult AssetMetadataSerializer::LoadFromStream(
+        std::istream& input,
+        std::uintmax_t expectedByteCount,
+        const std::string& sourceName)
+    {
+        const std::string effectiveSource =
+            sourceName.empty() ? std::string(DefaultSourceName) : sourceName;
+        MetadataTextReadResult readResult =
+            ReadMetadataText(input, effectiveSource, expectedByteCount);
+        if (!readResult.m_bSuccess)
+        {
+            return std::move(readResult.m_Failure);
+        }
+        return LoadFromText(readResult.m_Text, effectiveSource);
     }
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromText(

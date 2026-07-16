@@ -7,15 +7,20 @@
 #include <deque>
 #include <exception>
 #include <limits>
+#include <memory>
 #include <optional>
+#include <type_traits>
 #include <utility>
 
 namespace Ant::Core
 {
-    template <typename TObject, typename TTag>
+    template <typename TObject, typename TTag, typename TGeneration = std::uint32_t>
     class HandleTable final
     {
     public:
+        static_assert(std::is_unsigned_v<TGeneration>);
+        static_assert(sizeof(TGeneration) <= sizeof(std::uint32_t));
+
         HandleTable() = default;
         HandleTable(const HandleTable&) = delete;
         HandleTable& operator=(const HandleTable&) = delete;
@@ -50,7 +55,7 @@ namespace Ant::Core
                 m_FreeHead = slot.m_NextFree;
                 slot.m_NextFree = InvalidFreeIndex;
                 ++m_LiveCount;
-                return Handle<TTag>(index, slot.m_Generation);
+                return Handle<TTag>(index, static_cast<std::uint32_t>(slot.m_Generation));
             }
             if (m_Slots.size() >= static_cast<std::size_t>(InvalidFreeIndex))
             {
@@ -71,7 +76,7 @@ namespace Ant::Core
             ++m_LiveCount;
             return Handle<TTag>(
                 static_cast<std::uint32_t>(m_Slots.size() - 1),
-                slot.m_Generation);
+                static_cast<std::uint32_t>(slot.m_Generation));
         }
 
         [[nodiscard]] Handle<TTag> Insert(TObject object)
@@ -106,11 +111,14 @@ namespace Ant::Core
             PayloadMutationGuard payloadMutationGuard(
                 m_PayloadMutationPhase,
                 PayloadMutationPhase::Destroying);
-            AdvanceGeneration(*slot);
+            const bool bReusable = AdvanceGeneration(*slot);
             --m_LiveCount;
             slot->m_Object.reset();
-            slot->m_NextFree = m_FreeHead;
-            m_FreeHead = handle.m_Index;
+            if (bReusable)
+            {
+                slot->m_NextFree = m_FreeHead;
+                m_FreeHead = handle.m_Index;
+            }
             return true;
         }
 
@@ -155,7 +163,7 @@ namespace Ant::Core
 
         struct Slot final
         {
-            std::uint32_t m_Generation = 1;
+            TGeneration m_Generation = 1;
             std::uint32_t m_NextFree = InvalidFreeIndex;
             std::optional<TObject> m_Object;
         };
@@ -191,7 +199,7 @@ namespace Ant::Core
                 slot.m_NextFree = InvalidFreeIndex;
                 if (slot.m_Object.has_value())
                 {
-                    AdvanceGeneration(slot);
+                    (void)AdvanceGeneration(slot);
                 }
             }
             m_LiveCount = 0;
@@ -208,18 +216,26 @@ namespace Ant::Core
             for (std::size_t index = m_Slots.size(); index > 0; --index)
             {
                 const std::uint32_t slotIndex = static_cast<std::uint32_t>(index - 1);
-                m_Slots[slotIndex].m_NextFree = m_FreeHead;
+                Slot& slot = m_Slots[slotIndex];
+                slot.m_NextFree = InvalidFreeIndex;
+                if (slot.m_Generation == 0)
+                {
+                    continue;
+                }
+                slot.m_NextFree = m_FreeHead;
                 m_FreeHead = slotIndex;
             }
         }
 
-        static void AdvanceGeneration(Slot& slot) noexcept
+        [[nodiscard]] static bool AdvanceGeneration(Slot& slot) noexcept
         {
-            ++slot.m_Generation;
-            if (slot.m_Generation == 0)
+            if (slot.m_Generation == std::numeric_limits<TGeneration>::max())
             {
-                slot.m_Generation = 1;
+                slot.m_Generation = 0;
+                return false;
             }
+            ++slot.m_Generation;
+            return true;
         }
 
         [[nodiscard]] Slot* ResolveSlot(Handle<TTag> handle) noexcept
@@ -231,7 +247,8 @@ namespace Ant::Core
             }
 
             Slot& slot = m_Slots[handle.m_Index];
-            if (slot.m_Generation != handle.m_Generation || !slot.m_Object.has_value())
+            if (static_cast<std::uint32_t>(slot.m_Generation) != handle.m_Generation ||
+                !slot.m_Object.has_value())
             {
                 return nullptr;
             }
@@ -248,7 +265,8 @@ namespace Ant::Core
             }
 
             const Slot& slot = m_Slots[handle.m_Index];
-            if (slot.m_Generation != handle.m_Generation || !slot.m_Object.has_value())
+            if (static_cast<std::uint32_t>(slot.m_Generation) != handle.m_Generation ||
+                !slot.m_Object.has_value())
             {
                 return nullptr;
             }

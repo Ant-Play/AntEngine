@@ -111,7 +111,7 @@ namespace Ant::Asset
         std::vector<AssetData> m_Assets;
         std::vector<AssetDiagnostic> m_Diagnostics;
         std::map<std::string, std::size_t> m_ByPath;
-        std::map<std::string, std::size_t> m_ById;
+        std::map<AssetId, std::size_t> m_ById;
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
         DirectoryAccessProbe m_DirectoryAccessProbe;
         ScanOperationProbe m_ScanOperationProbe;

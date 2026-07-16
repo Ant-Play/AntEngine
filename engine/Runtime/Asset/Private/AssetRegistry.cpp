@@ -498,7 +498,7 @@ namespace Ant::Asset
         {
             return nullptr;
         }
-        const auto found = m_ById.find(id.ToString());
+        const auto found = m_ById.find(id);
         return found != m_ById.end() ? &m_Assets[found->second] : nullptr;
     }
 
@@ -561,7 +561,7 @@ namespace Ant::Asset
 
             if (data.m_Id.IsPersistent())
             {
-                const auto [idIt, bInsertedId] = m_ById.emplace(data.m_Id.ToString(), index);
+                const auto [idIt, bInsertedId] = m_ById.emplace(data.m_Id, index);
                 if (!bInsertedId)
                 {
                     AddDiagnostic(

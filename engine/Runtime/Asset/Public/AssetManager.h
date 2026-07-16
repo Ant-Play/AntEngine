@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <map>
 #include <string>
 
@@ -27,14 +28,18 @@ namespace Ant::Asset
     class AssetManager final
     {
     public:
-        AssetManager(const AssetRegistry& registry, const AssetImporter& importer);
+        AssetManager(
+            std::reference_wrapper<const AssetRegistry> registry,
+            std::reference_wrapper<const AssetImporter> importer);
         ~AssetManager() noexcept;
         AssetManager(const AssetManager&) = delete;
         AssetManager& operator=(const AssetManager&) = delete;
         AssetManager(AssetManager&&) = delete;
         AssetManager& operator=(AssetManager&&) = delete;
 
-        void Reset(const AssetRegistry& registry, const AssetImporter& importer);
+        void Reset(
+            std::reference_wrapper<const AssetRegistry> registry,
+            std::reference_wrapper<const AssetImporter> importer);
 
         [[nodiscard]] AssetLoadResult Load(const AssetReference& reference);
         [[nodiscard]] AssetLoadResult Load(const AssetPath& path);
@@ -66,6 +71,7 @@ namespace Ant::Asset
             const AssetData& data,
             AssetLoadContext& context);
         [[nodiscard]] bool IsTentativeHandle(AssetHandle handle) const noexcept;
+        [[nodiscard]] std::size_t GetTentativeLoadedCount() const noexcept;
         [[nodiscard]] bool ReleaseInternal(AssetHandle handle) noexcept;
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 

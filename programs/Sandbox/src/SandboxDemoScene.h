@@ -45,10 +45,17 @@ namespace Ant::Sandbox
             }
         }
 
-        void Track(Ant::Asset::AssetHandle handle) noexcept
+        [[nodiscard]] bool Track(Ant::Asset::AssetHandle handle) noexcept
         {
+            if (m_Count >= m_Handles.size())
+            {
+                const bool bReleased = m_AssetManager.Release(handle);
+                (void)bReleased;
+                return false;
+            }
             m_Handles[m_Count] = handle;
             ++m_Count;
+            return true;
         }
 
         void Commit() noexcept
@@ -184,19 +191,28 @@ namespace Ant::Sandbox
         {
             return nullptr;
         }
-        acquisitions.Track(meshLoad.m_Handle);
+        if (!acquisitions.Track(meshLoad.m_Handle))
+        {
+            return nullptr;
+        }
         const Ant::Asset::AssetLoadResult materialLoad = assetManager.Load(materialPath);
         if (!materialLoad.IsValid())
         {
             return nullptr;
         }
-        acquisitions.Track(materialLoad.m_Handle);
+        if (!acquisitions.Track(materialLoad.m_Handle))
+        {
+            return nullptr;
+        }
         const Ant::Asset::AssetLoadResult textureLoad = assetManager.Load(texturePath);
         if (!textureLoad.IsValid())
         {
             return nullptr;
         }
-        acquisitions.Track(textureLoad.m_Handle);
+        if (!acquisitions.Track(textureLoad.m_Handle))
+        {
+            return nullptr;
+        }
 
         Ant::SharedPtr<Ant::Asset::StaticMeshAsset> demoMeshAsset =
             assetManager.ResolveStaticMesh(meshLoad.m_Handle);

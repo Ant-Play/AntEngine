@@ -3,7 +3,9 @@
 #include "AssetData.h"
 #include "Misc/Result.h"
 
+#include <cstdint>
 #include <filesystem>
+#include <istream>
 #include <string>
 
 namespace Ant::Asset
@@ -33,6 +35,13 @@ namespace Ant::Asset
     {
     public:
         [[nodiscard]] static AssetMetadataLoadResult LoadFromFile(const std::filesystem::path& path);
+        [[nodiscard]] static AssetMetadataLoadResult LoadFromStream(
+            std::istream& input,
+            const std::string& sourceName = {});
+        [[nodiscard]] static AssetMetadataLoadResult LoadFromStream(
+            std::istream& input,
+            std::uintmax_t expectedByteCount,
+            const std::string& sourceName = {});
         [[nodiscard]] static AssetMetadataLoadResult LoadFromText(
             const std::string& text,
             const std::string& sourceName = {});

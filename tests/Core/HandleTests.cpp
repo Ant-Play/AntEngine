@@ -215,6 +215,55 @@ TEST_CASE("HandleTable clear keeps slots removed before clear reusable", "[Core]
     CHECK(table.Resolve(liveBeforeClear) == nullptr);
 }
 
+TEST_CASE("HandleTable permanently retires a slot when its generation is exhausted", "[Core][Handle][Lifetime]")
+{
+    using SmallGenerationTable =
+        Ant::Core::HandleTable<int, TestHandleTag, std::uint8_t>;
+    SmallGenerationTable table;
+    TestHandle first;
+    TestHandle current;
+
+    for (std::uint32_t generation = 1; generation < 255; ++generation)
+    {
+        current = table.Insert(static_cast<int>(generation));
+        REQUIRE(current.IsValid());
+        CHECK(current.m_Index == 0);
+        CHECK(current.m_Generation == generation);
+        if (generation == 1)
+        {
+            first = current;
+        }
+        REQUIRE(table.Remove(current));
+    }
+
+    current = table.Insert(255);
+    REQUIRE(current.IsValid());
+    CHECK(current.m_Index == 0);
+    CHECK(current.m_Generation == 255);
+
+    SECTION("Remove")
+    {
+        REQUIRE(table.Remove(current));
+    }
+
+    SECTION("Clear")
+    {
+        table.Clear();
+    }
+
+    SECTION("DestroyAll")
+    {
+        table.DestroyAll();
+    }
+
+    const TestHandle replacement = table.Insert(999);
+    REQUIRE(replacement.IsValid());
+    CHECK(replacement.m_Index == 1);
+    CHECK(table.Resolve(first) == nullptr);
+    CHECK(table.Resolve(current) == nullptr);
+    CHECK(*table.Resolve(replacement) == 999);
+}
+
 TEST_CASE("HandleTable invalidates handles before destroying payloads", "[Core][Handle][Lifetime]")
 {
     Ant::Core::HandleTable<DestructionObserver, TestHandleTag> table;

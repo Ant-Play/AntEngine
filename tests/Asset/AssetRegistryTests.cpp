@@ -11,6 +11,9 @@
 #include <fstream>
 #include <functional>
 #include <iterator>
+#include <istream>
+#include <sstream>
+#include <streambuf>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -91,6 +94,26 @@ namespace
         {
             Ant::Core::Logger::Get().ResetToDefaultSinks();
         }
+    };
+
+    class ThrowingReadStreamBuffer final : public std::streambuf
+    {
+    public:
+        explicit ThrowingReadStreamBuffer(std::string prefix)
+            : m_Prefix(std::move(prefix))
+        {
+            char* begin = m_Prefix.data();
+            setg(begin, begin, begin + m_Prefix.size());
+        }
+
+    protected:
+        int_type underflow() override
+        {
+            throw std::ios_base::failure("injected metadata read failure");
+        }
+
+    private:
+        std::string m_Prefix;
     };
 
     Ant::Project::ProjectContext OpenSampleProject()
@@ -212,6 +235,40 @@ TEST_CASE("Asset metadata validates required fields types versions and integer r
         "duplicate");
 
     CHECK(missing.GetErrorMessage() != wrongType.GetErrorMessage());
+}
+
+TEST_CASE("Asset metadata classifies a mid-stream read failure as IO", "[Asset][Metadata][IO]")
+{
+    ThrowingReadStreamBuffer buffer(
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",)");
+    std::istream input(&buffer);
+
+    const Ant::Asset::AssetMetadataLoadResult result =
+        Ant::Asset::AssetMetadataSerializer::LoadFromStream(input, "interrupted.antmeta");
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.IsIoFailure());
+    CHECK(result.GetErrorMessage().find("interrupted.antmeta") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("could not read metadata stream") != std::string::npos);
+}
+
+TEST_CASE("Asset metadata rejects an unexpected early EOF", "[Asset][Metadata][IO]")
+{
+    const std::string prefix =
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee")";
+    std::istringstream input(prefix);
+
+    const Ant::Asset::AssetMetadataLoadResult result =
+        Ant::Asset::AssetMetadataSerializer::LoadFromStream(
+            input,
+            prefix.size() + 32,
+            "short-read.antmeta");
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.IsIoFailure());
+    CHECK(result.GetErrorMessage().find("short-read.antmeta") != std::string::npos);
+    CHECK(result.GetErrorMessage().find("ended before the expected byte count") !=
+        std::string::npos);
 }
 
 TEST_CASE("Asset metadata preserves optional defaults and tolerates unknown fields", "[Asset][Metadata]")

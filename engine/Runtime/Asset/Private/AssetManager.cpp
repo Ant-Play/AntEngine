@@ -62,6 +62,14 @@ namespace Ant::Asset
     {
         constexpr std::size_t MaxAssetDependencyDepth = 64;
 
+        [[nodiscard]] bool HasSameIdentity(
+            const AssetData& left,
+            const AssetData& right) noexcept
+        {
+            return left.m_Id == right.m_Id && left.m_Path == right.m_Path &&
+                left.m_Type == right.m_Type;
+        }
+
         class AssetLoadStackGuard final
         {
         public:
@@ -274,9 +282,11 @@ namespace Ant::Asset
         }
     }
 
-    AssetManager::AssetManager(const AssetRegistry& registry, const AssetImporter& importer)
-        : m_Registry(&registry)
-        , m_Importer(&importer)
+    AssetManager::AssetManager(
+        std::reference_wrapper<const AssetRegistry> registry,
+        std::reference_wrapper<const AssetImporter> importer)
+        : m_Registry(&registry.get())
+        , m_Importer(&importer.get())
     {
     }
 
@@ -290,7 +300,9 @@ namespace Ant::Asset
         m_LoadedAssets.DestroyAll();
     }
 
-    void AssetManager::Reset(const AssetRegistry& registry, const AssetImporter& importer)
+    void AssetManager::Reset(
+        std::reference_wrapper<const AssetRegistry> registry,
+        std::reference_wrapper<const AssetImporter> importer)
     {
         if (m_bPermanentTeardown)
         {
@@ -314,8 +326,8 @@ namespace Ant::Asset
         m_LoadedAssets.Clear();
         m_ByPath.clear();
         m_ById.clear();
-        m_Registry = &registry;
-        m_Importer = &importer;
+        m_Registry = &registry.get();
+        m_Importer = &importer.get();
     }
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
@@ -599,7 +611,7 @@ namespace Ant::Asset
         {
             return 0;
         }
-        return m_LoadedAssets.GetLiveCount();
+        return m_LoadedAssets.GetLiveCount() - GetTentativeLoadedCount();
     }
 
     std::uint32_t AssetManager::GetReferenceCountForTesting(AssetHandle handle) const noexcept
@@ -614,12 +626,24 @@ namespace Ant::Asset
 
     std::size_t AssetManager::GetPathCacheEntryCountForTesting() const noexcept
     {
-        return m_ByPath.size();
+        return static_cast<std::size_t>(std::count_if(
+            m_ByPath.begin(),
+            m_ByPath.end(),
+            [this](const auto& entry)
+            {
+                return !IsTentativeHandle(entry.second);
+            }));
     }
 
     std::size_t AssetManager::GetIdCacheEntryCountForTesting() const noexcept
     {
-        return m_ById.size();
+        return static_cast<std::size_t>(std::count_if(
+            m_ById.begin(),
+            m_ById.end(),
+            [this](const auto& entry)
+            {
+                return !IsTentativeHandle(entry.second);
+            }));
     }
 
     bool AssetManager::IsTentativeHandle(AssetHandle handle) const noexcept
@@ -632,6 +656,22 @@ namespace Ant::Asset
                    m_ActiveLoadContext->m_TentativeHandles.begin(),
                    m_ActiveLoadContext->m_TentativeHandles.end(),
                    handle) != m_ActiveLoadContext->m_TentativeHandles.end();
+    }
+
+    std::size_t AssetManager::GetTentativeLoadedCount() const noexcept
+    {
+        if (m_ActiveLoadContext == nullptr)
+        {
+            return 0;
+        }
+
+        return static_cast<std::size_t>(std::count_if(
+            m_ActiveLoadContext->m_TentativeHandles.begin(),
+            m_ActiveLoadContext->m_TentativeHandles.end(),
+            [this](AssetHandle handle)
+            {
+                return m_LoadedAssets.Resolve(handle) != nullptr;
+            }));
     }
 
     AssetLoadResult AssetManager::LoadData(
@@ -650,7 +690,7 @@ namespace Ant::Asset
             {
                 if (LoadedAsset* loaded = m_LoadedAssets.Resolve(found->second))
                 {
-                    if (loaded->m_Data.m_Id == data.m_Id && loaded->m_Data.m_Path == data.m_Path)
+                    if (HasSameIdentity(loaded->m_Data, data))
                     {
                         PrepareAcquisitionRecord(context);
                         ++loaded->m_ReferenceCount;
@@ -667,11 +707,14 @@ namespace Ant::Asset
         {
             if (LoadedAsset* loaded = m_LoadedAssets.Resolve(foundByPath->second))
             {
-                PrepareAcquisitionRecord(context);
-                ++loaded->m_ReferenceCount;
-                context.m_AcquiredHandles.push_back(foundByPath->second);
-                ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by path: {}", data.m_Path.ToString());
-                return AssetLoadResult{ .m_Handle = foundByPath->second, .m_bSuccess = true };
+                if (HasSameIdentity(loaded->m_Data, data))
+                {
+                    PrepareAcquisitionRecord(context);
+                    ++loaded->m_ReferenceCount;
+                    context.m_AcquiredHandles.push_back(foundByPath->second);
+                    ANT_LOG(LogAssetManager, Verbose, "Asset cache hit by path: {}", data.m_Path.ToString());
+                    return AssetLoadResult{ .m_Handle = foundByPath->second, .m_bSuccess = true };
+                }
             }
         }
 
@@ -766,10 +809,18 @@ namespace Ant::Asset
             context,
             loadedAsset->m_DependentHandles,
             handle);
-        m_ByPath[data.m_Path] = handle;
+        const AssetData* canonicalPathData = m_Registry->FindByPath(data.m_Path);
+        if (canonicalPathData != nullptr && HasSameIdentity(*canonicalPathData, data))
+        {
+            m_ByPath[data.m_Path] = handle;
+        }
         if (data.m_Id.IsPersistent())
         {
-            m_ById[data.m_Id] = handle;
+            const AssetData* canonicalIdData = m_Registry->FindById(data.m_Id);
+            if (canonicalIdData != nullptr && HasSameIdentity(*canonicalIdData, data))
+            {
+                m_ById[data.m_Id] = handle;
+            }
         }
 
         ANT_LOG(
