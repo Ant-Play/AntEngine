@@ -15,15 +15,15 @@
 **Files:**
 - Modify: `tests/Asset/AssetManagerTests.cpp`
 
-- [ ] **Step 1: Add a failing ownership matrix**
+- [x] **Step 1: Add a failing ownership matrix**
 
 Add a Catch2 test that runs `preloaded/new dependency x returned failure/exception`. Each importer attempts `manager.Load(dependencyPath)` and, when that succeeds, `manager.Release(handle)`. Assert that importer-side `Load` is rejected, importer-side `Release` cannot consume ownership, and the baseline loaded count, cache lookup, handle validity, and reference count are unchanged after the root load fails. Add a direct `Reset` attempt that returns a valid payload and prove it is rejected without clearing the live cache.
 
-- [ ] **Step 2: Add a direct Release regression**
+- [x] **Step 2: Add a direct Release regression**
 
 Preload a dependency, capture its handle in an importer callback, call `manager.Release(preloadedHandle)`, and return failure. Assert `Release` returns false and the preloaded acquisition remains live at the original reference count.
 
-- [ ] **Step 3: Build and verify RED**
+- [x] **Step 3: Build and verify RED**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
@@ -39,15 +39,15 @@ Expected: the new reentry cases fail because current public `Load` and `Release`
 - Modify: `engine/Runtime/Asset/Private/AssetManager.cpp`
 - Test: `tests/Asset/AssetManagerTests.cpp`
 
-- [ ] **Step 1: Add importer execution state**
+- [x] **Step 1: Add importer execution state**
 
 Add a private `bool m_bImporterExecutionActive = false;` member and an RAII guard in `AssetManager.cpp` that sets it for exactly the call to `m_Importer->Import(data)` and restores the previous value on every return or exception path.
 
-- [ ] **Step 2: Reject public ownership changes during import**
+- [x] **Step 2: Reject public ownership changes during import**
 
 At the start of both public `Load` overloads, return an invalid `AssetLoadResult` with a stable diagnostic when importer execution is active. At the start of public `Release`, return `false`; at the start of `Reset`, record the violation and leave the current registry, importer, cache, and handles unchanged. Keep private `LoadReference` available after import returns so material texture dependencies still load normally.
 
-- [ ] **Step 3: Build and verify GREEN**
+- [x] **Step 3: Build and verify GREEN**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
@@ -61,15 +61,15 @@ Expected: all ownership tests pass and existing material dependency tests remain
 **Files:**
 - Modify: `tests/Editor/EditorCoreTests.cpp`
 
-- [ ] **Step 1: Add the generated-scene end-to-end test**
+- [x] **Step 1: Add the generated-scene end-to-end test**
 
 Open a temporary copy of `SampleProject`, call `BuildAntEditorDemoScene`, adopt its acquisitions, serialize the resulting world into `Startup.antscene`, rename `Triangle.antmesh` and its metadata, rescan, and reopen the saved scene through `EditorContext::LoadSceneAsset`.
 
-- [ ] **Step 2: Verify persistent identity after rename**
+- [x] **Step 2: Verify persistent identity after rename**
 
 Assert every reopened static-mesh component retains persistent mesh/material IDs, has valid loaded handles, and resolves the mesh handle to `asset://Game/Meshes/RenamedTriangle.antmesh`.
 
-- [ ] **Step 3: Run the editor tests**
+- [x] **Step 3: Run the editor tests**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntEditorTests
@@ -85,27 +85,27 @@ Expected: generated scene save, rename, rescan, and reopen pass end to end.
 - Modify: `engine/Runtime/Asset/Private/AssetManager.cpp`
 - Test: `tests/Asset/AssetManagerTests.cpp`
 
-- [ ] **Step 1: Reproduce synchronous callback reentry**
+- [x] **Step 1: Reproduce synchronous callback reentry**
 
 Install a real synchronous `ILogSink`, trigger an importer failure, and call both public `Load` overloads, `Release`, and `Reset` from the failure-log callback. Assert all calls are rejected and the preloaded handle, cache entry, loaded count, and reference count remain unchanged.
 
-- [ ] **Step 2: Guard every ownership mutation interval**
+- [x] **Step 2: Guard every ownership mutation interval**
 
 Add an `OwnershipMutationGuard` around both public `Load` overloads, public `Release`, and `Reset`. Reject public `Load`, `Release`, and `Reset` while that guard is active, while preserving the importer-specific violation flag by checking importer execution first. Construct the guard before the root transaction so it remains active through rollback and every payload destructor.
 
-- [ ] **Step 3: Separate public release from internal rollback**
+- [x] **Step 3: Separate public release from internal rollback**
 
 Add private `ReleaseInternal` and use it from `AssetLoadTransaction`, public `Release` after acquiring the mutation guard, and recursive dependency release. This keeps Manager-owned rollback functional without reopening public reentry while `HandleTable::Remove` is destroying a payload.
 
-- [ ] **Step 4: Cover destructor reentry**
+- [x] **Step 4: Cover destructor reentry**
 
 Import a derived `StaticMeshAsset` whose destructor calls both public `Load` overloads, `Release`, and `Reset`. Trigger that destructor from wrong-type transaction rollback, ordinary public release, and reset. Assert all reentrant calls are rejected, handle-table counts and cache keys remain coherent, and the same manager can subsequently load and release assets normally.
 
-- [ ] **Step 5: Make ownership state non-transferable**
+- [x] **Step 5: Make ownership state non-transferable**
 
 Delete copy construction, copy assignment, move construction, and move assignment on `AssetManager`. Add `std::is_*` static assertions so later member changes cannot silently reopen whole-manager ownership transfer.
 
-- [ ] **Step 6: Run focused ownership verification**
+- [x] **Step 6: Run focused ownership verification**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug --target AntAssetTests
@@ -119,7 +119,7 @@ Expected: importer, synchronous-log, and destructor reentry cases pass; all mana
 **Files:**
 - Verify only: all files changed above
 
-- [ ] **Step 1: Run the corrected focused process tests**
+- [x] **Step 1: Run the corrected focused process tests**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug -R 'AntApplicationTests|InvalidProject' --output-on-failure
@@ -127,20 +127,20 @@ Expected: importer, synchronous-log, and destructor reentry cases pass; all mana
 
 Expected: `AntApplicationTests`, `AntEditorInvalidProject`, and `AntSandboxInvalidProject` all run and pass.
 
-- [ ] **Step 2: Run the full gate**
+- [x] **Step 2: Run the full gate**
 
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --build --preset windows-vs2026-debug
 & 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug --output-on-failure
 ```
 
-Expected: build succeeds and all 30 CTest entries pass.
+Expected: build succeeds and all 34 configured CTest entries pass.
 
-- [ ] **Step 3: Run runtime smoke and hygiene checks**
+- [x] **Step 3: Run runtime smoke and hygiene checks**
 
 Run AntEditor and AntSandbox D3D12 project smoke, `git diff --check`, public ownership grep, and an independent code review. Confirm the feature worktree is clean after commit and leave `master` unmerged.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```powershell
 git add -- engine/Runtime/Asset/Public/AssetManager.h engine/Runtime/Asset/Private/AssetManager.cpp tests/Asset/AssetManagerTests.cpp tests/Editor/EditorCoreTests.cpp docs/superpowers/plans/2026-07-13-m9-importer-ownership-closure.md

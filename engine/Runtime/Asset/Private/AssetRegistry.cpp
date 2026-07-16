@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <limits>
+#include <stdexcept>
 #include <string_view>
 #include <system_error>
 #include <tuple>
@@ -81,6 +83,17 @@ namespace Ant::Asset
                     return left.m_Message < right.m_Message;
                 });
         }
+
+        [[nodiscard]] std::uint64_t NextRevision(std::uint64_t revision) noexcept
+        {
+            return revision == std::numeric_limits<std::uint64_t>::max() ? 1 : revision + 1;
+        }
+
+        [[nodiscard]] bool IsDuplicateIdentityDiagnostic(const AssetDiagnostic& diagnostic)
+        {
+            return diagnostic.m_Message.starts_with("duplicate asset path ") ||
+                diagnostic.m_Message.starts_with("duplicate persistent asset id ");
+        }
     }
 
     AssetRegistry::AssetRegistry(
@@ -89,6 +102,49 @@ namespace Ant::Asset
         : m_DirectoryAccessProbe(std::move(directoryAccessProbe))
         , m_ScanOperationProbe(std::move(scanOperationProbe))
     {
+    }
+
+    AssetRegistry::AssetRegistry(AssetRegistry&& other)
+    {
+        if (other.m_bMutationActive)
+        {
+            throw std::logic_error("cannot move an AssetRegistry while a mutation is active");
+        }
+
+        m_Assets.swap(other.m_Assets);
+        m_Diagnostics.swap(other.m_Diagnostics);
+        m_ByPath.swap(other.m_ByPath);
+        m_ById.swap(other.m_ById);
+        m_ByType.swap(other.m_ByType);
+        m_DirectoryAccessProbe.swap(other.m_DirectoryAccessProbe);
+        m_ScanOperationProbe.swap(other.m_ScanOperationProbe);
+        m_Revision = other.m_Revision;
+        other.m_Revision = NextRevision(other.m_Revision);
+    }
+
+    AssetRegistry& AssetRegistry::operator=(AssetRegistry&& other)
+    {
+        if (this == &other)
+        {
+            return *this;
+        }
+        if (m_bMutationActive || other.m_bMutationActive)
+        {
+            throw std::logic_error("cannot move an AssetRegistry while a mutation is active");
+        }
+
+        const std::uint64_t destinationRevision = NextRevision(m_Revision);
+        const std::uint64_t sourceRevision = NextRevision(other.m_Revision);
+        m_Assets.swap(other.m_Assets);
+        m_Diagnostics.swap(other.m_Diagnostics);
+        m_ByPath.swap(other.m_ByPath);
+        m_ById.swap(other.m_ById);
+        m_ByType.swap(other.m_ByType);
+        m_DirectoryAccessProbe.swap(other.m_DirectoryAccessProbe);
+        m_ScanOperationProbe.swap(other.m_ScanOperationProbe);
+        m_Revision = destinationRevision;
+        other.m_Revision = sourceRevision;
+        return *this;
     }
 
     void AssetRegistry::Clear()
@@ -102,6 +158,7 @@ namespace Ant::Asset
         m_ByPath.clear();
         m_ById.clear();
         m_ByType.clear();
+        m_Revision = NextRevision(m_Revision);
     }
 
     AssetRegistryScanResult AssetRegistry::ScanContentRoots(
@@ -435,8 +492,15 @@ namespace Ant::Asset
             staging.m_Diagnostics.end(),
             [](const AssetDiagnostic& diagnostic)
             {
-                return diagnostic.m_Message.find("duplicate") != std::string::npos;
+                return IsDuplicateIdentityDiagnostic(diagnostic);
             }));
+
+        if (duplicateCount != 0)
+        {
+            return AssetRegistryScanResult{
+                .m_Diagnostics = std::move(staging.m_Diagnostics),
+            };
+        }
 
         AssetRegistryScanResult result{
             .m_bPublished = true,
@@ -459,6 +523,7 @@ namespace Ant::Asset
         m_ByPath.swap(staging.m_ByPath);
         m_ById.swap(staging.m_ById);
         m_ByType.swap(staging.m_ByType);
+        m_Revision = NextRevision(m_Revision);
         return result;
     }
 
@@ -538,6 +603,16 @@ namespace Ant::Asset
     const std::vector<AssetDiagnostic>& AssetRegistry::GetDiagnostics() const noexcept
     {
         return m_Diagnostics;
+    }
+
+    std::uint64_t AssetRegistry::GetRevision() const noexcept
+    {
+        return m_Revision;
+    }
+
+    bool AssetRegistry::IsMutationActive() const noexcept
+    {
+        return m_bMutationActive;
     }
 
     void AssetRegistry::RebuildIndexes()

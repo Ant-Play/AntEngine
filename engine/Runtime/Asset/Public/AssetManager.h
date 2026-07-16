@@ -58,6 +58,9 @@ namespace Ant::Asset
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
         // Test-only state inspection; production ownership behavior remains unchanged.
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
+        [[nodiscard]] bool SetReferenceCountForTesting(
+            AssetHandle handle,
+            std::uint32_t referenceCount) noexcept;
         [[nodiscard]] std::size_t GetPathCacheEntryCountForTesting() const noexcept;
         [[nodiscard]] std::size_t GetIdCacheEntryCountForTesting() const noexcept;
 
@@ -72,11 +75,15 @@ namespace Ant::Asset
             AssetLoadContext& context);
         [[nodiscard]] bool IsTentativeHandle(AssetHandle handle) const noexcept;
         [[nodiscard]] std::size_t GetTentativeLoadedCount() const noexcept;
+        [[nodiscard]] bool IsRegistryRevisionCurrent(std::uint64_t expectedRevision) const noexcept;
+        [[nodiscard]] AssetLoadResult MakeRegistryChangedFailure() const;
         [[nodiscard]] bool ReleaseInternal(AssetHandle handle) noexcept;
+        void InvalidateLoadedRuntimeHandles() noexcept;
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 
         const AssetRegistry* m_Registry = nullptr;
         const AssetImporter* m_Importer = nullptr;
+        std::uint64_t m_RegistryRevision = 0;
         Ant::Core::HandleTable<LoadedAsset, AssetHandleTag> m_LoadedAssets;
         std::map<AssetPath, AssetHandle> m_ByPath;
         std::map<AssetId, AssetHandle> m_ById;

@@ -6,6 +6,7 @@
 #include "Logging/Log.h"
 
 #include <algorithm>
+#include <limits>
 #include <vector>
 
 namespace Ant::Asset
@@ -17,6 +18,7 @@ namespace Ant::Asset
         std::vector<AssetHandle> m_AcquiredHandles;
         std::vector<AssetHandle> m_TentativeHandles;
         std::vector<AssetPath> m_LoadStack;
+        std::uint64_t m_RegistryRevision = 0;
     };
 
     class AssetManager::AssetLoadTransaction final
@@ -69,6 +71,49 @@ namespace Ant::Asset
             return left.m_Id == right.m_Id && left.m_Path == right.m_Path &&
                 left.m_Type == right.m_Type;
         }
+
+        void InvalidateRuntimeHandles(LoadedAsset& asset) noexcept
+        {
+            if (asset.m_Material != nullptr)
+            {
+                asset.m_Material->SetLoadedAlbedoTextureHandle({});
+            }
+        }
+
+        [[nodiscard]] Ant::SharedPtr<MaterialAsset> CloneMaterialForManager(
+            const MaterialAsset& material)
+        {
+            return Ant::MakeShared<MaterialAsset>(
+                material.GetBaseColor(),
+                material.GetAlbedoTextureReference(),
+                AssetHandle{},
+                material.GetDebugName());
+        }
+
+        class MaterialRuntimeHandleGuard final
+        {
+        public:
+            MaterialRuntimeHandleGuard() = default;
+            MaterialRuntimeHandleGuard(const MaterialRuntimeHandleGuard&) = delete;
+            MaterialRuntimeHandleGuard& operator=(const MaterialRuntimeHandleGuard&) = delete;
+
+            ~MaterialRuntimeHandleGuard()
+            {
+                if (m_Material != nullptr)
+                {
+                    m_Material->SetLoadedAlbedoTextureHandle({});
+                }
+            }
+
+            void Track(const Ant::SharedPtr<MaterialAsset>& material) noexcept
+            {
+                m_Material = material;
+            }
+            void Commit() noexcept { m_Material.Reset(); }
+
+        private:
+            Ant::SharedPtr<MaterialAsset> m_Material;
+        };
 
         class AssetLoadStackGuard final
         {
@@ -287,6 +332,7 @@ namespace Ant::Asset
         std::reference_wrapper<const AssetImporter> importer)
         : m_Registry(&registry.get())
         , m_Importer(&importer.get())
+        , m_RegistryRevision(registry.get().GetRevision())
     {
     }
 
@@ -295,6 +341,7 @@ namespace Ant::Asset
         m_bPermanentTeardown = true;
         m_bOwnershipMutationActive = true;
         m_ActiveLoadContext = nullptr;
+        InvalidateLoadedRuntimeHandles();
         m_ByPath.clear();
         m_ById.clear();
         m_LoadedAssets.DestroyAll();
@@ -321,13 +368,19 @@ namespace Ant::Asset
         {
             return;
         }
+        if (registry.get().IsMutationActive())
+        {
+            return;
+        }
 
         OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+        InvalidateLoadedRuntimeHandles();
         m_LoadedAssets.Clear();
         m_ByPath.clear();
         m_ById.clear();
         m_Registry = &registry.get();
         m_Importer = &importer.get();
+        m_RegistryRevision = registry.get().GetRevision();
     }
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
@@ -355,12 +408,21 @@ namespace Ant::Asset
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
             };
         }
+        if (!IsRegistryRevisionCurrent(m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
 
         OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
         AssetLoadContext context;
+        context.m_RegistryRevision = m_RegistryRevision;
         AssetLoadTransaction transaction(*this, context);
         ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
         AssetLoadResult result = LoadReference(reference, context);
+        if (result.IsValid() && !IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            result = MakeRegistryChangedFailure();
+        }
         if (result.IsValid())
         {
             transaction.Commit();
@@ -372,6 +434,14 @@ namespace Ant::Asset
         const AssetReference& reference,
         AssetLoadContext& context)
     {
+        if (!IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
+        if (!reference.IsValid())
+        {
+            return AssetLoadResult{ .m_ErrorMessage = "invalid asset reference" };
+        }
         if (m_Registry == nullptr)
         {
             return AssetLoadResult{ .m_ErrorMessage = "asset registry is not available" };
@@ -449,9 +519,14 @@ namespace Ant::Asset
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
             };
         }
+        if (!IsRegistryRevisionCurrent(m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
 
         OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
         AssetLoadContext context;
+        context.m_RegistryRevision = m_RegistryRevision;
         AssetLoadTransaction transaction(*this, context);
         ActiveAssetLoadContextGuard activeContextGuard(m_ActiveLoadContext, context);
         if (m_Registry == nullptr)
@@ -464,6 +539,10 @@ namespace Ant::Asset
             return AssetLoadResult{ .m_ErrorMessage = "missing asset " + path.ToString() };
         }
         AssetLoadResult result = LoadData(*data, context);
+        if (result.IsValid() && !IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            result = MakeRegistryChangedFailure();
+        }
         if (result.IsValid())
         {
             transaction.Commit();
@@ -585,6 +664,7 @@ namespace Ant::Asset
 
         // Transaction rollback reaches this noexcept path; all ownership teardown below is
         // allocation-free so failure cannot strand a partially released asset graph.
+        InvalidateRuntimeHandles(*asset);
         std::vector<AssetHandle> dependentHandles = std::move(asset->m_DependentHandles);
         RemoveCacheKeys(*asset, handle);
         const bool bRemoved = m_LoadedAssets.Remove(handle);
@@ -622,6 +702,25 @@ namespace Ant::Asset
         }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr ? asset->m_ReferenceCount : 0;
+    }
+
+    bool AssetManager::SetReferenceCountForTesting(
+        AssetHandle handle,
+        std::uint32_t referenceCount) noexcept
+    {
+        if (m_bPermanentTeardown || m_bImporterExecutionActive ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive || referenceCount == 0 ||
+            IsTentativeHandle(handle))
+        {
+            return false;
+        }
+        LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
+        if (asset == nullptr)
+        {
+            return false;
+        }
+        asset->m_ReferenceCount = referenceCount;
+        return true;
     }
 
     std::size_t AssetManager::GetPathCacheEntryCountForTesting() const noexcept
@@ -674,14 +773,34 @@ namespace Ant::Asset
             }));
     }
 
+    bool AssetManager::IsRegistryRevisionCurrent(std::uint64_t expectedRevision) const noexcept
+    {
+        return m_Registry != nullptr && !m_Registry->IsMutationActive() &&
+            m_Registry->GetRevision() == expectedRevision;
+    }
+
+    AssetLoadResult AssetManager::MakeRegistryChangedFailure() const
+    {
+        return AssetLoadResult{
+            .m_ErrorMessage =
+                "asset registry changed; call AssetManager::Reset before loading assets",
+        };
+    }
+
     AssetLoadResult AssetManager::LoadData(
-        const AssetData& data,
+        const AssetData& registryData,
         AssetLoadContext& context)
     {
         if (m_Importer == nullptr)
         {
             return AssetLoadResult{ .m_ErrorMessage = "asset importer is not available" };
         }
+        if (!IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
+
+        const AssetData data = registryData;
 
         if (data.m_Id.IsPersistent())
         {
@@ -692,6 +811,14 @@ namespace Ant::Asset
                 {
                     if (HasSameIdentity(loaded->m_Data, data))
                     {
+                        if (loaded->m_ReferenceCount ==
+                            std::numeric_limits<std::uint32_t>::max())
+                        {
+                            return AssetLoadResult{
+                                .m_ErrorMessage = "asset reference count limit reached for " +
+                                    data.m_Path.ToString(),
+                            };
+                        }
                         PrepareAcquisitionRecord(context);
                         ++loaded->m_ReferenceCount;
                         context.m_AcquiredHandles.push_back(found->second);
@@ -709,6 +836,14 @@ namespace Ant::Asset
             {
                 if (HasSameIdentity(loaded->m_Data, data))
                 {
+                    if (loaded->m_ReferenceCount ==
+                        std::numeric_limits<std::uint32_t>::max())
+                    {
+                        return AssetLoadResult{
+                            .m_ErrorMessage = "asset reference count limit reached for " +
+                                data.m_Path.ToString(),
+                        };
+                    }
                     PrepareAcquisitionRecord(context);
                     ++loaded->m_ReferenceCount;
                     context.m_AcquiredHandles.push_back(foundByPath->second);
@@ -741,6 +876,12 @@ namespace Ant::Asset
         }
         const bool bImporterOwnershipViolation = m_bImporterOwnershipViolation;
         m_bImporterOwnershipViolation = false;
+        LoadedAsset& importedAsset = importResult.m_LoadedAsset;
+        MaterialRuntimeHandleGuard runtimeHandleGuard;
+        if (!IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
         if (bImporterOwnershipViolation)
         {
             return AssetLoadResult{
@@ -766,7 +907,6 @@ namespace Ant::Asset
             };
         }
 
-        LoadedAsset& importedAsset = importResult.m_LoadedAsset;
         AssetLoadResult importedAssetValidation = ValidateImportedAsset(importedAsset, data);
         if (!importedAssetValidation.IsValid())
         {
@@ -774,6 +914,7 @@ namespace Ant::Asset
         }
         if (importedAsset.m_Type == AssetType::Material && importedAsset.m_Material != nullptr)
         {
+            importedAsset.m_Material = CloneMaterialForManager(*importedAsset.m_Material);
             const AssetReference& albedoReference =
                 importedAsset.m_Material->GetAlbedoTextureReference();
             if (albedoReference.IsValid())
@@ -796,8 +937,14 @@ namespace Ant::Asset
                     };
                 }
                 importedAsset.m_Material->SetLoadedAlbedoTextureHandle(textureLoad.m_Handle);
+                runtimeHandleGuard.Track(importedAsset.m_Material);
                 importedAsset.m_DependentHandles.push_back(textureLoad.m_Handle);
             }
+        }
+
+        if (!IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
         }
 
         PreparePublicationRecord(context);
@@ -829,7 +976,24 @@ namespace Ant::Asset
             "Loaded {} asset {}",
             AssetTypeToString(data.m_Type),
             data.m_Path.ToString());
+        if (!IsRegistryRevisionCurrent(context.m_RegistryRevision))
+        {
+            return MakeRegistryChangedFailure();
+        }
+        runtimeHandleGuard.Commit();
         return AssetLoadResult{ .m_Handle = handle, .m_bSuccess = true };
+    }
+
+    void AssetManager::InvalidateLoadedRuntimeHandles() noexcept
+    {
+        for (const auto& [path, handle] : m_ByPath)
+        {
+            (void)path;
+            if (LoadedAsset* asset = m_LoadedAssets.Resolve(handle))
+            {
+                InvalidateRuntimeHandles(*asset);
+            }
+        }
     }
 
     void AssetManager::RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept

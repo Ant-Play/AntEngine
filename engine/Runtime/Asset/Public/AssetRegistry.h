@@ -3,6 +3,7 @@
 #include "AssetData.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <functional>
 #include <map>
@@ -66,6 +67,10 @@ namespace Ant::Asset
         explicit AssetRegistry(
             DirectoryAccessProbe directoryAccessProbe,
             ScanOperationProbe scanOperationProbe = {});
+        AssetRegistry(const AssetRegistry&) = delete;
+        AssetRegistry& operator=(const AssetRegistry&) = delete;
+        AssetRegistry(AssetRegistry&& other);
+        AssetRegistry& operator=(AssetRegistry&& other);
 
         void Clear();
 
@@ -94,6 +99,8 @@ namespace Ant::Asset
         [[nodiscard]] std::vector<AssetData> EnumerateAssets() const;
         [[nodiscard]] std::vector<AssetReference> GetDependencies(const AssetPath& path) const;
         [[nodiscard]] const std::vector<AssetDiagnostic>& GetDiagnostics() const noexcept;
+        [[nodiscard]] std::uint64_t GetRevision() const noexcept;
+        [[nodiscard]] bool IsMutationActive() const noexcept;
 
     private:
         [[nodiscard]] DirectoryAccessProbeResult ProbeDirectoryAccess(
@@ -115,6 +122,7 @@ namespace Ant::Asset
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
         DirectoryAccessProbe m_DirectoryAccessProbe;
         ScanOperationProbe m_ScanOperationProbe;
+        std::uint64_t m_Revision = 0;
         bool m_bMutationActive = false;
     };
 }

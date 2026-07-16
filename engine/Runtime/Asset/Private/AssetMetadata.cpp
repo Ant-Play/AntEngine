@@ -6,7 +6,6 @@
 #include <array>
 #include <atomic>
 #include <chrono>
-#include <fstream>
 #include <limits>
 #include <optional>
 #include <string_view>
@@ -25,6 +24,7 @@
 #else
 #include <cerrno>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #endif
 
@@ -73,8 +73,30 @@ namespace Ant::Asset
             {
                 while (true)
                 {
-                    input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
-                    const std::streamsize readCount = input.gcount();
+                    std::streamsize readCount = 0;
+                    try
+                    {
+                        input.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));
+                        readCount = input.gcount();
+                    }
+                    catch (...)
+                    {
+                        readCount = input.gcount();
+                        if (readCount > 0)
+                        {
+                            text.append(buffer.data(), static_cast<std::size_t>(readCount));
+                        }
+                        if (input.eof() && !input.bad())
+                        {
+                            break;
+                        }
+                        return MetadataTextReadResult{
+                            .m_Failure = IoFailure(
+                                sourceName,
+                                "$",
+                                "could not read metadata stream"),
+                        };
+                    }
                     if (readCount > 0)
                     {
                         text.append(buffer.data(), static_cast<std::size_t>(readCount));
@@ -290,6 +312,76 @@ namespace Ant::Asset
                 CloseNoThrow();
             }
 
+            [[nodiscard]] Handle GetHandle() const noexcept
+            {
+                return m_Handle;
+            }
+
+            [[nodiscard]] Ant::Status ReadAll(
+                std::string& output,
+                std::uintmax_t expectedByteCount)
+            {
+                if (expectedByteCount > std::numeric_limits<std::size_t>::max())
+                {
+                    return Ant::Status::Failure("metadata file is too large to read");
+                }
+
+                const std::size_t expectedSize =
+                    static_cast<std::size_t>(expectedByteCount);
+                output.clear();
+                output.reserve(expectedSize);
+                std::array<char, 4096> buffer{};
+                while (true)
+                {
+#if defined(_WIN32)
+                    DWORD bytesRead = 0;
+                    if (::ReadFile(
+                            m_Handle,
+                            buffer.data(),
+                            static_cast<DWORD>(buffer.size()),
+                            &bytesRead,
+                            nullptr) == 0)
+                    {
+                        const std::error_code error(
+                            static_cast<int>(::GetLastError()), std::system_category());
+                        return Ant::Status::Failure(error.message());
+                    }
+                    const std::size_t readCount = static_cast<std::size_t>(bytesRead);
+#else
+                    const ssize_t nativeReadCount =
+                        ::read(m_Handle, buffer.data(), buffer.size());
+                    if (nativeReadCount == -1 && errno == EINTR)
+                    {
+                        continue;
+                    }
+                    if (nativeReadCount < 0)
+                    {
+                        const std::error_code error(errno, std::generic_category());
+                        return Ant::Status::Failure(error.message());
+                    }
+                    const std::size_t readCount = static_cast<std::size_t>(nativeReadCount);
+#endif
+                    if (readCount == 0)
+                    {
+                        break;
+                    }
+                    if (output.size() > expectedSize ||
+                        readCount > expectedSize - output.size())
+                    {
+                        return Ant::Status::Failure(
+                            "metadata file exceeded its expected byte count");
+                    }
+                    output.append(buffer.data(), readCount);
+                }
+
+                if (output.size() != expectedSize)
+                {
+                    return Ant::Status::Failure(
+                        "metadata file ended before its expected byte count");
+                }
+                return Ant::Status::Success();
+            }
+
             [[nodiscard]] Ant::Status WriteAll(std::string_view text)
             {
 #if defined(_WIN32)
@@ -423,6 +515,102 @@ namespace Ant::Asset
 
             Handle m_Handle = InvalidHandle();
         };
+
+#if defined(_WIN32)
+        using NativeFileInformation = BY_HANDLE_FILE_INFORMATION;
+
+        [[nodiscard]] std::optional<NativeFileInformation> GetNativeFileInformation(
+            HANDLE handle) noexcept
+        {
+            NativeFileInformation information{};
+            if (::GetFileInformationByHandle(handle, &information) == 0)
+            {
+                return std::nullopt;
+            }
+            return information;
+        }
+
+        [[nodiscard]] std::optional<std::uintmax_t> GetNativeFileSize(
+            const NativeFileInformation& information) noexcept
+        {
+            return (static_cast<std::uintmax_t>(information.nFileSizeHigh) << 32u) |
+                static_cast<std::uintmax_t>(information.nFileSizeLow);
+        }
+
+        [[nodiscard]] bool HasSameFileIdentity(
+            const NativeFileInformation& left,
+            const NativeFileInformation& right) noexcept
+        {
+            return left.dwVolumeSerialNumber == right.dwVolumeSerialNumber &&
+                left.nFileIndexHigh == right.nFileIndexHigh &&
+                left.nFileIndexLow == right.nFileIndexLow;
+        }
+
+        [[nodiscard]] bool HasSameFileSnapshot(
+            const NativeFileInformation& left,
+            const NativeFileInformation& right) noexcept
+        {
+            return HasSameFileIdentity(left, right) &&
+                left.nFileSizeHigh == right.nFileSizeHigh &&
+                left.nFileSizeLow == right.nFileSizeLow &&
+                left.ftLastWriteTime.dwHighDateTime == right.ftLastWriteTime.dwHighDateTime &&
+                left.ftLastWriteTime.dwLowDateTime == right.ftLastWriteTime.dwLowDateTime;
+        }
+#else
+        using NativeFileInformation = struct stat;
+
+        [[nodiscard]] std::optional<NativeFileInformation> GetNativeFileInformation(
+            int handle) noexcept
+        {
+            NativeFileInformation information{};
+            if (::fstat(handle, &information) != 0)
+            {
+                return std::nullopt;
+            }
+            return information;
+        }
+
+        [[nodiscard]] std::optional<std::uintmax_t> GetNativeFileSize(
+            const NativeFileInformation& information) noexcept
+        {
+            if (information.st_size < 0)
+            {
+                return std::nullopt;
+            }
+            return static_cast<std::uintmax_t>(information.st_size);
+        }
+
+        [[nodiscard]] bool HasSameFileIdentity(
+            const NativeFileInformation& left,
+            const NativeFileInformation& right) noexcept
+        {
+            return left.st_dev == right.st_dev && left.st_ino == right.st_ino;
+        }
+
+        [[nodiscard]] bool HasSameFileSnapshot(
+            const NativeFileInformation& left,
+            const NativeFileInformation& right) noexcept
+        {
+            const bool bSameIdentityAndSize =
+                HasSameFileIdentity(left, right) && left.st_size == right.st_size;
+#if defined(__APPLE__)
+            return bSameIdentityAndSize &&
+                left.st_mtimespec.tv_sec == right.st_mtimespec.tv_sec &&
+                left.st_mtimespec.tv_nsec == right.st_mtimespec.tv_nsec &&
+                left.st_ctimespec.tv_sec == right.st_ctimespec.tv_sec &&
+                left.st_ctimespec.tv_nsec == right.st_ctimespec.tv_nsec;
+#elif (defined(__linux__) || defined(__FreeBSD__)) && defined(_POSIX_C_SOURCE) && \
+    _POSIX_C_SOURCE >= 200809L
+            return bSameIdentityAndSize && left.st_mtim.tv_sec == right.st_mtim.tv_sec &&
+                left.st_mtim.tv_nsec == right.st_mtim.tv_nsec &&
+                left.st_ctim.tv_sec == right.st_ctim.tv_sec &&
+                left.st_ctim.tv_nsec == right.st_ctim.tv_nsec;
+#else
+            return bSameIdentityAndSize && left.st_mtime == right.st_mtime &&
+                left.st_ctime == right.st_ctime;
+#endif
+        }
+#endif
 
         class PendingTemporaryFile final
         {
@@ -596,29 +784,84 @@ namespace Ant::Asset
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromFile(const std::filesystem::path& path)
     {
-        std::error_code sizeError;
-        const std::uintmax_t expectedByteCount =
-            std::filesystem::file_size(path, sizeError);
-        if (sizeError)
+#if defined(_WIN32)
+        const HANDLE rawSnapshotFile = ::CreateFileW(
+            path.c_str(),
+            GENERIC_READ,
+            FILE_SHARE_READ,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN,
+            nullptr);
+        if (rawSnapshotFile == INVALID_HANDLE_VALUE)
+        {
+            return IoFailure(path.string(), "$", "could not open metadata file");
+        }
+#else
+        const int rawSnapshotFile = ::open(path.c_str(), O_RDONLY);
+        if (rawSnapshotFile == -1)
+        {
+            return IoFailure(path.string(), "$", "could not open metadata file");
+        }
+#endif
+        NativeFileOwner snapshotFile(rawSnapshotFile);
+        const std::optional<NativeFileInformation> expectedInformation =
+            GetNativeFileInformation(snapshotFile.GetHandle());
+        if (!expectedInformation.has_value())
+        {
+            return IoFailure(path.string(), "$", "could not inspect metadata file identity");
+        }
+        const std::optional<std::uintmax_t> expectedByteCount =
+            GetNativeFileSize(*expectedInformation);
+        if (!expectedByteCount.has_value())
         {
             return IoFailure(path.string(), "$", "could not inspect metadata file size");
         }
 
-        std::ifstream input(path, std::ios::binary);
-        if (!input)
+        std::string text;
+        const Ant::Status readStatus = snapshotFile.ReadAll(text, *expectedByteCount);
+        if (!readStatus.HasValue())
         {
-            return IoFailure(path.string(), "$", "could not open metadata file");
+            return IoFailure(
+                path.string(),
+                "$",
+                "could not read metadata file: " + readStatus.GetError());
         }
 
-        AssetMetadataLoadResult result =
-            LoadFromStream(input, expectedByteCount, path.string());
-        const std::uintmax_t finalByteCount =
-            std::filesystem::file_size(path, sizeError);
-        if (sizeError || finalByteCount != expectedByteCount)
+        const std::optional<NativeFileInformation> finalInformation =
+            GetNativeFileInformation(snapshotFile.GetHandle());
+        if (!finalInformation.has_value() ||
+            !HasSameFileSnapshot(*expectedInformation, *finalInformation))
         {
             return IoFailure(path.string(), "$", "metadata file changed while it was being read");
         }
-        return result;
+
+#if defined(_WIN32)
+        const HANDLE rawCurrentFile = ::CreateFileW(
+            path.c_str(),
+            GENERIC_READ,
+            FILE_SHARE_READ,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr);
+        if (rawCurrentFile == INVALID_HANDLE_VALUE)
+#else
+        const int rawCurrentFile = ::open(path.c_str(), O_RDONLY);
+        if (rawCurrentFile == -1)
+#endif
+        {
+            return IoFailure(path.string(), "$", "metadata file changed while it was being read");
+        }
+        NativeFileOwner currentFile(rawCurrentFile);
+        const std::optional<NativeFileInformation> currentInformation =
+            GetNativeFileInformation(currentFile.GetHandle());
+        if (!currentInformation.has_value() ||
+            !HasSameFileSnapshot(*expectedInformation, *currentInformation))
+        {
+            return IoFailure(path.string(), "$", "metadata file changed while it was being read");
+        }
+        return LoadFromText(text, path.string());
     }
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromStream(

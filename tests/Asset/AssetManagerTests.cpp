@@ -604,7 +604,31 @@ TEST_CASE("AssetManager treats persistent ids as authoritative while validating 
     CHECK(typeMismatch.GetErrorMessage().find("type mismatch") != std::string::npos);
 }
 
-TEST_CASE("AssetManager keeps duplicate persistent ids path-correct and canonical", "[Asset][Manager][M9]")
+TEST_CASE("AssetManager rejects a persistent reference whose serialized identity is None", "[Asset][Manager][M9]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetData* mesh = registry.FindByPath(
+        ParseAssetPath("asset://Game/Meshes/Triangle.antmesh"));
+    REQUIRE(mesh != nullptr);
+    const Ant::Asset::AssetReference noneReference =
+        Ant::Asset::AssetReference::FromIdAndPath(
+            mesh->m_Id,
+            Ant::Asset::AssetPath{},
+            mesh->m_Type);
+    REQUIRE_FALSE(noneReference.IsValid());
+    REQUIRE(noneReference.ToSerializedString() == "None");
+
+    const Ant::Asset::AssetLoadResult result = manager.Load(noneReference);
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.GetErrorMessage().find("invalid asset reference") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == 0);
+}
+
+TEST_CASE("AssetManager is never bound to a registry with duplicate persistent ids", "[Asset][Manager][M9]")
 {
     const std::filesystem::path root =
         std::filesystem::temp_directory_path() / "AntAssetManagerDuplicatePersistentId";
@@ -632,84 +656,17 @@ TEST_CASE("AssetManager keeps duplicate persistent ids path-correct and canonica
         std::vector<Ant::Asset::AssetContentRoot>{
             Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = root },
         });
-    REQUIRE(scan.m_bPublished);
-
-    const Ant::Asset::AssetPath pathA = ParseAssetPath("asset://Game/A.anttex");
-    const Ant::Asset::AssetPath pathB = ParseAssetPath("asset://Game/B.anttex");
-    const Ant::Asset::AssetData* canonicalData = registry.FindByPath(pathA);
-    REQUIRE(canonicalData != nullptr);
-    CHECK(registry.FindById(canonicalData->m_Id)->m_Path == pathA);
-
-    Ant::Asset::AssetImporter importer;
-    importer.Register(
-        Ant::Asset::AssetType::Texture,
-        ".anttex",
-        [](const Ant::Asset::AssetImportRequest& request)
-        {
-            return MakeTextureImportResult(request);
-        });
-    Ant::Asset::AssetManager manager(registry, importer);
-
-    const Ant::Asset::AssetLoadResult loadA = manager.Load(pathA);
-    const Ant::Asset::AssetLoadResult loadB = manager.Load(pathB);
-    REQUIRE(loadA.IsValid());
-    REQUIRE(loadB.IsValid());
-    CHECK(loadB.m_Handle != loadA.m_Handle);
-    CHECK(manager.FindLoadedHandle(pathA) == loadA.m_Handle);
-    CHECK(manager.FindLoadedHandle(pathB) == loadB.m_Handle);
-    CHECK(manager.GetLoadedCount() == 2);
-
-    const Ant::Asset::AssetData* dataB = registry.FindByPath(pathB);
-    REQUIRE(dataB != nullptr);
-    const Ant::Asset::AssetReference referenceB = Ant::Asset::AssetReference::FromIdAndPath(
-        dataB->m_Id,
-        pathB,
-        Ant::Asset::AssetType::Texture);
-    const Ant::Asset::AssetLoadResult loadBByReference = manager.Load(referenceB);
-    REQUIRE(loadBByReference.IsValid());
-    CHECK(loadBByReference.m_Handle == loadB.m_Handle);
-    CHECK(manager.GetReferenceCountForTesting(loadB.m_Handle) == 2);
-    CHECK(manager.Release(loadBByReference.m_Handle));
-
-    CHECK(manager.Release(loadA.m_Handle));
-    CHECK(manager.IsLoaded(loadB.m_Handle));
-    CHECK(manager.GetLoadedCount() == 1);
-
-    const Ant::Asset::AssetReference canonicalReference = Ant::Asset::AssetReference::FromIdAndPath(
-        canonicalData->m_Id,
-        pathA,
-        Ant::Asset::AssetType::Texture);
-    const Ant::Asset::AssetLoadResult canonicalLoad = manager.Load(canonicalReference);
-    REQUIRE(canonicalLoad.IsValid());
-    CHECK(canonicalLoad.m_Handle != loadB.m_Handle);
-    CHECK(manager.FindLoadedHandle(pathA) == canonicalLoad.m_Handle);
-
-    CHECK(manager.Release(loadB.m_Handle));
-    CHECK(manager.IsLoaded(canonicalLoad.m_Handle));
-    CHECK(manager.FindLoadedHandle(pathA) == canonicalLoad.m_Handle);
-    const Ant::Asset::AssetLoadResult canonicalReload = manager.Load(canonicalReference);
-    REQUIRE(canonicalReload.IsValid());
-    CHECK(canonicalReload.m_Handle == canonicalLoad.m_Handle);
-    CHECK(manager.GetReferenceCountForTesting(canonicalLoad.m_Handle) == 2);
-    CHECK(manager.Release(canonicalReload.m_Handle));
-    CHECK(manager.Release(canonicalLoad.m_Handle));
-    CHECK(manager.GetLoadedCount() == 0);
-
-    Ant::Asset::AssetManager canonicalCacheManager(registry, importer);
-    const Ant::Asset::AssetLoadResult canonicalFirst = canonicalCacheManager.Load(pathA);
-    const Ant::Asset::AssetLoadResult duplicateSecond = canonicalCacheManager.Load(pathB);
-    REQUIRE(canonicalFirst.IsValid());
-    REQUIRE(duplicateSecond.IsValid());
-    REQUIRE(canonicalCacheManager.Release(duplicateSecond.m_Handle));
-    CHECK(canonicalCacheManager.IsLoaded(canonicalFirst.m_Handle));
-    CHECK(canonicalCacheManager.GetIdCacheEntryCountForTesting() == 1);
-    CHECK(canonicalCacheManager.Release(canonicalFirst.m_Handle));
+    CHECK_FALSE(scan.m_bPublished);
+    REQUIRE(scan.m_Diagnostics.size() == 1);
+    CHECK(scan.m_Diagnostics[0].m_Message.find("duplicate persistent asset id") !=
+        std::string::npos);
+    CHECK(registry.EnumerateAssets().empty());
 
     std::filesystem::remove_all(root, cleanupError);
     CHECK_FALSE(cleanupError);
 }
 
-TEST_CASE("AssetManager keeps duplicate paths isolated by full identity", "[Asset][Manager][M9]")
+TEST_CASE("AssetManager is never bound to a registry with duplicate paths", "[Asset][Manager][M9]")
 {
     const std::filesystem::path root =
         std::filesystem::temp_directory_path() / "AntAssetManagerDuplicatePathIdentity";
@@ -743,52 +700,176 @@ TEST_CASE("AssetManager keeps duplicate paths isolated by full identity", "[Asse
             Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = rootA },
             Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = rootB },
         });
-    REQUIRE(scan.m_bPublished);
+    CHECK_FALSE(scan.m_bPublished);
     REQUIRE(scan.m_Diagnostics.size() == 1);
-
-    const Ant::Asset::AssetPath duplicatePath = ParseAssetPath(
-        "asset://Game/Duplicate.anttex");
-    const Ant::Asset::AssetData* canonical = registry.FindByPath(duplicatePath);
-    REQUIRE(canonical != nullptr);
-    const std::vector<Ant::Asset::AssetData> assets = registry.EnumerateAssets();
-    const auto loser = std::find_if(
-        assets.begin(),
-        assets.end(),
-        [canonical](const Ant::Asset::AssetData& data)
-        {
-            return data.m_Path == canonical->m_Path && data.m_Id != canonical->m_Id;
-        });
-    REQUIRE(loser != assets.end());
-
-    Ant::Asset::AssetImporter importer;
-    importer.Register(
-        Ant::Asset::AssetType::Texture,
-        ".anttex",
-        [](const Ant::Asset::AssetImportRequest& request)
-        {
-            return MakeTextureImportResult(request);
-        });
-    Ant::Asset::AssetManager manager(registry, importer);
-
-    const Ant::Asset::AssetReference loserReference =
-        Ant::Asset::AssetReference::FromIdAndPath(
-            loser->m_Id,
-            loser->m_Path,
-            loser->m_Type);
-    const Ant::Asset::AssetLoadResult loserLoad = manager.Load(loserReference);
-    REQUIRE(loserLoad.IsValid());
-    const Ant::Asset::AssetLoadResult canonicalLoad = manager.Load(duplicatePath);
-    REQUIRE(canonicalLoad.IsValid());
-    CHECK(canonicalLoad.m_Handle != loserLoad.m_Handle);
-    CHECK(manager.GetAssetReference(canonicalLoad.m_Handle).GetId() == canonical->m_Id);
-    CHECK(manager.FindLoadedHandle(duplicatePath) == canonicalLoad.m_Handle);
-
-    CHECK(manager.Release(canonicalLoad.m_Handle));
-    CHECK(manager.Release(loserLoad.m_Handle));
-    CHECK(manager.GetLoadedCount() == 0);
+    CHECK(scan.m_Diagnostics[0].m_Message.find("duplicate asset path") != std::string::npos);
+    CHECK(registry.EnumerateAssets().empty());
 
     std::filesystem::remove_all(root, cleanupError);
     CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetManager rejects a registry rescan during import until Reset", "[Asset][Manager][Revision]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    bool bRescanOnImport = true;
+    Ant::Asset::AssetRegistryScanResult callbackScan;
+    importer.Register(
+        Ant::Asset::AssetType::Texture,
+        ".anttex",
+        [&](const Ant::Asset::AssetImportRequest& request)
+        {
+            if (bRescanOnImport)
+            {
+                bRescanOnImport = false;
+                callbackScan = registry.ScanContentRoots(context);
+            }
+            return MakeTextureImportResult(request);
+        });
+
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const Ant::Asset::AssetLoadResult interrupted = manager.Load(texturePath);
+
+    REQUIRE(callbackScan.m_bPublished);
+    CHECK_FALSE(interrupted.IsValid());
+    CHECK(interrupted.GetErrorMessage().find("registry changed") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == 0);
+    CHECK_FALSE(manager.FindLoadedHandle(texturePath).IsValid());
+
+    const Ant::Asset::AssetLoadResult stale = manager.Load(texturePath);
+    CHECK_FALSE(stale.IsValid());
+    CHECK(stale.GetErrorMessage().find("Reset") != std::string::npos);
+
+    manager.Reset(registry, importer);
+    const Ant::Asset::AssetLoadResult recovered = manager.Load(texturePath);
+    REQUIRE(recovered.IsValid());
+    CHECK(manager.ResolveTexture(recovered.m_Handle) != nullptr);
+    CHECK(manager.Release(recovered.m_Handle));
+}
+
+TEST_CASE("AssetManager rolls back publication when a success callback rescans the registry", "[Asset][Manager][Revision][Logging]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const std::string loadedMessage = "Loaded Texture asset " + texturePath.ToString();
+    bool bSinkInvoked = false;
+    Ant::Asset::AssetRegistryScanResult callbackScan;
+    Ant::Asset::AssetLoadResult interrupted;
+    {
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                if (bSinkInvoked || record.m_Message.find(loadedMessage) == std::string::npos)
+                {
+                    return;
+                }
+                bSinkInvoked = true;
+                callbackScan = registry.ScanContentRoots(context);
+            });
+        const ScopedNamedLogVerbosity scopedVerbosity(
+            "LogAssetManager",
+            Ant::Core::LogVerbosity::Verbose);
+        REQUIRE(scopedVerbosity.IsValid());
+        const ScopedLogSink scopedSink(std::move(sink));
+        interrupted = manager.Load(texturePath);
+    }
+
+    REQUIRE(bSinkInvoked);
+    REQUIRE(callbackScan.m_bPublished);
+    CHECK_FALSE(interrupted.IsValid());
+    CHECK(interrupted.GetErrorMessage().find("registry changed") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == 0);
+    CHECK(manager.GetPathCacheEntryCountForTesting() == 0);
+    CHECK(manager.GetIdCacheEntryCountForTesting() == 0);
+
+    const Ant::Asset::AssetLoadResult stale = manager.Load(texturePath);
+    CHECK_FALSE(stale.IsValid());
+    manager.Reset(registry, importer);
+    const Ant::Asset::AssetLoadResult recovered = manager.Load(texturePath);
+    REQUIRE(recovered.IsValid());
+    CHECK(manager.Release(recovered.m_Handle));
+}
+
+TEST_CASE("AssetManager rejects loads from an active registry scan callback", "[Asset][Manager][Revision][Logging]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    bool bSinkInvoked = false;
+    Ant::Asset::AssetLoadResult callbackLoad;
+    Ant::Asset::AssetRegistryScanResult scanResult;
+    {
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                if (bSinkInvoked ||
+                    record.m_Message.find("Asset scan complete: project=CallbackScan") ==
+                        std::string::npos)
+                {
+                    return;
+                }
+                bSinkInvoked = true;
+                callbackLoad = manager.Load(texturePath);
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+        scanResult = registry.ScanContentRoots(
+            "CallbackScan",
+            std::vector<Ant::Asset::AssetContentRoot>{
+                Ant::Asset::AssetContentRoot{
+                    .m_Name = context.GetContentRoots()[0].m_Name,
+                    .m_Path = context.GetContentRoots()[0].m_Path,
+                },
+            });
+    }
+
+    REQUIRE(bSinkInvoked);
+    REQUIRE(scanResult.m_bPublished);
+    CHECK_FALSE(callbackLoad.IsValid());
+    CHECK(callbackLoad.GetErrorMessage().find("registry changed") != std::string::npos);
+    CHECK(manager.GetLoadedCount() == 0);
+    CHECK_FALSE(manager.FindLoadedHandle(texturePath).IsValid());
+
+    manager.Reset(registry, importer);
+    const Ant::Asset::AssetLoadResult recovered = manager.Load(texturePath);
+    REQUIRE(recovered.IsValid());
+    CHECK(manager.Release(recovered.m_Handle));
+}
+
+TEST_CASE("AssetManager rejects reference-count overflow without mutating ownership", "[Asset][Manager][ReferenceCount]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    Ant::Asset::AssetManager manager(registry, importer);
+    const Ant::Asset::AssetPath texturePath =
+        ParseAssetPath("asset://Game/Textures/Checker.anttex");
+    const Ant::Asset::AssetLoadResult loaded = manager.Load(texturePath);
+    REQUIRE(loaded.IsValid());
+    REQUIRE(manager.SetReferenceCountForTesting(
+        loaded.m_Handle,
+        std::numeric_limits<std::uint32_t>::max()));
+
+    const Ant::Asset::AssetLoadResult overflow = manager.Load(texturePath);
+
+    CHECK_FALSE(overflow.IsValid());
+    CHECK(overflow.GetErrorMessage().find("reference count") != std::string::npos);
+    CHECK(manager.GetReferenceCountForTesting(loaded.m_Handle) ==
+        std::numeric_limits<std::uint32_t>::max());
+    CHECK(manager.GetLoadedCount() == 1);
+
+    REQUIRE(manager.SetReferenceCountForTesting(loaded.m_Handle, 1));
+    CHECK(manager.Release(loaded.m_Handle));
 }
 
 TEST_CASE("AssetManager rejects malformed successful importer results before load state changes", "[Asset][Manager][M9]")
@@ -890,11 +971,12 @@ TEST_CASE("AssetManager rejects prepopulated material runtime handles", "[Asset]
     const Ant::Asset::AssetPath texturePath =
         ParseAssetPath("asset://Game/Textures/Checker.anttex");
     Ant::Asset::AssetHandle borrowedHandle;
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedRejectedMaterial;
     Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
     importer.Register(
         Ant::Asset::AssetType::Material,
         ".antmat",
-        [&borrowedHandle](const Ant::Asset::AssetImportRequest& request)
+        [&borrowedHandle, &escapedRejectedMaterial](const Ant::Asset::AssetImportRequest& request)
         {
             Ant::Asset::LoadedAsset loaded;
             loaded.m_Data = request.m_Data;
@@ -904,6 +986,7 @@ TEST_CASE("AssetManager rejects prepopulated material runtime handles", "[Asset]
                 Ant::Asset::AssetReference{},
                 borrowedHandle,
                 "BorrowedHandle");
+            escapedRejectedMaterial = loaded.m_Material;
             return Ant::Asset::AssetImportResult{
                 .m_bSuccess = true,
                 .m_LoadedAsset = std::move(loaded),
@@ -925,6 +1008,64 @@ TEST_CASE("AssetManager rejects prepopulated material runtime handles", "[Asset]
     CHECK(manager.FindLoadedHandle(texturePath) == texture.m_Handle);
     CHECK(manager.GetReferenceCountForTesting(texture.m_Handle) == referenceCountBefore);
     CHECK(manager.GetLoadedCount() == 1);
+    REQUIRE(escapedRejectedMaterial != nullptr);
+    CHECK(escapedRejectedMaterial->GetLoadedAlbedoTextureHandle() == borrowedHandle);
+}
+
+TEST_CASE("AssetManager detaches shared importer material payloads from runtime handles", "[Asset][Manager][Transaction][Ownership][Lifetime]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    const Ant::Asset::AssetPath materialPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> cachedImporterMaterial =
+        Ant::MakeShared<Ant::Asset::MaterialAsset>(
+            Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f),
+            Ant::Asset::AssetReference("asset://Game/Textures/Checker.anttex"),
+            Ant::Asset::AssetHandle{},
+            "CachedImporterMaterial");
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [cachedImporterMaterial](const Ant::Asset::AssetImportRequest& request)
+        {
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::Material;
+            loaded.m_Material = cachedImporterMaterial;
+            return Ant::Asset::AssetImportResult{
+                .m_bSuccess = true,
+                .m_LoadedAsset = std::move(loaded),
+            };
+        });
+    Ant::Asset::AssetManager firstManager(registry, importer);
+    Ant::Asset::AssetManager secondManager(registry, importer);
+
+    const Ant::Asset::AssetLoadResult firstLoad = firstManager.Load(materialPath);
+    REQUIRE(firstLoad.IsValid());
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> firstMaterial =
+        firstManager.ResolveMaterial(firstLoad.m_Handle);
+    REQUIRE(firstMaterial != nullptr);
+    CHECK(firstMaterial.Get() != cachedImporterMaterial.Get());
+    CHECK_FALSE(cachedImporterMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+    REQUIRE(firstMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+
+    const Ant::Asset::AssetLoadResult secondLoad = secondManager.Load(materialPath);
+    REQUIRE(secondLoad.IsValid());
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> secondMaterial =
+        secondManager.ResolveMaterial(secondLoad.m_Handle);
+    REQUIRE(secondMaterial != nullptr);
+    CHECK(secondMaterial.Get() != cachedImporterMaterial.Get());
+    CHECK(secondMaterial.Get() != firstMaterial.Get());
+    CHECK_FALSE(cachedImporterMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+    REQUIRE(secondMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+
+    CHECK(firstManager.Release(firstLoad.m_Handle));
+    CHECK_FALSE(firstMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+    CHECK(secondMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+    CHECK(secondManager.Release(secondLoad.m_Handle));
+    CHECK_FALSE(secondMaterial->GetLoadedAlbedoTextureHandle().IsValid());
 }
 
 TEST_CASE(
@@ -1569,11 +1710,69 @@ TEST_CASE("AssetManager releases material texture dependencies with the material
         Ant::Asset::AssetPath::Parse("asset://Game/Materials/Checker.antmat").GetValue();
     const Ant::Asset::AssetLoadResult materialLoad = manager.Load(materialPath);
     REQUIRE(materialLoad.IsValid());
-    REQUIRE(manager.ResolveMaterial(materialLoad.m_Handle) != nullptr);
+    Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedMaterial =
+        manager.ResolveMaterial(materialLoad.m_Handle);
+    REQUIRE(escapedMaterial != nullptr);
+    const Ant::Asset::AssetHandle textureHandle =
+        escapedMaterial->GetLoadedAlbedoTextureHandle();
+    REQUIRE(textureHandle.IsValid());
+    REQUIRE(manager.IsLoaded(textureHandle));
     CHECK(manager.GetLoadedCount() == 2);
 
     CHECK(manager.Release(materialLoad.m_Handle));
     CHECK(manager.GetLoadedCount() == 0);
+    CHECK_FALSE(manager.IsLoaded(textureHandle));
+    CHECK_FALSE(escapedMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+}
+
+TEST_CASE("AssetManager invalidates escaped material runtime handles on Reset and teardown", "[Asset][Manager][Lifetime]")
+{
+    const Ant::Project::ProjectContext context = OpenSampleProjectForManager();
+    Ant::Asset::AssetRegistry registry = BuildSampleRegistry(context);
+    Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
+    importer.Register(
+        Ant::Asset::AssetType::Material,
+        ".antmat",
+        [](const Ant::Asset::AssetImportRequest& request)
+        {
+            return MakeMaterialImportResult(
+                request,
+                "asset://Game/Textures/Checker.anttex",
+                "EscapedMaterial");
+        });
+    const Ant::Asset::AssetPath materialPath =
+        ParseAssetPath("asset://Game/Materials/Checker.antmat");
+
+    SECTION("Reset")
+    {
+        Ant::Asset::AssetManager manager(registry, importer);
+        const Ant::Asset::AssetLoadResult loaded = manager.Load(materialPath);
+        REQUIRE(loaded.IsValid());
+        Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedMaterial =
+            manager.ResolveMaterial(loaded.m_Handle);
+        REQUIRE(escapedMaterial != nullptr);
+        REQUIRE(escapedMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+
+        manager.Reset(registry, importer);
+
+        CHECK_FALSE(escapedMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+        CHECK(manager.GetLoadedCount() == 0);
+    }
+
+    SECTION("teardown")
+    {
+        Ant::SharedPtr<Ant::Asset::MaterialAsset> escapedMaterial;
+        {
+            Ant::Asset::AssetManager manager(registry, importer);
+            const Ant::Asset::AssetLoadResult loaded = manager.Load(materialPath);
+            REQUIRE(loaded.IsValid());
+            escapedMaterial = manager.ResolveMaterial(loaded.m_Handle);
+            REQUIRE(escapedMaterial != nullptr);
+            REQUIRE(escapedMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+        }
+
+        CHECK_FALSE(escapedMaterial->GetLoadedAlbedoTextureHandle().IsValid());
+    }
 }
 
 TEST_CASE("AssetManager reports missing assets wrong typed resolves and metadata-less loads", "[Asset][Manager]")

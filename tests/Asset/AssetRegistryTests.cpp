@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <type_traits>
 #include <utility>
 
 #if defined(_WIN32)
@@ -110,6 +111,26 @@ namespace
         int_type underflow() override
         {
             throw std::ios_base::failure("injected metadata read failure");
+        }
+
+    private:
+        std::string m_Prefix;
+    };
+
+    class RuntimeThrowingReadStreamBuffer final : public std::streambuf
+    {
+    public:
+        explicit RuntimeThrowingReadStreamBuffer(std::string prefix)
+            : m_Prefix(std::move(prefix))
+        {
+            char* begin = m_Prefix.data();
+            setg(begin, begin, begin + m_Prefix.size());
+        }
+
+    protected:
+        int_type underflow() override
+        {
+            throw std::runtime_error("injected non-ios metadata read failure");
         }
 
     private:
@@ -251,6 +272,77 @@ TEST_CASE("Asset metadata classifies a mid-stream read failure as IO", "[Asset][
     CHECK(result.GetErrorMessage().find("interrupted.antmeta") != std::string::npos);
     CHECK(result.GetErrorMessage().find("could not read metadata stream") != std::string::npos);
 }
+
+TEST_CASE("Asset metadata accepts normal EOF when failbit exceptions are enabled", "[Asset][Metadata][IO]")
+{
+    const std::string text =
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})";
+    std::istringstream input(text);
+    input.exceptions(std::ios::failbit | std::ios::badbit);
+
+    const Ant::Asset::AssetMetadataLoadResult result =
+        Ant::Asset::AssetMetadataSerializer::LoadFromStream(input, "failbit-eof.antmeta");
+
+    REQUIRE(result.IsValid());
+    CHECK(result.m_Metadata.m_Type == Ant::Asset::AssetType::Texture);
+}
+
+TEST_CASE("Asset metadata normalizes non-ios stream failures when badbit exceptions are enabled", "[Asset][Metadata][IO]")
+{
+    RuntimeThrowingReadStreamBuffer buffer(
+        R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",)");
+    std::istream input(&buffer);
+    input.exceptions(std::ios::badbit);
+    Ant::Asset::AssetMetadataLoadResult result;
+
+    REQUIRE_NOTHROW(
+        result = Ant::Asset::AssetMetadataSerializer::LoadFromStream(
+            input,
+            "runtime-read-failure.antmeta"));
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.IsIoFailure());
+    CHECK(result.GetErrorMessage().find("runtime-read-failure.antmeta") != std::string::npos);
+}
+
+#if defined(_WIN32)
+TEST_CASE("Asset metadata rejects an active writer before reading a file snapshot", "[Asset][Metadata][IO][Identity]")
+{
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetMetadataTests-ActiveWriter");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot);
+    const std::filesystem::path metadataPath = tempRoot / "ActiveWriter.antmeta";
+    {
+        std::ofstream output(metadataPath, std::ios::binary);
+        output <<
+            R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Type":"Texture"})";
+    }
+
+    Ant::Asset::AssetMetadataLoadResult result;
+    {
+        const ScopedWin32Handle writer(::CreateFileW(
+            metadataPath.c_str(),
+            GENERIC_WRITE,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            nullptr,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            nullptr));
+        REQUIRE(writer.IsValid());
+
+        result = Ant::Asset::AssetMetadataSerializer::LoadFromFile(metadataPath);
+    }
+
+    CHECK_FALSE(result.IsValid());
+    CHECK(result.IsIoFailure());
+    CHECK(result.GetErrorMessage().find("could not open metadata file") != std::string::npos);
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+#endif
 
 TEST_CASE("Asset metadata rejects an unexpected early EOF", "[Asset][Metadata][IO]")
 {
@@ -476,7 +568,7 @@ TEST_CASE("AssetRegistry scans sample project content into stable records", "[As
     REQUIRE(registry.FindById(material->m_Id) != nullptr);
 }
 
-TEST_CASE("AssetRegistry rescans deterministically and reports duplicate ids", "[Asset][Registry]")
+TEST_CASE("AssetRegistry rejects duplicate ids and preserves the published snapshot", "[Asset][Registry][Atomic]")
 {
     const std::filesystem::path tempProjectRoot = CopySampleProjectToTemp();
     Ant::Project::ProjectContextOpenResult openResult =
@@ -485,9 +577,13 @@ TEST_CASE("AssetRegistry rescans deterministically and reports duplicate ids", "
     const Ant::Project::ProjectContext context = openResult.m_Context;
 
     Ant::Asset::AssetRegistry registry;
-    registry.ScanContentRoots(context);
-    REQUIRE(registry.FindByPath(
-        Ant::Asset::AssetPath::Parse("asset://Game/Meshes/Triangle.antmesh").GetValue()) != nullptr);
+    REQUIRE(registry.ScanContentRoots(context).m_bPublished);
+    const Ant::Asset::AssetPath texturePath =
+        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue();
+    const Ant::Asset::AssetData* publishedTexture = registry.FindByPath(texturePath);
+    REQUIRE(publishedTexture != nullptr);
+    const Ant::Asset::AssetId publishedTextureId = publishedTexture->m_Id;
+    const auto publishedTextureTags = publishedTexture->m_Tags;
 
     const std::filesystem::path duplicateMeta =
         context.GetProjectRoot() / "Content" / "Textures" / "Checker.antmeta";
@@ -503,14 +599,24 @@ TEST_CASE("AssetRegistry rescans deterministically and reports duplicate ids", "
             "}\n";
     }
 
-    registry.ScanContentRoots(context);
-    CHECK_FALSE(registry.GetDiagnostics().empty());
-    CHECK(registry.GetDiagnostics()[0].m_Message.find("duplicate") != std::string::npos);
+    const Ant::Asset::AssetRegistryScanResult duplicateScan = registry.ScanContentRoots(context);
+    CHECK_FALSE(duplicateScan.m_bPublished);
+    REQUIRE_FALSE(duplicateScan.m_Diagnostics.empty());
+    CHECK(duplicateScan.m_Diagnostics[0].m_Message.find("duplicate") != std::string::npos);
+    CHECK(registry.GetDiagnostics().empty());
 
-    const Ant::Asset::AssetData* texture = registry.FindByPath(
-        Ant::Asset::AssetPath::Parse("asset://Game/Textures/Checker.anttex").GetValue());
+    const Ant::Asset::AssetData* texture = registry.FindByPath(texturePath);
     REQUIRE(texture != nullptr);
-    CHECK(texture->m_Tags.at("Changed") == "Yes");
+    CHECK(texture->m_Id == publishedTextureId);
+    CHECK(texture->m_Tags == publishedTextureTags);
+}
+
+TEST_CASE("AssetRegistry copy is disabled and move remains explicit", "[Asset][Registry][Ownership]")
+{
+    STATIC_REQUIRE_FALSE(std::is_copy_constructible_v<Ant::Asset::AssetRegistry>);
+    STATIC_REQUIRE_FALSE(std::is_copy_assignable_v<Ant::Asset::AssetRegistry>);
+    STATIC_REQUIRE(std::is_move_constructible_v<Ant::Asset::AssetRegistry>);
+    STATIC_REQUIRE(std::is_move_assignable_v<Ant::Asset::AssetRegistry>);
 }
 
 TEST_CASE("AssetRegistry preserves its published snapshot when a content root is missing", "[Asset][Registry][Atomic]")
@@ -577,10 +683,16 @@ TEST_CASE("AssetRegistry preserves its published snapshot when success logging t
     const Ant::Asset::AssetPath visiblePath =
         Ant::Asset::AssetPath::Parse("asset://Game/Visible.anttex").GetValue();
     bool bSinkInvoked = false;
+    bool bMoveAssignmentRejected = false;
+    bool bMoveConstructionRejected = false;
     Ant::Asset::AssetRegistryScanResult reentrantScan;
     {
         auto sink = Ant::MakeShared<CallbackLogSink>(
-            [&bSinkInvoked, &reentrantScan, &registry](const Ant::Core::LogRecord& record)
+            [&bSinkInvoked,
+             &bMoveAssignmentRejected,
+             &bMoveConstructionRejected,
+             &reentrantScan,
+             &registry](const Ant::Core::LogRecord& record)
             {
                 if (record.m_Message.find("Asset scan complete: project=ThrowingLogProject") ==
                     std::string::npos)
@@ -588,6 +700,23 @@ TEST_CASE("AssetRegistry preserves its published snapshot when success logging t
                     return;
                 }
                 bSinkInvoked = true;
+                try
+                {
+                    registry = Ant::Asset::AssetRegistry{};
+                }
+                catch (const std::logic_error&)
+                {
+                    bMoveAssignmentRejected = true;
+                }
+                try
+                {
+                    Ant::Asset::AssetRegistry movedRegistry(std::move(registry));
+                    (void)movedRegistry;
+                }
+                catch (const std::logic_error&)
+                {
+                    bMoveConstructionRejected = true;
+                }
                 registry.Clear();
                 reentrantScan = registry.ScanContentRoots("ReentrantProject", {});
                 throw std::runtime_error("throwing registry success sink");
@@ -607,6 +736,8 @@ TEST_CASE("AssetRegistry preserves its published snapshot when success logging t
     }
 
     REQUIRE(bSinkInvoked);
+    CHECK(bMoveAssignmentRejected);
+    CHECK(bMoveConstructionRejected);
     CHECK_FALSE(reentrantScan.m_bPublished);
     REQUIRE(reentrantScan.m_Diagnostics.size() == 1);
     CHECK(reentrantScan.m_Diagnostics[0].m_Message.find("reentrant") != std::string::npos);
@@ -984,7 +1115,7 @@ TEST_CASE("AssetRegistry publishes diagnostics in deterministic path order", "[A
     CHECK_FALSE(cleanupError);
 }
 
-TEST_CASE("AssetRegistry duplicate ordering and indexes ignore content root order", "[Asset][Registry][DeterministicDuplicates]")
+TEST_CASE("AssetRegistry duplicate path rejection ignores content root order", "[Asset][Registry][DeterministicDuplicates]")
 {
     const std::filesystem::path tempRoot =
         UniqueAssetRegistryTempPath("AntAssetRegistryTests-DeterministicDuplicates");
@@ -1023,32 +1154,10 @@ TEST_CASE("AssetRegistry duplicate ordering and indexes ignore content root orde
         registryAB.ScanContentRoots("Duplicates", rootsAB);
     const Ant::Asset::AssetRegistryScanResult resultBA =
         registryBA.ScanContentRoots("Duplicates", rootsBA);
-    REQUIRE(resultAB.m_bPublished);
-    REQUIRE(resultBA.m_bPublished);
-
-    const std::vector<Ant::Asset::AssetData> assetsAB = registryAB.EnumerateAssets();
-    const std::vector<Ant::Asset::AssetData> assetsBA = registryBA.EnumerateAssets();
-    REQUIRE(assetsAB.size() == 2);
-    REQUIRE(assetsBA.size() == assetsAB.size());
-    for (std::size_t index = 0; index < assetsAB.size(); ++index)
-    {
-        CHECK(assetsBA[index].m_Path == assetsAB[index].m_Path);
-        CHECK(assetsBA[index].m_DisplayName == assetsAB[index].m_DisplayName);
-        CHECK(assetsBA[index].m_SourceFile.lexically_normal() ==
-            assetsAB[index].m_SourceFile.lexically_normal());
-        CHECK(assetsBA[index].m_Id == assetsAB[index].m_Id);
-    }
-    CHECK(assetsAB[0].m_SourceFile.lexically_normal() ==
-        (rootA / "Duplicate.anttex").lexically_normal());
-
-    const Ant::Asset::AssetPath duplicatePath =
-        Ant::Asset::AssetPath::Parse("asset://Game/Duplicate.anttex").GetValue();
-    const Ant::Asset::AssetData* winnerAB = registryAB.FindByPath(duplicatePath);
-    const Ant::Asset::AssetData* winnerBA = registryBA.FindByPath(duplicatePath);
-    REQUIRE(winnerAB != nullptr);
-    REQUIRE(winnerBA != nullptr);
-    CHECK(winnerAB->m_SourceFile.lexically_normal() == winnerBA->m_SourceFile.lexically_normal());
-    CHECK(winnerAB->m_Id == winnerBA->m_Id);
+    CHECK_FALSE(resultAB.m_bPublished);
+    CHECK_FALSE(resultBA.m_bPublished);
+    CHECK(registryAB.EnumerateAssets().empty());
+    CHECK(registryBA.EnumerateAssets().empty());
 
     REQUIRE(resultAB.m_Diagnostics.size() == 1);
     REQUIRE(resultBA.m_Diagnostics.size() == resultAB.m_Diagnostics.size());
@@ -1099,6 +1208,44 @@ TEST_CASE("AssetRegistry publishes recognized assets with recoverable metadata d
     CHECK_FALSE(asset->m_bHasPersistentMetadata);
     REQUIRE(registry.GetDiagnostics().size() == 1);
     CHECK(registry.GetDiagnostics()[0].m_SourceFile == metadataFile);
+
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    CHECK_FALSE(cleanupError);
+}
+
+TEST_CASE("AssetRegistry keeps duplicate JSON keys recoverable without publishing duplicate identity", "[Asset][Registry][Recoverable]")
+{
+    const std::filesystem::path tempRoot =
+        UniqueAssetRegistryTempPath("AntAssetRegistryTests-RecoverableDuplicateJsonKey");
+    std::error_code cleanupError;
+    std::filesystem::remove_all(tempRoot, cleanupError);
+    REQUIRE_FALSE(cleanupError);
+    std::filesystem::create_directories(tempRoot);
+
+    const std::filesystem::path sourceFile = tempRoot / "Broken.anttex";
+    const std::filesystem::path metadataFile = tempRoot / "Broken.antmeta";
+    {
+        std::ofstream source(sourceFile);
+        source << "recognized source";
+        std::ofstream metadata(metadataFile);
+        metadata <<
+            R"({"FileVersion":1,"Id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","Id":"11111111-2222-3333-4444-555555555555","Type":"Texture"})";
+    }
+
+    Ant::Asset::AssetRegistry registry;
+    const Ant::Asset::AssetRegistryScanResult scanResult = registry.ScanContentRoots(
+        "RecoverableDuplicateJsonKey",
+        std::vector<Ant::Asset::AssetContentRoot>{
+            Ant::Asset::AssetContentRoot{ .m_Name = "Game", .m_Path = tempRoot },
+        });
+
+    REQUIRE(scanResult.m_bPublished);
+    REQUIRE(scanResult.m_Diagnostics.size() == 1);
+    CHECK(scanResult.m_Diagnostics[0].m_Message.find("duplicate") != std::string::npos);
+    const Ant::Asset::AssetData* asset = registry.FindByPath(
+        Ant::Asset::AssetPath::Parse("asset://Game/Broken.anttex").GetValue());
+    REQUIRE(asset != nullptr);
+    CHECK_FALSE(asset->m_bHasPersistentMetadata);
 
     std::filesystem::remove_all(tempRoot, cleanupError);
     CHECK_FALSE(cleanupError);
