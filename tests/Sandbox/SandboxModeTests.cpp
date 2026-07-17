@@ -196,6 +196,22 @@ TEST_CASE("Sandbox render smoke can select NullRHI", "[Sandbox][RHI]")
     CHECK(mode.m_MaxFrames == 3);
 }
 
+TEST_CASE("Sandbox required validation mode is explicit and render bounded", "[Sandbox][RHI][Validation]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeRender[] = "--smoke-render";
+    char d3d12[] = "--rhi=d3d12";
+    char validation[] = "--rhi-validation=required";
+    char* argv[] = {Arg(executable), Arg(smokeRender), Arg(d3d12), Arg(validation)};
+
+    const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(4, argv);
+
+    CHECK(mode.m_bSmokeRender);
+    CHECK(mode.m_bRequireRHIValidation);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::D3D12);
+    CHECK(mode.m_MaxFrames == 3);
+}
+
 TEST_CASE("Sandbox render stress mode runs enough frames to reuse frame resources", "[Sandbox]")
 {
     char executable[] = "AntSandbox.exe";

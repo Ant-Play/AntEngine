@@ -151,32 +151,28 @@ TEST_CASE("AntEditor installs diagnostics report writer during startup", "[Edito
     CHECK(listener.find("GetDiagnosticsReportHandler") != std::string::npos);
 }
 
-TEST_CASE("AntEditor log color demo emits during normal startup", "[Editor][RunMode][Log]")
+TEST_CASE("AntEditor normal startup does not emit a deliberate error demo", "[Editor][RunMode][Log]")
 {
-    const std::string runMode = ReadAntEditorProgramFile("src/AntEditorRunMode.h");
     const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
 
-    CHECK(runMode.find("--log-color-demo") == std::string::npos);
-    CHECK(runMode.find("m_bEmitLogColorDemo") == std::string::npos);
-    CHECK(listener.find("if (m_RunMode.m_bEmitLogColorDemo)") == std::string::npos);
-    CHECK(listener.find("EmitLogColorDemo();") != std::string::npos);
+    CHECK(listener.find("EmitLogColorDemo") == std::string::npos);
+    CHECK(listener.find("Log color demo") == std::string::npos);
+    CHECK(listener.find("ANT_LOG(LogAntEditor, Error, \"Log color demo") == std::string::npos);
 }
 
-TEST_CASE("AntEditor log color demo emits representative severities", "[Editor][Log]")
+TEST_CASE("AntEditor required validation mode is explicit and render bounded", "[Editor][RunMode][RHI][Validation]")
 {
-    const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
+    const Ant::Editor::AntEditorRunMode mode = Resolve({
+        "AntEditor",
+        "--smoke-render",
+        "--rhi=d3d12",
+        "--rhi-validation=required",
+    });
 
-    CHECK(listener.find("EmitLogColorDemo") != std::string::npos);
-    CHECK(listener.find("Log color demo: Display") != std::string::npos);
-    CHECK(listener.find("Log color demo: Warning") != std::string::npos);
-    CHECK(listener.find("Log color demo: Error") != std::string::npos);
-    CHECK(listener.find("Log color demo: Verbose") != std::string::npos);
-    CHECK(listener.find("Log color demo: VeryVerbose") != std::string::npos);
-    CHECK(listener.find("SetVerbosityOverride") != std::string::npos);
-    CHECK(listener.find("\"LogAntEditor\"") != std::string::npos);
-    CHECK(listener.find("ClearVerbosityOverride(\"LogAntEditor\")") != std::string::npos);
-    CHECK(listener.find("m_bHasRuntimeOverride") != std::string::npos);
-    CHECK(listener.find("bForceDemoVerbosity") != std::string::npos);
+    CHECK(mode.m_bSmokeRender);
+    CHECK(mode.m_bRequireRHIValidation);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::D3D12);
+    CHECK(mode.m_MaxFrames == 3);
 }
 
 TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Windows][DPI]")
@@ -197,7 +193,8 @@ TEST_CASE("AntEditor registers NullRHI and exposes a NullRHI smoke", "[Editor][R
 
     CHECK(cmake.find("Ant::NullRHI") != std::string::npos);
     CHECK(cmake.find("AntEditorNullRHISmoke") != std::string::npos);
-    CHECK(cmake.find("--rhi=null") != std::string::npos);
+    CHECK(cmake.find("ANT_SMOKE_RHI=null") != std::string::npos);
+    CHECK(cmake.find("VerifyRenderSmoke.cmake") != std::string::npos);
     CHECK(main.find("#include \"NullRHI.h\"") != std::string::npos);
     CHECK(main.find("Ant::NullRHI::RegisterNullBackend()") != std::string::npos);
 }

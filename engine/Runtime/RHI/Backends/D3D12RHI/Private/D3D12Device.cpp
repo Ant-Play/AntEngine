@@ -526,22 +526,24 @@ namespace Ant::D3D12
     }
 
     D3D12Device::D3D12Device(const Ant::RHI::DeviceDesc& desc)
+        : m_bValidationRequired(desc.m_bRequireValidation)
     {
         EnableDebugLayer(desc);
         CreateFactory();
         CreateDevice();
+        ConfigureValidation(desc);
         m_GraphicsQueue = std::make_shared<D3D12CommandQueue>(m_Device.Get());
         CreateShaderResourceDescriptorAllocators();
     }
 
-    D3D12Device::~D3D12Device()
+    D3D12Device::~D3D12Device() noexcept
     {
         if (m_GraphicsQueue)
         {
-            m_GraphicsQueue->WaitForIdle();
-            RetireShaderResourceDescriptors();
+            RunCleanupNoThrow([this]() { m_GraphicsQueue->WaitForIdle(); });
+            RunCleanupNoThrow([this]() { RetireShaderResourceDescriptors(); });
         }
-        ShutdownImGui();
+        RunCleanupNoThrow([this]() { ShutdownImGui(); });
     }
 
     std::string D3D12Device::GetAdapterName() const
@@ -600,6 +602,68 @@ namespace Ant::D3D12
     Ant::RHI::IRHICommandQueue& D3D12Device::GetGraphicsQueue()
     {
         return *m_GraphicsQueue;
+    }
+
+    bool D3D12Device::IsValidationAvailable() const noexcept
+    {
+        return m_bDebugLayerEnabled && m_InfoQueue != nullptr;
+    }
+
+    Ant::Status D3D12Device::CheckValidationErrors()
+    {
+        if (m_InfoQueue == nullptr)
+        {
+            return m_bValidationRequired
+                ? Ant::Status::Failure("D3D12 validation unavailable: InfoQueue is missing")
+                : Ant::Status::Success();
+        }
+
+        const UINT64 messageCount =
+            m_InfoQueue->GetNumStoredMessagesAllowedByRetrievalFilter();
+        std::string firstError;
+        for (UINT64 messageIndex = 0; messageIndex < messageCount; ++messageIndex)
+        {
+            SIZE_T messageSize = 0;
+            HRESULT result = m_InfoQueue->GetMessage(messageIndex, nullptr, &messageSize);
+            if (FAILED(result) || messageSize < sizeof(D3D12_MESSAGE))
+            {
+                m_InfoQueue->ClearStoredMessages();
+                return Ant::Status::Failure(
+                    "D3D12 validation InfoQueue message retrieval failed");
+            }
+
+            std::vector<std::byte> messageStorage(messageSize);
+            auto* message = reinterpret_cast<D3D12_MESSAGE*>(messageStorage.data());
+            result = m_InfoQueue->GetMessage(messageIndex, message, &messageSize);
+            if (FAILED(result))
+            {
+                m_InfoQueue->ClearStoredMessages();
+                return Ant::Status::Failure(
+                    "D3D12 validation InfoQueue message retrieval failed");
+            }
+
+            if (message->Severity != D3D12_MESSAGE_SEVERITY_ERROR &&
+                message->Severity != D3D12_MESSAGE_SEVERITY_CORRUPTION)
+            {
+                continue;
+            }
+
+            const char* severity =
+                message->Severity == D3D12_MESSAGE_SEVERITY_CORRUPTION
+                    ? "corruption"
+                    : "error";
+            firstError =
+                "D3D12 validation " + std::string(severity) +
+                " id=" + std::to_string(static_cast<unsigned int>(message->ID)) +
+                ": " +
+                (message->pDescription != nullptr ? message->pDescription : "no description");
+            break;
+        }
+        m_InfoQueue->ClearStoredMessages();
+
+        return firstError.empty()
+            ? Ant::Status::Success()
+            : Ant::Status::Failure(std::move(firstError));
     }
 
     ID3D12Device* D3D12Device::GetNativeDevice() const noexcept
@@ -749,11 +813,7 @@ namespace Ant::D3D12
         const D3D12ShaderVisibleDescriptor imageDescriptor =
             m_ImGuiSrvAllocator.Allocate();
 
-        m_Device->CopyDescriptorsSimple(
-            1,
-            imageDescriptor.m_Cpu,
-            d3d12View->GetCpuDescriptor(),
-            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        d3d12View->WriteDescriptor(m_Device.Get(), imageDescriptor.m_Cpu);
 
         m_PendingImGuiImageDescriptors.push_back(imageDescriptor);
         m_PendingImGuiImageResources.push_back(texture.GetResourceRef());
@@ -881,6 +941,11 @@ namespace Ant::D3D12
 
     void D3D12Device::EnableDebugLayer(const Ant::RHI::DeviceDesc& desc)
     {
+        if (desc.m_bRequireValidation && !desc.m_bEnableDebugLayer)
+        {
+            throw std::invalid_argument(
+                "D3D12 validation is required but the debug layer was disabled");
+        }
         if (!desc.m_bEnableDebugLayer)
         {
             return;
@@ -889,6 +954,11 @@ namespace Ant::D3D12
         ComPtr<ID3D12Debug> debugController;
         if (FAILED(D3D12GetDebugInterface(IID_PPV_ARGS(&debugController))))
         {
+            if (desc.m_bRequireValidation)
+            {
+                throw std::runtime_error(
+                    "D3D12 validation unavailable: debug layer could not be created");
+            }
             return;
         }
 
@@ -903,6 +973,31 @@ namespace Ant::D3D12
                 debugController1->SetEnableGPUBasedValidation(TRUE);
             }
         }
+    }
+
+    void D3D12Device::ConfigureValidation(const Ant::RHI::DeviceDesc& desc)
+    {
+        if (!m_bDebugLayerEnabled)
+        {
+            if (desc.m_bRequireValidation)
+            {
+                throw std::runtime_error(
+                    "D3D12 validation unavailable: debug layer was not enabled");
+            }
+            return;
+        }
+
+        if (FAILED(m_Device.As(&m_InfoQueue)) || m_InfoQueue == nullptr)
+        {
+            if (desc.m_bRequireValidation)
+            {
+                throw std::runtime_error(
+                    "D3D12 validation unavailable: InfoQueue could not be acquired");
+            }
+            return;
+        }
+
+        m_InfoQueue->ClearStoredMessages();
     }
 
     void D3D12Device::CreateFactory()

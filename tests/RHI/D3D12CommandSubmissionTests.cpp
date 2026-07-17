@@ -1,5 +1,6 @@
 #include "D3D12CommandQueue.h"
 #include "D3D12Buffer.h"
+#include "D3D12Device.h"
 #include "D3D12RHI.h"
 #include "D3D12Texture.h"
 
@@ -9,6 +10,40 @@
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
+
+TEST_CASE("D3D12 shader resource views can populate another shader-visible descriptor under validation", "[RHI][D3D12][Texture][Validation]")
+{
+    Ant::RHI::DeviceDesc desc;
+    desc.m_bEnableDebugLayer = true;
+    desc.m_bRequireValidation = true;
+
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> deviceBase =
+        Ant::D3D12::CreateD3D12Device(desc);
+    auto* device = dynamic_cast<Ant::D3D12::D3D12Device*>(deviceBase.get());
+    REQUIRE(device != nullptr);
+    REQUIRE(device->IsValidationAvailable());
+
+    Ant::UniquePtr<Ant::RHI::IRHITexture> textureBase = device->CreateTexture(
+        Ant::RHI::TextureDesc{
+            .m_Width = 4,
+            .m_Height = 4,
+            .m_Format = Ant::RHI::Format::R8G8B8A8Unorm,
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = "DescriptorWrite.Validation",
+        });
+    auto* texture = dynamic_cast<Ant::D3D12::D3D12Texture*>(textureBase.get());
+    REQUIRE(texture != nullptr);
+    const auto* view = dynamic_cast<const Ant::D3D12::D3D12ShaderResourceView*>(
+        texture->GetDefaultShaderResourceView());
+    REQUIRE(view != nullptr);
+
+    const Ant::D3D12::D3D12ShaderVisibleDescriptor destination =
+        device->AllocateShaderResourceDescriptor();
+    view->WriteDescriptor(device->GetNativeDevice(), destination.m_Cpu);
+
+    CHECK(device->CheckValidationErrors());
+    device->FreeShaderResourceDescriptor(destination);
+}
 
 TEST_CASE("D3D12 command list submission state requires a closed unsubmitted recording", "[RHI][D3D12][Lifetime]")
 {
@@ -33,7 +68,7 @@ TEST_CASE("D3D12 command list submission state requires a closed unsubmitted rec
     CHECK_THROWS_AS(state.ValidateReadyForSubmit(), std::runtime_error);
 }
 
-TEST_CASE("D3D12 command queue rejects invalid submissions before signaling a fence", "[RHI][D3D12][Lifetime]")
+TEST_CASE("D3D12 command queue validates submissions and idles behind a fresh fence", "[RHI][D3D12][Lifetime]")
 {
     Ant::RHI::DeviceDesc desc;
     desc.m_bEnableDebugLayer = false;
@@ -61,6 +96,42 @@ TEST_CASE("D3D12 command queue rejects invalid submissions before signaling a fe
     CHECK(d3d12Queue->GetLastSubmittedFenceValue() == submittedFenceValue);
 
     queue.WaitForIdle();
+    CHECK(d3d12Queue->GetLastSubmittedFenceValue() > submittedFenceValue);
+    CHECK(
+        d3d12Queue->GetCompletedFenceValue() ==
+        d3d12Queue->GetLastSubmittedFenceValue());
+}
+
+TEST_CASE("D3D12 best-effort cleanup contains exceptions", "[RHI][D3D12][Lifetime]")
+{
+    bool attempted = false;
+    CHECK_NOTHROW(Ant::D3D12::RunCleanupNoThrow(
+        [&attempted]()
+        {
+            attempted = true;
+            throw std::runtime_error("injected cleanup failure");
+        }));
+    CHECK(attempted);
+}
+
+TEST_CASE("D3D12 device teardown tolerates device removal", "[RHI][D3D12][Lifetime]")
+{
+    Ant::RHI::DeviceDesc desc;
+    desc.m_bEnableDebugLayer = false;
+
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> deviceBase =
+        Ant::D3D12::CreateD3D12Device(desc);
+    auto* device = dynamic_cast<Ant::D3D12::D3D12Device*>(deviceBase.get());
+    REQUIRE(device != nullptr);
+
+    ID3D12Device5* removableDevice = nullptr;
+    REQUIRE(SUCCEEDED(
+        device->GetNativeDevice()->QueryInterface(IID_PPV_ARGS(&removableDevice))));
+    removableDevice->RemoveDevice();
+    removableDevice->Release();
+
+    CHECK(FAILED(device->GetNativeDevice()->GetDeviceRemovedReason()));
+    CHECK_NOTHROW(deviceBase.Reset());
 }
 
 TEST_CASE("D3D12 static draw buffers allocate default heap resources", "[RHI][D3D12][Buffer]")

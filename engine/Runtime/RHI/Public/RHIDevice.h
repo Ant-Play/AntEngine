@@ -3,6 +3,7 @@
 #include "RHIFrame.h"
 #include "RHIResource.h"
 #include "RHISwapChain.h"
+#include "Misc/Result.h"
 #include "Templates/UniquePtr.h"
 
 #include <string>
@@ -21,6 +22,7 @@ namespace Ant::RHI
         RHIBackendType m_Backend = RHIBackendType::Default;
         bool m_bEnableDebugLayer = true;
         bool m_bEnableGpuValidation = false;
+        bool m_bRequireValidation = false;
     };
 
     class IRHICommandList
@@ -74,5 +76,10 @@ namespace Ant::RHI
             const TextureInitialData* initialData = nullptr) = 0;
         virtual Ant::UniquePtr<IRHISampler> CreateSampler(const SamplerDesc& desc) = 0;
         virtual IRHICommandQueue& GetGraphicsQueue() = 0;
+        [[nodiscard]] virtual bool IsValidationAvailable() const noexcept { return false; }
+        [[nodiscard]] virtual Ant::Status CheckValidationErrors()
+        {
+            return Ant::Status::Success();
+        }
     };
 }

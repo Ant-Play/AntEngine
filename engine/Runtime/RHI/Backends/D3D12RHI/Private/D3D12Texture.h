@@ -58,18 +58,23 @@ namespace Ant::D3D12
         D3D12ShaderResourceView(
             const D3D12Texture& texture,
             std::shared_ptr<D3D12ShaderVisibleDescriptorLease> descriptor,
+            D3D12_SHADER_RESOURCE_VIEW_DESC nativeDesc,
             std::string debugName);
 
         const Ant::RHI::IRHITexture& GetTexture() const noexcept override;
         std::string_view GetDebugName() const noexcept override;
         D3D12_GPU_DESCRIPTOR_HANDLE GetGpuDescriptor() const noexcept;
         D3D12_CPU_DESCRIPTOR_HANDLE GetCpuDescriptor() const noexcept;
+        void WriteDescriptor(
+            ID3D12Device* device,
+            D3D12_CPU_DESCRIPTOR_HANDLE destination) const;
         D3D12ShaderVisibleDescriptor GetDescriptor() const noexcept;
         std::shared_ptr<D3D12ShaderVisibleDescriptorLease> GetDescriptorLease() const noexcept;
 
     private:
         const D3D12Texture& m_Texture;
         std::shared_ptr<D3D12ShaderVisibleDescriptorLease> m_Descriptor;
+        D3D12_SHADER_RESOURCE_VIEW_DESC m_NativeDesc{};
         std::string m_DebugName;
     };
 

@@ -44,6 +44,7 @@ if(ANT_BUILD_TESTS)
   add_test(NAME AntSandboxSmoke COMMAND AntSandbox --smoke)
   set_tests_properties(AntSandboxSmoke PROPERTIES
     PASS_REGULAR_EXPRESSION "${ANT_SANDBOX_SMOKE_OUTPUT_REGEX}"
+    FAIL_REGULAR_EXPRESSION "\\[Fatal\\];\\[Error\\]"
   )
 
   file(GENERATE
@@ -111,27 +112,50 @@ endif()
   )
 
   if(WIN32)
-    set(ANT_SANDBOX_RENDER_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
-    )
-    set(ANT_SANDBOX_DEBUGUI_SMOKE_OUTPUT_REGEX
-      "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI initialized\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: .*\r?\n\\[Display\\]\\[LogDebugUI\\] DebugUI shutdown\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
-    )
-
-    add_test(NAME AntSandboxRenderSmoke COMMAND AntSandbox --smoke-render)
-    set_tests_properties(AntSandboxRenderSmoke PROPERTIES
-      PASS_REGULAR_EXPRESSION "${ANT_SANDBOX_RENDER_SMOKE_OUTPUT_REGEX}"
-    )
-
-    add_test(NAME AntSandboxNullRHISmoke COMMAND AntSandbox --smoke-render --rhi=null)
-    set_tests_properties(AntSandboxNullRHISmoke PROPERTIES
-      PASS_REGULAR_EXPRESSION
-        "\\[Display\\]\\[LogSandbox\\] Sandbox demo scene built from project asset references\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+    add_test(
+      NAME AntSandboxRenderSmoke
+      COMMAND "${CMAKE_COMMAND}"
+        "-DANT_SMOKE_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+        "-DANT_SMOKE_PROGRAM=AntSandbox"
+        "-DANT_SMOKE_MODE=render"
+        "-DANT_SMOKE_RHI=d3d12"
+        "-DANT_SMOKE_VALIDATION_REQUIRED=ON"
+        "-DANT_SMOKE_EXPECTED_FRAMES=3"
+        "-DANT_SMOKE_EXPECTED_PRESENTED=3"
+        "-DANT_SMOKE_EXPECTED_DRAWS=6"
+        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 
-    add_test(NAME AntSandboxDebugUISmoke COMMAND AntSandbox --smoke-render --debug-ui)
-    set_tests_properties(AntSandboxDebugUISmoke PROPERTIES
-      PASS_REGULAR_EXPRESSION "${ANT_SANDBOX_DEBUGUI_SMOKE_OUTPUT_REGEX}"
+    add_test(
+      NAME AntSandboxNullRHISmoke
+      COMMAND "${CMAKE_COMMAND}"
+        "-DANT_SMOKE_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+        "-DANT_SMOKE_PROGRAM=AntSandbox"
+        "-DANT_SMOKE_MODE=render"
+        "-DANT_SMOKE_RHI=null"
+        "-DANT_SMOKE_VALIDATION_REQUIRED=OFF"
+        "-DANT_SMOKE_EXPECTED_FRAMES=3"
+        "-DANT_SMOKE_EXPECTED_PRESENTED=3"
+        "-DANT_SMOKE_EXPECTED_DRAWS=6"
+        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
+    )
+
+    add_test(
+      NAME AntSandboxDebugUISmoke
+      COMMAND "${CMAKE_COMMAND}"
+        "-DANT_SMOKE_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+        "-DANT_SMOKE_PROGRAM=AntSandbox"
+        "-DANT_SMOKE_MODE=render"
+        "-DANT_SMOKE_RHI=d3d12"
+        "-DANT_SMOKE_VALIDATION_REQUIRED=ON"
+        "-DANT_SMOKE_EXTRA_ARGUMENT=--debug-ui"
+        "-DANT_SMOKE_EXPECTED_FRAMES=3"
+        "-DANT_SMOKE_EXPECTED_PRESENTED=3"
+        "-DANT_SMOKE_EXPECTED_DRAWS=6"
+        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 
     add_test(NAME AntSandboxRenderStress COMMAND AntSandbox --stress-render)
@@ -183,11 +207,17 @@ message(STATUS "${output}")
 
     add_test(
       NAME AntSandboxNullRHIResizeSmoke
-      COMMAND AntSandbox --smoke-resize --rhi=null
-    )
-    set_tests_properties(AntSandboxNullRHIResizeSmoke PROPERTIES
-      PASS_REGULAR_EXPRESSION
-        "ResizeSmokeResult program=AntSandbox success=true suspended=2 resizes=1 presented=3"
+      COMMAND "${CMAKE_COMMAND}"
+        "-DANT_SMOKE_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+        "-DANT_SMOKE_PROGRAM=AntSandbox"
+        "-DANT_SMOKE_MODE=resize"
+        "-DANT_SMOKE_RHI=null"
+        "-DANT_SMOKE_VALIDATION_REQUIRED=OFF"
+        "-DANT_SMOKE_EXPECTED_FRAMES=3"
+        "-DANT_SMOKE_EXPECTED_PRESENTED=3"
+        "-DANT_SMOKE_EXPECTED_DRAWS=6"
+        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
   endif()
 endif()

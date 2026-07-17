@@ -17,8 +17,10 @@ namespace Ant::Sandbox
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        bool m_bSmokeRender = false;
         bool m_bSmokeResize = false;
         bool m_bSmokeNormalProof = false;
+        bool m_bRequireRHIValidation = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
@@ -118,8 +120,11 @@ namespace Ant::Sandbox
         mode.m_bEnableRenderer =
             !bSmokeNormalProof && (!bSmoke || bSmokeRender || bSmokeResize || bStressRender);
         mode.m_bEnableDynamicScene = bSmokeRender || bSmokeResize || bStressRender;
+        mode.m_bSmokeRender = bSmokeRender;
         mode.m_bSmokeResize = bSmokeResize;
         mode.m_bSmokeNormalProof = bSmokeNormalProof;
+        mode.m_bRequireRHIValidation =
+            HasArgument(argc, argv, "--rhi-validation=required");
         if (HasArgument(argc, argv, "--rhi=null"))
         {
             mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;

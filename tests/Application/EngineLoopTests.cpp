@@ -1,5 +1,6 @@
 #include "Application.h"
 #include "EngineLoop.h"
+#include "FirstLightRenderer.h"
 #include "Misc/Result.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
@@ -7,6 +8,7 @@
 #include <catch_amalgamated.hpp>
 
 #include <fstream>
+#include <array>
 #include <stdexcept>
 #include <string>
 
@@ -237,6 +239,53 @@ namespace
         int m_TickCount = 0;
         int m_ExitCount = 0;
     };
+
+    class FailingFrameSource final : public Ant::Render::IRenderFrameSource
+    {
+    public:
+        explicit FailingFrameSource(std::string failure)
+            : m_Failure(std::move(failure))
+        {
+        }
+
+        Ant::Render::RenderFrameResult RenderFrame() override
+        {
+            ++m_CallCount;
+            return Ant::Render::RenderFrameResult{
+                .m_Status = Ant::Status::Failure(m_Failure),
+            };
+        }
+
+        int m_CallCount = 0;
+
+    private:
+        std::string m_Failure;
+    };
+
+    class RenderFrameListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        explicit RenderFrameListener(Ant::Render::IRenderFrameSource& renderer)
+            : m_Renderer(renderer)
+        {
+        }
+
+        Ant::Status Tick(Ant::Application::EngineLoop&, double) override
+        {
+            return m_Tracker.Tick(m_Renderer);
+        }
+
+        void OnExit(Ant::Application::EngineLoop&) override
+        {
+            ++m_ExitCount;
+        }
+
+        Ant::Render::RenderSmokeTracker m_Tracker;
+        int m_ExitCount = 0;
+
+    private:
+        Ant::Render::IRenderFrameSource& m_Renderer;
+    };
 }
 
 TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Application][EngineLoop]")
@@ -344,6 +393,39 @@ TEST_CASE("EngineLoop returns the listener tick failure code", "[Application][En
 
     CHECK(result == static_cast<int>(Ant::Application::EngineExitCode::ListenerTickFailed));
     CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop returns a non-zero program code for every renderer frame-stage failure", "[Application][EngineLoop][Status][Renderer]")
+{
+    constexpr std::array FailureNames{
+        "SyncWorld failed",
+        "viewport allocation failed",
+        "graph execution failed",
+        "submit failed",
+    };
+
+    for (const char* failureName : FailureNames)
+    {
+        DYNAMIC_SECTION(failureName)
+        {
+            Ant::Application::EngineLoop loop(Ant::MakeUnique<TestApplication>());
+            FailingFrameSource renderer(failureName);
+            RenderFrameListener listener(renderer);
+
+            Ant::Application::EngineLoopDesc desc;
+            desc.m_Listener = &listener;
+            desc.m_MaxFrames = 3;
+
+            const int result = loop.Run(desc);
+
+            CHECK(result == static_cast<int>(
+                Ant::Application::EngineExitCode::ListenerTickFailed));
+            CHECK(renderer.m_CallCount == 1);
+            CHECK(listener.m_ExitCount == 1);
+            CHECK_FALSE(listener.m_Tracker.GetStatus());
+            CHECK(listener.m_Tracker.GetStatus().GetError() == failureName);
+        }
+    }
 }
 
 TEST_CASE("EngineLoop requests exit on window close", "[Application][EngineLoop]")

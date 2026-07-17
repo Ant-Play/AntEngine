@@ -176,6 +176,7 @@ target_compile_definitions(AntApplicationTests PRIVATE
 
 target_link_libraries(AntApplicationTests PRIVATE
   Ant::Application
+  Ant::Renderer
 )
 
 add_test(
@@ -326,6 +327,7 @@ target_compile_definitions(AntRendererTests PRIVATE
 target_link_libraries(AntRendererTests PRIVATE
   Ant::Renderer
   Ant::Asset
+  Ant::NullRHI
   Ant::Scene
 )
 

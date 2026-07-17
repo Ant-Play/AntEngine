@@ -18,7 +18,9 @@ namespace Ant::Editor
     {
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = true;
+        bool m_bSmokeRender = false;
         bool m_bSmokeResize = false;
+        bool m_bRequireRHIValidation = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
@@ -114,7 +116,10 @@ namespace Ant::Editor
 
         AntEditorRunMode mode;
         mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize;
+        mode.m_bSmokeRender = bSmokeRender;
         mode.m_bSmokeResize = bSmokeResize;
+        mode.m_bRequireRHIValidation =
+            HasArgument(argc, argv, "--rhi-validation=required");
         if (HasArgument(argc, argv, "--rhi=null"))
         {
             mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;

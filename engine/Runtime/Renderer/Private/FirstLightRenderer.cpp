@@ -13,6 +13,8 @@
 #include <cmath>
 #include <exception>
 #include <cstdint>
+#include <limits>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -42,13 +44,131 @@ namespace Ant::Render
         {
             return Ant::RHI::ClearColor(0.015f, 0.015f, 0.015f, 1.0f);
         }
+
+        std::string_view GetFrameStageName(FirstLightFrameStage stage) noexcept
+        {
+            switch (stage)
+            {
+            case FirstLightFrameStage::SyncWorld:
+                return "SyncWorld";
+            case FirstLightFrameStage::ViewportAllocation:
+                return "viewport allocation";
+            case FirstLightFrameStage::GraphExecution:
+                return "graph execution";
+            case FirstLightFrameStage::Submit:
+                return "submit";
+            }
+            return "unknown";
+        }
+
+        Ant::Status MakeFrameStageFailure(
+            FirstLightFrameStage stage,
+            std::string message)
+        {
+            return Ant::Status::Failure(
+                std::string(GetFrameStageName(stage)) + " failed: " + std::move(message));
+        }
+
+        std::uint32_t ToFrameCounter(std::size_t value) noexcept
+        {
+            return static_cast<std::uint32_t>(std::min<std::size_t>(
+                value,
+                std::numeric_limits<std::uint32_t>::max()));
+        }
+
+    }
+
+    Ant::Status RenderSmokeTracker::Tick(IRenderFrameSource& renderer)
+    {
+        if (!m_Status)
+        {
+            return m_Status;
+        }
+
+        const RenderFrameResult result = renderer.RenderFrame();
+        if (!result.m_Status)
+        {
+            Fail(result.m_Status);
+            return m_Status;
+        }
+
+        if (!result.m_bPresented)
+        {
+            if (result.m_SubmittedDraws != 0 || result.m_ExecutedPasses != 0)
+            {
+                Fail(Ant::Status::Failure(
+                    "non-presented frame reported submitted work"));
+            }
+            return m_Status;
+        }
+
+        const std::uint64_t expectedFrameNumber = m_Summary.m_Frames + 1;
+        if (result.m_FrameNumber != expectedFrameNumber)
+        {
+            Fail(Ant::Status::Failure(
+                "renderer completed frame " + std::to_string(result.m_FrameNumber) +
+                " but expected " + std::to_string(expectedFrameNumber)));
+            return m_Status;
+        }
+
+        m_Summary.m_Frames = result.m_FrameNumber;
+        ++m_Summary.m_Presented;
+        m_Summary.m_Draws += result.m_SubmittedDraws;
+        m_Summary.m_Passes += result.m_ExecutedPasses;
+        return m_Status;
+    }
+
+    Ant::Status RenderSmokeTracker::Validate(
+        std::uint64_t expectedFrames,
+        std::uint64_t expectedPresented,
+        std::uint64_t expectedDraws,
+        std::uint64_t expectedPasses)
+    {
+        if (!m_Status)
+        {
+            return m_Status;
+        }
+        if (m_Summary.m_Frames == expectedFrames &&
+            m_Summary.m_Presented == expectedPresented &&
+            m_Summary.m_Draws == expectedDraws &&
+            m_Summary.m_Passes == expectedPasses &&
+            m_Summary.m_Frames > 0)
+        {
+            return m_Status;
+        }
+
+        Fail(Ant::Status::Failure(
+            "render smoke counters did not match: frames=" +
+            std::to_string(m_Summary.m_Frames) +
+            " presented=" + std::to_string(m_Summary.m_Presented) +
+            " draws=" + std::to_string(m_Summary.m_Draws) +
+            " passes=" + std::to_string(m_Summary.m_Passes)));
+        return m_Status;
+    }
+
+    void RenderSmokeTracker::Fail(Ant::Status status)
+    {
+        if (m_Status && !status)
+        {
+            m_Status = std::move(status);
+        }
+    }
+
+    const Ant::Status& RenderSmokeTracker::GetStatus() const noexcept
+    {
+        return m_Status;
+    }
+
+    const RenderSmokeSummary& RenderSmokeTracker::GetSummary() const noexcept
+    {
+        return m_Summary;
     }
 
     FirstLightRenderer::FirstLightRenderer() = default;
 
     FirstLightRenderer::~FirstLightRenderer()
     {
-        Shutdown();
+        (void)Shutdown();
     }
 
     void FirstLightRenderSurfaceState::RequestResize(
@@ -107,7 +227,7 @@ namespace Ant::Render
         Ant::Application::IWindow& window,
         const FirstLightRendererDesc& desc)
     {
-        Shutdown();
+        (void)Shutdown();
 
         if (!window.IsValid() ||
             window.GetNativeHandle() == nullptr ||
@@ -122,9 +242,12 @@ namespace Ant::Render
         Ant::RHI::DeviceDesc deviceDesc;
         deviceDesc.m_Backend = desc.m_Backend;
         deviceDesc.m_bEnableDebugLayer = desc.m_bEnableDebugLayer;
+        deviceDesc.m_bRequireValidation = desc.m_bRequireRHIValidation;
 
         bool bDeviceCreated = TryCreateDevice(deviceDesc);
-        if (!bDeviceCreated && desc.m_bEnableDebugLayer)
+        if (!bDeviceCreated &&
+            desc.m_bEnableDebugLayer &&
+            !desc.m_bRequireRHIValidation)
         {
             ANT_LOG(
                 LogFirstLightRenderer,
@@ -137,6 +260,22 @@ namespace Ant::Render
         if (!bDeviceCreated || m_Device == nullptr)
         {
             return false;
+        }
+        if (desc.m_bRequireRHIValidation && !m_Device->IsValidationAvailable())
+        {
+            ANT_LOG(
+                LogFirstLightRenderer,
+                Error,
+                "RHI validation unavailable in required validation mode");
+            (void)Shutdown();
+            return false;
+        }
+        if (desc.m_bRequireRHIValidation)
+        {
+            ANT_LOG(
+                LogFirstLightRenderer,
+                Display,
+                "RHI validation required and available");
         }
 
         {
@@ -157,7 +296,7 @@ namespace Ant::Render
                     if (!m_DemoMeshResource->Init(*m_Device, MakeDemoMeshAsset(), "FirstLightDemoMesh"))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to create first-light demo mesh resource");
-                        Shutdown();
+                        (void)Shutdown();
                         return false;
                     }
                 }
@@ -169,7 +308,7 @@ namespace Ant::Render
                     if (!m_SceneRenderer->Build(*m_Device, *desc.m_World))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to build scene renderer resources");
-                        Shutdown();
+                        (void)Shutdown();
                         return false;
                     }
 
@@ -183,7 +322,7 @@ namespace Ant::Render
             catch (const std::exception& exception)
             {
                 ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize swap chain: {}", exception.what());
-                Shutdown();
+                (void)Shutdown();
                 return false;
             }
         }
@@ -196,7 +335,7 @@ namespace Ant::Render
                 *m_SwapChain,
                 m_Desc.m_DebugUIIniFilename))
         {
-            Shutdown();
+            (void)Shutdown();
             return false;
         }
 
@@ -210,132 +349,154 @@ namespace Ant::Render
         return true;
     }
 
-    void FirstLightRenderer::RenderFrame()
+    RenderFrameResult FirstLightRenderer::RenderFrame()
     {
         ANT_CHECK(m_bInitialized);
         ANT_CHECK(m_Device != nullptr);
         ANT_CHECK(m_SwapChain != nullptr);
         ANT_CHECK(m_CommandList != nullptr);
 
-        if (!m_RenderSurface.PrepareFrame(*m_SwapChain))
+        RenderFrameResult result;
+        result.m_FrameNumber = m_RenderFrame.GetFrameIndex();
+        try
         {
-            return;
+            if (!m_RenderSurface.PrepareFrame(*m_SwapChain))
+            {
+                return result;
+            }
+        }
+        catch (const std::exception& exception)
+        {
+            result.m_Status = Ant::Status::Failure(
+                "frame preparation failed: " + std::string(exception.what()));
+            return result;
+        }
+        catch (...)
+        {
+            result.m_Status = Ant::Status::Failure(
+                "frame preparation failed: unknown exception");
+            return result;
         }
 
-#if defined(_WIN32)
-        bool bDebugUIFrameActive = false;
-        struct DebugUIFrameScopeGuard
+        FirstLightFrameStage currentStage = FirstLightFrameStage::ViewportAllocation;
+        try
         {
-            Ant::DebugUI::DebugUISystem* m_System = nullptr;
-            bool* m_bActive = nullptr;
-
-            ~DebugUIFrameScopeGuard()
+#if defined(_WIN32)
+            bool bDebugUIFrameActive = false;
+            struct DebugUIFrameScopeGuard
             {
-                if (m_System == nullptr || m_bActive == nullptr || !*m_bActive)
-                {
-                    return;
-                }
+                Ant::DebugUI::DebugUISystem* m_System = nullptr;
+                bool* m_bActive = nullptr;
 
-                try
+                ~DebugUIFrameScopeGuard()
                 {
-                    m_System->EndFrame();
-                }
-                catch (...)
-                {
-                }
-                *m_bActive = false;
-            }
+                    if (m_System == nullptr || m_bActive == nullptr || !*m_bActive)
+                    {
+                        return;
+                    }
 
-            void Dismiss() noexcept
-            {
-                if (m_bActive != nullptr)
-                {
+                    try
+                    {
+                        m_System->EndFrame();
+                    }
+                    catch (...)
+                    {
+                    }
                     *m_bActive = false;
                 }
+
+                void Dismiss() noexcept
+                {
+                    if (m_bActive != nullptr)
+                    {
+                        *m_bActive = false;
+                    }
+                }
+            };
+            DebugUIFrameScopeGuard debugUIFrameGuard{
+                .m_System = m_Desc.m_DebugUI,
+                .m_bActive = &bDebugUIFrameActive,
+            };
+            if (m_Desc.m_DebugUI != nullptr)
+            {
+                m_Desc.m_DebugUI->BeginFrame();
+                bDebugUIFrameActive = true;
             }
-        };
-        DebugUIFrameScopeGuard debugUIFrameGuard{
-            .m_System = m_Desc.m_DebugUI,
-            .m_bActive = &bDebugUIFrameActive,
-        };
-        if (m_Desc.m_DebugUI != nullptr)
-        {
-            m_Desc.m_DebugUI->BeginFrame();
-            bDebugUIFrameActive = true;
-        }
 #endif
 
-        bool bUseEditorViewportTexture = false;
-        bool bCanDrawSceneThisFrame = true;
-        bool bSubmitFrame = true;
-        std::uint32_t viewportWidth = 0;
-        std::uint32_t viewportHeight = 0;
+            bool bUseEditorViewportTexture = false;
+            std::uint32_t viewportWidth = 0;
+            std::uint32_t viewportHeight = 0;
 #if defined(_WIN32)
-        Ant::DebugUI::DebugUIViewportRect debugUIRenderViewport;
-        Ant::DebugUI::DebugUIFrameContext debugUIFrameContext;
-        if (m_Desc.m_DebugUI != nullptr)
-        {
-            debugUIFrameContext.m_FrameIndex = m_RenderFrame.GetFrameIndex();
-            debugUIFrameContext.m_BackBufferIndex = m_RenderFrame.GetBackBufferIndex();
-            debugUIFrameContext.m_AdapterName = m_AdapterName;
-            debugUIFrameContext.m_RenderViewport = &debugUIRenderViewport;
-            PopulateEditorViewportImage(debugUIFrameContext);
-            if (m_SceneRenderer != nullptr)
+            Ant::DebugUI::DebugUIViewportRect debugUIRenderViewport;
+            Ant::DebugUI::DebugUIFrameContext debugUIFrameContext;
+            if (m_Desc.m_DebugUI != nullptr)
             {
-                debugUIFrameContext.m_SceneStats = &m_SceneRenderer->GetLastRenderStats();
+                debugUIFrameContext.m_FrameIndex = m_RenderFrame.GetFrameIndex();
+                debugUIFrameContext.m_BackBufferIndex = m_RenderFrame.GetBackBufferIndex();
+                debugUIFrameContext.m_AdapterName = m_AdapterName;
+                debugUIFrameContext.m_RenderViewport = &debugUIRenderViewport;
+                PopulateEditorViewportImage(debugUIFrameContext);
+                if (m_SceneRenderer != nullptr)
+                {
+                    debugUIFrameContext.m_SceneStats = &m_SceneRenderer->GetLastRenderStats();
+                }
+
+                m_Desc.m_DebugUI->DrawPanels(debugUIFrameContext);
             }
 
-            m_Desc.m_DebugUI->DrawPanels(debugUIFrameContext);
-        }
-
-        bUseEditorViewportTexture =
-            m_Desc.m_DebugUI != nullptr && debugUIRenderViewport.m_bValid;
-        if (bUseEditorViewportTexture)
-        {
-            viewportWidth = ToViewportTextureDimension(debugUIRenderViewport.m_Width);
-            viewportHeight = ToViewportTextureDimension(debugUIRenderViewport.m_Height);
-        }
+            bUseEditorViewportTexture =
+                m_Desc.m_DebugUI != nullptr && debugUIRenderViewport.m_bValid;
+            if (bUseEditorViewportTexture)
+            {
+                viewportWidth = ToViewportTextureDimension(debugUIRenderViewport.m_Width);
+                viewportHeight = ToViewportTextureDimension(debugUIRenderViewport.m_Height);
+            }
 #endif
 
-        if (m_SceneRenderer != nullptr && m_Desc.m_World != nullptr)
-        {
-            m_SceneRenderer->SetViewportSize(viewportWidth, viewportHeight);
-            try
+            currentStage = FirstLightFrameStage::SyncWorld;
+            result.m_Status = InvokeFrameStageHook(currentStage);
+            if (!result.m_Status)
             {
+                return result;
+            }
+            if (m_SceneRenderer != nullptr && m_Desc.m_World != nullptr)
+            {
+                m_SceneRenderer->SetViewportSize(viewportWidth, viewportHeight);
                 if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World))
                 {
-                    ANT_LOG(LogFirstLightRenderer, Error, "Failed to synchronize scene renderer resources");
-                    bCanDrawSceneThisFrame = false;
+                    result.m_Status = MakeFrameStageFailure(
+                        currentStage,
+                        "scene renderer resource synchronization returned false");
+                    return result;
                 }
             }
-            catch (const std::exception& exception)
-            {
-                ANT_LOG(LogFirstLightRenderer, Error, "Scene renderer sync failed: {}", exception.what());
-                bCanDrawSceneThisFrame = false;
-            }
 
-            if (!bCanDrawSceneThisFrame)
+            currentStage = FirstLightFrameStage::ViewportAllocation;
+            result.m_Status = InvokeFrameStageHook(currentStage);
+            if (!result.m_Status)
             {
-#if defined(_WIN32)
-                bSubmitFrame = bDebugUIFrameActive;
-#else
-                bSubmitFrame = false;
-#endif
+                return result;
             }
-        }
+#if defined(_WIN32)
+            if (bUseEditorViewportTexture &&
+                !EnsureEditorViewportTexture(viewportWidth, viewportHeight))
+            {
+                result.m_Status = MakeFrameStageFailure(
+                    currentStage,
+                    "editor viewport texture creation returned false");
+                return result;
+            }
+#endif
 
-#if defined(_WIN32)
-        if (bSubmitFrame && bUseEditorViewportTexture && bCanDrawSceneThisFrame)
-        {
-            if (!EnsureEditorViewportTexture(viewportWidth, viewportHeight))
+            currentStage = FirstLightFrameStage::GraphExecution;
+            result.m_Status = InvokeFrameStageHook(currentStage);
+            if (!result.m_Status)
             {
-                bCanDrawSceneThisFrame = false;
+                return result;
             }
-        }
-#endif
-        if (bSubmitFrame)
-        {
             m_CommandList->Begin();
+            m_bSceneDrawnThisFrame = false;
             Ant::Render::RenderGraphBuilder graph("FirstLightFrame");
             const Ant::Render::RenderGraphSwapChainHandle swapChainTarget =
                 graph.ImportSwapChain(Ant::Render::RenderGraphSwapChainImportDesc{
@@ -346,7 +507,6 @@ namespace Ant::Render
 #if defined(_WIN32)
             Ant::Render::RenderGraphTextureHandle editorViewportTarget;
             if (bUseEditorViewportTexture &&
-                bCanDrawSceneThisFrame &&
                 m_EditorViewportTexture != nullptr)
             {
                 editorViewportTarget =
@@ -407,7 +567,7 @@ namespace Ant::Render
 #endif
             graph.AddRasterPass(
                 std::move(swapChainPassDesc),
-                [this, bCanDrawSceneThisFrame
+                [this
 #if defined(_WIN32)
                  , bUseEditorViewportTexture
                  , &debugUIFrameGuard
@@ -415,10 +575,9 @@ namespace Ant::Render
                 ](Ant::RHI::IRHICommandList&)
                 {
 #if defined(_WIN32)
-                    if (bCanDrawSceneThisFrame &&
-                        (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture))
+                    if (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture)
 #else
-                    if (bCanDrawSceneThisFrame)
+                    if (true)
 #endif
                     {
                         m_bSceneDrawnThisFrame = false;
@@ -435,12 +594,63 @@ namespace Ant::Render
             graph.Execute(*m_CommandList);
             m_CommandList->End();
 
+            const std::uint32_t executedPasses = ToFrameCounter(graph.GetPassCount());
+            const std::uint32_t submittedDraws = m_SceneRenderer != nullptr
+                ? ToFrameCounter(m_SceneRenderer->GetLastRenderStats().m_DrawCount)
+                : (m_bSceneDrawnThisFrame ? 1u : 0u);
+
+            currentStage = FirstLightFrameStage::Submit;
+            result.m_Status = InvokeFrameStageHook(currentStage);
+            if (!result.m_Status)
+            {
+                return result;
+            }
             Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
             const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
             (void)submittedFenceValue;
+
+            if (m_Desc.m_bRequireRHIValidation)
+            {
+                result.m_Status = m_Device->CheckValidationErrors();
+                if (!result.m_Status)
+                {
+                    result.m_Status = MakeFrameStageFailure(
+                        currentStage,
+                        result.m_Status.GetError());
+                    return result;
+                }
+            }
+
             m_SwapChain->Present(m_Desc.m_bEnableVSync);
 
+            if (m_Desc.m_bRequireRHIValidation)
+            {
+                result.m_Status = m_Device->CheckValidationErrors();
+                if (!result.m_Status)
+                {
+                    result.m_Status = MakeFrameStageFailure(
+                        currentStage,
+                        result.m_Status.GetError());
+                    return result;
+                }
+            }
+
             m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
+            result.m_FrameNumber = m_RenderFrame.GetFrameIndex();
+            result.m_SubmittedDraws = submittedDraws;
+            result.m_ExecutedPasses = executedPasses;
+            result.m_bPresented = true;
+            return result;
+        }
+        catch (const std::exception& exception)
+        {
+            result.m_Status = MakeFrameStageFailure(currentStage, exception.what());
+            return result;
+        }
+        catch (...)
+        {
+            result.m_Status = MakeFrameStageFailure(currentStage, "unknown exception");
+            return result;
         }
     }
 
@@ -568,11 +778,25 @@ namespace Ant::Render
             outResult);
     }
 
-    void FirstLightRenderer::Shutdown()
+    Ant::Status FirstLightRenderer::Shutdown()
     {
+        Ant::Status shutdownStatus = Ant::Status::Success();
         if (m_Device != nullptr)
         {
-            m_Device->GetGraphicsQueue().WaitForIdle();
+            try
+            {
+                m_Device->GetGraphicsQueue().WaitForIdle();
+            }
+            catch (const std::exception& exception)
+            {
+                shutdownStatus = Ant::Status::Failure(
+                    "renderer shutdown wait failed: " + std::string(exception.what()));
+            }
+            catch (...)
+            {
+                shutdownStatus = Ant::Status::Failure(
+                    "renderer shutdown wait failed: unknown exception");
+            }
         }
 
         ResetEditorViewportTexture();
@@ -592,11 +816,41 @@ namespace Ant::Render
         m_DemoMeshResource.reset();
         m_CommandList.reset();
         m_SwapChain.reset();
+        if (m_Device != nullptr && m_Desc.m_bRequireRHIValidation)
+        {
+            try
+            {
+                const Ant::Status validationStatus = m_Device->CheckValidationErrors();
+                if (shutdownStatus && !validationStatus)
+                {
+                    shutdownStatus = validationStatus;
+                }
+            }
+            catch (const std::exception& exception)
+            {
+                if (shutdownStatus)
+                {
+                    shutdownStatus = Ant::Status::Failure(
+                        "renderer shutdown validation failed: " +
+                        std::string(exception.what()));
+                }
+            }
+            catch (...)
+            {
+                if (shutdownStatus)
+                {
+                    shutdownStatus = Ant::Status::Failure(
+                        "renderer shutdown validation failed: unknown exception");
+                }
+            }
+        }
         m_Device.reset();
         m_AdapterName.clear();
         m_RenderFrame = {};
         m_RenderSurface.Reset();
         m_bInitialized = false;
+        m_bSceneDrawnThisFrame = false;
+        return shutdownStatus;
     }
 
     const std::string& FirstLightRenderer::GetAdapterName() const noexcept
@@ -631,6 +885,31 @@ namespace Ant::Render
             ANT_LOG(LogFirstLightRenderer, Error, "Failed to create RHI device: {}", exception.what());
             m_Device.reset();
             return false;
+        }
+    }
+
+    Ant::Status FirstLightRenderer::InvokeFrameStageHook(
+        FirstLightFrameStage stage) const
+    {
+        if (!m_Desc.m_FrameStageHook)
+        {
+            return Ant::Status::Success();
+        }
+
+        try
+        {
+            const Ant::Status status = m_Desc.m_FrameStageHook(stage);
+            return status
+                ? status
+                : MakeFrameStageFailure(stage, status.GetError());
+        }
+        catch (const std::exception& exception)
+        {
+            return MakeFrameStageFailure(stage, exception.what());
+        }
+        catch (...)
+        {
+            return MakeFrameStageFailure(stage, "frame-stage hook threw an unknown exception");
         }
     }
 }

@@ -156,11 +156,11 @@ TEST_CASE("FirstLightRenderer does not wait for idle during normal RenderFrame",
 
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
     const std::string shutdownBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::Shutdown()",
+        "Ant::Status FirstLightRenderer::Shutdown()",
         "const std::string& FirstLightRenderer::GetAdapterName()");
 
     CHECK(renderFrameBody.find("WaitForIdle()") == std::string::npos);
@@ -172,7 +172,7 @@ TEST_CASE("FirstLightRenderer releases editor viewport texture before DebugUI sh
     const std::string source = ReadFirstLightRendererSource();
     const std::string shutdownBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::Shutdown()",
+        "Ant::Status FirstLightRenderer::Shutdown()",
         "const std::string& FirstLightRenderer::GetAdapterName()");
 
     const std::size_t resetTexture = shutdownBody.find("ResetEditorViewportTexture()");
@@ -188,7 +188,7 @@ TEST_CASE("FirstLightRenderer enables depth in the normal swap-chain render pass
     const std::string source = ReadFirstLightRendererSource();
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::HandleRawWindowMessage");
 
     CHECK(renderFrameBody.find("RenderGraphRasterPassDesc swapChainPassDesc") != std::string::npos);
@@ -216,7 +216,7 @@ TEST_CASE("FirstLightRenderer builds frame passes through RenderGraph", "[Render
     const std::string source = ReadFirstLightRendererSource();
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "void FirstLightRenderer::PopulateEditorViewportImage");
 
     CHECK(source.find("#include \"RenderGraphBuilder.h\"") != std::string::npos);
@@ -276,7 +276,7 @@ TEST_CASE("FirstLightRenderer binds the swap chain to the window render surface"
     const std::string initBody = ExtractFunctionBody(
         source,
         "bool FirstLightRenderer::Init(",
-        "void FirstLightRenderer::RenderFrame()");
+        "RenderFrameResult FirstLightRenderer::RenderFrame()");
 
     CHECK(initBody.find("window.GetRenderNativeHandle()") != std::string::npos);
     CHECK(initBody.find("swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle()") !=
@@ -328,7 +328,7 @@ TEST_CASE("FirstLightRenderer renders the editor scene into an offscreen viewpor
     const std::string header = ReadFirstLightRendererHeader();
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
 
     const std::size_t drawPanels = renderFrameBody.find("m_Desc.m_DebugUI->DrawPanels(debugUIFrameContext)");
@@ -373,7 +373,7 @@ TEST_CASE("FirstLightRenderer publishes viewport images before panel measurement
     const std::string header = ReadFirstLightRendererHeader();
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
 
     CHECK(header.find("PopulateEditorViewportImage(Ant::DebugUI::DebugUIFrameContext& context) const") !=
@@ -401,7 +401,7 @@ TEST_CASE("FirstLightRenderer closes an active DebugUI frame before leaving Rend
     const std::string source = ReadFirstLightRendererSource();
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
 
     const std::size_t beginDebugUIFrame =
@@ -440,7 +440,7 @@ TEST_CASE("FirstLightRenderer no longer defers scene drawing to a DebugUI callba
 
     const std::string renderFrameBody = ExtractFunctionBody(
         source,
-        "void FirstLightRenderer::RenderFrame()",
+        "RenderFrameResult FirstLightRenderer::RenderFrame()",
         "bool FirstLightRenderer::EnsureEditorViewportTexture");
     const std::size_t renderDebugUI = renderFrameBody.find("m_Desc.m_DebugUI->Render(*m_CommandList)");
     const std::size_t graphExecute = renderFrameBody.find("graph.Execute(*m_CommandList)");

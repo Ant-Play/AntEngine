@@ -52,7 +52,7 @@ namespace Ant::D3D12
             ID3D12Device* device,
             std::shared_ptr<D3D12CommandQueue> commandQueue,
             ID3D12DescriptorHeap* shaderResourceDescriptorHeap);
-        ~D3D12CommandList() override;
+        ~D3D12CommandList() noexcept override;
 
         void Begin() override;
         void Transition(const Ant::RHI::ResourceTransitionDesc& desc) override;
@@ -114,7 +114,7 @@ namespace Ant::D3D12
     {
     public:
         explicit D3D12CommandQueue(ID3D12Device* device);
-        ~D3D12CommandQueue() override;
+        ~D3D12CommandQueue() noexcept override;
 
         std::uint64_t Execute(Ant::RHI::IRHICommandList& commandList) override;
         std::uint64_t GetCompletedFenceValue() const override;

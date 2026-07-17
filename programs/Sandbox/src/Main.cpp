@@ -244,8 +244,10 @@ namespace
             bool bEnableRenderer,
             bool bEnableDebugUI,
             bool bEnableDynamicScene,
+            bool bSmokeRender,
             bool bSmokeResize,
             bool bSmokeNormalProof,
+            bool bRequireRHIValidation,
             Ant::RHI::RHIBackendType rhiBackend,
             std::filesystem::path projectFile,
             std::filesystem::path capturePath)
@@ -257,8 +259,10 @@ namespace
             , m_bEnableRenderer(bEnableRenderer)
             , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
+            , m_bSmokeRender(bSmokeRender)
             , m_bSmokeResize(bSmokeResize)
             , m_bSmokeNormalProof(bSmokeNormalProof)
+            , m_bRequireRHIValidation(bRequireRHIValidation)
             , m_RHIBackend(rhiBackend)
         {
         }
@@ -279,13 +283,22 @@ namespace
                 {
                     m_Renderer->Resize(1280, 720);
                 }
-                m_Renderer->RenderFrame();
+                const Ant::Status frameStatus = m_RenderSmokeTracker.Tick(*m_Renderer);
+                if (!frameStatus)
+                {
+                    return frameStatus;
+                }
                 if (m_bSmokeResize)
                 {
                     ++m_ResizeSmokeFrame;
                     if (m_ResizeSmokeFrame == 5)
                     {
-                        return ValidateResizeSmoke();
+                        const Ant::Status resizeStatus = ValidateResizeSmoke();
+                        if (!resizeStatus)
+                        {
+                            m_RenderSmokeTracker.Fail(resizeStatus);
+                        }
+                        return resizeStatus;
                     }
                 }
             }
@@ -295,11 +308,22 @@ namespace
 
         void OnExit(Ant::Application::EngineLoop&) override
         {
+            const bool bRendererWasInitialized = m_bRendererInitialized;
             if (m_Renderer)
             {
-                m_Renderer->Shutdown();
+                const Ant::Status shutdownStatus = m_Renderer->Shutdown();
+                if (!shutdownStatus)
+                {
+                    m_RenderSmokeTracker.Fail(shutdownStatus);
+                }
                 m_Renderer.reset();
             }
+            FinalizeRenderSmoke(bRendererWasInitialized);
+        }
+
+        [[nodiscard]] const Ant::Status& GetFinalStatus() const noexcept
+        {
+            return m_FinalStatus;
         }
 
         Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
@@ -357,7 +381,8 @@ namespace
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
-            rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_bEnableDebugLayer = m_bRequireRHIValidation;
+            rendererDesc.m_bRequireRHIValidation = m_bRequireRHIValidation;
             rendererDesc.m_Backend = m_RHIBackend;
             rendererDesc.m_World = &m_World;
             rendererDesc.m_AssetManager = &m_AssetManager;
@@ -373,6 +398,7 @@ namespace
                 m_Renderer.reset();
                 return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
+            m_bRendererInitialized = true;
             return Ant::Status::Success();
         }
 
@@ -423,24 +449,65 @@ namespace
                 suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
             if (!bSuccess)
             {
+                return Ant::Status::Failure("AntSandbox resize smoke counters did not match");
+            }
+            return Ant::Status::Success();
+        }
+
+        [[nodiscard]] bool IsRenderSmoke() const noexcept
+        {
+            return m_bSmokeRender || m_bSmokeResize;
+        }
+
+        void FinalizeRenderSmoke(bool bRendererWasInitialized)
+        {
+            if (!IsRenderSmoke() || m_bSmokeResultEmitted)
+            {
+                m_FinalStatus = m_RenderSmokeTracker.GetStatus();
+                return;
+            }
+            m_bSmokeResultEmitted = true;
+
+            if (!bRendererWasInitialized)
+            {
+                m_RenderSmokeTracker.Fail(Ant::Status::Failure(
+                    "render smoke renderer did not initialize"));
+            }
+
+            const std::uint64_t expectedFrames = 3u;
+            const std::uint64_t expectedDraws = expectedFrames * 2;
+            const std::uint64_t expectedPasses = expectedFrames;
+            (void)m_RenderSmokeTracker.Validate(
+                expectedFrames,
+                expectedFrames,
+                expectedDraws,
+                expectedPasses);
+
+            m_FinalStatus = m_RenderSmokeTracker.GetStatus();
+            const Ant::Render::RenderSmokeSummary& summary =
+                m_RenderSmokeTracker.GetSummary();
+            if (m_FinalStatus)
+            {
+                ANT_LOG(
+                    LogSandbox,
+                    Display,
+                    "SmokeResult program=AntSandbox success=true frames={} presented={} draws={} passes={}",
+                    summary.m_Frames,
+                    summary.m_Presented,
+                    summary.m_Draws,
+                    summary.m_Passes);
+            }
+            else
+            {
                 ANT_LOG(
                     LogSandbox,
                     Error,
-                    "ResizeSmokeResult program=AntSandbox success=false suspended={} resizes={} presented={}",
-                    suspendedFrames,
-                    appliedResizes,
-                    presentedFrames);
-                return Ant::Status::Failure("AntSandbox resize smoke counters did not match");
+                    "SmokeResult program=AntSandbox success=false frames={} presented={} draws={} passes={}",
+                    summary.m_Frames,
+                    summary.m_Presented,
+                    summary.m_Draws,
+                    summary.m_Passes);
             }
-
-            ANT_LOG(
-                LogSandbox,
-                Display,
-                "ResizeSmokeResult program=AntSandbox success=true suspended={} resizes={} presented={}",
-                suspendedFrames,
-                appliedResizes,
-                presentedFrames);
-            return Ant::Status::Success();
         }
 
         Ant::Status OpenProject()
@@ -514,11 +581,17 @@ namespace
         SandboxFirstLightPanel m_FirstLightPanel;
         Ant::DebugUI::DebugUIPanelHandle m_FirstLightPanelHandle = 0;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
+        Ant::Render::RenderSmokeTracker m_RenderSmokeTracker;
+        Ant::Status m_FinalStatus = Ant::Status::Success();
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        bool m_bSmokeRender = false;
         bool m_bSmokeResize = false;
         bool m_bSmokeNormalProof = false;
+        bool m_bRequireRHIValidation = false;
+        bool m_bRendererInitialized = false;
+        bool m_bSmokeResultEmitted = false;
         std::uint32_t m_ResizeSmokeFrame = 0;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
     };
@@ -552,8 +625,10 @@ int main(int argc, char** argv)
                 runMode.m_bEnableRenderer,
                 runMode.m_bEnableDebugUI,
                 runMode.m_bEnableDynamicScene,
+                runMode.m_bSmokeRender,
                 runMode.m_bSmokeResize,
                 runMode.m_bSmokeNormalProof,
+                runMode.m_bRequireRHIValidation,
                 runMode.m_RHIBackend,
                 runMode.m_ProjectFile,
                 runMode.m_CapturePath);
@@ -567,6 +642,11 @@ int main(int argc, char** argv)
 
             Ant::Application::EngineLoop engineLoop;
             result = engineLoop.Run(desc);
+            if (result == 0 && !listener.GetFinalStatus())
+            {
+                result = static_cast<int>(
+                    Ant::Application::EngineExitCode::ListenerTickFailed);
+            }
         }
 
         Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");

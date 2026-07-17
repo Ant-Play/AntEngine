@@ -331,14 +331,19 @@ namespace Ant::D3D12
         ThrowIfFailed(m_CommandList->Close(), "Close initial command list");
     }
 
-    D3D12CommandList::~D3D12CommandList()
+    D3D12CommandList::~D3D12CommandList() noexcept
     {
         RunSubmitCallbacks(0);
         m_ReferencedShaderResourceDescriptors.clear();
         m_ReferencedResources.clear();
         if (m_CommandQueue != nullptr)
         {
-            m_CommandQueue->WaitForFenceValue(m_FrameResources.GetLastSubmittedFenceValue());
+            RunCleanupNoThrow(
+                [this]()
+                {
+                    m_CommandQueue->WaitForFenceValue(
+                        m_FrameResources.GetLastSubmittedFenceValue());
+                });
         }
     }
 
@@ -987,9 +992,9 @@ namespace Ant::D3D12
             "Create direct command queue");
     }
 
-    D3D12CommandQueue::~D3D12CommandQueue()
+    D3D12CommandQueue::~D3D12CommandQueue() noexcept
     {
-        WaitForIdle();
+        RunCleanupNoThrow([this]() { WaitForIdle(); });
     }
 
     std::uint64_t D3D12CommandQueue::Execute(Ant::RHI::IRHICommandList& commandList)
@@ -1016,11 +1021,8 @@ namespace Ant::D3D12
 
     void D3D12CommandQueue::WaitForIdle()
     {
-        const std::uint64_t value = m_Fence.GetLastSignaledValue();
-        if (value > 0)
-        {
-            m_Fence.WaitForValue(value);
-        }
+        const std::uint64_t value = m_Fence.Signal(m_CommandQueue.Get());
+        m_Fence.WaitForValue(value);
         RetireCompletedResources();
     }
 

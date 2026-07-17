@@ -106,6 +106,11 @@ int main(int argc, char** argv)
 
             Ant::Application::EngineLoop engineLoop;
             result = engineLoop.Run(desc);
+            if (result == 0 && !listener.GetFinalStatus())
+            {
+                result = static_cast<int>(
+                    Ant::Application::EngineExitCode::ListenerTickFailed);
+            }
         }
 
         Ant::Memory::DumpMemorySummaryToLog("Shutdown memory summary");

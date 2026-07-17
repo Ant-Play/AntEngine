@@ -29,7 +29,7 @@ namespace Ant::D3D12
     {
     public:
         explicit D3D12Device(const Ant::RHI::DeviceDesc& desc);
-        ~D3D12Device() override;
+        ~D3D12Device() noexcept override;
 
         std::string GetAdapterName() const override;
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(
@@ -44,6 +44,8 @@ namespace Ant::D3D12
         Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc& desc) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
+        [[nodiscard]] bool IsValidationAvailable() const noexcept override;
+        [[nodiscard]] Ant::Status CheckValidationErrors() override;
         ID3D12Device* GetNativeDevice() const noexcept;
         D3D12ShaderVisibleDescriptor AllocateShaderResourceDescriptor();
         void FreeShaderResourceDescriptor(D3D12ShaderVisibleDescriptor descriptor);
@@ -74,6 +76,7 @@ namespace Ant::D3D12
         static constexpr std::uint32_t ImGuiSrvDescriptorCount = 64;
 
         void EnableDebugLayer(const Ant::RHI::DeviceDesc& desc);
+        void ConfigureValidation(const Ant::RHI::DeviceDesc& desc);
         void CreateFactory();
         void CreateDevice();
         void CreateShaderResourceDescriptorAllocators();
@@ -95,6 +98,7 @@ namespace Ant::D3D12
         ComPtr<IDXGIFactory4> m_Factory;
         ComPtr<IDXGIAdapter1> m_Adapter;
         ComPtr<ID3D12Device> m_Device;
+        ComPtr<ID3D12InfoQueue> m_InfoQueue;
         std::shared_ptr<D3D12CommandQueue> m_GraphicsQueue;
         D3D12ShaderVisibleDescriptorAllocator m_RendererSrvAllocator;
         D3D12ShaderVisibleDescriptorAllocator m_ImGuiSrvAllocator;
@@ -106,6 +110,7 @@ namespace Ant::D3D12
         HWND m_ImGuiWindowHandle = nullptr;
         std::string m_ImGuiIniFilename;
         bool m_bDebugLayerEnabled = false;
+        bool m_bValidationRequired = false;
         bool m_bImGuiInitialized = false;
         bool m_bImGuiFrameActive = false;
     };

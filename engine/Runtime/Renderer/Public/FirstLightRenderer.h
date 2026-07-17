@@ -1,11 +1,13 @@
 #pragma once
 
 #include "Window.h"
+#include "Misc/Result.h"
 #include "RHI.h"
 #include "RenderFrame.h"
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
+#include <functional>
 #include <string>
 
 namespace Ant::Render
@@ -32,6 +34,56 @@ namespace Ant::DebugUI
 
 namespace Ant::Render
 {
+    enum class FirstLightFrameStage
+    {
+        SyncWorld,
+        ViewportAllocation,
+        GraphExecution,
+        Submit,
+    };
+
+    struct RenderFrameResult
+    {
+        Ant::Status m_Status = Ant::Status::Success();
+        std::uint64_t m_FrameNumber = 0;
+        std::uint32_t m_SubmittedDraws = 0;
+        std::uint32_t m_ExecutedPasses = 0;
+        bool m_bPresented = false;
+    };
+
+    class IRenderFrameSource
+    {
+    public:
+        virtual ~IRenderFrameSource() = default;
+        [[nodiscard]] virtual RenderFrameResult RenderFrame() = 0;
+    };
+
+    struct RenderSmokeSummary
+    {
+        std::uint64_t m_Frames = 0;
+        std::uint64_t m_Presented = 0;
+        std::uint64_t m_Draws = 0;
+        std::uint64_t m_Passes = 0;
+    };
+
+    class RenderSmokeTracker final
+    {
+    public:
+        [[nodiscard]] Ant::Status Tick(IRenderFrameSource& renderer);
+        [[nodiscard]] Ant::Status Validate(
+            std::uint64_t expectedFrames,
+            std::uint64_t expectedPresented,
+            std::uint64_t expectedDraws,
+            std::uint64_t expectedPasses);
+        void Fail(Ant::Status status);
+        [[nodiscard]] const Ant::Status& GetStatus() const noexcept;
+        [[nodiscard]] const RenderSmokeSummary& GetSummary() const noexcept;
+
+    private:
+        Ant::Status m_Status = Ant::Status::Success();
+        RenderSmokeSummary m_Summary;
+    };
+
     class FirstLightRenderSurfaceState final
     {
     public:
@@ -54,6 +106,7 @@ namespace Ant::Render
     struct FirstLightRendererDesc
     {
         bool m_bEnableDebugLayer = true;
+        bool m_bRequireRHIValidation = false;
         bool m_bEnableVSync = true;
         Ant::RHI::RHIBackendType m_Backend = Ant::RHI::RHIBackendType::Default;
         const Ant::Scene::World* m_World = nullptr;
@@ -61,16 +114,17 @@ namespace Ant::Render
         Ant::DebugUI::DebugUISystem* m_DebugUI = nullptr;
         std::string m_DebugUIIniFilename;
         Ant::RHI::ClearColor m_ClearColor = Ant::RHI::ClearColor(0.02f, 0.04f, 0.08f, 1.0f);
+        std::function<Ant::Status(FirstLightFrameStage)> m_FrameStageHook;
     };
 
-    class FirstLightRenderer final
+    class FirstLightRenderer final : public IRenderFrameSource
     {
     public:
         FirstLightRenderer();
         ~FirstLightRenderer();
 
         bool Init(Ant::Application::IWindow& window, const FirstLightRendererDesc& desc);
-        void RenderFrame();
+        [[nodiscard]] RenderFrameResult RenderFrame() override;
         void Resize(std::uint32_t width, std::uint32_t height);
         [[nodiscard]] bool HandleRawWindowMessage(
             void* nativeWindowHandle,
@@ -78,7 +132,7 @@ namespace Ant::Render
             std::uintptr_t wParam,
             std::intptr_t lParam,
             std::intptr_t& outResult);
-        void Shutdown();
+        [[nodiscard]] Ant::Status Shutdown();
 
         [[nodiscard]] const std::string& GetAdapterName() const noexcept;
         [[nodiscard]] std::uint64_t GetCompletedFrameCount() const noexcept;
@@ -87,6 +141,7 @@ namespace Ant::Render
 
     private:
         bool TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc);
+        [[nodiscard]] Ant::Status InvokeFrameStageHook(FirstLightFrameStage stage) const;
         void PopulateEditorViewportImage(Ant::DebugUI::DebugUIFrameContext& context) const;
         bool EnsureEditorViewportTexture(std::uint32_t width, std::uint32_t height);
         void ResetEditorViewportTexture();

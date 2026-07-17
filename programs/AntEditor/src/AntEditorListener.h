@@ -64,7 +64,6 @@ namespace Ant::Editor
                 m_Context.GetLogBufferSink(),
                 Ant::Core::LogBacklogReplay::Replay);
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
-            EmitLogColorDemo();
 
             EditorProjectOpenResult projectOpenResult =
                 m_Context.OpenProject(m_RunMode.m_ProjectFile);
@@ -133,13 +132,22 @@ namespace Ant::Editor
                 {
                     m_Renderer->Resize(1280, 720);
                 }
-                m_Renderer->RenderFrame();
+                const Ant::Status frameStatus = m_RenderSmokeTracker.Tick(*m_Renderer);
+                if (!frameStatus)
+                {
+                    return frameStatus;
+                }
                 if (m_RunMode.m_bSmokeResize)
                 {
                     ++m_ResizeSmokeFrame;
                     if (m_ResizeSmokeFrame == 5)
                     {
-                        return ValidateResizeSmoke();
+                        const Ant::Status resizeStatus = ValidateResizeSmoke();
+                        if (!resizeStatus)
+                        {
+                            m_RenderSmokeTracker.Fail(resizeStatus);
+                        }
+                        return resizeStatus;
                     }
                 }
             }
@@ -149,9 +157,14 @@ namespace Ant::Editor
 
         void OnExit(Ant::Application::EngineLoop&) override
         {
+            const bool bRendererWasInitialized = m_bRendererInitialized;
             if (m_Renderer != nullptr)
             {
-                m_Renderer->Shutdown();
+                const Ant::Status shutdownStatus = m_Renderer->Shutdown();
+                if (!shutdownStatus)
+                {
+                    m_RenderSmokeTracker.Fail(shutdownStatus);
+                }
                 m_Renderer.reset();
             }
 
@@ -162,7 +175,13 @@ namespace Ant::Editor
             }
 
             ANT_LOG(LogAntEditor, Display, "AntEditor shutdown complete");
+            FinalizeRenderSmoke(bRendererWasInitialized);
             UninstallDiagnosticsReportHandler();
+        }
+
+        [[nodiscard]] const Ant::Status& GetFinalStatus() const noexcept
+        {
+            return m_FinalStatus;
         }
 
         Ant::Application::NativeWindowMessageResult OnRawWindowMessage(
@@ -215,61 +234,68 @@ namespace Ant::Editor
                 suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
             if (!bSuccess)
             {
-                ANT_LOG(
-                    LogAntEditor,
-                    Error,
-                    "ResizeSmokeResult program=AntEditor success=false suspended={} resizes={} presented={}",
-                    suspendedFrames,
-                    appliedResizes,
-                    presentedFrames);
                 return Ant::Status::Failure("AntEditor resize smoke counters did not match");
             }
-
-            ANT_LOG(
-                LogAntEditor,
-                Display,
-                "ResizeSmokeResult program=AntEditor success=true suspended={} resizes={} presented={}",
-                suspendedFrames,
-                appliedResizes,
-                presentedFrames);
             return Ant::Status::Success();
         }
 
-        void EmitLogColorDemo()
+        [[nodiscard]] bool IsRenderSmoke() const noexcept
         {
-            const bool bForceDemoVerbosity = !HasLogAntEditorRuntimeOverride();
-            if (bForceDemoVerbosity)
-            {
-                Ant::Core::LogRegistry::Get().SetVerbosityOverride(
-                    "LogAntEditor",
-                    Ant::Core::LogVerbosity::VeryVerbose);
-            }
-
-            ANT_LOG(LogAntEditor, Display, "Log color demo: Display uses the default foreground");
-            ANT_LOG(LogAntEditor, Warning, "Log color demo: Warning should be yellow");
-            ANT_LOG(LogAntEditor, Error, "Log color demo: Error should be red");
-            ANT_LOG(LogAntEditor, Verbose, "Log color demo: Verbose should be muted gray");
-            ANT_LOG(LogAntEditor, VeryVerbose, "Log color demo: VeryVerbose should be muted gray");
-
-            if (bForceDemoVerbosity)
-            {
-                Ant::Core::LogRegistry::Get().ClearVerbosityOverride("LogAntEditor");
-            }
+            return m_RunMode.m_bSmokeRender || m_RunMode.m_bSmokeResize;
         }
 
-        bool HasLogAntEditorRuntimeOverride() const
+        void FinalizeRenderSmoke(bool bRendererWasInitialized)
         {
-            const std::vector<Ant::Core::LogCategorySnapshot> snapshots =
-                Ant::Core::LogRegistry::Get().GetCategorySnapshots();
-            for (const Ant::Core::LogCategorySnapshot& snapshot : snapshots)
+            if (!IsRenderSmoke() || m_bSmokeResultEmitted)
             {
-                if (snapshot.m_Name == "LogAntEditor")
-                {
-                    return snapshot.m_bHasRuntimeOverride;
-                }
+                m_FinalStatus = m_RenderSmokeTracker.GetStatus();
+                return;
+            }
+            m_bSmokeResultEmitted = true;
+
+            if (!bRendererWasInitialized)
+            {
+                m_RenderSmokeTracker.Fail(Ant::Status::Failure(
+                    "render smoke renderer did not initialize"));
             }
 
-            return false;
+            const std::uint64_t expectedFrames = m_RunMode.m_bSmokeResize
+                ? (m_RunMode.m_MaxFrames >= 2 ? m_RunMode.m_MaxFrames - 2 : 0)
+                : m_RunMode.m_MaxFrames;
+            const std::uint64_t expectedDraws = expectedFrames * 2;
+            const std::uint64_t expectedPasses = expectedFrames *
+                (m_RunMode.m_bEnableDebugUI ? 2u : 1u);
+            (void)m_RenderSmokeTracker.Validate(
+                expectedFrames,
+                expectedFrames,
+                expectedDraws,
+                expectedPasses);
+
+            m_FinalStatus = m_RenderSmokeTracker.GetStatus();
+            const Ant::Render::RenderSmokeSummary& summary =
+                m_RenderSmokeTracker.GetSummary();
+            if (m_FinalStatus)
+            {
+                ANT_LOG(
+                    LogAntEditor,
+                    Display,
+                    "SmokeResult program=AntEditor success=true frames={} presented={} draws={} passes={}",
+                    summary.m_Frames,
+                    summary.m_Presented,
+                    summary.m_Draws,
+                    summary.m_Passes);
+            }
+            else
+            {
+                ANT_LOG(
+                    LogAntEditor,
+                    Error,
+                    "SmokeResult program=AntEditor success=false frames={} presented={} draws={} passes={}",
+                    summary.m_Frames,
+                    summary.m_Presented,
+                    summary.m_Draws,
+                    summary.m_Passes);
+            }
         }
 
         void InstallDiagnosticsReportHandler()
@@ -322,7 +348,8 @@ namespace Ant::Editor
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
-            rendererDesc.m_bEnableDebugLayer = false;
+            rendererDesc.m_bEnableDebugLayer = m_RunMode.m_bRequireRHIValidation;
+            rendererDesc.m_bRequireRHIValidation = m_RunMode.m_bRequireRHIValidation;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
             rendererDesc.m_AssetManager = &m_Context.GetAssetManager();
@@ -338,6 +365,7 @@ namespace Ant::Editor
                 m_Renderer.reset();
                 return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
+            m_bRendererInitialized = true;
             return Ant::Status::Success();
         }
 
@@ -346,8 +374,12 @@ namespace Ant::Editor
         Ant::DebugUI::DebugUISystem m_DebugUI;
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
+        Ant::Render::RenderSmokeTracker m_RenderSmokeTracker;
+        Ant::Status m_FinalStatus = Ant::Status::Success();
         std::uint32_t m_ResizeSmokeFrame = 0;
         Ant::Core::Debug::DiagnosticsReportHandler m_PreviousDiagnosticsReportHandler = nullptr;
         bool m_bDiagnosticsReportHandlerInstalled = false;
+        bool m_bRendererInitialized = false;
+        bool m_bSmokeResultEmitted = false;
     };
 }

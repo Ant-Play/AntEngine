@@ -130,9 +130,11 @@ namespace Ant::D3D12
     D3D12ShaderResourceView::D3D12ShaderResourceView(
         const D3D12Texture& texture,
         std::shared_ptr<D3D12ShaderVisibleDescriptorLease> descriptor,
+        D3D12_SHADER_RESOURCE_VIEW_DESC nativeDesc,
         std::string debugName)
         : m_Texture(texture)
         , m_Descriptor(std::move(descriptor))
+        , m_NativeDesc(nativeDesc)
         , m_DebugName(std::move(debugName))
     {
         if (m_Descriptor == nullptr)
@@ -159,6 +161,22 @@ namespace Ant::D3D12
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12ShaderResourceView::GetCpuDescriptor() const noexcept
     {
         return m_Descriptor->GetDescriptor().m_Cpu;
+    }
+
+    void D3D12ShaderResourceView::WriteDescriptor(
+        ID3D12Device* device,
+        D3D12_CPU_DESCRIPTOR_HANDLE destination) const
+    {
+        if (device == nullptr || destination.ptr == 0)
+        {
+            throw std::invalid_argument(
+                "D3D12 shader resource view descriptor write requires a destination");
+        }
+
+        device->CreateShaderResourceView(
+            m_Texture.GetResource(),
+            &m_NativeDesc,
+            destination);
     }
 
     D3D12ShaderVisibleDescriptor D3D12ShaderResourceView::GetDescriptor() const noexcept
@@ -776,6 +794,7 @@ namespace Ant::D3D12
         m_DefaultShaderResourceView = std::make_unique<D3D12ShaderResourceView>(
             *this,
             std::make_shared<D3D12ShaderVisibleDescriptorLease>(*m_DescriptorOwner, descriptor),
+            srvDesc,
             m_Desc.m_DebugName.empty() ? "D3D12Texture.SRV" : m_Desc.m_DebugName + ".SRV");
     }
 

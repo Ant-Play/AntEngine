@@ -27,7 +27,8 @@ TEST_CASE("D3D12 command list destruction waits for submitted frame resources", 
 {
     const std::string source = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
 
-    CHECK(source.find("D3D12CommandList::~D3D12CommandList()") != std::string::npos);
+    CHECK(source.find("D3D12CommandList::~D3D12CommandList() noexcept") != std::string::npos);
+    CHECK(source.find("RunCleanupNoThrow(") != std::string::npos);
     CHECK(source.find("m_FrameResources.GetLastSubmittedFenceValue()") != std::string::npos);
     CHECK(source.find("m_CommandQueue->WaitForFenceValue") != std::string::npos);
 }
