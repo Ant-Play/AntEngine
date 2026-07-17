@@ -7,6 +7,11 @@ project(AntEngine
 )
 
 option(ANT_BUILD_TESTS "Build AntEngine tests" ON)
+set(ANT_MEMORY_TRACKING_MODE "AUTO" CACHE STRING "Memory tracking mode: AUTO, 0=off, 1=counters, 2=full")
+set_property(CACHE ANT_MEMORY_TRACKING_MODE PROPERTY STRINGS AUTO 0 1 2)
+if(NOT ANT_MEMORY_TRACKING_MODE MATCHES "^(AUTO|0|1|2)$")
+  message(FATAL_ERROR "ANT_MEMORY_TRACKING_MODE must be AUTO, 0, 1, or 2")
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

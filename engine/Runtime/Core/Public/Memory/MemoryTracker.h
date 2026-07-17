@@ -12,6 +12,13 @@
 
 namespace Ant::Memory
 {
+    enum class TrackingMode : std::uint8_t
+    {
+        Off = 0,
+        Counters = 1,
+        Full = 2,
+    };
+
     struct AllocationInfo
     {
         void* m_Pointer = nullptr;
@@ -46,6 +53,18 @@ namespace Ant::Memory
         std::vector<AllocationInfo> m_LeakedAllocations;
     };
 
+    struct TrackerMetadataStats
+    {
+        std::size_t m_OwnershipRecordCount = 0;
+        std::size_t m_OwnershipBucketCount = 0;
+        std::size_t m_FullLiveAllocationRecordCount = 0;
+        std::size_t m_TombstoneCount = 0;
+        std::size_t m_TombstoneCapacity = 0;
+    };
+
+    [[nodiscard]] TrackingMode GetTrackingMode() noexcept;
+    [[nodiscard]] TrackerMetadataStats CaptureTrackerMetadataStatsForTesting();
+    void InjectTrackerMetadataAllocationFailureForTesting() noexcept;
     [[nodiscard]] LeakReport CaptureLeakReportForTesting();
     [[nodiscard]] FreeResult FreeForTesting(void* pointer);
 }

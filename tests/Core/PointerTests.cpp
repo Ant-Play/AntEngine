@@ -61,7 +61,10 @@ TEST_CASE("UniquePtr owns and resets an object", "[Core][Ptr]")
     auto pointer = Ant::MakeUnique<int>(42);
     REQUIRE(pointer);
     CHECK(*pointer == 42);
-    CHECK(Ant::Memory::GetStats().m_LiveBytes >= sizeof(int));
+    if (Ant::Memory::GetTrackingMode() != Ant::Memory::TrackingMode::Off)
+    {
+        CHECK(Ant::Memory::GetStats().m_LiveBytes >= sizeof(int));
+    }
 
     Ant::UniquePtr<int> moved = std::move(pointer);
     CHECK(pointer.Get() == nullptr);
@@ -89,7 +92,10 @@ TEST_CASE("UniquePtr supports custom deleters and arrays", "[Core][Ptr]")
         array[1] = 2;
         array[2] = 3;
         CHECK(array[1] == 2);
-        CHECK(Ant::Memory::GetStats().m_LiveBytes >= sizeof(int) * 3);
+        if (Ant::Memory::GetTrackingMode() != Ant::Memory::TrackingMode::Off)
+        {
+            CHECK(Ant::Memory::GetStats().m_LiveBytes >= sizeof(int) * 3);
+        }
     }
     CHECK(Ant::Memory::GetStats().m_LiveBytes == 0);
 }
@@ -155,8 +161,20 @@ TEST_CASE("MakeShared respects over-aligned object storage", "[Core][Ptr]")
           0);
 
     const Ant::Memory::LeakReport report = Ant::Memory::CaptureLeakReportForTesting();
-    REQUIRE(report.m_LeakedAllocations.size() == 1);
-    CHECK(report.m_LeakedAllocations[0].m_Alignment >= alignof(OverAlignedSharedThing));
+    if (Ant::Memory::GetTrackingMode() == Ant::Memory::TrackingMode::Off)
+    {
+        CHECK(report.m_TotalLeaks == 0);
+        CHECK(report.m_LeakedAllocations.empty());
+    }
+    else if (Ant::Memory::GetTrackingMode() == Ant::Memory::TrackingMode::Full)
+    {
+        REQUIRE(report.m_LeakedAllocations.size() == 1);
+        CHECK(report.m_LeakedAllocations[0].m_Alignment >= alignof(OverAlignedSharedThing));
+    }
+    else
+    {
+        CHECK(report.m_LeakedAllocations.empty());
+    }
 
     shared.Reset();
     CHECK(Ant::Memory::GetStats().m_LiveBytes == 0);

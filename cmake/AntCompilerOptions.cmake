@@ -56,6 +56,17 @@ endfunction()
 function(ant_configure_target target_name)
   target_compile_features(${target_name} PUBLIC cxx_std_20)
 
+  if(ANT_MEMORY_TRACKING_MODE STREQUAL "AUTO")
+    target_compile_definitions(${target_name} PRIVATE
+      $<$<CONFIG:Debug>:ANT_MEMORY_TRACKING_MODE=2>
+      $<$<NOT:$<CONFIG:Debug>>:ANT_MEMORY_TRACKING_MODE=1>
+    )
+  else()
+    target_compile_definitions(${target_name} PRIVATE
+      ANT_MEMORY_TRACKING_MODE=${ANT_MEMORY_TRACKING_MODE}
+    )
+  endif()
+
   if(MSVC)
     target_compile_options(${target_name} PRIVATE
       /W4
