@@ -62,8 +62,11 @@ namespace Ant::Editor
 #if defined(_WIN32)
                 if (ImGui::Begin("Log Console"))
                 {
-                    const std::vector<std::string> categories =
-                        m_Context.GetLogBuffer().GetCategories();
+                    EditorLogFilter filter = MakeFilter();
+                    UpdateFilterRevision(filter);
+                    Ant::SharedPtr<const EditorLogSnapshot> snapshot =
+                        m_Context.GetLogBuffer().BuildSnapshot(filter, m_FilterRevision);
+                    const std::vector<std::string>& categories = snapshot->m_Categories;
                     PruneDisabledCategories(categories);
 
                     ImGui::SetNextItemWidth(std::max(
@@ -99,17 +102,11 @@ namespace Ant::Editor
                     ImGui::Checkbox("Verbose", &m_bShowVerbose);
                     ImGui::SameLine();
 
-                    EditorLogFilter filter;
-                    filter.m_TextSubstring = m_TextFilter.data();
-                    filter.m_FieldSubstring = m_FieldFilter.data();
-                    filter.m_DisabledCategories = m_DisabledCategories;
-                    filter.m_bShowErrors = m_bShowErrors;
-                    filter.m_bShowWarnings = m_bShowWarnings;
-                    filter.m_bShowMessages = m_bShowMessages;
-                    filter.m_bShowVerbose = m_bShowVerbose;
-
-                    const std::vector<EditorLogRecord> records =
-                        m_Context.GetLogBuffer().GetFilteredRecords(filter);
+                    filter = MakeFilter();
+                    UpdateFilterRevision(filter);
+                    snapshot = m_Context.GetLogBuffer().BuildSnapshot(filter, m_FilterRevision);
+                    const std::vector<Ant::SharedPtr<const EditorLogRecord>>& records =
+                        snapshot->m_VisibleRecords;
                     ImGui::TextDisabled(
                         "%zu / %zu shown | cap %zu | dropped %zu",
                         records.size(),
@@ -150,7 +147,7 @@ namespace Ant::Editor
                             {
                                 for (int index = clipper.DisplayStart; index < clipper.DisplayEnd; ++index)
                                 {
-                                    DrawRecordRow(records[static_cast<std::size_t>(index)]);
+                                    DrawRecordRow(*records[static_cast<std::size_t>(index)]);
                                 }
                             }
                             ImGui::EndTable();
@@ -163,6 +160,34 @@ namespace Ant::Editor
             }
 
         private:
+            [[nodiscard]] EditorLogFilter MakeFilter() const
+            {
+                EditorLogFilter filter;
+                filter.m_TextSubstring = m_TextFilter.data();
+                filter.m_FieldSubstring = m_FieldFilter.data();
+                filter.m_DisabledCategories = m_DisabledCategories;
+                filter.m_bShowErrors = m_bShowErrors;
+                filter.m_bShowWarnings = m_bShowWarnings;
+                filter.m_bShowMessages = m_bShowMessages;
+                filter.m_bShowVerbose = m_bShowVerbose;
+                return filter;
+            }
+
+            void UpdateFilterRevision(const EditorLogFilter& filter)
+            {
+                if (filter == m_LastFilter)
+                {
+                    return;
+                }
+
+                m_LastFilter = filter;
+                ++m_FilterRevision;
+                if (m_FilterRevision == 0)
+                {
+                    ++m_FilterRevision;
+                }
+            }
+
             [[nodiscard]] bool IsCategoryDisabled(const std::string& category) const
             {
                 return std::find(
@@ -301,6 +326,8 @@ namespace Ant::Editor
             std::array<char, 128> m_TextFilter{};
             std::array<char, 128> m_FieldFilter{};
             std::vector<std::string> m_DisabledCategories;
+            EditorLogFilter m_LastFilter;
+            std::uint64_t m_FilterRevision = 0;
             bool m_bShowErrors = true;
             bool m_bShowWarnings = true;
             bool m_bShowMessages = true;

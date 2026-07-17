@@ -1157,6 +1157,164 @@ TEST_CASE("EditorLogBuffer keeps a larger bounded history and reports drops", "[
     CHECK(smallBuffer.GetDroppedRecordCount() == 0);
 }
 
+TEST_CASE("EditorLogBuffer ring overwrites in sequence order without relocating records", "[Editor][Log][Snapshot]")
+{
+    Ant::Editor::EditorLogBuffer buffer(2);
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 1,
+        .m_Category = Ant::Name("Core"),
+        .m_Message = "first",
+    });
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 2,
+        .m_Category = Ant::Name("Renderer"),
+        .m_Message = "second",
+    });
+
+    const Ant::Editor::EditorLogFilter filter;
+    const auto beforeOverwrite = buffer.BuildSnapshot(filter, 0);
+    REQUIRE(beforeOverwrite);
+    REQUIRE(beforeOverwrite->m_VisibleRecords.size() == 2);
+    const Ant::Editor::EditorLogRecord* retainedRecord =
+        beforeOverwrite->m_VisibleRecords[1].Get();
+
+    Ant::Editor::EditorLogRecord::ResetCopyMoveCountsForTesting();
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 3,
+        .m_Category = Ant::Name("DebugUI"),
+        .m_Message = "third",
+    });
+
+    const auto afterOverwrite = buffer.BuildSnapshot(filter, 0);
+    REQUIRE(afterOverwrite);
+    REQUIRE(afterOverwrite.Get() != beforeOverwrite.Get());
+    REQUIRE(afterOverwrite->m_VisibleRecords.size() == 2);
+    CHECK(afterOverwrite->m_VisibleRecords[0]->m_Sequence == 2);
+    CHECK(afterOverwrite->m_VisibleRecords[1]->m_Sequence == 3);
+    CHECK(afterOverwrite->m_VisibleRecords[0].Get() == retainedRecord);
+    CHECK(beforeOverwrite->m_VisibleRecords[0]->m_Sequence == 1);
+    CHECK(beforeOverwrite->m_VisibleRecords[1]->m_Sequence == 2);
+    CHECK(afterOverwrite->m_Categories == std::vector<std::string>{ "DebugUI", "Renderer" });
+    CHECK(buffer.GetDroppedRecordCount() == 1);
+
+    const Ant::Editor::EditorLogRecordCopyMoveCounts copyMoveCounts =
+        Ant::Editor::EditorLogRecord::CaptureCopyMoveCountsForTesting();
+    CHECK(copyMoveCounts.m_CopyCount == 0);
+    CHECK(copyMoveCounts.m_MoveCount == 0);
+}
+
+TEST_CASE("EditorLogBuffer caches revisioned immutable snapshots", "[Editor][Log][Snapshot]")
+{
+    Ant::Editor::EditorLogBuffer buffer(4);
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 10,
+        .m_Category = Ant::Name("Core"),
+        .m_Message = "boot ready",
+    });
+    Ant::Editor::EditorLogRecord::ResetCopyMoveCountsForTesting();
+
+    Ant::Editor::EditorLogFilter filter;
+    const auto first = buffer.BuildSnapshot(filter, 7);
+    const std::size_t firstBuildCount = buffer.GetSnapshotBuildCountForTesting();
+    const auto unchanged = buffer.BuildSnapshot(filter, 7);
+    REQUIRE(first);
+    CHECK(unchanged.Get() == first.Get());
+    CHECK(buffer.GetSnapshotBuildCountForTesting() == firstBuildCount);
+
+    filter.m_TextSubstring = "boot";
+    const auto refiltered = buffer.BuildSnapshot(filter, 8);
+    REQUIRE(refiltered);
+    CHECK(refiltered.Get() != first.Get());
+    CHECK(buffer.GetSnapshotBuildCountForTesting() == firstBuildCount + 1);
+    CHECK(buffer.BuildSnapshot(filter, 8).Get() == refiltered.Get());
+    CHECK(buffer.GetSnapshotBuildCountForTesting() == firstBuildCount + 1);
+
+    buffer.Serialize(Ant::Core::LogRecord{
+        .m_Sequence = 11,
+        .m_Category = Ant::Name("Renderer"),
+        .m_Message = "boot frame",
+    });
+    const auto appended = buffer.BuildSnapshot(filter, 8);
+    REQUIRE(appended);
+    CHECK(appended.Get() != refiltered.Get());
+    CHECK(appended->m_DataRevision != refiltered->m_DataRevision);
+    CHECK(appended->m_FilterRevision == 8);
+    CHECK(appended->m_VisibleRecords.size() == 2);
+    CHECK(buffer.GetSnapshotBuildCountForTesting() == firstBuildCount + 2);
+    CHECK(buffer.BuildSnapshot(filter, 8).Get() == appended.Get());
+    CHECK(buffer.GetSnapshotBuildCountForTesting() == firstBuildCount + 2);
+
+    const Ant::Editor::EditorLogRecordCopyMoveCounts copyMoveCounts =
+        Ant::Editor::EditorLogRecord::CaptureCopyMoveCountsForTesting();
+    CHECK(copyMoveCounts.m_CopyCount == 0);
+    CHECK(copyMoveCounts.m_MoveCount == 0);
+}
+
+TEST_CASE("EditorLogBuffer category allocation failure preserves ring and snapshot", "[Editor][Log][Snapshot]")
+{
+    const Ant::Editor::EditorLogFilter filter;
+
+    SECTION("before an unfilled append")
+    {
+        Ant::Editor::EditorLogBuffer buffer(3);
+        buffer.Serialize(Ant::Core::LogRecord{
+            .m_Sequence = 1,
+            .m_Category = Ant::Name("Core"),
+            .m_Message = "first",
+        });
+        const auto beforeFailure = buffer.BuildSnapshot(filter, 0);
+
+        buffer.InjectCategoryAllocationFailureForTesting();
+        CHECK_THROWS_AS(
+            buffer.Serialize(Ant::Core::LogRecord{
+                .m_Sequence = 2,
+                .m_Category = Ant::Name("Renderer"),
+                .m_Message = "second",
+            }),
+            std::bad_alloc);
+
+        const auto afterFailure = buffer.BuildSnapshot(filter, 0);
+        CHECK(afterFailure.Get() == beforeFailure.Get());
+        CHECK(buffer.GetRecordCount() == 1);
+        CHECK(buffer.GetDroppedRecordCount() == 0);
+        CHECK(buffer.GetCategories() == std::vector<std::string>{ "Core" });
+    }
+
+    SECTION("before a full-ring overwrite")
+    {
+        Ant::Editor::EditorLogBuffer buffer(2);
+        buffer.Serialize(Ant::Core::LogRecord{
+            .m_Sequence = 1,
+            .m_Category = Ant::Name("Core"),
+            .m_Message = "first",
+        });
+        buffer.Serialize(Ant::Core::LogRecord{
+            .m_Sequence = 2,
+            .m_Category = Ant::Name("Renderer"),
+            .m_Message = "second",
+        });
+        const auto beforeFailure = buffer.BuildSnapshot(filter, 0);
+
+        buffer.InjectCategoryAllocationFailureForTesting();
+        CHECK_THROWS_AS(
+            buffer.Serialize(Ant::Core::LogRecord{
+                .m_Sequence = 3,
+                .m_Category = Ant::Name("DebugUI"),
+                .m_Message = "third",
+            }),
+            std::bad_alloc);
+
+        const auto afterFailure = buffer.BuildSnapshot(filter, 0);
+        CHECK(afterFailure.Get() == beforeFailure.Get());
+        CHECK(buffer.GetRecordCount() == 2);
+        CHECK(buffer.GetDroppedRecordCount() == 0);
+        CHECK(buffer.GetCategories() == std::vector<std::string>{ "Core", "Renderer" });
+        REQUIRE(afterFailure->m_VisibleRecords.size() == 2);
+        CHECK(afterFailure->m_VisibleRecords[0]->m_Sequence == 1);
+        CHECK(afterFailure->m_VisibleRecords[1]->m_Sequence == 2);
+    }
+}
+
 TEST_CASE("EditorLogBuffer filters text categories and severity groups", "[Editor]")
 {
     Ant::Editor::EditorLogBuffer buffer(8);
@@ -1327,7 +1485,9 @@ TEST_CASE("Editor log console exposes toolbar category severity and count contro
     CHECK(logConsoleSource.find("Checkbox(\"Logs\"") != std::string::npos);
     CHECK(logConsoleSource.find("Checkbox(\"Verbose\"") != std::string::npos);
     CHECK(logConsoleSource.find("BeginPopup(\"LogCategoryFilter\"") != std::string::npos);
-    CHECK(logConsoleSource.find("GetCategories()") != std::string::npos);
+    CHECK(logConsoleSource.find("BuildSnapshot") != std::string::npos);
+    CHECK(logConsoleSource.find("m_Categories") != std::string::npos);
+    CHECK(logConsoleSource.find("GetCategories()") == std::string::npos);
     CHECK(logConsoleSource.find("GetDroppedRecordCount()") != std::string::npos);
     CHECK(logConsoleSource.find("GetCapacity()") != std::string::npos);
     CHECK(logConsoleSource.find("ImGui::BeginTable(\"LogRecordsTable\"") != std::string::npos);
