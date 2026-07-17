@@ -2,6 +2,7 @@
 
 **Date:** 2026-07-17
 **Status:** Proposed
+**Revision:** 2 - external design review hardening
 **Scope:** Close the three remaining Track B audit gaps in Task 8, Task 11, and Task 15.
 
 ## Context
@@ -16,8 +17,10 @@ This design treats those findings as blocking. Existing green tests remain usefu
 
 ## Goals
 
-- Every failed scene load leaves the destination World's actor/component contents, handles, generations, play state, and lifecycle state unchanged.
+- Every rejected scene load (`m_bPublished == false`) leaves the destination World's actor/component contents, handles, generations, play state, and lifecycle state unchanged.
 - A successful scene replacement publishes once, preserves the established handle-remap contract, and does not duplicate lifecycle callbacks.
+- Scene publication never has the old and new Worlds normally registered/playing at the same time.
+- Callers can distinguish rejection from a committed replacement that completed with lifecycle warnings.
 - Each executable owns exactly one mutable-during-composition, frozen-before-use `TypeRegistry` containing Asset, Scene, and Script metadata.
 - Script contexts created from runtime `ScriptComponent` instances resolve that exact process registry without a second registry or global fallback.
 - Real AntEditor and AntSandbox processes prove every renderer-stage failure exits nonzero, emits exactly one authoritative failure record, and includes the stage diagnostic.
@@ -40,7 +43,7 @@ This is small, but it cannot restore a World already mutated by publication, pre
 
 ### Option B: Targeted closure boundaries
 
-Give scene publication a prepared/no-allocation transition with rollback, centralize runtime reflection composition, bind the registry through World ownership, and expose a smoke-only stage-failure selector exercised by process tests.
+Give scene publication a deferred-lifecycle staging path and an ordered no-allocation handoff, centralize runtime reflection composition, bind the registry through World ownership, and expose a smoke-only stage-failure selector exercised by process tests.
 
 This directly closes the audited gaps while keeping changes within the existing module boundaries. This is the selected option.
 
@@ -54,28 +57,46 @@ That could remove more historical debt, but it expands Track B into M10/M11-scal
 
 ### Publication phases
 
-`World::ReplaceContents` will be split into explicit phases with one result object carrying either the complete handle remap or a publication diagnostic.
+`SceneSerializer` will instantiate into a staging World created with deferred lifecycle. Actors and components receive ownership and staging handles, but staging does not dispatch `OnRegister`, `BeginPlay`, `EndPlay`, or `OnUnregister`. This removes the current register/unregister churn before publication.
 
-1. **Prepare in staging.** Build the final actor-slot layout, free-slot list, destination handles, generation values, and handle-remap vector entirely in the staging World. All vector growth, validation, and other fallible allocation happens here. The destination is not touched.
-2. **Detach staging lifecycle.** Unregister staging components before transfer. An exception here fails the load while the destination remains untouched; staging cleanup is exception-contained because staging is disposable.
-3. **Provisional no-allocation swap.** Swap the already prepared level storage and rebind actor World pointers/handles using no-throw operations. The old destination storage remains intact in the staging World and has not received `EndPlay` or unregister callbacks.
-4. **Activate the candidate.** Register the new components and, when the destination was already playing, dispatch `BeginPlay`. Any exception is captured. Partially activated candidate objects receive compensating end/unregister calls, the storage swap is reversed, actors are rebound, and the old destination is restored without invoking its lifecycle callbacks.
-5. **Finalize and retire.** Only successful candidate activation commits the replacement result. The old storage is then retired through exception-contained per-object cleanup so one throwing callback cannot abort the process or prevent the remaining objects from being drained.
+`World::ReplaceContents` will then use explicit phases with one result object carrying the publication state, complete handle remap, and lifecycle diagnostics.
 
-The engine remains single-threaded across these phases; no frame/tick may observe the provisional swap. The guarantee is structural World atomicity plus compensating lifecycle dispatch for the candidate. Arbitrary side effects implemented inside user callbacks remain outside the transaction boundary, as stated in the non-goals.
+1. **Prepare in staging.** Build the final actor-slot layout, free-slot list, destination handles, generation values, and handle-remap vector entirely in the deferred staging World. All vector growth, validation, and other fallible allocation happens here. The destination is not touched.
+2. **Accept or reject.** If preparation fails, return `m_bPublished == false` with an Error diagnostic. Once preparation succeeds, publication is committed conceptually: later lifecycle exceptions cannot turn the result back into a rejected load.
+3. **Retire the old World.** If it was playing, dispatch old `EndPlay`, then unregister all old components. Dispatch is exception-contained per object and continues draining after a callback throws.
+4. **Perform the no-throw handoff.** Swap the prebuilt level storage, rebind actor World pointers/handles, and install the prebuilt free-slot/remap state using operations that do not allocate or invoke callbacks.
+5. **Activate the new World.** Register new components and, if the destination was playing before replacement, dispatch new `BeginPlay`. Dispatch is exception-contained per object.
+6. **Destroy retired storage.** Clear the old storage without repeating lifecycle callbacks; its engine lifecycle flags were already transitioned in phase 3.
+
+The required normal-path ordering is therefore:
+
+```text
+old EndPlay -> old Unregister -> storage handoff -> new Register -> new BeginPlay
+```
+
+The engine remains single-threaded across these phases, so no frame/tick observes the handoff window. There is no interval in which both Worlds are normally registered or playing. Lifecycle dispatch clears or establishes engine-owned state deterministically and captures callback exceptions. Arbitrary external side effects implemented inside a throwing callback remain outside the transaction boundary, as stated in the non-goals.
+
+There is deliberately no rollback after lifecycle handoff begins. Re-registering and re-beginning the old World would duplicate lifecycle events and still could not roll back arbitrary external callback effects. Instead, the result contract distinguishes a rejected load from a committed load with lifecycle warnings.
+
+Retirement dispatch clears the corresponding engine lifecycle flag before invoking a callback, so a throwing `EndPlay` or `OnUnregister` is not invoked again during destruction. Activation records a registered/begun state only after its callback returns successfully; a component whose registration fails is not sent `BeginPlay`. Each Level loop catches per-object failures and continues with the remaining actors/components.
 
 ### Error propagation
 
-- Preparation, staging-detach, or candidate-activation failure returns a failed replacement result.
-- `SceneSerializer::LoadWorld` converts that result into a scene-load diagnostic and does not publish handle remaps.
-- Retirement exceptions occur only after a successful commit. They are contained and reported as cleanup diagnostics; they do not retroactively convert a committed load into a failed load.
+- `SceneLoadResult` gains `bool m_bPublished = false`.
+- `SerializationDiagnostics` gains an `AddWarning` helper so post-commit lifecycle problems cannot accidentally be reported as Errors.
+- Parse, validation, instantiation, or preparation rejection returns `m_bPublished == false`, at least one Error diagnostic, an empty remap, and an untouched destination World.
+- Once lifecycle handoff starts, the returned result is `m_bPublished == true`; its remap describes the installed World.
+- Old-World retirement and new-World activation exceptions are contained and added with `Warning` severity. They do not make `SerializationDiagnostics::HasErrors()` true and do not retroactively convert a committed replacement into a rejection.
+- All `LoadWorld` callers branch on `m_bPublished` when deciding whether the destination changed. They must not infer publication from `HasErrors()` alone.
 - World/Level destruction must not allow lifecycle exceptions to escape.
 
 ### Required tests
 
-- A component whose `OnRegister` throws during candidate activation causes `LoadWorld` to fail and preserves an exact snapshot of the old World, including actor handles/generations and play/lifecycle state.
-- A throwing candidate cannot prevent staging cleanup or terminate the test process.
-- A valid replacement still remaps every serialized actor reference and invokes register/begin/end/unregister exactly once at the established boundary.
+- Every pre-publication rejection preserves an exact snapshot of the old World, including actor handles/generations and play/lifecycle state, and reports `m_bPublished == false`.
+- A resource-owning test component registers a unique key in a test registry. Replacing an old and new component with the same key must produce the exact ordered trace `old EndPlay`, `old Unregister`, `new Register`, `new BeginPlay`, and the registry's peak owner count must remain one.
+- Deferred staging dispatches no lifecycle callback before publication; a valid replacement invokes each old/new callback exactly once at the established boundary.
+- A callback that throws after releasing its test resource cannot terminate the process or stop remaining cleanup. The result reports `m_bPublished == true`, retains the new World, contains a Warning, and has no Error diagnostics.
+- A valid replacement still remaps every serialized actor reference.
 - Existing parse, setter, unresolved-reference, duplicate-ID, and successful replacement tests remain green.
 
 ## Design 2: One Frozen Runtime Reflection Composition
@@ -95,9 +116,42 @@ RegisterRuntimeReflection(TypeRegistry&)
 
 AntEditor and AntSandbox will both use this same composition entry point, validate the combined registration result, then call `Freeze()`. Their targets will link AntScript explicitly instead of silently composing smaller registries.
 
-### ScriptComponent construction and registry binding
+### Public component-reflection extension
 
-Scene component reflection will expose its existing component-factory/type-name extension point so AntScript can register `ScriptComponent` without creating a Scene-to-Script dependency cycle. This is factory metadata only; the authoritative `TypeRegistry` remains process-owned and non-global.
+Scene exposes one public registration boundary that installs the reflected type, construction factory, and reverse runtime-type mapping together:
+
+```cpp
+using SceneComponentFactory = Ant::UniquePtr<ActorComponent> (*)();
+
+struct SceneComponentReflectionDescriptor
+{
+    Ant::Reflection::TypeInfo m_TypeInfo;
+    std::type_index m_RuntimeType;
+    SceneComponentFactory m_Factory = nullptr;
+};
+
+[[nodiscard]] Ant::Reflection::RegistrationResult RegisterSceneComponentReflection(
+    Ant::Reflection::TypeRegistry& registry,
+    SceneComponentReflectionDescriptor descriptor);
+```
+
+The implementation maintains a process-lifetime catalog of stateless factory function pointers plus `runtime type -> reflected type name` entries. It never stores a `TypeRegistry*`, World, component, or captured module object; the process-owned `TypeRegistry` remains the authoritative metadata source and gates construction.
+
+Registration rules are explicit:
+
+- Preflight checks both the reflected name and runtime type before mutating either catalog index.
+- An identical catalog entry from a different fresh `TypeRegistry` composition reuses the process entry. A conflicting name, runtime type, or factory fails without changing the catalog or caller registry.
+- For a new catalog entry, both catalog indexes are staged first; `TypeRegistry::RegisterType` runs last. If type registration fails or throws, the staged catalog entries are removed, so callers never observe half-registration.
+- `TypeRegistry::RegisterType` retains a strong failure guarantee for its own owning/index containers; the component boundary tests both sides of this combined transaction.
+- A constructible descriptor requires a non-null, non-capturing factory. A non-constructible base type may omit it.
+- Registration occurs only during module composition before `TypeRegistry::Freeze()`. Late registration is rejected without catalog mutation.
+- Static-linked component modules are process-lifetime in this milestone. Factories cannot capture state, entries are not unregistered, and hot module unload is explicitly out of scope. The catalog is destroyed only after application-owned Worlds and registries have been destroyed.
+
+`CreateComponentByTypeName` first validates the authoritative `TypeRegistry` entry, then uses the catalog factory. `GetComponentReflectionTypeName` uses the exact dynamic `std::type_index` lookup instead of the current hard-coded cast chain; an unregistered dynamic type produces an explicit serialization/inspection diagnostic rather than silently falling back to `ActorComponent`.
+
+`RegisterSceneReflection` uses this boundary for built-in Scene components, and `RegisterScriptReflection` uses the same boundary for `ScriptComponent`. This avoids a Scene-to-Script dependency cycle while making ScriptComponent construction and reverse type naming available to Serialization, Inspector, and Script.
+
+### ScriptComponent registry binding
 
 World gains a non-owning `TypeRegistry` binding. The executable-owned registry outlives the World:
 
@@ -112,6 +166,8 @@ This makes dynamically created and deserialized ScriptComponents consume the sam
 
 - Combined composition contains Asset, Scene, and Script types and rejects late registration after `Freeze()`.
 - `ScriptComponent` can be serialized and deserialized through the registered Scene component extension.
+- Exact descriptor reuse across fresh TypeRegistries succeeds; conflicting duplicate name/runtime/factory registrations fail atomically.
+- A failed type registration leaves neither a factory-only entry nor a reverse-name-only entry, and an unregistered dynamic component type produces a diagnostic.
 - A ScriptContext created by an Editor/Sandbox-style composed World holds the exact same registry address as the process owner.
 - EditorContext tests prove the registry is frozen and includes `ScriptComponent`.
 - The shared composition helper is used by both executable sources so their type sets cannot drift silently.
@@ -152,17 +208,19 @@ This creates eight negative process tests: four stages for AntEditor and four fo
 
 | Gate | Focused proof | Full proof |
 |---|---|---|
-| Task 8 | Scene serialization replacement/rollback tests | Full CTest plus positive Editor/Sandbox smoke |
+| Task 8 | Scene rejection, publication ordering, and lifecycle-warning tests | Full CTest plus positive Editor/Sandbox smoke |
 | Task 11 | Reflection, Scene serialization, Script, and EditorCore tests | Both executable builds and full CTest |
 | Task 15 | Eight real negative process tests | Full CTest plus four existing positive D3D12/Null runs |
 
 Completion requires configure/build success, all focused tests, full CTest, and the real positive/negative smoke matrix. A green unit suite without the process lanes is not sufficient.
 
+The design revision itself does not change Track B completion status. Task 8, Task 11, and Task 15 remain partially complete until their production code and new acceptance tests are implemented and the full matrix above passes.
+
 ## Delivery Boundaries
 
 Implementation will be split into reviewable commits:
 
-1. Transactional scene publication and rollback tests.
+1. Transactional scene rejection, ordered lifecycle handoff, and publication-state tests.
 2. Shared frozen runtime reflection composition and ScriptComponent serialization/binding tests.
 3. Real process-level negative smoke injection and CTest authority checks.
 4. Final completion-gate documentation update only after all verification is green.
