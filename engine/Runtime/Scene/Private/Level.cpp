@@ -148,6 +148,28 @@ namespace Ant::Scene
         }
     }
 
+    void Level::RegisterComponents()
+    {
+        for (ActorSlot& slot : m_ActorSlots)
+        {
+            if (slot.m_Actor != nullptr && !slot.m_Actor->IsPendingKill())
+            {
+                slot.m_Actor->RegisterComponents();
+            }
+        }
+    }
+
+    void Level::UnregisterComponents()
+    {
+        for (ActorSlot& slot : m_ActorSlots)
+        {
+            if (slot.m_Actor != nullptr)
+            {
+                slot.m_Actor->UnregisterComponents();
+            }
+        }
+    }
+
     void Level::Clear()
     {
         m_FreeActorSlots.clear();

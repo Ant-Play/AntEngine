@@ -143,6 +143,7 @@ namespace Ant::Scene
         void ResetWorldAndHandle() noexcept;
         void MarkPendingKill() noexcept;
         void RegisterComponents();
+        void UnregisterComponents();
         void DispatchBeginPlay();
         void DispatchTick(double deltaSeconds);
         void DispatchEndPlay();

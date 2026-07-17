@@ -179,6 +179,17 @@ namespace Ant::Scene
         }
     }
 
+    void Actor::UnregisterComponents()
+    {
+        for (std::size_t componentIndex = 0; componentIndex < m_Components.size(); ++componentIndex)
+        {
+            if (ActorComponent* component = m_Components[componentIndex].get())
+            {
+                component->DispatchUnregister();
+            }
+        }
+    }
+
     void Actor::DispatchBeginPlay()
     {
         if (m_bPendingKill || m_bHasBegunPlay)

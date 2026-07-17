@@ -44,6 +44,8 @@ namespace
         int m_ComponentBeginPlayCount = 0;
         int m_ComponentEndPlayCount = 0;
         int m_ComponentRegisterWithWorldCount = 0;
+        const Ant::Scene::World* m_LastRegisterWorld = nullptr;
+        const Ant::Scene::World* m_LastUnregisterWorld = nullptr;
     };
 
     struct SceneUnregisterObservations
@@ -118,12 +120,17 @@ namespace
                 owner != nullptr && owner->GetWorld() != nullptr && owner->GetHandle().IsValid())
             {
                 ++m_Counts.m_ComponentRegisterWithWorldCount;
+                m_Counts.m_LastRegisterWorld = owner->GetWorld();
             }
         }
 
         void OnUnregister() override
         {
             ++m_Counts.m_ComponentUnregisterCount;
+            if (const Ant::Scene::Actor* owner = GetOwner(); owner != nullptr)
+            {
+                m_Counts.m_LastUnregisterWorld = owner->GetWorld();
+            }
         }
 
         void OnOwnerBeginPlay() override
@@ -938,4 +945,52 @@ TEST_CASE("World begin and end play dispatch actor and component lifecycle once"
 
     CHECK(counts.m_ActorEndPlayCount == 1);
     CHECK(counts.m_ComponentEndPlayCount == 1);
+}
+
+TEST_CASE(
+    "World replacement rebinds staged actors and shuts down old contents exactly once",
+    "[Scene][World][ReplaceContents]")
+{
+    LifecycleCounts oldCounts;
+    LifecycleCounts replacementCounts;
+    Ant::Scene::World destination;
+    const Ant::Scene::ActorHandle oldHandle =
+        destination.SpawnActor<CountingActor>("Old", oldCounts);
+    Ant::Scene::Actor& oldActor = *destination.ResolveActor(oldHandle);
+    oldActor.AddComponent<CountingComponent>(oldCounts);
+    destination.BeginPlay();
+
+    Ant::Scene::World staging;
+    const Ant::Scene::ActorHandle replacementHandle =
+        staging.SpawnActor<CountingActor>("Replacement", replacementCounts);
+    Ant::Scene::Actor& stagedActor = *staging.ResolveActor(replacementHandle);
+    stagedActor.AddComponent<CountingComponent>(replacementCounts);
+
+    const std::vector<Ant::Scene::WorldActorHandleRemap> handleRemaps =
+        destination.ReplaceContents(std::move(staging));
+
+    CHECK(oldCounts.m_ActorEndPlayCount == 1);
+    CHECK(oldCounts.m_ComponentEndPlayCount == 1);
+    CHECK(oldCounts.m_ComponentUnregisterCount == 1);
+    CHECK(oldCounts.m_LastUnregisterWorld == &destination);
+    CHECK(destination.ResolveActor(oldHandle) == nullptr);
+    REQUIRE(handleRemaps.size() == 1);
+    CHECK(handleRemaps[0].m_StagingHandle == replacementHandle);
+    const Ant::Scene::ActorHandle publishedHandle = handleRemaps[0].m_PublishedHandle;
+    CHECK(publishedHandle != replacementHandle);
+    CHECK(destination.GetActorCount() == 1);
+    Ant::Scene::Actor* replacement = destination.ResolveActor(publishedHandle);
+    REQUIRE(replacement != nullptr);
+    CHECK(replacement->GetWorld() == &destination);
+    CHECK(replacement->GetHandle() == publishedHandle);
+    CHECK(replacementCounts.m_ComponentRegisterCount == 2);
+    CHECK(replacementCounts.m_ComponentUnregisterCount == 1);
+    CHECK(replacementCounts.m_LastUnregisterWorld == &staging);
+    CHECK(replacementCounts.m_LastRegisterWorld == &destination);
+    CHECK(replacementCounts.m_ActorBeginPlayCount == 1);
+    CHECK(replacementCounts.m_ComponentBeginPlayCount == 1);
+
+    destination.EndPlay();
+    CHECK(replacementCounts.m_ActorEndPlayCount == 1);
+    CHECK(replacementCounts.m_ComponentEndPlayCount == 1);
 }

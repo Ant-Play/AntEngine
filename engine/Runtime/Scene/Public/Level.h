@@ -53,6 +53,8 @@ namespace Ant::Scene
         void BeginPlay();
         void Tick(double deltaSeconds);
         void EndPlay();
+        void RegisterComponents();
+        void UnregisterComponents();
         void Clear();
 
         static void AdvanceGeneration(std::uint32_t& generation) noexcept;

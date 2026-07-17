@@ -17,15 +17,18 @@
 #include "World.h"
 
 #include <algorithm>
-#include <charconv>
 #include <array>
+#include <charconv>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
+#include <exception>
 #include <iomanip>
 #include <optional>
 #include <sstream>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 
 namespace Ant::Serialization
 {
@@ -60,10 +63,96 @@ namespace Ant::Serialization
             return std::string(text);
         }
 
-        bool StartsWith(std::string_view text, std::string_view prefix)
+        class LineCursor final
         {
-            return text.substr(0, prefix.size()) == prefix;
-        }
+        public:
+            explicit LineCursor(std::string_view text) noexcept
+                : m_Text(text)
+            {
+            }
+
+            bool Consume(std::string_view token) noexcept
+            {
+                SkipWhitespace();
+                if (m_Text.substr(m_Position, token.size()) != token)
+                {
+                    return false;
+                }
+                m_Position += token.size();
+                return true;
+            }
+
+            std::optional<std::string> ParseBareToken()
+            {
+                SkipWhitespace();
+                const std::size_t start = m_Position;
+                while (m_Position < m_Text.size()
+                    && std::isspace(static_cast<unsigned char>(m_Text[m_Position])) == 0)
+                {
+                    ++m_Position;
+                }
+                if (start == m_Position)
+                {
+                    return std::nullopt;
+                }
+                return std::string(m_Text.substr(start, m_Position - start));
+            }
+
+            std::optional<std::string> ParseQuotedString()
+            {
+                SkipWhitespace();
+                if (m_Position >= m_Text.size() || m_Text[m_Position] != '"')
+                {
+                    return std::nullopt;
+                }
+                ++m_Position;
+
+                std::string value;
+                while (m_Position < m_Text.size())
+                {
+                    const char character = m_Text[m_Position++];
+                    if (character == '"')
+                    {
+                        return value;
+                    }
+                    if (character == '\\')
+                    {
+                        if (m_Position >= m_Text.size())
+                        {
+                            return std::nullopt;
+                        }
+                        const char escaped = m_Text[m_Position++];
+                        if (escaped != '"' && escaped != '\\')
+                        {
+                            return std::nullopt;
+                        }
+                        value.push_back(escaped);
+                        continue;
+                    }
+                    value.push_back(character);
+                }
+                return std::nullopt;
+            }
+
+            bool AtEnd() noexcept
+            {
+                SkipWhitespace();
+                return m_Position == m_Text.size();
+            }
+
+        private:
+            void SkipWhitespace() noexcept
+            {
+                while (m_Position < m_Text.size()
+                    && std::isspace(static_cast<unsigned char>(m_Text[m_Position])) != 0)
+                {
+                    ++m_Position;
+                }
+            }
+
+            std::string_view m_Text;
+            std::size_t m_Position = 0;
+        };
 
         std::string EscapeString(std::string_view text)
         {
@@ -78,26 +167,6 @@ namespace Ant::Serialization
                 escaped.push_back(character);
             }
             return escaped;
-        }
-
-        std::string Unquote(std::string_view text)
-        {
-            std::string trimmed = Trim(text);
-            if (trimmed.size() < 2 || trimmed.front() != '"' || trimmed.back() != '"')
-            {
-                return trimmed;
-            }
-
-            std::string output;
-            for (std::size_t index = 1; index + 1 < trimmed.size(); ++index)
-            {
-                if (trimmed[index] == '\\' && index + 1 < trimmed.size() - 1)
-                {
-                    ++index;
-                }
-                output.push_back(trimmed[index]);
-            }
-            return output;
         }
 
         std::string FormatNumber(double value)
@@ -215,20 +284,30 @@ namespace Ant::Serialization
         std::optional<int> ParseHeader(
             const std::string& line,
             SerializationDiagnostics& diagnostics,
-            const std::string& sourceName)
+            const std::string& sourceName,
+            std::size_t lineNumber)
         {
             std::istringstream header(line);
             std::string kind;
             int version = -1;
             header >> kind >> version;
-            if (kind != "AntScene" || version < 0)
+            header >> std::ws;
+            if (kind != "AntScene" || version < 0 || !header.eof())
             {
-                AddLoadError(diagnostics, sourceName, "scene document must start with 'AntScene <version>'", 1);
+                AddLoadError(
+                    diagnostics,
+                    sourceName,
+                    "scene document must start with exactly 'AntScene <version>'",
+                    lineNumber);
                 return std::nullopt;
             }
             if (version > 1)
             {
-                AddLoadError(diagnostics, sourceName, "unsupported scene document version: " + std::to_string(version), 1);
+                AddLoadError(
+                    diagnostics,
+                    sourceName,
+                    "unsupported scene document version: " + std::to_string(version),
+                    lineNumber);
                 return std::nullopt;
             }
             return version;
@@ -294,25 +373,132 @@ namespace Ant::Serialization
             return value;
         }
 
-        std::string ExtractTokenValue(const std::string& line, std::string_view token)
+        bool ParseActorRecordHeader(
+            std::string_view line,
+            SceneObjectId& actorId,
+            std::string& typeName,
+            std::string& label)
         {
-            const std::size_t start = line.find(token);
-            if (start == std::string::npos)
+            if (line.size() <= 5
+                || std::isspace(static_cast<unsigned char>(line[5])) == 0)
             {
-                return {};
+                return false;
             }
-            const std::size_t valueStart = start + token.size();
-            if (valueStart < line.size() && line[valueStart] == '"')
+
+            LineCursor cursor(line);
+            if (!cursor.Consume("Actor"))
             {
-                const std::size_t valueEnd = line.find('"', valueStart + 1);
-                if (valueEnd == std::string::npos)
-                {
-                    return {};
-                }
-                return line.substr(valueStart, valueEnd - valueStart + 1);
+                return false;
             }
-            const std::size_t valueEnd = line.find(' ', valueStart);
-            return line.substr(valueStart, valueEnd == std::string::npos ? std::string::npos : valueEnd - valueStart);
+            const std::optional<std::string> idToken = cursor.ParseBareToken();
+            if (!idToken.has_value())
+            {
+                return false;
+            }
+            const std::optional<std::uint64_t> parsedId = ParseUnsigned(*idToken);
+            if (!parsedId.has_value())
+            {
+                return false;
+            }
+            actorId = SceneObjectId(*parsedId);
+
+            if (!cursor.Consume("type="))
+            {
+                return false;
+            }
+            const std::optional<std::string> parsedType = cursor.ParseBareToken();
+            if (!parsedType.has_value())
+            {
+                return false;
+            }
+            typeName = *parsedType;
+
+            if (!cursor.Consume("label="))
+            {
+                return false;
+            }
+            const std::optional<std::string> parsedLabel = cursor.ParseQuotedString();
+            if (!parsedLabel.has_value() || !cursor.AtEnd())
+            {
+                return false;
+            }
+            label = *parsedLabel;
+            return true;
+        }
+
+        bool ParseComponentRecordHeader(
+            std::string_view line,
+            SceneObjectId& componentId,
+            std::string& typeName)
+        {
+            if (line.size() <= 9
+                || std::isspace(static_cast<unsigned char>(line[9])) == 0)
+            {
+                return false;
+            }
+
+            LineCursor cursor(line);
+            if (!cursor.Consume("Component"))
+            {
+                return false;
+            }
+            const std::optional<std::string> idToken = cursor.ParseBareToken();
+            if (!idToken.has_value())
+            {
+                return false;
+            }
+            const std::optional<std::uint64_t> parsedId = ParseUnsigned(*idToken);
+            if (!parsedId.has_value())
+            {
+                return false;
+            }
+            componentId = SceneObjectId(*parsedId);
+
+            if (!cursor.Consume("type="))
+            {
+                return false;
+            }
+            const std::optional<std::string> parsedType = cursor.ParseBareToken();
+            if (!parsedType.has_value() || !cursor.AtEnd())
+            {
+                return false;
+            }
+            typeName = *parsedType;
+            return true;
+        }
+
+        template <typename TValue>
+        bool ParseFiniteNumber(std::string_view text, TValue& value)
+        {
+            const std::string trimmed = Trim(text);
+            const char* const begin = trimmed.data();
+            const char* const end = begin + trimmed.size();
+            const std::from_chars_result parsed =
+                std::from_chars(begin, end, value, std::chars_format::general);
+            return parsed.ec == std::errc{}
+                && parsed.ptr == end
+                && std::isfinite(static_cast<double>(value));
+        }
+
+        template <typename TValue>
+        bool ParseInteger(std::string_view text, TValue& value)
+        {
+            const std::string trimmed = Trim(text);
+            const char* const begin = trimmed.data();
+            const char* const end = begin + trimmed.size();
+            const std::from_chars_result parsed = std::from_chars(begin, end, value);
+            return parsed.ec == std::errc{} && parsed.ptr == end;
+        }
+
+        std::optional<std::string> ParseQuotedValue(std::string_view text)
+        {
+            LineCursor cursor(text);
+            std::optional<std::string> value = cursor.ParseQuotedString();
+            if (!value.has_value() || !cursor.AtEnd())
+            {
+                return std::nullopt;
+            }
+            return value;
         }
 
         std::optional<bool> ParseBool(const std::string& text)
@@ -334,11 +520,48 @@ namespace Ant::Serialization
             float g = 0.0f;
             float b = 0.0f;
             float a = 1.0f;
-            if (std::sscanf(text.c_str(), "Color(%f, %f, %f, %f)", &r, &g, &b, &a) != 4)
+            int consumed = 0;
+            if (std::sscanf(
+                    text.c_str(),
+                    "Color(%f, %f, %f, %f)%n",
+                    &r,
+                    &g,
+                    &b,
+                    &a,
+                    &consumed) != 4
+                || !Trim(std::string_view(text).substr(static_cast<std::size_t>(consumed))).empty()
+                || !std::isfinite(r)
+                || !std::isfinite(g)
+                || !std::isfinite(b)
+                || !std::isfinite(a))
             {
                 return false;
             }
             color = Ant::Math::LinearColor(r, g, b, a);
+            return true;
+        }
+
+        bool ParseVector3(const std::string& text, Ant::Math::Vector3& vector)
+        {
+            double x = 0.0;
+            double y = 0.0;
+            double z = 0.0;
+            int consumed = 0;
+            if (std::sscanf(
+                    text.c_str(),
+                    "Vector3(%lf, %lf, %lf)%n",
+                    &x,
+                    &y,
+                    &z,
+                    &consumed) != 3
+                || !Trim(std::string_view(text).substr(static_cast<std::size_t>(consumed))).empty()
+                || !std::isfinite(x)
+                || !std::isfinite(y)
+                || !std::isfinite(z))
+            {
+                return false;
+            }
+            vector = Ant::Math::Vector3(x, y, z);
             return true;
         }
 
@@ -354,9 +577,10 @@ namespace Ant::Serialization
             double sx = 1.0;
             double sy = 1.0;
             double sz = 1.0;
+            int consumed = 0;
             if (std::sscanf(
                     text.c_str(),
-                    "Transform(Location=(%lf, %lf, %lf), Rotation=(%lf, %lf, %lf, %lf), Scale=(%lf, %lf, %lf))",
+                    "Transform(Location=(%lf, %lf, %lf), Rotation=(%lf, %lf, %lf, %lf), Scale=(%lf, %lf, %lf))%n",
                     &lx,
                     &ly,
                     &lz,
@@ -366,7 +590,19 @@ namespace Ant::Serialization
                     &rw,
                     &sx,
                     &sy,
-                    &sz) != 10)
+                    &sz,
+                    &consumed) != 10
+                || !Trim(std::string_view(text).substr(static_cast<std::size_t>(consumed))).empty()
+                || !std::isfinite(lx)
+                || !std::isfinite(ly)
+                || !std::isfinite(lz)
+                || !std::isfinite(rx)
+                || !std::isfinite(ry)
+                || !std::isfinite(rz)
+                || !std::isfinite(rw)
+                || !std::isfinite(sx)
+                || !std::isfinite(sy)
+                || !std::isfinite(sz))
             {
                 return false;
             }
@@ -397,15 +633,56 @@ namespace Ant::Serialization
                     value = Ant::Reflection::PropertyValue::FromBool(*parsedBool);
                     return true;
                 }
+                case Ant::Reflection::PropertyValueType::Int64:
+                {
+                    std::int64_t parsed = 0;
+                    if (!ParseInteger(text, parsed))
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromInt64(parsed);
+                    return true;
+                }
+                case Ant::Reflection::PropertyValueType::UInt64:
+                {
+                    std::uint64_t parsed = 0;
+                    if (!ParseInteger(text, parsed))
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromUInt64(parsed);
+                    return true;
+                }
                 case Ant::Reflection::PropertyValueType::Float:
-                    value = Ant::Reflection::PropertyValue::FromFloat(std::stof(text));
+                {
+                    float parsed = 0.0f;
+                    if (!ParseFiniteNumber(text, parsed))
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromFloat(parsed);
                     return true;
+                }
                 case Ant::Reflection::PropertyValueType::Double:
-                    value = Ant::Reflection::PropertyValue::FromDouble(std::stod(text));
+                {
+                    double parsed = 0.0;
+                    if (!ParseFiniteNumber(text, parsed))
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromDouble(parsed);
                     return true;
+                }
                 case Ant::Reflection::PropertyValueType::String:
-                    value = Ant::Reflection::PropertyValue::FromString(Unquote(text));
+                {
+                    std::optional<std::string> parsed = ParseQuotedValue(text);
+                    if (!parsed.has_value())
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromString(std::move(*parsed));
                     return true;
+                }
                 case Ant::Reflection::PropertyValueType::LinearColor:
                 {
                     Ant::Math::LinearColor color;
@@ -414,6 +691,16 @@ namespace Ant::Serialization
                         return false;
                     }
                     value = Ant::Reflection::PropertyValue::FromLinearColor(color);
+                    return true;
+                }
+                case Ant::Reflection::PropertyValueType::Vector3:
+                {
+                    Ant::Math::Vector3 vector;
+                    if (!ParseVector3(text, vector))
+                    {
+                        return false;
+                    }
+                    value = Ant::Reflection::PropertyValue::FromVector3(vector);
                     return true;
                 }
                 case Ant::Reflection::PropertyValueType::Transform:
@@ -446,6 +733,143 @@ namespace Ant::Serialization
                 return false;
             }
         }
+
+        bool ValidatePropertyValue(
+            const Ant::Reflection::PropertyInfo& property,
+            const std::string& componentType,
+            const Ant::Reflection::PropertyValue& value,
+            std::string& error)
+        {
+            if (value.GetType() != property.GetValueType())
+            {
+                error = "property value type mismatch";
+                return false;
+            }
+
+            std::optional<double> numericValue;
+            switch (value.GetType())
+            {
+            case Ant::Reflection::PropertyValueType::Float:
+                numericValue = static_cast<double>(value.AsFloat());
+                break;
+            case Ant::Reflection::PropertyValueType::Double:
+                numericValue = value.AsDouble();
+                break;
+            case Ant::Reflection::PropertyValueType::Int64:
+                numericValue = static_cast<double>(value.AsInt64());
+                break;
+            case Ant::Reflection::PropertyValueType::UInt64:
+                numericValue = static_cast<double>(value.AsUInt64());
+                break;
+            case Ant::Reflection::PropertyValueType::LinearColor:
+            {
+                const Ant::Math::LinearColor& color = value.AsLinearColor();
+                if (!std::isfinite(color.R())
+                    || !std::isfinite(color.G())
+                    || !std::isfinite(color.B())
+                    || !std::isfinite(color.A()))
+                {
+                    error = "color property must contain only finite values";
+                    return false;
+                }
+                break;
+            }
+            case Ant::Reflection::PropertyValueType::Vector3:
+            {
+                const Ant::Math::Vector3& vector = value.AsVector3();
+                if (!std::isfinite(vector.X())
+                    || !std::isfinite(vector.Y())
+                    || !std::isfinite(vector.Z()))
+                {
+                    error = "vector property must contain only finite values";
+                    return false;
+                }
+                break;
+            }
+            case Ant::Reflection::PropertyValueType::Transform:
+            {
+                const Ant::Math::Transform& transform = value.AsTransform();
+                const Ant::Math::Vector3& location = transform.GetLocation();
+                const Ant::Math::Quaternion& rotation = transform.GetRotation();
+                const Ant::Math::Vector3& scale = transform.GetScale3D();
+                if (!std::isfinite(location.X())
+                    || !std::isfinite(location.Y())
+                    || !std::isfinite(location.Z())
+                    || !std::isfinite(rotation.X())
+                    || !std::isfinite(rotation.Y())
+                    || !std::isfinite(rotation.Z())
+                    || !std::isfinite(rotation.W())
+                    || !std::isfinite(scale.X())
+                    || !std::isfinite(scale.Y())
+                    || !std::isfinite(scale.Z()))
+                {
+                    error = "transform property must contain only finite values";
+                    return false;
+                }
+                break;
+            }
+            case Ant::Reflection::PropertyValueType::AssetReference:
+            {
+                const Ant::Result<Ant::Asset::AssetReference, std::string> reference =
+                    Ant::Asset::AssetReference::Parse(value.AsAssetReference().m_Path);
+                if (!reference.HasValue())
+                {
+                    error = reference.GetError();
+                    return false;
+                }
+                break;
+            }
+            default:
+                break;
+            }
+
+            if (numericValue.has_value())
+            {
+                if (!std::isfinite(*numericValue))
+                {
+                    error = "numeric property must be finite";
+                    return false;
+                }
+                const Ant::Reflection::PropertyEditorMetadata& metadata = property.GetMetadata();
+                if (metadata.m_MinValue.has_value() && *numericValue < *metadata.m_MinValue)
+                {
+                    error = "numeric property is below its minimum";
+                    return false;
+                }
+                if (metadata.m_MaxValue.has_value() && *numericValue > *metadata.m_MaxValue)
+                {
+                    error = "numeric property is above its maximum";
+                    return false;
+                }
+            }
+
+            if (componentType == "CameraComponent")
+            {
+                if (property.GetName() == "FieldOfViewYDegrees"
+                    && (!numericValue.has_value()
+                        || *numericValue <= 0.0
+                        || *numericValue >= 180.0))
+                {
+                    error = "camera field of view must be finite and in (0, 180)";
+                    return false;
+                }
+                if (property.GetName() == "AspectRatio"
+                    && (!numericValue.has_value() || *numericValue <= 0.0))
+                {
+                    error = "camera aspect ratio must be finite and positive";
+                    return false;
+                }
+            }
+            if (componentType == "DirectionalLightComponent"
+                && property.GetName() == "Intensity"
+                && (!numericValue.has_value() || *numericValue < 0.0))
+            {
+                error = "directional light intensity must be finite and non-negative";
+                return false;
+            }
+
+            return true;
+        }
     }
 
     SceneObjectId SceneObjectIdAllocator::Allocate() noexcept
@@ -456,6 +880,20 @@ namespace Ant::Serialization
     void SceneObjectRemap::AddActor(SceneObjectId id, Ant::Scene::ActorHandle handle)
     {
         m_Actors[id] = handle;
+    }
+
+    void SceneObjectRemap::ReplaceActorHandle(
+        Ant::Scene::ActorHandle stagingHandle,
+        Ant::Scene::ActorHandle publishedHandle)
+    {
+        for (auto& [id, handle] : m_Actors)
+        {
+            (void)id;
+            if (handle == stagingHandle)
+            {
+                handle = publishedHandle;
+            }
+        }
     }
 
     Ant::Scene::ActorHandle SceneObjectRemap::ResolveActor(SceneObjectId id) const noexcept
@@ -549,6 +987,654 @@ namespace Ant::Serialization
         return result;
     }
 
+    SceneDocumentLoadResult SceneSerializer::ParseDocument(
+        std::string_view text,
+        const Ant::Reflection::TypeRegistry& registry,
+        std::string sourceName)
+    {
+        SceneDocumentLoadResult result;
+        result.m_Document.m_SourceName = std::move(sourceName);
+
+        std::istringstream input{ std::string(text) };
+        std::string rawLine;
+        std::size_t lineNumber = 0;
+        bool bHasHeader = false;
+        SceneActorRecord* currentActor = nullptr;
+        SceneComponentRecord* currentComponent = nullptr;
+        std::string currentComponentType;
+        SceneObjectId currentComponentId;
+        std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
+        std::unordered_set<std::string> seenProperties;
+
+        while (std::getline(input, rawLine))
+        {
+            ++lineNumber;
+            const std::string line = Trim(rawLine);
+            if (line.empty())
+            {
+                continue;
+            }
+
+            if (!bHasHeader)
+            {
+                bHasHeader = true;
+                const std::optional<int> parsedVersion = ParseHeader(
+                    line,
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    lineNumber);
+                if (!parsedVersion.has_value())
+                {
+                    return result;
+                }
+                result.m_Document.m_Version = *parsedVersion;
+                continue;
+            }
+
+            const bool bActorRecord = line == "Actor"
+                || (line.size() > 5
+                    && line.substr(0, 5) == "Actor"
+                    && std::isspace(static_cast<unsigned char>(line[5])) != 0);
+            if (bActorRecord)
+            {
+                currentActor = nullptr;
+                currentComponent = nullptr;
+                currentComponentType.clear();
+                currentComponentId = {};
+                seenProperties.clear();
+
+                SceneObjectId actorId;
+                std::string typeName;
+                std::string label;
+                if (!ParseActorRecordHeader(line, actorId, typeName, label))
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "invalid actor record header",
+                        lineNumber);
+                    continue;
+                }
+                if (!actorId.IsValid() || seenIds.contains(actorId))
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "duplicate or invalid actor id",
+                        lineNumber,
+                        1,
+                        actorId);
+                    continue;
+                }
+                seenIds.insert(actorId);
+                if (typeName != "Actor")
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "unknown actor type: " + typeName,
+                        lineNumber,
+                        FindColumn(rawLine, "type="),
+                        actorId,
+                        typeName);
+                    continue;
+                }
+
+                result.m_Document.m_Actors.push_back(SceneActorRecord{
+                    .m_Id = actorId,
+                    .m_TypeName = std::move(typeName),
+                    .m_Label = std::move(label),
+                    .m_SourceLocation = SceneSourceLocation{
+                        .m_Line = lineNumber,
+                        .m_Column = FindColumn(rawLine, "Actor"),
+                    },
+                });
+                currentActor = &result.m_Document.m_Actors.back();
+                continue;
+            }
+
+            const bool bComponentRecord = line == "Component"
+                || (line.size() > 9
+                    && line.substr(0, 9) == "Component"
+                    && std::isspace(static_cast<unsigned char>(line[9])) != 0);
+            if (bComponentRecord)
+            {
+                currentComponent = nullptr;
+                currentComponentType.clear();
+                currentComponentId = {};
+                seenProperties.clear();
+
+                SceneObjectId componentId;
+                std::string sourceComponentType;
+                if (!ParseComponentRecordHeader(line, componentId, sourceComponentType))
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "invalid component record header",
+                        lineNumber);
+                    continue;
+                }
+                if (currentActor == nullptr)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "component record appears before actor",
+                        lineNumber,
+                        1,
+                        componentId,
+                        sourceComponentType);
+                    continue;
+                }
+                if (!componentId.IsValid() || seenIds.contains(componentId))
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        result.m_Document.m_SourceName,
+                        "duplicate or invalid component id",
+                        lineNumber,
+                        1,
+                        componentId);
+                    continue;
+                }
+                seenIds.insert(componentId);
+
+                currentComponentType = ResolveSceneTypeRedirect(
+                    result.m_Document.m_Version,
+                    sourceComponentType);
+                const Ant::Reflection::TypeInfo* type = registry.FindType(currentComponentType);
+                bool bConstructible = type != nullptr && type->IsConstructible();
+                bool bConstructionFailureReported = false;
+                if (bConstructible)
+                {
+                    try
+                    {
+                        Ant::UniquePtr<Ant::Scene::ActorComponent> probe =
+                            Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
+                        bConstructible = probe != nullptr;
+                    }
+                    catch (const std::exception& exception)
+                    {
+                        bConstructible = false;
+                        bConstructionFailureReported = true;
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            result.m_Document.m_SourceName,
+                            "component construction failed: " + std::string(exception.what()),
+                            lineNumber,
+                            FindColumn(rawLine, "type="),
+                            componentId,
+                            currentComponentType);
+                    }
+                    catch (...)
+                    {
+                        bConstructible = false;
+                        bConstructionFailureReported = true;
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            result.m_Document.m_SourceName,
+                            "component construction failed",
+                            lineNumber,
+                            FindColumn(rawLine, "type="),
+                            componentId,
+                            currentComponentType);
+                    }
+                }
+                if (!bConstructible)
+                {
+                    if (!bConstructionFailureReported)
+                    {
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            result.m_Document.m_SourceName,
+                            "unknown or non-constructible component type: " + currentComponentType,
+                            lineNumber,
+                            FindColumn(rawLine, "type="),
+                            componentId,
+                            currentComponentType);
+                    }
+                    continue;
+                }
+
+                currentActor->m_Components.push_back(SceneComponentRecord{
+                    .m_Id = componentId,
+                    .m_TypeName = std::move(sourceComponentType),
+                    .m_SourceLocation = SceneSourceLocation{
+                        .m_Line = lineNumber,
+                        .m_Column = FindColumn(rawLine, "Component"),
+                    },
+                });
+                currentComponent = &currentActor->m_Components.back();
+                currentComponentId = componentId;
+                continue;
+            }
+
+            const std::size_t equals = line.find('=');
+            if (equals == std::string::npos || currentComponent == nullptr)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    "malformed property record",
+                    lineNumber,
+                    1,
+                    currentComponentId,
+                    currentComponentType);
+                continue;
+            }
+
+            const std::string rawPropertyName = Trim(std::string_view(line).substr(0, equals));
+            const std::string propertyName = ResolveScenePropertyRedirect(
+                result.m_Document.m_Version,
+                currentComponentType,
+                rawPropertyName);
+            const std::size_t propertyColumn = FindColumn(rawLine, rawPropertyName);
+            const Ant::Reflection::TypeInfo* componentType = registry.FindType(currentComponentType);
+            const Ant::Reflection::PropertyInfo* property = componentType != nullptr
+                ? componentType->FindPropertyRecursive(registry, propertyName)
+                : nullptr;
+            if (rawPropertyName.empty()
+                || property == nullptr
+                || !property->HasFlag(Ant::Reflection::PropertyFlags::Serializable)
+                || property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly))
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    "unknown or non-writable property: " + rawPropertyName,
+                    lineNumber,
+                    propertyColumn,
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, rawPropertyName));
+                continue;
+            }
+            if (!seenProperties.insert(propertyName).second)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    "duplicate property: " + rawPropertyName,
+                    lineNumber,
+                    propertyColumn,
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, propertyName));
+                continue;
+            }
+
+            Ant::Reflection::PropertyValue parsedValue;
+            const std::string propertyText = Trim(std::string_view(line).substr(equals + 1));
+            if (!ParseValue(propertyText, property->GetValueType(), parsedValue))
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    "invalid value for property: " + propertyName,
+                    lineNumber,
+                    propertyColumn,
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, propertyName));
+                continue;
+            }
+
+            std::string validationError;
+            if (!ValidatePropertyValue(*property, currentComponentType, parsedValue, validationError))
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    result.m_Document.m_SourceName,
+                    validationError,
+                    lineNumber,
+                    propertyColumn,
+                    currentComponentId,
+                    currentComponentType,
+                    BuildPropertyPath(currentComponentType, propertyName));
+                continue;
+            }
+
+            currentComponent->m_Properties.push_back(ScenePropertyRecord{
+                .m_Name = rawPropertyName,
+                .m_Value = std::move(parsedValue),
+                .m_SourceLocation = SceneSourceLocation{
+                    .m_Line = lineNumber,
+                    .m_Column = propertyColumn,
+                },
+            });
+        }
+
+        if (!bHasHeader)
+        {
+            AddLoadError(
+                result.m_Diagnostics,
+                result.m_Document.m_SourceName,
+                "scene document is empty",
+                1);
+        }
+        return result;
+    }
+
+    SceneLoadResult SceneSerializer::InstantiateDocument(
+        const SceneDocument& document,
+        Ant::Scene::World& stagingWorld,
+        const Ant::Reflection::TypeRegistry& registry)
+    {
+        SceneLoadResult result;
+        result.m_Document = document;
+        const std::string& sourceName = document.m_SourceName;
+
+        if (stagingWorld.GetActorCount() != 0)
+        {
+            AddLoadError(
+                result.m_Diagnostics,
+                sourceName,
+                "scene staging world must be empty",
+                0);
+            return result;
+        }
+        if (document.m_Version < 0 || document.m_Version > 1)
+        {
+            AddLoadError(
+                result.m_Diagnostics,
+                sourceName,
+                "unsupported scene document version: " + std::to_string(document.m_Version),
+                0);
+            return result;
+        }
+
+        std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
+        for (const SceneActorRecord& actorRecord : document.m_Actors)
+        {
+            if (!actorRecord.m_Id.IsValid() || !seenIds.insert(actorRecord.m_Id).second)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "duplicate or invalid actor id",
+                    actorRecord.m_SourceLocation.m_Line,
+                    actorRecord.m_SourceLocation.m_Column,
+                    actorRecord.m_Id,
+                    actorRecord.m_TypeName);
+                continue;
+            }
+            if (actorRecord.m_TypeName != "Actor")
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "unknown actor type: " + actorRecord.m_TypeName,
+                    actorRecord.m_SourceLocation.m_Line,
+                    actorRecord.m_SourceLocation.m_Column,
+                    actorRecord.m_Id,
+                    actorRecord.m_TypeName);
+                continue;
+            }
+
+            for (const SceneComponentRecord& componentRecord : actorRecord.m_Components)
+            {
+                const std::string componentTypeName = ResolveSceneTypeRedirect(
+                    document.m_Version,
+                    componentRecord.m_TypeName);
+                if (!componentRecord.m_Id.IsValid() || !seenIds.insert(componentRecord.m_Id).second)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "duplicate or invalid component id",
+                        componentRecord.m_SourceLocation.m_Line,
+                        componentRecord.m_SourceLocation.m_Column,
+                        componentRecord.m_Id,
+                        componentTypeName);
+                    continue;
+                }
+
+                const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
+                bool bConstructible = componentType != nullptr && componentType->IsConstructible();
+                if (bConstructible)
+                {
+                    try
+                    {
+                        Ant::UniquePtr<Ant::Scene::ActorComponent> probe =
+                            Ant::Scene::CreateComponentByTypeName(registry, componentTypeName);
+                        bConstructible = probe != nullptr;
+                    }
+                    catch (...)
+                    {
+                        bConstructible = false;
+                    }
+                }
+                if (!bConstructible)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "unknown or non-constructible component type: " + componentTypeName,
+                        componentRecord.m_SourceLocation.m_Line,
+                        componentRecord.m_SourceLocation.m_Column,
+                        componentRecord.m_Id,
+                        componentTypeName);
+                    continue;
+                }
+
+                std::unordered_set<std::string> seenProperties;
+                for (const ScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
+                {
+                    const std::string propertyName = ResolveScenePropertyRedirect(
+                        document.m_Version,
+                        componentTypeName,
+                        propertyRecord.m_Name);
+                    const Ant::Reflection::PropertyInfo* property =
+                        componentType->FindPropertyRecursive(registry, propertyName);
+                    const Ant::Reflection::PropertyPath propertyPath =
+                        BuildPropertyPath(componentTypeName, propertyName);
+                    if (property == nullptr
+                        || !property->HasFlag(Ant::Reflection::PropertyFlags::Serializable)
+                        || property->HasFlag(Ant::Reflection::PropertyFlags::ReadOnly))
+                    {
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            sourceName,
+                            "unknown or non-writable property: " + propertyRecord.m_Name,
+                            propertyRecord.m_SourceLocation.m_Line,
+                            propertyRecord.m_SourceLocation.m_Column,
+                            componentRecord.m_Id,
+                            componentTypeName,
+                            propertyPath);
+                        continue;
+                    }
+                    if (!seenProperties.insert(propertyName).second)
+                    {
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            sourceName,
+                            "duplicate property: " + propertyRecord.m_Name,
+                            propertyRecord.m_SourceLocation.m_Line,
+                            propertyRecord.m_SourceLocation.m_Column,
+                            componentRecord.m_Id,
+                            componentTypeName,
+                            propertyPath);
+                        continue;
+                    }
+
+                    std::string validationError;
+                    if (!ValidatePropertyValue(
+                            *property,
+                            componentTypeName,
+                            propertyRecord.m_Value,
+                            validationError))
+                    {
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            sourceName,
+                            validationError,
+                            propertyRecord.m_SourceLocation.m_Line,
+                            propertyRecord.m_SourceLocation.m_Column,
+                            componentRecord.m_Id,
+                            componentTypeName,
+                            propertyPath);
+                    }
+                }
+            }
+        }
+
+        if (result.m_Diagnostics.HasErrors())
+        {
+            return result;
+        }
+
+        for (const SceneActorRecord& actorRecord : document.m_Actors)
+        {
+            Ant::Scene::ActorHandle actorHandle;
+            Ant::Scene::Actor* actor = nullptr;
+            try
+            {
+                actorHandle = stagingWorld.SpawnActor(
+                    actorRecord.m_Label.empty() ? "Actor" : actorRecord.m_Label);
+                actor = stagingWorld.ResolveActor(actorHandle);
+                if (actor != nullptr)
+                {
+                    actor->SetDebugLabel(actorRecord.m_Label);
+                }
+            }
+            catch (const std::exception& exception)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "actor construction failed: " + std::string(exception.what()),
+                    actorRecord.m_SourceLocation.m_Line,
+                    actorRecord.m_SourceLocation.m_Column,
+                    actorRecord.m_Id,
+                    actorRecord.m_TypeName);
+                return result;
+            }
+            catch (...)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "actor construction failed",
+                    actorRecord.m_SourceLocation.m_Line,
+                    actorRecord.m_SourceLocation.m_Column,
+                    actorRecord.m_Id,
+                    actorRecord.m_TypeName);
+                return result;
+            }
+            if (actor == nullptr)
+            {
+                AddLoadError(
+                    result.m_Diagnostics,
+                    sourceName,
+                    "actor construction returned an invalid handle",
+                    actorRecord.m_SourceLocation.m_Line,
+                    actorRecord.m_SourceLocation.m_Column,
+                    actorRecord.m_Id,
+                    actorRecord.m_TypeName);
+                return result;
+            }
+            result.m_Remap.AddActor(actorRecord.m_Id, actorHandle);
+
+            for (const SceneComponentRecord& componentRecord : actorRecord.m_Components)
+            {
+                const std::string componentTypeName = ResolveSceneTypeRedirect(
+                    document.m_Version,
+                    componentRecord.m_TypeName);
+                Ant::Scene::ActorComponent* component = nullptr;
+                try
+                {
+                    Ant::UniquePtr<Ant::Scene::ActorComponent> componentOwner =
+                        Ant::Scene::CreateComponentByTypeName(registry, componentTypeName);
+                    component = actor->AddComponent(std::move(componentOwner));
+                }
+                catch (const std::exception& exception)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "component construction failed: " + std::string(exception.what()),
+                        componentRecord.m_SourceLocation.m_Line,
+                        componentRecord.m_SourceLocation.m_Column,
+                        componentRecord.m_Id,
+                        componentTypeName);
+                    return result;
+                }
+                catch (...)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "component construction failed",
+                        componentRecord.m_SourceLocation.m_Line,
+                        componentRecord.m_SourceLocation.m_Column,
+                        componentRecord.m_Id,
+                        componentTypeName);
+                    return result;
+                }
+                if (component == nullptr)
+                {
+                    AddLoadError(
+                        result.m_Diagnostics,
+                        sourceName,
+                        "component construction returned no instance",
+                        componentRecord.m_SourceLocation.m_Line,
+                        componentRecord.m_SourceLocation.m_Column,
+                        componentRecord.m_Id,
+                        componentTypeName);
+                    return result;
+                }
+
+                const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
+                for (const ScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
+                {
+                    const std::string propertyName = ResolveScenePropertyRedirect(
+                        document.m_Version,
+                        componentTypeName,
+                        propertyRecord.m_Name);
+                    const Ant::Reflection::PropertyInfo* property =
+                        componentType->FindPropertyRecursive(registry, propertyName);
+                    Ant::Reflection::PropertyAccessResult setResult;
+                    try
+                    {
+                        setResult = property->SetValue(component, propertyRecord.m_Value);
+                    }
+                    catch (const std::exception& exception)
+                    {
+                        setResult = Ant::Reflection::PropertyAccessResult::Failure(
+                            "property setter threw: " + std::string(exception.what()));
+                    }
+                    catch (...)
+                    {
+                        setResult = Ant::Reflection::PropertyAccessResult::Failure(
+                            "property setter threw an unknown exception");
+                    }
+                    if (!setResult.m_bSuccess)
+                    {
+                        AddLoadError(
+                            result.m_Diagnostics,
+                            sourceName,
+                            setResult.m_Message,
+                            propertyRecord.m_SourceLocation.m_Line,
+                            propertyRecord.m_SourceLocation.m_Column,
+                            componentRecord.m_Id,
+                            componentTypeName,
+                            BuildPropertyPath(componentTypeName, propertyName));
+                        return result;
+                    }
+                }
+
+                if (auto* sceneComponent = Ant::Scene::TryGetSceneComponent(*component);
+                    sceneComponent != nullptr && actor->GetRootComponent() == nullptr)
+                {
+                    actor->SetRootComponent(sceneComponent);
+                }
+            }
+        }
+
+        return result;
+    }
+
     SceneLoadResult SceneSerializer::LoadWorld(
         const std::string& text,
         Ant::Scene::World& world,
@@ -563,235 +1649,30 @@ namespace Ant::Serialization
         const Ant::Reflection::TypeRegistry& registry,
         const std::string& sourceName)
     {
-        SceneLoadResult result;
-        std::istringstream input(text);
-        std::string rawLine;
-        std::size_t lineNumber = 0;
-        int documentVersion = 1;
-        Ant::Scene::Actor* currentActor = nullptr;
-        Ant::Scene::ActorComponent* currentComponent = nullptr;
-        SceneActorRecord* currentActorRecord = nullptr;
-        SceneComponentRecord* currentComponentRecord = nullptr;
-        std::string currentComponentType;
-        SceneObjectId currentComponentId;
-        std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
-
-        while (std::getline(input, rawLine))
+        SceneDocumentLoadResult parsed = ParseDocument(text, registry, sourceName);
+        if (parsed.m_Diagnostics.HasErrors())
         {
-            ++lineNumber;
-            const std::string line = Trim(rawLine);
-            if (line.empty())
-            {
-                continue;
-            }
-
-            if (lineNumber == 1)
-            {
-                if (std::optional<int> parsedVersion = ParseHeader(line, result.m_Diagnostics, sourceName))
-                {
-                    documentVersion = *parsedVersion;
-                    result.m_Document.m_Version = documentVersion;
-                }
-                else
-                {
-                    return result;
-                }
-                continue;
-            }
-
-            if (StartsWith(line, "Actor "))
-            {
-                currentActor = nullptr;
-                currentComponent = nullptr;
-                currentActorRecord = nullptr;
-                currentComponentRecord = nullptr;
-                currentComponentType.clear();
-
-                const std::size_t idStart = 6;
-                const std::size_t idEnd = line.find(' ', idStart);
-                const std::optional<std::uint64_t> parsedActorId =
-                    ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart));
-                const SceneObjectId actorId(parsedActorId.value_or(0));
-                if (!parsedActorId.has_value() || !actorId.IsValid() || seenIds.contains(actorId))
-                {
-                    AddLoadError(
-                        result.m_Diagnostics,
-                        sourceName,
-                        "duplicate or invalid actor id",
-                        lineNumber,
-                        1,
-                        actorId);
-                    continue;
-                }
-                seenIds.insert(actorId);
-
-                const std::string typeName = ExtractTokenValue(line, "type=");
-                if (typeName != "Actor")
-                {
-                    AddLoadError(
-                        result.m_Diagnostics,
-                        sourceName,
-                        "unknown actor type: " + typeName,
-                        lineNumber,
-                        FindColumn(rawLine, "type="),
-                        actorId,
-                        typeName);
-                    continue;
-                }
-
-                const std::string label = Unquote(ExtractTokenValue(line, "label="));
-                const Ant::Scene::ActorHandle handle = world.SpawnActor(label.empty() ? "Actor" : label);
-                currentActor = world.ResolveActor(handle);
-                if (currentActor != nullptr)
-                {
-                    currentActor->SetDebugLabel(label);
-                    result.m_Remap.AddActor(actorId, handle);
-                    result.m_Document.m_Actors.push_back(SceneActorRecord{
-                        .m_Id = actorId,
-                        .m_TypeName = typeName,
-                        .m_Label = label,
-                    });
-                    currentActorRecord = &result.m_Document.m_Actors.back();
-                }
-                continue;
-            }
-
-            if (StartsWith(line, "Component "))
-            {
-                currentComponent = nullptr;
-                currentComponentRecord = nullptr;
-
-                if (currentActor == nullptr)
-                {
-                    AddLoadError(result.m_Diagnostics, sourceName, "component record appears before actor", lineNumber);
-                    continue;
-                }
-
-                const std::size_t idStart = 10;
-                const std::size_t idEnd = line.find(' ', idStart);
-                const std::optional<std::uint64_t> parsedComponentId =
-                    ParseUnsigned(std::string_view(line).substr(idStart, idEnd - idStart));
-                currentComponentId = SceneObjectId(parsedComponentId.value_or(0));
-                if (!parsedComponentId.has_value() || !currentComponentId.IsValid() || seenIds.contains(currentComponentId))
-                {
-                    AddLoadError(
-                        result.m_Diagnostics,
-                        sourceName,
-                        "duplicate or invalid component id",
-                        lineNumber,
-                        1,
-                        currentComponentId);
-                    continue;
-                }
-                seenIds.insert(currentComponentId);
-
-                const std::string sourceComponentType = ExtractTokenValue(line, "type=");
-                currentComponentType = ResolveSceneTypeRedirect(
-                    documentVersion,
-                    sourceComponentType);
-                Ant::UniquePtr<Ant::Scene::ActorComponent> component =
-                    Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
-                if (!component)
-                {
-                    AddLoadError(
-                        result.m_Diagnostics,
-                        sourceName,
-                        "unknown component type: " + currentComponentType,
-                        lineNumber,
-                        FindColumn(rawLine, "type="),
-                        currentComponentId,
-                        currentComponentType);
-                    currentComponent = nullptr;
-                    continue;
-                }
-
-                currentComponent = currentActor->AddComponent(std::move(component));
-                currentActorRecord->m_Components.push_back(SceneComponentRecord{
-                    .m_Id = currentComponentId,
-                    .m_TypeName = sourceComponentType,
-                });
-                currentComponentRecord = &currentActorRecord->m_Components.back();
-                if (auto* sceneComponent = Ant::Scene::TryGetSceneComponent(*currentComponent);
-                    sceneComponent != nullptr && currentActor->GetRootComponent() == nullptr)
-                {
-                    currentActor->SetRootComponent(sceneComponent);
-                }
-                continue;
-            }
-
-            const std::size_t equals = line.find('=');
-            if (equals == std::string::npos || currentComponent == nullptr)
-            {
-                AddLoadError(
-                    result.m_Diagnostics,
-                    sourceName,
-                    "malformed property record",
-                    lineNumber,
-                    1,
-                    currentComponentId,
-                    currentComponentType);
-                continue;
-            }
-
-            const std::string rawPropertyName = Trim(std::string_view(line).substr(0, equals));
-            const std::string propertyName = ResolveScenePropertyRedirect(
-                documentVersion,
-                currentComponentType,
-                rawPropertyName);
-            const std::string propertyText = Trim(std::string_view(line).substr(equals + 1));
-            const Ant::Reflection::TypeInfo* componentType = registry.FindType(currentComponentType);
-            const Ant::Reflection::PropertyInfo* property =
-                componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr;
-            if (property == nullptr)
-            {
-                AddLoadError(
-                    result.m_Diagnostics,
-                    sourceName,
-                    "unknown property: " + rawPropertyName,
-                    lineNumber,
-                    FindColumn(rawLine, rawPropertyName),
-                    currentComponentId,
-                    currentComponentType,
-                    BuildPropertyPath(currentComponentType, rawPropertyName));
-                continue;
-            }
-
-            Ant::Reflection::PropertyValue parsedValue;
-            if (!ParseValue(propertyText, property->GetValueType(), parsedValue))
-            {
-                AddLoadError(
-                    result.m_Diagnostics,
-                    sourceName,
-                    "invalid value for property: " + propertyName,
-                    lineNumber,
-                    FindColumn(rawLine, rawPropertyName),
-                    currentComponentId,
-                    currentComponentType,
-                    BuildPropertyPath(currentComponentType, propertyName));
-                continue;
-            }
-
-            Ant::Reflection::PropertyAccessResult setResult = property->SetValue(currentComponent, parsedValue);
-            if (!setResult.m_bSuccess)
-            {
-                AddLoadError(
-                    result.m_Diagnostics,
-                    sourceName,
-                    setResult.m_Message,
-                    lineNumber,
-                    FindColumn(rawLine, rawPropertyName),
-                    currentComponentId,
-                    currentComponentType,
-                    BuildPropertyPath(currentComponentType, propertyName));
-                continue;
-            }
-
-            currentComponentRecord->m_Properties.push_back(ScenePropertyRecord{
-                .m_Name = rawPropertyName,
-                .m_Value = std::move(parsedValue),
-            });
+            SceneLoadResult result;
+            result.m_Document = std::move(parsed.m_Document);
+            result.m_Diagnostics = std::move(parsed.m_Diagnostics);
+            return result;
         }
 
+        Ant::Scene::World stagingWorld;
+        SceneLoadResult result = InstantiateDocument(parsed.m_Document, stagingWorld, registry);
+        if (result.m_Diagnostics.HasErrors())
+        {
+            return result;
+        }
+
+        const std::vector<Ant::Scene::WorldActorHandleRemap> handleRemaps =
+            world.ReplaceContents(std::move(stagingWorld));
+        for (const Ant::Scene::WorldActorHandleRemap& handleRemap : handleRemaps)
+        {
+            result.m_Remap.ReplaceActorHandle(
+                handleRemap.m_StagingHandle,
+                handleRemap.m_PublishedHandle);
+        }
         return result;
     }
 }

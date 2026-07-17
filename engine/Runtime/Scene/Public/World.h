@@ -8,9 +8,16 @@
 #include <cstddef>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace Ant::Scene
 {
+    struct WorldActorHandleRemap
+    {
+        ActorHandle m_StagingHandle;
+        ActorHandle m_PublishedHandle;
+    };
+
     class World final
     {
     public:
@@ -47,6 +54,8 @@ namespace Ant::Scene
         void BeginPlay();
         void Tick(double deltaSeconds);
         void EndPlay();
+
+        [[nodiscard]] std::vector<WorldActorHandleRemap> ReplaceContents(World&& replacement);
 
         const Level& GetPersistentLevel() const noexcept;
         std::size_t GetActorCount() const noexcept;

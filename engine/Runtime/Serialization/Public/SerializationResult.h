@@ -14,6 +14,12 @@ namespace Ant::Serialization
         SerializationDiagnostics m_Diagnostics;
     };
 
+    struct SceneDocumentLoadResult
+    {
+        SceneDocument m_Document;
+        SerializationDiagnostics m_Diagnostics;
+    };
+
     struct SceneLoadResult
     {
         SceneDocument m_Document;

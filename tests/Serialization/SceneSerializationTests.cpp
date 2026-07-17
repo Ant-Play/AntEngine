@@ -5,19 +5,25 @@
 #include "SceneObjectId.h"
 #include "SceneReflection.h"
 #include "SceneSerializer.h"
+#include "PropertyInfo.h"
+#include "TypeId.h"
+#include "TypeInfo.h"
 #include "TypeRegistry.h"
 
 #include "Actor.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
+#include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
 
+#include <array>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <string>
 
 namespace
@@ -34,6 +40,37 @@ namespace
         Ant::Reflection::TypeRegistry registry;
         REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
         REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+        return registry;
+    }
+
+    Ant::Reflection::TypeRegistry BuildThrowingSetterRegistry()
+    {
+        Ant::Reflection::TypeRegistry factoryBootstrap = BuildM8Registry();
+        (void)factoryBootstrap;
+
+        Ant::Reflection::TypeRegistry registry;
+        Ant::Reflection::TypeInfo sceneComponentType(
+            Ant::Reflection::TypeId::For<Ant::Scene::SceneComponent>(),
+            "SceneComponent",
+            "Test",
+            sizeof(Ant::Scene::SceneComponent));
+        sceneComponentType.SetConstructible(true);
+        sceneComponentType.AddProperty(
+            Ant::Reflection::PropertyInfo::Create<Ant::Scene::SceneComponent, bool>(
+                "FailOnSet",
+                Ant::Reflection::PropertyValueType::Bool,
+                Ant::Reflection::PropertyFlags::Editable
+                    | Ant::Reflection::PropertyFlags::Serializable,
+                [](const Ant::Scene::SceneComponent&) { return false; },
+                [](Ant::Scene::SceneComponent&, bool)
+                {
+                    throw std::runtime_error("injected setter failure");
+                },
+                Ant::Reflection::PropertyEditorMetadata{
+                    .m_DisplayName = "Fail On Set",
+                    .m_Category = "Test",
+                }));
+        REQUIRE(registry.RegisterType(std::move(sceneComponentType)).m_bSuccess);
         return registry;
     }
 
@@ -75,6 +112,65 @@ namespace
         CHECK(text.find("ImTextureID") == std::string::npos);
         CHECK(text.find("D3D12") == std::string::npos);
         CHECK(text.find("0x") == std::string::npos);
+    }
+
+    struct SeededWorldSnapshot
+    {
+        Ant::Scene::ActorHandle m_ActorHandle;
+        Ant::Scene::ComponentHandle m_ComponentHandle;
+        Ant::Scene::Actor* m_Actor = nullptr;
+        Ant::Scene::StaticMeshComponent* m_Component = nullptr;
+        std::string m_Label;
+        Ant::Math::Transform m_Transform;
+        Ant::Math::LinearColor m_BaseColor;
+        std::string m_StaticMeshReference;
+    };
+
+    SeededWorldSnapshot SeedTransactionalDestination(Ant::Scene::World& world)
+    {
+        const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("OriginalActor");
+        Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+        actor.SetDebugLabel("Original Label");
+        Ant::Scene::StaticMeshComponent& mesh =
+            actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+        const Ant::Math::Transform transform(
+            Ant::Math::Vector3(3.0, 4.0, 5.0),
+            Ant::Math::Quaternion::Identity(),
+            Ant::Math::Vector3(2.0, 3.0, 4.0));
+        const Ant::Math::LinearColor baseColor(0.2f, 0.4f, 0.6f, 1.0f);
+        mesh.SetRelativeTransform(transform);
+        mesh.SetMaterialBaseColor(baseColor);
+        mesh.SetStaticMeshReference(
+            Ant::Asset::AssetReference("asset://Game/Meshes/Original.antmesh"));
+        actor.SetRootComponent(&mesh);
+
+        return SeededWorldSnapshot{
+            .m_ActorHandle = actorHandle,
+            .m_ComponentHandle = mesh.GetHandle(),
+            .m_Actor = &actor,
+            .m_Component = &mesh,
+            .m_Label = actor.GetDebugLabel(),
+            .m_Transform = mesh.GetRelativeTransform(),
+            .m_BaseColor = mesh.GetMaterialBaseColor(),
+            .m_StaticMeshReference = mesh.GetStaticMeshReference().ToSerializedString(),
+        };
+    }
+
+    void CheckTransactionalDestinationUnchanged(
+        Ant::Scene::World& world,
+        const SeededWorldSnapshot& snapshot)
+    {
+        CHECK(world.GetActorCount() == 1);
+        Ant::Scene::Actor* actor = world.ResolveActor(snapshot.m_ActorHandle);
+        REQUIRE(actor == snapshot.m_Actor);
+        CHECK(actor->GetDebugLabel() == snapshot.m_Label);
+        auto* mesh = actor->GetComponent<Ant::Scene::StaticMeshComponent>();
+        REQUIRE(mesh == snapshot.m_Component);
+        CHECK(mesh->GetHandle() == snapshot.m_ComponentHandle);
+        CHECK(mesh->GetRelativeTransform().IsNearlyEqual(snapshot.m_Transform));
+        CHECK(mesh->GetMaterialBaseColor().IsNearlyEqual(snapshot.m_BaseColor));
+        CHECK(mesh->GetStaticMeshReference().ToSerializedString()
+            == snapshot.m_StaticMeshReference);
     }
 }
 
@@ -320,6 +416,186 @@ TEST_CASE("SceneSerializer rejects unsupported document versions with source dia
     CHECK(diagnostic.m_Line == 1);
     CHECK(diagnostic.m_Column == 1);
     CHECK(diagnostic.m_Message.find("unsupported") != std::string::npos);
+}
+
+TEST_CASE(
+    "SceneSerializer preserves the destination for every hostile scene input",
+    "[Serialization][Scene][Transactional]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+    struct HostileScene
+    {
+        const char* m_Name;
+        const char* m_Text;
+    };
+    const std::array hostileScenes{
+        HostileScene{ "empty input", "" },
+        HostileScene{
+            "invalid actor header",
+            "AntScene 1\nActor 1 type=Actor\n" },
+        HostileScene{
+            "invalid component header",
+            "AntScene 1\nActor 1 type=Actor label=\"Broken\"\nComponent type=SceneComponent\n" },
+        HostileScene{
+            "duplicate actor id",
+            "AntScene 1\nActor 1 type=Actor label=\"A\"\nActor 1 type=Actor label=\"B\"\n" },
+        HostileScene{
+            "duplicate component id",
+            "AntScene 1\nActor 1 type=Actor label=\"A\"\n"
+            "Component 2 type=SceneComponent\nComponent 2 type=StaticMeshComponent\n" },
+        HostileScene{
+            "component without required actor owner",
+            "AntScene 1\nComponent 2 type=SceneComponent\n" },
+        HostileScene{
+            "unresolved asset reference",
+            "AntScene 1\nActor 1 type=Actor label=\"Mesh\"\n"
+            "Component 2 type=StaticMeshComponent\nMaterial = Materials/Missing.antmat\n" },
+        HostileScene{
+            "unsupported version",
+            "AntScene 99\nActor 1 type=Actor label=\"Future\"\n" },
+        HostileScene{
+            "non-finite camera field of view",
+            "AntScene 1\nActor 1 type=Actor label=\"Camera\"\n"
+            "Component 2 type=CameraComponent\nFieldOfViewYDegrees = nan\n" },
+        HostileScene{
+            "negative camera aspect ratio",
+            "AntScene 1\nActor 1 type=Actor label=\"Camera\"\n"
+            "Component 2 type=CameraComponent\nAspectRatio = -1\n" },
+        HostileScene{
+            "negative light intensity",
+            "AntScene 1\nActor 1 type=Actor label=\"Light\"\n"
+            "Component 2 type=DirectionalLightComponent\nIntensity = -1\n" },
+        HostileScene{
+            "infinite light color",
+            "AntScene 1\nActor 1 type=Actor label=\"Light\"\n"
+            "Component 2 type=DirectionalLightComponent\nColor = Color(inf, 1, 1, 1)\n" },
+        HostileScene{
+            "non-finite transform",
+            "AntScene 1\nActor 1 type=Actor label=\"Mesh\"\n"
+            "Component 2 type=StaticMeshComponent\n"
+            "RelativeTransform = Transform(Location=(nan, 0, 0), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))\n" },
+    };
+
+    for (const HostileScene& hostile : hostileScenes)
+    {
+        DYNAMIC_SECTION(hostile.m_Name)
+        {
+            Ant::Scene::World world;
+            const SeededWorldSnapshot snapshot = SeedTransactionalDestination(world);
+            Ant::Serialization::SceneLoadResult result;
+
+            REQUIRE_NOTHROW(result = Ant::Serialization::SceneSerializer::LoadWorld(
+                hostile.m_Text,
+                world,
+                registry,
+                std::string(hostile.m_Name) + ".antscene"));
+            REQUIRE(result.m_Diagnostics.HasErrors());
+            CheckTransactionalDestinationUnchanged(world, snapshot);
+        }
+    }
+}
+
+TEST_CASE(
+    "SceneSerializer accepts leading blank lines and publishes one complete replacement",
+    "[Serialization][Scene][Transactional]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+    Ant::Scene::World world;
+    SeedTransactionalDestination(world);
+    const std::string text =
+        "\n  \n\t\n"
+        "AntScene 1\n"
+        "Actor 10 type=Actor label=\"Loaded\"\n"
+        "Component 11 type=SceneComponent\n"
+        "RelativeTransform = Transform(Location=(7, 8, 9), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))\n";
+
+    const Ant::Serialization::SceneLoadResult result =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            text,
+            world,
+            registry,
+            "LeadingBlankLines.antscene");
+
+    REQUIRE_FALSE(result.m_Diagnostics.HasErrors());
+    CHECK(world.GetActorCount() == 1);
+    const Ant::Scene::ActorHandle loadedHandle =
+        result.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(10));
+    const Ant::Scene::Actor* loadedActor = world.ResolveActor(loadedHandle);
+    REQUIRE(loadedActor != nullptr);
+    CHECK(loadedActor->GetDebugLabel() == "Loaded");
+    CHECK(loadedActor->GetActorLocation().IsNearlyEqual(Ant::Math::Vector3(7.0, 8.0, 9.0)));
+}
+
+TEST_CASE(
+    "SceneSerializer parse and instantiate phases reject invalid manual property types",
+    "[Serialization][Scene][Transactional]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+    const Ant::Serialization::SceneDocumentLoadResult parsed =
+        Ant::Serialization::SceneSerializer::ParseDocument(
+            "AntScene 1\nActor 1 type=Actor label=\"Parsed\"\n",
+            registry,
+            "Parsed.antscene");
+    REQUIRE_FALSE(parsed.m_Diagnostics.HasErrors());
+    REQUIRE(parsed.m_Document.m_Actors.size() == 1);
+
+    Ant::Serialization::SceneDocument invalidDocument;
+    invalidDocument.m_Actors.push_back(Ant::Serialization::SceneActorRecord{
+        .m_Id = Ant::Serialization::SceneObjectId(1),
+        .m_TypeName = "Actor",
+        .m_Label = "SetterFailure",
+        .m_Components = {
+            Ant::Serialization::SceneComponentRecord{
+                .m_Id = Ant::Serialization::SceneObjectId(2),
+                .m_TypeName = "StaticMeshComponent",
+                .m_Properties = {
+                    Ant::Serialization::ScenePropertyRecord{
+                        .m_Name = "Active",
+                        .m_Value = Ant::Reflection::PropertyValue::FromString("wrong type"),
+                    },
+                },
+            },
+        },
+    });
+    Ant::Scene::World stagingWorld;
+    Ant::Serialization::SceneLoadResult instantiateResult;
+
+    REQUIRE_NOTHROW(instantiateResult = Ant::Serialization::SceneSerializer::InstantiateDocument(
+        invalidDocument,
+        stagingWorld,
+        registry));
+    REQUIRE(instantiateResult.m_Diagnostics.HasErrors());
+    CHECK(instantiateResult.m_Diagnostics.GetRecords()[0].m_PropertyPath.ToString()
+        == "Actors[1].Components[StaticMeshComponent].Active");
+}
+
+TEST_CASE(
+    "SceneSerializer catches a genuine setter exception and preserves the destination",
+    "[Serialization][Scene][Transactional]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildThrowingSetterRegistry();
+    Ant::Scene::World world;
+    const SeededWorldSnapshot snapshot = SeedTransactionalDestination(world);
+
+    Ant::Serialization::SceneLoadResult result;
+    REQUIRE_NOTHROW(result = Ant::Serialization::SceneSerializer::LoadWorld(
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Setter\"\n"
+        "Component 2 type=SceneComponent\n"
+        "FailOnSet = true\n",
+        world,
+        registry,
+        "SetterFailure.antscene"));
+
+    REQUIRE(result.m_Diagnostics.HasErrors());
+    CheckTransactionalDestinationUnchanged(world, snapshot);
+    const Ant::Serialization::SerializationDiagnostic& diagnostic =
+        result.m_Diagnostics.GetRecords().back();
+    CHECK(diagnostic.m_FilePath == "SetterFailure.antscene");
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_PropertyPath.ToString()
+        == "Actors[1].Components[SceneComponent].FailOnSet");
+    CHECK(diagnostic.m_Message.find("injected setter failure") != std::string::npos);
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")

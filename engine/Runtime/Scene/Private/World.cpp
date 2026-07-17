@@ -1,5 +1,6 @@
 #include "World.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace Ant::Scene
@@ -75,6 +76,71 @@ namespace Ant::Scene
 
         m_PersistentLevel.EndPlay();
         m_bHasBegunPlay = false;
+    }
+
+    std::vector<WorldActorHandleRemap> World::ReplaceContents(World&& replacement)
+    {
+        if (this == &replacement)
+        {
+            return {};
+        }
+
+        const bool bResumePlay = m_bHasBegunPlay;
+        EndPlay();
+        replacement.EndPlay();
+        m_PersistentLevel.UnregisterComponents();
+        replacement.m_PersistentLevel.UnregisterComponents();
+
+        using std::swap;
+        swap(m_PersistentLevel.m_ActorSlots, replacement.m_PersistentLevel.m_ActorSlots);
+        swap(m_PersistentLevel.m_FreeActorSlots, replacement.m_PersistentLevel.m_FreeActorSlots);
+        swap(m_PersistentLevel.m_ActorCount, replacement.m_PersistentLevel.m_ActorCount);
+
+        const std::size_t publishedSlotCount = std::max(
+            m_PersistentLevel.m_ActorSlots.size(),
+            replacement.m_PersistentLevel.m_ActorSlots.size());
+        m_PersistentLevel.m_ActorSlots.resize(publishedSlotCount);
+        m_PersistentLevel.m_FreeActorSlots.clear();
+
+        std::vector<WorldActorHandleRemap> handleRemaps;
+        handleRemaps.reserve(m_PersistentLevel.m_ActorCount);
+        for (std::uint32_t slotIndex = 0;
+             slotIndex < m_PersistentLevel.m_ActorSlots.size();
+             ++slotIndex)
+        {
+            Level::ActorSlot& slot = m_PersistentLevel.m_ActorSlots[slotIndex];
+            const ActorHandle stagingHandle(slotIndex, slot.m_Generation);
+            if (slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size())
+            {
+                slot.m_Generation =
+                    replacement.m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
+                Level::AdvanceGeneration(slot.m_Generation);
+            }
+
+            if (slot.m_Actor != nullptr)
+            {
+                const ActorHandle publishedHandle(slotIndex, slot.m_Generation);
+                slot.m_Actor->SetWorldAndHandle(
+                    this,
+                    publishedHandle);
+                handleRemaps.push_back(WorldActorHandleRemap{
+                    .m_StagingHandle = stagingHandle,
+                    .m_PublishedHandle = publishedHandle,
+                });
+            }
+            else
+            {
+                m_PersistentLevel.m_FreeActorSlots.push_back(slotIndex);
+            }
+        }
+
+        replacement.m_PersistentLevel.Clear();
+        m_PersistentLevel.RegisterComponents();
+        if (bResumePlay)
+        {
+            BeginPlay();
+        }
+        return handleRemaps;
     }
 
     const Level& World::GetPersistentLevel() const noexcept
