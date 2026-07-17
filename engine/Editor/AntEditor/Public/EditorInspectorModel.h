@@ -81,6 +81,8 @@ namespace Ant::Editor
             const EditorSelection& selection,
             const std::string& propertyPath,
             const Ant::Reflection::PropertyValue& value) const;
+        [[nodiscard]] bool CanUndoLastPropertyEdit() const noexcept;
+        [[nodiscard]] bool CanRedoLastPropertyEdit() const noexcept;
         [[nodiscard]] bool UndoLastPropertyEdit(
             Ant::Scene::World& world,
             const EditorSelection& selection) const;
@@ -91,6 +93,8 @@ namespace Ant::Editor
     private:
         struct PropertyEditCommand
         {
+            Ant::Scene::ActorHandle m_ActorHandle;
+            Ant::Scene::ComponentHandle m_ComponentHandle;
             std::string m_PropertyPath;
             Ant::Reflection::PropertyValue m_OldValue;
             Ant::Reflection::PropertyValue m_NewValue;

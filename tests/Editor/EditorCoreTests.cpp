@@ -414,6 +414,109 @@ TEST_CASE("EditorInspectorModel disambiguates same-type component property paths
     CHECK(firstMesh.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
 }
 
+TEST_CASE("EditorInspectorModel undo stays bound to the originally edited actor", "[Editor][Inspector][UndoIdentity]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorAHandle = world.SpawnActor("ActorA");
+    const Ant::Scene::ActorHandle actorBHandle = world.SpawnActor("ActorB");
+    Ant::Scene::Actor& actorA = RequireActor(world, actorAHandle);
+    Ant::Scene::Actor& actorB = RequireActor(world, actorBHandle);
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorAHandle);
+    REQUIRE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        "Actor.DebugLabel",
+        Ant::Reflection::PropertyValue::FromString("ActorAEdited")));
+    CHECK(actorA.GetDebugLabel() == "ActorAEdited");
+    CHECK(inspector.CanUndoLastPropertyEdit());
+
+    selection.SetSelectedActor(actorBHandle);
+    REQUIRE(inspector.UndoLastPropertyEdit(world, selection));
+    CHECK(actorA.GetDebugLabel() == "ActorA");
+    CHECK(actorB.GetDebugLabel() == "ActorB");
+    CHECK(inspector.CanRedoLastPropertyEdit());
+
+    REQUIRE(inspector.RedoLastPropertyEdit(world, selection));
+    CHECK(actorA.GetDebugLabel() == "ActorAEdited");
+    CHECK(actorB.GetDebugLabel() == "ActorB");
+}
+
+TEST_CASE("EditorInspectorModel retains stale undo commands after actor slot reuse", "[Editor][Inspector][UndoIdentity]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle originalHandle = world.SpawnActor("OriginalActor");
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(originalHandle);
+    REQUIRE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        "Actor.DebugLabel",
+        Ant::Reflection::PropertyValue::FromString("EditedOriginal")));
+    REQUIRE(world.DestroyActor(originalHandle));
+    world.EndFrame();
+
+    const Ant::Scene::ActorHandle replacementHandle = world.SpawnActor("ReplacementActor");
+    REQUIRE(replacementHandle.m_Index == originalHandle.m_Index);
+    REQUIRE(replacementHandle.m_Generation != originalHandle.m_Generation);
+    Ant::Scene::Actor& replacement = RequireActor(world, replacementHandle);
+    selection.SetSelectedActor(replacementHandle);
+
+    CHECK(inspector.CanUndoLastPropertyEdit());
+    CHECK_FALSE(inspector.UndoLastPropertyEdit(world, selection));
+    CHECK(replacement.GetDebugLabel() == "ReplacementActor");
+    CHECK(inspector.CanUndoLastPropertyEdit());
+    CHECK_FALSE(inspector.CanRedoLastPropertyEdit());
+}
+
+TEST_CASE("EditorInspectorModel undo identifies one of two same-type components", "[Editor][Inspector][UndoIdentity]")
+{
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorAHandle = world.SpawnActor("ActorA");
+    const Ant::Scene::ActorHandle actorBHandle = world.SpawnActor("ActorB");
+    Ant::Scene::Actor& actorA = RequireActor(world, actorAHandle);
+    Ant::Scene::Actor& actorB = RequireActor(world, actorBHandle);
+    Ant::Scene::StaticMeshComponent& actorAFirst = actorA.AddComponent<Ant::Scene::StaticMeshComponent>();
+    Ant::Scene::StaticMeshComponent& actorASecond = actorA.AddComponent<Ant::Scene::StaticMeshComponent>();
+    Ant::Scene::StaticMeshComponent& actorBFirst = actorB.AddComponent<Ant::Scene::StaticMeshComponent>();
+    Ant::Scene::StaticMeshComponent& actorBSecond = actorB.AddComponent<Ant::Scene::StaticMeshComponent>();
+    actorA.SetRootComponent(&actorAFirst);
+    actorB.SetRootComponent(&actorBFirst);
+    actorBSecond.SetMaterialBaseColor(Ant::Math::LinearColor(0.7f, 0.6f, 0.5f, 1.0f));
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorAHandle);
+    const std::string actorASecondPath =
+        "Components[StaticMeshComponent#"
+        + std::to_string(actorASecond.GetHandle().m_Index)
+        + "].MaterialBaseColor";
+    REQUIRE(inspector.SetSelectedProperty(
+        world,
+        selection,
+        actorASecondPath,
+        Ant::Reflection::PropertyValue::FromLinearColor(
+            Ant::Math::LinearColor(0.1f, 0.2f, 0.9f, 1.0f))));
+
+    selection.SetSelectedActor(actorBHandle);
+    REQUIRE(inspector.UndoLastPropertyEdit(world, selection));
+    CHECK(actorAFirst.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
+    CHECK(actorASecond.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
+    CHECK(actorBFirst.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
+    CHECK(actorBSecond.GetMaterialBaseColor().B() == Catch::Approx(0.5f));
+
+    REQUIRE(inspector.RedoLastPropertyEdit(world, selection));
+    CHECK(actorASecond.GetMaterialBaseColor().B() == Catch::Approx(0.9f));
+    CHECK(actorBSecond.GetMaterialBaseColor().B() == Catch::Approx(0.5f));
+}
+
 TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast chains", "[Editor][Reflection][Source]")
 {
     const std::filesystem::path sourcePath =

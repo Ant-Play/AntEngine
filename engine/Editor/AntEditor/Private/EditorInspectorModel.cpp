@@ -124,6 +124,7 @@ namespace Ant::Editor
         {
             void* m_Object = nullptr;
             const Ant::Reflection::PropertyInfo* m_Property = nullptr;
+            Ant::Scene::ComponentHandle m_ComponentHandle;
         };
 
         struct ComponentSelector
@@ -225,23 +226,92 @@ namespace Ant::Editor
             return ResolvedPropertyTarget{
                 .m_Object = componentTarget,
                 .m_Property = componentType != nullptr ? componentType->FindPropertyRecursive(registry, propertyName) : nullptr,
+                .m_ComponentHandle = componentTarget != nullptr
+                    ? componentTarget->GetHandle()
+                    : Ant::Scene::ComponentHandle{},
+            };
+        }
+
+        ResolvedPropertyTarget ResolvePropertyTargetByIdentity(
+            Ant::Scene::Actor& actor,
+            const Ant::Reflection::TypeRegistry& registry,
+            Ant::Scene::ComponentHandle componentHandle,
+            const std::string& propertyPath)
+        {
+            if (!componentHandle.IsValid())
+            {
+                if (propertyPath.rfind("Actor.", 0) != 0)
+                {
+                    return {};
+                }
+
+                const Ant::Reflection::TypeInfo* actorType = registry.FindType("Actor");
+                return ResolvedPropertyTarget{
+                    .m_Object = &actor,
+                    .m_Property = actorType != nullptr
+                        ? actorType->FindPropertyRecursive(registry, propertyPath.substr(6))
+                        : nullptr,
+                };
+            }
+
+            constexpr std::string_view ComponentPrefix = "Components[";
+            if (propertyPath.rfind(ComponentPrefix, 0) != 0)
+            {
+                return {};
+            }
+
+            const std::size_t selectorEnd = propertyPath.find(']', ComponentPrefix.size());
+            if (selectorEnd == std::string::npos || selectorEnd + 2 >= propertyPath.size())
+            {
+                return {};
+            }
+
+            const ComponentSelector selector = ParseComponentSelector(
+                propertyPath.substr(ComponentPrefix.size(), selectorEnd - ComponentPrefix.size()));
+            Ant::Scene::ActorComponent* componentTarget = nullptr;
+            actor.ForEachComponent(
+                [&](Ant::Scene::ActorComponent& component)
+                {
+                    if (component.GetHandle() == componentHandle)
+                    {
+                        componentTarget = &component;
+                    }
+                });
+            if (componentTarget == nullptr
+                || Ant::Scene::GetComponentReflectionTypeName(*componentTarget) != selector.m_TypeName)
+            {
+                return {};
+            }
+
+            const Ant::Reflection::TypeInfo* componentType = registry.FindType(selector.m_TypeName);
+            return ResolvedPropertyTarget{
+                .m_Object = componentTarget,
+                .m_Property = componentType != nullptr
+                    ? componentType->FindPropertyRecursive(registry, propertyPath.substr(selectorEnd + 2))
+                    : nullptr,
+                .m_ComponentHandle = componentHandle,
             };
         }
 
         bool ApplyPropertyValue(
             Ant::Scene::World& world,
-            const EditorSelection& selection,
             const Ant::Reflection::TypeRegistry& registry,
+            Ant::Scene::ActorHandle actorHandle,
+            Ant::Scene::ComponentHandle componentHandle,
             const std::string& propertyPath,
             const Ant::Reflection::PropertyValue& value)
         {
-            Ant::Scene::Actor* actor = world.ResolveActor(selection.GetSelectedActor());
+            Ant::Scene::Actor* actor = world.ResolveActor(actorHandle);
             if (actor == nullptr || actor->IsPendingKill())
             {
                 return false;
             }
 
-            ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
+            ResolvedPropertyTarget target = ResolvePropertyTargetByIdentity(
+                *actor,
+                registry,
+                componentHandle,
+                propertyPath);
             if (target.m_Object == nullptr || target.m_Property == nullptr)
             {
                 return false;
@@ -410,6 +480,8 @@ namespace Ant::Editor
         }
 
         m_UndoStack.push_back(PropertyEditCommand{
+            .m_ActorHandle = actor->GetHandle(),
+            .m_ComponentHandle = target.m_ComponentHandle,
             .m_PropertyPath = propertyPath,
             .m_OldValue = oldValue.m_Value,
             .m_NewValue = value,
@@ -418,53 +490,65 @@ namespace Ant::Editor
         return true;
     }
 
+    bool EditorInspectorModel::CanUndoLastPropertyEdit() const noexcept
+    {
+        return !m_UndoStack.empty();
+    }
+
+    bool EditorInspectorModel::CanRedoLastPropertyEdit() const noexcept
+    {
+        return !m_RedoStack.empty();
+    }
+
     bool EditorInspectorModel::UndoLastPropertyEdit(
         Ant::Scene::World& world,
-        const EditorSelection& selection) const
+        const EditorSelection&) const
     {
         if (m_UndoStack.empty())
         {
             return false;
         }
 
-        PropertyEditCommand command = m_UndoStack.back();
-        m_UndoStack.pop_back();
+        const PropertyEditCommand& command = m_UndoStack.back();
         if (!ApplyPropertyValue(
                 world,
-                selection,
                 m_Registry,
+                command.m_ActorHandle,
+                command.m_ComponentHandle,
                 command.m_PropertyPath,
                 command.m_OldValue))
         {
             return false;
         }
 
-        m_RedoStack.push_back(std::move(command));
+        m_RedoStack.push_back(command);
+        m_UndoStack.pop_back();
         return true;
     }
 
     bool EditorInspectorModel::RedoLastPropertyEdit(
         Ant::Scene::World& world,
-        const EditorSelection& selection) const
+        const EditorSelection&) const
     {
         if (m_RedoStack.empty())
         {
             return false;
         }
 
-        PropertyEditCommand command = m_RedoStack.back();
-        m_RedoStack.pop_back();
+        const PropertyEditCommand& command = m_RedoStack.back();
         if (!ApplyPropertyValue(
                 world,
-                selection,
                 m_Registry,
+                command.m_ActorHandle,
+                command.m_ComponentHandle,
                 command.m_PropertyPath,
                 command.m_NewValue))
         {
             return false;
         }
 
-        m_UndoStack.push_back(std::move(command));
+        m_UndoStack.push_back(command);
+        m_RedoStack.pop_back();
         return true;
     }
 }
