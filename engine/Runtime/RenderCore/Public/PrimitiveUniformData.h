@@ -13,6 +13,7 @@ namespace Ant::Render
     struct PrimitiveUniformData
     {
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
+        Ant::Math::Matrix4x4 m_NormalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Vector3 m_BoundsOrigin = Ant::Math::Vector3::Zero();
         Ant::Math::Vector3 m_BoundsExtent = Ant::Math::Vector3::Zero();
@@ -26,6 +27,7 @@ namespace Ant::Render
         {
             Ant::RHI::MeshPrimitiveUniformData uniform;
             CopyMatrixToFloatArray(m_LocalToWorld, uniform.m_LocalToWorld);
+            CopyMatrixToFloatArray(m_NormalToWorld, uniform.m_NormalToWorld);
             CopyMatrixToFloatArray(m_PreviousLocalToWorld, uniform.m_PreviousLocalToWorld);
             uniform.m_BoundsOrigin[0] = static_cast<float>(m_BoundsOrigin.X());
             uniform.m_BoundsOrigin[1] = static_cast<float>(m_BoundsOrigin.Y());

@@ -23,6 +23,18 @@ TEST_CASE("D3D12 mesh transform state rejects non-finite uniform data", "[RHI][D
     CHECK_THROWS_AS(state.GetForDraw(), std::runtime_error);
 }
 
+TEST_CASE("D3D12 mesh transform state rejects a non-finite normal matrix", "[RHI][D3D12][NormalTransform]")
+{
+    Ant::D3D12::D3D12MeshTransformState state;
+    Ant::RHI::MeshUniformData uniformData;
+    uniformData.m_Primitive.m_NormalToWorld[5] =
+        std::numeric_limits<float>::infinity();
+
+    state.Set(uniformData);
+
+    CHECK_THROWS_AS(state.GetForDraw(), std::runtime_error);
+}
+
 TEST_CASE("D3D12 mesh transform state accepts finite uniform data", "[RHI][D3D12]")
 {
     Ant::D3D12::D3D12MeshTransformState state;
@@ -44,12 +56,21 @@ TEST_CASE("D3D12 mesh transform state adapts legacy transform constants", "[RHI]
 {
     Ant::D3D12::D3D12MeshTransformState state;
     Ant::RHI::MeshTransformConstants constants;
+    constants.m_LocalToWorld[0] = 2.0f;
+    constants.m_LocalToWorld[5] = 1.0f;
+    constants.m_LocalToWorld[10] = 0.5f;
+    constants.m_NormalToWorld[0] = 0.5f;
+    constants.m_NormalToWorld[5] = 1.0f;
+    constants.m_NormalToWorld[10] = 2.0f;
     constants.m_LocalToWorld[12] = 7.0f;
     constants.m_ViewProjection[5] = 3.0f;
 
     state.Set(constants);
 
     CHECK(state.GetForDraw().m_Primitive.m_LocalToWorld[12] == Catch::Approx(7.0f));
+    CHECK(state.GetForDraw().m_Primitive.m_NormalToWorld[0] == Catch::Approx(0.5f));
+    CHECK(state.GetForDraw().m_Primitive.m_NormalToWorld[5] == Catch::Approx(1.0f));
+    CHECK(state.GetForDraw().m_Primitive.m_NormalToWorld[10] == Catch::Approx(2.0f));
     CHECK(state.GetForDraw().m_Primitive.m_PreviousLocalToWorld[12] == Catch::Approx(7.0f));
     CHECK(state.GetForDraw().m_View.m_ViewProjection[5] == Catch::Approx(3.0f));
 }

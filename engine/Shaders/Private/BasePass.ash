@@ -1,6 +1,7 @@
 cbuffer MeshPrimitiveUniformData : register(b0)
 {
     row_major float4x4 LocalToWorld;
+    row_major float4x4 NormalToWorld;
     row_major float4x4 PreviousLocalToWorld;
     float4 BoundsOrigin;
     float4 BoundsExtent;
@@ -50,7 +51,7 @@ PSInput VSMain(VSInput input)
     PSInput output;
     output.Position = mul(mul(float4(input.Position, 1.0f), LocalToWorld), ViewProjection);
     output.UV = input.UV;
-    output.Normal = normalize(mul(float4(input.Normal, 0.0f), LocalToWorld).xyz);
+    output.Normal = normalize(mul(float4(input.Normal, 0.0f), NormalToWorld).xyz);
     return output;
 }
 

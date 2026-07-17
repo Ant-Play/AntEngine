@@ -31,6 +31,7 @@ namespace Ant::D3D12
             && IsFiniteFloatArray(uniformData.m_View.m_ViewportSize, 4)
             && IsFiniteFloatArray(uniformData.m_View.m_TemporalJitter, 4)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_LocalToWorld, 16)
+            && IsFiniteFloatArray(uniformData.m_Primitive.m_NormalToWorld, 16)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_PreviousLocalToWorld, 16)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_BoundsOrigin, 4)
             && IsFiniteFloatArray(uniformData.m_Primitive.m_BoundsExtent, 4)
@@ -59,6 +60,7 @@ namespace Ant::D3D12
             for (std::size_t index = 0; index < 16; ++index)
             {
                 uniformData.m_Primitive.m_LocalToWorld[index] = constants.m_LocalToWorld[index];
+                uniformData.m_Primitive.m_NormalToWorld[index] = constants.m_NormalToWorld[index];
                 uniformData.m_Primitive.m_PreviousLocalToWorld[index] = constants.m_LocalToWorld[index];
                 uniformData.m_View.m_ViewProjection[index] = constants.m_ViewProjection[index];
             }

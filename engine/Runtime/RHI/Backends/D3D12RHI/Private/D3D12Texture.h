@@ -2,6 +2,7 @@
 
 #include "D3D12DepthBuffer.h"
 #include "D3D12Helpers.h"
+#include "D3D12RHI.h"
 #include "D3D12ShaderVisibleDescriptorAllocator.h"
 
 #include "RHIResource.h"
@@ -17,12 +18,6 @@ namespace Ant::D3D12
     class D3D12CommandQueue;
     class D3D12Device;
     class D3D12Texture;
-
-    struct D3D12TextureReadback
-    {
-        std::vector<std::uint8_t> m_Pixels;
-        std::uint32_t m_RowPitchInBytes = 0;
-    };
 
     class D3D12ShaderVisibleDescriptorLease final
     {

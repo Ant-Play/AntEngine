@@ -1,12 +1,15 @@
 #include "BasePassProcessor.h"
 #include "ForwardLightUniformData.h"
 #include "MeshBatch.h"
+#include "NormalTransform.h"
 #include "PrimitiveUniformData.h"
 #include "RenderMesh.h"
 #include "RHIDevice.h"
 #include "ViewUniformData.h"
 
 #include "Math/Color.h"
+#include "Math/Matrix.h"
+#include "Math/Vector.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -155,6 +158,101 @@ TEST_CASE("BasePassProcessor submits mesh uniform data before drawing a batch", 
     CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_DirectionAndEnabled[3] == Catch::Approx(1.0f));
     CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_ColorAndIntensity[0] == Catch::Approx(0.5f));
     CHECK(commandList.m_LastMeshUniformData.m_ForwardLight.m_ColorAndIntensity[3] == Catch::Approx(2.0f));
+}
+
+TEST_CASE("BasePass normal transform uses inverse transpose for nonuniform scale", "[Renderer][NormalTransform]")
+{
+    const Ant::Math::Matrix4x4 localToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 1.0, 0.5)) *
+        Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(25.0, 0.0, 0.0);
+    const Ant::Render::NormalToWorldResult result =
+        Ant::Render::BuildNormalToWorld(localToWorld);
+    const Ant::Math::Matrix4x4 expected = localToWorld.Inverse().Transposed();
+
+    CHECK_FALSE(result.m_bUsedSingularFallback);
+    CHECK(result.m_NormalToWorld.IsNearlyEqual(expected, 1.0e-10));
+
+    const Ant::Math::Vector3 localNormal = Ant::Math::Vector3(1.0, 1.0, 1.0).Normalized();
+    const Ant::Math::Vector3 localTangentA = Ant::Math::Vector3(1.0, -1.0, 0.0).Normalized();
+    const Ant::Math::Vector3 localTangentB = Ant::Math::Vector3(1.0, 1.0, -2.0).Normalized();
+    const Ant::Math::Vector3 worldNormal =
+        result.m_NormalToWorld.TransformVector(localNormal).Normalized();
+    const Ant::Math::Vector3 worldTangentA = localToWorld.TransformVector(localTangentA);
+    const Ant::Math::Vector3 worldTangentB = localToWorld.TransformVector(localTangentB);
+
+    CHECK(worldNormal.Length() == Catch::Approx(1.0).margin(1.0e-10));
+    CHECK(worldNormal.Dot(worldTangentA) == Catch::Approx(0.0).margin(1.0e-10));
+    CHECK(worldNormal.Dot(worldTangentB) == Catch::Approx(0.0).margin(1.0e-10));
+}
+
+TEST_CASE("BasePass normal transform falls back safely for singular scale", "[Renderer][NormalTransform]")
+{
+    const Ant::Math::Matrix4x4 localToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(0.0, 1.0, 0.5));
+    const Ant::Render::NormalToWorldResult result =
+        Ant::Render::BuildNormalToWorld(localToWorld);
+
+    REQUIRE(result.m_bUsedSingularFallback);
+    CHECK_FALSE(result.m_NormalToWorld.ContainsNaN());
+
+    const Ant::Math::Vector3 xAxis = result.m_NormalToWorld.GetScaledAxis(Ant::Math::MatrixAxis::X);
+    const Ant::Math::Vector3 yAxis = result.m_NormalToWorld.GetScaledAxis(Ant::Math::MatrixAxis::Y);
+    const Ant::Math::Vector3 zAxis = result.m_NormalToWorld.GetScaledAxis(Ant::Math::MatrixAxis::Z);
+    CHECK(xAxis.Length() == Catch::Approx(1.0).margin(1.0e-10));
+    CHECK(yAxis.Length() == Catch::Approx(1.0).margin(1.0e-10));
+    CHECK(zAxis.Length() == Catch::Approx(1.0).margin(1.0e-10));
+    CHECK(xAxis.Dot(yAxis) == Catch::Approx(0.0).margin(1.0e-10));
+    CHECK(xAxis.Dot(zAxis) == Catch::Approx(0.0).margin(1.0e-10));
+    CHECK(yAxis.Dot(zAxis) == Catch::Approx(0.0).margin(1.0e-10));
+    CHECK(result.m_NormalToWorld.RotDeterminant() == Catch::Approx(1.0).margin(1.0e-10));
+    CHECK(xAxis.IsNearlyEqual(Ant::Math::Vector3::UnitX(), 1.0e-10));
+    CHECK(yAxis.IsNearlyEqual(Ant::Math::Vector3::UnitY(), 1.0e-10));
+    CHECK(zAxis.IsNearlyEqual(Ant::Math::Vector3::UnitZ(), 1.0e-10));
+}
+
+TEST_CASE("BasePass singular normal fallback preserves recoverable rotation", "[Renderer][NormalTransform]")
+{
+    const Ant::Math::Matrix4x4 rotation =
+        Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(30.0, 20.0, 10.0);
+    const Ant::Math::Matrix4x4 localToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(0.0, 1.0, 0.5)) * rotation;
+
+    const Ant::Render::NormalToWorldResult result =
+        Ant::Render::BuildNormalToWorld(localToWorld);
+
+    REQUIRE(result.m_bUsedSingularFallback);
+    CHECK(result.m_NormalToWorld.IsNearlyEqual(rotation, 1.0e-10));
+    CHECK(result.m_NormalToWorld.RotDeterminant() == Catch::Approx(1.0).margin(1.0e-10));
+}
+
+TEST_CASE("BasePass singular fallback is invariant to uniformly tiny scale", "[Renderer][NormalTransform]")
+{
+    const Ant::Math::Matrix4x4 rotation =
+        Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(30.0, 20.0, 10.0);
+    const Ant::Math::Matrix4x4 localToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(1.0e-5, 1.0e-5, 1.0e-5)) * rotation;
+
+    const Ant::Render::NormalToWorldResult result =
+        Ant::Render::BuildNormalToWorld(localToWorld);
+
+    REQUIRE(result.m_bUsedSingularFallback);
+    CHECK(result.m_NormalToWorld.IsNearlyEqual(rotation, 1.0e-10));
+    CHECK(result.m_NormalToWorld.RotDeterminant() == Catch::Approx(1.0).margin(1.0e-10));
+}
+
+TEST_CASE("BasePass singular fallback recovers a tiny surviving axis pair", "[Renderer][NormalTransform]")
+{
+    const Ant::Math::Matrix4x4 rotation =
+        Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(30.0, 20.0, 10.0);
+    const Ant::Math::Matrix4x4 localToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(0.0, 1.0e-12, 5.0e-13)) * rotation;
+
+    const Ant::Render::NormalToWorldResult result =
+        Ant::Render::BuildNormalToWorld(localToWorld);
+
+    REQUIRE(result.m_bUsedSingularFallback);
+    CHECK(result.m_NormalToWorld.IsNearlyEqual(rotation, 1.0e-10));
+    CHECK(result.m_NormalToWorld.RotDeterminant() == Catch::Approx(1.0).margin(1.0e-10));
 }
 
 TEST_CASE("BasePassProcessor skips invalid batches", "[Renderer]")

@@ -12,6 +12,8 @@
 #include "TextureAsset.h"
 #include "World.h"
 
+#include "Logging/Log.h"
+
 #include <catch_amalgamated.hpp>
 
 #include <algorithm>
@@ -580,7 +582,10 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     Ant::Scene::CameraComponent& camera = cameraActor->AddComponent<Ant::Scene::CameraComponent>();
     camera.SetPerspective(70.0, 16.0 / 9.0, 0.1, 1000.0);
     Ant::Scene::StaticMeshComponent& staticMesh = meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
-    staticMesh.SetRelativeLocation(Ant::Math::Vector3(0.0, 0.0, 6.0));
+    Ant::Math::Transform meshTransform = Ant::Math::Transform::Identity();
+    meshTransform.SetPosition(Ant::Math::Vector3(0.0, 0.0, 6.0));
+    meshTransform.SetScale(Ant::Math::Vector3(2.0, 1.0, 0.5));
+    staticMesh.SetRelativeTransform(meshTransform);
     staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
     staticMesh.SetMaterialBaseColor(Ant::Math::LinearColor(0.1f, 0.3f, 0.7f, 1.0f));
 
@@ -608,14 +613,17 @@ TEST_CASE("SceneRenderer extracts camera and static mesh components into drawabl
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[12] == Catch::Approx(0.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[13] == Catch::Approx(0.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[14] == Catch::Approx(6.0f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_NormalToWorld[0] == Catch::Approx(0.5f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_NormalToWorld[5] == Catch::Approx(1.0f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_NormalToWorld[10] == Catch::Approx(2.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_PreviousLocalToWorld[12] == Catch::Approx(0.0f));
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsOrigin[0] == Catch::Approx(0.5f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsOrigin[0] == Catch::Approx(1.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsOrigin[1] == Catch::Approx(0.5f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsOrigin[2] == Catch::Approx(6.0f));
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsExtent[0] == Catch::Approx(0.5f));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsExtent[0] == Catch::Approx(1.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsExtent[1] == Catch::Approx(0.5f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsExtent[2] == Catch::Approx(0.0f));
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsRadius == Catch::Approx(std::sqrt(0.5f)));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_BoundsRadius == Catch::Approx(std::sqrt(1.25f)));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[0] == Catch::Approx(0.1f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.3f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.7f));
@@ -759,6 +767,58 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.2f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.1f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.0f));
+}
+
+TEST_CASE("SceneRenderer warns once for each singular transform revision", "[Renderer][NormalTransform][Log]")
+{
+    auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
+        std::vector<Ant::Asset::StaticMeshVertex>{
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(1.0, 0.0, 0.0) },
+            Ant::Asset::StaticMeshVertex{ Ant::Math::Vector3(0.0, 1.0, 0.0) },
+        },
+        std::vector<std::uint32_t>{ 0u, 1u, 2u });
+    RendererAssetLibrary assets;
+    assets.RegisterStaticMesh("Meshes/Singular.antmesh", mesh);
+    const Ant::Asset::AssetHandle meshAssetHandle = assets.Load("Meshes/Singular.antmesh");
+
+    Ant::Scene::World world;
+    Ant::Scene::Actor* meshActor = world.ResolveActor(world.SpawnActor("SingularMesh"));
+    REQUIRE(meshActor != nullptr);
+    Ant::Scene::StaticMeshComponent& staticMesh =
+        meshActor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    staticMesh.SetLoadedStaticMeshHandle(meshAssetHandle);
+    Ant::Math::Transform transform = Ant::Math::Transform::Identity();
+    transform.SetPosition(Ant::Math::Vector3(0.0, 0.0, 6.0));
+    transform.SetScale(Ant::Math::Vector3(0.0, 1.0, 0.5));
+    staticMesh.SetRelativeTransform(transform);
+
+    struct LoggerReset final
+    {
+        ~LoggerReset() { Ant::Core::Logger::Get().ResetToDefaultSinks(); }
+    } loggerReset;
+    Ant::SharedPtr<Ant::Core::RingBufferLogSink> logSink =
+        Ant::Core::MakeRingBufferLogSink(16);
+    Ant::Core::Logger::Get().ClearSinks();
+    Ant::Core::Logger::Get().AddSink(logSink);
+
+    TestDevice device;
+    Ant::Render::SceneRenderer sceneRenderer;
+    sceneRenderer.SetAssetManager(&assets.GetManager());
+    REQUIRE(sceneRenderer.Build(device, world));
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+    staticMesh.SetRelativeLocation(Ant::Math::Vector3(0.0, 0.0, 7.0));
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+
+    const std::vector<Ant::Core::LogRecord> records = logSink->Snapshot();
+    const std::size_t warningCount = static_cast<std::size_t>(std::count_if(
+        records.begin(),
+        records.end(),
+        [](const Ant::Core::LogRecord& record)
+        {
+            return record.m_Message.starts_with("Singular normal transform fallback actor=SingularMesh revision=");
+        }));
+    CHECK(warningCount == 2u);
 }
 
 TEST_CASE("SceneRenderer SyncWorld updates material assets without rebuilding mesh buffers", "[Renderer][Material]")

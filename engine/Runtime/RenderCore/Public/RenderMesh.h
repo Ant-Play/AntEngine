@@ -1,6 +1,7 @@
 #pragma once
 
 #include "RenderCamera.h"
+#include "NormalTransform.h"
 #include "RHIFrame.h"
 #include "RHIResource.h"
 
@@ -57,6 +58,9 @@ namespace Ant::Render
         {
             Ant::RHI::MeshTransformConstants constants;
             CopyMatrixToFloatArray(m_LocalToWorld, constants.m_LocalToWorld);
+            CopyMatrixToFloatArray(
+                BuildNormalToWorld(m_LocalToWorld).m_NormalToWorld,
+                constants.m_NormalToWorld);
             CopyMatrixToFloatArray(camera.m_ViewProjectionMatrix, constants.m_ViewProjection);
             return constants;
         }

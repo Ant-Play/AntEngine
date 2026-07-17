@@ -29,6 +29,9 @@ TEST_CASE("D3D12 mesh uniform upload packs explicit primitive and view fields", 
 {
     Ant::RHI::MeshUniformData uniformData;
     uniformData.m_Primitive.m_LocalToWorld[12] = 4.0f;
+    uniformData.m_Primitive.m_NormalToWorld[0] = 0.5f;
+    uniformData.m_Primitive.m_NormalToWorld[5] = 1.0f;
+    uniformData.m_Primitive.m_NormalToWorld[10] = 2.0f;
     uniformData.m_Primitive.m_PreviousLocalToWorld[13] = -2.0f;
     uniformData.m_Primitive.m_BoundsOrigin[1] = 5.0f;
     uniformData.m_Primitive.m_BoundsExtent[2] = 6.0f;
@@ -60,6 +63,9 @@ TEST_CASE("D3D12 mesh uniform upload packs explicit primitive and view fields", 
         Ant::D3D12::MakeD3D12ForwardLightUniformConstants(uniformData.m_ForwardLight);
 
     CHECK(primitiveConstants.m_LocalToWorld[12] == Catch::Approx(4.0f));
+    CHECK(primitiveConstants.m_NormalToWorld[0] == Catch::Approx(0.5f));
+    CHECK(primitiveConstants.m_NormalToWorld[5] == Catch::Approx(1.0f));
+    CHECK(primitiveConstants.m_NormalToWorld[10] == Catch::Approx(2.0f));
     CHECK(primitiveConstants.m_PreviousLocalToWorld[13] == Catch::Approx(-2.0f));
     CHECK(primitiveConstants.m_BoundsOrigin[1] == Catch::Approx(5.0f));
     CHECK(primitiveConstants.m_BoundsExtent[2] == Catch::Approx(6.0f));

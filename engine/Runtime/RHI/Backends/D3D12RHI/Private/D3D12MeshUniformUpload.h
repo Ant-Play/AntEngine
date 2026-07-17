@@ -21,6 +21,7 @@ namespace Ant::D3D12
     struct D3D12MeshPrimitiveUniformConstants
     {
         float m_LocalToWorld[16] = {};
+        float m_NormalToWorld[16] = {};
         float m_PreviousLocalToWorld[16] = {};
         float m_BoundsOrigin[4] = {};
         float m_BoundsExtent[4] = {};

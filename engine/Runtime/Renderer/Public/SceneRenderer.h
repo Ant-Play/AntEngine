@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ForwardLightUniformData.h"
+#include "NormalTransform.h"
 #include "RenderCamera.h"
 #include "RenderGraphBuilder.h"
 #include "RenderScene.h"

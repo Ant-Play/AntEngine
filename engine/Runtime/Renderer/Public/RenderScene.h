@@ -98,6 +98,7 @@ namespace Ant::Render
         Ant::UniquePtr<StaticMeshRenderResource> m_Resource;
         Ant::UniquePtr<MaterialRenderResource> m_MaterialResource;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
+        Ant::Math::Matrix4x4 m_NormalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::LinearColor m_MaterialBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
         std::uint64_t m_TransformRevision = 0;

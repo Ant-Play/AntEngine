@@ -4,9 +4,16 @@
 
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 namespace Ant::D3D12
 {
+    struct D3D12TextureReadback
+    {
+        std::vector<std::uint8_t> m_Pixels;
+        std::uint32_t m_RowPitchInBytes = 0;
+    };
+
     class IImGuiD3D12Bridge
     {
     public:
@@ -33,6 +40,8 @@ namespace Ant::D3D12
 
     Ant::UniquePtr<Ant::RHI::IRHIDevice> CreateD3D12Device(
         const Ant::RHI::DeviceDesc& desc);
+    [[nodiscard]] D3D12TextureReadback ReadbackTexturePixels(
+        Ant::RHI::IRHITexture& texture);
     void RegisterD3D12Backend();
 
     inline IImGuiD3D12Bridge* GetImGuiD3D12Bridge(

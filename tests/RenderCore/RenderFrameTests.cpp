@@ -108,7 +108,9 @@ TEST_CASE("RenderMesh converts plain render packet data to an RHI draw", "[Rende
         .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
         .m_IndexCount = 3,
     };
-    mesh.m_LocalToWorld = Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(10.0, 20.0, 30.0));
+    mesh.m_LocalToWorld =
+        Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 1.0, 0.5)) *
+        Ant::Math::Matrix4x4::Translation(Ant::Math::Vector3(10.0, 20.0, 30.0));
 
     REQUIRE(mesh.IsValid());
     const Ant::RHI::DrawMeshDesc draw = mesh.ToDrawMeshDesc();
@@ -132,6 +134,9 @@ TEST_CASE("RenderMesh converts plain render packet data to an RHI draw", "[Rende
     CHECK(constants.m_LocalToWorld[12] == Catch::Approx(10.0f));
     CHECK(constants.m_LocalToWorld[13] == Catch::Approx(20.0f));
     CHECK(constants.m_LocalToWorld[14] == Catch::Approx(30.0f));
+    CHECK(constants.m_NormalToWorld[0] == Catch::Approx(0.5f));
+    CHECK(constants.m_NormalToWorld[5] == Catch::Approx(1.0f));
+    CHECK(constants.m_NormalToWorld[10] == Catch::Approx(2.0f));
     CHECK(constants.m_ViewProjection[0] == Catch::Approx(2.0f));
     CHECK(constants.m_ViewProjection[5] == Catch::Approx(3.0f));
 }

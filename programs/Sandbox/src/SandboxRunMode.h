@@ -18,10 +18,13 @@ namespace Ant::Sandbox
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
         bool m_bSmokeResize = false;
+        bool m_bSmokeNormalProof = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
+        std::string m_CapturePath =
+            "out/validation/foundation-closure/nonuniform-normal.ppm";
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -79,18 +82,44 @@ namespace Ant::Sandbox
         return ANT_DEFAULT_PROJECT_FILE;
     }
 
+    inline std::string ResolveCaptureArgument(int argc, char** argv)
+    {
+        constexpr std::string_view Prefix = "--capture=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument == "--capture")
+            {
+                if (index + 1 >= argc)
+                {
+                    return {};
+                }
+                const std::string_view value(argv[index + 1]);
+                return value.empty() || value.starts_with("--") ? std::string{} : std::string(value);
+            }
+            if (argument.starts_with(Prefix))
+            {
+                return std::string(argument.substr(Prefix.size()));
+            }
+        }
+        return "out/validation/foundation-closure/nonuniform-normal.ppm";
+    }
+
     inline SandboxRunMode ResolveSandboxRunMode(int argc, char** argv)
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
         const bool bSmokeRender = HasArgument(argc, argv, "--smoke-render");
         const bool bSmokeResize = HasArgument(argc, argv, "--smoke-resize");
+        const bool bSmokeNormalProof = HasArgument(argc, argv, "--smoke-normal-proof");
         const bool bStressRender = HasArgument(argc, argv, "--stress-render");
         const bool bDebugUI = HasArgument(argc, argv, "--debug-ui");
 
         SandboxRunMode mode;
-        mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize || bStressRender;
+        mode.m_bEnableRenderer =
+            !bSmokeNormalProof && (!bSmoke || bSmokeRender || bSmokeResize || bStressRender);
         mode.m_bEnableDynamicScene = bSmokeRender || bSmokeResize || bStressRender;
         mode.m_bSmokeResize = bSmokeResize;
+        mode.m_bSmokeNormalProof = bSmokeNormalProof;
         if (HasArgument(argc, argv, "--rhi=null"))
         {
             mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;
@@ -103,11 +132,14 @@ namespace Ant::Sandbox
             mode.m_bEnableRenderer &&
             bDebugUI &&
             mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
-        mode.m_MaxFrames = bStressRender
-            ? 16u
-            : (bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u));
+        mode.m_MaxFrames = bSmokeNormalProof
+            ? 1u
+            : (bStressRender
+                ? 16u
+                : (bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u)));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
+        mode.m_CapturePath = ResolveCaptureArgument(argc, argv);
         return mode;
     }
 }

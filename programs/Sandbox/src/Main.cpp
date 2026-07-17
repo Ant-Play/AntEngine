@@ -30,6 +30,7 @@
 #include "SandboxDemoScene.h"
 #include "SandboxAssetImporter.h"
 #include "SandboxDynamicScene.h"
+#include "SandboxNormalProof.h"
 #include "SandboxRunMode.h"
 
 #include <cstdint>
@@ -244,16 +245,20 @@ namespace
             bool bEnableDebugUI,
             bool bEnableDynamicScene,
             bool bSmokeResize,
+            bool bSmokeNormalProof,
             Ant::RHI::RHIBackendType rhiBackend,
-            std::filesystem::path projectFile)
+            std::filesystem::path projectFile,
+            std::filesystem::path capturePath)
             : m_TypeRegistry(CreateSandboxTypeRegistry())
             , m_ProjectFile(std::move(projectFile))
+            , m_CapturePath(std::move(capturePath))
             , m_AssetImporter(CreateSandboxAssetImporter(m_TypeRegistry))
             , m_AssetManager(m_AssetRegistry, m_AssetImporter)
             , m_bEnableRenderer(bEnableRenderer)
             , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
             , m_bSmokeResize(bSmokeResize)
+            , m_bSmokeNormalProof(bSmokeNormalProof)
             , m_RHIBackend(rhiBackend)
         {
         }
@@ -384,6 +389,11 @@ namespace
                 Ant::Core::GetEngineVersion());
             ANT_LOG(LogSandbox, Display, "Vector3 dot: {}", left.Dot(right));
 
+            if (m_bSmokeNormalProof)
+            {
+                return Ant::Sandbox::RunNormalProof(m_RHIBackend, m_CapturePath);
+            }
+
             const Ant::Status projectOpenStatus = OpenProject();
             if (!projectOpenStatus)
             {
@@ -494,6 +504,7 @@ namespace
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
         std::filesystem::path m_ProjectFile;
+        std::filesystem::path m_CapturePath;
         Ant::Project::ProjectContext m_ProjectContext;
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::Asset::AssetImporter m_AssetImporter;
@@ -507,6 +518,7 @@ namespace
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
         bool m_bSmokeResize = false;
+        bool m_bSmokeNormalProof = false;
         std::uint32_t m_ResizeSmokeFrame = 0;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
     };
@@ -541,8 +553,10 @@ int main(int argc, char** argv)
                 runMode.m_bEnableDebugUI,
                 runMode.m_bEnableDynamicScene,
                 runMode.m_bSmokeResize,
+                runMode.m_bSmokeNormalProof,
                 runMode.m_RHIBackend,
-                runMode.m_ProjectFile);
+                runMode.m_ProjectFile,
+                runMode.m_CapturePath);
 
             Ant::Application::EngineLoopDesc desc;
             desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";

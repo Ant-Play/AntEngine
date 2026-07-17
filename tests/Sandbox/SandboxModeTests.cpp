@@ -148,6 +148,24 @@ TEST_CASE("Sandbox resize smoke suspends and restores across bounded frames", "[
     CHECK(mode.m_MaxFrames == 5);
 }
 
+TEST_CASE("Sandbox normal proof owns a bounded D3D12 capture path", "[Sandbox][NormalProof]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeNormal[] = "--smoke-normal-proof";
+    char d3d12[] = "--rhi=d3d12";
+    char capture[] = "--capture=out/validation/foundation-closure/nonuniform-normal.ppm";
+    char* argv[] = {Arg(executable), Arg(smokeNormal), Arg(d3d12), Arg(capture)};
+
+    const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(4, argv);
+
+    CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK(mode.m_bSmokeNormalProof);
+    CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::D3D12);
+    CHECK(mode.m_MaxFrames == 1);
+    CHECK(mode.m_CapturePath ==
+        "out/validation/foundation-closure/nonuniform-normal.ppm");
+}
+
 TEST_CASE("Sandbox debug UI render smoke opts into DebugUI", "[Sandbox]")
 {
     char executable[] = "AntSandbox.exe";

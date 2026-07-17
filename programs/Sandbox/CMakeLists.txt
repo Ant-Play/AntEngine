@@ -3,6 +3,9 @@ add_executable(AntSandbox
   src/SandboxAssetImporter.h
   src/SandboxDemoScene.h
   src/SandboxDynamicScene.h
+  src/SandboxNormalProof.cpp
+  src/SandboxNormalProof.h
+  src/SandboxRunMode.h
 )
 
 target_link_libraries(AntSandbox PRIVATE
@@ -132,6 +135,51 @@ endif()
     )
 
     add_test(NAME AntSandboxRenderStress COMMAND AntSandbox --stress-render)
+
+    file(GENERATE
+      OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/VerifyNormalProof.cmake"
+      CONTENT [=[
+execute_process(
+  COMMAND "${ANT_NORMAL_PROOF_EXECUTABLE}"
+    --smoke-normal-proof
+    --rhi=d3d12
+    "--capture=${ANT_NORMAL_PROOF_CAPTURE}"
+  RESULT_VARIABLE result
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE error
+)
+string(CONCAT output "${output}" "${error}")
+if(NOT "${result}" STREQUAL "0")
+  message(FATAL_ERROR "Normal proof exited with '${result}'\n${output}")
+endif()
+if(NOT output MATCHES "NormalProofResult program=AntSandbox success=true samples=4 tolerance=0.02")
+  message(FATAL_ERROR "Normal proof success record was not found\n${output}")
+endif()
+if(output MATCHES "NormalProofResult program=AntSandbox success=false")
+  message(FATAL_ERROR "Normal proof emitted a failure record\n${output}")
+endif()
+if(NOT EXISTS "${ANT_NORMAL_PROOF_CAPTURE}")
+  message(FATAL_ERROR "Normal proof capture was not written\n${output}")
+endif()
+get_filename_component(output_directory "${ANT_NORMAL_PROOF_CAPTURE}" DIRECTORY)
+set(metrics_path "${output_directory}/nonuniform-normal-metrics.txt")
+if(NOT EXISTS "${metrics_path}")
+  message(FATAL_ERROR "Normal proof metrics were not written\n${output}")
+endif()
+file(READ "${metrics_path}" metrics)
+if(NOT metrics MATCHES "success=true")
+  message(FATAL_ERROR "Normal proof metrics did not pass\n${metrics}\n${output}")
+endif()
+message(STATUS "${output}")
+]=]
+    )
+    add_test(
+      NAME AntSandboxD3D12NormalProof
+      COMMAND "${CMAKE_COMMAND}"
+        "-DANT_NORMAL_PROOF_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+        "-DANT_NORMAL_PROOF_CAPTURE=${PROJECT_SOURCE_DIR}/out/validation/foundation-closure/nonuniform-normal.ppm"
+        -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyNormalProof.cmake"
+    )
 
     add_test(
       NAME AntSandboxNullRHIResizeSmoke

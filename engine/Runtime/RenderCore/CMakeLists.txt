@@ -3,6 +3,7 @@ add_library(AntRenderCore STATIC
   Public/FrameRenderContext.h
   Public/ForwardLightUniformData.h
   Public/MeshBatch.h
+  Public/NormalTransform.h
   Public/PrimitiveUniformData.h
   Public/RenderCamera.h
   Public/RenderFrame.h
@@ -14,6 +15,7 @@ add_library(AntRenderCore STATIC
   Public/RenderResource.h
   Public/RenderRelativeMatrix.h
   Public/ViewUniformData.h
+  Private/NormalTransform.cpp
   Private/RenderFrame.cpp
   Private/RenderGraphBuilder.cpp
   Private/RenderResource.cpp

@@ -127,6 +127,7 @@ namespace Ant::D3D12
     {
         D3D12MeshPrimitiveUniformConstants constants;
         CopyFloat4x4(constants.m_LocalToWorld, uniformData.m_LocalToWorld);
+        CopyFloat4x4(constants.m_NormalToWorld, uniformData.m_NormalToWorld);
         CopyFloat4x4(constants.m_PreviousLocalToWorld, uniformData.m_PreviousLocalToWorld);
         CopyFloat4(constants.m_BoundsOrigin, uniformData.m_BoundsOrigin);
         CopyFloat4(constants.m_BoundsExtent, uniformData.m_BoundsExtent);

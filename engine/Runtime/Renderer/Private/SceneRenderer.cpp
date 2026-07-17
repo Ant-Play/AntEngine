@@ -16,14 +16,17 @@
 #include "ViewUniformData.h"
 #include "World.h"
 
+#include "Logging/Log.h"
 #include "Math/Bounds.h"
 
-#include <array>
 #include <algorithm>
+#include <array>
 #include <memory>
 #include <string>
 #include <utility>
 #include <vector>
+
+ANT_DEFINE_LOG_CATEGORY_STATIC(LogSceneRenderer, Log, VeryVerbose);
 
 namespace Ant::Render
 {
@@ -302,6 +305,8 @@ namespace Ant::Render
                             actor.GetDebugLabel() + ".StaticMesh" + std::to_string(staticMeshIndex);
                         const Ant::Math::Matrix4x4 localToWorld =
                             staticMeshComponent->GetWorldTransform().ToMatrixWithScale();
+                        const std::uint64_t transformRevision =
+                            staticMeshComponent->GetTransformRevision();
 
                         RenderPrimitive* primitive = m_RenderScene.FindPrimitive(key);
                         if (primitive == nullptr)
@@ -318,7 +323,18 @@ namespace Ant::Render
                             primitive->m_Resource = std::move(resource);
                             primitive->m_LocalToWorld = localToWorld;
                             primitive->m_PreviousLocalToWorld = localToWorld;
-                            primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
+                            const NormalToWorldResult normalResult = BuildNormalToWorld(localToWorld);
+                            primitive->m_NormalToWorld = normalResult.m_NormalToWorld;
+                            primitive->m_TransformRevision = transformRevision;
+                            if (normalResult.m_bUsedSingularFallback)
+                            {
+                                ANT_LOG(
+                                    LogSceneRenderer,
+                                    Warning,
+                                    "Singular normal transform fallback actor={} revision={}",
+                                    actor.GetDebugLabel(),
+                                    transformRevision);
+                            }
                             primitive->m_StaticMeshRevision = staticMeshComponent->GetStaticMeshRevision();
                             if (!RebuildMaterialResource(
                                     device,
@@ -373,8 +389,22 @@ namespace Ant::Render
                                 }
                             }
 
-                            primitive->SetLocalToWorld(localToWorld);
-                            primitive->m_TransformRevision = staticMeshComponent->GetTransformRevision();
+                            if (primitive->m_TransformRevision != transformRevision)
+                            {
+                                primitive->SetLocalToWorld(localToWorld);
+                                const NormalToWorldResult normalResult = BuildNormalToWorld(localToWorld);
+                                primitive->m_NormalToWorld = normalResult.m_NormalToWorld;
+                                primitive->m_TransformRevision = transformRevision;
+                                if (normalResult.m_bUsedSingularFallback)
+                                {
+                                    ANT_LOG(
+                                        LogSceneRenderer,
+                                        Warning,
+                                        "Singular normal transform fallback actor={} revision={}",
+                                        actor.GetDebugLabel(),
+                                        transformRevision);
+                                }
+                            }
                         }
 
                         m_RenderScene.MarkSeen(*primitive, syncSerial);
@@ -443,6 +473,7 @@ namespace Ant::Render
             mesh.m_LocalToWorld = primitive.m_LocalToWorld;
             const PrimitiveUniformData primitiveUniformData{
                 .m_LocalToWorld = primitive.m_LocalToWorld,
+                .m_NormalToWorld = primitive.m_NormalToWorld,
                 .m_PreviousLocalToWorld = primitive.m_PreviousLocalToWorld,
                 .m_BoundsOrigin = visiblePrimitive.m_WorldBounds.Origin(),
                 .m_BoundsExtent = visiblePrimitive.m_WorldBounds.BoxExtent(),
