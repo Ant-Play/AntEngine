@@ -132,5 +132,14 @@ endif()
     )
 
     add_test(NAME AntSandboxRenderStress COMMAND AntSandbox --stress-render)
+
+    add_test(
+      NAME AntSandboxNullRHIResizeSmoke
+      COMMAND AntSandbox --smoke-resize --rhi=null
+    )
+    set_tests_properties(AntSandboxNullRHIResizeSmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION
+        "ResizeSmokeResult program=AntSandbox success=true suspended=2 resizes=1 presented=3"
+    )
   endif()
 endif()

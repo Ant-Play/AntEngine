@@ -32,6 +32,25 @@ namespace Ant::DebugUI
 
 namespace Ant::Render
 {
+    class FirstLightRenderSurfaceState final
+    {
+    public:
+        void RequestResize(std::uint32_t width, std::uint32_t height) noexcept;
+        [[nodiscard]] bool PrepareFrame(Ant::RHI::IRHISwapChain& swapChain);
+        [[nodiscard]] bool IsSuspended() const noexcept;
+        [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
+        [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
+        void Reset() noexcept;
+
+    private:
+        std::uint32_t m_PendingWidth = 0;
+        std::uint32_t m_PendingHeight = 0;
+        bool m_bHasPendingResize = false;
+        bool m_bSuspended = false;
+        std::uint64_t m_SuspendedFrameCount = 0;
+        std::uint64_t m_AppliedResizeCount = 0;
+    };
+
     struct FirstLightRendererDesc
     {
         bool m_bEnableDebugLayer = true;
@@ -62,6 +81,9 @@ namespace Ant::Render
         void Shutdown();
 
         [[nodiscard]] const std::string& GetAdapterName() const noexcept;
+        [[nodiscard]] std::uint64_t GetCompletedFrameCount() const noexcept;
+        [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
+        [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
 
     private:
         bool TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc);
@@ -78,6 +100,7 @@ namespace Ant::Render
         Ant::UniquePtr<Ant::Render::SceneRenderer> m_SceneRenderer;
         Ant::UniquePtr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
         Ant::Render::RenderFrame m_RenderFrame;
+        FirstLightRenderSurfaceState m_RenderSurface;
         std::string m_AdapterName;
         std::uint32_t m_EditorViewportTextureWidth = 0;
         std::uint32_t m_EditorViewportTextureHeight = 0;

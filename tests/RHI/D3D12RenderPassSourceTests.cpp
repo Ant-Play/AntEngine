@@ -49,6 +49,15 @@ TEST_CASE("D3D12 swap-chain render pass owns lazy depth attachments", "[RHI][D3D
     CHECK(swapChainSource.find("m_CommandQueue)") != std::string::npos);
 }
 
+TEST_CASE("D3D12 swap chain rejects direct zero-extent resize", "[RHI][D3D12][Resize]")
+{
+    const std::string swapChainSource = ReadD3D12PrivateSource("D3D12SwapChain.cpp");
+
+    CHECK(swapChainSource.find("resize dimensions must be non-zero") != std::string::npos);
+    CHECK(swapChainSource.find("std::max(width, 1u)") == std::string::npos);
+    CHECK(swapChainSource.find("std::max(height, 1u)") == std::string::npos);
+}
+
 TEST_CASE("D3D12 command list binds and clears DSV when depth is enabled", "[RHI][D3D12][Depth]")
 {
     const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");

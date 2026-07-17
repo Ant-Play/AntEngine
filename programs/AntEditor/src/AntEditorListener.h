@@ -125,7 +125,23 @@ namespace Ant::Editor
                 const bool bSelectionCleared =
                     m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
                 (void)bSelectionCleared;
+                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame < 2)
+                {
+                    m_Renderer->Resize(0, 0);
+                }
+                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 2)
+                {
+                    m_Renderer->Resize(1280, 720);
+                }
                 m_Renderer->RenderFrame();
+                if (m_RunMode.m_bSmokeResize)
+                {
+                    ++m_ResizeSmokeFrame;
+                    if (m_ResizeSmokeFrame == 5)
+                    {
+                        return ValidateResizeSmoke();
+                    }
+                }
             }
 
             return Ant::Status::Success();
@@ -182,13 +198,43 @@ namespace Ant::Editor
             std::uint32_t width,
             std::uint32_t height) override
         {
-            if (m_Renderer != nullptr)
+            if (m_Renderer != nullptr && !m_RunMode.m_bSmokeResize)
             {
                 m_Renderer->Resize(width, height);
             }
         }
 
     private:
+        Ant::Status ValidateResizeSmoke() const
+        {
+            ANT_CHECK(m_Renderer != nullptr);
+            const std::uint64_t suspendedFrames = m_Renderer->GetSuspendedFrameCount();
+            const std::uint64_t appliedResizes = m_Renderer->GetAppliedResizeCount();
+            const std::uint64_t presentedFrames = m_Renderer->GetCompletedFrameCount();
+            const bool bSuccess =
+                suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
+            if (!bSuccess)
+            {
+                ANT_LOG(
+                    LogAntEditor,
+                    Error,
+                    "ResizeSmokeResult program=AntEditor success=false suspended={} resizes={} presented={}",
+                    suspendedFrames,
+                    appliedResizes,
+                    presentedFrames);
+                return Ant::Status::Failure("AntEditor resize smoke counters did not match");
+            }
+
+            ANT_LOG(
+                LogAntEditor,
+                Display,
+                "ResizeSmokeResult program=AntEditor success=true suspended={} resizes={} presented={}",
+                suspendedFrames,
+                appliedResizes,
+                presentedFrames);
+            return Ant::Status::Success();
+        }
+
         void EmitLogColorDemo()
         {
             const bool bForceDemoVerbosity = !HasLogAntEditorRuntimeOverride();
@@ -292,7 +338,6 @@ namespace Ant::Editor
                 m_Renderer.reset();
                 return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
-
             return Ant::Status::Success();
         }
 
@@ -301,6 +346,7 @@ namespace Ant::Editor
         Ant::DebugUI::DebugUISystem m_DebugUI;
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
+        std::uint32_t m_ResizeSmokeFrame = 0;
         Ant::Core::Debug::DiagnosticsReportHandler m_PreviousDiagnosticsReportHandler = nullptr;
         bool m_bDiagnosticsReportHandlerInstalled = false;
     };

@@ -134,6 +134,20 @@ TEST_CASE("Sandbox render smoke mode renders a bounded frame count", "[Sandbox]"
     CHECK(mode.m_MaxFrames == 3);
 }
 
+TEST_CASE("Sandbox resize smoke suspends and restores across bounded frames", "[Sandbox][Resize]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeResize[] = "--smoke-resize";
+    char* argv[] = {Arg(executable), Arg(smokeResize)};
+
+    const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(2, argv);
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bEnableDynamicScene);
+    CHECK(mode.m_bSmokeResize);
+    CHECK(mode.m_MaxFrames == 5);
+}
+
 TEST_CASE("Sandbox debug UI render smoke opts into DebugUI", "[Sandbox]")
 {
     char executable[] = "AntSandbox.exe";

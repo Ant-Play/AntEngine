@@ -307,6 +307,7 @@ target_link_libraries(AntScriptTests PRIVATE
 
 ant_add_test_executable(AntRendererTests
   Renderer/BasePassProcessorTests.cpp
+  Renderer/FirstLightRendererTests.cpp
   Renderer/FirstLightRendererLifetimeTests.cpp
   Renderer/RenderSceneTests.cpp
   Renderer/StaticMeshRenderResourceTests.cpp

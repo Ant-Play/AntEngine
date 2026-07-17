@@ -17,6 +17,7 @@ namespace Ant::Sandbox
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        bool m_bSmokeResize = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
@@ -82,12 +83,14 @@ namespace Ant::Sandbox
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
         const bool bSmokeRender = HasArgument(argc, argv, "--smoke-render");
+        const bool bSmokeResize = HasArgument(argc, argv, "--smoke-resize");
         const bool bStressRender = HasArgument(argc, argv, "--stress-render");
         const bool bDebugUI = HasArgument(argc, argv, "--debug-ui");
 
         SandboxRunMode mode;
-        mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bStressRender;
-        mode.m_bEnableDynamicScene = bSmokeRender || bStressRender;
+        mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize || bStressRender;
+        mode.m_bEnableDynamicScene = bSmokeRender || bSmokeResize || bStressRender;
+        mode.m_bSmokeResize = bSmokeResize;
         if (HasArgument(argc, argv, "--rhi=null"))
         {
             mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;
@@ -100,7 +103,9 @@ namespace Ant::Sandbox
             mode.m_bEnableRenderer &&
             bDebugUI &&
             mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
-        mode.m_MaxFrames = bStressRender ? 16u : ((bSmoke || bSmokeRender) ? 3u : 0u);
+        mode.m_MaxFrames = bStressRender
+            ? 16u
+            : (bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         return mode;

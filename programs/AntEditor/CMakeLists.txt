@@ -117,5 +117,14 @@ endif()
       PASS_REGULAR_EXPRESSION
         "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAntEditor\\] Log color demo: Display uses the default foreground\r?\n\\[Warning\\]\\[LogAntEditor\\] Log color demo: Warning should be yellow\r?\n\\[Error\\]\\[LogAntEditor\\] Log color demo: Error should be red\r?\n\\[Verbose\\]\\[LogAntEditor\\] Log color demo: Verbose should be muted gray\r?\n\\[VeryVerbose\\]\\[LogAntEditor\\] Log color demo: VeryVerbose should be muted gray\r?\n\\[Display\\]\\[LogAssetRegistry\\] Asset scan complete: project=SampleProject roots=1 scanned=4 registered=4 diagnostics=0 warnings=0 duplicates=0\r?\n\\[Display\\]\\[LogAntEditor\\] Project opened: SampleProject\r?\n\\[Display\\]\\[LogAntEditor\\] Asset Browser registry entries: 4 diagnostics=0\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] Scene renderer built 2 static mesh draws\r?\n\\[Display\\]\\[LogFirstLightRenderer\\] RHI adapter: NullRHI\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
     )
+
+    add_test(
+      NAME AntEditorD3D12ResizeSmoke
+      COMMAND AntEditor --smoke-resize --rhi=d3d12
+    )
+    set_tests_properties(AntEditorD3D12ResizeSmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION
+        "ResizeSmokeResult program=AntEditor success=true suspended=2 resizes=1 presented=3"
+    )
   endif()
 endif()

@@ -87,27 +87,27 @@ namespace Ant::D3D12
 
     void D3D12SwapChain::Resize(std::uint32_t width, std::uint32_t height)
     {
-        const std::uint32_t resizedWidth = std::max(width, 1u);
-        const std::uint32_t resizedHeight = std::max(height, 1u);
-        if (m_Width == resizedWidth && m_Height == resizedHeight)
+        if (width == 0 || height == 0)
+        {
+            throw std::invalid_argument("D3D12 swap chain resize dimensions must be non-zero");
+        }
+
+        if (m_Width == width && m_Height == height)
         {
             return;
         }
 
-        m_Width = resizedWidth;
-        m_Height = resizedHeight;
-
         m_CommandQueue->WaitForIdle();
         ReleaseBackBuffers();
         ThrowIfFailed(
-            m_SwapChain->ResizeBuffers(m_BackBufferCount, m_Width, m_Height, m_Format, 0),
+            m_SwapChain->ResizeBuffers(m_BackBufferCount, width, height, m_Format, 0),
             "Resize swap-chain buffers");
         CreateRenderTargetViews();
-        SyncDimensionsFromBackBuffer();
         if (m_DepthBuffer.IsValid())
         {
-            m_DepthBuffer.Resize(m_Width, m_Height);
+            m_DepthBuffer.Resize(width, height);
         }
+        SyncDimensionsFromBackBuffer();
     }
 
     void D3D12SwapChain::Present(bool bEnableVSync)

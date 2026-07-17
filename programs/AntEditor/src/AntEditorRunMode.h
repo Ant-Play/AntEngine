@@ -18,6 +18,7 @@ namespace Ant::Editor
     {
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = true;
+        bool m_bSmokeResize = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::uint32_t m_MaxFrames = 0;
         std::string m_LogCommands;
@@ -109,9 +110,11 @@ namespace Ant::Editor
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
         const bool bSmokeRender = HasArgument(argc, argv, "--smoke-render");
+        const bool bSmokeResize = HasArgument(argc, argv, "--smoke-resize");
 
         AntEditorRunMode mode;
-        mode.m_bEnableRenderer = !bSmoke || bSmokeRender;
+        mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize;
+        mode.m_bSmokeResize = bSmokeResize;
         if (HasArgument(argc, argv, "--rhi=null"))
         {
             mode.m_RHIBackend = Ant::RHI::RHIBackendType::Null;
@@ -125,7 +128,7 @@ namespace Ant::Editor
         mode.m_MaxFrames = ResolveMaxFramesArgument(
             argc,
             argv,
-            (bSmoke || bSmokeRender) ? 3u : 0u);
+            bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         return mode;

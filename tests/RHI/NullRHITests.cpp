@@ -140,6 +140,17 @@ TEST_CASE("NullRHI registers as a backend-neutral device factory", "[RHI][NullRH
     CHECK(defaultDevice->GetAdapterName() == "NullRHI");
 }
 
+TEST_CASE("NullRHI swap chain rejects direct zero-extent resize", "[RHI][NullRHI][Resize]")
+{
+    Ant::UniquePtr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();
+    Ant::UniquePtr<Ant::RHI::IRHISwapChain> swapChain =
+        device->CreateSwapChain(Ant::RHI::SwapChainDesc{});
+
+    CHECK_THROWS_AS(swapChain->Resize(0, 720), std::invalid_argument);
+    CHECK_THROWS_AS(swapChain->Resize(1280, 0), std::invalid_argument);
+    CHECK_NOTHROW(swapChain->Resize(1280, 720));
+}
+
 TEST_CASE("NullRHI validates command-list render-pass ordering", "[RHI][NullRHI]")
 {
     Ant::UniquePtr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();

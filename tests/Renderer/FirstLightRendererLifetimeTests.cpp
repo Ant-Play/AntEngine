@@ -270,21 +270,6 @@ TEST_CASE("Renderer uses backend-neutral RHI device creation", "[Renderer][RHI]"
     CHECK(d3d12Header.find("IRHIShaderResourceView") != std::string::npos);
 }
 
-TEST_CASE("FirstLightRenderer resizes the swap chain when the window changes size", "[Renderer][Resize]")
-{
-    const std::string header = ReadFirstLightRendererHeader();
-    const std::string source = ReadFirstLightRendererSource();
-
-    CHECK(header.find("void Resize(std::uint32_t width, std::uint32_t height)") != std::string::npos);
-
-    const std::string resizeBody = ExtractFunctionBody(
-        source,
-        "void FirstLightRenderer::Resize(std::uint32_t width, std::uint32_t height)",
-        "bool FirstLightRenderer::HandleRawWindowMessage");
-
-    CHECK(resizeBody.find("m_SwapChain->Resize(width, height)") != std::string::npos);
-}
-
 TEST_CASE("FirstLightRenderer binds the swap chain to the window render surface", "[Renderer][Resize]")
 {
     const std::string source = ReadFirstLightRendererSource();

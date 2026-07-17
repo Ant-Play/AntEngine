@@ -243,6 +243,7 @@ namespace
             bool bEnableRenderer,
             bool bEnableDebugUI,
             bool bEnableDynamicScene,
+            bool bSmokeResize,
             Ant::RHI::RHIBackendType rhiBackend,
             std::filesystem::path projectFile)
             : m_TypeRegistry(CreateSandboxTypeRegistry())
@@ -252,6 +253,7 @@ namespace
             , m_bEnableRenderer(bEnableRenderer)
             , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
+            , m_bSmokeResize(bSmokeResize)
             , m_RHIBackend(rhiBackend)
         {
         }
@@ -264,7 +266,23 @@ namespace
                 {
                     Ant::Sandbox::TickSandboxDynamicScene(m_World, m_DynamicSceneState, deltaSeconds);
                 }
+                if (m_bSmokeResize && m_ResizeSmokeFrame < 2)
+                {
+                    m_Renderer->Resize(0, 0);
+                }
+                else if (m_bSmokeResize && m_ResizeSmokeFrame == 2)
+                {
+                    m_Renderer->Resize(1280, 720);
+                }
                 m_Renderer->RenderFrame();
+                if (m_bSmokeResize)
+                {
+                    ++m_ResizeSmokeFrame;
+                    if (m_ResizeSmokeFrame == 5)
+                    {
+                        return ValidateResizeSmoke();
+                    }
+                }
             }
 
             return Ant::Status::Success();
@@ -312,7 +330,7 @@ namespace
             std::uint32_t width,
             std::uint32_t height) override
         {
-            if (m_Renderer != nullptr)
+            if (m_Renderer != nullptr && !m_bSmokeResize)
             {
                 m_Renderer->Resize(width, height);
             }
@@ -350,7 +368,6 @@ namespace
                 m_Renderer.reset();
                 return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
-
             return Ant::Status::Success();
         }
 
@@ -386,6 +403,36 @@ namespace
         }
 
     private:
+        Ant::Status ValidateResizeSmoke() const
+        {
+            ANT_CHECK(m_Renderer != nullptr);
+            const std::uint64_t suspendedFrames = m_Renderer->GetSuspendedFrameCount();
+            const std::uint64_t appliedResizes = m_Renderer->GetAppliedResizeCount();
+            const std::uint64_t presentedFrames = m_Renderer->GetCompletedFrameCount();
+            const bool bSuccess =
+                suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
+            if (!bSuccess)
+            {
+                ANT_LOG(
+                    LogSandbox,
+                    Error,
+                    "ResizeSmokeResult program=AntSandbox success=false suspended={} resizes={} presented={}",
+                    suspendedFrames,
+                    appliedResizes,
+                    presentedFrames);
+                return Ant::Status::Failure("AntSandbox resize smoke counters did not match");
+            }
+
+            ANT_LOG(
+                LogSandbox,
+                Display,
+                "ResizeSmokeResult program=AntSandbox success=true suspended={} resizes={} presented={}",
+                suspendedFrames,
+                appliedResizes,
+                presentedFrames);
+            return Ant::Status::Success();
+        }
+
         Ant::Status OpenProject()
         {
             Ant::Project::ProjectContextOpenResult projectResult =
@@ -459,6 +506,8 @@ namespace
         bool m_bEnableRenderer = true;
         bool m_bEnableDebugUI = false;
         bool m_bEnableDynamicScene = false;
+        bool m_bSmokeResize = false;
+        std::uint32_t m_ResizeSmokeFrame = 0;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
     };
 }
@@ -491,6 +540,7 @@ int main(int argc, char** argv)
                 runMode.m_bEnableRenderer,
                 runMode.m_bEnableDebugUI,
                 runMode.m_bEnableDynamicScene,
+                runMode.m_bSmokeResize,
                 runMode.m_RHIBackend,
                 runMode.m_ProjectFile);
 

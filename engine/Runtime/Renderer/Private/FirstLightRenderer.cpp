@@ -51,6 +51,58 @@ namespace Ant::Render
         Shutdown();
     }
 
+    void FirstLightRenderSurfaceState::RequestResize(
+        std::uint32_t width,
+        std::uint32_t height) noexcept
+    {
+        m_PendingWidth = width;
+        m_PendingHeight = height;
+        m_bHasPendingResize = true;
+        m_bSuspended = width == 0 || height == 0;
+    }
+
+    bool FirstLightRenderSurfaceState::PrepareFrame(Ant::RHI::IRHISwapChain& swapChain)
+    {
+        if (m_bSuspended)
+        {
+            ++m_SuspendedFrameCount;
+            return false;
+        }
+
+        if (m_bHasPendingResize)
+        {
+            swapChain.Resize(m_PendingWidth, m_PendingHeight);
+            m_bHasPendingResize = false;
+            ++m_AppliedResizeCount;
+        }
+        return true;
+    }
+
+    bool FirstLightRenderSurfaceState::IsSuspended() const noexcept
+    {
+        return m_bSuspended;
+    }
+
+    std::uint64_t FirstLightRenderSurfaceState::GetSuspendedFrameCount() const noexcept
+    {
+        return m_SuspendedFrameCount;
+    }
+
+    std::uint64_t FirstLightRenderSurfaceState::GetAppliedResizeCount() const noexcept
+    {
+        return m_AppliedResizeCount;
+    }
+
+    void FirstLightRenderSurfaceState::Reset() noexcept
+    {
+        m_PendingWidth = 0;
+        m_PendingHeight = 0;
+        m_bHasPendingResize = false;
+        m_bSuspended = false;
+        m_SuspendedFrameCount = 0;
+        m_AppliedResizeCount = 0;
+    }
+
     bool FirstLightRenderer::Init(
         Ant::Application::IWindow& window,
         const FirstLightRendererDesc& desc)
@@ -90,8 +142,8 @@ namespace Ant::Render
         {
             Ant::RHI::SwapChainDesc swapChainDesc;
             swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle();
-            swapChainDesc.m_Width = window.GetWidth();
-            swapChainDesc.m_Height = window.GetHeight();
+            swapChainDesc.m_Width = std::max(window.GetWidth(), 1u);
+            swapChainDesc.m_Height = std::max(window.GetHeight(), 1u);
             swapChainDesc.m_Format = Ant::RHI::Format::B8G8R8A8Unorm;
             swapChainDesc.m_bEnableVSync = desc.m_bEnableVSync;
 
@@ -149,6 +201,10 @@ namespace Ant::Render
         }
 
         m_bInitialized = true;
+        if (window.GetWidth() == 0 || window.GetHeight() == 0)
+        {
+            m_RenderSurface.RequestResize(window.GetWidth(), window.GetHeight());
+        }
 
         ANT_LOG(LogFirstLightRenderer, Display, "RHI adapter: {}", m_AdapterName);
         return true;
@@ -160,6 +216,11 @@ namespace Ant::Render
         ANT_CHECK(m_Device != nullptr);
         ANT_CHECK(m_SwapChain != nullptr);
         ANT_CHECK(m_CommandList != nullptr);
+
+        if (!m_RenderSurface.PrepareFrame(*m_SwapChain))
+        {
+            return;
+        }
 
 #if defined(_WIN32)
         bool bDebugUIFrameActive = false;
@@ -483,7 +544,7 @@ namespace Ant::Render
             return;
         }
 
-        m_SwapChain->Resize(width, height);
+        m_RenderSurface.RequestResize(width, height);
     }
 
     bool FirstLightRenderer::HandleRawWindowMessage(
@@ -533,12 +594,29 @@ namespace Ant::Render
         m_SwapChain.reset();
         m_Device.reset();
         m_AdapterName.clear();
+        m_RenderFrame = {};
+        m_RenderSurface.Reset();
         m_bInitialized = false;
     }
 
     const std::string& FirstLightRenderer::GetAdapterName() const noexcept
     {
         return m_AdapterName;
+    }
+
+    std::uint64_t FirstLightRenderer::GetCompletedFrameCount() const noexcept
+    {
+        return m_RenderFrame.GetFrameIndex();
+    }
+
+    std::uint64_t FirstLightRenderer::GetSuspendedFrameCount() const noexcept
+    {
+        return m_RenderSurface.GetSuspendedFrameCount();
+    }
+
+    std::uint64_t FirstLightRenderer::GetAppliedResizeCount() const noexcept
+    {
+        return m_RenderSurface.GetAppliedResizeCount();
     }
 
     bool FirstLightRenderer::TryCreateDevice(const Ant::RHI::DeviceDesc& deviceDesc)

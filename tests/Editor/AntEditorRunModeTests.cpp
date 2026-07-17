@@ -61,6 +61,15 @@ TEST_CASE("AntEditor render smoke mode is bounded and renderer-enabled", "[Edito
     CHECK(mode.m_MaxFrames == 3);
 }
 
+TEST_CASE("AntEditor resize smoke suspends and restores across bounded frames", "[Editor][RunMode][Resize]")
+{
+    const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke-resize" });
+
+    CHECK(mode.m_bEnableRenderer);
+    CHECK(mode.m_bSmokeResize);
+    CHECK(mode.m_MaxFrames == 5);
+}
+
 TEST_CASE("AntEditor render mode can select D3D12 explicitly", "[Editor][RunMode][RHI]")
 {
     const Ant::Editor::AntEditorRunMode mode =
