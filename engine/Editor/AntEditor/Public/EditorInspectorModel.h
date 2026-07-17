@@ -13,6 +13,11 @@ namespace Ant::Scene
     class World;
 }
 
+namespace Ant::Reflection
+{
+    class TypeRegistry;
+}
+
 namespace Ant::Editor
 {
     class EditorSelection;
@@ -57,6 +62,9 @@ namespace Ant::Editor
     class EditorInspectorModel final
     {
     public:
+        explicit EditorInspectorModel(const Ant::Reflection::TypeRegistry& registry) noexcept;
+
+        [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
         [[nodiscard]] EditorInspectorSnapshot BuildSnapshot(
             const Ant::Scene::World& world,
             const EditorSelection& selection) const;
@@ -88,6 +96,7 @@ namespace Ant::Editor
             Ant::Reflection::PropertyValue m_NewValue;
         };
 
+        const Ant::Reflection::TypeRegistry& m_Registry;
         mutable std::vector<PropertyEditCommand> m_UndoStack;
         mutable std::vector<PropertyEditCommand> m_RedoStack;
     };

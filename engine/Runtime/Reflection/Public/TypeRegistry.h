@@ -1,8 +1,12 @@
 #pragma once
 
+#include "Templates/UniquePtr.h"
 #include "TypeInfo.h"
 
+#include <cstdint>
+#include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Ant::Reflection
@@ -29,13 +33,25 @@ namespace Ant::Reflection
     class TypeRegistry final
     {
     public:
+        TypeRegistry() = default;
+        TypeRegistry(const TypeRegistry&) = delete;
+        TypeRegistry& operator=(const TypeRegistry&) = delete;
+        TypeRegistry(TypeRegistry&&) noexcept = default;
+        TypeRegistry& operator=(TypeRegistry&&) noexcept = default;
+
         [[nodiscard]] RegistrationResult RegisterType(TypeInfo type);
+        [[nodiscard]] RegistrationResult Freeze();
+        [[nodiscard]] bool IsFrozen() const noexcept;
         [[nodiscard]] const TypeInfo* FindType(const std::string& name) const noexcept;
         [[nodiscard]] const TypeInfo* FindType(TypeId id) const noexcept;
-        [[nodiscard]] const std::vector<TypeInfo>& GetTypes() const noexcept;
+        [[nodiscard]] const std::vector<const TypeInfo*>& GetTypes() const noexcept;
         void Clear();
 
     private:
-        std::vector<TypeInfo> m_Types;
+        std::vector<Ant::UniquePtr<TypeInfo>> m_Types;
+        std::vector<const TypeInfo*> m_TypeView;
+        std::map<std::string, const TypeInfo*> m_ByName;
+        std::map<std::uintptr_t, const TypeInfo*> m_ByRuntimeId;
+        bool m_bFrozen = false;
     };
 }

@@ -8,6 +8,7 @@
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
 #include "ProjectContext.h"
+#include "TypeRegistry.h"
 #include "World.h"
 #include "Templates/SharedPtr.h"
 
@@ -40,6 +41,8 @@ namespace Ant::Editor
 
         [[nodiscard]] Ant::Scene::World& GetWorld() noexcept;
         [[nodiscard]] const Ant::Scene::World& GetWorld() const noexcept;
+        [[nodiscard]] Ant::Reflection::TypeRegistry& GetTypeRegistry() noexcept;
+        [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
         [[nodiscard]] EditorSelection& GetSelection() noexcept;
         [[nodiscard]] const EditorSelection& GetSelection() const noexcept;
         [[nodiscard]] EditorAssetBrowserModel& GetAssetBrowserModel() noexcept;
@@ -63,6 +66,7 @@ namespace Ant::Editor
     private:
         void ReleaseWorldAssetAcquisitions() noexcept;
 
+        Ant::Reflection::TypeRegistry m_TypeRegistry;
         Ant::Scene::World m_World;
         EditorSelection m_Selection;
         EditorAssetBrowserModel m_AssetBrowserModel;

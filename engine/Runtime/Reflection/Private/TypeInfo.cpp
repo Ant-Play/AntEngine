@@ -2,6 +2,7 @@
 
 #include "TypeRegistry.h"
 
+#include <unordered_set>
 #include <utility>
 
 namespace Ant::Reflection
@@ -178,19 +179,19 @@ namespace Ant::Reflection
 
     const PropertyInfo* TypeInfo::FindPropertyRecursive(
         const TypeRegistry& registry,
-        const std::string& name) const noexcept
+        const std::string& name) const
     {
-        if (const PropertyInfo* property = FindProperty(name))
+        std::unordered_set<const TypeInfo*> visited;
+        const TypeInfo* currentType = this;
+        while (currentType != nullptr && visited.insert(currentType).second)
         {
-            return property;
-        }
-
-        if (m_BaseType.has_value())
-        {
-            if (const TypeInfo* baseType = registry.FindType(*m_BaseType))
+            if (const PropertyInfo* property = currentType->FindProperty(name))
             {
-                return baseType->FindPropertyRecursive(registry, name);
+                return property;
             }
+            currentType = currentType->m_BaseType.has_value()
+                ? registry.FindType(*currentType->m_BaseType)
+                : nullptr;
         }
 
         return nullptr;
@@ -198,19 +199,19 @@ namespace Ant::Reflection
 
     const FunctionInfo* TypeInfo::FindFunctionRecursive(
         const TypeRegistry& registry,
-        const std::string& name) const noexcept
+        const std::string& name) const
     {
-        if (const FunctionInfo* function = FindFunction(name))
+        std::unordered_set<const TypeInfo*> visited;
+        const TypeInfo* currentType = this;
+        while (currentType != nullptr && visited.insert(currentType).second)
         {
-            return function;
-        }
-
-        if (m_BaseType.has_value())
-        {
-            if (const TypeInfo* baseType = registry.FindType(*m_BaseType))
+            if (const FunctionInfo* function = currentType->FindFunction(name))
             {
-                return baseType->FindFunctionRecursive(registry, name);
+                return function;
             }
+            currentType = currentType->m_BaseType.has_value()
+                ? registry.FindType(*currentType->m_BaseType)
+                : nullptr;
         }
 
         return nullptr;

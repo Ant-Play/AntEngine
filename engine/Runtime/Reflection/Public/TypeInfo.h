@@ -43,10 +43,10 @@ namespace Ant::Reflection
         [[nodiscard]] const FunctionInfo* FindFunction(const std::string& name) const noexcept;
         [[nodiscard]] const PropertyInfo* FindPropertyRecursive(
             const TypeRegistry& registry,
-            const std::string& name) const noexcept;
+            const std::string& name) const;
         [[nodiscard]] const FunctionInfo* FindFunctionRecursive(
             const TypeRegistry& registry,
-            const std::string& name) const noexcept;
+            const std::string& name) const;
 
     private:
         TypeId m_Id;

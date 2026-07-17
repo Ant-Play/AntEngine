@@ -2,6 +2,7 @@
 
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "AssetReflection.h"
 #include "AssetSerializer.h"
 #include "MaterialAsset.h"
 #include "SceneDocument.h"
@@ -13,6 +14,7 @@
 
 #include <fstream>
 #include <iterator>
+#include <stdexcept>
 #include <vector>
 #include <utility>
 
@@ -20,7 +22,29 @@ namespace Ant::Editor
 {
     namespace
     {
-        Ant::Asset::AssetImporter CreateEditorAssetImporter()
+        Ant::Reflection::TypeRegistry CreateEditorTypeRegistry()
+        {
+            Ant::Reflection::TypeRegistry registry;
+            Ant::Reflection::RegistrationResult registration =
+                Ant::Asset::RegisterAssetReflection(registry);
+            if (registration.m_bSuccess)
+            {
+                registration = Ant::Scene::RegisterSceneReflection(registry);
+            }
+            if (registration.m_bSuccess)
+            {
+                registration = registry.Freeze();
+            }
+            if (!registration.m_bSuccess)
+            {
+                throw std::runtime_error(
+                    "failed to compose editor reflection registry: " + registration.m_Message);
+            }
+            return registry;
+        }
+
+        Ant::Asset::AssetImporter CreateEditorAssetImporter(
+            const Ant::Reflection::TypeRegistry& typeRegistry)
         {
             Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
             importer.Register(
@@ -66,7 +90,7 @@ namespace Ant::Editor
             importer.Register(
                 Ant::Asset::AssetType::Scene,
                 ".antscene",
-                [](const Ant::Asset::AssetImportRequest& request)
+                [registry = &typeRegistry](const Ant::Asset::AssetImportRequest& request)
                 {
                     std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
                     if (!input)
@@ -79,22 +103,12 @@ namespace Ant::Editor
                     const std::string text{
                         std::istreambuf_iterator<char>(input),
                         std::istreambuf_iterator<char>() };
-                    Ant::Reflection::TypeRegistry registry;
-                    Ant::Reflection::RegistrationResult registration =
-                        Ant::Scene::RegisterSceneReflection(registry);
-                    if (!registration.m_bSuccess)
-                    {
-                        return Ant::Asset::AssetImportResult{
-                            .m_ErrorMessage = "failed to register scene reflection: " +
-                                registration.m_Message,
-                        };
-                    }
                     Ant::Scene::World world;
                     Ant::Serialization::SceneLoadResult loadResult =
                         Ant::Serialization::SceneSerializer::LoadWorld(
                             text,
                             world,
-                            registry,
+                            *registry,
                             request.m_Data.m_SourceFile.string());
                     if (loadResult.m_Diagnostics.HasErrors())
                     {
@@ -144,20 +158,6 @@ namespace Ant::Editor
             outText = std::string{
                 std::istreambuf_iterator<char>(input),
                 std::istreambuf_iterator<char>() };
-            return true;
-        }
-
-        bool RegisterSceneTypes(
-            Ant::Reflection::TypeRegistry& registry,
-            std::string& outError)
-        {
-            Ant::Reflection::RegistrationResult registration =
-                Ant::Scene::RegisterSceneReflection(registry);
-            if (!registration.m_bSuccess)
-            {
-                outError = "failed to register scene reflection: " + registration.m_Message;
-                return false;
-            }
             return true;
         }
 
@@ -401,8 +401,9 @@ namespace Ant::Editor
     }
 
     EditorContext::EditorContext()
-        : m_LogBuffer(Ant::MakeShared<EditorLogBuffer>())
-        , m_AssetImporter(CreateEditorAssetImporter())
+        : m_TypeRegistry(CreateEditorTypeRegistry())
+        , m_LogBuffer(Ant::MakeShared<EditorLogBuffer>())
+        , m_AssetImporter(CreateEditorAssetImporter(m_TypeRegistry))
         , m_AssetManager(m_AssetRegistry, m_AssetImporter)
     {
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
@@ -427,6 +428,16 @@ namespace Ant::Editor
     const Ant::Scene::World& EditorContext::GetWorld() const noexcept
     {
         return m_World;
+    }
+
+    Ant::Reflection::TypeRegistry& EditorContext::GetTypeRegistry() noexcept
+    {
+        return m_TypeRegistry;
+    }
+
+    const Ant::Reflection::TypeRegistry& EditorContext::GetTypeRegistry() const noexcept
+    {
+        return m_TypeRegistry;
     }
 
     EditorSelection& EditorContext::GetSelection() noexcept
@@ -521,7 +532,7 @@ namespace Ant::Editor
         }
 
         Ant::Project::ProjectContext candidateContext = std::move(projectResult.m_Context);
-        Ant::Asset::AssetImporter candidateImporter = CreateEditorAssetImporter();
+        Ant::Asset::AssetImporter candidateImporter = CreateEditorAssetImporter(m_TypeRegistry);
         Ant::Asset::AssetRegistry candidateRegistry;
         const Ant::Asset::AssetRegistryScanResult scanResult =
             candidateRegistry.ScanContentRoots(candidateContext);
@@ -620,18 +631,12 @@ namespace Ant::Editor
             return EditorAssetLoadResult{ .m_ErrorMessage = std::move(errorMessage) };
         }
 
-        Ant::Reflection::TypeRegistry registry;
-        if (!RegisterSceneTypes(registry, errorMessage))
-        {
-            return EditorAssetLoadResult{ .m_ErrorMessage = std::move(errorMessage) };
-        }
-
         Ant::Scene::World validationWorld;
         Ant::Serialization::SceneLoadResult validationLoad =
             Ant::Serialization::SceneSerializer::LoadWorld(
                 sceneText,
                 validationWorld,
-                registry,
+                m_TypeRegistry,
                 entry.m_Data.m_SourceFile.string());
         if (validationLoad.m_Diagnostics.HasErrors())
         {
@@ -658,7 +663,7 @@ namespace Ant::Editor
             Ant::Serialization::SceneSerializer::LoadWorld(
                 sceneText,
                 m_World,
-                registry,
+                m_TypeRegistry,
                 entry.m_Data.m_SourceFile.string());
         if (sceneLoad.m_Diagnostics.HasErrors())
         {

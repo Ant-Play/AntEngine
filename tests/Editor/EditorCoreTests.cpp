@@ -10,6 +10,7 @@
 #include "AssetImporter.h"
 #include "AssetManager.h"
 #include "AssetReference.h"
+#include "AssetReflection.h"
 #include "AssetRegistry.h"
 #include "AssetSerializer.h"
 #include "Actor.h"
@@ -40,11 +41,24 @@
 
 namespace
 {
+    struct EditorLateRegistryType
+    {
+    };
+
     Ant::Scene::Actor& RequireActor(Ant::Scene::World& world, Ant::Scene::ActorHandle handle)
     {
         Ant::Scene::Actor* actor = world.ResolveActor(handle);
         REQUIRE(actor != nullptr);
         return *actor;
+    }
+
+    Ant::Reflection::TypeRegistry BuildEditorInspectorTestRegistry()
+    {
+        Ant::Reflection::TypeRegistry registry;
+        REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
+        REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+        REQUIRE(registry.Freeze().m_bSuccess);
+        return registry;
     }
 
     std::filesystem::path EditorAssetTempRoot()
@@ -260,7 +274,8 @@ TEST_CASE("EditorInspectorModel exposes selected actor data and edits through sc
     Ant::Editor::EditorSelection selection;
     selection.SetSelectedActor(actorHandle);
 
-    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
     Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
     REQUIRE(snapshot.m_bHasActor);
     CHECK(snapshot.m_ActorHandle == actorHandle);
@@ -290,7 +305,8 @@ TEST_CASE("EditorInspectorModel exposes reflected property rows and edits throug
     Ant::Editor::EditorSelection selection;
     selection.SetSelectedActor(actorHandle);
 
-    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
     Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
     REQUIRE(snapshot.m_bHasActor);
 
@@ -334,7 +350,8 @@ TEST_CASE("EditorInspectorModel exposes validation metadata and rejects read-onl
     Ant::Editor::EditorSelection selection;
     selection.SetSelectedActor(actorHandle);
 
-    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
     Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
 
     const Ant::Editor::EditorInspectorPropertyRow* intensityRow =
@@ -377,7 +394,8 @@ TEST_CASE("EditorInspectorModel disambiguates same-type component property paths
     Ant::Editor::EditorSelection selection;
     selection.SetSelectedActor(actorHandle);
 
-    Ant::Editor::EditorInspectorModel inspector;
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
     Ant::Editor::EditorInspectorSnapshot snapshot = inspector.BuildSnapshot(world, selection);
 
     const std::string secondPath =
@@ -408,6 +426,29 @@ TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast cha
 
     CHECK(source.find("dynamic_cast") == std::string::npos);
     CHECK(source.find("ComponentTypeName") == std::string::npos);
+    CHECK(source.find("BuildInspectorRegistry") == std::string::npos);
+}
+
+TEST_CASE("EditorContext composes one frozen registry for inspector consumers", "[Editor][Reflection][Registry][Lifetime]")
+{
+    Ant::Editor::EditorContext context;
+    const Ant::Reflection::TypeRegistry& registry = context.GetTypeRegistry();
+
+    CHECK(registry.IsFrozen());
+    CHECK(registry.FindType("AssetReference") != nullptr);
+    CHECK(registry.FindType("Actor") != nullptr);
+
+    Ant::Editor::EditorInspectorModel inspector(registry);
+    CHECK(&inspector.GetTypeRegistry() == &registry);
+
+    const Ant::Reflection::RegistrationResult lateRegistration =
+        context.GetTypeRegistry().RegisterType(Ant::Reflection::TypeInfo(
+            Ant::Reflection::TypeId::For<EditorLateRegistryType>(),
+            "EditorLateRegistryType",
+            "Tests",
+            sizeof(EditorLateRegistryType)));
+    CHECK_FALSE(lateRegistration.m_bSuccess);
+    CHECK(lateRegistration.m_Message.find("frozen") != std::string::npos);
 }
 
 TEST_CASE("EditorAssetBrowserModel is backed by the project asset registry", "[Editor][Asset][M9]")

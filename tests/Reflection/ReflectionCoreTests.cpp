@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -36,6 +37,45 @@ namespace
             ++m_Revision;
         }
     };
+
+    template <std::size_t Index>
+    struct RegistryPaddingType
+    {
+    };
+
+    struct RegistryStableType
+    {
+    };
+
+    struct RegistryMissingBase
+    {
+    };
+
+    struct RegistryMissingDerived
+    {
+    };
+
+    struct RegistryCycleA
+    {
+    };
+
+    struct RegistryCycleB
+    {
+    };
+
+    template <std::size_t... Indices>
+    bool RegisterPaddingTypes(
+        Ant::Reflection::TypeRegistry& registry,
+        std::index_sequence<Indices...>)
+    {
+        return (registry.RegisterType(Ant::Reflection::TypeInfo(
+                    Ant::Reflection::TypeId::For<RegistryPaddingType<Indices>>(),
+                    "RegistryPaddingType" + std::to_string(Indices),
+                    "Tests",
+                    sizeof(RegistryPaddingType<Indices>)))
+                    .m_bSuccess &&
+            ...);
+    }
 
     std::string ReadWholeFile(const std::filesystem::path& filePath)
     {
@@ -124,6 +164,124 @@ TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate nam
         revisionProperty->SetValue(&fixture, Ant::Reflection::PropertyValue::FromUInt64(99));
     CHECK_FALSE(setRevision.m_bSuccess);
     CHECK(setRevision.m_Message.find("read-only") != std::string::npos);
+}
+
+TEST_CASE("TypeRegistry keeps pointees stable and rejects mutation after freeze", "[Reflection][Registry][Lifetime]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(registry.RegisterType(Ant::Reflection::TypeInfo(
+                Ant::Reflection::TypeId::For<RegistryStableType>(),
+                "RegistryStableType",
+                "Tests",
+                sizeof(RegistryStableType)))
+                .m_bSuccess);
+
+    const Ant::Reflection::TypeInfo* stable = registry.FindType("RegistryStableType");
+    REQUIRE(stable != nullptr);
+    REQUIRE(RegisterPaddingTypes(registry, std::make_index_sequence<512>{}));
+    CHECK(registry.FindType("RegistryStableType") == stable);
+    CHECK(stable->GetName() == "RegistryStableType");
+    CHECK(registry.GetTypes().size() == 513);
+    CHECK(registry.GetTypes().front() == stable);
+
+    const Ant::Reflection::RegistrationResult freeze = registry.Freeze();
+    REQUIRE(freeze.m_bSuccess);
+    CHECK(registry.IsFrozen());
+
+    const Ant::Reflection::RegistrationResult lateRegistration =
+        registry.RegisterType(Ant::Reflection::TypeInfo(
+            Ant::Reflection::TypeId::For<RegistryPaddingType<9999>>(),
+            "LateType",
+            "Tests",
+            sizeof(RegistryPaddingType<9999>)));
+    CHECK_FALSE(lateRegistration.m_bSuccess);
+    CHECK(lateRegistration.m_Message.find("frozen") != std::string::npos);
+
+    registry.Clear();
+    CHECK(registry.FindType("RegistryStableType") == stable);
+}
+
+TEST_CASE("TypeRegistry freeze rejects invalid inheritance graphs with complete chains", "[Reflection][Registry][Lifetime]")
+{
+    SECTION("self inheritance")
+    {
+        Ant::Reflection::TypeRegistry registry;
+        Ant::Reflection::TypeInfo selfType(
+            Ant::Reflection::TypeId::For<RegistryCycleA>(),
+            "RegistryCycleA",
+            "Tests",
+            sizeof(RegistryCycleA));
+        selfType.SetBaseType(
+            Ant::Reflection::TypeId::For<RegistryCycleA>(),
+            "RegistryCycleA");
+        const Ant::Reflection::RegistrationResult registration =
+            registry.RegisterType(std::move(selfType));
+        CHECK_FALSE(registration.m_bSuccess);
+        CHECK(registration.m_Message.find("self") != std::string::npos);
+    }
+
+    SECTION("missing base can be supplied before a successful retry")
+    {
+        Ant::Reflection::TypeRegistry registry;
+        Ant::Reflection::TypeInfo derived(
+            Ant::Reflection::TypeId::For<RegistryMissingDerived>(),
+            "RegistryMissingDerived",
+            "Tests",
+            sizeof(RegistryMissingDerived));
+        derived.SetBaseType(
+            Ant::Reflection::TypeId::For<RegistryMissingBase>(),
+            "RegistryMissingBase");
+        REQUIRE(registry.RegisterType(std::move(derived)).m_bSuccess);
+
+        const Ant::Reflection::RegistrationResult missingBaseFreeze = registry.Freeze();
+        CHECK_FALSE(missingBaseFreeze.m_bSuccess);
+        CHECK(missingBaseFreeze.m_Message.find("RegistryMissingDerived") != std::string::npos);
+        CHECK(missingBaseFreeze.m_Message.find("RegistryMissingBase") != std::string::npos);
+        CHECK_FALSE(registry.IsFrozen());
+
+        REQUIRE(registry.RegisterType(Ant::Reflection::TypeInfo(
+                    Ant::Reflection::TypeId::For<RegistryMissingBase>(),
+                    "RegistryMissingBase",
+                    "Tests",
+                    sizeof(RegistryMissingBase)))
+                    .m_bSuccess);
+        CHECK(registry.Freeze().m_bSuccess);
+    }
+
+    SECTION("multi-type cycle")
+    {
+        Ant::Reflection::TypeRegistry registry;
+        Ant::Reflection::TypeInfo cycleA(
+            Ant::Reflection::TypeId::For<RegistryCycleA>(),
+            "RegistryCycleA",
+            "Tests",
+            sizeof(RegistryCycleA));
+        cycleA.SetBaseType(
+            Ant::Reflection::TypeId::For<RegistryCycleB>(),
+            "RegistryCycleB");
+        REQUIRE(registry.RegisterType(std::move(cycleA)).m_bSuccess);
+
+        Ant::Reflection::TypeInfo cycleB(
+            Ant::Reflection::TypeId::For<RegistryCycleB>(),
+            "RegistryCycleB",
+            "Tests",
+            sizeof(RegistryCycleB));
+        cycleB.SetBaseType(
+            Ant::Reflection::TypeId::For<RegistryCycleA>(),
+            "RegistryCycleA");
+        REQUIRE(registry.RegisterType(std::move(cycleB)).m_bSuccess);
+
+        const Ant::Reflection::RegistrationResult cycleFreeze = registry.Freeze();
+        CHECK_FALSE(cycleFreeze.m_bSuccess);
+        CHECK(cycleFreeze.m_Message.find(
+                  "RegistryCycleA -> RegistryCycleB -> RegistryCycleA") !=
+            std::string::npos);
+        const Ant::Reflection::TypeInfo* registeredCycleA =
+            registry.FindType("RegistryCycleA");
+        REQUIRE(registeredCycleA != nullptr);
+        CHECK(registeredCycleA->FindPropertyRecursive(registry, "Missing") == nullptr);
+        CHECK(registeredCycleA->FindFunctionRecursive(registry, "Missing") == nullptr);
+    }
 }
 
 TEST_CASE("PropertyValue supports M8 primitive math reference values and rejects mismatches", "[Reflection]")

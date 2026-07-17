@@ -3,6 +3,7 @@
 #include "ActorComponent.h"
 #include "AssetImporter.h"
 #include "AssetManager.h"
+#include "AssetReflection.h"
 #include "AssetRegistry.h"
 #include "AssetSerializer.h"
 #include "Logging/Log.h"
@@ -41,6 +42,7 @@
 #include <iterator>
 #include <string>
 #include <string_view>
+#include <stdexcept>
 #include <utility>
 
 #include "NullRHI.h"
@@ -101,7 +103,29 @@ namespace
         }
     }
 
-    Ant::Asset::AssetImporter CreateSandboxAssetImporter()
+    Ant::Reflection::TypeRegistry CreateSandboxTypeRegistry()
+    {
+        Ant::Reflection::TypeRegistry registry;
+        Ant::Reflection::RegistrationResult registration =
+            Ant::Asset::RegisterAssetReflection(registry);
+        if (registration.m_bSuccess)
+        {
+            registration = Ant::Scene::RegisterSceneReflection(registry);
+        }
+        if (registration.m_bSuccess)
+        {
+            registration = registry.Freeze();
+        }
+        if (!registration.m_bSuccess)
+        {
+            throw std::runtime_error(
+                "failed to compose sandbox reflection registry: " + registration.m_Message);
+        }
+        return registry;
+    }
+
+    Ant::Asset::AssetImporter CreateSandboxAssetImporter(
+        const Ant::Reflection::TypeRegistry& typeRegistry)
     {
         Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
         importer.Register(
@@ -147,7 +171,7 @@ namespace
         importer.Register(
             Ant::Asset::AssetType::Scene,
             ".antscene",
-            [](const Ant::Asset::AssetImportRequest& request)
+            [registry = &typeRegistry](const Ant::Asset::AssetImportRequest& request)
             {
                 std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
                 if (!input)
@@ -160,22 +184,12 @@ namespace
                 const std::string text{
                     std::istreambuf_iterator<char>(input),
                     std::istreambuf_iterator<char>() };
-                Ant::Reflection::TypeRegistry registry;
-                Ant::Reflection::RegistrationResult registration =
-                    Ant::Scene::RegisterSceneReflection(registry);
-                if (!registration.m_bSuccess)
-                {
-                    return Ant::Asset::AssetImportResult{
-                        .m_ErrorMessage = "failed to register scene reflection: " +
-                            registration.m_Message,
-                    };
-                }
                 Ant::Scene::World world;
                 Ant::Serialization::SceneLoadResult loadResult =
                     Ant::Serialization::SceneSerializer::LoadWorld(
                         text,
                         world,
-                        registry,
+                        *registry,
                         request.m_Data.m_SourceFile.string());
                 return Ant::Sandbox::MakeSandboxSceneImportResult(
                     request.m_Data,
@@ -231,13 +245,14 @@ namespace
             bool bEnableDynamicScene,
             Ant::RHI::RHIBackendType rhiBackend,
             std::filesystem::path projectFile)
-            : m_bEnableRenderer(bEnableRenderer)
+            : m_TypeRegistry(CreateSandboxTypeRegistry())
+            , m_ProjectFile(std::move(projectFile))
+            , m_AssetImporter(CreateSandboxAssetImporter(m_TypeRegistry))
+            , m_AssetManager(m_AssetRegistry, m_AssetImporter)
+            , m_bEnableRenderer(bEnableRenderer)
             , m_bEnableDebugUI(bEnableDebugUI)
             , m_bEnableDynamicScene(bEnableDynamicScene)
             , m_RHIBackend(rhiBackend)
-            , m_ProjectFile(std::move(projectFile))
-            , m_AssetImporter(CreateSandboxAssetImporter())
-            , m_AssetManager(m_AssetRegistry, m_AssetImporter)
         {
         }
 
@@ -388,7 +403,7 @@ namespace
             }
 
             m_ProjectContext = std::move(projectResult.m_Context);
-            m_AssetImporter = CreateSandboxAssetImporter();
+            m_AssetImporter = CreateSandboxAssetImporter(m_TypeRegistry);
             const Ant::Asset::AssetRegistryScanResult scanResult =
                 m_AssetRegistry.ScanContentRoots(m_ProjectContext);
             if (!scanResult.m_bPublished)
@@ -428,6 +443,7 @@ namespace
             return Ant::Status::Success();
         }
 
+        Ant::Reflection::TypeRegistry m_TypeRegistry;
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
         std::filesystem::path m_ProjectFile;

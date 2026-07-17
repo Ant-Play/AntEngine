@@ -69,6 +69,11 @@ namespace Ant::Script
         return m_Component;
     }
 
+    const Ant::Reflection::TypeRegistry& ScriptContext::GetTypeRegistry() const noexcept
+    {
+        return m_Registry;
+    }
+
     Ant::Scene::Actor* ScriptContext::GetOwner() const noexcept
     {
         return m_Component.GetOwner();

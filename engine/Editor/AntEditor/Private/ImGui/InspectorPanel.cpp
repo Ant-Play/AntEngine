@@ -25,6 +25,7 @@ namespace Ant::Editor
         public:
             explicit InspectorPanel(EditorContext& context)
                 : m_Context(context)
+                , m_Model(context.GetTypeRegistry())
             {
             }
 

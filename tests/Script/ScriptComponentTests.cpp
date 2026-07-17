@@ -122,6 +122,7 @@ TEST_CASE("ScriptContext resolves plain SceneComponent targets through reflected
 {
     Ant::Reflection::TypeRegistry registry;
     REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
 
     Ant::Scene::World world;
     const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("SceneComponentActor");
@@ -132,6 +133,7 @@ TEST_CASE("ScriptContext resolves plain SceneComponent targets through reflected
 
     Ant::Script::ScriptDiagnostics diagnostics;
     Ant::Script::ScriptContext context("SceneComponentScript", script, registry, diagnostics);
+    CHECK(&context.GetTypeRegistry() == &registry);
 
     const Ant::Math::Transform transform(
         Ant::Math::Vector3(3.0, 4.0, 5.0),

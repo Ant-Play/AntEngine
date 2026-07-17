@@ -1,6 +1,5 @@
 #include "EditorInspectorModel.h"
 
-#include "AssetReflection.h"
 #include "Actor.h"
 #include "ActorComponent.h"
 #include "EditorSelection.h"
@@ -22,14 +21,6 @@ namespace Ant::Editor
 {
     namespace
     {
-        Ant::Reflection::TypeRegistry BuildInspectorRegistry()
-        {
-            Ant::Reflection::TypeRegistry registry;
-            (void)Ant::Asset::RegisterAssetReflection(registry);
-            (void)Ant::Scene::RegisterSceneReflection(registry);
-            return registry;
-        }
-
         void GatherProperties(
             const Ant::Reflection::TypeInfo& type,
             const Ant::Reflection::TypeRegistry& registry,
@@ -240,6 +231,7 @@ namespace Ant::Editor
         bool ApplyPropertyValue(
             Ant::Scene::World& world,
             const EditorSelection& selection,
+            const Ant::Reflection::TypeRegistry& registry,
             const std::string& propertyPath,
             const Ant::Reflection::PropertyValue& value)
         {
@@ -249,7 +241,6 @@ namespace Ant::Editor
                 return false;
             }
 
-            Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
             ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
             if (target.m_Object == nullptr || target.m_Property == nullptr)
             {
@@ -281,6 +272,17 @@ namespace Ant::Editor
         return nullptr;
     }
 
+    EditorInspectorModel::EditorInspectorModel(
+        const Ant::Reflection::TypeRegistry& registry) noexcept
+        : m_Registry(registry)
+    {
+    }
+
+    const Ant::Reflection::TypeRegistry& EditorInspectorModel::GetTypeRegistry() const noexcept
+    {
+        return m_Registry;
+    }
+
     EditorInspectorSnapshot EditorInspectorModel::BuildSnapshot(
         const Ant::Scene::World& world,
         const EditorSelection& selection) const
@@ -292,7 +294,7 @@ namespace Ant::Editor
             return snapshot;
         }
 
-        Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
+        const Ant::Reflection::TypeRegistry& registry = m_Registry;
 
         snapshot.m_bHasActor = true;
         snapshot.m_ActorHandle = actor->GetHandle();
@@ -382,8 +384,7 @@ namespace Ant::Editor
             return false;
         }
 
-        Ant::Reflection::TypeRegistry registry = BuildInspectorRegistry();
-        ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, registry, propertyPath);
+        ResolvedPropertyTarget target = ResolvePropertyTarget(*actor, m_Registry, propertyPath);
         if (target.m_Object == nullptr || target.m_Property == nullptr)
         {
             return false;
@@ -428,7 +429,12 @@ namespace Ant::Editor
 
         PropertyEditCommand command = m_UndoStack.back();
         m_UndoStack.pop_back();
-        if (!ApplyPropertyValue(world, selection, command.m_PropertyPath, command.m_OldValue))
+        if (!ApplyPropertyValue(
+                world,
+                selection,
+                m_Registry,
+                command.m_PropertyPath,
+                command.m_OldValue))
         {
             return false;
         }
@@ -448,7 +454,12 @@ namespace Ant::Editor
 
         PropertyEditCommand command = m_RedoStack.back();
         m_RedoStack.pop_back();
-        if (!ApplyPropertyValue(world, selection, command.m_PropertyPath, command.m_NewValue))
+        if (!ApplyPropertyValue(
+                world,
+                selection,
+                m_Registry,
+                command.m_PropertyPath,
+                command.m_NewValue))
         {
             return false;
         }
