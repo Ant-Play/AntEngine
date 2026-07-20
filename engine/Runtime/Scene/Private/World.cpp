@@ -41,8 +41,9 @@ namespace Ant::Scene
 
     World::~World() noexcept
     {
-        EndPlay();
-        m_PersistentLevel.Clear();
+        SceneLifecycleDiagnostics diagnostics;
+        EndPlayInternal(&diagnostics);
+        m_PersistentLevel.Clear(&diagnostics);
     }
 
     ActorHandle World::SpawnActor(std::string name)
@@ -102,12 +103,12 @@ namespace Ant::Scene
         ProcessPendingDestroy();
     }
 
-    void World::BeginPlay() noexcept
+    void World::BeginPlay()
     {
         BeginPlayInternal(nullptr);
     }
 
-    void World::BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void World::BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics)
     {
         if (IsLifecycleDeferred() || m_bHasBegunPlay)
         {
@@ -128,12 +129,12 @@ namespace Ant::Scene
         m_PersistentLevel.Tick(deltaSeconds);
     }
 
-    void World::EndPlay() noexcept
+    void World::EndPlay()
     {
         EndPlayInternal(nullptr);
     }
 
-    void World::EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void World::EndPlayInternal(SceneLifecycleDiagnostics* diagnostics)
     {
         if (!m_bHasBegunPlay)
         {
@@ -277,7 +278,7 @@ namespace Ant::Scene
         {
             BeginPlayInternal(&result.m_LifecycleDiagnostics);
         }
-        replacement.m_PersistentLevel.Clear();
+        replacement.m_PersistentLevel.Clear(&result.m_LifecycleDiagnostics);
         if (m_bPendingDestroyFlushRequested)
         {
             ProcessPendingDestroyInternal(&result.m_LifecycleDiagnostics);

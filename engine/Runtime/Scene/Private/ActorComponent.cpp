@@ -66,20 +66,25 @@ namespace Ant::Scene
         m_Handle = {};
     }
 
-    void ActorComponent::DispatchRegister(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void ActorComponent::DispatchRegister(SceneLifecycleDiagnostics* diagnostics)
     {
         if (m_bRegistered)
         {
             return;
         }
 
+        World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+        World::LifecycleCallbackScope lifecycleScope(world);
+        if (diagnostics == nullptr)
+        {
+            OnRegister();
+            m_bRegistered = true;
+            return;
+        }
+
         try
         {
-            {
-                World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
-                World::LifecycleCallbackScope lifecycleScope(world);
-                OnRegister();
-            }
+            OnRegister();
             m_bRegistered = true;
         }
         catch (...)
@@ -91,7 +96,7 @@ namespace Ant::Scene
         }
     }
 
-    void ActorComponent::DispatchUnregister(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void ActorComponent::DispatchUnregister(SceneLifecycleDiagnostics* diagnostics)
     {
         DispatchOwnerEndPlay(diagnostics);
 
@@ -101,10 +106,16 @@ namespace Ant::Scene
         }
 
         m_bRegistered = false;
+        World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+        World::LifecycleCallbackScope lifecycleScope(world);
+        if (diagnostics == nullptr)
+        {
+            OnUnregister();
+            return;
+        }
+
         try
         {
-            World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
-            World::LifecycleCallbackScope lifecycleScope(world);
             OnUnregister();
         }
         catch (...)
@@ -116,20 +127,25 @@ namespace Ant::Scene
         }
     }
 
-    void ActorComponent::DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void ActorComponent::DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         if (!m_bRegistered || m_bOwnerBegunPlay)
         {
             return;
         }
 
+        World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+        World::LifecycleCallbackScope lifecycleScope(world);
+        if (diagnostics == nullptr)
+        {
+            OnOwnerBeginPlay();
+            m_bOwnerBegunPlay = true;
+            return;
+        }
+
         try
         {
-            {
-                World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
-                World::LifecycleCallbackScope lifecycleScope(world);
-                OnOwnerBeginPlay();
-            }
+            OnOwnerBeginPlay();
             m_bOwnerBegunPlay = true;
         }
         catch (...)
@@ -153,7 +169,7 @@ namespace Ant::Scene
         OnOwnerTick(deltaSeconds);
     }
 
-    void ActorComponent::DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void ActorComponent::DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         if (!m_bOwnerBegunPlay)
         {
@@ -161,10 +177,16 @@ namespace Ant::Scene
         }
 
         m_bOwnerBegunPlay = false;
+        World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+        World::LifecycleCallbackScope lifecycleScope(world);
+        if (diagnostics == nullptr)
+        {
+            OnOwnerEndPlay();
+            return;
+        }
+
         try
         {
-            World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
-            World::LifecycleCallbackScope lifecycleScope(world);
             OnOwnerEndPlay();
         }
         catch (...)

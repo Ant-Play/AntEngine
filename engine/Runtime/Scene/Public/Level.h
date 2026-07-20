@@ -51,12 +51,12 @@ namespace Ant::Scene
         Actor* ResolveActor(ActorHandle handle) noexcept;
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy(SceneLifecycleDiagnostics* diagnostics = nullptr);
-        void BeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void BeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void Tick(double deltaSeconds);
-        void EndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void Clear(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void EndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void Clear(SceneLifecycleDiagnostics* diagnostics = nullptr);
         [[nodiscard]] std::size_t GetLifecycleWarningCapacity() const noexcept;
 
         static void AdvanceGeneration(std::uint32_t& generation) noexcept;

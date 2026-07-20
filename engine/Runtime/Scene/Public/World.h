@@ -65,9 +65,9 @@ namespace Ant::Scene
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();
         void EndFrame();
-        void BeginPlay() noexcept;
+        void BeginPlay();
         void Tick(double deltaSeconds);
-        void EndPlay() noexcept;
+        void EndPlay();
 
         [[nodiscard]] WorldReplacementResult ReplaceContents(World&& replacement) noexcept;
 
@@ -107,8 +107,8 @@ namespace Ant::Scene
 
         ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
         void ProcessPendingDestroyInternal(SceneLifecycleDiagnostics* diagnostics);
-        void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
-        void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
+        void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics);
+        void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics);
 
         Level m_PersistentLevel;
         const Ant::Reflection::TypeRegistry* m_TypeRegistry = nullptr;

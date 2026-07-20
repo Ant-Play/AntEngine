@@ -424,6 +424,57 @@ namespace
         int& m_UnregisterCount;
     };
 
+    class ThrowingRegisterComponent final : public Ant::Scene::ActorComponent
+    {
+    protected:
+        void OnRegister() override
+        {
+            throw std::runtime_error("ordinary register failure");
+        }
+    };
+
+    class ThrowingBeginPlayActor final : public Ant::Scene::Actor
+    {
+    public:
+        using Actor::Actor;
+
+    protected:
+        void OnBeginPlay() override
+        {
+            throw std::runtime_error("ordinary begin failure");
+        }
+    };
+
+    class ThrowingOwnerBeginPlayComponent final : public Ant::Scene::ActorComponent
+    {
+    protected:
+        void OnOwnerBeginPlay() override
+        {
+            throw std::runtime_error("ordinary component begin failure");
+        }
+    };
+
+    class ThrowingEndPlayActor final : public Ant::Scene::Actor
+    {
+    public:
+        using Actor::Actor;
+
+    protected:
+        void OnEndPlay() override
+        {
+            throw std::runtime_error("ordinary actor end failure");
+        }
+    };
+
+    class ThrowingOwnerEndPlayComponent final : public Ant::Scene::ActorComponent
+    {
+    protected:
+        void OnOwnerEndPlay() override
+        {
+            throw std::runtime_error("ordinary component end failure");
+        }
+    };
+
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
     {
         throw Ant::Core::AssertionException(context.Message);
@@ -1362,6 +1413,86 @@ TEST_CASE("World begin and end play dispatch actor and component lifecycle once"
 
     CHECK(counts.m_ActorEndPlayCount == 1);
     CHECK(counts.m_ComponentEndPlayCount == 1);
+}
+
+TEST_CASE(
+    "Ordinary lifecycle failures propagate while contained boundaries collect warnings",
+    "[Scene][FailureVisibility]")
+{
+    SECTION("ordinary component registration propagates")
+    {
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(world.SpawnActor("Actor"));
+
+        CHECK_THROWS_WITH(
+            actor.AddComponent<ThrowingRegisterComponent>(),
+            "ordinary register failure");
+    }
+
+    SECTION("ordinary actor begin play propagates")
+    {
+        Ant::Scene::World world;
+        world.SpawnActor<ThrowingBeginPlayActor>("Actor");
+
+        CHECK_THROWS_WITH(world.BeginPlay(), "ordinary begin failure");
+    }
+
+    SECTION("ordinary component begin play propagates")
+    {
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(world.SpawnActor("Actor"));
+        actor.AddComponent<ThrowingOwnerBeginPlayComponent>();
+
+        CHECK_THROWS_WITH(world.BeginPlay(), "ordinary component begin failure");
+    }
+
+    SECTION("ordinary actor end play propagates")
+    {
+        Ant::Scene::World world;
+        world.SpawnActor<ThrowingEndPlayActor>("Actor");
+        world.BeginPlay();
+
+        CHECK_THROWS_WITH(world.EndPlay(), "ordinary actor end failure");
+    }
+
+    SECTION("ordinary component end play propagates")
+    {
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(world.SpawnActor("Actor"));
+        actor.AddComponent<ThrowingOwnerEndPlayComponent>();
+        world.BeginPlay();
+
+        CHECK_THROWS_WITH(world.EndPlay(), "ordinary component end failure");
+    }
+
+    SECTION("committed replacement contains registration failures")
+    {
+        Ant::Scene::World destination;
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        Ant::Scene::Actor& stagedActor =
+            *staging.ResolveActor(staging.SpawnActor("Staged"));
+        stagedActor.AddComponent<ThrowingRegisterComponent>();
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+        REQUIRE(result.m_bPublished);
+        REQUIRE(result.m_LifecycleDiagnostics.GetWarnings().size() == 1);
+        CHECK(result.m_LifecycleDiagnostics.GetWarnings().front().m_Stage ==
+            Ant::Scene::SceneLifecycleStage::ComponentRegister);
+    }
+
+    SECTION("destructor teardown contains unregister failures")
+    {
+        int unregisterCount = 0;
+        REQUIRE_NOTHROW([&unregisterCount]
+        {
+            Ant::Scene::World world;
+            Ant::Scene::Actor& actor =
+                *world.ResolveActor(world.SpawnActor("Actor"));
+            actor.AddComponent<ThrowingUnregisterComponent>(unregisterCount);
+        }());
+        CHECK(unregisterCount == 1);
+    }
 }
 
 TEST_CASE(

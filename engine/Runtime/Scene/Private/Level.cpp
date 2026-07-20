@@ -15,7 +15,8 @@ namespace Ant::Scene
 
     Level::~Level() noexcept
     {
-        Clear();
+        SceneLifecycleDiagnostics diagnostics;
+        Clear(&diagnostics);
     }
 
     ActorHandle Level::AddActor(Ant::UniquePtr<Actor> actor)
@@ -115,7 +116,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::BeginPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Level::BeginPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
@@ -141,7 +142,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::EndPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Level::EndPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
@@ -153,7 +154,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::RegisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Level::RegisterComponents(SceneLifecycleDiagnostics* diagnostics)
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
@@ -166,7 +167,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Level::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics)
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
@@ -179,7 +180,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::Clear(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Level::Clear(SceneLifecycleDiagnostics* diagnostics)
     {
         m_FreeActorSlots.clear();
 

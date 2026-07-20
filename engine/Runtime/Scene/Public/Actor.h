@@ -50,26 +50,10 @@ namespace Ant::Scene
         TComponent& AddComponent(TArgs&&... args)
         {
             static_assert(std::is_base_of_v<ActorComponent, TComponent>, "TComponent must derive from ActorComponent");
-            ANT_CHECKF(!m_bPendingKill, "Cannot add component to pending kill actor '{}'", m_Name);
-
             auto component = Ant::MakeUnique<TComponent>(std::forward<TArgs>(args)...);
-            TComponent& componentRef = *component;
-            const ComponentHandle handle(
-                static_cast<std::uint32_t>(m_Components.size()),
-                1);
-
-            componentRef.SetOwnerAndHandle(this, handle);
-            m_Components.emplace_back(std::move(component));
-            if (ShouldDispatchLifecycleImmediately())
-            {
-                componentRef.DispatchRegister();
-                if (m_bHasBegunPlay)
-                {
-                    componentRef.DispatchOwnerBeginPlay();
-                }
-            }
-
-            return componentRef;
+            TComponent* componentPtr = component.get();
+            AddComponent(std::move(component));
+            return *componentPtr;
         }
 
         ActorComponent* AddComponent(Ant::UniquePtr<ActorComponent> component);
@@ -144,12 +128,12 @@ namespace Ant::Scene
         void ResetWorldAndHandle() noexcept;
         void MarkPendingKill() noexcept;
         [[nodiscard]] bool ShouldDispatchLifecycleImmediately() const noexcept;
-        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void DispatchTick(double deltaSeconds);
-        void DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void Shutdown(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void Shutdown(SceneLifecycleDiagnostics* diagnostics = nullptr);
 
         std::string m_Name;
         std::string m_DebugLabel;

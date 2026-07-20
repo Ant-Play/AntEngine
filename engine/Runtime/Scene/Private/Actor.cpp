@@ -36,7 +36,8 @@ namespace Ant::Scene
 
     Actor::~Actor() noexcept
     {
-        Shutdown();
+        SceneLifecycleDiagnostics diagnostics;
+        Shutdown(&diagnostics);
     }
 
     const std::string& Actor::GetName() const noexcept
@@ -197,7 +198,7 @@ namespace Ant::Scene
             && !m_World->IsLifecycleDeferred();
     }
 
-    void Actor::RegisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Actor::RegisterComponents(SceneLifecycleDiagnostics* diagnostics)
     {
         for (std::size_t componentIndex = 0; componentIndex < m_Components.size(); ++componentIndex)
         {
@@ -208,7 +209,7 @@ namespace Ant::Scene
         }
     }
 
-    void Actor::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Actor::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics)
     {
         for (std::size_t componentIndex = 0; componentIndex < m_Components.size(); ++componentIndex)
         {
@@ -219,29 +220,37 @@ namespace Ant::Scene
         }
     }
 
-    void Actor::DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Actor::DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         if (m_bPendingKill || m_bHasBegunPlay)
         {
             return;
         }
 
-        try
+        if (diagnostics == nullptr)
         {
+            World* world = m_World;
+            World::LifecycleCallbackScope lifecycleScope(world);
+            OnBeginPlay();
+            m_bHasBegunPlay = true;
+        }
+        else
+        {
+            try
             {
                 World* world = m_World;
                 World::LifecycleCallbackScope lifecycleScope(world);
                 OnBeginPlay();
+                m_bHasBegunPlay = true;
             }
-            m_bHasBegunPlay = true;
-        }
-        catch (...)
-        {
-            AddActorLifecycleWarning(
-                diagnostics,
-                SceneLifecycleStage::ActorBeginPlay,
-                *this);
-            return;
+            catch (...)
+            {
+                AddActorLifecycleWarning(
+                    diagnostics,
+                    SceneLifecycleStage::ActorBeginPlay,
+                    *this);
+                return;
+            }
         }
 
         const std::size_t componentCount = m_Components.size();
@@ -271,7 +280,7 @@ namespace Ant::Scene
         }
     }
 
-    void Actor::DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Actor::DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics)
     {
         if (!m_bHasBegunPlay)
         {
@@ -289,22 +298,31 @@ namespace Ant::Scene
             }
         }
 
-        try
+        if (diagnostics == nullptr)
         {
             World* world = m_World;
             World::LifecycleCallbackScope lifecycleScope(world);
             OnEndPlay();
         }
-        catch (...)
+        else
         {
-            AddActorLifecycleWarning(
-                diagnostics,
-                SceneLifecycleStage::ActorEndPlay,
-                *this);
+            try
+            {
+                World* world = m_World;
+                World::LifecycleCallbackScope lifecycleScope(world);
+                OnEndPlay();
+            }
+            catch (...)
+            {
+                AddActorLifecycleWarning(
+                    diagnostics,
+                    SceneLifecycleStage::ActorEndPlay,
+                    *this);
+            }
         }
     }
 
-    void Actor::Shutdown(SceneLifecycleDiagnostics* diagnostics) noexcept
+    void Actor::Shutdown(SceneLifecycleDiagnostics* diagnostics)
     {
         DispatchEndPlay(diagnostics);
         UnregisterComponents(diagnostics);

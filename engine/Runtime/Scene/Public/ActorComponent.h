@@ -37,11 +37,11 @@ namespace Ant::Scene
 
         void SetOwnerAndHandle(Actor* owner, ComponentHandle handle) noexcept;
         void ResetOwnerAndHandle() noexcept;
-        void DispatchRegister(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void DispatchUnregister(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
-        void DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchRegister(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void DispatchUnregister(SceneLifecycleDiagnostics* diagnostics = nullptr);
+        void DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void DispatchOwnerTick(double deltaSeconds);
-        void DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr);
 
         Actor* m_Owner = nullptr;
         ComponentHandle m_Handle;
