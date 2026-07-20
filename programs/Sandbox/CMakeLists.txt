@@ -113,6 +113,22 @@ endif()
   )
 
   if(WIN32)
+    foreach(smoke_failure_stage IN ITEMS
+        sync-world
+        viewport-allocation
+        graph-execution
+        submit)
+      string(REPLACE "-" "_" smoke_failure_test_suffix "${smoke_failure_stage}")
+      add_test(
+        NAME AntSandboxRenderFailure_${smoke_failure_test_suffix}
+        COMMAND "${CMAKE_COMMAND}"
+          "-DANT_SMOKE_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
+          "-DANT_SMOKE_PROGRAM=AntSandbox"
+          "-DANT_SMOKE_FAILURE_STAGE=${smoke_failure_stage}"
+          -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmokeFailure.cmake"
+      )
+    endforeach()
+
     add_test(
       NAME AntSandboxRenderSmoke
       COMMAND "${CMAKE_COMMAND}"
