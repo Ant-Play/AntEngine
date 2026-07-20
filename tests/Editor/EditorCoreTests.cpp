@@ -540,6 +540,8 @@ TEST_CASE("EditorContext composes one frozen registry for inspector consumers", 
     CHECK(registry.IsFrozen());
     CHECK(registry.FindType("AssetReference") != nullptr);
     CHECK(registry.FindType("Actor") != nullptr);
+    CHECK(registry.FindType("ScriptComponent") != nullptr);
+    CHECK(context.GetWorld().GetTypeRegistry() == &registry);
 
     Ant::Editor::EditorInspectorModel inspector(registry);
     CHECK(&inspector.GetTypeRegistry() == &registry);

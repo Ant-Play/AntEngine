@@ -11,6 +11,11 @@
 #include <utility>
 #include <vector>
 
+namespace Ant::Reflection
+{
+    class TypeRegistry;
+}
+
 namespace Ant::Scene
 {
     struct WorldActorHandleRemap
@@ -69,6 +74,8 @@ namespace Ant::Scene
         const Level& GetPersistentLevel() const noexcept;
         std::size_t GetActorCount() const noexcept;
         [[nodiscard]] bool IsLifecycleDeferred() const noexcept;
+        void SetTypeRegistry(const Ant::Reflection::TypeRegistry* registry) noexcept;
+        [[nodiscard]] const Ant::Reflection::TypeRegistry* GetTypeRegistry() const noexcept;
 
     private:
         ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
@@ -76,6 +83,7 @@ namespace Ant::Scene
         void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
 
         Level m_PersistentLevel;
+        const Ant::Reflection::TypeRegistry* m_TypeRegistry = nullptr;
         WorldLifecycleMode m_LifecycleMode = WorldLifecycleMode::Immediate;
         bool m_bHasBegunPlay = false;
     };

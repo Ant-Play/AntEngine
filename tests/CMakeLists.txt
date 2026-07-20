@@ -295,6 +295,7 @@ target_compile_definitions(AntSerializationTests PRIVATE
 
 target_link_libraries(AntSerializationTests PRIVATE
   Ant::Serialization
+  Ant::Script
 )
 
 ant_add_test_executable(AntScriptTests

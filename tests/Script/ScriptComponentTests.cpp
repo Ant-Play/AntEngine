@@ -1,6 +1,7 @@
 #include "ScriptBackend.h"
 #include "ScriptComponent.h"
 #include "ScriptContext.h"
+#include "ScriptReflection.h"
 
 #include "AssetReflection.h"
 #include "SceneReflection.h"
@@ -24,6 +25,7 @@ namespace
     public:
         void OnCreate(Ant::Script::ScriptContext& context) override
         {
+            m_LastRegistry = &context.GetTypeRegistry();
             m_Events.push_back("Create:" + context.GetScriptName());
             const Ant::Script::ScriptPropertyResult label = context.ReadProperty("Actor.DebugLabel");
             if (label.m_bSuccess)
@@ -66,6 +68,7 @@ namespace
         }
 
         std::vector<std::string> m_Events;
+        const Ant::Reflection::TypeRegistry* m_LastRegistry = nullptr;
     };
 
     Ant::Scene::Actor& RequireActor(Ant::Scene::World& world, Ant::Scene::ActorHandle handle)
@@ -76,13 +79,27 @@ namespace
     }
 }
 
+TEST_CASE(
+    "Runtime reflection composition freezes Asset Scene and Script together",
+    "[Script][Reflection][Composition]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
+    CHECK(registry.FindType("MaterialAsset") != nullptr);
+    CHECK(registry.FindType("StaticMeshComponent") != nullptr);
+    CHECK(registry.FindType("ScriptComponent") != nullptr);
+    CHECK(registry.IsFrozen());
+}
+
 TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[Script]")
 {
     Ant::Reflection::TypeRegistry registry;
-    REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
-    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
 
     Ant::Scene::World world;
+    world.SetTypeRegistry(&registry);
     const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("ScriptActor");
     Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
     actor.SetDebugLabel("BeforeScript");
@@ -92,9 +109,9 @@ TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[
     auto backend = Ant::MakeShared<RecordingScriptBackend>();
     Ant::Script::ScriptComponent& script = actor.AddComponent<Ant::Script::ScriptComponent>();
     script.SetScriptName("TestScript");
-    script.SetRegistry(&registry);
     script.SetBackend(backend);
 
+    CHECK(backend->m_LastRegistry == &registry);
     REQUIRE(backend->m_Events.size() == 2);
     CHECK(backend->m_Events[0] == "Create:TestScript");
     CHECK(backend->m_Events[1] == "Label:BeforeScript");

@@ -42,6 +42,7 @@ target_link_libraries(AntEditorCore
     Ant::Core
     Ant::Project
     Ant::Scene
+    Ant::Script
     Ant::Serialization
   PRIVATE
     Ant::DebugUI

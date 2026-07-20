@@ -1729,6 +1729,7 @@ namespace Ant::Serialization
         }
 
         Ant::Scene::World stagingWorld(Ant::Scene::WorldLifecycleMode::Deferred);
+        stagingWorld.SetTypeRegistry(&registry);
         SceneLoadResult result = InstantiateDocument(parsed.m_Document, stagingWorld, registry);
         if (result.m_Diagnostics.HasErrors())
         {

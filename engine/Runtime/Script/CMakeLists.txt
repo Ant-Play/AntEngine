@@ -2,8 +2,10 @@ add_library(AntScript STATIC
   Public/ScriptBackend.h
   Public/ScriptComponent.h
   Public/ScriptContext.h
+  Public/ScriptReflection.h
   Private/ScriptComponent.cpp
   Private/ScriptContext.cpp
+  Private/ScriptReflection.cpp
 )
 
 add_library(Ant::Script ALIAS AntScript)
@@ -16,6 +18,7 @@ target_include_directories(AntScript
 )
 
 target_link_libraries(AntScript PUBLIC
+  Ant::Asset
   Ant::Core
   Ant::Reflection
   Ant::Scene

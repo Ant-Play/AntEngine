@@ -25,6 +25,7 @@ target_link_libraries(AntEditor PRIVATE
   Ant::Project
   Ant::Renderer
   Ant::Scene
+  Ant::Script
 )
 
 if(WIN32)

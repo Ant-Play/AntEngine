@@ -18,6 +18,7 @@ target_link_libraries(AntSandbox PRIVATE
   Ant::Project
   Ant::Renderer
   Ant::Scene
+  Ant::Script
   Ant::Serialization
 )
 

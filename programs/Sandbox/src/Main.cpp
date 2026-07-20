@@ -3,7 +3,6 @@
 #include "ActorComponent.h"
 #include "AssetImporter.h"
 #include "AssetManager.h"
-#include "AssetReflection.h"
 #include "AssetRegistry.h"
 #include "AssetSerializer.h"
 #include "Logging/Log.h"
@@ -19,8 +18,8 @@
 #include "FirstLightRenderer.h"
 #include "ProjectContext.h"
 #include "SceneDocument.h"
-#include "SceneReflection.h"
 #include "SceneSerializer.h"
+#include "ScriptReflection.h"
 #include "StaticMeshAsset.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
@@ -108,11 +107,7 @@ namespace
     {
         Ant::Reflection::TypeRegistry registry;
         Ant::Reflection::RegistrationResult registration =
-            Ant::Asset::RegisterAssetReflection(registry);
-        if (registration.m_bSuccess)
-        {
-            registration = Ant::Scene::RegisterSceneReflection(registry);
-        }
+            Ant::Script::RegisterRuntimeReflection(registry);
         if (registration.m_bSuccess)
         {
             registration = registry.Freeze();
@@ -265,6 +260,7 @@ namespace
             , m_bRequireRHIValidation(bRequireRHIValidation)
             , m_RHIBackend(rhiBackend)
         {
+            m_World.SetTypeRegistry(&m_TypeRegistry);
         }
 
         Ant::Status Tick(Ant::Application::EngineLoop&, double deltaSeconds) override

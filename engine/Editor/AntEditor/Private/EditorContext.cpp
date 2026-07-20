@@ -2,12 +2,11 @@
 
 #include "Actor.h"
 #include "ActorComponent.h"
-#include "AssetReflection.h"
 #include "AssetSerializer.h"
 #include "MaterialAsset.h"
 #include "SceneDocument.h"
-#include "SceneReflection.h"
 #include "SceneSerializer.h"
+#include "ScriptReflection.h"
 #include "StaticMeshComponent.h"
 #include "TypeRegistry.h"
 #include "World.h"
@@ -26,11 +25,7 @@ namespace Ant::Editor
         {
             Ant::Reflection::TypeRegistry registry;
             Ant::Reflection::RegistrationResult registration =
-                Ant::Asset::RegisterAssetReflection(registry);
-            if (registration.m_bSuccess)
-            {
-                registration = Ant::Scene::RegisterSceneReflection(registry);
-            }
+                Ant::Script::RegisterRuntimeReflection(registry);
             if (registration.m_bSuccess)
             {
                 registration = registry.Freeze();
@@ -406,6 +401,7 @@ namespace Ant::Editor
         , m_AssetImporter(CreateEditorAssetImporter(m_TypeRegistry))
         , m_AssetManager(m_AssetRegistry, m_AssetImporter)
     {
+        m_World.SetTypeRegistry(&m_TypeRegistry);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(&m_AssetManager);
     }

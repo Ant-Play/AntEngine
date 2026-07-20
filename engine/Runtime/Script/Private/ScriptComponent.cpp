@@ -1,7 +1,9 @@
 #include "ScriptComponent.h"
 
+#include "Actor.h"
 #include "ScriptBackend.h"
 #include "TypeRegistry.h"
+#include "World.h"
 
 #include <utility>
 
@@ -116,7 +118,13 @@ namespace Ant::Script
 
     Ant::UniquePtr<ScriptContext> ScriptComponent::CreateContext()
     {
-        if (m_Registry == nullptr)
+        const Ant::Scene::Actor* owner = GetOwner();
+        const Ant::Reflection::TypeRegistry* registry = m_Registry;
+        if (registry == nullptr && owner != nullptr && owner->GetWorld() != nullptr)
+        {
+            registry = owner->GetWorld()->GetTypeRegistry();
+        }
+        if (registry == nullptr)
         {
             m_Diagnostics.AddError("script component has no reflection registry");
             return nullptr;
@@ -128,7 +136,7 @@ namespace Ant::Script
             return nullptr;
         }
 
-        return Ant::MakeUnique<ScriptContext>(m_ScriptName, *this, *m_Registry, m_Diagnostics);
+        return Ant::MakeUnique<ScriptContext>(m_ScriptName, *this, *registry, m_Diagnostics);
     }
 
     void ScriptComponent::AddMissingBackendDiagnostic()

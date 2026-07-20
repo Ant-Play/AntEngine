@@ -242,6 +242,16 @@ namespace Ant::Scene
         return m_LifecycleMode == WorldLifecycleMode::Deferred;
     }
 
+    void World::SetTypeRegistry(const Ant::Reflection::TypeRegistry* registry) noexcept
+    {
+        m_TypeRegistry = registry;
+    }
+
+    const Ant::Reflection::TypeRegistry* World::GetTypeRegistry() const noexcept
+    {
+        return m_TypeRegistry;
+    }
+
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));

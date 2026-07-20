@@ -5,6 +5,8 @@
 #include "SceneObjectId.h"
 #include "SceneReflection.h"
 #include "SceneSerializer.h"
+#include "ScriptComponent.h"
+#include "ScriptReflection.h"
 #include "PropertyInfo.h"
 #include "TypeId.h"
 #include "TypeInfo.h"
@@ -671,6 +673,49 @@ TEST_CASE(
     CHECK(world.GetActorCount() == 1);
     CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
         Ant::Serialization::SceneObjectId(1))) != nullptr);
+}
+
+TEST_CASE(
+    "SceneSerializer round trips ScriptComponent through shared runtime reflection",
+    "[Serialization][Scene][Script][Reflection]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
+
+    Ant::Scene::World sourceWorld;
+    sourceWorld.SetTypeRegistry(&registry);
+    Ant::Scene::Actor& sourceActor =
+        RequireActor(sourceWorld, sourceWorld.SpawnActor("ScriptActor"));
+    Ant::Script::ScriptComponent& sourceScript =
+        sourceActor.AddComponent<Ant::Script::ScriptComponent>();
+    sourceScript.SetScriptName("Gameplay.Test");
+
+    const Ant::Serialization::SceneSaveResult saved =
+        Ant::Serialization::SceneSerializer::SaveWorld(sourceWorld, registry);
+    REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+    CHECK(saved.m_Text.find("type=ScriptComponent") != std::string::npos);
+    CHECK(saved.m_Text.find("ScriptName = \"Gameplay.Test\"") != std::string::npos);
+
+    Ant::Scene::World loadedWorld;
+    loadedWorld.SetTypeRegistry(&registry);
+    const Ant::Serialization::SceneLoadResult loaded =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            saved.m_Text,
+            loadedWorld,
+            registry,
+            "ScriptRoundTrip.antscene");
+
+    REQUIRE(loaded.m_bPublished);
+    REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+    Ant::Scene::Actor* loadedActor = loadedWorld.ResolveActor(
+        loaded.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(1)));
+    REQUIRE(loadedActor != nullptr);
+    Ant::Script::ScriptComponent* loadedScript =
+        loadedActor->GetComponent<Ant::Script::ScriptComponent>();
+    REQUIRE(loadedScript != nullptr);
+    CHECK(loadedScript->GetScriptName() == "Gameplay.Test");
+    CHECK(loadedWorld.GetTypeRegistry() == &registry);
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")
