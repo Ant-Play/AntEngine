@@ -213,6 +213,7 @@ target_compile_definitions(AntEditorTests PRIVATE
 target_link_libraries(AntEditorTests PRIVATE
   Ant::EditorCore
   Ant::RHI
+  Ant::Renderer
 )
 
 ant_add_test_executable(AntRHITests
@@ -349,6 +350,7 @@ target_link_libraries(AntSandboxModeTests PRIVATE
   Ant::Asset
   Ant::Project
   Ant::RHI
+  Ant::Renderer
   Ant::Scene
   Ant::Serialization
 )

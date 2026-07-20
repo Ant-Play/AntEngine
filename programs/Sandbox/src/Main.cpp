@@ -235,30 +235,11 @@ namespace
     class SandboxListener final : public Ant::Application::IEngineLoopListener
     {
     public:
-        SandboxListener(
-            bool bEnableRenderer,
-            bool bEnableDebugUI,
-            bool bEnableDynamicScene,
-            bool bSmokeRender,
-            bool bSmokeResize,
-            bool bSmokeNormalProof,
-            bool bRequireRHIValidation,
-            Ant::RHI::RHIBackendType rhiBackend,
-            std::filesystem::path projectFile,
-            std::filesystem::path capturePath)
-            : m_TypeRegistry(CreateSandboxTypeRegistry())
-            , m_ProjectFile(std::move(projectFile))
-            , m_CapturePath(std::move(capturePath))
+        explicit SandboxListener(Ant::Sandbox::SandboxRunMode runMode)
+            : m_RunMode(std::move(runMode))
+            , m_TypeRegistry(CreateSandboxTypeRegistry())
             , m_AssetImporter(CreateSandboxAssetImporter(m_TypeRegistry))
             , m_AssetManager(m_AssetRegistry, m_AssetImporter)
-            , m_bEnableRenderer(bEnableRenderer)
-            , m_bEnableDebugUI(bEnableDebugUI)
-            , m_bEnableDynamicScene(bEnableDynamicScene)
-            , m_bSmokeRender(bSmokeRender)
-            , m_bSmokeResize(bSmokeResize)
-            , m_bSmokeNormalProof(bSmokeNormalProof)
-            , m_bRequireRHIValidation(bRequireRHIValidation)
-            , m_RHIBackend(rhiBackend)
         {
             m_World.SetTypeRegistry(&m_TypeRegistry);
         }
@@ -267,15 +248,15 @@ namespace
         {
             if (m_Renderer)
             {
-                if (m_bEnableDynamicScene)
+                if (m_RunMode.m_bEnableDynamicScene)
                 {
                     Ant::Sandbox::TickSandboxDynamicScene(m_World, m_DynamicSceneState, deltaSeconds);
                 }
-                if (m_bSmokeResize && m_ResizeSmokeFrame < 2)
+                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame < 2)
                 {
                     m_Renderer->Resize(0, 0);
                 }
-                else if (m_bSmokeResize && m_ResizeSmokeFrame == 2)
+                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 2)
                 {
                     m_Renderer->Resize(1280, 720);
                 }
@@ -284,7 +265,7 @@ namespace
                 {
                     return frameStatus;
                 }
-                if (m_bSmokeResize)
+                if (m_RunMode.m_bSmokeResize)
                 {
                     ++m_ResizeSmokeFrame;
                     if (m_ResizeSmokeFrame == 5)
@@ -355,7 +336,7 @@ namespace
             std::uint32_t width,
             std::uint32_t height) override
         {
-            if (m_Renderer != nullptr && !m_bSmokeResize)
+            if (m_Renderer != nullptr && !m_RunMode.m_bSmokeResize)
             {
                 m_Renderer->Resize(width, height);
             }
@@ -363,7 +344,7 @@ namespace
 
         Ant::Status OnInitRender(Ant::Application::EngineLoop& loop)
         {
-            if (!m_bEnableRenderer)
+            if (!m_RunMode.m_bEnableRenderer)
             {
                 return Ant::Status::Success();
             }
@@ -377,16 +358,32 @@ namespace
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
-            rendererDesc.m_bEnableDebugLayer = m_bRequireRHIValidation;
-            rendererDesc.m_bRequireRHIValidation = m_bRequireRHIValidation;
-            rendererDesc.m_Backend = m_RHIBackend;
+            rendererDesc.m_bEnableDebugLayer = m_RunMode.m_bRequireRHIValidation;
+            rendererDesc.m_bRequireRHIValidation = m_RunMode.m_bRequireRHIValidation;
+            rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_World;
             rendererDesc.m_AssetManager = &m_AssetManager;
             rendererDesc.m_DebugUIIniFilename = "AntSandboxDebugUI.ini";
-            if (m_bEnableDebugUI)
+            if (m_RunMode.m_bEnableDebugUI)
             {
                 rendererDesc.m_DebugUI = &m_DebugUI;
                 m_FirstLightPanelHandle = m_DebugUI.RegisterPanel(m_FirstLightPanel);
+            }
+            if (m_RunMode.m_SmokeFailureStage.has_value())
+            {
+                const Ant::Render::FirstLightFrameStage failureStage =
+                    *m_RunMode.m_SmokeFailureStage;
+                rendererDesc.m_FrameStageHook =
+                    [failureStage](Ant::Render::FirstLightFrameStage stage)
+                    {
+                        if (stage != failureStage)
+                        {
+                            return Ant::Status::Success();
+                        }
+                        return Ant::Status::Failure(
+                            "injected smoke failure stage=" +
+                            std::string(Ant::Render::GetFirstLightFrameStageToken(stage)));
+                    };
             }
             if (!m_Renderer->Init(*mainWindow, rendererDesc))
             {
@@ -411,9 +408,11 @@ namespace
                 Ant::Core::GetEngineVersion());
             ANT_LOG(LogSandbox, Display, "Vector3 dot: {}", left.Dot(right));
 
-            if (m_bSmokeNormalProof)
+            if (m_RunMode.m_bSmokeNormalProof)
             {
-                return Ant::Sandbox::RunNormalProof(m_RHIBackend, m_CapturePath);
+                return Ant::Sandbox::RunNormalProof(
+                    m_RunMode.m_RHIBackend,
+                    m_RunMode.m_CapturePath);
             }
 
             const Ant::Status projectOpenStatus = OpenProject();
@@ -422,7 +421,7 @@ namespace
                 return projectOpenStatus;
             }
 
-            if (m_bEnableRenderer)
+            if (m_RunMode.m_bEnableRenderer)
             {
                 const Ant::Status buildDemoSceneStatus = BuildDemoScene();
                 if (!buildDemoSceneStatus)
@@ -452,7 +451,7 @@ namespace
 
         [[nodiscard]] bool IsRenderSmoke() const noexcept
         {
-            return m_bSmokeRender || m_bSmokeResize;
+            return m_RunMode.m_bSmokeRender || m_RunMode.m_bSmokeResize;
         }
 
         void FinalizeRenderSmoke(bool bRendererWasInitialized)
@@ -509,14 +508,14 @@ namespace
         Ant::Status OpenProject()
         {
             Ant::Project::ProjectContextOpenResult projectResult =
-                Ant::Project::ProjectContext::Open(m_ProjectFile);
+                Ant::Project::ProjectContext::Open(m_RunMode.m_ProjectFile);
             if (!projectResult.IsValid())
             {
                 ANT_LOG(
                     LogSandbox,
                     Error,
                     "Failed to open project {}: {}",
-                    m_ProjectFile.string(),
+                    m_RunMode.m_ProjectFile,
                     projectResult.GetErrorMessage());
                 return Ant::Status::Failure("Failed to open project: " +
                     projectResult.GetErrorMessage());
@@ -563,11 +562,10 @@ namespace
             return Ant::Status::Success();
         }
 
+        Ant::Sandbox::SandboxRunMode m_RunMode;
         Ant::Reflection::TypeRegistry m_TypeRegistry;
         Ant::Scene::World m_World;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
-        std::filesystem::path m_ProjectFile;
-        std::filesystem::path m_CapturePath;
         Ant::Project::ProjectContext m_ProjectContext;
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::Asset::AssetImporter m_AssetImporter;
@@ -579,17 +577,9 @@ namespace
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;
         Ant::Render::RenderSmokeTracker m_RenderSmokeTracker;
         Ant::Status m_FinalStatus = Ant::Status::Success();
-        bool m_bEnableRenderer = true;
-        bool m_bEnableDebugUI = false;
-        bool m_bEnableDynamicScene = false;
-        bool m_bSmokeRender = false;
-        bool m_bSmokeResize = false;
-        bool m_bSmokeNormalProof = false;
-        bool m_bRequireRHIValidation = false;
         bool m_bRendererInitialized = false;
         bool m_bSmokeResultEmitted = false;
         std::uint32_t m_ResizeSmokeFrame = 0;
-        Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
     };
 }
 
@@ -604,6 +594,11 @@ int main(int argc, char** argv)
         Ant::Core::Debug::SetDiagnosticsReportHandler(WriteSandboxDiagnosticsReport);
 
         const Ant::Sandbox::SandboxRunMode runMode = Ant::Sandbox::ResolveSandboxRunMode(argc, argv);
+        if (!runMode.m_ErrorMessage.empty())
+        {
+            ANT_LOG(LogSandbox, Error, "Invalid run mode: {}", runMode.m_ErrorMessage);
+            return 1;
+        }
         if (!runMode.m_LogCommands.empty())
         {
             const Ant::Result<Ant::Core::LogCommandOutput, std::string> logCommandResult =
@@ -617,17 +612,7 @@ int main(int argc, char** argv)
 
         int result = 0;
         {
-            SandboxListener listener(
-                runMode.m_bEnableRenderer,
-                runMode.m_bEnableDebugUI,
-                runMode.m_bEnableDynamicScene,
-                runMode.m_bSmokeRender,
-                runMode.m_bSmokeResize,
-                runMode.m_bSmokeNormalProof,
-                runMode.m_bRequireRHIValidation,
-                runMode.m_RHIBackend,
-                runMode.m_ProjectFile,
-                runMode.m_CapturePath);
+            SandboxListener listener(runMode);
 
             Ant::Application::EngineLoopDesc desc;
             desc.m_MainWindowDesc.m_Title = "AntEngine Sandbox";

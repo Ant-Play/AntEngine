@@ -359,6 +359,22 @@ namespace Ant::Editor
                 rendererDesc.m_DebugUI = &m_DebugUI;
             }
             rendererDesc.m_ClearColor = Ant::RHI::ClearColor(0.01f, 0.01f, 0.01f, 1.0f);
+            if (m_RunMode.m_SmokeFailureStage.has_value())
+            {
+                const Ant::Render::FirstLightFrameStage failureStage =
+                    *m_RunMode.m_SmokeFailureStage;
+                rendererDesc.m_FrameStageHook =
+                    [failureStage](Ant::Render::FirstLightFrameStage stage)
+                    {
+                        if (stage != failureStage)
+                        {
+                            return Ant::Status::Success();
+                        }
+                        return Ant::Status::Failure(
+                            "injected smoke failure stage=" +
+                            std::string(Ant::Render::GetFirstLightFrameStageToken(stage)));
+                    };
+            }
             if (!m_Renderer->Init(*mainWindow, rendererDesc))
             {
                 ANT_LOG(LogAntEditor, Error, "Failed to initialize first-light renderer");

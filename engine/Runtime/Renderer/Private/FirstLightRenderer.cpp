@@ -78,6 +78,44 @@ namespace Ant::Render
 
     }
 
+    std::optional<FirstLightFrameStage> ParseFirstLightFrameStage(
+        std::string_view token) noexcept
+    {
+        if (token == "sync-world")
+        {
+            return FirstLightFrameStage::SyncWorld;
+        }
+        if (token == "viewport-allocation")
+        {
+            return FirstLightFrameStage::ViewportAllocation;
+        }
+        if (token == "graph-execution")
+        {
+            return FirstLightFrameStage::GraphExecution;
+        }
+        if (token == "submit")
+        {
+            return FirstLightFrameStage::Submit;
+        }
+        return std::nullopt;
+    }
+
+    std::string_view GetFirstLightFrameStageToken(FirstLightFrameStage stage) noexcept
+    {
+        switch (stage)
+        {
+        case FirstLightFrameStage::SyncWorld:
+            return "sync-world";
+        case FirstLightFrameStage::ViewportAllocation:
+            return "viewport-allocation";
+        case FirstLightFrameStage::GraphExecution:
+            return "graph-execution";
+        case FirstLightFrameStage::Submit:
+            return "submit";
+        }
+        return {};
+    }
+
     Ant::Status RenderSmokeTracker::Tick(IRenderFrameSource& renderer)
     {
         if (!m_Status)

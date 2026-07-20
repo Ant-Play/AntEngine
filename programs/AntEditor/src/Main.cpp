@@ -82,6 +82,11 @@ int main(int argc, char** argv)
 
         const Ant::Editor::AntEditorRunMode runMode =
             Ant::Editor::ResolveAntEditorRunMode(argc, argv);
+        if (!runMode.m_ErrorMessage.empty())
+        {
+            ANT_LOG(LogAntEditor, Error, "Invalid run mode: {}", runMode.m_ErrorMessage);
+            return 1;
+        }
         if (!runMode.m_LogCommands.empty())
         {
             const Ant::Result<Ant::Core::LogCommandOutput, std::string> logCommandResult =

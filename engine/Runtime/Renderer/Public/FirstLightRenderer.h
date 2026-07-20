@@ -8,7 +8,9 @@
 
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
+#include <string_view>
 
 namespace Ant::Render
 {
@@ -41,6 +43,11 @@ namespace Ant::Render
         GraphExecution,
         Submit,
     };
+
+    [[nodiscard]] std::optional<FirstLightFrameStage> ParseFirstLightFrameStage(
+        std::string_view token) noexcept;
+    [[nodiscard]] std::string_view GetFirstLightFrameStageToken(
+        FirstLightFrameStage stage) noexcept;
 
     struct RenderFrameResult
     {

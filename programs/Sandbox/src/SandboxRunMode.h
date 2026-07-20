@@ -1,8 +1,10 @@
 #pragma once
 
+#include "FirstLightRenderer.h"
 #include "RHIDevice.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -22,7 +24,9 @@ namespace Ant::Sandbox
         bool m_bSmokeNormalProof = false;
         bool m_bRequireRHIValidation = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
+        std::optional<Ant::Render::FirstLightFrameStage> m_SmokeFailureStage;
         std::uint32_t m_MaxFrames = 0;
+        std::string m_ErrorMessage;
         std::string m_LogCommands;
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
         std::string m_CapturePath =
@@ -107,6 +111,43 @@ namespace Ant::Sandbox
         return "out/validation/foundation-closure/nonuniform-normal.ppm";
     }
 
+    inline void ResolveSmokeFailureStageArgument(
+        int argc,
+        char** argv,
+        bool bSmokeRender,
+        SandboxRunMode& mode)
+    {
+        constexpr std::string_view Prefix = "--smoke-fail-stage=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument != "--smoke-fail-stage" && !argument.starts_with(Prefix))
+            {
+                continue;
+            }
+            if (!bSmokeRender)
+            {
+                mode.m_ErrorMessage = "--smoke-fail-stage requires --smoke-render";
+                return;
+            }
+            if (argument == "--smoke-fail-stage")
+            {
+                mode.m_ErrorMessage = "--smoke-fail-stage requires a value";
+                return;
+            }
+
+            const std::string_view token = argument.substr(Prefix.size());
+            mode.m_SmokeFailureStage = Ant::Render::ParseFirstLightFrameStage(token);
+            if (!mode.m_SmokeFailureStage.has_value())
+            {
+                mode.m_ErrorMessage = token.empty()
+                    ? "--smoke-fail-stage requires a value"
+                    : "Unknown --smoke-fail-stage value: " + std::string(token);
+            }
+            return;
+        }
+    }
+
     inline SandboxRunMode ResolveSandboxRunMode(int argc, char** argv)
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
@@ -123,6 +164,7 @@ namespace Ant::Sandbox
         mode.m_bSmokeRender = bSmokeRender;
         mode.m_bSmokeResize = bSmokeResize;
         mode.m_bSmokeNormalProof = bSmokeNormalProof;
+        ResolveSmokeFailureStageArgument(argc, argv, bSmokeRender, mode);
         mode.m_bRequireRHIValidation =
             HasArgument(argc, argv, "--rhi-validation=required");
         if (HasArgument(argc, argv, "--rhi=null"))

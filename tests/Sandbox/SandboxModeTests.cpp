@@ -134,6 +134,40 @@ TEST_CASE("Sandbox render smoke mode renders a bounded frame count", "[Sandbox]"
     CHECK(mode.m_MaxFrames == 3);
 }
 
+TEST_CASE("Sandbox validates smoke-only renderer failure stages", "[Sandbox][Failure]")
+{
+    char executable[] = "AntSandbox.exe";
+    char smokeRender[] = "--smoke-render";
+    char failureSubmit[] = "--smoke-fail-stage=submit";
+    char* validArgv[] = {Arg(executable), Arg(smokeRender), Arg(failureSubmit)};
+    const Ant::Sandbox::SandboxRunMode validMode =
+        Ant::Sandbox::ResolveSandboxRunMode(3, validArgv);
+
+    REQUIRE(validMode.m_SmokeFailureStage.has_value());
+    CHECK(*validMode.m_SmokeFailureStage == Ant::Render::FirstLightFrameStage::Submit);
+    CHECK(validMode.m_ErrorMessage.empty());
+
+    char failureSyncWorld[] = "--smoke-fail-stage=sync-world";
+    char* nonSmokeArgv[] = {Arg(executable), Arg(failureSyncWorld)};
+    CHECK_FALSE(
+        Ant::Sandbox::ResolveSandboxRunMode(2, nonSmokeArgv).m_ErrorMessage.empty());
+
+    char failureFlag[] = "--smoke-fail-stage";
+    char* missingArgv[] = {Arg(executable), Arg(smokeRender), Arg(failureFlag)};
+    CHECK_FALSE(
+        Ant::Sandbox::ResolveSandboxRunMode(3, missingArgv).m_ErrorMessage.empty());
+
+    char failureEmpty[] = "--smoke-fail-stage=";
+    char* emptyArgv[] = {Arg(executable), Arg(smokeRender), Arg(failureEmpty)};
+    CHECK_FALSE(
+        Ant::Sandbox::ResolveSandboxRunMode(3, emptyArgv).m_ErrorMessage.empty());
+
+    char failureUnknown[] = "--smoke-fail-stage=unknown";
+    char* unknownArgv[] = {Arg(executable), Arg(smokeRender), Arg(failureUnknown)};
+    CHECK_FALSE(
+        Ant::Sandbox::ResolveSandboxRunMode(3, unknownArgv).m_ErrorMessage.empty());
+}
+
 TEST_CASE("Sandbox resize smoke suspends and restores across bounded frames", "[Sandbox][Resize]")
 {
     char executable[] = "AntSandbox.exe";

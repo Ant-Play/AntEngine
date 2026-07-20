@@ -61,6 +61,45 @@ TEST_CASE("AntEditor render smoke mode is bounded and renderer-enabled", "[Edito
     CHECK(mode.m_MaxFrames == 3);
 }
 
+TEST_CASE("AntEditor validates smoke-only renderer failure stages", "[Editor][RunMode][Failure]")
+{
+    const Ant::Editor::AntEditorRunMode validMode = Resolve({
+        "AntEditor",
+        "--smoke-render",
+        "--smoke-fail-stage=submit",
+    });
+    REQUIRE(validMode.m_SmokeFailureStage.has_value());
+    CHECK(*validMode.m_SmokeFailureStage == Ant::Render::FirstLightFrameStage::Submit);
+    CHECK(validMode.m_ErrorMessage.empty());
+
+    const Ant::Editor::AntEditorRunMode nonSmokeMode = Resolve({
+        "AntEditor",
+        "--smoke-fail-stage=sync-world",
+    });
+    CHECK_FALSE(nonSmokeMode.m_ErrorMessage.empty());
+
+    const Ant::Editor::AntEditorRunMode missingMode = Resolve({
+        "AntEditor",
+        "--smoke-render",
+        "--smoke-fail-stage",
+    });
+    CHECK_FALSE(missingMode.m_ErrorMessage.empty());
+
+    const Ant::Editor::AntEditorRunMode emptyMode = Resolve({
+        "AntEditor",
+        "--smoke-render",
+        "--smoke-fail-stage=",
+    });
+    CHECK_FALSE(emptyMode.m_ErrorMessage.empty());
+
+    const Ant::Editor::AntEditorRunMode unknownMode = Resolve({
+        "AntEditor",
+        "--smoke-render",
+        "--smoke-fail-stage=unknown",
+    });
+    CHECK_FALSE(unknownMode.m_ErrorMessage.empty());
+}
+
 TEST_CASE("AntEditor resize smoke suspends and restores across bounded frames", "[Editor][RunMode][Resize]")
 {
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke-resize" });

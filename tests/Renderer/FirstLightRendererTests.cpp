@@ -174,6 +174,30 @@ TEST_CASE("FirstLightRenderer reports zero extent as a successful non-presented 
     CHECK(renderer.Shutdown());
 }
 
+TEST_CASE("FirstLight frame stages use stable command-line tokens", "[Renderer][FrameResult][Failure][RunMode]")
+{
+    using Ant::Render::FirstLightFrameStage;
+
+    CHECK(Ant::Render::ParseFirstLightFrameStage("sync-world") ==
+        FirstLightFrameStage::SyncWorld);
+    CHECK(Ant::Render::ParseFirstLightFrameStage("viewport-allocation") ==
+        FirstLightFrameStage::ViewportAllocation);
+    CHECK(Ant::Render::ParseFirstLightFrameStage("graph-execution") ==
+        FirstLightFrameStage::GraphExecution);
+    CHECK(Ant::Render::ParseFirstLightFrameStage("submit") ==
+        FirstLightFrameStage::Submit);
+    CHECK_FALSE(Ant::Render::ParseFirstLightFrameStage("unknown").has_value());
+
+    CHECK(Ant::Render::GetFirstLightFrameStageToken(FirstLightFrameStage::SyncWorld) ==
+        "sync-world");
+    CHECK(Ant::Render::GetFirstLightFrameStageToken(FirstLightFrameStage::ViewportAllocation) ==
+        "viewport-allocation");
+    CHECK(Ant::Render::GetFirstLightFrameStageToken(FirstLightFrameStage::GraphExecution) ==
+        "graph-execution");
+    CHECK(Ant::Render::GetFirstLightFrameStageToken(FirstLightFrameStage::Submit) ==
+        "submit");
+}
+
 TEST_CASE("FirstLightRenderer propagates every injected frame-stage failure", "[Renderer][FrameResult][Failure]")
 {
     struct FailureCase

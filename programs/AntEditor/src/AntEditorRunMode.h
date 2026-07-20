@@ -1,9 +1,11 @@
 #pragma once
 
+#include "FirstLightRenderer.h"
 #include "RHIDevice.h"
 
 #include <charconv>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -22,7 +24,9 @@ namespace Ant::Editor
         bool m_bSmokeResize = false;
         bool m_bRequireRHIValidation = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
+        std::optional<Ant::Render::FirstLightFrameStage> m_SmokeFailureStage;
         std::uint32_t m_MaxFrames = 0;
+        std::string m_ErrorMessage;
         std::string m_LogCommands;
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
     };
@@ -108,6 +112,43 @@ namespace Ant::Editor
         return ANT_DEFAULT_PROJECT_FILE;
     }
 
+    inline void ResolveSmokeFailureStageArgument(
+        int argc,
+        char** argv,
+        bool bSmokeRender,
+        AntEditorRunMode& mode)
+    {
+        constexpr std::string_view Prefix = "--smoke-fail-stage=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view argument(argv[index]);
+            if (argument != "--smoke-fail-stage" && !argument.starts_with(Prefix))
+            {
+                continue;
+            }
+            if (!bSmokeRender)
+            {
+                mode.m_ErrorMessage = "--smoke-fail-stage requires --smoke-render";
+                return;
+            }
+            if (argument == "--smoke-fail-stage")
+            {
+                mode.m_ErrorMessage = "--smoke-fail-stage requires a value";
+                return;
+            }
+
+            const std::string_view token = argument.substr(Prefix.size());
+            mode.m_SmokeFailureStage = Ant::Render::ParseFirstLightFrameStage(token);
+            if (!mode.m_SmokeFailureStage.has_value())
+            {
+                mode.m_ErrorMessage = token.empty()
+                    ? "--smoke-fail-stage requires a value"
+                    : "Unknown --smoke-fail-stage value: " + std::string(token);
+            }
+            return;
+        }
+    }
+
     inline AntEditorRunMode ResolveAntEditorRunMode(int argc, char** argv)
     {
         const bool bSmoke = HasArgument(argc, argv, "--smoke");
@@ -118,6 +159,7 @@ namespace Ant::Editor
         mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize;
         mode.m_bSmokeRender = bSmokeRender;
         mode.m_bSmokeResize = bSmokeResize;
+        ResolveSmokeFailureStageArgument(argc, argv, bSmokeRender, mode);
         mode.m_bRequireRHIValidation =
             HasArgument(argc, argv, "--rhi-validation=required");
         if (HasArgument(argc, argv, "--rhi=null"))
