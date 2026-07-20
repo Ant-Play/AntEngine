@@ -110,13 +110,18 @@ namespace Ant::Scene
 
     void World::BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics)
     {
-        if (IsLifecycleDeferred() || m_bHasBegunPlay)
+        if (IsLifecycleDeferred()
+            || m_bHasBegunPlay
+            || m_LifecycleCallbackDepth != 0
+            || m_bEndPlayPending)
         {
             return;
         }
 
-        m_bHasBegunPlay = true;
+        m_bBeginPlayPending = true;
         m_PersistentLevel.BeginPlay(diagnostics);
+        m_bBeginPlayPending = false;
+        m_bHasBegunPlay = true;
     }
 
     void World::Tick(double deltaSeconds)
@@ -136,13 +141,22 @@ namespace Ant::Scene
 
     void World::EndPlayInternal(SceneLifecycleDiagnostics* diagnostics)
     {
-        if (!m_bHasBegunPlay)
+        if (m_LifecycleCallbackDepth != 0
+            || (!m_bHasBegunPlay
+                && !m_bBeginPlayPending
+                && !m_bEndPlayPending))
         {
             return;
         }
 
-        m_bHasBegunPlay = false;
+        if (!m_bEndPlayPending)
+        {
+            m_bHasBegunPlay = false;
+            m_bBeginPlayPending = false;
+            m_bEndPlayPending = true;
+        }
         m_PersistentLevel.EndPlay(diagnostics);
+        m_bEndPlayPending = false;
     }
 
     WorldReplacementResult World::ReplaceContents(World&& replacement) noexcept
@@ -189,7 +203,7 @@ namespace Ant::Scene
             return result;
         }
 
-        const bool bResumePlay = m_bHasBegunPlay;
+        const bool bResumePlay = m_bHasBegunPlay || m_bBeginPlayPending;
 
         try
         {
@@ -316,7 +330,8 @@ namespace Ant::Scene
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
-        if (m_bHasBegunPlay)
+        if (m_bHasBegunPlay
+            || (m_bBeginPlayPending && m_LifecycleCallbackDepth != 0))
         {
             if (Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle))
             {

@@ -222,34 +222,37 @@ namespace Ant::Scene
 
     void Actor::DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics)
     {
-        if (m_bPendingKill || m_bHasBegunPlay)
+        if (m_bPendingKill || m_bEndPlayPending)
         {
             return;
         }
 
-        if (diagnostics == nullptr)
+        if (!m_bHasBegunPlay)
         {
-            World* world = m_World;
-            World::LifecycleCallbackScope lifecycleScope(world);
-            OnBeginPlay();
-            m_bHasBegunPlay = true;
-        }
-        else
-        {
-            try
+            if (diagnostics == nullptr)
             {
                 World* world = m_World;
                 World::LifecycleCallbackScope lifecycleScope(world);
                 OnBeginPlay();
                 m_bHasBegunPlay = true;
             }
-            catch (...)
+            else
             {
-                AddActorLifecycleWarning(
-                    diagnostics,
-                    SceneLifecycleStage::ActorBeginPlay,
-                    *this);
-                return;
+                try
+                {
+                    World* world = m_World;
+                    World::LifecycleCallbackScope lifecycleScope(world);
+                    OnBeginPlay();
+                    m_bHasBegunPlay = true;
+                }
+                catch (...)
+                {
+                    AddActorLifecycleWarning(
+                        diagnostics,
+                        SceneLifecycleStage::ActorBeginPlay,
+                        *this);
+                    return;
+                }
             }
         }
 
@@ -282,12 +285,16 @@ namespace Ant::Scene
 
     void Actor::DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics)
     {
-        if (!m_bHasBegunPlay)
+        if (!m_bHasBegunPlay && !m_bEndPlayPending)
         {
             return;
         }
 
-        m_bHasBegunPlay = false;
+        if (!m_bEndPlayPending)
+        {
+            m_bHasBegunPlay = false;
+            m_bEndPlayPending = true;
+        }
 
         const std::size_t componentCount = m_Components.size();
         for (std::size_t componentIndex = 0; componentIndex < componentCount; ++componentIndex)
@@ -297,6 +304,8 @@ namespace Ant::Scene
                 component->DispatchOwnerEndPlay(diagnostics);
             }
         }
+
+        m_bEndPlayPending = false;
 
         if (diagnostics == nullptr)
         {

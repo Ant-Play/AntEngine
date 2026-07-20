@@ -142,6 +142,7 @@ namespace Ant::Scene
         std::vector<Ant::UniquePtr<ActorComponent>> m_Components;
         SceneComponent* m_RootComponent = nullptr;
         bool m_bPendingKill = false;
+        bool m_bEndPlayPending = false;
         bool m_bHasBegunPlay = false;
     };
 }

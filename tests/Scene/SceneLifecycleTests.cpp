@@ -475,6 +475,113 @@ namespace
         }
     };
 
+    enum class FailureRecoveryStage
+    {
+        None,
+        BeginPlay,
+        EndPlay,
+        Unregister,
+    };
+
+    struct FailureRecoveryCounts
+    {
+        int m_BeginPlayCount = 0;
+        int m_EndPlayCount = 0;
+        int m_TickCount = 0;
+        int m_UnregisterCount = 0;
+    };
+
+    class FailureRecoveryActor final : public Ant::Scene::Actor
+    {
+    public:
+        FailureRecoveryActor(
+            std::string name,
+            FailureRecoveryCounts& counts,
+            FailureRecoveryStage failureStage = FailureRecoveryStage::None)
+            : Actor(std::move(name))
+            , m_Counts(counts)
+            , m_FailureStage(failureStage)
+        {
+        }
+
+    protected:
+        void OnBeginPlay() override
+        {
+            ++m_Counts.m_BeginPlayCount;
+            if (m_FailureStage == FailureRecoveryStage::BeginPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover actor begin failure");
+            }
+        }
+
+        void OnEndPlay() override
+        {
+            ++m_Counts.m_EndPlayCount;
+            if (m_FailureStage == FailureRecoveryStage::EndPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover actor end failure");
+            }
+        }
+
+    private:
+        FailureRecoveryCounts& m_Counts;
+        FailureRecoveryStage m_FailureStage;
+    };
+
+    class FailureRecoveryComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit FailureRecoveryComponent(
+            FailureRecoveryCounts& counts,
+            FailureRecoveryStage failureStage = FailureRecoveryStage::None)
+            : m_Counts(counts)
+            , m_FailureStage(failureStage)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            ++m_Counts.m_UnregisterCount;
+            if (m_FailureStage == FailureRecoveryStage::Unregister)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover component unregister failure");
+            }
+        }
+
+        void OnOwnerBeginPlay() override
+        {
+            ++m_Counts.m_BeginPlayCount;
+            if (m_FailureStage == FailureRecoveryStage::BeginPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover component begin failure");
+            }
+        }
+
+        void OnOwnerTick(double) override
+        {
+            ++m_Counts.m_TickCount;
+        }
+
+        void OnOwnerEndPlay() override
+        {
+            ++m_Counts.m_EndPlayCount;
+            if (m_FailureStage == FailureRecoveryStage::EndPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover component end failure");
+            }
+        }
+
+    private:
+        FailureRecoveryCounts& m_Counts;
+        FailureRecoveryStage m_FailureStage;
+    };
+
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
     {
         throw Ant::Core::AssertionException(context.Message);
@@ -1492,6 +1599,156 @@ TEST_CASE(
             actor.AddComponent<ThrowingUnregisterComponent>(unregisterCount);
         }());
         CHECK(unregisterCount == 1);
+    }
+}
+
+TEST_CASE(
+    "Lifecycle transitions resume unfinished work after ordinary failures",
+    "[Scene][FailureVisibility][FailureRecovery]")
+{
+    SECTION("multi-actor begin retry resumes without duplicating successful work")
+    {
+        FailureRecoveryCounts earlierCounts;
+        FailureRecoveryCounts earlierComponentCounts;
+        FailureRecoveryCounts failingCounts;
+        FailureRecoveryCounts laterCounts;
+        FailureRecoveryCounts spawnedBetweenAttemptsCounts;
+        Ant::Scene::World world;
+
+        Ant::Scene::Actor& earlier = *world.ResolveActor(
+            world.SpawnActor<FailureRecoveryActor>("Earlier", earlierCounts));
+        earlier.AddComponent<FailureRecoveryComponent>(earlierComponentCounts);
+        world.SpawnActor<FailureRecoveryActor>(
+            "Failing", failingCounts, FailureRecoveryStage::BeginPlay);
+        world.SpawnActor<FailureRecoveryActor>("Later", laterCounts);
+
+        CHECK_THROWS_WITH(world.BeginPlay(), "recover actor begin failure");
+        CHECK(earlierCounts.m_BeginPlayCount == 1);
+        CHECK(earlierComponentCounts.m_BeginPlayCount == 1);
+        CHECK(failingCounts.m_BeginPlayCount == 1);
+        CHECK(laterCounts.m_BeginPlayCount == 0);
+
+        world.Tick(1.0 / 60.0);
+        CHECK(earlierComponentCounts.m_TickCount == 0);
+        world.SpawnActor<FailureRecoveryActor>(
+            "SpawnedBetweenAttempts", spawnedBetweenAttemptsCounts);
+        CHECK(spawnedBetweenAttemptsCounts.m_BeginPlayCount == 0);
+
+        REQUIRE_NOTHROW(world.BeginPlay());
+        CHECK(earlierCounts.m_BeginPlayCount == 1);
+        CHECK(earlierComponentCounts.m_BeginPlayCount == 1);
+        CHECK(failingCounts.m_BeginPlayCount == 2);
+        CHECK(laterCounts.m_BeginPlayCount == 1);
+        CHECK(spawnedBetweenAttemptsCounts.m_BeginPlayCount == 1);
+
+        world.Tick(1.0 / 60.0);
+        CHECK(earlierComponentCounts.m_TickCount == 1);
+    }
+
+    SECTION("multi-component begin retry resumes after the failed component")
+    {
+        FailureRecoveryCounts actorCounts;
+        FailureRecoveryCounts earlierCounts;
+        FailureRecoveryCounts failingCounts;
+        FailureRecoveryCounts laterCounts;
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(
+            world.SpawnActor<FailureRecoveryActor>("Actor", actorCounts));
+        actor.AddComponent<FailureRecoveryComponent>(earlierCounts);
+        actor.AddComponent<FailureRecoveryComponent>(
+            failingCounts, FailureRecoveryStage::BeginPlay);
+        actor.AddComponent<FailureRecoveryComponent>(laterCounts);
+
+        CHECK_THROWS_WITH(world.BeginPlay(), "recover component begin failure");
+        CHECK(actorCounts.m_BeginPlayCount == 1);
+        CHECK(earlierCounts.m_BeginPlayCount == 1);
+        CHECK(failingCounts.m_BeginPlayCount == 1);
+        CHECK(laterCounts.m_BeginPlayCount == 0);
+
+        REQUIRE_NOTHROW(world.BeginPlay());
+        CHECK(actorCounts.m_BeginPlayCount == 1);
+        CHECK(earlierCounts.m_BeginPlayCount == 1);
+        CHECK(failingCounts.m_BeginPlayCount == 2);
+        CHECK(laterCounts.m_BeginPlayCount == 1);
+    }
+
+    SECTION("multi-component end retry resumes after the failed component")
+    {
+        FailureRecoveryCounts actorCounts;
+        FailureRecoveryCounts earlierCounts;
+        FailureRecoveryCounts failingCounts;
+        FailureRecoveryCounts laterCounts;
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(
+            world.SpawnActor<FailureRecoveryActor>("Actor", actorCounts));
+        actor.AddComponent<FailureRecoveryComponent>(earlierCounts);
+        actor.AddComponent<FailureRecoveryComponent>(
+            failingCounts, FailureRecoveryStage::EndPlay);
+        actor.AddComponent<FailureRecoveryComponent>(laterCounts);
+        world.BeginPlay();
+        world.Tick(1.0 / 60.0);
+        REQUIRE(earlierCounts.m_TickCount == 1);
+
+        CHECK_THROWS_WITH(world.EndPlay(), "recover component end failure");
+        CHECK(earlierCounts.m_EndPlayCount == 1);
+        CHECK(failingCounts.m_EndPlayCount == 1);
+        CHECK(laterCounts.m_EndPlayCount == 0);
+        CHECK(actorCounts.m_EndPlayCount == 0);
+
+        world.Tick(1.0 / 60.0);
+        CHECK(earlierCounts.m_TickCount == 1);
+
+        REQUIRE_NOTHROW(world.EndPlay());
+        CHECK(earlierCounts.m_EndPlayCount == 1);
+        CHECK(failingCounts.m_EndPlayCount == 1);
+        CHECK(laterCounts.m_EndPlayCount == 1);
+        CHECK(actorCounts.m_EndPlayCount == 1);
+    }
+
+    SECTION("multi-actor end retry does not repeat a failed actor callback")
+    {
+        FailureRecoveryCounts failingCounts;
+        FailureRecoveryCounts laterCounts;
+        Ant::Scene::World world;
+        world.SpawnActor<FailureRecoveryActor>(
+            "Failing", failingCounts, FailureRecoveryStage::EndPlay);
+        world.SpawnActor<FailureRecoveryActor>("Later", laterCounts);
+        world.BeginPlay();
+
+        CHECK_THROWS_WITH(world.EndPlay(), "recover actor end failure");
+        CHECK(failingCounts.m_EndPlayCount == 1);
+        CHECK(laterCounts.m_EndPlayCount == 0);
+
+        REQUIRE_NOTHROW(world.EndPlay());
+        CHECK(failingCounts.m_EndPlayCount == 1);
+        CHECK(laterCounts.m_EndPlayCount == 1);
+    }
+
+    SECTION("destructor collectors drain all remaining teardown")
+    {
+        FailureRecoveryCounts actorCounts;
+        FailureRecoveryCounts throwingEndCounts;
+        FailureRecoveryCounts throwingUnregisterCounts;
+        FailureRecoveryCounts laterCounts;
+
+        REQUIRE_NOTHROW([&]
+        {
+            Ant::Scene::World world;
+            Ant::Scene::Actor& actor = *world.ResolveActor(
+                world.SpawnActor<FailureRecoveryActor>("Actor", actorCounts));
+            actor.AddComponent<FailureRecoveryComponent>(
+                throwingEndCounts, FailureRecoveryStage::EndPlay);
+            actor.AddComponent<FailureRecoveryComponent>(
+                throwingUnregisterCounts, FailureRecoveryStage::Unregister);
+            actor.AddComponent<FailureRecoveryComponent>(laterCounts);
+            world.BeginPlay();
+        }());
+
+        CHECK(throwingEndCounts.m_EndPlayCount == 1);
+        CHECK(laterCounts.m_EndPlayCount == 1);
+        CHECK(actorCounts.m_EndPlayCount == 1);
+        CHECK(throwingUnregisterCounts.m_UnregisterCount == 1);
+        CHECK(laterCounts.m_UnregisterCount == 1);
     }
 }
 
