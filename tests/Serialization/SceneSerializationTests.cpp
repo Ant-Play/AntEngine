@@ -113,6 +113,22 @@ namespace
         return registry;
     }
 
+    class ScopedWarningAddFailure final
+    {
+    public:
+        ScopedWarningAddFailure()
+        {
+            Ant::Serialization::SerializationDiagnostics::
+                InjectNextWarningAddFailureForTesting();
+        }
+
+        ~ScopedWarningAddFailure()
+        {
+            Ant::Serialization::SerializationDiagnostics::
+                ClearWarningAddFailureForTesting();
+        }
+    };
+
     std::string ReadTextFile(const std::filesystem::path& path)
     {
         std::ifstream input(path, std::ios::binary);
@@ -670,6 +686,34 @@ TEST_CASE(
     CHECK(diagnostic.m_Severity ==
         Ant::Serialization::SerializationDiagnosticSeverity::Warning);
     CHECK(diagnostic.m_Message.find("ComponentRegister") != std::string::npos);
+    CHECK(result.m_Diagnostics.GetDroppedDiagnosticCount() == 0);
+    CHECK(world.GetActorCount() == 1);
+    CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
+        Ant::Serialization::SceneObjectId(1))) != nullptr);
+}
+
+TEST_CASE(
+    "SceneSerializer returns committed publication when warning storage fails",
+    "[Serialization][Scene][Transactional][Diagnostics]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildThrowingRegisterRegistry();
+    Ant::Scene::World world;
+    SeedTransactionalDestination(world);
+    ScopedWarningAddFailure warningAddFailure;
+
+    Ant::Serialization::SceneLoadResult result;
+    REQUIRE_NOTHROW(result = Ant::Serialization::SceneSerializer::LoadWorld(
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Published\"\n"
+        "Component 2 type=ThrowingRegisterComponent\n",
+        world,
+        registry,
+        "ThrowingWarningStorage.antscene"));
+
+    REQUIRE(result.m_bPublished);
+    CHECK_FALSE(result.m_Diagnostics.HasErrors());
+    CHECK(result.m_Diagnostics.GetRecords().empty());
+    CHECK(result.m_Diagnostics.GetDroppedDiagnosticCount() == 1);
     CHECK(world.GetActorCount() == 1);
     CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
         Ant::Serialization::SceneObjectId(1))) != nullptr);

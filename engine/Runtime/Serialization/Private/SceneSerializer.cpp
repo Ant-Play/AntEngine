@@ -24,6 +24,8 @@
 #include <cstdio>
 #include <exception>
 #include <iomanip>
+#include <limits>
+#include <new>
 #include <optional>
 #include <sstream>
 #include <string_view>
@@ -34,6 +36,8 @@ namespace Ant::Serialization
 {
     namespace
     {
+        thread_local bool g_bFailNextWarningAddForTesting = false;
+
         struct RedirectRule
         {
             int m_Version = 0;
@@ -319,6 +323,20 @@ namespace Ant::Serialization
             }
             message += ")";
             return message;
+        }
+
+        void AddLifecycleWarningNoThrow(
+            SerializationDiagnostics& diagnostics,
+            const Ant::Scene::SceneLifecycleWarning& warning) noexcept
+        {
+            try
+            {
+                diagnostics.AddWarning(BuildLifecycleWarningMessage(warning));
+            }
+            catch (...)
+            {
+                diagnostics.AddDroppedDiagnostics();
+            }
         }
 
         std::optional<int> ParseHeader(
@@ -924,7 +942,7 @@ namespace Ant::Serialization
 
     void SceneObjectRemap::ReplaceActorHandle(
         Ant::Scene::ActorHandle stagingHandle,
-        Ant::Scene::ActorHandle publishedHandle)
+        Ant::Scene::ActorHandle publishedHandle) noexcept
     {
         for (auto& [id, handle] : m_Actors)
         {
@@ -966,12 +984,44 @@ namespace Ant::Serialization
         std::size_t line,
         SceneObjectId objectId)
     {
+        if (g_bFailNextWarningAddForTesting)
+        {
+            g_bFailNextWarningAddForTesting = false;
+            throw std::bad_alloc();
+        }
+
         Add(SerializationDiagnostic{
             .m_Severity = SerializationDiagnosticSeverity::Warning,
             .m_Line = line,
             .m_ObjectId = objectId,
             .m_Message = std::move(message),
         });
+    }
+
+    void SerializationDiagnostics::AddDroppedDiagnostics(std::size_t count) noexcept
+    {
+        constexpr std::size_t MaxCount = std::numeric_limits<std::size_t>::max();
+        if (count > MaxCount - m_DroppedDiagnosticCount)
+        {
+            m_DroppedDiagnosticCount = MaxCount;
+            return;
+        }
+        m_DroppedDiagnosticCount += count;
+    }
+
+    std::size_t SerializationDiagnostics::GetDroppedDiagnosticCount() const noexcept
+    {
+        return m_DroppedDiagnosticCount;
+    }
+
+    void SerializationDiagnostics::InjectNextWarningAddFailureForTesting() noexcept
+    {
+        g_bFailNextWarningAddForTesting = true;
+    }
+
+    void SerializationDiagnostics::ClearWarningAddFailureForTesting() noexcept
+    {
+        g_bFailNextWarningAddForTesting = false;
     }
 
     bool SerializationDiagnostics::HasErrors() const noexcept
@@ -1762,15 +1812,10 @@ namespace Ant::Serialization
         for (const Ant::Scene::SceneLifecycleWarning& warning :
              replacement.m_LifecycleDiagnostics.GetWarnings())
         {
-            result.m_Diagnostics.AddWarning(BuildLifecycleWarningMessage(warning));
+            AddLifecycleWarningNoThrow(result.m_Diagnostics, warning);
         }
-        if (replacement.m_LifecycleDiagnostics.GetDroppedWarningCount() != 0)
-        {
-            result.m_Diagnostics.AddWarning(
-                "scene lifecycle warnings dropped: "
-                + std::to_string(
-                    replacement.m_LifecycleDiagnostics.GetDroppedWarningCount()));
-        }
+        result.m_Diagnostics.AddDroppedDiagnostics(
+            replacement.m_LifecycleDiagnostics.GetDroppedWarningCount());
         return result;
     }
 }

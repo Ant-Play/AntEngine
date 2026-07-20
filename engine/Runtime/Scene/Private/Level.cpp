@@ -155,22 +155,26 @@ namespace Ant::Scene
 
     void Level::RegisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
-        for (ActorSlot& slot : m_ActorSlots)
+        const std::size_t actorSlotCount = m_ActorSlots.size();
+        for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
         {
-            if (slot.m_Actor != nullptr && !slot.m_Actor->IsPendingKill())
+            Actor* actor = m_ActorSlots[slotIndex].m_Actor.get();
+            if (actor != nullptr && !actor->IsPendingKill())
             {
-                slot.m_Actor->RegisterComponents(diagnostics);
+                actor->RegisterComponents(diagnostics);
             }
         }
     }
 
     void Level::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
-        for (ActorSlot& slot : m_ActorSlots)
+        const std::size_t actorSlotCount = m_ActorSlots.size();
+        for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
         {
-            if (slot.m_Actor != nullptr)
+            Actor* actor = m_ActorSlots[slotIndex].m_Actor.get();
+            if (actor != nullptr)
             {
-                slot.m_Actor->UnregisterComponents(diagnostics);
+                actor->UnregisterComponents(diagnostics);
             }
         }
     }

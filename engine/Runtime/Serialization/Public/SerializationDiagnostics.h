@@ -34,10 +34,16 @@ namespace Ant::Serialization
         void Add(SerializationDiagnostic diagnostic);
         void AddError(std::string message, std::size_t line = 0, SceneObjectId objectId = {});
         void AddWarning(std::string message, std::size_t line = 0, SceneObjectId objectId = {});
+        void AddDroppedDiagnostics(std::size_t count = 1) noexcept;
         [[nodiscard]] bool HasErrors() const noexcept;
+        [[nodiscard]] std::size_t GetDroppedDiagnosticCount() const noexcept;
         [[nodiscard]] const std::vector<SerializationDiagnostic>& GetRecords() const noexcept;
+
+        static void InjectNextWarningAddFailureForTesting() noexcept;
+        static void ClearWarningAddFailureForTesting() noexcept;
 
     private:
         std::vector<SerializationDiagnostic> m_Records;
+        std::size_t m_DroppedDiagnosticCount = 0;
     };
 }

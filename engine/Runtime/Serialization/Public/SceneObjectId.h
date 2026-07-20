@@ -48,7 +48,7 @@ namespace Ant::Serialization
         void AddActor(SceneObjectId id, Ant::Scene::ActorHandle handle);
         void ReplaceActorHandle(
             Ant::Scene::ActorHandle stagingHandle,
-            Ant::Scene::ActorHandle publishedHandle);
+            Ant::Scene::ActorHandle publishedHandle) noexcept;
         [[nodiscard]] Ant::Scene::ActorHandle ResolveActor(SceneObjectId id) const noexcept;
 
     private:

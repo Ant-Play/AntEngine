@@ -74,6 +74,11 @@ namespace
         {
         }
 
+        ~ResourceOwningComponent() override
+        {
+            m_State.m_Events.push_back(m_Prefix + " Destroy");
+        }
+
     protected:
         void OnRegister() override
         {
@@ -101,6 +106,161 @@ namespace
     private:
         ResourceLeaseState& m_State;
         std::string m_Prefix;
+    };
+
+    enum class LifecycleSlotGrowthStage
+    {
+        Register,
+        Unregister,
+    };
+
+    class SlotGrowingLifecycleComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        SlotGrowingLifecycleComponent(
+            LifecycleSlotGrowthStage stage,
+            int& callbackCount,
+            int& spawnedActorCount)
+            : m_Stage(stage)
+            , m_CallbackCount(callbackCount)
+            , m_SpawnedActorCount(spawnedActorCount)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            if (m_Stage == LifecycleSlotGrowthStage::Register)
+            {
+                GrowWorld();
+            }
+        }
+
+        void OnUnregister() override
+        {
+            if (m_Stage == LifecycleSlotGrowthStage::Unregister)
+            {
+                GrowWorld();
+            }
+        }
+
+    private:
+        void GrowWorld()
+        {
+            ++m_CallbackCount;
+            Ant::Scene::Actor* owner = GetOwner();
+            Ant::Scene::World* world = owner != nullptr ? owner->GetWorld() : nullptr;
+            if (world == nullptr)
+            {
+                return;
+            }
+
+            for (int index = 0; index < 64; ++index)
+            {
+                if (world->SpawnActor("SpawnedDuringLifecycle").IsValid())
+                {
+                    ++m_SpawnedActorCount;
+                }
+            }
+        }
+
+        LifecycleSlotGrowthStage m_Stage;
+        int& m_CallbackCount;
+        int& m_SpawnedActorCount;
+    };
+
+    class ConstructorResourceActor final : public Ant::Scene::Actor
+    {
+    public:
+        ConstructorResourceActor(
+            std::string name,
+            ResourceLeaseState& state,
+            std::string prefix)
+            : Actor(std::move(name))
+        {
+            AddComponent<ResourceOwningComponent>(state, std::move(prefix));
+        }
+    };
+
+    class SpawningResourceOnUnregisterComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit SpawningResourceOnUnregisterComponent(ResourceLeaseState& state)
+            : m_State(state)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            GetOwner()->GetWorld()->SpawnActor<ConstructorResourceActor>(
+                "SpawnedDuringRetirement",
+                m_State,
+                "retired");
+        }
+
+    private:
+        ResourceLeaseState& m_State;
+    };
+
+    enum class RecursiveReplacementStage
+    {
+        Register,
+        BeginPlay,
+    };
+
+    struct RecursiveReplacementState
+    {
+        int m_AttemptCount = 0;
+        bool m_bNestedPublished = true;
+        std::string m_NestedError;
+    };
+
+    class RecursiveReplacementComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        RecursiveReplacementComponent(
+            RecursiveReplacementStage stage,
+            RecursiveReplacementState& state)
+            : m_Stage(stage)
+            , m_State(state)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            if (m_Stage == RecursiveReplacementStage::Register)
+            {
+                TryNestedReplacement();
+            }
+        }
+
+        void OnOwnerBeginPlay() override
+        {
+            if (m_Stage == RecursiveReplacementStage::BeginPlay)
+            {
+                TryNestedReplacement();
+            }
+        }
+
+    private:
+        void TryNestedReplacement()
+        {
+            RecursiveReplacementState* state = &m_State;
+            Ant::Scene::World* world = GetOwner()->GetWorld();
+            Ant::Scene::World nested(Ant::Scene::WorldLifecycleMode::Deferred);
+            nested.SpawnActor("NestedReplacement");
+
+            ++state->m_AttemptCount;
+            Ant::Scene::WorldReplacementResult result =
+                world->ReplaceContents(std::move(nested));
+            state->m_bNestedPublished = result.m_bPublished;
+            state->m_NestedError = std::move(result.m_ErrorMessage);
+        }
+
+        RecursiveReplacementStage m_Stage;
+        RecursiveReplacementState& m_State;
     };
 
     class ThrowingUnregisterComponent final : public Ant::Scene::ActorComponent
@@ -1075,6 +1235,7 @@ TEST_CASE(
     Ant::Scene::Actor& oldActor =
         *destination.ResolveActor(destination.SpawnActor("Old"));
     oldActor.AddComponent<ResourceOwningComponent>(state, "old");
+    oldActor.AddComponent<SpawningResourceOnUnregisterComponent>(state);
     destination.BeginPlay();
 
     Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
@@ -1098,11 +1259,118 @@ TEST_CASE(
         "old Unregister",
         "new Register",
         "new BeginPlay",
+        "old Destroy",
+        "retired Destroy",
     });
     CHECK(state.m_PeakOwners == 1);
     CHECK(state.m_Owners == 1);
     CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
     CHECK(result.m_LifecycleDiagnostics.GetDroppedWarningCount() == 0);
+}
+
+TEST_CASE(
+    "World replacement lifecycle iteration survives actor-slot growth",
+    "[Scene][World][ReplaceContents][Transactional][Mutation]")
+{
+    SECTION("old component unregister spawns actors")
+    {
+        int mutationCallbackCount = 0;
+        int spawnedActorCount = 0;
+        LifecycleCounts followingCounts;
+        Ant::Scene::World destination;
+        Ant::Scene::Actor& mutatingActor =
+            *destination.ResolveActor(destination.SpawnActor("MutatingOld"));
+        mutatingActor.AddComponent<SlotGrowingLifecycleComponent>(
+            LifecycleSlotGrowthStage::Unregister,
+            mutationCallbackCount,
+            spawnedActorCount);
+        Ant::Scene::Actor& followingActor =
+            *destination.ResolveActor(destination.SpawnActor("FollowingOld"));
+        followingActor.AddComponent<CountingComponent>(followingCounts);
+
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        staging.SpawnActor("Replacement");
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+        REQUIRE(result.m_bPublished);
+        CHECK(mutationCallbackCount == 1);
+        CHECK(spawnedActorCount == 64);
+        CHECK(followingCounts.m_ComponentUnregisterCount == 1);
+        CHECK(destination.GetActorCount() == 1);
+    }
+
+    SECTION("new component register spawns actors")
+    {
+        int mutationCallbackCount = 0;
+        int spawnedActorCount = 0;
+        LifecycleCounts followingCounts;
+        Ant::Scene::World destination;
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        Ant::Scene::Actor& mutatingActor =
+            *staging.ResolveActor(staging.SpawnActor("MutatingNew"));
+        mutatingActor.AddComponent<SlotGrowingLifecycleComponent>(
+            LifecycleSlotGrowthStage::Register,
+            mutationCallbackCount,
+            spawnedActorCount);
+        Ant::Scene::Actor& followingActor =
+            *staging.ResolveActor(staging.SpawnActor("FollowingNew"));
+        followingActor.AddComponent<CountingComponent>(followingCounts);
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+        REQUIRE(result.m_bPublished);
+        CHECK(mutationCallbackCount == 1);
+        CHECK(spawnedActorCount == 64);
+        CHECK(followingCounts.m_ComponentRegisterCount == 1);
+        CHECK(destination.GetActorCount() == 66);
+    }
+}
+
+TEST_CASE(
+    "World replacement rejects recursive publication from activation callbacks",
+    "[Scene][World][ReplaceContents][Transactional][Reentrancy]")
+{
+    auto runReplacement = [](RecursiveReplacementStage stage, bool bBeginPlay)
+    {
+        RecursiveReplacementState state;
+        Ant::Scene::World destination;
+        if (bBeginPlay)
+        {
+            destination.BeginPlay();
+        }
+
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        Ant::Scene::Actor& actor =
+            *staging.ResolveActor(staging.SpawnActor("OuterReplacement"));
+        actor.AddComponent<RecursiveReplacementComponent>(stage, state);
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+        REQUIRE(result.m_bPublished);
+        CHECK(state.m_AttemptCount == 1);
+        CHECK_FALSE(state.m_bNestedPublished);
+        CHECK(state.m_NestedError ==
+            "cannot replace a World while another replacement is in progress");
+        CHECK(destination.GetActorCount() == 1);
+
+        Ant::Scene::World subsequent(Ant::Scene::WorldLifecycleMode::Deferred);
+        subsequent.SpawnActor("SubsequentReplacement");
+        Ant::Scene::WorldReplacementResult subsequentResult =
+            destination.ReplaceContents(std::move(subsequent));
+        CHECK(subsequentResult.m_bPublished);
+        CHECK(destination.GetActorCount() == 1);
+    };
+
+    SECTION("component registration")
+    {
+        runReplacement(RecursiveReplacementStage::Register, false);
+    }
+
+    SECTION("actor begin play")
+    {
+        runReplacement(RecursiveReplacementStage::BeginPlay, true);
+    }
 }
 
 TEST_CASE(

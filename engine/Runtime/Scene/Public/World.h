@@ -85,6 +85,8 @@ namespace Ant::Scene
         Level m_PersistentLevel;
         const Ant::Reflection::TypeRegistry* m_TypeRegistry = nullptr;
         WorldLifecycleMode m_LifecycleMode = WorldLifecycleMode::Immediate;
+        bool m_bContentsReplacementInProgress = false;
+        bool m_bLifecycleDispatchSuppressed = false;
         bool m_bHasBegunPlay = false;
     };
 }

@@ -82,7 +82,7 @@ namespace Ant::Scene
 
     void World::BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
-        if (m_LifecycleMode == WorldLifecycleMode::Deferred || m_bHasBegunPlay)
+        if (IsLifecycleDeferred() || m_bHasBegunPlay)
         {
             return;
         }
@@ -125,11 +125,25 @@ namespace Ant::Scene
             SetReplacementErrorNoThrow(result, "cannot replace a World with itself");
             return result;
         }
+        if (m_bContentsReplacementInProgress)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "cannot replace a World while another replacement is in progress");
+            return result;
+        }
         if (m_LifecycleMode == WorldLifecycleMode::Deferred)
         {
             SetReplacementErrorNoThrow(
                 result,
                 "cannot publish into a lifecycle-deferred World");
+            return result;
+        }
+        if (m_bLifecycleDispatchSuppressed)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "cannot replace a World during lifecycle retirement");
             return result;
         }
         if (replacement.m_LifecycleMode != WorldLifecycleMode::Deferred)
@@ -196,6 +210,11 @@ namespace Ant::Scene
         }
 
         result.m_bPublished = true;
+        m_bContentsReplacementInProgress = true;
+        // Retirement callbacks may mutate the old World. Keep actors and
+        // components created by those callbacks lifecycle-silent so retired
+        // resources cannot overlap the replacement's activation.
+        m_bLifecycleDispatchSuppressed = true;
         EndPlayInternal(&result.m_LifecycleDiagnostics);
         m_PersistentLevel.UnregisterComponents(&result.m_LifecycleDiagnostics);
 
@@ -218,12 +237,14 @@ namespace Ant::Scene
             }
         }
 
-        replacement.m_PersistentLevel.Clear();
+        m_bLifecycleDispatchSuppressed = false;
         m_PersistentLevel.RegisterComponents(&result.m_LifecycleDiagnostics);
         if (bResumePlay)
         {
             BeginPlayInternal(&result.m_LifecycleDiagnostics);
         }
+        replacement.m_PersistentLevel.Clear();
+        m_bContentsReplacementInProgress = false;
         return result;
     }
 
@@ -239,7 +260,8 @@ namespace Ant::Scene
 
     bool World::IsLifecycleDeferred() const noexcept
     {
-        return m_LifecycleMode == WorldLifecycleMode::Deferred;
+        return m_LifecycleMode == WorldLifecycleMode::Deferred
+            || m_bLifecycleDispatchSuppressed;
     }
 
     void World::SetTypeRegistry(const Ant::Reflection::TypeRegistry* registry) noexcept
