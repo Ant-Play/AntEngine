@@ -1,8 +1,8 @@
 # M9 Track B Closure Hardening Design
 
 **Date:** 2026-07-17
-**Status:** Proposed
-**Revision:** 2 - external design review hardening
+**Status:** Implemented and verified
+**Revision:** 3 - completion-gate evidence and independent audit closure
 **Scope:** Close the three remaining Track B audit gaps in Task 8, Task 11, and Task 15.
 
 ## Context
@@ -76,6 +76,8 @@ old EndPlay -> old Unregister -> storage handoff -> new Register -> new BeginPla
 
 The engine remains single-threaded across these phases, so no frame/tick observes the handoff window. There is no interval in which both Worlds are normally registered or playing. Lifecycle dispatch clears or establishes engine-owned state deterministically and captures callback exceptions. Arbitrary external side effects implemented inside a throwing callback remain outside the transaction boundary, as stated in the non-goals.
 
+Retirement temporarily suppresses immediate lifecycle dispatch for actors or components created by old-World callbacks. Those additions remain lifecycle-silent and are destroyed with the retired storage, so a reentrant spawn cannot recreate old/new resource overlap. A separate replacement-in-progress guard spans retirement, handoff, activation, and retired-storage destruction; recursive `ReplaceContents` calls from either retirement or activation callbacks are rejected before they can invalidate the callback currently on the stack.
+
 There is deliberately no rollback after lifecycle handoff begins. Re-registering and re-beginning the old World would duplicate lifecycle events and still could not roll back arbitrary external callback effects. Instead, the result contract distinguishes a rejected load from a committed load with lifecycle warnings.
 
 Retirement dispatch clears the corresponding engine lifecycle flag before invoking a callback, so a throwing `EndPlay` or `OnUnregister` is not invoked again during destruction. Activation records a registered/begun state only after its callback returns successfully; a component whose registration fails is not sent `BeginPlay`. Each Level loop catches per-object failures and continues with the remaining actors/components.
@@ -87,6 +89,7 @@ Retirement dispatch clears the corresponding engine lifecycle flag before invoki
 - Parse, validation, instantiation, or preparation rejection returns `m_bPublished == false`, at least one Error diagnostic, an empty remap, and an untouched destination World.
 - Once lifecycle handoff starts, the returned result is `m_bPublished == true`; its remap describes the installed World.
 - Old-World retirement and new-World activation exceptions are contained and added with `Warning` severity. They do not make `SerializationDiagnostics::HasErrors()` true and do not retroactively convert a committed replacement into a rejection.
+- If allocation fails while converting a post-commit lifecycle warning, `LoadWorld` remains no-throw and increments a numeric dropped-diagnostic count instead of changing the publication result.
 - All `LoadWorld` callers branch on `m_bPublished` when deciding whether the destination changed. They must not infer publication from `HasErrors()` alone.
 - World/Level destruction must not allow lifecycle exceptions to escape.
 
@@ -214,11 +217,27 @@ This creates eight negative process tests: four stages for AntEditor and four fo
 
 Completion requires configure/build success, all focused tests, full CTest, and the real positive/negative smoke matrix. A green unit suite without the process lanes is not sufficient.
 
-The design revision itself does not change Track B completion status. Task 8, Task 11, and Task 15 remain partially complete until their production code and new acceptance tests are implemented and the full matrix above passes.
+### Completion evidence
+
+Verified on 2026-07-20 at implementation commit `29fc502`:
+
+- `windows-vs2026` configure and the complete Debug build succeeded.
+- Full Debug CTest passed `45/45`, including all eight real `AntEditor`/`AntSandbox` negative process combinations for `sync-world`, `viewport-allocation`, `graph-execution`, and `submit`.
+- Each negative-process verifier observed exit code `12`, exactly one `success=false` `SmokeResult` with zero counters, the injected-stage diagnostic, and no contradictory success record.
+- Manual positive smoke passed with exact authoritative counters:
+  - `AntEditor --smoke-render --rhi=d3d12 --rhi-validation=required`: `frames=3 presented=3 draws=6 passes=6`.
+  - `AntEditor --smoke-render --rhi=null`: `frames=3 presented=3 draws=6 passes=3`.
+  - `AntSandbox --smoke-render --rhi=d3d12 --rhi-validation=required`: `frames=3 presented=3 draws=6 passes=3`.
+  - `AntSandbox --smoke-render --rhi=null`: `frames=3 presented=3 draws=6 passes=3`.
+- RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` passed.
+- Both applications use `RegisterRuntimeReflection`; neither directly composes Asset/Scene-only registries.
+- Independent code review after the mutation, allocation-failure, destruction-order, retirement-spawn, and recursive-publication fixes reported no remaining Critical or Important findings.
+
+These gates close the three previously partial Track B items: Task 8 transactional Scene publication, Task 11 one frozen Asset/Scene/Script registry, and Task 15 real positive/negative smoke authority.
 
 ## Delivery Boundaries
 
-Implementation will be split into reviewable commits:
+Implementation was split into reviewable commits:
 
 1. Transactional scene rejection, ordered lifecycle handoff, and publication-state tests.
 2. Shared frozen runtime reflection composition and ScriptComponent serialization/binding tests.
