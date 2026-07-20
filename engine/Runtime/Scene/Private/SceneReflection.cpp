@@ -12,26 +12,51 @@
 #include "TypeId.h"
 #include "TypeInfo.h"
 
-#include <functional>
+#include <map>
 #include <string>
-#include <unordered_map>
+#include <typeindex>
 #include <utility>
 
 namespace Ant::Scene
 {
     namespace
     {
-        using ComponentFactory = std::function<Ant::UniquePtr<ActorComponent>()>;
-
-        std::unordered_map<std::string, ComponentFactory>& ComponentFactories()
+        struct ComponentCatalogEntry
         {
-            static std::unordered_map<std::string, ComponentFactory> factories;
-            return factories;
+            std::type_index m_RuntimeType;
+            SceneComponentFactory m_Factory = nullptr;
+        };
+
+        std::map<std::string, ComponentCatalogEntry>& ComponentCatalogByName()
+        {
+            static std::map<std::string, ComponentCatalogEntry> catalog;
+            return catalog;
         }
 
-        void RegisterComponentFactory(std::string typeName, ComponentFactory factory)
+        std::map<std::type_index, std::string>& ComponentCatalogByRuntimeType()
         {
-            ComponentFactories()[std::move(typeName)] = std::move(factory);
+            static std::map<std::type_index, std::string> catalog;
+            return catalog;
+        }
+
+        Ant::UniquePtr<ActorComponent> MakeSceneComponent()
+        {
+            return Ant::MakeUnique<SceneComponent>();
+        }
+
+        Ant::UniquePtr<ActorComponent> MakeStaticMeshComponent()
+        {
+            return Ant::MakeUnique<StaticMeshComponent>();
+        }
+
+        Ant::UniquePtr<ActorComponent> MakeCameraComponent()
+        {
+            return Ant::MakeUnique<CameraComponent>();
+        }
+
+        Ant::UniquePtr<ActorComponent> MakeDirectionalLightComponent()
+        {
+            return Ant::MakeUnique<DirectionalLightComponent>();
         }
 
         Ant::Reflection::RegistrationResult MergeRegistration(
@@ -95,6 +120,107 @@ namespace Ant::Scene
         }
     }
 
+    Ant::Reflection::RegistrationResult RegisterSceneComponentReflection(
+        Ant::Reflection::TypeRegistry& registry,
+        SceneComponentReflectionDescriptor descriptor)
+    {
+        const std::string typeName = descriptor.m_TypeInfo.GetName();
+        if (typeName.empty())
+        {
+            return Ant::Reflection::RegistrationResult::Failure(
+                "scene component reflection type name cannot be empty");
+        }
+        if (descriptor.m_TypeInfo.IsConstructible() && descriptor.m_Factory == nullptr)
+        {
+            return Ant::Reflection::RegistrationResult::Failure(
+                "constructible scene component type '" + typeName + "' has no factory");
+        }
+        if (!descriptor.m_TypeInfo.IsConstructible() && descriptor.m_Factory != nullptr)
+        {
+            return Ant::Reflection::RegistrationResult::Failure(
+                "non-constructible scene component type '" + typeName + "' has a factory");
+        }
+
+        auto& byName = ComponentCatalogByName();
+        auto& byRuntimeType = ComponentCatalogByRuntimeType();
+        const auto nameIt = byName.find(typeName);
+        const auto runtimeIt = byRuntimeType.find(descriptor.m_RuntimeType);
+
+        if (nameIt != byName.end())
+        {
+            if (nameIt->second.m_RuntimeType != descriptor.m_RuntimeType
+                || nameIt->second.m_Factory != descriptor.m_Factory)
+            {
+                return Ant::Reflection::RegistrationResult::Failure(
+                    "scene component reflection name already has a different runtime type or factory: "
+                    + typeName);
+            }
+            if (runtimeIt == byRuntimeType.end() || runtimeIt->second != typeName)
+            {
+                return Ant::Reflection::RegistrationResult::Failure(
+                    "scene component reflection catalog is inconsistent for type: " + typeName);
+            }
+        }
+        else if (runtimeIt != byRuntimeType.end())
+        {
+            return Ant::Reflection::RegistrationResult::Failure(
+                "scene component runtime type already registered as: " + runtimeIt->second);
+        }
+
+        const bool bCatalogAlreadyRegistered = nameIt != byName.end();
+        bool bNameInserted = false;
+        bool bRuntimeTypeInserted = false;
+        if (!bCatalogAlreadyRegistered)
+        {
+            try
+            {
+                bNameInserted = byName.emplace(
+                    typeName,
+                    ComponentCatalogEntry{
+                        .m_RuntimeType = descriptor.m_RuntimeType,
+                        .m_Factory = descriptor.m_Factory,
+                    }).second;
+                bRuntimeTypeInserted = byRuntimeType.emplace(
+                    descriptor.m_RuntimeType,
+                    typeName).second;
+            }
+            catch (...)
+            {
+                if (bRuntimeTypeInserted)
+                {
+                    byRuntimeType.erase(descriptor.m_RuntimeType);
+                }
+                if (bNameInserted)
+                {
+                    byName.erase(typeName);
+                }
+                throw;
+            }
+        }
+
+        Ant::Reflection::RegistrationResult registration;
+        try
+        {
+            registration = registry.RegisterType(std::move(descriptor.m_TypeInfo));
+        }
+        catch (...)
+        {
+            if (!bCatalogAlreadyRegistered)
+            {
+                byRuntimeType.erase(descriptor.m_RuntimeType);
+                byName.erase(typeName);
+            }
+            throw;
+        }
+
+        if (!registration.m_bSuccess && !bCatalogAlreadyRegistered)
+        {
+            byRuntimeType.erase(descriptor.m_RuntimeType);
+            byName.erase(typeName);
+        }
+        return registration;
+    }
+
     Ant::Reflection::RegistrationResult RegisterSceneReflection(Ant::Reflection::TypeRegistry& registry)
     {
         Ant::Reflection::RegistrationResult result = Ant::Reflection::RegistrationResult::Success();
@@ -141,7 +267,15 @@ namespace Ant::Scene
                 .m_DisplayName = "Active",
                 .m_Category = "Component",
             }));
-        result = MergeRegistration(result, registry.RegisterType(std::move(actorComponentType)));
+        result = MergeRegistration(
+            result,
+            RegisterSceneComponentReflection(
+                registry,
+                SceneComponentReflectionDescriptor{
+                    .m_TypeInfo = std::move(actorComponentType),
+                    .m_RuntimeType = std::type_index(typeid(ActorComponent)),
+                    .m_Factory = nullptr,
+                }));
 
         Ant::Reflection::TypeInfo sceneComponentType(
             Ant::Reflection::TypeId::For<SceneComponent>(),
@@ -151,8 +285,15 @@ namespace Ant::Scene
         sceneComponentType.SetBaseType(Ant::Reflection::TypeId::For<ActorComponent>(), "ActorComponent");
         sceneComponentType.SetConstructible(true);
         AddSceneComponentProperties(sceneComponentType);
-        result = MergeRegistration(result, registry.RegisterType(std::move(sceneComponentType)));
-        RegisterComponentFactory("SceneComponent", [] { return Ant::MakeUnique<SceneComponent>(); });
+        result = MergeRegistration(
+            result,
+            RegisterSceneComponentReflection(
+                registry,
+                SceneComponentReflectionDescriptor{
+                    .m_TypeInfo = std::move(sceneComponentType),
+                    .m_RuntimeType = std::type_index(typeid(SceneComponent)),
+                    .m_Factory = &MakeSceneComponent,
+                }));
 
         Ant::Reflection::TypeInfo meshComponentType(
             Ant::Reflection::TypeId::For<StaticMeshComponent>(),
@@ -199,8 +340,15 @@ namespace Ant::Scene
                 static_cast<StaticMeshComponent*>(object)->SetMaterialBaseColor(arguments[0].AsLinearColor());
                 return Ant::Reflection::FunctionCallResult::Success();
             }));
-        result = MergeRegistration(result, registry.RegisterType(std::move(meshComponentType)));
-        RegisterComponentFactory("StaticMeshComponent", [] { return Ant::MakeUnique<StaticMeshComponent>(); });
+        result = MergeRegistration(
+            result,
+            RegisterSceneComponentReflection(
+                registry,
+                SceneComponentReflectionDescriptor{
+                    .m_TypeInfo = std::move(meshComponentType),
+                    .m_RuntimeType = std::type_index(typeid(StaticMeshComponent)),
+                    .m_Factory = &MakeStaticMeshComponent,
+                }));
 
         Ant::Reflection::TypeInfo cameraComponentType(
             Ant::Reflection::TypeId::For<CameraComponent>(),
@@ -235,8 +383,15 @@ namespace Ant::Scene
                 .m_DisplayName = "Aspect Ratio",
                 .m_Category = "Camera",
             }));
-        result = MergeRegistration(result, registry.RegisterType(std::move(cameraComponentType)));
-        RegisterComponentFactory("CameraComponent", [] { return Ant::MakeUnique<CameraComponent>(); });
+        result = MergeRegistration(
+            result,
+            RegisterSceneComponentReflection(
+                registry,
+                SceneComponentReflectionDescriptor{
+                    .m_TypeInfo = std::move(cameraComponentType),
+                    .m_RuntimeType = std::type_index(typeid(CameraComponent)),
+                    .m_Factory = &MakeCameraComponent,
+                }));
 
         Ant::Reflection::TypeInfo lightComponentType(
             Ant::Reflection::TypeId::For<DirectionalLightComponent>(),
@@ -287,8 +442,15 @@ namespace Ant::Scene
                 .m_DisplayName = "Direction",
                 .m_Category = "Light",
             }));
-        result = MergeRegistration(result, registry.RegisterType(std::move(lightComponentType)));
-        RegisterComponentFactory("DirectionalLightComponent", [] { return Ant::MakeUnique<DirectionalLightComponent>(); });
+        result = MergeRegistration(
+            result,
+            RegisterSceneComponentReflection(
+                registry,
+                SceneComponentReflectionDescriptor{
+                    .m_TypeInfo = std::move(lightComponentType),
+                    .m_RuntimeType = std::type_index(typeid(DirectionalLightComponent)),
+                    .m_Factory = &MakeDirectionalLightComponent,
+                }));
 
         return result;
     }
@@ -303,34 +465,23 @@ namespace Ant::Scene
             return nullptr;
         }
 
-        const auto factoryIt = ComponentFactories().find(typeName);
-        if (factoryIt == ComponentFactories().end())
+        const auto catalogIt = ComponentCatalogByName().find(typeName);
+        if (catalogIt == ComponentCatalogByName().end()
+            || catalogIt->second.m_Factory == nullptr)
         {
             return nullptr;
         }
 
-        return factoryIt->second();
+        return catalogIt->second.m_Factory();
     }
 
     std::string GetComponentReflectionTypeName(const ActorComponent& component)
     {
-        if (dynamic_cast<const CameraComponent*>(&component) != nullptr)
-        {
-            return "CameraComponent";
-        }
-        if (dynamic_cast<const DirectionalLightComponent*>(&component) != nullptr)
-        {
-            return "DirectionalLightComponent";
-        }
-        if (dynamic_cast<const StaticMeshComponent*>(&component) != nullptr)
-        {
-            return "StaticMeshComponent";
-        }
-        if (dynamic_cast<const SceneComponent*>(&component) != nullptr)
-        {
-            return "SceneComponent";
-        }
-        return "ActorComponent";
+        const auto found = ComponentCatalogByRuntimeType().find(
+            std::type_index(typeid(component)));
+        return found != ComponentCatalogByRuntimeType().end()
+            ? found->second
+            : std::string{};
     }
 
     SceneComponent* TryGetSceneComponent(ActorComponent& component) noexcept
