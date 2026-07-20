@@ -16,13 +16,14 @@
 namespace Ant::Scene
 {
     class SceneComponent;
+    class SceneLifecycleDiagnostics;
     class World;
 
     class Actor
     {
     public:
         explicit Actor(std::string name);
-        virtual ~Actor();
+        virtual ~Actor() noexcept;
 
         Actor(const Actor&) = delete;
         Actor& operator=(const Actor&) = delete;
@@ -59,7 +60,7 @@ namespace Ant::Scene
 
             componentRef.SetOwnerAndHandle(this, handle);
             m_Components.emplace_back(std::move(component));
-            if (m_World != nullptr && m_Handle.IsValid())
+            if (ShouldDispatchLifecycleImmediately())
             {
                 componentRef.DispatchRegister();
                 if (m_bHasBegunPlay)
@@ -142,12 +143,13 @@ namespace Ant::Scene
         void SetWorldAndHandle(World* world, ActorHandle handle) noexcept;
         void ResetWorldAndHandle() noexcept;
         void MarkPendingKill() noexcept;
-        void RegisterComponents();
-        void UnregisterComponents();
-        void DispatchBeginPlay();
+        [[nodiscard]] bool ShouldDispatchLifecycleImmediately() const noexcept;
+        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
         void DispatchTick(double deltaSeconds);
-        void DispatchEndPlay();
-        void Shutdown();
+        void DispatchEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void Shutdown(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
 
         std::string m_Name;
         std::string m_DebugLabel;

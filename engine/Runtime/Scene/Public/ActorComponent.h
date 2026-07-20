@@ -5,12 +5,13 @@
 namespace Ant::Scene
 {
     class Actor;
+    class SceneLifecycleDiagnostics;
 
     class ActorComponent
     {
     public:
         ActorComponent() = default;
-        virtual ~ActorComponent();
+        virtual ~ActorComponent() noexcept;
 
         ActorComponent(const ActorComponent&) = delete;
         ActorComponent& operator=(const ActorComponent&) = delete;
@@ -36,11 +37,11 @@ namespace Ant::Scene
 
         void SetOwnerAndHandle(Actor* owner, ComponentHandle handle) noexcept;
         void ResetOwnerAndHandle() noexcept;
-        void DispatchRegister();
-        void DispatchUnregister();
-        void DispatchOwnerBeginPlay();
+        void DispatchRegister(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchUnregister(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
         void DispatchOwnerTick(double deltaSeconds);
-        void DispatchOwnerEndPlay();
+        void DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
 
         Actor* m_Owner = nullptr;
         ComponentHandle m_Handle;

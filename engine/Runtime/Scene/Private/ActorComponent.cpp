@@ -1,8 +1,32 @@
 #include "ActorComponent.h"
 
+#include "Actor.h"
+#include "SceneLifecycle.h"
+
 namespace Ant::Scene
 {
-    ActorComponent::~ActorComponent() = default;
+    namespace
+    {
+        void AddComponentLifecycleWarning(
+            SceneLifecycleDiagnostics* diagnostics,
+            SceneLifecycleStage stage,
+            const ActorComponent& component) noexcept
+        {
+            if (diagnostics == nullptr)
+            {
+                return;
+            }
+
+            const Actor* owner = component.GetOwner();
+            diagnostics->Add(SceneLifecycleWarning{
+                .m_Stage = stage,
+                .m_ActorHandle = owner != nullptr ? owner->GetHandle() : ActorHandle{},
+                .m_ComponentHandle = component.GetHandle(),
+            });
+        }
+    }
+
+    ActorComponent::~ActorComponent() noexcept = default;
 
     Actor* ActorComponent::GetOwner() noexcept
     {
@@ -41,39 +65,69 @@ namespace Ant::Scene
         m_Handle = {};
     }
 
-    void ActorComponent::DispatchRegister()
+    void ActorComponent::DispatchRegister(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         if (m_bRegistered)
         {
             return;
         }
 
-        m_bRegistered = true;
-        OnRegister();
+        try
+        {
+            OnRegister();
+            m_bRegistered = true;
+        }
+        catch (...)
+        {
+            AddComponentLifecycleWarning(
+                diagnostics,
+                SceneLifecycleStage::ComponentRegister,
+                *this);
+        }
     }
 
-    void ActorComponent::DispatchUnregister()
+    void ActorComponent::DispatchUnregister(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
-        DispatchOwnerEndPlay();
+        DispatchOwnerEndPlay(diagnostics);
 
         if (!m_bRegistered)
         {
             return;
         }
 
-        OnUnregister();
         m_bRegistered = false;
+        try
+        {
+            OnUnregister();
+        }
+        catch (...)
+        {
+            AddComponentLifecycleWarning(
+                diagnostics,
+                SceneLifecycleStage::ComponentUnregister,
+                *this);
+        }
     }
 
-    void ActorComponent::DispatchOwnerBeginPlay()
+    void ActorComponent::DispatchOwnerBeginPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
-        if (m_bOwnerBegunPlay)
+        if (!m_bRegistered || m_bOwnerBegunPlay)
         {
             return;
         }
 
-        m_bOwnerBegunPlay = true;
-        OnOwnerBeginPlay();
+        try
+        {
+            OnOwnerBeginPlay();
+            m_bOwnerBegunPlay = true;
+        }
+        catch (...)
+        {
+            AddComponentLifecycleWarning(
+                diagnostics,
+                SceneLifecycleStage::ComponentBeginPlay,
+                *this);
+        }
     }
 
     void ActorComponent::DispatchOwnerTick(double deltaSeconds)
@@ -86,14 +140,24 @@ namespace Ant::Scene
         OnOwnerTick(deltaSeconds);
     }
 
-    void ActorComponent::DispatchOwnerEndPlay()
+    void ActorComponent::DispatchOwnerEndPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         if (!m_bOwnerBegunPlay)
         {
             return;
         }
 
-        OnOwnerEndPlay();
         m_bOwnerBegunPlay = false;
+        try
+        {
+            OnOwnerEndPlay();
+        }
+        catch (...)
+        {
+            AddComponentLifecycleWarning(
+                diagnostics,
+                SceneLifecycleStage::ComponentEndPlay,
+                *this);
+        }
     }
 }

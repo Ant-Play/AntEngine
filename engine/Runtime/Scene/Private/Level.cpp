@@ -1,7 +1,9 @@
 #include "Level.h"
 
+#include "SceneLifecycle.h"
 #include "World.h"
 
+#include <limits>
 #include <utility>
 
 namespace Ant::Scene
@@ -11,7 +13,7 @@ namespace Ant::Scene
     {
     }
 
-    Level::~Level()
+    Level::~Level() noexcept
     {
         Clear();
     }
@@ -41,7 +43,10 @@ namespace Ant::Scene
         Actor* actorPtr = actor.get();
         slot.m_Actor = std::move(actor);
         ++m_ActorCount;
-        actorPtr->RegisterComponents();
+        if (!m_World.IsLifecycleDeferred())
+        {
+            actorPtr->RegisterComponents();
+        }
         return handle;
     }
 
@@ -110,7 +115,7 @@ namespace Ant::Scene
         }
     }
 
-    void Level::BeginPlay()
+    void Level::BeginPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
@@ -118,7 +123,7 @@ namespace Ant::Scene
             if (Actor* actor = m_ActorSlots[slotIndex].m_Actor.get();
                 actor != nullptr && !actor->IsPendingKill())
             {
-                actor->DispatchBeginPlay();
+                actor->DispatchBeginPlay(diagnostics);
             }
         }
     }
@@ -136,41 +141,41 @@ namespace Ant::Scene
         }
     }
 
-    void Level::EndPlay()
+    void Level::EndPlay(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         const std::size_t actorSlotCount = m_ActorSlots.size();
         for (std::size_t slotIndex = 0; slotIndex < actorSlotCount; ++slotIndex)
         {
             if (Actor* actor = m_ActorSlots[slotIndex].m_Actor.get())
             {
-                actor->DispatchEndPlay();
+                actor->DispatchEndPlay(diagnostics);
             }
         }
     }
 
-    void Level::RegisterComponents()
+    void Level::RegisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         for (ActorSlot& slot : m_ActorSlots)
         {
             if (slot.m_Actor != nullptr && !slot.m_Actor->IsPendingKill())
             {
-                slot.m_Actor->RegisterComponents();
+                slot.m_Actor->RegisterComponents(diagnostics);
             }
         }
     }
 
-    void Level::UnregisterComponents()
+    void Level::UnregisterComponents(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         for (ActorSlot& slot : m_ActorSlots)
         {
             if (slot.m_Actor != nullptr)
             {
-                slot.m_Actor->UnregisterComponents();
+                slot.m_Actor->UnregisterComponents(diagnostics);
             }
         }
     }
 
-    void Level::Clear()
+    void Level::Clear(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         m_FreeActorSlots.clear();
 
@@ -180,17 +185,44 @@ namespace Ant::Scene
             if (slot.m_Actor != nullptr)
             {
                 Actor* actor = slot.m_Actor.get();
-                actor->Shutdown();
+                actor->Shutdown(diagnostics);
 
                 ActorSlot& refreshedSlot = m_ActorSlots[slotIndex];
                 refreshedSlot.m_Actor.reset();
                 AdvanceGeneration(refreshedSlot.m_Generation);
             }
 
-            m_FreeActorSlots.push_back(slotIndex);
         }
 
+        m_ActorSlots.clear();
         m_ActorCount = 0;
+    }
+
+    std::size_t Level::GetLifecycleWarningCapacity() const noexcept
+    {
+        constexpr std::size_t maxValue = std::numeric_limits<std::size_t>::max();
+        std::size_t capacity = 0;
+        for (const ActorSlot& slot : m_ActorSlots)
+        {
+            if (slot.m_Actor == nullptr)
+            {
+                continue;
+            }
+
+            if (capacity == maxValue)
+            {
+                return maxValue;
+            }
+            ++capacity;
+
+            const std::size_t componentCount = slot.m_Actor->GetComponentCount();
+            if (componentCount > (maxValue - capacity) / 2)
+            {
+                return maxValue;
+            }
+            capacity += componentCount * 2;
+        }
+        return capacity;
     }
 
     std::size_t Level::GetActorCount() const noexcept

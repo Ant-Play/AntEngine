@@ -8,16 +8,19 @@
 #include "Math/Transform.h"
 #include "Misc/Assert.h"
 #include "SceneComponent.h"
+#include "SceneLifecycle.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
 
-#include <cstdint>
+#include <algorithm>
 #include <concepts>
+#include <cstdint>
 #include <limits>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <type_traits>
 #include <utility>
@@ -53,6 +56,70 @@ namespace
         int m_RootSawOwnerRootCount = 0;
         int m_ChildSawParentOwnerCount = 0;
         int m_ChildSawOwnerRootCount = 0;
+    };
+
+    struct ResourceLeaseState
+    {
+        std::vector<std::string> m_Events;
+        int m_Owners = 0;
+        int m_PeakOwners = 0;
+    };
+
+    class ResourceOwningComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        ResourceOwningComponent(ResourceLeaseState& state, std::string prefix)
+            : m_State(state)
+            , m_Prefix(std::move(prefix))
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            ++m_State.m_Owners;
+            m_State.m_PeakOwners = std::max(m_State.m_PeakOwners, m_State.m_Owners);
+            m_State.m_Events.push_back(m_Prefix + " Register");
+        }
+
+        void OnUnregister() override
+        {
+            m_State.m_Events.push_back(m_Prefix + " Unregister");
+            --m_State.m_Owners;
+        }
+
+        void OnOwnerBeginPlay() override
+        {
+            m_State.m_Events.push_back(m_Prefix + " BeginPlay");
+        }
+
+        void OnOwnerEndPlay() override
+        {
+            m_State.m_Events.push_back(m_Prefix + " EndPlay");
+        }
+
+    private:
+        ResourceLeaseState& m_State;
+        std::string m_Prefix;
+    };
+
+    class ThrowingUnregisterComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit ThrowingUnregisterComponent(int& unregisterCount)
+            : m_UnregisterCount(unregisterCount)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            ++m_UnregisterCount;
+            throw std::runtime_error("injected unregister failure");
+        }
+
+    private:
+        int& m_UnregisterCount;
     };
 
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
@@ -960,14 +1027,18 @@ TEST_CASE(
     oldActor.AddComponent<CountingComponent>(oldCounts);
     destination.BeginPlay();
 
-    Ant::Scene::World staging;
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
     const Ant::Scene::ActorHandle replacementHandle =
         staging.SpawnActor<CountingActor>("Replacement", replacementCounts);
     Ant::Scene::Actor& stagedActor = *staging.ResolveActor(replacementHandle);
     stagedActor.AddComponent<CountingComponent>(replacementCounts);
 
-    const std::vector<Ant::Scene::WorldActorHandleRemap> handleRemaps =
+    const Ant::Scene::WorldReplacementResult replacementResult =
         destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(replacementResult.m_bPublished);
+    const std::vector<Ant::Scene::WorldActorHandleRemap>& handleRemaps =
+        replacementResult.m_HandleRemaps;
 
     CHECK(oldCounts.m_ActorEndPlayCount == 1);
     CHECK(oldCounts.m_ComponentEndPlayCount == 1);
@@ -983,9 +1054,9 @@ TEST_CASE(
     REQUIRE(replacement != nullptr);
     CHECK(replacement->GetWorld() == &destination);
     CHECK(replacement->GetHandle() == publishedHandle);
-    CHECK(replacementCounts.m_ComponentRegisterCount == 2);
-    CHECK(replacementCounts.m_ComponentUnregisterCount == 1);
-    CHECK(replacementCounts.m_LastUnregisterWorld == &staging);
+    CHECK(replacementCounts.m_ComponentRegisterCount == 1);
+    CHECK(replacementCounts.m_ComponentUnregisterCount == 0);
+    CHECK(replacementCounts.m_LastUnregisterWorld == nullptr);
     CHECK(replacementCounts.m_LastRegisterWorld == &destination);
     CHECK(replacementCounts.m_ActorBeginPlayCount == 1);
     CHECK(replacementCounts.m_ComponentBeginPlayCount == 1);
@@ -993,4 +1064,77 @@ TEST_CASE(
     destination.EndPlay();
     CHECK(replacementCounts.m_ActorEndPlayCount == 1);
     CHECK(replacementCounts.m_ComponentEndPlayCount == 1);
+}
+
+TEST_CASE(
+    "World replacement has no lifecycle overlap and deferred staging stays silent",
+    "[Scene][World][ReplaceContents][Transactional]")
+{
+    ResourceLeaseState state;
+    Ant::Scene::World destination;
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<ResourceOwningComponent>(state, "old");
+    destination.BeginPlay();
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    Ant::Scene::Actor& newActor =
+        *staging.ResolveActor(staging.SpawnActor("New"));
+    newActor.AddComponent<ResourceOwningComponent>(state, "new");
+
+    CHECK(state.m_Events == std::vector<std::string>{
+        "old Register",
+        "old BeginPlay",
+    });
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    CHECK(state.m_Events == std::vector<std::string>{
+        "old Register",
+        "old BeginPlay",
+        "old EndPlay",
+        "old Unregister",
+        "new Register",
+        "new BeginPlay",
+    });
+    CHECK(state.m_PeakOwners == 1);
+    CHECK(state.m_Owners == 1);
+    CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
+    CHECK(result.m_LifecycleDiagnostics.GetDroppedWarningCount() == 0);
+}
+
+TEST_CASE(
+    "World replacement contains cleanup exceptions after publication commits",
+    "[Scene][World][ReplaceContents][Transactional]")
+{
+    int throwingUnregisterCount = 0;
+    LifecycleCounts followingCounts;
+    Ant::Scene::World destination;
+    const Ant::Scene::ActorHandle oldHandle = destination.SpawnActor("Old");
+    Ant::Scene::Actor& oldActor = *destination.ResolveActor(oldHandle);
+    oldActor.AddComponent<ThrowingUnregisterComponent>(throwingUnregisterCount);
+    oldActor.AddComponent<CountingComponent>(followingCounts);
+    destination.BeginPlay();
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("New");
+
+    Ant::Scene::WorldReplacementResult result;
+    REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+
+    REQUIRE(result.m_bPublished);
+    CHECK(result.m_ErrorMessage.empty());
+    CHECK(throwingUnregisterCount == 1);
+    CHECK(followingCounts.m_ComponentUnregisterCount == 1);
+    REQUIRE(result.m_LifecycleDiagnostics.GetWarnings().size() == 1);
+    const Ant::Scene::SceneLifecycleWarning& warning =
+        result.m_LifecycleDiagnostics.GetWarnings().front();
+    CHECK(warning.m_Stage == Ant::Scene::SceneLifecycleStage::ComponentUnregister);
+    CHECK(warning.m_ActorHandle == oldHandle);
+    CHECK(warning.m_ComponentHandle.IsValid());
+    REQUIRE(result.m_HandleRemaps.size() == 1);
+    CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
+    CHECK(destination.ResolveActor(result.m_HandleRemaps.front().m_PublishedHandle) != nullptr);
 }

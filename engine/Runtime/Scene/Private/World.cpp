@@ -1,16 +1,45 @@
 #include "World.h"
 
 #include <algorithm>
+#include <limits>
+#include <stdexcept>
 #include <utility>
 
 namespace Ant::Scene
 {
-    World::World()
+    namespace
+    {
+        void SetReplacementErrorNoThrow(
+            WorldReplacementResult& result,
+            const char* message) noexcept
+        {
+            try
+            {
+                result.m_ErrorMessage = message;
+            }
+            catch (...)
+            {
+                result.m_ErrorMessage.clear();
+            }
+        }
+
+        std::size_t AddCapacityOrThrow(std::size_t left, std::size_t right)
+        {
+            if (right > std::numeric_limits<std::size_t>::max() - left)
+            {
+                throw std::length_error("world lifecycle warning capacity overflow");
+            }
+            return left + right;
+        }
+    }
+
+    World::World(WorldLifecycleMode lifecycleMode)
         : m_PersistentLevel(*this)
+        , m_LifecycleMode(lifecycleMode)
     {
     }
 
-    World::~World()
+    World::~World() noexcept
     {
         EndPlay();
         m_PersistentLevel.Clear();
@@ -46,15 +75,20 @@ namespace Ant::Scene
         ProcessPendingDestroy();
     }
 
-    void World::BeginPlay()
+    void World::BeginPlay() noexcept
     {
-        if (m_bHasBegunPlay)
+        BeginPlayInternal(nullptr);
+    }
+
+    void World::BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept
+    {
+        if (m_LifecycleMode == WorldLifecycleMode::Deferred || m_bHasBegunPlay)
         {
             return;
         }
 
         m_bHasBegunPlay = true;
-        m_PersistentLevel.BeginPlay();
+        m_PersistentLevel.BeginPlay(diagnostics);
     }
 
     void World::Tick(double deltaSeconds)
@@ -67,80 +101,130 @@ namespace Ant::Scene
         m_PersistentLevel.Tick(deltaSeconds);
     }
 
-    void World::EndPlay()
+    void World::EndPlay() noexcept
+    {
+        EndPlayInternal(nullptr);
+    }
+
+    void World::EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept
     {
         if (!m_bHasBegunPlay)
         {
             return;
         }
 
-        m_PersistentLevel.EndPlay();
         m_bHasBegunPlay = false;
+        m_PersistentLevel.EndPlay(diagnostics);
     }
 
-    std::vector<WorldActorHandleRemap> World::ReplaceContents(World&& replacement)
+    WorldReplacementResult World::ReplaceContents(World&& replacement) noexcept
     {
+        WorldReplacementResult result;
         if (this == &replacement)
         {
-            return {};
+            SetReplacementErrorNoThrow(result, "cannot replace a World with itself");
+            return result;
+        }
+        if (m_LifecycleMode == WorldLifecycleMode::Deferred)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "cannot publish into a lifecycle-deferred World");
+            return result;
+        }
+        if (replacement.m_LifecycleMode != WorldLifecycleMode::Deferred)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "replacement World must use deferred lifecycle");
+            return result;
         }
 
         const bool bResumePlay = m_bHasBegunPlay;
-        EndPlay();
-        replacement.EndPlay();
-        m_PersistentLevel.UnregisterComponents();
-        replacement.m_PersistentLevel.UnregisterComponents();
+
+        try
+        {
+            const std::size_t publishedSlotCount = std::max(
+                m_PersistentLevel.m_ActorSlots.size(),
+                replacement.m_PersistentLevel.m_ActorSlots.size());
+            replacement.m_PersistentLevel.m_ActorSlots.resize(publishedSlotCount);
+            replacement.m_PersistentLevel.m_FreeActorSlots.clear();
+            replacement.m_PersistentLevel.m_FreeActorSlots.reserve(
+                publishedSlotCount - replacement.m_PersistentLevel.m_ActorCount);
+            result.m_HandleRemaps.reserve(
+                replacement.m_PersistentLevel.m_ActorCount);
+
+            const std::size_t warningCapacity = AddCapacityOrThrow(
+                m_PersistentLevel.GetLifecycleWarningCapacity(),
+                replacement.m_PersistentLevel.GetLifecycleWarningCapacity());
+            result.m_LifecycleDiagnostics.Reserve(warningCapacity);
+
+            for (std::uint32_t slotIndex = 0;
+                 slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size();
+                 ++slotIndex)
+            {
+                Level::ActorSlot& slot =
+                    replacement.m_PersistentLevel.m_ActorSlots[slotIndex];
+                const ActorHandle stagingHandle(slotIndex, slot.m_Generation);
+                if (slotIndex < m_PersistentLevel.m_ActorSlots.size())
+                {
+                    slot.m_Generation =
+                        m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
+                    Level::AdvanceGeneration(slot.m_Generation);
+                }
+
+                if (slot.m_Actor != nullptr)
+                {
+                    result.m_HandleRemaps.push_back(WorldActorHandleRemap{
+                        .m_StagingHandle = stagingHandle,
+                        .m_PublishedHandle = ActorHandle(slotIndex, slot.m_Generation),
+                    });
+                }
+                else
+                {
+                    replacement.m_PersistentLevel.m_FreeActorSlots.push_back(slotIndex);
+                }
+            }
+        }
+        catch (...)
+        {
+            result.m_HandleRemaps.clear();
+            SetReplacementErrorNoThrow(
+                result,
+                "world replacement preparation failed");
+            return result;
+        }
+
+        result.m_bPublished = true;
+        EndPlayInternal(&result.m_LifecycleDiagnostics);
+        m_PersistentLevel.UnregisterComponents(&result.m_LifecycleDiagnostics);
 
         using std::swap;
         swap(m_PersistentLevel.m_ActorSlots, replacement.m_PersistentLevel.m_ActorSlots);
         swap(m_PersistentLevel.m_FreeActorSlots, replacement.m_PersistentLevel.m_FreeActorSlots);
         swap(m_PersistentLevel.m_ActorCount, replacement.m_PersistentLevel.m_ActorCount);
 
-        const std::size_t publishedSlotCount = std::max(
-            m_PersistentLevel.m_ActorSlots.size(),
-            replacement.m_PersistentLevel.m_ActorSlots.size());
-        m_PersistentLevel.m_ActorSlots.resize(publishedSlotCount);
-        m_PersistentLevel.m_FreeActorSlots.clear();
-
-        std::vector<WorldActorHandleRemap> handleRemaps;
-        handleRemaps.reserve(m_PersistentLevel.m_ActorCount);
         for (std::uint32_t slotIndex = 0;
              slotIndex < m_PersistentLevel.m_ActorSlots.size();
              ++slotIndex)
         {
             Level::ActorSlot& slot = m_PersistentLevel.m_ActorSlots[slotIndex];
-            const ActorHandle stagingHandle(slotIndex, slot.m_Generation);
-            if (slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size())
-            {
-                slot.m_Generation =
-                    replacement.m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
-                Level::AdvanceGeneration(slot.m_Generation);
-            }
-
             if (slot.m_Actor != nullptr)
             {
                 const ActorHandle publishedHandle(slotIndex, slot.m_Generation);
                 slot.m_Actor->SetWorldAndHandle(
                     this,
                     publishedHandle);
-                handleRemaps.push_back(WorldActorHandleRemap{
-                    .m_StagingHandle = stagingHandle,
-                    .m_PublishedHandle = publishedHandle,
-                });
-            }
-            else
-            {
-                m_PersistentLevel.m_FreeActorSlots.push_back(slotIndex);
             }
         }
 
         replacement.m_PersistentLevel.Clear();
-        m_PersistentLevel.RegisterComponents();
+        m_PersistentLevel.RegisterComponents(&result.m_LifecycleDiagnostics);
         if (bResumePlay)
         {
-            BeginPlay();
+            BeginPlayInternal(&result.m_LifecycleDiagnostics);
         }
-        return handleRemaps;
+        return result;
     }
 
     const Level& World::GetPersistentLevel() const noexcept
@@ -151,6 +235,11 @@ namespace Ant::Scene
     std::size_t World::GetActorCount() const noexcept
     {
         return m_PersistentLevel.GetActorCount();
+    }
+
+    bool World::IsLifecycleDeferred() const noexcept
+    {
+        return m_LifecycleMode == WorldLifecycleMode::Deferred;
     }
 
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)

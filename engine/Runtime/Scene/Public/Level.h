@@ -9,12 +9,13 @@
 
 namespace Ant::Scene
 {
+    class SceneLifecycleDiagnostics;
     class World;
 
     class Level final
     {
     public:
-        ~Level();
+        ~Level() noexcept;
 
         Level(const Level&) = delete;
         Level& operator=(const Level&) = delete;
@@ -50,12 +51,13 @@ namespace Ant::Scene
         Actor* ResolveActor(ActorHandle handle) noexcept;
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();
-        void BeginPlay();
+        void BeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
         void Tick(double deltaSeconds);
-        void EndPlay();
-        void RegisterComponents();
-        void UnregisterComponents();
-        void Clear();
+        void EndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        void Clear(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
+        [[nodiscard]] std::size_t GetLifecycleWarningCapacity() const noexcept;
 
         static void AdvanceGeneration(std::uint32_t& generation) noexcept;
 

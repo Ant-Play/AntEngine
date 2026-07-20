@@ -3,6 +3,7 @@
 #include "Actor.h"
 #include "ActorHandle.h"
 #include "Level.h"
+#include "SceneLifecycle.h"
 
 #include <concepts>
 #include <cstddef>
@@ -18,11 +19,19 @@ namespace Ant::Scene
         ActorHandle m_PublishedHandle;
     };
 
+    struct WorldReplacementResult
+    {
+        bool m_bPublished = false;
+        std::vector<WorldActorHandleRemap> m_HandleRemaps;
+        SceneLifecycleDiagnostics m_LifecycleDiagnostics;
+        std::string m_ErrorMessage;
+    };
+
     class World final
     {
     public:
-        World();
-        ~World();
+        explicit World(WorldLifecycleMode lifecycleMode = WorldLifecycleMode::Immediate);
+        ~World() noexcept;
 
         World(const World&) = delete;
         World& operator=(const World&) = delete;
@@ -51,19 +60,23 @@ namespace Ant::Scene
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy();
         void EndFrame();
-        void BeginPlay();
+        void BeginPlay() noexcept;
         void Tick(double deltaSeconds);
-        void EndPlay();
+        void EndPlay() noexcept;
 
-        [[nodiscard]] std::vector<WorldActorHandleRemap> ReplaceContents(World&& replacement);
+        [[nodiscard]] WorldReplacementResult ReplaceContents(World&& replacement) noexcept;
 
         const Level& GetPersistentLevel() const noexcept;
         std::size_t GetActorCount() const noexcept;
+        [[nodiscard]] bool IsLifecycleDeferred() const noexcept;
 
     private:
         ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
+        void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
+        void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
 
         Level m_PersistentLevel;
+        WorldLifecycleMode m_LifecycleMode = WorldLifecycleMode::Immediate;
         bool m_bHasBegunPlay = false;
     };
 }
