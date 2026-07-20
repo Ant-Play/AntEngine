@@ -263,6 +263,47 @@ namespace
         DestroyRequestState& m_State;
     };
 
+    struct CallbackReplacementRequestState
+    {
+        std::vector<std::string> m_Events;
+        bool m_bPublished = true;
+        std::string m_ErrorMessage;
+    };
+
+    class CallbackReplacementRequestComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        CallbackReplacementRequestComponent(
+            Ant::Scene::World& staging,
+            CallbackReplacementRequestState& state)
+            : m_Staging(staging)
+            , m_State(state)
+        {
+        }
+
+        ~CallbackReplacementRequestComponent() override
+        {
+            m_State.m_Events.push_back("Destroy");
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            CallbackReplacementRequestState* state = &m_State;
+            Ant::Scene::World* world = GetOwner()->GetWorld();
+            state->m_Events.push_back("CallbackBegin");
+            Ant::Scene::WorldReplacementResult result =
+                world->ReplaceContents(std::move(m_Staging));
+            state->m_bPublished = result.m_bPublished;
+            state->m_ErrorMessage = std::move(result.m_ErrorMessage);
+            state->m_Events.push_back("CallbackEnd");
+        }
+
+    private:
+        Ant::Scene::World& m_Staging;
+        CallbackReplacementRequestState& m_State;
+    };
+
     struct UnregisterDepthState
     {
         int m_CurrentDepth = 0;
@@ -1467,6 +1508,51 @@ TEST_CASE(
         });
         CHECK(destination.GetActorCount() == 0);
     }
+}
+
+TEST_CASE(
+    "World replacement rejects requests from active lifecycle callbacks",
+    "[Scene][World][ReplaceContents][Transactional][DestroyReentrancy]")
+{
+    CallbackReplacementRequestState state;
+    Ant::Scene::World destination;
+    const Ant::Scene::ActorHandle ownerHandle = destination.SpawnActor("Owner");
+    Ant::Scene::Actor& owner = *destination.ResolveActor(ownerHandle);
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged");
+
+    owner.AddComponent<CallbackReplacementRequestComponent>(staging, state);
+
+    CHECK_FALSE(state.m_bPublished);
+    CHECK(state.m_ErrorMessage ==
+        "cannot replace a World during a lifecycle callback");
+    CHECK(state.m_Events == std::vector<std::string>{
+        "CallbackBegin",
+        "CallbackEnd",
+    });
+    Ant::Scene::Actor* survivingOwner = destination.ResolveActor(ownerHandle);
+    REQUIRE(survivingOwner != nullptr);
+    CHECK(survivingOwner->GetComponent<CallbackReplacementRequestComponent>() != nullptr);
+    CHECK(destination.GetActorCount() == 1);
+    CHECK(staging.ResolveActor(stagedHandle) != nullptr);
+    CHECK(staging.GetActorCount() == 1);
+
+    const Ant::Scene::WorldReplacementResult laterResult =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(laterResult.m_bPublished);
+    CHECK(laterResult.m_ErrorMessage.empty());
+    CHECK(state.m_Events == std::vector<std::string>{
+        "CallbackBegin",
+        "CallbackEnd",
+        "Destroy",
+    });
+    CHECK(destination.GetActorCount() == 1);
+    REQUIRE(laterResult.m_HandleRemaps.size() == 1);
+    CHECK(laterResult.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
+    CHECK(destination.ResolveActor(
+        laterResult.m_HandleRemaps.front().m_PublishedHandle) != nullptr);
 }
 
 TEST_CASE(

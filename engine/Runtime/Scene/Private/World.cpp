@@ -159,6 +159,13 @@ namespace Ant::Scene
                 "cannot replace a World while another replacement is in progress");
             return result;
         }
+        if (m_LifecycleCallbackDepth != 0)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "cannot replace a World during a lifecycle callback");
+            return result;
+        }
         if (m_LifecycleMode == WorldLifecycleMode::Deferred)
         {
             SetReplacementErrorNoThrow(
