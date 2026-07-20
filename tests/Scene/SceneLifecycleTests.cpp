@@ -582,6 +582,135 @@ namespace
         FailureRecoveryStage m_FailureStage;
     };
 
+    enum class ReentrantLifecycleStage
+    {
+        BeginPlay,
+        EndPlay,
+    };
+
+    class ReentrantLifecycleActor final : public Ant::Scene::Actor
+    {
+    public:
+        ReentrantLifecycleActor(
+            std::string name,
+            FailureRecoveryCounts& counts,
+            ReentrantLifecycleStage stage)
+            : Actor(std::move(name))
+            , m_Counts(counts)
+            , m_Stage(stage)
+        {
+        }
+
+    protected:
+        void OnBeginPlay() override
+        {
+            ++m_Counts.m_BeginPlayCount;
+            if (m_Stage == ReentrantLifecycleStage::BeginPlay)
+            {
+                GetWorld()->BeginPlay();
+                GetWorld()->EndPlay();
+            }
+        }
+
+        void OnEndPlay() override
+        {
+            ++m_Counts.m_EndPlayCount;
+            if (m_Stage == ReentrantLifecycleStage::EndPlay)
+            {
+                GetWorld()->EndPlay();
+                GetWorld()->BeginPlay();
+            }
+        }
+
+    private:
+        FailureRecoveryCounts& m_Counts;
+        ReentrantLifecycleStage m_Stage;
+    };
+
+    class FailureRecoveryEventActor final : public Ant::Scene::Actor
+    {
+    public:
+        FailureRecoveryEventActor(
+            std::string name,
+            std::vector<std::string>& events,
+            std::string prefix,
+            FailureRecoveryStage failureStage = FailureRecoveryStage::None)
+            : Actor(std::move(name))
+            , m_Events(events)
+            , m_Prefix(std::move(prefix))
+            , m_FailureStage(failureStage)
+        {
+        }
+
+    protected:
+        void OnBeginPlay() override
+        {
+            m_Events.push_back(m_Prefix + " ActorBegin");
+            if (m_FailureStage == FailureRecoveryStage::BeginPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover event actor begin failure");
+            }
+        }
+
+        void OnEndPlay() override
+        {
+            m_Events.push_back(m_Prefix + " ActorEnd");
+            if (m_FailureStage == FailureRecoveryStage::EndPlay)
+            {
+                m_FailureStage = FailureRecoveryStage::None;
+                throw std::runtime_error("recover event actor end failure");
+            }
+        }
+
+    private:
+        std::vector<std::string>& m_Events;
+        std::string m_Prefix;
+        FailureRecoveryStage m_FailureStage;
+    };
+
+    class FailureRecoveryEventComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        FailureRecoveryEventComponent(
+            std::vector<std::string>& events,
+            std::string prefix)
+            : m_Events(events)
+            , m_Prefix(std::move(prefix))
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            m_Events.push_back(m_Prefix + " Register");
+        }
+
+        void OnUnregister() override
+        {
+            m_Events.push_back(m_Prefix + " Unregister");
+        }
+
+        void OnOwnerBeginPlay() override
+        {
+            m_Events.push_back(m_Prefix + " ComponentBegin");
+        }
+
+        void OnOwnerTick(double) override
+        {
+            m_Events.push_back(m_Prefix + " Tick");
+        }
+
+        void OnOwnerEndPlay() override
+        {
+            m_Events.push_back(m_Prefix + " ComponentEnd");
+        }
+
+    private:
+        std::vector<std::string>& m_Events;
+        std::string m_Prefix;
+    };
+
     void ThrowingAssertHandler(const Ant::Core::AssertContext& context)
     {
         throw Ant::Core::AssertionException(context.Message);
@@ -1722,6 +1851,238 @@ TEST_CASE(
         REQUIRE_NOTHROW(world.EndPlay());
         CHECK(failingCounts.m_EndPlayCount == 1);
         CHECK(laterCounts.m_EndPlayCount == 1);
+    }
+
+    SECTION("reentrant begin callback lifecycle calls are non-recursive")
+    {
+        FailureRecoveryCounts actorCounts;
+        FailureRecoveryCounts componentCounts;
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(
+            world.SpawnActor<ReentrantLifecycleActor>(
+                "Actor", actorCounts, ReentrantLifecycleStage::BeginPlay));
+        actor.AddComponent<FailureRecoveryComponent>(componentCounts);
+
+        REQUIRE_NOTHROW(world.BeginPlay());
+        CHECK(actorCounts.m_BeginPlayCount == 1);
+        CHECK(actorCounts.m_EndPlayCount == 0);
+        CHECK(componentCounts.m_BeginPlayCount == 1);
+        CHECK(componentCounts.m_EndPlayCount == 0);
+
+        world.Tick(1.0 / 60.0);
+        CHECK(componentCounts.m_TickCount == 1);
+        world.BeginPlay();
+        CHECK(actorCounts.m_BeginPlayCount == 1);
+        CHECK(componentCounts.m_BeginPlayCount == 1);
+    }
+
+    SECTION("reentrant end callback lifecycle calls are non-recursive")
+    {
+        FailureRecoveryCounts actorCounts;
+        FailureRecoveryCounts componentCounts;
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor = *world.ResolveActor(
+            world.SpawnActor<ReentrantLifecycleActor>(
+                "Actor", actorCounts, ReentrantLifecycleStage::EndPlay));
+        actor.AddComponent<FailureRecoveryComponent>(componentCounts);
+        world.BeginPlay();
+        world.Tick(1.0 / 60.0);
+        REQUIRE(componentCounts.m_TickCount == 1);
+
+        REQUIRE_NOTHROW(world.EndPlay());
+        CHECK(actorCounts.m_BeginPlayCount == 1);
+        CHECK(actorCounts.m_EndPlayCount == 1);
+        CHECK(componentCounts.m_BeginPlayCount == 1);
+        CHECK(componentCounts.m_EndPlayCount == 1);
+
+        world.Tick(1.0 / 60.0);
+        CHECK(componentCounts.m_TickCount == 1);
+        world.EndPlay();
+        CHECK(actorCounts.m_EndPlayCount == 1);
+        CHECK(componentCounts.m_EndPlayCount == 1);
+    }
+
+    SECTION("partial begin destruction drains only begun lifecycle teardown")
+    {
+        FailureRecoveryCounts earlierActorCounts;
+        FailureRecoveryCounts earlierComponentCounts;
+        FailureRecoveryCounts failingActorCounts;
+        FailureRecoveryCounts failingComponentCounts;
+        FailureRecoveryCounts laterActorCounts;
+        FailureRecoveryCounts laterComponentCounts;
+        std::string failureMessage;
+
+        REQUIRE_NOTHROW([&]
+        {
+            Ant::Scene::World world;
+            Ant::Scene::Actor& earlier = *world.ResolveActor(
+                world.SpawnActor<FailureRecoveryActor>(
+                    "Earlier", earlierActorCounts));
+            earlier.AddComponent<FailureRecoveryComponent>(
+                earlierComponentCounts);
+            Ant::Scene::Actor& failing = *world.ResolveActor(
+                world.SpawnActor<FailureRecoveryActor>(
+                    "Failing",
+                    failingActorCounts,
+                    FailureRecoveryStage::BeginPlay));
+            failing.AddComponent<FailureRecoveryComponent>(
+                failingComponentCounts);
+            Ant::Scene::Actor& later = *world.ResolveActor(
+                world.SpawnActor<FailureRecoveryActor>(
+                    "Later", laterActorCounts));
+            later.AddComponent<FailureRecoveryComponent>(laterComponentCounts);
+
+            try
+            {
+                world.BeginPlay();
+            }
+            catch (const std::runtime_error& error)
+            {
+                failureMessage = error.what();
+            }
+        }());
+
+        CHECK(failureMessage == "recover actor begin failure");
+        CHECK(earlierActorCounts.m_BeginPlayCount == 1);
+        CHECK(earlierActorCounts.m_EndPlayCount == 1);
+        CHECK(earlierComponentCounts.m_BeginPlayCount == 1);
+        CHECK(earlierComponentCounts.m_EndPlayCount == 1);
+        CHECK(earlierComponentCounts.m_UnregisterCount == 1);
+        CHECK(failingActorCounts.m_BeginPlayCount == 1);
+        CHECK(failingActorCounts.m_EndPlayCount == 0);
+        CHECK(failingComponentCounts.m_BeginPlayCount == 0);
+        CHECK(failingComponentCounts.m_EndPlayCount == 0);
+        CHECK(failingComponentCounts.m_UnregisterCount == 1);
+        CHECK(laterActorCounts.m_BeginPlayCount == 0);
+        CHECK(laterActorCounts.m_EndPlayCount == 0);
+        CHECK(laterComponentCounts.m_BeginPlayCount == 0);
+        CHECK(laterComponentCounts.m_EndPlayCount == 0);
+        CHECK(laterComponentCounts.m_UnregisterCount == 1);
+    }
+
+    SECTION("replacement resumes play after partial begin")
+    {
+        std::vector<std::string> events;
+        Ant::Scene::World destination;
+        const Ant::Scene::ActorHandle earlierHandle =
+            destination.SpawnActor<FailureRecoveryEventActor>(
+                "Earlier", events, "old0");
+        Ant::Scene::Actor& earlier = *destination.ResolveActor(earlierHandle);
+        earlier.AddComponent<FailureRecoveryEventComponent>(events, "old0");
+        const Ant::Scene::ActorHandle failingHandle =
+            destination.SpawnActor<FailureRecoveryEventActor>(
+                "Failing",
+                events,
+                "old1",
+                FailureRecoveryStage::BeginPlay);
+        Ant::Scene::Actor& failing = *destination.ResolveActor(failingHandle);
+        failing.AddComponent<FailureRecoveryEventComponent>(events, "old1");
+        events.clear();
+
+        CHECK_THROWS_WITH(
+            destination.BeginPlay(),
+            "recover event actor begin failure");
+
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        const Ant::Scene::ActorHandle stagingHandle =
+            staging.SpawnActor<FailureRecoveryEventActor>(
+                "New", events, "new");
+        Ant::Scene::Actor& staged = *staging.ResolveActor(stagingHandle);
+        staged.AddComponent<FailureRecoveryEventComponent>(events, "new");
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+
+        REQUIRE(result.m_bPublished);
+        REQUIRE(result.m_HandleRemaps.size() == 1);
+        CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagingHandle);
+        const Ant::Scene::ActorHandle publishedHandle =
+            result.m_HandleRemaps.front().m_PublishedHandle;
+        CHECK(destination.ResolveActor(publishedHandle) != nullptr);
+        CHECK(destination.ResolveActor(earlierHandle) == nullptr);
+        CHECK(destination.ResolveActor(failingHandle) == nullptr);
+        CHECK(destination.GetActorCount() == 1);
+        CHECK(staging.ResolveActor(stagingHandle) == nullptr);
+        CHECK(staging.GetActorCount() == 0);
+        CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
+        CHECK(events == std::vector<std::string>{
+            "old0 ActorBegin",
+            "old0 ComponentBegin",
+            "old1 ActorBegin",
+            "old0 ComponentEnd",
+            "old0 ActorEnd",
+            "old0 Unregister",
+            "old1 Unregister",
+            "new Register",
+            "new ActorBegin",
+            "new ComponentBegin",
+        });
+
+        const std::size_t eventCountBeforeTick = events.size();
+        destination.Tick(1.0 / 60.0);
+        REQUIRE(events.size() == eventCountBeforeTick + 1);
+        CHECK(events.back() == "new Tick");
+    }
+
+    SECTION("replacement stays stopped after partial end")
+    {
+        std::vector<std::string> events;
+        Ant::Scene::World destination;
+        const Ant::Scene::ActorHandle failingHandle =
+            destination.SpawnActor<FailureRecoveryEventActor>(
+                "Failing",
+                events,
+                "old0",
+                FailureRecoveryStage::EndPlay);
+        Ant::Scene::Actor& failing = *destination.ResolveActor(failingHandle);
+        failing.AddComponent<FailureRecoveryEventComponent>(events, "old0");
+        const Ant::Scene::ActorHandle laterHandle =
+            destination.SpawnActor<FailureRecoveryEventActor>(
+                "Later", events, "old1");
+        Ant::Scene::Actor& later = *destination.ResolveActor(laterHandle);
+        later.AddComponent<FailureRecoveryEventComponent>(events, "old1");
+        destination.BeginPlay();
+        events.clear();
+
+        CHECK_THROWS_WITH(
+            destination.EndPlay(),
+            "recover event actor end failure");
+
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        const Ant::Scene::ActorHandle stagingHandle =
+            staging.SpawnActor<FailureRecoveryEventActor>(
+                "New", events, "new");
+        Ant::Scene::Actor& staged = *staging.ResolveActor(stagingHandle);
+        staged.AddComponent<FailureRecoveryEventComponent>(events, "new");
+
+        Ant::Scene::WorldReplacementResult result;
+        REQUIRE_NOTHROW(result = destination.ReplaceContents(std::move(staging)));
+
+        REQUIRE(result.m_bPublished);
+        REQUIRE(result.m_HandleRemaps.size() == 1);
+        CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagingHandle);
+        const Ant::Scene::ActorHandle publishedHandle =
+            result.m_HandleRemaps.front().m_PublishedHandle;
+        CHECK(destination.ResolveActor(publishedHandle) != nullptr);
+        CHECK(destination.ResolveActor(failingHandle) == nullptr);
+        CHECK(destination.ResolveActor(laterHandle) == nullptr);
+        CHECK(destination.GetActorCount() == 1);
+        CHECK(staging.ResolveActor(stagingHandle) == nullptr);
+        CHECK(staging.GetActorCount() == 0);
+        CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
+        CHECK(events == std::vector<std::string>{
+            "old0 ComponentEnd",
+            "old0 ActorEnd",
+            "old1 ComponentEnd",
+            "old1 ActorEnd",
+            "old0 Unregister",
+            "old1 Unregister",
+            "new Register",
+        });
+
+        const std::size_t eventCountBeforeTick = events.size();
+        destination.Tick(1.0 / 60.0);
+        CHECK(events.size() == eventCountBeforeTick);
     }
 
     SECTION("destructor collectors drain all remaining teardown")
