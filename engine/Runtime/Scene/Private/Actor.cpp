@@ -228,7 +228,11 @@ namespace Ant::Scene
 
         try
         {
-            OnBeginPlay();
+            {
+                World* world = m_World;
+                World::LifecycleCallbackScope lifecycleScope(world);
+                OnBeginPlay();
+            }
             m_bHasBegunPlay = true;
         }
         catch (...)
@@ -287,6 +291,8 @@ namespace Ant::Scene
 
         try
         {
+            World* world = m_World;
+            World::LifecycleCallbackScope lifecycleScope(world);
             OnEndPlay();
         }
         catch (...)

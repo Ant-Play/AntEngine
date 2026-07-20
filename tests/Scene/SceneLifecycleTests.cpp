@@ -203,6 +203,107 @@ namespace
         ResourceLeaseState& m_State;
     };
 
+    enum class DestroyRequestStage
+    {
+        Register,
+        Unregister,
+    };
+
+    struct DestroyRequestState
+    {
+        std::vector<std::string> m_Events;
+        bool m_bDestroyAccepted = false;
+    };
+
+    class DestroyRequestComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        DestroyRequestComponent(DestroyRequestStage stage, DestroyRequestState& state)
+            : m_Stage(stage), m_State(state) {}
+
+        ~DestroyRequestComponent() override
+        {
+            m_State.m_Events.push_back(
+                m_Stage == DestroyRequestStage::Register
+                    ? "activation Destroy"
+                    : "retirement Destroy");
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            if (m_Stage == DestroyRequestStage::Register)
+            {
+                RequestDestroy("activation CallbackBegin", "activation CallbackEnd");
+            }
+        }
+
+        void OnUnregister() override
+        {
+            if (m_Stage == DestroyRequestStage::Unregister)
+            {
+                RequestDestroy("retirement CallbackBegin", "retirement CallbackEnd");
+            }
+        }
+
+    private:
+        void RequestDestroy(const char* beginEvent, const char* endEvent)
+        {
+            DestroyRequestState* state = &m_State;
+            Ant::Scene::Actor* owner = GetOwner();
+            Ant::Scene::World* world = owner->GetWorld();
+            const Ant::Scene::ActorHandle ownerHandle = owner->GetHandle();
+            state->m_Events.push_back(beginEvent);
+            state->m_bDestroyAccepted = world->DestroyActor(ownerHandle);
+            world->ProcessPendingDestroy();
+            state->m_Events.push_back(endEvent);
+        }
+
+        DestroyRequestStage m_Stage;
+        DestroyRequestState& m_State;
+    };
+
+    struct UnregisterDepthState
+    {
+        int m_CurrentDepth = 0;
+        int m_MaxDepth = 0;
+    };
+
+    class ChainedDestroyOnUnregisterComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        ChainedDestroyOnUnregisterComponent(
+            UnregisterDepthState& state,
+            Ant::Scene::ActorHandle actorToDestroy = {})
+            : m_State(state)
+            , m_ActorToDestroy(actorToDestroy)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            UnregisterDepthState* state = &m_State;
+            ++state->m_CurrentDepth;
+            state->m_MaxDepth = std::max(
+                state->m_MaxDepth,
+                state->m_CurrentDepth);
+
+            if (m_ActorToDestroy.IsValid())
+            {
+                Ant::Scene::World* world = GetOwner()->GetWorld();
+                world->DestroyActor(m_ActorToDestroy);
+                world->ProcessPendingDestroy();
+            }
+
+            --state->m_CurrentDepth;
+        }
+
+    private:
+        UnregisterDepthState& m_State;
+        Ant::Scene::ActorHandle m_ActorToDestroy;
+    };
+
     enum class RecursiveReplacementStage
     {
         Register,
@@ -1151,6 +1252,54 @@ TEST_CASE("World end frame processes pending actor destruction", "[Scene]")
     CHECK(world.GetActorCount() == 0);
 }
 
+TEST_CASE(
+    "Ordinary component registration defers requested destruction until EndFrame",
+    "[Scene][Lifecycle][DestroyReentrancy]")
+{
+    DestroyRequestState state;
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle handle = world.SpawnActor("Owner");
+    Ant::Scene::Actor& actor = *world.ResolveActor(handle);
+
+    Ant::Scene::ActorComponent& component =
+        actor.AddComponent<DestroyRequestComponent>(
+            DestroyRequestStage::Register, state);
+
+    CHECK(component.GetOwner() == &actor);
+    CHECK(actor.IsPendingKill());
+    CHECK(state.m_Events == std::vector<std::string>{
+        "activation CallbackBegin",
+        "activation CallbackEnd",
+    });
+    world.EndFrame();
+    CHECK(world.ResolveActor(handle) == nullptr);
+    CHECK(state.m_Events.back() == "activation Destroy");
+}
+
+TEST_CASE(
+    "Pending destruction drains iteratively across unregister callbacks",
+    "[Scene][Lifecycle][DestroyReentrancy]")
+{
+    UnregisterDepthState state;
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle earlierHandle = world.SpawnActor("Earlier");
+    Ant::Scene::Actor& earlierActor = *world.ResolveActor(earlierHandle);
+    earlierActor.AddComponent<ChainedDestroyOnUnregisterComponent>(state);
+
+    const Ant::Scene::ActorHandle laterHandle = world.SpawnActor("Later");
+    Ant::Scene::Actor& laterActor = *world.ResolveActor(laterHandle);
+    laterActor.AddComponent<ChainedDestroyOnUnregisterComponent>(
+        state,
+        earlierHandle);
+
+    REQUIRE(world.DestroyActor(laterHandle));
+    world.ProcessPendingDestroy();
+
+    CHECK(state.m_CurrentDepth == 0);
+    CHECK(state.m_MaxDepth == 1);
+    CHECK(world.GetActorCount() == 0);
+}
+
 TEST_CASE("World begin and end play dispatch actor and component lifecycle once", "[Scene]")
 {
     LifecycleCounts counts;
@@ -1266,6 +1415,58 @@ TEST_CASE(
     CHECK(state.m_Owners == 1);
     CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
     CHECK(result.m_LifecycleDiagnostics.GetDroppedWarningCount() == 0);
+}
+
+TEST_CASE(
+    "World replacement defers destruction requested by lifecycle callbacks",
+    "[Scene][World][ReplaceContents][Transactional][DestroyReentrancy]")
+{
+    SECTION("retirement unregister")
+    {
+        DestroyRequestState state;
+        Ant::Scene::World destination;
+        Ant::Scene::Actor& oldActor =
+            *destination.ResolveActor(destination.SpawnActor("Old"));
+        oldActor.AddComponent<DestroyRequestComponent>(
+            DestroyRequestStage::Unregister, state);
+
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        staging.SpawnActor("New");
+        const Ant::Scene::WorldReplacementResult result =
+            destination.ReplaceContents(std::move(staging));
+
+        REQUIRE(result.m_bPublished);
+        CHECK(state.m_bDestroyAccepted);
+        CHECK(state.m_Events == std::vector<std::string>{
+            "retirement CallbackBegin",
+            "retirement CallbackEnd",
+            "retirement Destroy",
+        });
+        CHECK(destination.GetActorCount() == 1);
+    }
+
+    SECTION("activation register")
+    {
+        DestroyRequestState state;
+        Ant::Scene::World destination;
+        Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+        Ant::Scene::Actor& newActor =
+            *staging.ResolveActor(staging.SpawnActor("New"));
+        newActor.AddComponent<DestroyRequestComponent>(
+            DestroyRequestStage::Register, state);
+
+        const Ant::Scene::WorldReplacementResult result =
+            destination.ReplaceContents(std::move(staging));
+
+        REQUIRE(result.m_bPublished);
+        CHECK(state.m_bDestroyAccepted);
+        CHECK(state.m_Events == std::vector<std::string>{
+            "activation CallbackBegin",
+            "activation CallbackEnd",
+            "activation Destroy",
+        });
+        CHECK(destination.GetActorCount() == 0);
+    }
 }
 
 TEST_CASE(

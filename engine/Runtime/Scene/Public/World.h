@@ -78,7 +78,35 @@ namespace Ant::Scene
         [[nodiscard]] const Ant::Reflection::TypeRegistry* GetTypeRegistry() const noexcept;
 
     private:
+        friend class Actor;
+        friend class ActorComponent;
+
+        class LifecycleCallbackScope final
+        {
+        public:
+            explicit LifecycleCallbackScope(World* world) noexcept
+                : m_World(world)
+            {
+                if (m_World != nullptr)
+                {
+                    ++m_World->m_LifecycleCallbackDepth;
+                }
+            }
+
+            ~LifecycleCallbackScope() noexcept
+            {
+                if (m_World != nullptr)
+                {
+                    --m_World->m_LifecycleCallbackDepth;
+                }
+            }
+
+        private:
+            World* m_World = nullptr;
+        };
+
         ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
+        void ProcessPendingDestroyInternal(SceneLifecycleDiagnostics* diagnostics);
         void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
         void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics) noexcept;
 
@@ -87,6 +115,9 @@ namespace Ant::Scene
         WorldLifecycleMode m_LifecycleMode = WorldLifecycleMode::Immediate;
         bool m_bContentsReplacementInProgress = false;
         bool m_bLifecycleDispatchSuppressed = false;
+        std::size_t m_LifecycleCallbackDepth = 0;
+        bool m_bProcessingPendingDestroy = false;
+        bool m_bPendingDestroyFlushRequested = false;
         bool m_bHasBegunPlay = false;
     };
 }

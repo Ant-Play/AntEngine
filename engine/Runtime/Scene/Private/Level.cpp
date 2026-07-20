@@ -94,7 +94,7 @@ namespace Ant::Scene
         return true;
     }
 
-    void Level::ProcessPendingDestroy()
+    void Level::ProcessPendingDestroy(SceneLifecycleDiagnostics* diagnostics)
     {
         for (std::uint32_t slotIndex = 0; slotIndex < m_ActorSlots.size(); ++slotIndex)
         {
@@ -105,7 +105,7 @@ namespace Ant::Scene
             }
 
             Actor* actor = slot.m_Actor.get();
-            actor->Shutdown();
+            actor->Shutdown(diagnostics);
 
             ActorSlot& refreshedSlot = m_ActorSlots[slotIndex];
             refreshedSlot.m_Actor.reset();

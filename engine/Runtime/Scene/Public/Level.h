@@ -50,7 +50,7 @@ namespace Ant::Scene
         ActorHandle AddActor(Ant::UniquePtr<Actor> actor);
         Actor* ResolveActor(ActorHandle handle) noexcept;
         bool DestroyActor(ActorHandle handle);
-        void ProcessPendingDestroy();
+        void ProcessPendingDestroy(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void BeginPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;
         void Tick(double deltaSeconds);
         void EndPlay(SceneLifecycleDiagnostics* diagnostics = nullptr) noexcept;

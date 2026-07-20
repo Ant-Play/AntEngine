@@ -2,6 +2,7 @@
 
 #include "Actor.h"
 #include "SceneLifecycle.h"
+#include "World.h"
 
 namespace Ant::Scene
 {
@@ -74,7 +75,11 @@ namespace Ant::Scene
 
         try
         {
-            OnRegister();
+            {
+                World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+                World::LifecycleCallbackScope lifecycleScope(world);
+                OnRegister();
+            }
             m_bRegistered = true;
         }
         catch (...)
@@ -98,6 +103,8 @@ namespace Ant::Scene
         m_bRegistered = false;
         try
         {
+            World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+            World::LifecycleCallbackScope lifecycleScope(world);
             OnUnregister();
         }
         catch (...)
@@ -118,7 +125,11 @@ namespace Ant::Scene
 
         try
         {
-            OnOwnerBeginPlay();
+            {
+                World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+                World::LifecycleCallbackScope lifecycleScope(world);
+                OnOwnerBeginPlay();
+            }
             m_bOwnerBegunPlay = true;
         }
         catch (...)
@@ -137,6 +148,8 @@ namespace Ant::Scene
             return;
         }
 
+        World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+        World::LifecycleCallbackScope lifecycleScope(world);
         OnOwnerTick(deltaSeconds);
     }
 
@@ -150,6 +163,8 @@ namespace Ant::Scene
         m_bOwnerBegunPlay = false;
         try
         {
+            World* world = m_Owner != nullptr ? m_Owner->GetWorld() : nullptr;
+            World::LifecycleCallbackScope lifecycleScope(world);
             OnOwnerEndPlay();
         }
         catch (...)

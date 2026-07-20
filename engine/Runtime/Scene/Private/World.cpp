@@ -67,7 +67,34 @@ namespace Ant::Scene
 
     void World::ProcessPendingDestroy()
     {
-        m_PersistentLevel.ProcessPendingDestroy();
+        if (m_LifecycleCallbackDepth != 0
+            || m_bContentsReplacementInProgress
+            || m_bProcessingPendingDestroy)
+        {
+            m_bPendingDestroyFlushRequested = true;
+            return;
+        }
+
+        ProcessPendingDestroyInternal(nullptr);
+    }
+
+    void World::ProcessPendingDestroyInternal(SceneLifecycleDiagnostics* diagnostics)
+    {
+        m_bProcessingPendingDestroy = true;
+        try
+        {
+            do
+            {
+                m_bPendingDestroyFlushRequested = false;
+                m_PersistentLevel.ProcessPendingDestroy(diagnostics);
+            } while (m_bPendingDestroyFlushRequested);
+        }
+        catch (...)
+        {
+            m_bProcessingPendingDestroy = false;
+            throw;
+        }
+        m_bProcessingPendingDestroy = false;
     }
 
     void World::EndFrame()
@@ -244,6 +271,10 @@ namespace Ant::Scene
             BeginPlayInternal(&result.m_LifecycleDiagnostics);
         }
         replacement.m_PersistentLevel.Clear();
+        if (m_bPendingDestroyFlushRequested)
+        {
+            ProcessPendingDestroyInternal(&result.m_LifecycleDiagnostics);
+        }
         m_bContentsReplacementInProgress = false;
         return result;
     }
