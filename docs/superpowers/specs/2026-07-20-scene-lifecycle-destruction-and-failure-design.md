@@ -1,15 +1,16 @@
 # Scene Lifecycle Destruction And Failure Hardening Design
 
 **Date:** 2026-07-20
-**Status:** Approved for implementation
+**Status:** Implemented and verified
+**Revision:** 2 - lifecycle recovery and completion-gate closure
 **Scope:** Close the post-Track-B lifecycle destruction reentrancy and ordinary-path failure-observability regressions.
 
 ## Context
 
-Track B made committed `World::ReplaceContents` lifecycle failures non-fatal and reportable through `SceneLifecycleDiagnostics`. Two follow-up audit findings remain:
+Track B made committed `World::ReplaceContents` lifecycle failures non-fatal and reportable through `SceneLifecycleDiagnostics`. The post-closure audit identified two blocking follow-up findings:
 
-1. A user lifecycle callback can call `DestroyActor` followed by `ProcessPendingDestroy`. The current implementation immediately clears the Actor and its components while one of those objects is still executing, then the outer lifecycle traversal resumes through freed storage.
-2. The diagnostics work catches every lifecycle exception. When no diagnostics collector is supplied by ordinary `AddComponent`, `BeginPlay`, or `EndPlay` paths, the exception is silently discarded even though no result or log tells the caller that lifecycle initialization failed.
+1. A user lifecycle callback could call `DestroyActor` followed by `ProcessPendingDestroy`. The audited implementation immediately cleared the Actor and its components while one of those objects was still executing, then the outer lifecycle traversal resumed through freed storage.
+2. The diagnostics work caught every lifecycle exception. When no diagnostics collector was supplied by ordinary `AddComponent`, `BeginPlay`, or `EndPlay` paths, the exception was silently discarded even though no result or log told the caller that lifecycle initialization failed.
 
 Both findings are blocking. The fix must preserve committed replacement semantics without leaving the same destruction hazard or silent failure in ordinary runtime paths.
 
@@ -66,6 +67,8 @@ It deliberately surrounds user callbacks rather than entire Actor/Level loops. T
 
 Outside replacement, a request made inside a callback is serviced by the next safe explicit `ProcessPendingDestroy` or `EndFrame`. It is not auto-flushed at the end of `AddComponent`, because that API must not return a reference to a component that was destroyed in its own registration callback.
 
+The same callback-depth invariant also guards whole-World replacement. `ReplaceContents` rejects an ordinary callback-time request before preparation or publication with `cannot replace a World during a lifecycle callback`. The destination and staging Worlds remain unchanged, so replacement cannot bypass pending-destroy deferral by clearing the callback-owning storage directly.
+
 During `ReplaceContents`, the transaction tail is a safe explicit boundary. After retirement, handoff, activation, and retired-storage destruction have completed, the World drains any requested pending destruction while the replacement reentrancy guard is still active. Teardown warnings from this drain are appended to the replacement diagnostics. The transaction guard is cleared only after the drain finishes.
 
 This establishes the ordering:
@@ -89,13 +92,25 @@ Lifecycle dispatch functions that may run without a collector are therefore no l
 
 The templated `Actor::AddComponent<T>` delegates lifecycle insertion to the existing type-erased overload so both component-add paths share one dispatch and failure policy.
 
-No-throw destruction remains a separate boundary. `World`, `Level`, and Actor destructors invoke shutdown with an internal diagnostics collector, preventing termination while still using the same contained dispatch path. These destructor-local diagnostics are not presented as a recoverable runtime result; callers that need an observable result must use the ordinary lifecycle APIs before destruction.
+No-throw destruction remains a separate boundary. `World`, `Level`, Actor, and ActorComponent destructors invoke shutdown with an internal diagnostics collector, preventing termination while still using the same contained dispatch path. These destructor-local diagnostics are not presented as a recoverable runtime result; callers that need an observable result must use the ordinary lifecycle APIs before destruction.
+
+### Resumable aggregate transitions
+
+Direct exception propagation means a World transition may stop after some Actor or component callbacks have completed. The aggregate state therefore distinguishes fully playing from begin-pending and end-pending:
+
+- An ordinary Begin failure leaves the World non-playing and begin-pending. Tick and external spawn auto-begin remain disabled. A later `BeginPlay` resumes traversal; successful Actor/component callbacks are skipped by their per-object flags, while the failed and not-yet-visited callbacks run.
+- The first End attempt immediately makes the World non-playing and end-pending. If a callback throws, a later `EndPlay` resumes unfinished teardown. Component teardown flags are cleared before callbacks, so successful and throwing teardown callbacks are not repeated; later components, the Actor callback, and later Actors still run.
+- Active lifecycle callbacks cannot recursively enter `BeginPlay` or `EndPlay` on the same World.
+- Destruction completes either pending transition with an internal collector. Replacement treats begin-pending as resume-play intent, treats end-pending as stopped intent, and completes old-World teardown before handoff.
+
+Actor state follows the same cursor model. A successful Actor `OnBeginPlay` is not repeated when a later component begin fails, but component traversal is revisited. Actor end-pending remains set across component failure and clears immediately before Actor `OnEndPlay`, preventing a throwing Actor teardown callback from running twice.
 
 ## Error And State Semantics
 
 - A failed ordinary `OnRegister` leaves the component owned by its Actor but not registered, matching the current engine-owned flag transition. The caller receives the original exception and can decide whether to destroy the owning Actor.
-- A failed ordinary Actor `OnBeginPlay` leaves that Actor not begun; the World retains its existing begun state, matching the pre-Track-B public contract.
-- End/unregister flags are cleared before invoking user callbacks, so retrying teardown does not invoke the same failing callback twice.
+- A failed ordinary Actor `OnBeginPlay` leaves that Actor not begun and the World non-playing with resumable begin intent.
+- A failed ordinary component begin leaves the Actor callback completed but the World non-playing; retry revisits component traversal without duplicating successful callbacks.
+- End/unregister flags are cleared before invoking user callbacks. World/Actor end-pending cursors allow retry to reach unfinished teardown without invoking the same successful or failing callback twice.
 - A committed replacement never changes back to `m_bPublished == false` because of a lifecycle callback failure.
 - Pending destruction requested during replacement may remove a newly published Actor at the transaction-tail drain. Its handle then resolves invalid, which is consistent with the callback's explicit destroy request.
 
@@ -107,6 +122,7 @@ No-throw destruction remains a separate boundary. `World`, `Level`, and Actor de
 - Activation `OnRegister` performs the same request; prove the callback and outer activation traversal finish before destruction, the pending Actor is removed at the transaction tail, and replacement publishes.
 - An ordinary lifecycle callback that requests processing does not destroy its component before `AddComponent` returns; `EndFrame` later removes the pending Actor.
 - A teardown callback that makes another pending-destroy request is drained without recursion or a stranded earlier slot.
+- An ordinary callback-time `ReplaceContents` request is rejected before mutation; the destination survives and the same staging World can be published later at a safe boundary.
 
 ### Failure visibility
 
@@ -115,6 +131,9 @@ No-throw destruction remains a separate boundary. `World`, `Level`, and Actor de
 - Ordinary `EndPlay` propagates Actor/component end exceptions.
 - The equivalent replacement registration/unregistration failures remain Warnings, do not become Errors, do not escape, and keep `m_bPublished == true`.
 - Destructor paths remain non-throwing.
+- Begin/End failures leave resumable aggregate state: Tick stays disabled between attempts, completed callbacks are not duplicated, and unfinished callbacks are reached on retry.
+- Reentrant Begin/End calls from inside callbacks do not recurse.
+- Partial-Begin destruction and partial-Begin/partial-End replacement preserve the documented teardown and resume-play intent.
 
 ## Expected Files
 
@@ -140,3 +159,36 @@ No-throw destruction remains a separate boundary. `World`, `Level`, and Actor de
 - `git diff --check` is clean and independent review reports no Critical or Important findings.
 
 All verification is local. No network access, dependency download, push, or remote PR operation is required.
+
+## Implementation And Verification Evidence
+
+Verified locally on 2026-07-20 at implementation head `7103e50`:
+
+- `2d6470d` - deferred physical destruction across lifecycle callbacks and added iterative pending-destroy draining.
+- `862b6f8` - rejected callback-time `ReplaceContents` before mutation or publication.
+- `5baaa52` - restored ordinary lifecycle exception propagation while retaining replacement/destructor collectors.
+- `e672259` - added resumable World/Actor Begin and End state after ordinary failures.
+- `7103e50` - added direct recovery-boundary tests for lifecycle reentrancy, partial-Begin destruction, and partial-Begin/partial-End replacement.
+
+The implementation followed RED/GREEN regression cycles for destruction reentrancy, callback-time replacement, ordinary failure visibility, and aggregate transition recovery. Final focused Scene results were:
+
+- `[FailureRecovery]`: `111` assertions in `1` test case.
+- `[FailureVisibility]`: `122` assertions in `2` test cases.
+- `[DestroyReentrancy]`: `32` assertions in `4` test cases.
+- `[Transactional]`: `70` assertions in `6` test cases.
+- Complete `AntSceneTests`: `483` assertions in `47` test cases.
+
+Final completion gates on the same head:
+
+- `windows-vs2026` configure and the complete Debug build succeeded.
+- Full Debug CTest passed `45/45`.
+- The focused real-process negative matrix passed `8/8` across AntEditor and AntSandbox `sync-world`, `viewport-allocation`, `graph-execution`, and `submit` failures.
+- Positive real-process smoke counters were exact:
+  - AntEditor D3D12 validation-required: `frames=3 presented=3 draws=6 passes=6`.
+  - AntEditor NullRHI: `frames=3 presented=3 draws=6 passes=3`.
+  - AntSandbox D3D12 validation-required: `frames=3 presented=3 draws=6 passes=3`.
+  - AntSandbox NullRHI: `frames=3 presented=3 draws=6 passes=3`.
+- RelWithDebInfo `AntCoreTests` passed `1/1`.
+- `git diff --check` passed and the implementation worktree was clean before this evidence-only update.
+- Task-scoped destruction and failure-policy reviews reported no Critical, Important, or Minor findings after amendments.
+- Final independent review of `6cc37a6..7103e50` reported no Critical or Important code findings and assessed the range `Ready to merge`. Its only Minor finding was the stale failure-state sentence corrected in this revision.

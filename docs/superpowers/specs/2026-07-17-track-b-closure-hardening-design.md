@@ -2,8 +2,8 @@
 
 **Date:** 2026-07-17
 **Status:** Implemented and verified
-**Revision:** 3 - completion-gate evidence and independent audit closure
-**Scope:** Close the three remaining Track B audit gaps in Task 8, Task 11, and Task 15.
+**Revision:** 4 - post-closure lifecycle audit hardening
+**Scope:** Close the three Track B audit gaps in Task 8, Task 11, and Task 15, then record the post-closure lifecycle follow-up.
 
 ## Context
 
@@ -234,6 +234,28 @@ Verified on 2026-07-20 at implementation commit `29fc502`:
 - Independent code review after the mutation, allocation-failure, destruction-order, retirement-spawn, and recursive-publication fixes reported no remaining Critical or Important findings.
 
 These gates close the three previously partial Track B items: Task 8 transactional Scene publication, Task 11 one frozen Asset/Scene/Script registry, and Task 15 real positive/negative smoke authority.
+
+### Post-closure lifecycle audit follow-up
+
+A later audit found two regressions at the boundary introduced by the Task 8 lifecycle-warning work:
+
+1. A lifecycle callback could request and immediately process destruction, releasing its own Actor/component storage before the callback returned. A callback could also bypass that pending-destroy guard by synchronously replacing the entire World.
+2. Ordinary `AddComponent`, `BeginPlay`, and `EndPlay` calls supplied no diagnostics collector, but the dispatch layer still caught and silently discarded their callback exceptions. Restoring propagation then exposed partial Begin/End state that was not resumable.
+
+The follow-up closes those findings with World callback-depth guards, iterative deferred destruction, callback-time replacement rejection, an explicit diagnostics-presence failure policy, no-throw destructor collectors, and resumable begin-pending/end-pending aggregate state. Focused tests cover ordinary and replacement paths, nested teardown, retry without duplicate callbacks, lifecycle reentrancy, partial-Begin destruction, and partial-Begin/partial-End replacement intent.
+
+Verified locally on 2026-07-20 at follow-up implementation head `7103e50`:
+
+- Implementation commits: `2d6470d`, `862b6f8`, `5baaa52`, `e672259`; recovery-boundary test commit: `7103e50`.
+- Focused Scene tests passed: Recovery `111/111`, Failure Visibility `122/122`, Destroy Reentrancy `32/32`, and Transactional replacement `70/70`.
+- Complete `AntSceneTests` passed `483` assertions in `47` cases.
+- Complete Debug configure/build succeeded and full CTest passed `45/45`.
+- All eight real negative Editor/Sandbox renderer-stage process tests passed `8/8`.
+- Positive process smoke retained exact counters: Editor D3D12 `3/3/6/6`; Editor NullRHI, Sandbox D3D12, and Sandbox NullRHI each `3/3/6/3` for frames/presented/draws/passes.
+- RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` passed.
+- Task-scoped reviews were clean. Final independent review of `6cc37a6..7103e50` reported no Critical or Important code findings and assessed the range `Ready to merge`; its single documentation Minor was corrected in the follow-up design revision.
+
+This closes the P1 lifecycle-destruction and P2 ordinary-failure/state-recovery regressions without changing the previously verified Task 11 reflection or Task 15 process-smoke contracts. All work and verification remained local; no network, dependency download, push, or remote PR operation was used.
 
 ## Delivery Boundaries
 
