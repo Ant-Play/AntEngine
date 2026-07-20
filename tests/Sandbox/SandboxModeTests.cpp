@@ -349,6 +349,7 @@ TEST_CASE("Sandbox demo scene releases partial asset loads when a later load fai
 TEST_CASE("Sandbox scene imports retain the exact parsed document", "[Sandbox][Asset][Scene][M9]")
 {
     Ant::Serialization::SceneLoadResult loadResult;
+    loadResult.m_bPublished = true;
     loadResult.m_Document.m_Version = 0;
     Ant::Serialization::SceneActorRecord actor;
     actor.m_Id = Ant::Serialization::SceneObjectId(41);
@@ -385,6 +386,21 @@ TEST_CASE("Sandbox scene imports retain the exact parsed document", "[Sandbox][A
     CHECK(document.m_Actors[0].m_Components[0].m_Properties.size() == 1);
     CHECK(document.m_Actors[0].m_Components[0].m_Properties[0].m_Name ==
         "MeshComponent.BaseColor");
+}
+
+TEST_CASE("Sandbox rejects an unpublished scene result without relying on diagnostics", "[Sandbox][Asset][Scene][M9]")
+{
+    Ant::Serialization::SceneLoadResult loadResult;
+    CHECK_FALSE(loadResult.m_Diagnostics.HasErrors());
+
+    Ant::Asset::AssetData data;
+    data.m_Path = Ant::Asset::AssetPath::Parse(
+        "asset://Game/Scenes/Rejected.antscene").GetValue();
+    data.m_Type = Ant::Asset::AssetType::Scene;
+
+    const Ant::Asset::AssetImportResult result =
+        Ant::Sandbox::MakeSandboxSceneImportResult(data, std::move(loadResult));
+    CHECK_FALSE(result.IsValid());
 }
 
 TEST_CASE("Sample project triangle mesh carries visible demo render data", "[Sandbox][M9]")

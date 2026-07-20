@@ -13,7 +13,7 @@ namespace Ant::Sandbox
         const Ant::Asset::AssetData& data,
         Ant::Serialization::SceneLoadResult loadResult)
     {
-        if (loadResult.m_Diagnostics.HasErrors())
+        if (!loadResult.m_bPublished)
         {
             return Ant::Asset::AssetImportResult{
                 .m_ErrorMessage = "failed to load scene document",

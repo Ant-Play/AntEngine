@@ -25,6 +25,7 @@
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <typeindex>
 
 namespace
 {
@@ -71,6 +72,42 @@ namespace
                     .m_Category = "Test",
                 }));
         REQUIRE(registry.RegisterType(std::move(sceneComponentType)).m_bSuccess);
+        return registry;
+    }
+
+    class ThrowingRegisterComponent final : public Ant::Scene::ActorComponent
+    {
+    protected:
+        void OnRegister() override
+        {
+            throw std::runtime_error("injected register failure");
+        }
+    };
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> MakeThrowingRegisterComponent()
+    {
+        return Ant::MakeUnique<ThrowingRegisterComponent>();
+    }
+
+    Ant::Reflection::TypeRegistry BuildThrowingRegisterRegistry()
+    {
+        Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+        Ant::Reflection::TypeInfo type(
+            Ant::Reflection::TypeId::For<ThrowingRegisterComponent>(),
+            "ThrowingRegisterComponent",
+            "Test",
+            sizeof(ThrowingRegisterComponent));
+        type.SetBaseType(
+            Ant::Reflection::TypeId::For<Ant::Scene::ActorComponent>(),
+            "ActorComponent");
+        type.SetConstructible(true);
+        REQUIRE(Ant::Scene::RegisterSceneComponentReflection(
+            registry,
+            Ant::Scene::SceneComponentReflectionDescriptor{
+                .m_TypeInfo = std::move(type),
+                .m_RuntimeType = std::type_index(typeid(ThrowingRegisterComponent)),
+                .m_Factory = &MakeThrowingRegisterComponent,
+            }).m_bSuccess);
         return registry;
     }
 
@@ -410,6 +447,7 @@ TEST_CASE("SceneSerializer rejects unsupported document versions with source dia
     Ant::Serialization::SceneLoadResult result =
         Ant::Serialization::SceneSerializer::LoadWorld(futureScene, world, registry, "Future.antscene");
     REQUIRE(result.m_Diagnostics.HasErrors());
+    CHECK_FALSE(result.m_bPublished);
     CHECK(world.GetActorCount() == 0);
     const Ant::Serialization::SerializationDiagnostic& diagnostic = result.m_Diagnostics.GetRecords()[0];
     CHECK(diagnostic.m_FilePath == "Future.antscene");
@@ -490,6 +528,9 @@ TEST_CASE(
                 registry,
                 std::string(hostile.m_Name) + ".antscene"));
             REQUIRE(result.m_Diagnostics.HasErrors());
+            CHECK_FALSE(result.m_bPublished);
+            CHECK_FALSE(result.m_Remap.ResolveActor(
+                Ant::Serialization::SceneObjectId(1)).IsValid());
             CheckTransactionalDestinationUnchanged(world, snapshot);
         }
     }
@@ -516,6 +557,7 @@ TEST_CASE(
             registry,
             "LeadingBlankLines.antscene");
 
+    REQUIRE(result.m_bPublished);
     REQUIRE_FALSE(result.m_Diagnostics.HasErrors());
     CHECK(world.GetActorCount() == 1);
     const Ant::Scene::ActorHandle loadedHandle =
@@ -557,7 +599,7 @@ TEST_CASE(
             },
         },
     });
-    Ant::Scene::World stagingWorld;
+    Ant::Scene::World stagingWorld(Ant::Scene::WorldLifecycleMode::Deferred);
     Ant::Serialization::SceneLoadResult instantiateResult;
 
     REQUIRE_NOTHROW(instantiateResult = Ant::Serialization::SceneSerializer::InstantiateDocument(
@@ -588,6 +630,9 @@ TEST_CASE(
         "SetterFailure.antscene"));
 
     REQUIRE(result.m_Diagnostics.HasErrors());
+    CHECK_FALSE(result.m_bPublished);
+    CHECK_FALSE(result.m_Remap.ResolveActor(
+        Ant::Serialization::SceneObjectId(1)).IsValid());
     CheckTransactionalDestinationUnchanged(world, snapshot);
     const Ant::Serialization::SerializationDiagnostic& diagnostic =
         result.m_Diagnostics.GetRecords().back();
@@ -596,6 +641,36 @@ TEST_CASE(
     CHECK(diagnostic.m_PropertyPath.ToString()
         == "Actors[1].Components[SceneComponent].FailOnSet");
     CHECK(diagnostic.m_Message.find("injected setter failure") != std::string::npos);
+}
+
+TEST_CASE(
+    "SceneSerializer reports post-commit registration failures as warnings",
+    "[Serialization][Scene][Transactional]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildThrowingRegisterRegistry();
+    Ant::Scene::World world;
+    SeedTransactionalDestination(world);
+
+    Ant::Serialization::SceneLoadResult result;
+    REQUIRE_NOTHROW(result = Ant::Serialization::SceneSerializer::LoadWorld(
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Published\"\n"
+        "Component 2 type=ThrowingRegisterComponent\n",
+        world,
+        registry,
+        "ThrowingRegister.antscene"));
+
+    REQUIRE(result.m_bPublished);
+    CHECK_FALSE(result.m_Diagnostics.HasErrors());
+    REQUIRE_FALSE(result.m_Diagnostics.GetRecords().empty());
+    const Ant::Serialization::SerializationDiagnostic& diagnostic =
+        result.m_Diagnostics.GetRecords().back();
+    CHECK(diagnostic.m_Severity ==
+        Ant::Serialization::SerializationDiagnosticSeverity::Warning);
+    CHECK(diagnostic.m_Message.find("ComponentRegister") != std::string::npos);
+    CHECK(world.GetActorCount() == 1);
+    CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
+        Ant::Serialization::SceneObjectId(1))) != nullptr);
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")

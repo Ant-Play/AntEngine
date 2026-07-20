@@ -110,7 +110,7 @@ namespace Ant::Editor
                             world,
                             *registry,
                             request.m_Data.m_SourceFile.string());
-                    if (loadResult.m_Diagnostics.HasErrors())
+                    if (!loadResult.m_bPublished)
                     {
                         return Ant::Asset::AssetImportResult{
                             .m_ErrorMessage = "failed to load scene document",
@@ -638,7 +638,7 @@ namespace Ant::Editor
                 validationWorld,
                 m_TypeRegistry,
                 entry.m_Data.m_SourceFile.string());
-        if (validationLoad.m_Diagnostics.HasErrors())
+        if (!validationLoad.m_bPublished)
         {
             return EditorAssetLoadResult{
                 .m_ErrorMessage = BuildSceneDiagnosticsMessage(validationLoad.m_Diagnostics),
@@ -655,23 +655,21 @@ namespace Ant::Editor
         }
         validationAcquisitions.Release();
 
-        ReleaseWorldAssetAcquisitions();
-        ClearWorld(m_World);
-        m_Selection.Clear();
-
         Ant::Serialization::SceneLoadResult sceneLoad =
             Ant::Serialization::SceneSerializer::LoadWorld(
                 sceneText,
                 m_World,
                 m_TypeRegistry,
                 entry.m_Data.m_SourceFile.string());
-        if (sceneLoad.m_Diagnostics.HasErrors())
+        if (!sceneLoad.m_bPublished)
         {
-            ClearWorld(m_World);
             return EditorAssetLoadResult{
                 .m_ErrorMessage = BuildSceneDiagnosticsMessage(sceneLoad.m_Diagnostics),
             };
         }
+
+        ReleaseWorldAssetAcquisitions();
+        m_Selection.Clear();
         ScopedAssetAcquisitions worldAcquisitions(m_AssetManager);
         if (!ResolveLoadedSceneHandles(
                 m_World,

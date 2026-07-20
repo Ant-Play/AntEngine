@@ -33,6 +33,7 @@ namespace Ant::Serialization
     public:
         void Add(SerializationDiagnostic diagnostic);
         void AddError(std::string message, std::size_t line = 0, SceneObjectId objectId = {});
+        void AddWarning(std::string message, std::size_t line = 0, SceneObjectId objectId = {});
         [[nodiscard]] bool HasErrors() const noexcept;
         [[nodiscard]] const std::vector<SerializationDiagnostic>& GetRecords() const noexcept;
 

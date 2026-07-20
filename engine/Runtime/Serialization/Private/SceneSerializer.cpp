@@ -281,6 +281,46 @@ namespace Ant::Serialization
             });
         }
 
+        const char* GetLifecycleStageName(Ant::Scene::SceneLifecycleStage stage) noexcept
+        {
+            switch (stage)
+            {
+            case Ant::Scene::SceneLifecycleStage::ActorBeginPlay:
+                return "ActorBeginPlay";
+            case Ant::Scene::SceneLifecycleStage::ActorEndPlay:
+                return "ActorEndPlay";
+            case Ant::Scene::SceneLifecycleStage::ComponentRegister:
+                return "ComponentRegister";
+            case Ant::Scene::SceneLifecycleStage::ComponentUnregister:
+                return "ComponentUnregister";
+            case Ant::Scene::SceneLifecycleStage::ComponentBeginPlay:
+                return "ComponentBeginPlay";
+            case Ant::Scene::SceneLifecycleStage::ComponentEndPlay:
+                return "ComponentEndPlay";
+            }
+            return "Unknown";
+        }
+
+        std::string BuildLifecycleWarningMessage(
+            const Ant::Scene::SceneLifecycleWarning& warning)
+        {
+            std::string message = "scene lifecycle callback failed at ";
+            message += GetLifecycleStageName(warning.m_Stage);
+            message += " (actor=";
+            message += std::to_string(warning.m_ActorHandle.m_Index);
+            message += ":";
+            message += std::to_string(warning.m_ActorHandle.m_Generation);
+            if (warning.m_ComponentHandle.IsValid())
+            {
+                message += ", component=";
+                message += std::to_string(warning.m_ComponentHandle.m_Index);
+                message += ":";
+                message += std::to_string(warning.m_ComponentHandle.m_Generation);
+            }
+            message += ")";
+            return message;
+        }
+
         std::optional<int> ParseHeader(
             const std::string& line,
             SerializationDiagnostics& diagnostics,
@@ -921,6 +961,19 @@ namespace Ant::Serialization
         });
     }
 
+    void SerializationDiagnostics::AddWarning(
+        std::string message,
+        std::size_t line,
+        SceneObjectId objectId)
+    {
+        Add(SerializationDiagnostic{
+            .m_Severity = SerializationDiagnosticSeverity::Warning,
+            .m_Line = line,
+            .m_ObjectId = objectId,
+            .m_Message = std::move(message),
+        });
+    }
+
     bool SerializationDiagnostics::HasErrors() const noexcept
     {
         return std::any_of(
@@ -957,6 +1010,14 @@ namespace Ant::Serialization
                     [&](const Ant::Scene::ActorComponent& component)
                     {
                         const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
+                        if (typeName.empty())
+                        {
+                            result.m_Diagnostics.AddError(
+                                "unregistered dynamic component type",
+                                0,
+                                actorId);
+                            return;
+                        }
                         const Ant::Reflection::TypeInfo* type = registry.FindType(typeName);
                         if (type == nullptr)
                         {
@@ -1334,6 +1395,15 @@ namespace Ant::Serialization
                 0);
             return result;
         }
+        if (!stagingWorld.IsLifecycleDeferred())
+        {
+            AddLoadError(
+                result.m_Diagnostics,
+                sourceName,
+                "scene staging world must use deferred lifecycle",
+                0);
+            return result;
+        }
         if (document.m_Version < 0 || document.m_Version > 1)
         {
             AddLoadError(
@@ -1658,20 +1728,47 @@ namespace Ant::Serialization
             return result;
         }
 
-        Ant::Scene::World stagingWorld;
+        Ant::Scene::World stagingWorld(Ant::Scene::WorldLifecycleMode::Deferred);
         SceneLoadResult result = InstantiateDocument(parsed.m_Document, stagingWorld, registry);
         if (result.m_Diagnostics.HasErrors())
         {
+            result.m_Remap = SceneObjectRemap{};
             return result;
         }
 
-        const std::vector<Ant::Scene::WorldActorHandleRemap> handleRemaps =
+        Ant::Scene::WorldReplacementResult replacement =
             world.ReplaceContents(std::move(stagingWorld));
-        for (const Ant::Scene::WorldActorHandleRemap& handleRemap : handleRemaps)
+        if (!replacement.m_bPublished)
+        {
+            result.m_Remap = SceneObjectRemap{};
+            AddLoadError(
+                result.m_Diagnostics,
+                sourceName,
+                replacement.m_ErrorMessage.empty()
+                    ? "world replacement was rejected"
+                    : std::move(replacement.m_ErrorMessage),
+                0);
+            return result;
+        }
+
+        result.m_bPublished = true;
+        for (const Ant::Scene::WorldActorHandleRemap& handleRemap : replacement.m_HandleRemaps)
         {
             result.m_Remap.ReplaceActorHandle(
                 handleRemap.m_StagingHandle,
                 handleRemap.m_PublishedHandle);
+        }
+        for (const Ant::Scene::SceneLifecycleWarning& warning :
+             replacement.m_LifecycleDiagnostics.GetWarnings())
+        {
+            result.m_Diagnostics.AddWarning(BuildLifecycleWarningMessage(warning));
+        }
+        if (replacement.m_LifecycleDiagnostics.GetDroppedWarningCount() != 0)
+        {
+            result.m_Diagnostics.AddWarning(
+                "scene lifecycle warnings dropped: "
+                + std::to_string(
+                    replacement.m_LifecycleDiagnostics.GetDroppedWarningCount()));
         }
         return result;
     }

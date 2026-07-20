@@ -22,6 +22,7 @@ namespace Ant::Serialization
 
     struct SceneLoadResult
     {
+        bool m_bPublished = false;
         SceneDocument m_Document;
         SceneObjectRemap m_Remap;
         SerializationDiagnostics m_Diagnostics;
