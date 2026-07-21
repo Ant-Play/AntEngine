@@ -85,7 +85,7 @@ Expected RED: the audited implementation allocates while appending the first rec
 
 - [ ] **Step 3: Implement the recycle-capacity invariant**
 
-Add `EnsureActorRecycleCapacity` and call it before a new `m_ActorSlots` append. Remove registration dispatch from `Level::AddActor`; Task 2 will relocate it into the World transaction. In `ReplaceContents`, reserve recycle capacity for the full `publishedSlotCount` before resizing slots, clearing/populating the free list, or mutating generation/remap state.
+Add `EnsureActorRecycleCapacity` and call it before a new `m_ActorSlots` append. Keep the current registration dispatch in `Level::AddActor` for this task so the intermediate commit preserves immediate lifecycle behavior; Task 2 will move it and add rollback atomically. In `ReplaceContents`, reserve recycle capacity for the full `publishedSlotCount` before resizing slots, clearing/populating the free list, or mutating generation/remap state.
 
 Do not reserve only the current free-slot count: activation callbacks can grow Actor slots before the transaction-tail drain.
 
