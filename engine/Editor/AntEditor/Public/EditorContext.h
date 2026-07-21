@@ -41,7 +41,6 @@ namespace Ant::Editor
 
         [[nodiscard]] Ant::Scene::World& GetWorld() noexcept;
         [[nodiscard]] const Ant::Scene::World& GetWorld() const noexcept;
-        [[nodiscard]] Ant::Reflection::TypeRegistry& GetTypeRegistry() noexcept;
         [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
         [[nodiscard]] EditorSelection& GetSelection() noexcept;
         [[nodiscard]] const EditorSelection& GetSelection() const noexcept;

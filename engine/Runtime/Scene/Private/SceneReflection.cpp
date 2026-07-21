@@ -23,6 +23,7 @@ namespace Ant::Scene
     {
         struct ComponentCatalogEntry
         {
+            Ant::Reflection::TypeId m_TypeId;
             std::type_index m_RuntimeType;
             SceneComponentFactory m_Factory = nullptr;
         };
@@ -125,6 +126,7 @@ namespace Ant::Scene
         SceneComponentReflectionDescriptor descriptor)
     {
         const std::string typeName = descriptor.m_TypeInfo.GetName();
+        const Ant::Reflection::TypeId typeId = descriptor.m_TypeInfo.GetId();
         if (typeName.empty())
         {
             return Ant::Reflection::RegistrationResult::Failure(
@@ -148,11 +150,12 @@ namespace Ant::Scene
 
         if (nameIt != byName.end())
         {
-            if (nameIt->second.m_RuntimeType != descriptor.m_RuntimeType
+            if (nameIt->second.m_TypeId != typeId
+                || nameIt->second.m_RuntimeType != descriptor.m_RuntimeType
                 || nameIt->second.m_Factory != descriptor.m_Factory)
             {
                 return Ant::Reflection::RegistrationResult::Failure(
-                    "scene component reflection name already has a different runtime type or factory: "
+                    "scene component reflection name already has a different canonical TypeId, runtime type, or factory: "
                     + typeName);
             }
             if (runtimeIt == byRuntimeType.end() || runtimeIt->second != typeName)
@@ -177,6 +180,7 @@ namespace Ant::Scene
                 bNameInserted = byName.emplace(
                     typeName,
                     ComponentCatalogEntry{
+                        .m_TypeId = typeId,
                         .m_RuntimeType = descriptor.m_RuntimeType,
                         .m_Factory = descriptor.m_Factory,
                     }).second;
@@ -467,12 +471,19 @@ namespace Ant::Scene
 
         const auto catalogIt = ComponentCatalogByName().find(typeName);
         if (catalogIt == ComponentCatalogByName().end()
+            || catalogIt->second.m_TypeId != typeInfo->GetId()
             || catalogIt->second.m_Factory == nullptr)
         {
             return nullptr;
         }
 
-        return catalogIt->second.m_Factory();
+        Ant::UniquePtr<ActorComponent> component = catalogIt->second.m_Factory();
+        if (component != nullptr
+            && std::type_index(typeid(*component)) != catalogIt->second.m_RuntimeType)
+        {
+            return nullptr;
+        }
+        return component;
     }
 
     std::string GetComponentReflectionTypeName(const ActorComponent& component)

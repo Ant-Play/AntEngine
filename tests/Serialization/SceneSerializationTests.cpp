@@ -5,7 +5,9 @@
 #include "SceneObjectId.h"
 #include "SceneReflection.h"
 #include "SceneSerializer.h"
+#include "ScriptBackend.h"
 #include "ScriptComponent.h"
+#include "ScriptContext.h"
 #include "ScriptReflection.h"
 #include "PropertyInfo.h"
 #include "TypeId.h"
@@ -84,6 +86,24 @@ namespace
         {
             throw std::runtime_error("injected register failure");
         }
+    };
+
+    class RegistryCapturingScriptBackend final : public Ant::Script::IScriptBackend
+    {
+    public:
+        void OnCreate(Ant::Script::ScriptContext& context) override
+        {
+            ++m_CreateCount;
+            m_Registry = &context.GetTypeRegistry();
+        }
+
+        void OnBeginPlay(Ant::Script::ScriptContext&) override {}
+        void OnTick(Ant::Script::ScriptContext&, double) override {}
+        void OnEndPlay(Ant::Script::ScriptContext&) override {}
+        void OnDestroy(Ant::Script::ScriptContext&) override {}
+
+        int m_CreateCount = 0;
+        const Ant::Reflection::TypeRegistry* m_Registry = nullptr;
     };
 
     Ant::UniquePtr<Ant::Scene::ActorComponent> MakeThrowingRegisterComponent()
@@ -760,6 +780,82 @@ TEST_CASE(
     REQUIRE(loadedScript != nullptr);
     CHECK(loadedScript->GetScriptName() == "Gameplay.Test");
     CHECK(loadedWorld.GetTypeRegistry() == &registry);
+}
+
+TEST_CASE(
+    "SceneSerializer adopts the registry before activating an unbound ScriptComponent World",
+    "[Serialization][Scene][Script][Registry][FinalAudit]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
+
+    Ant::Scene::World world;
+    REQUIRE(world.GetTypeRegistry() == nullptr);
+    const Ant::Serialization::SceneLoadResult loaded =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            "AntScene 1\n"
+            "Actor 1 type=Actor label=\"AdoptedScriptActor\"\n"
+            "Component 2 type=ScriptComponent\n"
+            "ScriptName = \"Gameplay.Adopted\"\n",
+            world,
+            registry,
+            "AdoptedRegistry.antscene");
+
+    REQUIRE(loaded.m_bPublished);
+    REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+    CHECK(world.GetTypeRegistry() == &registry);
+    Ant::Scene::Actor* actor = world.ResolveActor(
+        loaded.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(1)));
+    REQUIRE(actor != nullptr);
+    Ant::Script::ScriptComponent* script =
+        actor->GetComponent<Ant::Script::ScriptComponent>();
+    REQUIRE(script != nullptr);
+
+    Ant::SharedPtr<RegistryCapturingScriptBackend> backend =
+        Ant::MakeShared<RegistryCapturingScriptBackend>();
+    script->SetBackend(backend);
+    CHECK(backend->m_CreateCount == 1);
+    CHECK(backend->m_Registry == &registry);
+    CHECK_FALSE(script->GetDiagnostics().HasErrors());
+}
+
+TEST_CASE(
+    "SceneSerializer clears a partial remap when public instantiation fails",
+    "[Serialization][Scene][Transactional][FinalAudit]")
+{
+    const Ant::Reflection::TypeRegistry registry = BuildThrowingSetterRegistry();
+    Ant::Serialization::SceneDocument document;
+    document.m_SourceName = "PartialRemap.antscene";
+    document.m_Actors.push_back(Ant::Serialization::SceneActorRecord{
+        .m_Id = Ant::Serialization::SceneObjectId(41),
+        .m_TypeName = "Actor",
+        .m_Label = "PartiallyInstantiated",
+        .m_Components = {
+            Ant::Serialization::SceneComponentRecord{
+                .m_Id = Ant::Serialization::SceneObjectId(42),
+                .m_TypeName = "SceneComponent",
+                .m_Properties = {
+                    Ant::Serialization::ScenePropertyRecord{
+                        .m_Name = "FailOnSet",
+                        .m_Value = Ant::Reflection::PropertyValue::FromBool(true),
+                    },
+                },
+            },
+        },
+    });
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+
+    const Ant::Serialization::SceneLoadResult result =
+        Ant::Serialization::SceneSerializer::InstantiateDocument(
+            document,
+            staging,
+            registry);
+
+    REQUIRE(result.m_Diagnostics.HasErrors());
+    CHECK(staging.GetActorCount() == 1);
+    CHECK_FALSE(result.m_Remap.ResolveActor(
+        Ant::Serialization::SceneObjectId(41)).IsValid());
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")

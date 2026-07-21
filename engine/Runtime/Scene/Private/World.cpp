@@ -254,10 +254,21 @@ namespace Ant::Scene
                 "replacement World is already in flight or consumed");
             return result;
         }
+        if (m_TypeRegistry != nullptr
+            && replacement.m_TypeRegistry != nullptr
+            && m_TypeRegistry != replacement.m_TypeRegistry)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "destination and replacement Worlds use different type registries");
+            return result;
+        }
 
         ScopedFlag sourceInFlight(replacement.m_bReplacementSourceInFlight);
 
         const bool bResumePlay = m_bHasBegunPlay || m_bBeginPlayPending;
+        const Ant::Reflection::TypeRegistry* const publishedTypeRegistry =
+            m_TypeRegistry != nullptr ? m_TypeRegistry : replacement.m_TypeRegistry;
         bool bReplacementHasPendingDestroy = false;
 
         try
@@ -365,6 +376,7 @@ namespace Ant::Scene
             m_bPendingDestroyFlushRequested = true;
         }
 
+        m_TypeRegistry = publishedTypeRegistry;
         m_bLifecycleDispatchSuppressed = false;
         m_PersistentLevel.RegisterComponents(&result.m_LifecycleDiagnostics);
         if (bResumePlay)

@@ -37,7 +37,7 @@ namespace Ant::Reflection
         TypeRegistry(const TypeRegistry&) = delete;
         TypeRegistry& operator=(const TypeRegistry&) = delete;
         TypeRegistry(TypeRegistry&&) noexcept = default;
-        TypeRegistry& operator=(TypeRegistry&&) noexcept = default;
+        TypeRegistry& operator=(TypeRegistry&&) noexcept = delete;
 
         [[nodiscard]] RegistrationResult RegisterType(TypeInfo type);
         [[nodiscard]] RegistrationResult Freeze();

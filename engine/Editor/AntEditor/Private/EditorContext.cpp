@@ -426,11 +426,6 @@ namespace Ant::Editor
         return m_World;
     }
 
-    Ant::Reflection::TypeRegistry& EditorContext::GetTypeRegistry() noexcept
-    {
-        return m_TypeRegistry;
-    }
-
     const Ant::Reflection::TypeRegistry& EditorContext::GetTypeRegistry() const noexcept
     {
         return m_TypeRegistry;

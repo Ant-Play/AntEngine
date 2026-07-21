@@ -27,6 +27,7 @@ namespace Ant::Editor
         Ant::Scene::ComponentHandle m_Handle;
         std::string m_DisplayName;
         std::string m_TypeName;
+        std::string m_Diagnostics;
         bool m_bActive = false;
     };
 

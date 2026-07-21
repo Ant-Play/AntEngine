@@ -37,6 +37,22 @@ namespace
     {
     };
 
+    class CanonicalCatalogComponent final : public Ant::Scene::ActorComponent
+    {
+    };
+
+    struct AlternateCatalogIdentity
+    {
+    };
+
+    class ExpectedFactoryComponent final : public Ant::Scene::ActorComponent
+    {
+    };
+
+    class WrongFactoryComponent final : public Ant::Scene::ActorComponent
+    {
+    };
+
     Ant::UniquePtr<Ant::Scene::ActorComponent> MakeRegisteredTestComponent()
     {
         return Ant::MakeUnique<RegisteredTestComponent>();
@@ -50,6 +66,16 @@ namespace
     Ant::UniquePtr<Ant::Scene::ActorComponent> MakeFailedCatalogComponent()
     {
         return Ant::MakeUnique<FailedCatalogComponent>();
+    }
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> MakeCanonicalCatalogComponent()
+    {
+        return Ant::MakeUnique<CanonicalCatalogComponent>();
+    }
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> MakeWrongFactoryComponent()
+    {
+        return Ant::MakeUnique<WrongFactoryComponent>();
     }
 
     template <typename TComponent>
@@ -68,6 +94,77 @@ namespace
         type.SetConstructible(true);
         return type;
     }
+}
+
+TEST_CASE(
+    "Scene component catalog rejects reuse with a different canonical TypeId",
+    "[Scene][Reflection][FinalAudit]")
+{
+    Ant::Reflection::TypeRegistry canonicalRegistry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(canonicalRegistry).m_bSuccess);
+    REQUIRE(Ant::Scene::RegisterSceneComponentReflection(
+        canonicalRegistry,
+        Ant::Scene::SceneComponentReflectionDescriptor{
+            .m_TypeInfo = MakeTestComponentType<CanonicalCatalogComponent>(
+                Ant::Reflection::TypeId::For<CanonicalCatalogComponent>(),
+                "FinalAuditCanonicalCatalogComponent"),
+            .m_RuntimeType = std::type_index(typeid(CanonicalCatalogComponent)),
+            .m_Factory = &MakeCanonicalCatalogComponent,
+        }).m_bSuccess);
+
+    Ant::Reflection::TypeRegistry mismatchedRegistry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(mismatchedRegistry).m_bSuccess);
+    const Ant::Reflection::RegistrationResult mismatch =
+        Ant::Scene::RegisterSceneComponentReflection(
+            mismatchedRegistry,
+            Ant::Scene::SceneComponentReflectionDescriptor{
+                .m_TypeInfo = MakeTestComponentType<CanonicalCatalogComponent>(
+                    Ant::Reflection::TypeId::For<AlternateCatalogIdentity>(),
+                    "FinalAuditCanonicalCatalogComponent"),
+                .m_RuntimeType = std::type_index(typeid(CanonicalCatalogComponent)),
+                .m_Factory = &MakeCanonicalCatalogComponent,
+            });
+
+    CHECK_FALSE(mismatch.m_bSuccess);
+    CHECK(mismatch.m_Message.find("TypeId") != std::string::npos);
+    CHECK(mismatchedRegistry.FindType("FinalAuditCanonicalCatalogComponent") == nullptr);
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> canonical =
+        Ant::Scene::CreateComponentByTypeName(
+            canonicalRegistry,
+            "FinalAuditCanonicalCatalogComponent");
+    REQUIRE(dynamic_cast<CanonicalCatalogComponent*>(canonical.get()) != nullptr);
+
+    Ant::Reflection::TypeRegistry forgedRegistry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(forgedRegistry).m_bSuccess);
+    REQUIRE(forgedRegistry.RegisterType(
+        MakeTestComponentType<CanonicalCatalogComponent>(
+            Ant::Reflection::TypeId::For<AlternateCatalogIdentity>(),
+            "FinalAuditCanonicalCatalogComponent")).m_bSuccess);
+    CHECK(Ant::Scene::CreateComponentByTypeName(
+        forgedRegistry,
+        "FinalAuditCanonicalCatalogComponent") == nullptr);
+}
+
+TEST_CASE(
+    "Scene component factory rejects a result with the wrong dynamic type",
+    "[Scene][Reflection][FinalAudit]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+    REQUIRE(Ant::Scene::RegisterSceneComponentReflection(
+        registry,
+        Ant::Scene::SceneComponentReflectionDescriptor{
+            .m_TypeInfo = MakeTestComponentType<ExpectedFactoryComponent>(
+                Ant::Reflection::TypeId::For<ExpectedFactoryComponent>(),
+                "FinalAuditExpectedFactoryComponent"),
+            .m_RuntimeType = std::type_index(typeid(ExpectedFactoryComponent)),
+            .m_Factory = &MakeWrongFactoryComponent,
+        }).m_bSuccess);
+
+    CHECK(Ant::Scene::CreateComponentByTypeName(
+        registry,
+        "FinalAuditExpectedFactoryComponent") == nullptr);
 }
 
 TEST_CASE("Scene and Asset runtime types register reflected metadata", "[Scene][Reflection]")

@@ -11,6 +11,7 @@
 #include "SceneLifecycle.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
+#include "TypeRegistry.h"
 #include "World.h"
 
 #include <catch_amalgamated.hpp>
@@ -2898,6 +2899,39 @@ TEST_CASE(
     destination.EndPlay();
     CHECK(replacementCounts.m_ActorEndPlayCount == 1);
     CHECK(replacementCounts.m_ComponentEndPlayCount == 1);
+}
+
+TEST_CASE(
+    "World replacement rejects mismatched registries before mutating either operand",
+    "[Scene][World][ReplaceContents][Registry][FinalAudit]")
+{
+    Ant::Reflection::TypeRegistry destinationRegistry;
+    Ant::Reflection::TypeRegistry sourceRegistry;
+    Ant::Scene::World destination;
+    destination.SetTypeRegistry(&destinationRegistry);
+    const Ant::Scene::ActorHandle destinationHandle =
+        destination.SpawnActor("Destination");
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    staging.SetTypeRegistry(&sourceRegistry);
+    const Ant::Scene::ActorHandle stagingHandle = staging.SpawnActor("Staging");
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    CHECK_FALSE(result.m_bPublished);
+    CHECK(result.m_HandleRemaps.empty());
+    CHECK(result.m_ErrorMessage ==
+        "destination and replacement Worlds use different type registries");
+    CHECK(destination.GetTypeRegistry() == &destinationRegistry);
+    CHECK(staging.GetTypeRegistry() == &sourceRegistry);
+    CHECK(destination.GetActorCount() == 1);
+    CHECK(staging.GetActorCount() == 1);
+    CHECK(destination.ResolveActor(destinationHandle) != nullptr);
+    CHECK(staging.ResolveActor(stagingHandle) != nullptr);
+
+    CHECK_NOTHROW(staging.SpawnActor("StillMutable"));
+    CHECK(staging.GetActorCount() == 2);
 }
 
 TEST_CASE(

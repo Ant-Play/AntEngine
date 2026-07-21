@@ -15,6 +15,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <type_traits>
 #include <utility>
 
 namespace
@@ -85,6 +86,14 @@ namespace
             std::istreambuf_iterator<char>(input),
             std::istreambuf_iterator<char>());
     }
+}
+
+TEST_CASE(
+    "TypeRegistry supports move construction but cannot overwrite published identity",
+    "[Reflection][Registry][FinalAudit]")
+{
+    STATIC_REQUIRE(std::is_move_constructible_v<Ant::Reflection::TypeRegistry>);
+    STATIC_REQUIRE_FALSE(std::is_move_assignable_v<Ant::Reflection::TypeRegistry>);
 }
 
 TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate names", "[Reflection]")

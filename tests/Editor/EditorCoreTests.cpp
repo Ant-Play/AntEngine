@@ -14,6 +14,7 @@
 #include "AssetRegistry.h"
 #include "AssetSerializer.h"
 #include "Actor.h"
+#include "ActorComponent.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "Logging/LogVerbosity.h"
@@ -36,12 +37,13 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
 namespace
 {
-    struct EditorLateRegistryType
+    class UnregisteredInspectorComponent final : public Ant::Scene::ActorComponent
     {
     };
 
@@ -414,6 +416,39 @@ TEST_CASE("EditorInspectorModel disambiguates same-type component property paths
     CHECK(firstMesh.GetMaterialBaseColor().B() == Catch::Approx(0.25f));
 }
 
+TEST_CASE(
+    "EditorInspectorModel exposes a placeholder diagnostic for an unregistered dynamic component",
+    "[Editor][Inspector][FinalAudit]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("UnregisteredComponentOwner");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Scene::ActorComponent& component =
+        actor.AddComponent<UnregisteredInspectorComponent>();
+
+    Ant::Editor::EditorSelection selection;
+    selection.SetSelectedActor(actorHandle);
+    Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
+    Ant::Editor::EditorInspectorModel inspector(registry);
+    const Ant::Editor::EditorInspectorSnapshot snapshot =
+        inspector.BuildSnapshot(world, selection);
+
+    REQUIRE(snapshot.m_Components.size() == 1);
+    const Ant::Editor::EditorInspectorComponentRow& row = snapshot.m_Components.front();
+    CHECK(row.m_Handle == component.GetHandle());
+    CHECK(row.m_DisplayName == "<Unregistered Component>");
+    CHECK(row.m_TypeName.empty());
+    CHECK(row.m_Diagnostics == "unregistered dynamic component type");
+
+    const std::string inspectorPanelSource = ReadEditorImGuiSource("InspectorPanel.cpp");
+    CHECK(inspectorPanelSource.find("component.m_DisplayName.c_str()") !=
+        std::string::npos);
+    CHECK(inspectorPanelSource.find("component.m_Diagnostics.empty()") !=
+        std::string::npos);
+    CHECK(inspectorPanelSource.find("component.m_Diagnostics.c_str()") !=
+        std::string::npos);
+}
+
 TEST_CASE("EditorInspectorModel undo stays bound to the originally edited actor", "[Editor][Inspector][UndoIdentity]")
 {
     Ant::Reflection::TypeRegistry registry = BuildEditorInspectorTestRegistry();
@@ -535,6 +570,9 @@ TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast cha
 TEST_CASE("EditorContext composes one frozen registry for inspector consumers", "[Editor][Reflection][Registry][Lifetime]")
 {
     Ant::Editor::EditorContext context;
+    STATIC_REQUIRE((std::is_same_v<
+        decltype(context.GetTypeRegistry()),
+        const Ant::Reflection::TypeRegistry&>));
     const Ant::Reflection::TypeRegistry& registry = context.GetTypeRegistry();
 
     CHECK(registry.IsFrozen());
@@ -546,14 +584,6 @@ TEST_CASE("EditorContext composes one frozen registry for inspector consumers", 
     Ant::Editor::EditorInspectorModel inspector(registry);
     CHECK(&inspector.GetTypeRegistry() == &registry);
 
-    const Ant::Reflection::RegistrationResult lateRegistration =
-        context.GetTypeRegistry().RegisterType(Ant::Reflection::TypeInfo(
-            Ant::Reflection::TypeId::For<EditorLateRegistryType>(),
-            "EditorLateRegistryType",
-            "Tests",
-            sizeof(EditorLateRegistryType)));
-    CHECK_FALSE(lateRegistration.m_bSuccess);
-    CHECK(lateRegistration.m_Message.find("frozen") != std::string::npos);
 }
 
 TEST_CASE("EditorAssetBrowserModel is backed by the project asset registry", "[Editor][Asset][M9]")

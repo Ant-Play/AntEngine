@@ -80,7 +80,13 @@ namespace Ant::Editor
                         ImGui::Separator();
                         for (const EditorInspectorComponentRow& component : snapshot.m_Components)
                         {
-                            ImGui::Text("%s", component.m_TypeName.c_str());
+                            ImGui::Text("%s", component.m_DisplayName.c_str());
+                            if (!component.m_Diagnostics.empty())
+                            {
+                                ImGui::TextDisabled(
+                                    "%s",
+                                    component.m_Diagnostics.c_str());
+                            }
                         }
                     }
                 }

@@ -1433,6 +1433,14 @@ namespace Ant::Serialization
         const Ant::Reflection::TypeRegistry& registry)
     {
         SceneLoadResult result;
+        const auto finalizeResult = [&result]() -> SceneLoadResult
+        {
+            if (result.m_Diagnostics.HasErrors())
+            {
+                result.m_Remap = SceneObjectRemap{};
+            }
+            return std::move(result);
+        };
         result.m_Document = document;
         const std::string& sourceName = document.m_SourceName;
 
@@ -1443,7 +1451,7 @@ namespace Ant::Serialization
                 sourceName,
                 "scene staging world must be empty",
                 0);
-            return result;
+            return finalizeResult();
         }
         if (!stagingWorld.IsLifecycleDeferred())
         {
@@ -1452,7 +1460,7 @@ namespace Ant::Serialization
                 sourceName,
                 "scene staging world must use deferred lifecycle",
                 0);
-            return result;
+            return finalizeResult();
         }
         if (document.m_Version < 0 || document.m_Version > 1)
         {
@@ -1461,7 +1469,7 @@ namespace Ant::Serialization
                 sourceName,
                 "unsupported scene document version: " + std::to_string(document.m_Version),
                 0);
-            return result;
+            return finalizeResult();
         }
 
         std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
@@ -1601,7 +1609,7 @@ namespace Ant::Serialization
 
         if (result.m_Diagnostics.HasErrors())
         {
-            return result;
+            return finalizeResult();
         }
 
         for (const SceneActorRecord& actorRecord : document.m_Actors)
@@ -1628,7 +1636,7 @@ namespace Ant::Serialization
                     actorRecord.m_SourceLocation.m_Column,
                     actorRecord.m_Id,
                     actorRecord.m_TypeName);
-                return result;
+                return finalizeResult();
             }
             catch (...)
             {
@@ -1640,7 +1648,7 @@ namespace Ant::Serialization
                     actorRecord.m_SourceLocation.m_Column,
                     actorRecord.m_Id,
                     actorRecord.m_TypeName);
-                return result;
+                return finalizeResult();
             }
             if (actor == nullptr)
             {
@@ -1652,7 +1660,7 @@ namespace Ant::Serialization
                     actorRecord.m_SourceLocation.m_Column,
                     actorRecord.m_Id,
                     actorRecord.m_TypeName);
-                return result;
+                return finalizeResult();
             }
             result.m_Remap.AddActor(actorRecord.m_Id, actorHandle);
 
@@ -1678,7 +1686,7 @@ namespace Ant::Serialization
                         componentRecord.m_SourceLocation.m_Column,
                         componentRecord.m_Id,
                         componentTypeName);
-                    return result;
+                    return finalizeResult();
                 }
                 catch (...)
                 {
@@ -1690,7 +1698,7 @@ namespace Ant::Serialization
                         componentRecord.m_SourceLocation.m_Column,
                         componentRecord.m_Id,
                         componentTypeName);
-                    return result;
+                    return finalizeResult();
                 }
                 if (component == nullptr)
                 {
@@ -1702,7 +1710,7 @@ namespace Ant::Serialization
                         componentRecord.m_SourceLocation.m_Column,
                         componentRecord.m_Id,
                         componentTypeName);
-                    return result;
+                    return finalizeResult();
                 }
 
                 const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
@@ -1740,7 +1748,7 @@ namespace Ant::Serialization
                             componentRecord.m_Id,
                             componentTypeName,
                             BuildPropertyPath(componentTypeName, propertyName));
-                        return result;
+                        return finalizeResult();
                     }
                 }
 
@@ -1752,7 +1760,7 @@ namespace Ant::Serialization
             }
         }
 
-        return result;
+        return finalizeResult();
     }
 
     SceneLoadResult SceneSerializer::LoadWorld(

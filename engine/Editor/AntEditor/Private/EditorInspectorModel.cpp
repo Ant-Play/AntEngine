@@ -391,14 +391,21 @@ namespace Ant::Editor
             [&snapshot, &registry, &componentTypeCounts](const Ant::Scene::ActorComponent& component)
             {
                 const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
+                const Ant::Reflection::TypeInfo* componentType =
+                    typeName.empty() ? nullptr : registry.FindType(typeName);
                 snapshot.m_Components.push_back(EditorInspectorComponentRow{
                     .m_Handle = component.GetHandle(),
-                    .m_DisplayName = typeName,
+                    .m_DisplayName = componentType != nullptr
+                        ? typeName
+                        : "<Unregistered Component>",
                     .m_TypeName = typeName,
+                    .m_Diagnostics = componentType != nullptr
+                        ? std::string{}
+                        : "unregistered dynamic component type",
                     .m_bActive = component.IsActive(),
                 });
 
-                if (const Ant::Reflection::TypeInfo* componentType = registry.FindType(typeName))
+                if (componentType != nullptr)
                 {
                     AddPropertyRows(
                         snapshot,
