@@ -31,6 +31,27 @@ namespace Ant::Scene
             }
             return left + right;
         }
+
+        class ScopedFlag final
+        {
+        public:
+            explicit ScopedFlag(bool& flag) noexcept
+                : m_Flag(flag)
+            {
+                m_Flag = true;
+            }
+
+            ~ScopedFlag() noexcept
+            {
+                m_Flag = false;
+            }
+
+            ScopedFlag(const ScopedFlag&) = delete;
+            ScopedFlag& operator=(const ScopedFlag&) = delete;
+
+        private:
+            bool& m_Flag;
+        };
     }
 
     World::World(WorldLifecycleMode lifecycleMode)
@@ -63,11 +84,19 @@ namespace Ant::Scene
 
     bool World::DestroyActor(ActorHandle handle)
     {
+        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        {
+            return false;
+        }
         return m_PersistentLevel.DestroyActor(handle);
     }
 
     void World::ProcessPendingDestroy()
     {
+        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        {
+            return;
+        }
         if (m_LifecycleCallbackDepth != 0
             || m_bContentsReplacementInProgress
             || m_bProcessingPendingDestroy)
@@ -167,6 +196,13 @@ namespace Ant::Scene
             SetReplacementErrorNoThrow(result, "cannot replace a World with itself");
             return result;
         }
+        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "cannot replace contents of a frozen or consumed World");
+            return result;
+        }
         if (m_bContentsReplacementInProgress)
         {
             SetReplacementErrorNoThrow(
@@ -202,8 +238,19 @@ namespace Ant::Scene
                 "replacement World must use deferred lifecycle");
             return result;
         }
+        if (replacement.m_bReplacementSourceInFlight
+            || replacement.m_bContentsConsumed)
+        {
+            SetReplacementErrorNoThrow(
+                result,
+                "replacement World is already in flight or consumed");
+            return result;
+        }
+
+        ScopedFlag sourceInFlight(replacement.m_bReplacementSourceInFlight);
 
         const bool bResumePlay = m_bHasBegunPlay || m_bBeginPlayPending;
+        bool bReplacementHasPendingDestroy = false;
 
         try
         {
@@ -229,15 +276,12 @@ namespace Ant::Scene
                 Level::ActorSlot& slot =
                     replacement.m_PersistentLevel.m_ActorSlots[slotIndex];
                 const ActorHandle stagingHandle(slotIndex, slot.m_Generation);
-                if (slotIndex < m_PersistentLevel.m_ActorSlots.size())
-                {
-                    slot.m_Generation =
-                        m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
-                    Level::AdvanceGeneration(slot.m_Generation);
-                }
 
                 if (slot.m_Actor != nullptr)
                 {
+                    bReplacementHasPendingDestroy =
+                        bReplacementHasPendingDestroy
+                        || slot.m_Actor->IsPendingKill();
                     result.m_HandleRemaps.push_back(WorldActorHandleRemap{
                         .m_StagingHandle = stagingHandle,
                         .m_PublishedHandle = ActorHandle(slotIndex, slot.m_Generation),
@@ -259,6 +303,7 @@ namespace Ant::Scene
         }
 
         result.m_bPublished = true;
+        replacement.m_bContentsConsumed = true;
         m_bContentsReplacementInProgress = true;
         // Retirement callbacks may mutate the old World. Keep actors and
         // components created by those callbacks lifecycle-silent so retired
@@ -266,6 +311,28 @@ namespace Ant::Scene
         m_bLifecycleDispatchSuppressed = true;
         EndPlayInternal(&result.m_LifecycleDiagnostics);
         m_PersistentLevel.UnregisterComponents(&result.m_LifecycleDiagnostics);
+
+        std::size_t remapIndex = 0;
+        for (std::uint32_t slotIndex = 0;
+             slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size();
+             ++slotIndex)
+        {
+            Level::ActorSlot& slot =
+                replacement.m_PersistentLevel.m_ActorSlots[slotIndex];
+            if (slotIndex < m_PersistentLevel.m_ActorSlots.size())
+            {
+                slot.m_Generation =
+                    m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
+                Level::AdvanceGeneration(slot.m_Generation);
+            }
+
+            if (slot.m_Actor != nullptr)
+            {
+                result.m_HandleRemaps[remapIndex].m_PublishedHandle =
+                    ActorHandle(slotIndex, slot.m_Generation);
+                ++remapIndex;
+            }
+        }
 
         using std::swap;
         swap(m_PersistentLevel.m_ActorSlots, replacement.m_PersistentLevel.m_ActorSlots);
@@ -284,6 +351,10 @@ namespace Ant::Scene
                     this,
                     publishedHandle);
             }
+        }
+        if (bReplacementHasPendingDestroy)
+        {
+            m_bPendingDestroyFlushRequested = true;
         }
 
         m_bLifecycleDispatchSuppressed = false;
@@ -329,6 +400,12 @@ namespace Ant::Scene
 
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
+        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        {
+            throw std::logic_error(
+                "cannot spawn actors in a frozen or consumed World");
+        }
+
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
         Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle);
         if (spawnedActor == nullptr)

@@ -203,6 +203,113 @@ namespace
         ResourceLeaseState& m_State;
     };
 
+    struct SourceMutationDuringRetirementState
+    {
+        bool m_bSpawnRejected = false;
+        bool m_bDestroyAccepted = true;
+        bool m_bSourceActorSurvived = false;
+    };
+
+    class SourceMutationDuringRetirementComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        SourceMutationDuringRetirementComponent(
+            Ant::Scene::World& source,
+            Ant::Scene::ActorHandle sourceHandle,
+            SourceMutationDuringRetirementState& state)
+            : m_Source(source)
+            , m_SourceHandle(sourceHandle)
+            , m_State(state)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            try
+            {
+                m_Source.SpawnActor("RejectedSourceSpawn");
+            }
+            catch (...)
+            {
+                m_State.m_bSpawnRejected = true;
+            }
+
+            m_State.m_bDestroyAccepted = m_Source.DestroyActor(m_SourceHandle);
+            m_Source.ProcessPendingDestroy();
+            m_State.m_bSourceActorSurvived =
+                m_Source.ResolveActor(m_SourceHandle) != nullptr;
+        }
+
+    private:
+        Ant::Scene::World& m_Source;
+        Ant::Scene::ActorHandle m_SourceHandle;
+        SourceMutationDuringRetirementState& m_State;
+    };
+
+    struct SourceConsumptionDuringRetirementState
+    {
+        bool m_bNestedPublished = true;
+        bool m_bSourceActorSurvived = false;
+        std::string m_ErrorMessage;
+    };
+
+    class SourceConsumptionDuringRetirementComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        SourceConsumptionDuringRetirementComponent(
+            Ant::Scene::World& source,
+            Ant::Scene::World& thirdWorld,
+            Ant::Scene::ActorHandle sourceHandle,
+            SourceConsumptionDuringRetirementState& state)
+            : m_Source(source)
+            , m_ThirdWorld(thirdWorld)
+            , m_SourceHandle(sourceHandle)
+            , m_State(state)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            Ant::Scene::WorldReplacementResult result =
+                m_ThirdWorld.ReplaceContents(std::move(m_Source));
+            m_State.m_bNestedPublished = result.m_bPublished;
+            m_State.m_ErrorMessage = std::move(result.m_ErrorMessage);
+            m_State.m_bSourceActorSurvived =
+                m_Source.ResolveActor(m_SourceHandle) != nullptr;
+        }
+
+    private:
+        Ant::Scene::World& m_Source;
+        Ant::Scene::World& m_ThirdWorld;
+        Ant::Scene::ActorHandle m_SourceHandle;
+        SourceConsumptionDuringRetirementState& m_State;
+    };
+
+    class SpawnHandleCapturingUnregisterComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit SpawnHandleCapturingUnregisterComponent(
+            Ant::Scene::ActorHandle& spawnedHandle)
+            : m_SpawnedHandle(spawnedHandle)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            m_SpawnedHandle =
+                GetOwner()->GetWorld()->SpawnActor("RetirementSpawn");
+        }
+
+    private:
+        Ant::Scene::ActorHandle& m_SpawnedHandle;
+    };
+
     enum class DestroyRequestStage
     {
         Register,
@@ -2540,6 +2647,148 @@ TEST_CASE(
     CHECK(state.m_Owners == 1);
     CHECK(result.m_LifecycleDiagnostics.GetWarnings().empty());
     CHECK(result.m_LifecycleDiagnostics.GetDroppedWarningCount() == 0);
+}
+
+TEST_CASE(
+    "World replacement freezes direct source mutation during retirement",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    SourceMutationDuringRetirementState state;
+    Ant::Scene::World destination;
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged");
+
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<SourceMutationDuringRetirementComponent>(
+        staging,
+        stagedHandle,
+        state);
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    CHECK(state.m_bSpawnRejected);
+    CHECK_FALSE(state.m_bDestroyAccepted);
+    CHECK(state.m_bSourceActorSurvived);
+    REQUIRE(result.m_HandleRemaps.size() == 1);
+    CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
+    CHECK(destination.ResolveActor(
+        result.m_HandleRemaps.front().m_PublishedHandle) != nullptr);
+    CHECK(destination.GetActorCount() == 1);
+}
+
+TEST_CASE(
+    "World replacement prevents a retirement callback from consuming its source",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    SourceConsumptionDuringRetirementState state;
+    Ant::Scene::World destination;
+    Ant::Scene::World thirdWorld;
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged");
+
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<SourceConsumptionDuringRetirementComponent>(
+        staging,
+        thirdWorld,
+        stagedHandle,
+        state);
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    CHECK_FALSE(state.m_bNestedPublished);
+    CHECK_FALSE(state.m_ErrorMessage.empty());
+    CHECK(state.m_bSourceActorSurvived);
+    CHECK(thirdWorld.GetActorCount() == 0);
+    REQUIRE(result.m_HandleRemaps.size() == 1);
+    CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
+    CHECK(destination.ResolveActor(
+        result.m_HandleRemaps.front().m_PublishedHandle) != nullptr);
+}
+
+TEST_CASE(
+    "World replacement invalidates handles spawned beyond the retirement extent",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    Ant::Scene::ActorHandle retirementHandle;
+    Ant::Scene::World destination;
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<SpawnHandleCapturingUnregisterComponent>(
+        retirementHandle);
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    staging.SpawnActor("Staged0");
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged1");
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    REQUIRE(retirementHandle.IsValid());
+    CHECK(retirementHandle.m_Index == stagedHandle.m_Index);
+    CHECK(destination.ResolveActor(retirementHandle) == nullptr);
+    REQUIRE(result.m_HandleRemaps.size() == 2);
+    CHECK(destination.ResolveActor(
+        result.m_HandleRemaps[1].m_PublishedHandle) != nullptr);
+}
+
+TEST_CASE(
+    "World replacement permanently consumes a successful source",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    Ant::Scene::World destination;
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged");
+
+    const Ant::Scene::WorldReplacementResult firstResult =
+        destination.ReplaceContents(std::move(staging));
+    REQUIRE(firstResult.m_bPublished);
+
+    CHECK_THROWS(staging.SpawnActor("Reused"));
+
+    Ant::Scene::World thirdWorld;
+    const Ant::Scene::WorldReplacementResult secondResult =
+        thirdWorld.ReplaceContents(std::move(staging));
+    CHECK_FALSE(secondResult.m_bPublished);
+    CHECK_FALSE(secondResult.m_ErrorMessage.empty());
+    CHECK(thirdWorld.ResolveActor(stagedHandle) == nullptr);
+    CHECK(thirdWorld.GetActorCount() == 0);
+}
+
+TEST_CASE(
+    "World replacement drains pending-kill staging actors without activation",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    LifecycleCounts counts;
+    Ant::Scene::World destination;
+    destination.BeginPlay();
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle =
+        staging.SpawnActor<CountingActor>("PendingKill", counts);
+    Ant::Scene::Actor& stagedActor = *staging.ResolveActor(stagedHandle);
+    stagedActor.AddComponent<CountingComponent>(counts);
+    REQUIRE(staging.DestroyActor(stagedHandle));
+    REQUIRE(stagedActor.IsPendingKill());
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    REQUIRE(result.m_HandleRemaps.size() == 1);
+    CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
+    CHECK(destination.ResolveActor(
+        result.m_HandleRemaps.front().m_PublishedHandle) == nullptr);
+    CHECK(destination.GetActorCount() == 0);
+    CHECK(counts.m_ComponentRegisterCount == 0);
+    CHECK(counts.m_ActorBeginPlayCount == 0);
+    CHECK(counts.m_ComponentBeginPlayCount == 0);
 }
 
 TEST_CASE(

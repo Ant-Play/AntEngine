@@ -114,6 +114,8 @@ namespace Ant::Scene
         const Ant::Reflection::TypeRegistry* m_TypeRegistry = nullptr;
         WorldLifecycleMode m_LifecycleMode = WorldLifecycleMode::Immediate;
         bool m_bContentsReplacementInProgress = false;
+        bool m_bReplacementSourceInFlight = false;
+        bool m_bContentsConsumed = false;
         bool m_bLifecycleDispatchSuppressed = false;
         std::size_t m_LifecycleCallbackDepth = 0;
         bool m_bProcessingPendingDestroy = false;

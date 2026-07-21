@@ -176,7 +176,6 @@ namespace Ant::Scene
     {
         m_World = world;
         m_Handle = handle;
-        m_bPendingKill = false;
     }
 
     void Actor::ResetWorldAndHandle() noexcept
