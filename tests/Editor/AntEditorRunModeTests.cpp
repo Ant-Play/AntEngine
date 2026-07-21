@@ -103,10 +103,36 @@ TEST_CASE("AntEditor validates smoke-only renderer failure stages", "[Editor][Ru
 TEST_CASE("AntEditor resize smoke suspends and restores across bounded frames", "[Editor][RunMode][Resize]")
 {
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke-resize" });
+    const std::string listener = ReadAntEditorProgramFile("src/AntEditorListener.h");
+    const std::string cmake = ReadAntEditorProgramFile("CMakeLists.txt");
 
     CHECK(mode.m_bEnableRenderer);
     CHECK(mode.m_bSmokeResize);
-    CHECK(mode.m_MaxFrames == 5);
+    CHECK(mode.m_MaxFrames == 6);
+
+    const std::size_t firstResize = listener.find("Resize(960, 540)");
+    const std::size_t suspendedResize = listener.find("Resize(0, 0)");
+    const std::size_t restoredResize = listener.find("Resize(1280, 720)");
+    REQUIRE(firstResize != std::string::npos);
+    REQUIRE(suspendedResize != std::string::npos);
+    REQUIRE(restoredResize != std::string::npos);
+    CHECK(firstResize < suspendedResize);
+    CHECK(suspendedResize < restoredResize);
+    CHECK(listener.find("m_ResizeSmokeFrame == 6") != std::string::npos);
+    CHECK(listener.find("suspendedFrames == 2") != std::string::npos);
+    CHECK(listener.find("appliedResizes == 2") != std::string::npos);
+    CHECK(listener.find("presentedFrames == 4") != std::string::npos);
+    CHECK(listener.find("ResizeRecoveryResult program=AntEditor") != std::string::npos);
+
+    const std::size_t resizeSmokeTest = cmake.find("NAME AntEditorD3D12ResizeSmoke");
+    REQUIRE(resizeSmokeTest != std::string::npos);
+    const std::string resizeSmokeContract = cmake.substr(resizeSmokeTest, 1200);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_MAX_FRAMES=6") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_FRAMES=4") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_PRESENTED=4") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_DRAWS=8") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_SUSPENDED=2") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_APPLIED=2") != std::string::npos);
 }
 
 TEST_CASE("AntEditor render mode can select D3D12 explicitly", "[Editor][RunMode][RHI]")

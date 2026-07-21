@@ -173,13 +173,50 @@ TEST_CASE("Sandbox resize smoke suspends and restores across bounded frames", "[
     char executable[] = "AntSandbox.exe";
     char smokeResize[] = "--smoke-resize";
     char* argv[] = {Arg(executable), Arg(smokeResize)};
+    char maxFrames[] = "--max-frames";
+    char overrideFrameCount[] = "9";
+    char* overrideArgv[] = {
+        Arg(executable),
+        Arg(smokeResize),
+        Arg(maxFrames),
+        Arg(overrideFrameCount),
+    };
 
     const Ant::Sandbox::SandboxRunMode mode = Ant::Sandbox::ResolveSandboxRunMode(2, argv);
+    const Ant::Sandbox::SandboxRunMode overrideMode =
+        Ant::Sandbox::ResolveSandboxRunMode(4, overrideArgv);
+    const std::string mainSource = ReadSandboxSourceFile("Main.cpp");
+    const std::string cmake = ReadSandboxSourceFile("../CMakeLists.txt");
 
     CHECK(mode.m_bEnableRenderer);
     CHECK(mode.m_bEnableDynamicScene);
     CHECK(mode.m_bSmokeResize);
-    CHECK(mode.m_MaxFrames == 5);
+    CHECK(mode.m_MaxFrames == 6);
+    CHECK(overrideMode.m_MaxFrames == 9);
+
+    const std::size_t firstResize = mainSource.find("Resize(960, 540)");
+    const std::size_t suspendedResize = mainSource.find("Resize(0, 0)");
+    const std::size_t restoredResize = mainSource.find("Resize(1280, 720)");
+    REQUIRE(firstResize != std::string::npos);
+    REQUIRE(suspendedResize != std::string::npos);
+    REQUIRE(restoredResize != std::string::npos);
+    CHECK(firstResize < suspendedResize);
+    CHECK(suspendedResize < restoredResize);
+    CHECK(mainSource.find("m_ResizeSmokeFrame == 6") != std::string::npos);
+    CHECK(mainSource.find("suspendedFrames == 2") != std::string::npos);
+    CHECK(mainSource.find("appliedResizes == 2") != std::string::npos);
+    CHECK(mainSource.find("presentedFrames == 4") != std::string::npos);
+    CHECK(mainSource.find("ResizeRecoveryResult program=AntSandbox") != std::string::npos);
+
+    const std::size_t resizeSmokeTest = cmake.find("NAME AntSandboxNullRHIResizeSmoke");
+    REQUIRE(resizeSmokeTest != std::string::npos);
+    const std::string resizeSmokeContract = cmake.substr(resizeSmokeTest, 1200);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_MAX_FRAMES=6") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_FRAMES=4") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_PRESENTED=4") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_DRAWS=8") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_SUSPENDED=2") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_APPLIED=2") != std::string::npos);
 }
 
 TEST_CASE("Sandbox normal proof owns a bounded D3D12 capture path", "[Sandbox][NormalProof]")

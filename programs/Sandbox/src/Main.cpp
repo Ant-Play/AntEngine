@@ -252,11 +252,16 @@ namespace
                 {
                     Ant::Sandbox::TickSandboxDynamicScene(m_World, m_DynamicSceneState, deltaSeconds);
                 }
-                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame < 2)
+                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 0)
+                {
+                    m_Renderer->Resize(960, 540);
+                }
+                else if (m_RunMode.m_bSmokeResize &&
+                    (m_ResizeSmokeFrame == 1 || m_ResizeSmokeFrame == 2))
                 {
                     m_Renderer->Resize(0, 0);
                 }
-                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 2)
+                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 3)
                 {
                     m_Renderer->Resize(1280, 720);
                 }
@@ -268,7 +273,7 @@ namespace
                 if (m_RunMode.m_bSmokeResize)
                 {
                     ++m_ResizeSmokeFrame;
-                    if (m_ResizeSmokeFrame == 5)
+                    if (m_ResizeSmokeFrame == 6)
                     {
                         const Ant::Status resizeStatus = ValidateResizeSmoke();
                         if (!resizeStatus)
@@ -441,11 +446,25 @@ namespace
             const std::uint64_t appliedResizes = m_Renderer->GetAppliedResizeCount();
             const std::uint64_t presentedFrames = m_Renderer->GetCompletedFrameCount();
             const bool bSuccess =
-                suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
+                suspendedFrames == 2 && appliedResizes == 2 && presentedFrames == 4;
             if (!bSuccess)
             {
+                ANT_LOG(
+                    LogSandbox,
+                    Error,
+                    "ResizeRecoveryResult program=AntSandbox success=false suspended={} applied={} presented={}",
+                    suspendedFrames,
+                    appliedResizes,
+                    presentedFrames);
                 return Ant::Status::Failure("AntSandbox resize smoke counters did not match");
             }
+            ANT_LOG(
+                LogSandbox,
+                Display,
+                "ResizeRecoveryResult program=AntSandbox success=true suspended={} applied={} presented={}",
+                suspendedFrames,
+                appliedResizes,
+                presentedFrames);
             return Ant::Status::Success();
         }
 
@@ -469,7 +488,9 @@ namespace
                     "render smoke renderer did not initialize"));
             }
 
-            const std::uint64_t expectedFrames = 3u;
+            const std::uint64_t expectedFrames = m_RunMode.m_bSmokeResize
+                ? (m_RunMode.m_MaxFrames >= 2 ? m_RunMode.m_MaxFrames - 2 : 0)
+                : m_RunMode.m_MaxFrames;
             const std::uint64_t expectedDraws = expectedFrames * 2;
             const std::uint64_t expectedPasses = expectedFrames;
             (void)m_RenderSmokeTracker.Validate(

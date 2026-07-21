@@ -3,10 +3,12 @@
 #include "FirstLightRenderer.h"
 #include "RHIDevice.h"
 
+#include <charconv>
 #include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 #ifndef ANT_DEFAULT_PROJECT_FILE
 #define ANT_DEFAULT_PROJECT_FILE "tests/Fixtures/SampleProject/Sample.antproject"
@@ -44,6 +46,31 @@ namespace Ant::Sandbox
         }
 
         return false;
+    }
+
+    inline std::uint32_t ResolveMaxFramesArgument(
+        int argc,
+        char** argv,
+        std::uint32_t fallback)
+    {
+        for (int index = 1; index + 1 < argc; ++index)
+        {
+            if (std::string_view(argv[index]) != "--max-frames")
+            {
+                continue;
+            }
+
+            std::uint32_t value = fallback;
+            const std::string_view text(argv[index + 1]);
+            const std::from_chars_result result =
+                std::from_chars(text.data(), text.data() + text.size(), value);
+            if (result.ec == std::errc{} && result.ptr == text.data() + text.size())
+            {
+                return value;
+            }
+        }
+
+        return fallback;
     }
 
     inline std::string ResolveLogCommandsArgument(int argc, char** argv)
@@ -179,11 +206,12 @@ namespace Ant::Sandbox
             mode.m_bEnableRenderer &&
             bDebugUI &&
             mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null;
-        mode.m_MaxFrames = bSmokeNormalProof
+        const std::uint32_t defaultMaxFrames = bSmokeNormalProof
             ? 1u
             : (bStressRender
                 ? 16u
-                : (bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u)));
+                : (bSmokeResize ? 6u : ((bSmoke || bSmokeRender) ? 3u : 0u)));
+        mode.m_MaxFrames = ResolveMaxFramesArgument(argc, argv, defaultMaxFrames);
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         mode.m_CapturePath = ResolveCaptureArgument(argc, argv);

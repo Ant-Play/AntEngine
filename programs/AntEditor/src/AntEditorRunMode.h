@@ -175,7 +175,7 @@ namespace Ant::Editor
         mode.m_MaxFrames = ResolveMaxFramesArgument(
             argc,
             argv,
-            bSmokeResize ? 5u : ((bSmoke || bSmokeRender) ? 3u : 0u));
+            bSmokeResize ? 6u : ((bSmoke || bSmokeRender) ? 3u : 0u));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         return mode;

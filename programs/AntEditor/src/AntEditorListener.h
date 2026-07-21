@@ -124,11 +124,16 @@ namespace Ant::Editor
                 const bool bSelectionCleared =
                     m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
                 (void)bSelectionCleared;
-                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame < 2)
+                if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 0)
+                {
+                    m_Renderer->Resize(960, 540);
+                }
+                else if (m_RunMode.m_bSmokeResize &&
+                    (m_ResizeSmokeFrame == 1 || m_ResizeSmokeFrame == 2))
                 {
                     m_Renderer->Resize(0, 0);
                 }
-                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 2)
+                else if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 3)
                 {
                     m_Renderer->Resize(1280, 720);
                 }
@@ -140,7 +145,7 @@ namespace Ant::Editor
                 if (m_RunMode.m_bSmokeResize)
                 {
                     ++m_ResizeSmokeFrame;
-                    if (m_ResizeSmokeFrame == 5)
+                    if (m_ResizeSmokeFrame == 6)
                     {
                         const Ant::Status resizeStatus = ValidateResizeSmoke();
                         if (!resizeStatus)
@@ -231,11 +236,25 @@ namespace Ant::Editor
             const std::uint64_t appliedResizes = m_Renderer->GetAppliedResizeCount();
             const std::uint64_t presentedFrames = m_Renderer->GetCompletedFrameCount();
             const bool bSuccess =
-                suspendedFrames == 2 && appliedResizes == 1 && presentedFrames == 3;
+                suspendedFrames == 2 && appliedResizes == 2 && presentedFrames == 4;
             if (!bSuccess)
             {
+                ANT_LOG(
+                    LogAntEditor,
+                    Error,
+                    "ResizeRecoveryResult program=AntEditor success=false suspended={} applied={} presented={}",
+                    suspendedFrames,
+                    appliedResizes,
+                    presentedFrames);
                 return Ant::Status::Failure("AntEditor resize smoke counters did not match");
             }
+            ANT_LOG(
+                LogAntEditor,
+                Display,
+                "ResizeRecoveryResult program=AntEditor success=true suspended={} applied={} presented={}",
+                suspendedFrames,
+                appliedResizes,
+                presentedFrames);
             return Ant::Status::Success();
         }
 

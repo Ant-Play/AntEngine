@@ -18,6 +18,14 @@ if(ANT_SMOKE_MODE STREQUAL "render")
   set(smoke_mode_argument "--smoke-render")
 elseif(ANT_SMOKE_MODE STREQUAL "resize")
   set(smoke_mode_argument "--smoke-resize")
+  foreach(variable_name IN ITEMS
+      ANT_SMOKE_MAX_FRAMES
+      ANT_SMOKE_EXPECTED_SUSPENDED
+      ANT_SMOKE_EXPECTED_APPLIED)
+    if(NOT DEFINED ${variable_name} OR "${${variable_name}}" STREQUAL "")
+      message(FATAL_ERROR "Resize smoke verifier requires ${variable_name}")
+    endif()
+  endforeach()
 else()
   message(FATAL_ERROR "Unsupported render smoke mode '${ANT_SMOKE_MODE}'")
 endif()
@@ -26,6 +34,9 @@ set(smoke_arguments
   "${smoke_mode_argument}"
   "--rhi=${ANT_SMOKE_RHI}"
 )
+if(ANT_SMOKE_MODE STREQUAL "resize")
+  list(APPEND smoke_arguments "--max-frames" "${ANT_SMOKE_MAX_FRAMES}")
+endif()
 if(ANT_SMOKE_VALIDATION_REQUIRED)
   list(APPEND smoke_arguments "--rhi-validation=required")
 endif()
@@ -84,6 +95,28 @@ list(GET smoke_records 0 actual_record)
 if(NOT "${actual_record}" STREQUAL "${expected_record}")
   message(FATAL_ERROR
     "Render smoke record did not exactly match the expected counters\nExpected: ${expected_record}\nActual:   ${actual_record}\n${output}")
+endif()
+
+if(ANT_SMOKE_MODE STREQUAL "resize")
+  string(REGEX MATCHALL
+    "ResizeRecoveryResult program=${ANT_SMOKE_PROGRAM}[^\r\n]*"
+    resize_smoke_records
+    "${output}"
+  )
+  list(LENGTH resize_smoke_records resize_smoke_record_count)
+  if(NOT resize_smoke_record_count EQUAL 1)
+    message(FATAL_ERROR
+      "Expected exactly one ${ANT_SMOKE_PROGRAM} ResizeRecoveryResult, found ${resize_smoke_record_count}\n${output}")
+  endif()
+
+  set(expected_resize_record
+    "ResizeRecoveryResult program=${ANT_SMOKE_PROGRAM} success=true suspended=${ANT_SMOKE_EXPECTED_SUSPENDED} applied=${ANT_SMOKE_EXPECTED_APPLIED} presented=${ANT_SMOKE_EXPECTED_PRESENTED}"
+  )
+  list(GET resize_smoke_records 0 actual_resize_record)
+  if(NOT "${actual_resize_record}" STREQUAL "${expected_resize_record}")
+    message(FATAL_ERROR
+      "Resize smoke record did not exactly match the expected counters\nExpected: ${expected_resize_record}\nActual:   ${actual_resize_record}\n${output}")
+  endif()
 endif()
 
 if(ANT_SMOKE_VALIDATION_REQUIRED)
