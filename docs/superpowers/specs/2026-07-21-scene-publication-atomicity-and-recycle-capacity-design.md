@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-21
 **Status:** Implemented and verified
-**Revision:** 2 - review-Minor coverage and mutation-proof closure
+**Revision:** 3 - replacement-operand and handle-history follow-up
 **Scope:** Close the post-lifecycle-hardening audit findings around replacement-tail allocation, failed Actor publication, and pending-kill component construction.
 
 ## Context
@@ -97,7 +97,7 @@ This is a real process-boundary assertion and does not add allocator hooks or te
 ```text
 insert Actor
   -> if lifecycle is immediate, RegisterComponents
-  -> if World is already playing (or callback-time Begin is pending), DispatchBeginPlay
+  -> if World is already playing (or a Begin traversal is actively executing), DispatchBeginPlay
   -> return handle
 ```
 
@@ -197,3 +197,11 @@ Completion gates on the same head all passed:
 - RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` passed and branch status was clean.
 
 Task-scoped reviews reported no findings. The full implementation review of `849d096..2c59145` reported no Critical or Important findings and three Minor regression/documentation points. Commit `4a6f689` closed all three with mutation proof; its tests-only read-only review reported no findings and confirmed the accepted production blobs were unchanged. A later whole-branch review is intentionally not claimed here.
+
+## 2026-07-21 Final Replacement-Publication Follow-up
+
+The later whole-branch audit found additional transaction-operand and handle-history boundaries beyond this design's original three defects. Commits `5298246` and `c35ed74` freeze both replacement operands through transaction-tail cleanup, consume successful sources, preserve pending-kill intent, block structural source mutation, reconcile published generations after retirement, and retain fresh-slot generation history even for retirement-only indices beyond both prepared extents.
+
+The focused OperandSafety suite passed `65` assertions in `7` cases after two TDD cycles. The first task review's two Important findings and one Minor assertion-specificity finding were closed in `c35ed74`; final re-review reported no Critical, Important, or Minor finding. Fresh local completion gates at `bddd6ba` retained Transactional `290/9`, DestroyReentrancy `32/4`, and full Debug CTest `47/47`.
+
+The authoritative final scope and remaining lifecycle/reflection/resize evidence are in [Track B Final Whole-Branch Audit Closure Design](2026-07-21-track-b-final-whole-branch-audit-closure-design.md) and its [implementation plan](../plans/2026-07-21-track-b-final-whole-branch-audit-closure-implementation.md). Those records do not claim the still-pending final whole-branch merge-readiness review.

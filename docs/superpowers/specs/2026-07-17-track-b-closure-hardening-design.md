@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-17
 **Status:** Implemented and verified
-**Revision:** 5 - lifecycle and Actor publication atomicity closure
+**Revision:** 6 - final whole-branch audit closure cross-reference
 **Scope:** Close the three Track B audit gaps in Task 8, Task 11, and Task 15, then record the post-closure lifecycle and Actor-publication follow-ups.
 
 ## Context
@@ -277,6 +277,12 @@ Fresh final evidence at the newer head `4a6f689` supersedes only the counts for 
 - RelWithDebInfo `AntCoreTests` passed `1/1`, with clean diff/status hygiene at the verified head.
 
 Task reviews were clean. The full implementation review of `849d096..2c59145` reported no Critical or Important findings and three Minor regression/documentation gaps. Commit `4a6f689` closed all three with independent mutation proof, and its tests-only read-only review reported no findings with production blobs unchanged. This section does not claim a later final whole-branch review. The detailed design and evidence live in [Scene Publication Atomicity And Recycle Capacity Design](2026-07-21-scene-publication-atomicity-and-recycle-capacity-design.md).
+
+### 2026-07-21 final whole-branch audit closure
+
+The next finite audit pass closed replacement-operand freezing and handle-history gaps, Begin-retry publication gaps, reflection/registry identity gaps, and the same-extent D3D12 resize proof defect. Implementation commits are `5298246`, `c35ed74`, `a7f06ca`, `5e44ff0`, and `bddd6ba`. Fresh local gates at `bddd6ba` passed Debug CTest `47/47`, the negative process matrix `8/8`, ordinary positive render smoke `4/4`, resize smoke `2/2` with exact `suspended=2 applied=2 presented=4`, and RelWithDebInfo `AntCoreTests` `1/1`.
+
+The authoritative scope, task RED/GREEN evidence, and test counts are in [Track B Final Whole-Branch Audit Closure Design](2026-07-21-track-b-final-whole-branch-audit-closure-design.md) and its [implementation plan](../plans/2026-07-21-track-b-final-whole-branch-audit-closure-implementation.md). Those records explicitly leave the fresh final whole-branch merge-readiness review pending rather than inferring it from local gates.
 
 ## Delivery Boundaries
 

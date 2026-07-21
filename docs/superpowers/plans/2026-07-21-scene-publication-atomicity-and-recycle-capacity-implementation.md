@@ -2,6 +2,8 @@
 
 **Status:** Implemented and verified
 
+> **Historical execution transcript:** Every task and completion gate in this plan was completed at `4a6f689`. The unchecked boxes below preserve the originally authored execution sequence; they are not open work. The authoritative completion evidence is the `Closure Evidence` section and the linked design record.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Every production change follows superpowers:test-driven-development.
 
 **Goal:** Eliminate replacement-tail allocation, withdraw Actors whose Spawn lifecycle publication fails, and reject pending-kill typed component insertion before construction.

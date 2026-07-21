@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-20
 **Status:** Implemented and verified
-**Revision:** 3 - Actor publication atomicity follow-up
+**Revision:** 4 - final Begin-retry publication semantics
 **Scope:** Close the post-Track-B lifecycle destruction reentrancy and ordinary-path failure-observability regressions.
 
 ## Context
@@ -204,3 +204,11 @@ The follow-up in [Scene Publication Atomicity And Recycle Capacity Design](2026-
 - Successful nested callback spawns remain owned by the World; rollback is scoped to the failed Actor and does not attempt to undo arbitrary user side effects.
 
 Implementation commits were `7c4b3d2`, `1f0dd70`, `2c59145`, and mutation-coverage closure `4a6f689`. At `4a6f689`, focused Spawn Transactional tests passed `220` assertions in `3` cases, rollback Mutation passed `205` in `1`, pending-kill rejection passed `12` in `1`, and full Scene passed `711` in `50`. Complete Debug CTest passed `47/47`, the real negative process matrix passed `8/8`, all four positive smoke counters remained exact, and RelWithDebInfo `AntCoreTests` passed `1/1`. The full implementation review found no Critical or Important issues and three Minor proof/documentation gaps; `4a6f689` closed all three with mutation evidence and its tests-only review reported no findings. No later whole-branch review is claimed in this follow-up record.
+
+## 2026-07-21 Final Begin-Retry Follow-up
+
+Commit `a7f06ca` makes the aggregate-state rule above unambiguous: an ordinary Actor `OnBeginPlay` failure leaves that Actor **not begun**, leaves the World **non-playing**, and preserves only pending retry intent. Pending intent is not active traversal, so a nested Actor spawned from an unrelated later registration callback is not auto-begun before an explicit `BeginPlay` retry. This supersedes any interpretation that a failed ordinary Actor callback leaves the Actor begun or the World playing.
+
+The same follow-up contains immediate component-Begin failure after successful registration: unregister cleanup runs once through contained diagnostics, the component remains owned but unregistered and not begun, and the original Begin exception stays primary even if cleanup throws. Lifecycle FinalAudit passed `31` assertions in `3` cases; FailureRecovery passed `111/1`, FailureVisibility `122/2`, DestroyReentrancy `32/4`, and Transactional `290/9`. Independent task review reported no finding.
+
+The broader replacement, reflection, and real-resize closure is recorded in [Track B Final Whole-Branch Audit Closure Design](2026-07-21-track-b-final-whole-branch-audit-closure-design.md) and its [implementation plan](../plans/2026-07-21-track-b-final-whole-branch-audit-closure-implementation.md). That closure has verified local gates at `bddd6ba`; its fresh final whole-branch merge-readiness review remains pending.

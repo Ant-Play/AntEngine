@@ -1,7 +1,13 @@
 # Track B Final Whole-Branch Audit Closure Design
 
-**Date:** 2026-07-21  
-**Status:** Approved for implementation  
+**Date:** 2026-07-21
+
+**Status:** Implemented and verified
+
+**Revision:** 2 - implementation, task-review, and local completion-gate evidence
+
+**Merge readiness:** Pending a fresh read-only whole-branch review
+
 **Scope:** Close the finite blocker set found by the read-only review of `5a5b431..e34b8ae` without expanding M9 into later editor, renderer, or RHI milestones.
 
 ## Context
@@ -122,3 +128,43 @@ Each implementation batch begins with a focused failing regression on `e34b8ae`,
 - D3D12 and NullRHI resize smokes with the new exact counters;
 - RelWithDebInfo `AntCoreTests`;
 - `git diff --check`, clean status, and a fresh whole-branch review with no Critical or Important findings.
+
+## Implementation And TDD Evidence
+
+The finite implementation landed in five reviewable commits:
+
+- `5298246` froze replacement operands, reconciled published generations, consumed successful sources, and drained pending-kill staging Actors;
+- `c35ed74` closed the Task 1 review findings by preserving fresh-slot generation history beyond both prepared extents and rejecting structural mutation through mutable resolution or pre-held Actors;
+- `a7f06ca` separated active Begin traversal from retry intent and contained immediate component-Begin cleanup failures;
+- `5e44ff0` preserved reflection identity, registry publication, failed-remap, and Inspector diagnostic contracts;
+- `bddd6ba` made Editor D3D12 and Sandbox NullRHI resize recovery exercise the six-frame changed-extent protocol.
+
+The corresponding RED/GREEN cycles were observed before accepting production behavior:
+
+- Task 1 began with `5/5` failing OperandSafety cases and `19/38` failed assertions. Its review amendment began with `4/7` failing cases and `11/65` failed assertions. Restored production passed `65` assertions in `7` cases; final task review reported no Critical, Important, or Minor finding.
+- Task 2 began with `3/3` failing Lifecycle FinalAudit cases and `4/31` failed assertions. Restored production passed `31/3`; independent task review reported no finding.
+- Task 3 began with all seven new FinalAudit regressions failing at their intended boundaries: Reflection ran `2` assertions in `1` case with `1` failed assertion; combined Scene ran `51` assertions in `6` cases with `12` failed assertions across `3` failed cases; Serialization ran `17` assertions in `2` failed cases with `5` failed assertions; Editor ran `9` assertions in `1` failed case with `2` failed assertions. Restored production passed Reflection `2/1`, combined Scene FinalAudit `55/6`, Serialization `17/2`, and Editor `12/1`. The first review found one Important display-consumption gap and one Minor direct-guard coverage gap; both were fixed, and re-review reported no finding.
+- Task 4 first failed the Editor and Sandbox six-frame/source expectations at `2/4` and `2/5` failed assertions. The result-token regression then failed Editor `1/20` and Sandbox `1/21`; independent review later produced a Sandbox max-frame RED at `1/22`. Restored production passed complete Editor `662/60`, complete Sandbox `148/23`, Renderer resize `35/4`, D3D12 resize `13/4`, complete Renderer `573/52`, complete D3D12 RHI `363/57`, ordinary render processes `4/4`, and resize processes `2/2`. Final re-review reported no Critical, Important, or Minor finding and marked the task ready.
+
+## Fresh Local Completion Evidence
+
+The controller reran the completion matrix at `bddd6ba` on 2026-07-21:
+
+- `windows-vs2026` Debug configure and complete build succeeded; full Debug CTest passed `47/47`.
+- Focused Scene results were OperandSafety `65/7`, Lifecycle FinalAudit `31/3`, FailureRecovery `111/1`, FailureVisibility `122/2`, DestroyReentrancy `32/4`, and Transactional `290/9`, expressed as `assertions/cases`.
+- Focused cross-subsystem results were Reflection FinalAudit `2/1`, Serialization FinalAudit `17/2`, and Editor FinalAudit `12/1`.
+- The eight real Editor/Sandbox negative frame-stage processes passed `8/8`.
+- The four ordinary positive Editor/Sandbox D3D12/NullRHI render smokes passed `4/4` with their established authoritative counters.
+- Both resize processes passed `2/2`: AntEditor D3D12 and AntSandbox NullRHI each reported exactly `suspended=2 applied=2 presented=4`. Their authoritative render records remained Editor `frames=4 presented=4 draws=8 passes=8` and Sandbox `frames=4 presented=4 draws=8 passes=4`.
+- RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` and branch-status hygiene were clean.
+
+This evidence verifies the implementation and local gates. It does **not** claim that the subsequently requested fresh whole-branch reviewer has approved `git merge-base master HEAD..HEAD`; that merge-readiness review remains pending and must be recorded separately.
+
+An independent docs/spec review of this closure record initially found one Important stale Begin-condition sentence in the prior publication design and two Minor evidence/rendering gaps. The sentence and both documentation gaps were corrected; read-only re-review reported no remaining Critical, Important, or Minor finding. This documentation review is distinct from, and does not substitute for, the pending final whole-branch code review.
+
+## Related Records
+
+- [M9 Track B Closure Hardening Design](2026-07-17-track-b-closure-hardening-design.md)
+- [Scene Lifecycle Destruction And Failure Hardening Design](2026-07-20-scene-lifecycle-destruction-and-failure-design.md)
+- [Scene Publication Atomicity And Recycle Capacity Design](2026-07-21-scene-publication-atomicity-and-recycle-capacity-design.md)
+- [Final Whole-Branch Audit Closure Implementation Plan](../plans/2026-07-21-track-b-final-whole-branch-audit-closure-implementation.md)
