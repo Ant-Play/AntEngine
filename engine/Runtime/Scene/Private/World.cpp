@@ -210,10 +210,10 @@ namespace Ant::Scene
             const std::size_t publishedSlotCount = std::max(
                 m_PersistentLevel.m_ActorSlots.size(),
                 replacement.m_PersistentLevel.m_ActorSlots.size());
+            replacement.m_PersistentLevel.EnsureActorRecycleCapacity(
+                publishedSlotCount);
             replacement.m_PersistentLevel.m_ActorSlots.resize(publishedSlotCount);
             replacement.m_PersistentLevel.m_FreeActorSlots.clear();
-            replacement.m_PersistentLevel.m_FreeActorSlots.reserve(
-                publishedSlotCount - replacement.m_PersistentLevel.m_ActorCount);
             result.m_HandleRemaps.reserve(
                 replacement.m_PersistentLevel.m_ActorCount);
 

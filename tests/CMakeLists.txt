@@ -284,6 +284,18 @@ target_link_libraries(AntSceneTests PRIVATE
   Ant::Asset
 )
 
+add_executable(AntSceneRecycleNoAllocProbe
+  Scene/SceneRecycleNoAllocProbe.cpp
+)
+
+target_link_libraries(AntSceneRecycleNoAllocProbe PRIVATE
+  Ant::Core
+  Ant::Scene
+)
+
+ant_configure_target(AntSceneRecycleNoAllocProbe)
+add_test(NAME AntSceneRecycleNoAllocProbe COMMAND AntSceneRecycleNoAllocProbe)
+
 ant_add_test_executable(AntSerializationTests
   Serialization/SceneSerializationTests.cpp
 )

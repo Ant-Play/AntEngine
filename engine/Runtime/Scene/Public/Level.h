@@ -58,6 +58,7 @@ namespace Ant::Scene
         void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void Clear(SceneLifecycleDiagnostics* diagnostics = nullptr);
         [[nodiscard]] std::size_t GetLifecycleWarningCapacity() const noexcept;
+        void EnsureActorRecycleCapacity(std::size_t requiredSlotCount);
 
         static void AdvanceGeneration(std::uint32_t& generation) noexcept;
 

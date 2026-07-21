@@ -34,6 +34,7 @@ namespace Ant::Scene
         }
         else
         {
+            EnsureActorRecycleCapacity(m_ActorSlots.size() + 1);
             slotIndex = static_cast<std::uint32_t>(m_ActorSlots.size());
             m_ActorSlots.emplace_back();
         }
@@ -228,6 +229,14 @@ namespace Ant::Scene
             capacity += componentCount * 2;
         }
         return capacity;
+    }
+
+    void Level::EnsureActorRecycleCapacity(std::size_t requiredSlotCount)
+    {
+        if (m_FreeActorSlots.capacity() < requiredSlotCount)
+        {
+            m_FreeActorSlots.reserve(requiredSlotCount);
+        }
     }
 
     std::size_t Level::GetActorCount() const noexcept
