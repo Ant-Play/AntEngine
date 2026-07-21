@@ -330,13 +330,28 @@ namespace Ant::Scene
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
-        if (m_bHasBegunPlay
-            || (m_bBeginPlayPending && m_LifecycleCallbackDepth != 0))
+        Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle);
+        if (spawnedActor == nullptr)
         {
-            if (Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle))
+            return handle;
+        }
+
+        try
+        {
+            if (!IsLifecycleDeferred())
+            {
+                spawnedActor->RegisterComponents();
+            }
+            if (m_bHasBegunPlay
+                || (m_bBeginPlayPending && m_LifecycleCallbackDepth != 0))
             {
                 spawnedActor->DispatchBeginPlay();
             }
+        }
+        catch (...)
+        {
+            m_PersistentLevel.RollbackAddedActor(handle);
+            throw;
         }
 
         return handle;

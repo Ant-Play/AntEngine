@@ -433,6 +433,93 @@ namespace
         }
     };
 
+    struct TransactionalRegisterFailureState
+    {
+        Ant::Scene::ActorHandle m_ObservedHandle;
+        int m_RegisterCount = 0;
+        int m_UnregisterCount = 0;
+    };
+
+    class TransactionalTrackingComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit TransactionalTrackingComponent(
+            TransactionalRegisterFailureState& state)
+            : m_State(state)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            ++m_State.m_RegisterCount;
+        }
+
+        void OnUnregister() override
+        {
+            ++m_State.m_UnregisterCount;
+        }
+
+    private:
+        TransactionalRegisterFailureState& m_State;
+    };
+
+    class TransactionalThrowingRegisterComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit TransactionalThrowingRegisterComponent(
+            TransactionalRegisterFailureState& state)
+            : m_State(state)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            m_State.m_ObservedHandle = GetOwner()->GetHandle();
+            throw std::runtime_error("spawn register failure");
+        }
+
+    private:
+        TransactionalRegisterFailureState& m_State;
+    };
+
+    class TransactionalRegisterFailureActor final : public Ant::Scene::Actor
+    {
+    public:
+        TransactionalRegisterFailureActor(
+            std::string name,
+            TransactionalRegisterFailureState& state)
+            : Actor(std::move(name))
+        {
+            AddComponent<TransactionalTrackingComponent>(state);
+            AddComponent<TransactionalThrowingRegisterComponent>(state);
+        }
+    };
+
+    class TransactionalBeginFailureActor final : public Ant::Scene::Actor
+    {
+    public:
+        TransactionalBeginFailureActor(
+            std::string name,
+            Ant::Scene::ActorHandle& observedHandle)
+            : Actor(std::move(name))
+            , m_ObservedHandle(observedHandle)
+        {
+        }
+
+    protected:
+        void OnBeginPlay() override
+        {
+            m_ObservedHandle = GetHandle();
+            throw std::runtime_error("spawn begin failure");
+        }
+
+    private:
+        Ant::Scene::ActorHandle& m_ObservedHandle;
+    };
+
     class ThrowingBeginPlayActor final : public Ant::Scene::Actor
     {
     public:
@@ -1434,6 +1521,56 @@ TEST_CASE("World spawns actors with stable identity", "[Scene]")
     CHECK(actor->GetHandle() == handle);
     CHECK_FALSE(actor->IsPendingKill());
     CHECK(world.GetActorCount() == 1);
+}
+
+TEST_CASE(
+    "SpawnActor rolls back publication when component registration fails",
+    "[Scene][SpawnActor][Transactional]")
+{
+    TransactionalRegisterFailureState state;
+    Ant::Scene::World world;
+    const std::size_t actorCountBefore = world.GetActorCount();
+
+    CHECK_THROWS_WITH(
+        world.SpawnActor<TransactionalRegisterFailureActor>("Failing", state),
+        "spawn register failure");
+
+    REQUIRE(state.m_ObservedHandle.IsValid());
+    CHECK(world.GetActorCount() == actorCountBefore);
+    CHECK(world.ResolveActor(state.m_ObservedHandle) == nullptr);
+    CHECK(state.m_RegisterCount == 1);
+    CHECK(state.m_UnregisterCount == 1);
+
+    const Ant::Scene::ActorHandle replacementHandle =
+        world.SpawnActor("Replacement");
+    CHECK(replacementHandle.m_Index == state.m_ObservedHandle.m_Index);
+    CHECK(replacementHandle.m_Generation != state.m_ObservedHandle.m_Generation);
+}
+
+TEST_CASE(
+    "SpawnActor rolls back publication when immediate BeginPlay fails",
+    "[Scene][SpawnActor][Transactional]")
+{
+    Ant::Scene::ActorHandle observedHandle;
+    Ant::Scene::World world;
+    world.BeginPlay();
+    const std::size_t actorCountBefore = world.GetActorCount();
+
+    CHECK_THROWS_WITH(
+        world.SpawnActor<TransactionalBeginFailureActor>(
+            "Failing", observedHandle),
+        "spawn begin failure");
+
+    REQUIRE(observedHandle.IsValid());
+    CHECK(world.GetActorCount() == actorCountBefore);
+    CHECK(world.ResolveActor(observedHandle) == nullptr);
+
+    LifecycleCounts successfulCounts;
+    const Ant::Scene::ActorHandle successfulHandle =
+        world.SpawnActor<CountingActor>("Successful", successfulCounts);
+    CHECK(successfulHandle.m_Index == observedHandle.m_Index);
+    CHECK(successfulHandle.m_Generation != observedHandle.m_Generation);
+    CHECK(successfulCounts.m_ActorBeginPlayCount == 1);
 }
 
 TEST_CASE("World defers actor destruction and invalidates stale handles after processing", "[Scene]")

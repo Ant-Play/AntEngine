@@ -48,6 +48,7 @@ namespace Ant::Scene
 
         explicit Level(World& world) noexcept;
         ActorHandle AddActor(Ant::UniquePtr<Actor> actor);
+        void RollbackAddedActor(ActorHandle handle) noexcept;
         Actor* ResolveActor(ActorHandle handle) noexcept;
         bool DestroyActor(ActorHandle handle);
         void ProcessPendingDestroy(SceneLifecycleDiagnostics* diagnostics = nullptr);

@@ -42,14 +42,32 @@ namespace Ant::Scene
         ActorSlot& slot = m_ActorSlots[slotIndex];
         const ActorHandle handle(slotIndex, slot.m_Generation);
         actor->SetWorldAndHandle(&m_World, handle);
-        Actor* actorPtr = actor.get();
         slot.m_Actor = std::move(actor);
         ++m_ActorCount;
-        if (!m_World.IsLifecycleDeferred())
-        {
-            actorPtr->RegisterComponents();
-        }
         return handle;
+    }
+
+    void Level::RollbackAddedActor(ActorHandle handle) noexcept
+    {
+        if (!handle.IsValid() || handle.m_Index >= m_ActorSlots.size())
+        {
+            return;
+        }
+
+        ActorSlot& slot = m_ActorSlots[handle.m_Index];
+        if (slot.m_Generation != handle.m_Generation || slot.m_Actor == nullptr)
+        {
+            return;
+        }
+
+        SceneLifecycleDiagnostics diagnostics;
+        slot.m_Actor->Shutdown(&diagnostics);
+
+        ActorSlot& refreshedSlot = m_ActorSlots[handle.m_Index];
+        refreshedSlot.m_Actor.reset();
+        AdvanceGeneration(refreshedSlot.m_Generation);
+        m_FreeActorSlots.push_back(handle.m_Index);
+        --m_ActorCount;
     }
 
     Actor* Level::ResolveActor(ActorHandle handle) noexcept
