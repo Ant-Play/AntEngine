@@ -295,6 +295,10 @@ target_link_libraries(AntSceneRecycleNoAllocProbe PRIVATE
 
 ant_configure_target(AntSceneRecycleNoAllocProbe)
 add_test(NAME AntSceneRecycleNoAllocProbe COMMAND AntSceneRecycleNoAllocProbe)
+add_test(
+  NAME AntSceneReplacementRecycleNoAllocProbe
+  COMMAND AntSceneRecycleNoAllocProbe --replacement-recycle
+)
 
 ant_add_test_executable(AntSerializationTests
   Serialization/SceneSerializationTests.cpp

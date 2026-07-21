@@ -498,6 +498,93 @@ namespace
         }
     };
 
+    constexpr std::size_t RollbackCleanupNestedActorCount = 64;
+
+    struct RollbackCleanupMutationState
+    {
+        Ant::Scene::ActorHandle m_FailedHandle;
+        Ant::Scene::ActorHandle m_SurvivorHandle;
+        Ant::Scene::ActorHandle m_PendingDestroyHandle;
+        std::vector<Ant::Scene::ActorHandle> m_NestedHandles;
+        int m_RegisterCount = 0;
+        int m_CleanupCount = 0;
+        bool m_bDestroyAccepted = false;
+    };
+
+    class RollbackCleanupMutatingComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit RollbackCleanupMutatingComponent(
+            RollbackCleanupMutationState& state)
+            : m_State(state)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            ++m_State.m_RegisterCount;
+        }
+
+        void OnUnregister() override
+        {
+            ++m_State.m_CleanupCount;
+            Ant::Scene::World* world = GetOwner()->GetWorld();
+            for (std::size_t index = 0;
+                 index < RollbackCleanupNestedActorCount;
+                 ++index)
+            {
+                m_State.m_NestedHandles.push_back(
+                    world->SpawnActor("RollbackCleanupNested"));
+            }
+
+            m_State.m_SurvivorHandle = m_State.m_NestedHandles.front();
+            m_State.m_PendingDestroyHandle = m_State.m_NestedHandles.back();
+            m_State.m_bDestroyAccepted =
+                world->DestroyActor(m_State.m_PendingDestroyHandle);
+            world->ProcessPendingDestroy();
+            throw std::runtime_error("cleanup mutation failure");
+        }
+
+    private:
+        RollbackCleanupMutationState& m_State;
+    };
+
+    class RollbackCleanupThrowingRegisterComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit RollbackCleanupThrowingRegisterComponent(
+            RollbackCleanupMutationState& state)
+            : m_State(state)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            m_State.m_FailedHandle = GetOwner()->GetHandle();
+            throw std::runtime_error("spawn register failure");
+        }
+
+    private:
+        RollbackCleanupMutationState& m_State;
+    };
+
+    class RollbackCleanupMutationActor final : public Ant::Scene::Actor
+    {
+    public:
+        RollbackCleanupMutationActor(
+            std::string name,
+            RollbackCleanupMutationState& state)
+            : Actor(std::move(name))
+        {
+            AddComponent<RollbackCleanupMutatingComponent>(state);
+            AddComponent<RollbackCleanupThrowingRegisterComponent>(state);
+        }
+    };
+
     class TransactionalBeginFailureActor final : public Ant::Scene::Actor
     {
     public:
@@ -1568,6 +1655,53 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "SpawnActor rollback reacquires its slot after cleanup callback mutation",
+    "[Scene][SpawnActor][Transactional][Mutation]")
+{
+    RollbackCleanupMutationState state;
+    state.m_NestedHandles.reserve(RollbackCleanupNestedActorCount);
+    Ant::Scene::World world;
+
+    CHECK_THROWS_WITH(
+        world.SpawnActor<RollbackCleanupMutationActor>("Failing", state),
+        "spawn register failure");
+
+    REQUIRE(state.m_FailedHandle.IsValid());
+    REQUIRE(state.m_NestedHandles.size() == RollbackCleanupNestedActorCount);
+    CHECK(state.m_RegisterCount == 1);
+    CHECK(state.m_CleanupCount == 1);
+    CHECK(state.m_bDestroyAccepted);
+    CHECK(world.ResolveActor(state.m_FailedHandle) == nullptr);
+    CHECK(world.GetActorCount() == RollbackCleanupNestedActorCount);
+
+    for (Ant::Scene::ActorHandle nestedHandle : state.m_NestedHandles)
+    {
+        Ant::Scene::Actor* nestedActor = world.ResolveActor(nestedHandle);
+        REQUIRE(nestedActor != nullptr);
+        CHECK(nestedActor->GetWorld() == &world);
+    }
+
+    CHECK(world.ResolveActor(state.m_SurvivorHandle) != nullptr);
+    Ant::Scene::Actor* pendingDestroy =
+        world.ResolveActor(state.m_PendingDestroyHandle);
+    REQUIRE(pendingDestroy != nullptr);
+    CHECK(pendingDestroy->IsPendingKill());
+
+    world.EndFrame();
+
+    CHECK(world.ResolveActor(state.m_PendingDestroyHandle) == nullptr);
+    CHECK(world.ResolveActor(state.m_SurvivorHandle) != nullptr);
+    CHECK(world.GetActorCount() == RollbackCleanupNestedActorCount - 1);
+    for (Ant::Scene::ActorHandle nestedHandle : state.m_NestedHandles)
+    {
+        if (nestedHandle != state.m_PendingDestroyHandle)
+        {
+            CHECK(world.ResolveActor(nestedHandle) != nullptr);
+        }
+    }
+}
+
+TEST_CASE(
     "SpawnActor rolls back publication when immediate BeginPlay fails",
     "[Scene][SpawnActor][Transactional]")
 {
@@ -1648,10 +1782,51 @@ TEST_CASE("Pending kill actors reject new components", "[Scene]")
 
     ScopedThrowingAssertHandler assertHandler;
 
-    CHECK_THROWS_AS(actor->AddComponent<TrackedComponent>(constructorCount, destructorCount), Ant::Core::AssertionException);
+    std::string typedAssertionMessage;
+    try
+    {
+        actor->AddComponent<TrackedComponent>(constructorCount, destructorCount);
+        FAIL("typed pending-kill component construction did not assert");
+    }
+    catch (const Ant::Core::AssertionException& exception)
+    {
+        typedAssertionMessage = exception.what();
+    }
+    catch (...)
+    {
+        FAIL("typed pending-kill component construction threw the wrong exception");
+    }
+
+    CHECK(typedAssertionMessage ==
+        "Cannot add component to pending kill actor 'DoomedOwner'");
     CHECK(actor->GetComponentCount() == 0);
     CHECK(constructorCount == 0);
     CHECK(destructorCount == 0);
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> suppliedComponent =
+        Ant::MakeUnique<TrackedComponent>(constructorCount, destructorCount);
+    REQUIRE(constructorCount == 1);
+
+    std::string typeErasedAssertionMessage;
+    try
+    {
+        actor->AddComponent(std::move(suppliedComponent));
+        FAIL("type-erased pending-kill component construction did not assert");
+    }
+    catch (const Ant::Core::AssertionException& exception)
+    {
+        typeErasedAssertionMessage = exception.what();
+    }
+    catch (...)
+    {
+        FAIL("type-erased pending-kill component construction threw the wrong exception");
+    }
+
+    CHECK(typeErasedAssertionMessage == typedAssertionMessage);
+    CHECK_FALSE(suppliedComponent);
+    CHECK(actor->GetComponentCount() == 0);
+    CHECK(constructorCount == 1);
+    CHECK(destructorCount == 1);
 }
 
 TEST_CASE("Constructor added components register after actor enters a world", "[Scene]")
