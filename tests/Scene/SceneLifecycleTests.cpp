@@ -890,6 +890,26 @@ namespace
         LifecycleCounts& m_Counts;
     };
 
+    class TrackedComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        TrackedComponent(int& constructorCount, int& destructorCount)
+            : m_ConstructorCount(constructorCount)
+            , m_DestructorCount(destructorCount)
+        {
+            ++m_ConstructorCount;
+        }
+
+        ~TrackedComponent() noexcept override
+        {
+            ++m_DestructorCount;
+        }
+
+    private:
+        int& m_ConstructorCount;
+        int& m_DestructorCount;
+    };
+
     class ConstructorComponentActor final : public Ant::Scene::Actor
     {
     public:
@@ -1618,7 +1638,8 @@ TEST_CASE("World skips pending kill actors when play begins", "[Scene]")
 
 TEST_CASE("Pending kill actors reject new components", "[Scene]")
 {
-    LifecycleCounts counts;
+    int constructorCount = 0;
+    int destructorCount = 0;
     Ant::Scene::World world;
     const Ant::Scene::ActorHandle handle = world.SpawnActor("DoomedOwner");
     Ant::Scene::Actor* actor = world.ResolveActor(handle);
@@ -1627,8 +1648,10 @@ TEST_CASE("Pending kill actors reject new components", "[Scene]")
 
     ScopedThrowingAssertHandler assertHandler;
 
-    CHECK_THROWS_AS(actor->AddComponent<CountingComponent>(counts), Ant::Core::AssertionException);
+    CHECK_THROWS_AS(actor->AddComponent<TrackedComponent>(constructorCount, destructorCount), Ant::Core::AssertionException);
     CHECK(actor->GetComponentCount() == 0);
+    CHECK(constructorCount == 0);
+    CHECK(destructorCount == 0);
 }
 
 TEST_CASE("Constructor added components register after actor enters a world", "[Scene]")
