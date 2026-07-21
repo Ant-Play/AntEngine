@@ -994,6 +994,80 @@ namespace
         FailureRecoveryStage m_FailureStage;
     };
 
+    class FinalAuditSpawnOnRegisterComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit FinalAuditSpawnOnRegisterComponent(
+            FailureRecoveryCounts& spawnedCounts)
+            : m_SpawnedCounts(spawnedCounts)
+        {
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            GetOwner()->GetWorld()->SpawnActor<FailureRecoveryActor>(
+                "NestedRegistrationSpawn", m_SpawnedCounts);
+        }
+
+    private:
+        FailureRecoveryCounts& m_SpawnedCounts;
+    };
+
+    struct FinalAuditComponentBeginState
+    {
+        Ant::Scene::ActorComponent* m_Component = nullptr;
+        int m_RegisterCount = 0;
+        int m_UnregisterCount = 0;
+        int m_BeginPlayCount = 0;
+        int m_EndPlayCount = 0;
+    };
+
+    class FinalAuditThrowingBeginComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        FinalAuditThrowingBeginComponent(
+            FinalAuditComponentBeginState& state,
+            bool bThrowDuringUnregister)
+            : m_State(state)
+            , m_bThrowDuringUnregister(bThrowDuringUnregister)
+        {
+            m_State.m_Component = this;
+        }
+
+    protected:
+        void OnRegister() override
+        {
+            ++m_State.m_RegisterCount;
+        }
+
+        void OnUnregister() override
+        {
+            ++m_State.m_UnregisterCount;
+            if (m_bThrowDuringUnregister)
+            {
+                throw std::runtime_error("final audit unregister cleanup failure");
+            }
+        }
+
+        void OnOwnerBeginPlay() override
+        {
+            ++m_State.m_BeginPlayCount;
+            throw std::runtime_error("final audit owner begin failure");
+        }
+
+        void OnOwnerEndPlay() override
+        {
+            ++m_State.m_EndPlayCount;
+        }
+
+    private:
+        FinalAuditComponentBeginState& m_State;
+        bool m_bThrowDuringUnregister = false;
+    };
+
     enum class ReentrantLifecycleStage
     {
         BeginPlay,
@@ -2684,6 +2758,94 @@ TEST_CASE(
         CHECK(throwingUnregisterCounts.m_UnregisterCount == 1);
         CHECK(laterCounts.m_UnregisterCount == 1);
     }
+}
+
+TEST_CASE(
+    "Failed Begin intent does not auto-Begin a nested Spawn from a later registration callback",
+    "[Scene][Lifecycle][FinalAudit]")
+{
+    FailureRecoveryCounts earlierCounts;
+    FailureRecoveryCounts failingCounts;
+    FailureRecoveryCounts nestedCounts;
+    Ant::Scene::World world;
+
+    Ant::Scene::Actor& earlier = *world.ResolveActor(
+        world.SpawnActor<FailureRecoveryActor>("Earlier", earlierCounts));
+    world.SpawnActor<FailureRecoveryActor>(
+        "Failing", failingCounts, FailureRecoveryStage::BeginPlay);
+
+    CHECK_THROWS_WITH(world.BeginPlay(), "recover actor begin failure");
+    REQUIRE(earlierCounts.m_BeginPlayCount == 1);
+    REQUIRE(failingCounts.m_BeginPlayCount == 1);
+
+    earlier.AddComponent<FinalAuditSpawnOnRegisterComponent>(nestedCounts);
+    CHECK(nestedCounts.m_BeginPlayCount == 0);
+
+    REQUIRE_NOTHROW(world.BeginPlay());
+    CHECK(earlierCounts.m_BeginPlayCount == 1);
+    CHECK(failingCounts.m_BeginPlayCount == 2);
+    CHECK(nestedCounts.m_BeginPlayCount == 1);
+}
+
+TEST_CASE(
+    "Playing-World AddComponent cleans a successful registration when owner Begin fails",
+    "[Scene][Lifecycle][FinalAudit]")
+{
+    FinalAuditComponentBeginState state;
+    {
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor =
+            *world.ResolveActor(world.SpawnActor("Owner"));
+        world.BeginPlay();
+
+        CHECK_THROWS_WITH(
+            actor.AddComponent<FinalAuditThrowingBeginComponent>(state, false),
+            "final audit owner begin failure");
+
+        REQUIRE(state.m_Component != nullptr);
+        CHECK(actor.GetComponentCount() == 1);
+        CHECK(state.m_Component->GetOwner() == &actor);
+        CHECK(state.m_Component->GetHandle().IsValid());
+        CHECK(state.m_RegisterCount == 1);
+        CHECK(state.m_BeginPlayCount == 1);
+        CHECK(state.m_UnregisterCount == 1);
+        CHECK(state.m_EndPlayCount == 0);
+
+        world.EndPlay();
+        CHECK(state.m_UnregisterCount == 1);
+        CHECK(state.m_EndPlayCount == 0);
+    }
+
+    CHECK(state.m_UnregisterCount == 1);
+    CHECK(state.m_EndPlayCount == 0);
+}
+
+TEST_CASE(
+    "Failed component Begin remains primary when unregister cleanup also throws",
+    "[Scene][Lifecycle][FinalAudit]")
+{
+    FinalAuditComponentBeginState state;
+    {
+        Ant::Scene::World world;
+        Ant::Scene::Actor& actor =
+            *world.ResolveActor(world.SpawnActor("Owner"));
+        world.BeginPlay();
+
+        CHECK_THROWS_WITH(
+            actor.AddComponent<FinalAuditThrowingBeginComponent>(state, true),
+            "final audit owner begin failure");
+
+        REQUIRE(state.m_Component != nullptr);
+        CHECK(actor.GetComponentCount() == 1);
+        CHECK(state.m_Component->GetOwner() == &actor);
+        CHECK(state.m_RegisterCount == 1);
+        CHECK(state.m_BeginPlayCount == 1);
+        CHECK(state.m_UnregisterCount == 1);
+        CHECK(state.m_EndPlayCount == 0);
+    }
+
+    CHECK(state.m_UnregisterCount == 1);
+    CHECK(state.m_EndPlayCount == 0);
 }
 
 TEST_CASE(

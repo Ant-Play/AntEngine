@@ -124,6 +124,7 @@ namespace Ant::Scene
         bool m_bProcessingPendingDestroy = false;
         bool m_bPendingDestroyFlushRequested = false;
         bool m_bBeginPlayPending = false;
+        bool m_bBeginPlayTraversalActive = false;
         bool m_bEndPlayPending = false;
         bool m_bHasBegunPlay = false;
     };

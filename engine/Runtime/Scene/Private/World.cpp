@@ -153,7 +153,10 @@ namespace Ant::Scene
         }
 
         m_bBeginPlayPending = true;
-        m_PersistentLevel.BeginPlay(diagnostics);
+        {
+            ScopedFlag beginPlayTraversalScope(m_bBeginPlayTraversalActive);
+            m_PersistentLevel.BeginPlay(diagnostics);
+        }
         m_bBeginPlayPending = false;
         m_bHasBegunPlay = true;
     }
@@ -420,8 +423,7 @@ namespace Ant::Scene
             {
                 spawnedActor->RegisterComponents();
             }
-            if (m_bHasBegunPlay
-                || (m_bBeginPlayPending && m_LifecycleCallbackDepth != 0))
+            if (m_bHasBegunPlay || m_bBeginPlayTraversalActive)
             {
                 spawnedActor->DispatchBeginPlay();
             }

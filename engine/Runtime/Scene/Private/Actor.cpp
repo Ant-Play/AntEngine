@@ -162,7 +162,16 @@ namespace Ant::Scene
             componentPtr->DispatchRegister();
             if (m_bHasBegunPlay)
             {
-                componentPtr->DispatchOwnerBeginPlay();
+                try
+                {
+                    componentPtr->DispatchOwnerBeginPlay();
+                }
+                catch (...)
+                {
+                    SceneLifecycleDiagnostics cleanupDiagnostics;
+                    componentPtr->DispatchUnregister(&cleanupDiagnostics);
+                    throw;
+                }
             }
         }
 
