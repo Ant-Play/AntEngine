@@ -1,7 +1,8 @@
 # Scene Publication Atomicity And Recycle Capacity Design
 
 **Date:** 2026-07-21
-**Status:** Proposed
+**Status:** Implemented and verified
+**Revision:** 2 - review-Minor coverage and mutation-proof closure
 **Scope:** Close the post-lifecycle-hardening audit findings around replacement-tail allocation, failed Actor publication, and pending-kill component construction.
 
 ## Context
@@ -71,7 +72,14 @@ Consequently, both pending-destroy recycling and failed-spawn rollback can push 
 
 ### Allocation regression proof
 
-A standalone local test executable replaces ordinary global allocation for that executable only. Its activation callback requests destruction and deferred processing, then arms a fail-on-next-allocation flag. With the audited implementation, transaction-tail free-list growth throws through `ReplaceContents() noexcept` and the child exits abnormally. With the invariant, the free list was reserved before activation and the probe exits normally.
+A standalone local test executable replaces ordinary global allocation for that executable only. The probe is deliberately allocation-signature-specific for the supported MSVC STL; it does not claim to fail an arbitrary or simply the next ordinary allocation. Debug Ant memory tracking performs caught 24/16/24-byte metadata allocations, so a broad fail-next mechanism would measure the tracker rather than the recycle-vector boundary.
+
+Two independent process modes pin the two reserve sites:
+
+1. The live-World mode targets the 4-byte first `std::uint32_t` free-list growth after a normal `Level::AddActor()` insertion. Removing only the AddActor reserve makes this mode fail while the replacement mode still passes.
+2. The replacement mode starts with a retained destination Actor-slot extent of two and a dense staging extent of one, then targets the 8-byte free-list growth. Removing only the full-published-count reserve in `World::ReplaceContents()` makes this mode fail while the live-World mode still passes.
+
+Both callbacks request destruction and deferred processing before arming their supported allocation signature. With the invariant, the relevant free-list capacity exists before the Actor becomes visible or publication commits, and both child processes exit normally.
 
 This is a real process-boundary assertion and does not add allocator hooks or test-only methods to production classes.
 
@@ -113,7 +121,8 @@ This makes the typed path reject without constructor or destructor side effects 
 
 ### Replacement tail
 
-- A standalone activation-destroy probe fails if any ordinary allocation occurs after its lifecycle callback arms the failure flag.
+- The standalone live-World process mode targets the supported 4-byte first recycle-vector growth and independently pins the `Level::AddActor()` reserve.
+- The standalone replacement process mode targets the supported 8-byte recycle-vector growth from retained extent two plus dense staging extent one and independently pins the full-published-count `ReplaceContents()` reserve.
 - Dense staging publication followed by transaction-tail destruction publishes successfully and removes the requested Actor.
 - Existing activation/retirement slot-growth and destruction-reentrancy tests remain green.
 
@@ -150,3 +159,41 @@ This makes the typed path reject without constructor or destructor side effects 
 - `git diff --check` is clean and independent review reports no Critical or Important findings.
 
 All verification is local. No network access, dependency download, push, or remote PR operation is required.
+
+## Implementation And Verification Evidence
+
+Implemented in four reviewable commits:
+
+- `7c4b3d2` - established the persistent Actor recycle-capacity invariant.
+- `1f0dd70` - made failed Actor lifecycle publication roll back storage, count, and handle generation before rethrowing the original exception.
+- `2c59145` - rejected pending-kill typed component insertion before construction.
+- `4a6f689` - closed all three independent-review Minor coverage points with mutation-proven regressions and the second allocation-signature probe.
+
+The RED and mutation evidence was observed before accepting the corresponding production behavior:
+
+- The original standalone recycle probe reported `0/1`; later reserve-boundary mutations independently made only their respective live-World or replacement probe fail.
+- The audited Spawn rollback tests ran `15` assertions with `9` failures across `2` cases because the failed Actors, counts, and handles remained published.
+- The pending-kill typed path constructed and destroyed the rejected component once (`1/1`) instead of the required zero side effects (`0/0`).
+- Reusing the pre-`Shutdown` Actor-slot reference after callback-time slot growth caused deterministic non-completion; a bounded five-second runner terminated the mutation with exit `124`. Restored production passed `205/205`.
+- Removing only the type-erased pending-kill guard failed the exact regression; restored production passed `12/12`.
+
+Final focused results at `4a6f689` were:
+
+- standalone recycle probes: `2/2`;
+- `[Scene][SpawnActor][Transactional]`: `220` assertions in `3` cases;
+- `[Scene][SpawnActor][Transactional][Mutation]`: `205` assertions in `1` case;
+- pending-kill component rejection: `12` assertions in `1` case;
+- `[FailureRecovery]`: `111` assertions in `1` case;
+- `[FailureVisibility]`: `122` assertions in `2` cases;
+- `[DestroyReentrancy]`: `32` assertions in `4` cases;
+- `[Transactional]`: `290` assertions in `9` cases;
+- complete `AntSceneTests`: `711` assertions in `50` cases.
+
+Completion gates on the same head all passed:
+
+- `windows-vs2026` configure and complete Debug build exited `0`.
+- Full Debug CTest passed `47/47`; the focused real-process negative matrix passed `8/8` across AntEditor and AntSandbox `sync-world`, `viewport-allocation`, `graph-execution`, and `submit` failures.
+- Positive smoke counters were exact: AntEditor D3D12 validation-required `3/3/6/6`; AntEditor NullRHI, AntSandbox D3D12 validation-required, and AntSandbox NullRHI each `3/3/6/3` for frames/presented/draws/passes.
+- RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` passed and branch status was clean.
+
+Task-scoped reviews reported no findings. The full implementation review of `849d096..2c59145` reported no Critical or Important findings and three Minor regression/documentation points. Commit `4a6f689` closed all three with mutation proof; its tests-only read-only review reported no findings and confirmed the accepted production blobs were unchanged. A later whole-branch review is intentionally not claimed here.

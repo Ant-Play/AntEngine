@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-20
 **Status:** Implemented and verified
-**Revision:** 2 - lifecycle recovery and completion-gate closure
+**Revision:** 3 - Actor publication atomicity follow-up
 **Scope:** Close the post-Track-B lifecycle destruction reentrancy and ordinary-path failure-observability regressions.
 
 ## Context
@@ -107,7 +107,7 @@ Actor state follows the same cursor model. A successful Actor `OnBeginPlay` is n
 
 ## Error And State Semantics
 
-- A failed ordinary `OnRegister` leaves the component owned by its Actor but not registered, matching the current engine-owned flag transition. The caller receives the original exception and can decide whether to destroy the owning Actor.
+- A failed ordinary `AddComponent` on an existing Actor leaves the component owned by that Actor but not registered, matching the current engine-owned flag transition. The caller receives the original exception and can decide whether to destroy the owning Actor. This ordinary ownership rule does not describe constructor-populated registration or immediate Begin failure inside `World::SpawnActor`; that publication transaction is withdrawn atomically by the later follow-up below.
 - A failed ordinary Actor `OnBeginPlay` leaves that Actor not begun and the World non-playing with resumable begin intent.
 - A failed ordinary component begin leaves the Actor callback completed but the World non-playing; retry revisits component traversal without duplicating successful callbacks.
 - End/unregister flags are cleared before invoking user callbacks. World/Actor end-pending cursors allow retry to reach unfinished teardown without invoking the same successful or failing callback twice.
@@ -192,3 +192,15 @@ Final completion gates on the same head:
 - `git diff --check` passed and the implementation worktree was clean before this evidence-only update.
 - Task-scoped destruction and failure-policy reviews reported no Critical, Important, or Minor findings after amendments.
 - Final independent review of `6cc37a6..7103e50` reported no Critical or Important code findings and assessed the range `Ready to merge`. Its only Minor finding was the stale failure-state sentence corrected in this revision.
+
+## 2026-07-21 Actor Publication Atomicity Follow-up
+
+A subsequent publication-boundary audit found that the ordinary failure policy above was insufficient for an Actor being created by `World::SpawnActor`: `Level::AddActor` had already published the Actor before constructor-added component registration or an immediate running-World Begin callback could throw. The caller received no handle, but the Actor, count, and potentially observed callback handle remained live. The same audit found an allocation window in replacement-tail recycling and typed pending-kill construction occurring before rejection.
+
+The follow-up in [Scene Publication Atomicity And Recycle Capacity Design](2026-07-21-scene-publication-atomicity-and-recycle-capacity-design.md) establishes the distinction explicitly:
+
+- An ordinary `AddComponent` failure on an already-owned Actor remains caller-visible and leaves that supplied component owned by the existing Actor.
+- Registration failure from constructor-added components, or immediate Begin failure, while `World::SpawnActor` is publishing a new Actor now triggers a no-throw rollback. The failed Actor is removed, the Actor count is restored, and any handle observed by callbacks is invalidated by advancing the slot generation before the original exception is rethrown.
+- Successful nested callback spawns remain owned by the World; rollback is scoped to the failed Actor and does not attempt to undo arbitrary user side effects.
+
+Implementation commits were `7c4b3d2`, `1f0dd70`, `2c59145`, and mutation-coverage closure `4a6f689`. At `4a6f689`, focused Spawn Transactional tests passed `220` assertions in `3` cases, rollback Mutation passed `205` in `1`, pending-kill rejection passed `12` in `1`, and full Scene passed `711` in `50`. Complete Debug CTest passed `47/47`, the real negative process matrix passed `8/8`, all four positive smoke counters remained exact, and RelWithDebInfo `AntCoreTests` passed `1/1`. The full implementation review found no Critical or Important issues and three Minor proof/documentation gaps; `4a6f689` closed all three with mutation evidence and its tests-only review reported no findings. No later whole-branch review is claimed in this follow-up record.

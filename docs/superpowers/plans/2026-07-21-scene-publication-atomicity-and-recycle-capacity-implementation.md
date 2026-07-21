@@ -1,5 +1,7 @@
 # Scene Publication Atomicity And Recycle Capacity Implementation Plan
 
+**Status:** Implemented and verified
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task. Every production change follows superpowers:test-driven-development.
 
 **Goal:** Eliminate replacement-tail allocation, withdraw Actors whose Spawn lifecycle publication fails, and reject pending-kill typed component insertion before construction.
@@ -30,7 +32,7 @@
 
 **Create:**
 
-- `tests/Scene/SceneRecycleNoAllocProbe.cpp` - standalone process proof that activation-tail recycling performs no ordinary heap allocation.
+- `tests/Scene/SceneRecycleNoAllocProbe.cpp` - standalone supported-MSVC allocation-signature probes for the AddActor and replacement recycle-capacity boundaries.
 
 **Modify:**
 
@@ -61,15 +63,22 @@
 - Preserves: public Scene APIs and `ReplaceContents() noexcept`.
 - Establishes: `m_FreeActorSlots.capacity() >= m_ActorSlots.size()`.
 
-- [ ] **Step 1: Add the standalone post-activation allocation probe**
+- [ ] **Step 1: Add standalone recycle-capacity allocation probes**
 
-Create a minimal executable that replaces ordinary global `operator new` only within the probe. A component activation callback must:
+Create a minimal executable that replaces ordinary global `operator new` only within the probe. The mechanism must be allocation-signature-specific for the supported MSVC STL rather than claiming fail-any or fail-next allocation coverage; Debug Ant memory tracking performs caught 24/16/24-byte metadata allocations.
+
+Provide two independent modes:
+
+1. A live-World mode that targets the 4-byte first `std::uint32_t` recycle-vector growth and pins the `Level::AddActor()` one-slot reserve.
+2. A replacement mode with retained destination Actor-slot extent two and dense staging extent one that targets the 8-byte recycle-vector growth and pins the full-published-count reserve in `World::ReplaceContents()`.
+
+In the relevant lifecycle callback, each mode must:
 
 1. capture its owner World and handle;
 2. request `DestroyActor(handle)` and `ProcessPendingDestroy()`;
-3. arm a thread-local fail-next-allocation flag immediately before returning.
+3. arm its thread-local supported allocation signature immediately before returning.
 
-The main function publishes a dense one-Actor deferred World, clears the flag immediately after `ReplaceContents()` returns, and exits zero only when publication succeeds, the destroy request was accepted, and destination Actor count is zero. Register the executable as `AntSceneRecycleNoAllocProbe` in CTest.
+Register the modes independently as `AntSceneRecycleNoAllocProbe` and `AntSceneReplacementRecycleNoAllocProbe` in CTest. Each exits zero only when its publication/insertion succeeds, the destroy request is accepted, and the requested Actor is removed at the safe drain boundary.
 
 - [ ] **Step 2: Build and verify RED**
 
@@ -78,10 +87,10 @@ Run:
 ```powershell
 & 'G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe' --preset windows-vs2026
 cmd.exe /d /c 'set ALL_PROXY=& set HTTP_PROXY=& set HTTPS_PROXY=& set PATH=& "G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe" --build --preset windows-vs2026-debug --target AntSceneRecycleNoAllocProbe --config Debug'
-& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug -R '^AntSceneRecycleNoAllocProbe$' --output-on-failure
+& 'G:\cmake-4.3.2-windows-x86_64\bin\ctest.exe' --preset windows-vs2026-debug -R '^AntScene(Replacement)?RecycleNoAllocProbe$' --output-on-failure
 ```
 
-Expected RED: the audited implementation allocates while appending the first recycled index after activation and terminates through `ReplaceContents() noexcept`; CTest reports the probe failed.
+Expected RED: the audited implementation lacks recycle capacity at the exercised boundary, so the matching supported allocation signature is reached and CTest reports that process mode failed. The two final modes are also mutation-checked independently: removing either reserve must fail only its respective mode.
 
 - [ ] **Step 3: Implement the recycle-capacity invariant**
 
@@ -91,14 +100,14 @@ Do not reserve only the current free-slot count: activation callbacks can grow A
 
 - [ ] **Step 4: Rebuild and verify GREEN**
 
-Rebuild `AntSceneRecycleNoAllocProbe` and `AntSceneTests`; rerun the probe plus:
+Rebuild `AntSceneRecycleNoAllocProbe` and `AntSceneTests`; rerun both probe modes plus:
 
 ```powershell
 & 'G:\AntEngine\.worktrees\m9-foundation-closure\out\build\windows-vs2026\tests\Debug\AntSceneTests.exe' '[Scene][World][ReplaceContents][Transactional]'
 & 'G:\AntEngine\.worktrees\m9-foundation-closure\out\build\windows-vs2026\tests\Debug\AntSceneTests.exe' '[DestroyReentrancy]'
 ```
 
-Expected: probe exits zero and existing replacement tests remain green.
+Expected: both probe modes exit zero and existing replacement tests remain green.
 
 - [ ] **Step 5: Commit Task 1**
 
@@ -218,7 +227,7 @@ git commit -m "fix: reject pending kill component construction"
 
 - [ ] **Step 1: Run complete Debug configure/build and focused Scene gates**
 
-Configure and build the complete Debug preset with proxy variables cleared. Run the no-allocation probe, new Spawn tag, pending-kill case, `[FailureRecovery]`, `[FailureVisibility]`, `[DestroyReentrancy]`, `[Transactional]`, and complete `AntSceneTests`. Record exact assertions/test-case counts.
+Configure and build the complete Debug preset with proxy variables cleared. Run both allocation-signature probe modes, the new Spawn tag, pending-kill case, `[FailureRecovery]`, `[FailureVisibility]`, `[DestroyReentrancy]`, `[Transactional]`, and complete `AntSceneTests`. Record exact assertions/test-case counts.
 
 - [ ] **Step 2: Run full Debug CTest**
 
@@ -259,3 +268,15 @@ Resolve every Critical/Important finding with a failing regression before closur
 Set the new design to `Implemented and verified`. Append implementation commits, RED/GREEN evidence, focused counts, full CTest, negative/positive process results, RelWithDebInfo, static hygiene, and independent-review verdict. Cross-reference the closure from the two prior Track B specs.
 
 Commit the evidence, then prove a clean worktree. Do not merge or push without explicit user instruction.
+
+---
+
+## Closure Evidence
+
+The plan was implemented by `7c4b3d2` (recycle capacity), `1f0dd70` (failed Actor publication rollback), `2c59145` (typed pending-kill preconstruction guard), and `4a6f689` (mutation-proven review coverage). The original recycle probe was RED at `0/1`; later independent mutations proved that only the 4-byte live-World mode depends on the AddActor reserve and only the 8-byte replacement mode depends on the full-published-count reserve. Spawn rollback was RED with `15` assertions and `9` failures across `2` cases, and the pending-kill typed path showed constructor/destructor counters `1/1` instead of `0/0`. The stale-slot-reference rollback mutation timed out with exit `124` before restoration passed `205/205`; removing the type-erased guard failed its exact test before restoration passed `12/12`.
+
+Final focused evidence at `4a6f689` was: probes `2/2`; Spawn Transactional `220/3`; rollback Mutation `205/1`; pending-kill `12/1`; FailureRecovery `111/1`; FailureVisibility `122/2`; DestroyReentrancy `32/4`; Transactional `290/9`; and full Scene `711/50`, where each `assertions/cases` pair uses the same order as the detailed design.
+
+The complete Debug configure/build exited `0`; Debug CTest passed `47/47`; the Editor/Sandbox negative matrix passed `8/8`; Editor D3D12 reported `3/3/6/6`, while Editor NullRHI, Sandbox D3D12, and Sandbox NullRHI each reported `3/3/6/3`; RelWithDebInfo `AntCoreTests` passed `1/1`; and diff/status hygiene was clean.
+
+Task reviews were clean. The full implementation review of `849d096..2c59145` found no Critical or Important issues and three Minor regression/documentation gaps. Commit `4a6f689` closed all three with mutation proof, and its tests-only read-only review reported no findings with production blobs unchanged. This record does not claim a later whole-branch review.

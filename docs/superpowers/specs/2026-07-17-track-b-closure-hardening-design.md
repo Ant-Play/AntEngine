@@ -2,8 +2,8 @@
 
 **Date:** 2026-07-17
 **Status:** Implemented and verified
-**Revision:** 4 - post-closure lifecycle audit hardening
-**Scope:** Close the three Track B audit gaps in Task 8, Task 11, and Task 15, then record the post-closure lifecycle follow-up.
+**Revision:** 5 - lifecycle and Actor publication atomicity closure
+**Scope:** Close the three Track B audit gaps in Task 8, Task 11, and Task 15, then record the post-closure lifecycle and Actor-publication follow-ups.
 
 ## Context
 
@@ -256,6 +256,27 @@ Verified locally on 2026-07-20 at follow-up implementation head `7103e50`:
 - Task-scoped reviews were clean. Final independent review of `6cc37a6..7103e50` reported no Critical or Important code findings and assessed the range `Ready to merge`; its single documentation Minor was corrected in the follow-up design revision.
 
 This closes the P1 lifecycle-destruction and P2 ordinary-failure/state-recovery regressions without changing the previously verified Task 11 reflection or Task 15 process-smoke contracts. All work and verification remained local; no network, dependency download, push, or remote PR operation was used.
+
+### Post-lifecycle Actor publication atomicity follow-up
+
+A later 2026-07-21 audit found three publication-boundary defects after the lifecycle follow-up:
+
+1. `ReplaceContents() noexcept` could still reach free-list allocation in the transaction-tail pending-destroy drain because published Actor-slot extent was not backed by equal recycle capacity.
+2. `World::SpawnActor` could publish Actor storage and count before constructor-added registration or immediate Begin threw, leaving an Actor and observed handle in the World even though the caller received no handle.
+3. The typed pending-kill `AddComponent<T>` path constructed `T` before the type-erased boundary rejected it.
+
+The closure establishes a persistent `m_FreeActorSlots.capacity() >= m_ActorSlots.size()` invariant at AddActor and replacement preparation, makes `Level::AddActor` storage-only with World-owned registration/Begin rollback, invalidates failed-publication handles by advancing generation, and moves the typed pending-kill guard before construction while retaining the type-erased defense. Commits were `7c4b3d2`, `1f0dd70`, `2c59145`, and tests-only mutation closure `4a6f689`.
+
+The two recycle probes are intentionally supported-MSVC allocation-signature-specific rather than fail-any-allocation claims: the 4-byte live-World mode independently pins the AddActor reserve, while the retained-extent-two/dense-staging-one 8-byte replacement mode independently pins the full-published-count reserve. Mutation proof also covered callback-time slot growth during rollback: reusing a stale pre-`Shutdown` slot reference was terminated by the bounded runner with exit `124`, while restored production passed `205/205`. Removing the type-erased pending-kill guard failed its exact test before restoration passed `12/12`.
+
+Fresh final evidence at the newer head `4a6f689` supersedes only the counts for this follow-up and preserves the historical 2026-07-20 evidence above:
+
+- probes `2/2`; Spawn Transactional `220` assertions in `3` cases; rollback Mutation `205/1`; pending-kill `12/1`; FailureRecovery `111/1`; FailureVisibility `122/2`; DestroyReentrancy `32/4`; Transactional `290/9`; full Scene `711/50`;
+- complete Debug configure/build exited `0`, full CTest passed `47/47`, and the real negative Editor/Sandbox matrix passed `8/8`;
+- positive counters remained AntEditor D3D12 `3/3/6/6` and AntEditor NullRHI, AntSandbox D3D12, and AntSandbox NullRHI `3/3/6/3` each;
+- RelWithDebInfo `AntCoreTests` passed `1/1`, with clean diff/status hygiene at the verified head.
+
+Task reviews were clean. The full implementation review of `849d096..2c59145` reported no Critical or Important findings and three Minor regression/documentation gaps. Commit `4a6f689` closed all three with independent mutation proof, and its tests-only read-only review reported no findings with production blobs unchanged. This section does not claim a later final whole-branch review. The detailed design and evidence live in [Scene Publication Atomicity And Recycle Capacity Design](2026-07-21-scene-publication-atomicity-and-recycle-capacity-design.md).
 
 ## Delivery Boundaries
 
