@@ -37,6 +37,8 @@ namespace Ant::Scene
             EnsureActorRecycleCapacity(m_ActorSlots.size() + 1);
             slotIndex = static_cast<std::uint32_t>(m_ActorSlots.size());
             m_ActorSlots.emplace_back();
+            m_ActorSlots.back().m_Generation = m_NextFreshActorGeneration;
+            AdvanceGeneration(m_NextFreshActorGeneration);
         }
 
         ActorSlot& slot = m_ActorSlots[slotIndex];

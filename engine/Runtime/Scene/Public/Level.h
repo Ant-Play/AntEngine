@@ -67,5 +67,6 @@ namespace Ant::Scene
         std::vector<ActorSlot> m_ActorSlots;
         std::vector<std::uint32_t> m_FreeActorSlots;
         std::size_t m_ActorCount = 0;
+        std::uint32_t m_NextFreshActorGeneration = 1;
     };
 }

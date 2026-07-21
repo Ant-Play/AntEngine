@@ -49,6 +49,7 @@ namespace Ant::Scene
             requires std::derived_from<TActor, Actor>
         ActorHandle SpawnActor(std::string name, TArgs&&... args)
         {
+            CheckCanSpawnActor();
             return SpawnActorInternal(
                 Ant::MakeUnique<TActor>(std::move(name), std::forward<TArgs>(args)...));
         }
@@ -106,6 +107,8 @@ namespace Ant::Scene
         };
 
         ActorHandle SpawnActorInternal(Ant::UniquePtr<Actor> actor);
+        [[nodiscard]] bool CanMutateActorStructure() const noexcept;
+        void CheckCanSpawnActor() const;
         void ProcessPendingDestroyInternal(SceneLifecycleDiagnostics* diagnostics);
         void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics);
         void EndPlayInternal(SceneLifecycleDiagnostics* diagnostics);

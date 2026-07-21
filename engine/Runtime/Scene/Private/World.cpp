@@ -69,11 +69,16 @@ namespace Ant::Scene
 
     ActorHandle World::SpawnActor(std::string name)
     {
+        CheckCanSpawnActor();
         return SpawnActorInternal(Ant::MakeUnique<Actor>(std::move(name)));
     }
 
     Actor* World::ResolveActor(ActorHandle handle) noexcept
     {
+        if (!CanMutateActorStructure())
+        {
+            return nullptr;
+        }
         return m_PersistentLevel.ResolveActor(handle);
     }
 
@@ -84,7 +89,7 @@ namespace Ant::Scene
 
     bool World::DestroyActor(ActorHandle handle)
     {
-        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        if (!CanMutateActorStructure())
         {
             return false;
         }
@@ -93,7 +98,7 @@ namespace Ant::Scene
 
     void World::ProcessPendingDestroy()
     {
-        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
+        if (!CanMutateActorStructure())
         {
             return;
         }
@@ -400,11 +405,7 @@ namespace Ant::Scene
 
     ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
     {
-        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
-        {
-            throw std::logic_error(
-                "cannot spawn actors in a frozen or consumed World");
-        }
+        CheckCanSpawnActor();
 
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
         Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle);
@@ -432,5 +433,19 @@ namespace Ant::Scene
         }
 
         return handle;
+    }
+
+    bool World::CanMutateActorStructure() const noexcept
+    {
+        return !m_bReplacementSourceInFlight && !m_bContentsConsumed;
+    }
+
+    void World::CheckCanSpawnActor() const
+    {
+        if (!CanMutateActorStructure())
+        {
+            throw std::logic_error(
+                "cannot spawn actors in a frozen or consumed World");
+        }
     }
 }

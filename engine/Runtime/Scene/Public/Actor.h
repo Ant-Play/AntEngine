@@ -50,6 +50,7 @@ namespace Ant::Scene
         TComponent& AddComponent(TArgs&&... args)
         {
             static_assert(std::is_base_of_v<ActorComponent, TComponent>, "TComponent must derive from ActorComponent");
+            CheckCanMutateStructure();
             ANT_CHECKF(!m_bPendingKill, "Cannot add component to pending kill actor '{}'", m_Name);
             auto component = Ant::MakeUnique<TComponent>(std::forward<TArgs>(args)...);
             TComponent* componentPtr = component.get();
@@ -128,6 +129,7 @@ namespace Ant::Scene
         void SetWorldAndHandle(World* world, ActorHandle handle) noexcept;
         void ResetWorldAndHandle() noexcept;
         void MarkPendingKill() noexcept;
+        void CheckCanMutateStructure() const;
         [[nodiscard]] bool ShouldDispatchLifecycleImmediately() const noexcept;
         void RegisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);
         void UnregisterComponents(SceneLifecycleDiagnostics* diagnostics = nullptr);

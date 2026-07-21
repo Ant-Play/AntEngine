@@ -38,16 +38,24 @@ While the flag is active:
 
 - the source cannot be consumed by another `ReplaceContents` call;
 - source `SpawnActor`, `DestroyActor`, and pending-destroy processing cannot mutate Actor storage;
+- mutable source resolution is unavailable, and pre-held source Actor pointers cannot add components;
 - the destination retains its existing replacement-in-progress protection;
 - every early preparation failure releases the source flag without changing the destination.
 
 An attempted mutation from a lifecycle callback may fail or throw through the existing callback-diagnostics boundary, but it cannot consume or alter the prepared source.
+Const source queries remain available. The freeze covers engine-owned Actor and
+component structure required by prepared remaps and warning capacity; arbitrary
+private state changed by user callbacks is not transactionally rolled back.
 
 ### Generation reconciliation
 
 Retirement callbacks may legitimately grow the old destination while lifecycle dispatch is suppressed. Therefore staged generations and published remaps are finalized only after retirement callbacks finish, using the destination's then-current slot generations. The remap vector and source slot extent are fully allocated before publication; post-retirement reconciliation only performs bounded, non-allocating writes.
 
 This makes every handle issued by a retirement-time Spawn stale after handoff, including handles for slot indices that did not exist during initial preparation.
+A destination-owned fresh-slot generation stream persists across replacement,
+advances for every newly appended slot, and wraps without producing zero. It
+therefore also protects retirement-only indices beyond both prepared operands
+when those indices are appended again later.
 
 ### Consumed source
 
@@ -114,4 +122,3 @@ Each implementation batch begins with a focused failing regression on `e34b8ae`,
 - D3D12 and NullRHI resize smokes with the new exact counters;
 - RelWithDebInfo `AntCoreTests`;
 - `git diff --check`, clean status, and a fresh whole-branch review with no Critical or Important findings.
-

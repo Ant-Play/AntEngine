@@ -4,6 +4,7 @@
 #include "SceneLifecycle.h"
 #include "World.h"
 
+#include <stdexcept>
 #include <utility>
 
 namespace Ant::Scene
@@ -141,6 +142,7 @@ namespace Ant::Scene
 
     ActorComponent* Actor::AddComponent(Ant::UniquePtr<ActorComponent> component)
     {
+        CheckCanMutateStructure();
         if (!component)
         {
             return nullptr;
@@ -188,6 +190,15 @@ namespace Ant::Scene
     void Actor::MarkPendingKill() noexcept
     {
         m_bPendingKill = true;
+    }
+
+    void Actor::CheckCanMutateStructure() const
+    {
+        if (m_World != nullptr && !m_World->CanMutateActorStructure())
+        {
+            throw std::logic_error(
+                "cannot add components while the owning World is frozen or consumed");
+        }
     }
 
     bool Actor::ShouldDispatchLifecycleImmediately() const noexcept

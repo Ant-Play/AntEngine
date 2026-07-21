@@ -205,9 +205,31 @@ namespace
 
     struct SourceMutationDuringRetirementState
     {
+        int m_SpawnConstructionCount = 0;
         bool m_bSpawnRejected = false;
+        bool m_bSpawnWrongException = false;
         bool m_bDestroyAccepted = true;
         bool m_bSourceActorSurvived = false;
+        std::string m_SpawnError;
+    };
+
+    class ConstructionCountingActor final : public Ant::Scene::Actor
+    {
+    public:
+        ConstructionCountingActor(std::string name, int& constructionCount)
+            : Actor(std::move(name))
+        {
+            ++constructionCount;
+        }
+    };
+
+    class ConstructionCountingComponent final : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit ConstructionCountingComponent(int& constructionCount)
+        {
+            ++constructionCount;
+        }
     };
 
     class SourceMutationDuringRetirementComponent final
@@ -229,17 +251,25 @@ namespace
         {
             try
             {
-                m_Source.SpawnActor("RejectedSourceSpawn");
+                m_Source.SpawnActor<ConstructionCountingActor>(
+                    "RejectedSourceSpawn",
+                    m_State.m_SpawnConstructionCount);
+            }
+            catch (const std::logic_error& error)
+            {
+                m_State.m_bSpawnRejected = true;
+                m_State.m_SpawnError = error.what();
             }
             catch (...)
             {
-                m_State.m_bSpawnRejected = true;
+                m_State.m_bSpawnWrongException = true;
             }
 
             m_State.m_bDestroyAccepted = m_Source.DestroyActor(m_SourceHandle);
             m_Source.ProcessPendingDestroy();
+            const Ant::Scene::World& constSource = m_Source;
             m_State.m_bSourceActorSurvived =
-                m_Source.ResolveActor(m_SourceHandle) != nullptr;
+                constSource.ResolveActor(m_SourceHandle) != nullptr;
         }
 
     private:
@@ -278,8 +308,9 @@ namespace
                 m_ThirdWorld.ReplaceContents(std::move(m_Source));
             m_State.m_bNestedPublished = result.m_bPublished;
             m_State.m_ErrorMessage = std::move(result.m_ErrorMessage);
+            const Ant::Scene::World& constSource = m_Source;
             m_State.m_bSourceActorSurvived =
-                m_Source.ResolveActor(m_SourceHandle) != nullptr;
+                constSource.ResolveActor(m_SourceHandle) != nullptr;
         }
 
     private:
@@ -287,6 +318,84 @@ namespace
         Ant::Scene::World& m_ThirdWorld;
         Ant::Scene::ActorHandle m_SourceHandle;
         SourceConsumptionDuringRetirementState& m_State;
+    };
+
+    struct SourceStructureMutationDuringRetirementState
+    {
+        int m_TypedConstructionCount = 0;
+        int m_TypeErasedConstructionCount = 0;
+        bool m_bMutableResolveBlocked = false;
+        bool m_bConstResolveSucceeded = false;
+        bool m_bTypedAddRejected = false;
+        bool m_bTypedAddWrongException = false;
+        bool m_bTypeErasedAddRejected = false;
+        bool m_bTypeErasedAddWrongException = false;
+        std::string m_TypedAddError;
+        std::string m_TypeErasedAddError;
+    };
+
+    class SourceStructureMutationDuringRetirementComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        SourceStructureMutationDuringRetirementComponent(
+            Ant::Scene::World& source,
+            Ant::Scene::Actor& sourceActor,
+            Ant::Scene::ActorHandle sourceHandle,
+            SourceStructureMutationDuringRetirementState& state)
+            : m_Source(source)
+            , m_SourceActor(sourceActor)
+            , m_SourceHandle(sourceHandle)
+            , m_State(state)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            m_State.m_bMutableResolveBlocked =
+                m_Source.ResolveActor(m_SourceHandle) == nullptr;
+            const Ant::Scene::World& constSource = m_Source;
+            m_State.m_bConstResolveSucceeded =
+                constSource.ResolveActor(m_SourceHandle) != nullptr;
+
+            try
+            {
+                m_SourceActor.AddComponent<ConstructionCountingComponent>(
+                    m_State.m_TypedConstructionCount);
+            }
+            catch (const std::logic_error& error)
+            {
+                m_State.m_bTypedAddRejected = true;
+                m_State.m_TypedAddError = error.what();
+            }
+            catch (...)
+            {
+                m_State.m_bTypedAddWrongException = true;
+            }
+
+            try
+            {
+                m_SourceActor.AddComponent(
+                    Ant::MakeUnique<ConstructionCountingComponent>(
+                        m_State.m_TypeErasedConstructionCount));
+            }
+            catch (const std::logic_error& error)
+            {
+                m_State.m_bTypeErasedAddRejected = true;
+                m_State.m_TypeErasedAddError = error.what();
+            }
+            catch (...)
+            {
+                m_State.m_bTypeErasedAddWrongException = true;
+            }
+        }
+
+    private:
+        Ant::Scene::World& m_Source;
+        Ant::Scene::Actor& m_SourceActor;
+        Ant::Scene::ActorHandle m_SourceHandle;
+        SourceStructureMutationDuringRetirementState& m_State;
     };
 
     class SpawnHandleCapturingUnregisterComponent final
@@ -308,6 +417,28 @@ namespace
 
     private:
         Ant::Scene::ActorHandle& m_SpawnedHandle;
+    };
+
+    class MultiSpawnHandleCapturingUnregisterComponent final
+        : public Ant::Scene::ActorComponent
+    {
+    public:
+        explicit MultiSpawnHandleCapturingUnregisterComponent(
+            Ant::Scene::ActorHandle& lastSpawnedHandle)
+            : m_LastSpawnedHandle(lastSpawnedHandle)
+        {
+        }
+
+    protected:
+        void OnUnregister() override
+        {
+            Ant::Scene::World* world = GetOwner()->GetWorld();
+            world->SpawnActor("RetirementSpawn0");
+            m_LastSpawnedHandle = world->SpawnActor("RetirementSpawn1");
+        }
+
+    private:
+        Ant::Scene::ActorHandle& m_LastSpawnedHandle;
     };
 
     enum class DestroyRequestStage
@@ -2669,7 +2800,11 @@ TEST_CASE(
         destination.ReplaceContents(std::move(staging));
 
     REQUIRE(result.m_bPublished);
+    CHECK(state.m_SpawnConstructionCount == 0);
     CHECK(state.m_bSpawnRejected);
+    CHECK_FALSE(state.m_bSpawnWrongException);
+    CHECK(state.m_SpawnError ==
+        "cannot spawn actors in a frozen or consumed World");
     CHECK_FALSE(state.m_bDestroyAccepted);
     CHECK(state.m_bSourceActorSurvived);
     REQUIRE(result.m_HandleRemaps.size() == 1);
@@ -2702,13 +2837,55 @@ TEST_CASE(
 
     REQUIRE(result.m_bPublished);
     CHECK_FALSE(state.m_bNestedPublished);
-    CHECK_FALSE(state.m_ErrorMessage.empty());
+    CHECK(state.m_ErrorMessage ==
+        "replacement World is already in flight or consumed");
     CHECK(state.m_bSourceActorSurvived);
     CHECK(thirdWorld.GetActorCount() == 0);
     REQUIRE(result.m_HandleRemaps.size() == 1);
     CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
     CHECK(destination.ResolveActor(
         result.m_HandleRemaps.front().m_PublishedHandle) != nullptr);
+}
+
+TEST_CASE(
+    "World replacement freezes pre-held source actor structure during retirement",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    SourceStructureMutationDuringRetirementState state;
+    Ant::Scene::World destination;
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    const Ant::Scene::ActorHandle stagedHandle = staging.SpawnActor("Staged");
+    Ant::Scene::Actor& stagedActor = *staging.ResolveActor(stagedHandle);
+
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<SourceStructureMutationDuringRetirementComponent>(
+        staging,
+        stagedActor,
+        stagedHandle,
+        state);
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    CHECK(state.m_bMutableResolveBlocked);
+    CHECK(state.m_bConstResolveSucceeded);
+    CHECK(state.m_TypedConstructionCount == 0);
+    CHECK(state.m_bTypedAddRejected);
+    CHECK_FALSE(state.m_bTypedAddWrongException);
+    CHECK(state.m_TypedAddError ==
+        "cannot add components while the owning World is frozen or consumed");
+    CHECK(state.m_TypeErasedConstructionCount == 1);
+    CHECK(state.m_bTypeErasedAddRejected);
+    CHECK_FALSE(state.m_bTypeErasedAddWrongException);
+    CHECK(state.m_TypeErasedAddError ==
+        "cannot add components while the owning World is frozen or consumed");
+    REQUIRE(result.m_HandleRemaps.size() == 1);
+    Ant::Scene::Actor* publishedActor = destination.ResolveActor(
+        result.m_HandleRemaps.front().m_PublishedHandle);
+    REQUIRE(publishedActor != nullptr);
+    CHECK(publishedActor->GetComponentCount() == 0);
 }
 
 TEST_CASE(
@@ -2739,6 +2916,36 @@ TEST_CASE(
 }
 
 TEST_CASE(
+    "World replacement preserves generations for retirement growth beyond both operands",
+    "[Scene][World][ReplaceContents][OperandSafety]")
+{
+    Ant::Scene::ActorHandle retirementHandle;
+    Ant::Scene::World destination;
+    Ant::Scene::Actor& oldActor =
+        *destination.ResolveActor(destination.SpawnActor("Old"));
+    oldActor.AddComponent<MultiSpawnHandleCapturingUnregisterComponent>(
+        retirementHandle);
+
+    Ant::Scene::World staging(Ant::Scene::WorldLifecycleMode::Deferred);
+    staging.SpawnActor("Staged");
+
+    const Ant::Scene::WorldReplacementResult result =
+        destination.ReplaceContents(std::move(staging));
+
+    REQUIRE(result.m_bPublished);
+    REQUIRE(retirementHandle.IsValid());
+    CHECK(destination.ResolveActor(retirementHandle) == nullptr);
+
+    destination.SpawnActor("Later0");
+    const Ant::Scene::ActorHandle laterHandle =
+        destination.SpawnActor("Later1");
+    REQUIRE(laterHandle.m_Index == retirementHandle.m_Index);
+    CHECK(laterHandle.m_Generation != retirementHandle.m_Generation);
+    CHECK(destination.ResolveActor(retirementHandle) == nullptr);
+    CHECK(destination.ResolveActor(laterHandle) != nullptr);
+}
+
+TEST_CASE(
     "World replacement permanently consumes a successful source",
     "[Scene][World][ReplaceContents][OperandSafety]")
 {
@@ -2750,13 +2957,37 @@ TEST_CASE(
         destination.ReplaceContents(std::move(staging));
     REQUIRE(firstResult.m_bPublished);
 
-    CHECK_THROWS(staging.SpawnActor("Reused"));
+    int constructionCount = 0;
+    bool bSpawnRejected = false;
+    bool bSpawnWrongException = false;
+    std::string spawnError;
+    try
+    {
+        staging.SpawnActor<ConstructionCountingActor>(
+            "Reused",
+            constructionCount);
+    }
+    catch (const std::logic_error& error)
+    {
+        bSpawnRejected = true;
+        spawnError = error.what();
+    }
+    catch (...)
+    {
+        bSpawnWrongException = true;
+    }
+    CHECK(constructionCount == 0);
+    CHECK(bSpawnRejected);
+    CHECK_FALSE(bSpawnWrongException);
+    CHECK(spawnError ==
+        "cannot spawn actors in a frozen or consumed World");
 
     Ant::Scene::World thirdWorld;
     const Ant::Scene::WorldReplacementResult secondResult =
         thirdWorld.ReplaceContents(std::move(staging));
     CHECK_FALSE(secondResult.m_bPublished);
-    CHECK_FALSE(secondResult.m_ErrorMessage.empty());
+    CHECK(secondResult.m_ErrorMessage ==
+        "replacement World is already in flight or consumed");
     CHECK(thirdWorld.ResolveActor(stagedHandle) == nullptr);
     CHECK(thirdWorld.GetActorCount() == 0);
 }
