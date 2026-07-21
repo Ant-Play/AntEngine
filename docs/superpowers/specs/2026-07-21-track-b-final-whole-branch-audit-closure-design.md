@@ -4,9 +4,9 @@
 
 **Status:** Implemented and verified
 
-**Revision:** 2 - implementation, task-review, and local completion-gate evidence
+**Revision:** 3 - final whole-branch review closure
 
-**Merge readiness:** Pending a fresh read-only whole-branch review
+**Merge readiness:** Ready to merge
 
 **Scope:** Close the finite blocker set found by the read-only review of `5a5b431..e34b8ae` without expanding M9 into later editor, renderer, or RHI milestones.
 
@@ -158,9 +158,15 @@ The controller reran the completion matrix at `bddd6ba` on 2026-07-21:
 - Both resize processes passed `2/2`: AntEditor D3D12 and AntSandbox NullRHI each reported exactly `suspended=2 applied=2 presented=4`. Their authoritative render records remained Editor `frames=4 presented=4 draws=8 passes=8` and Sandbox `frames=4 presented=4 draws=8 passes=4`.
 - RelWithDebInfo `AntCoreTests` passed `1/1`; `git diff --check` and branch-status hygiene were clean.
 
-This evidence verifies the implementation and local gates. It does **not** claim that the subsequently requested fresh whole-branch reviewer has approved `git merge-base master HEAD..HEAD`; that merge-readiness review remains pending and must be recorded separately.
+This evidence verifies the implementation and local gates. Merge readiness is established separately by the final whole-branch review below rather than inferred from test results alone.
 
-An independent docs/spec review of this closure record initially found one Important stale Begin-condition sentence in the prior publication design and two Minor evidence/rendering gaps. The sentence and both documentation gaps were corrected; read-only re-review reported no remaining Critical, Important, or Minor finding. This documentation review is distinct from, and does not substitute for, the pending final whole-branch code review.
+An independent docs/spec review of this closure record initially found one Important stale Begin-condition sentence in the prior publication design and two Minor evidence/rendering gaps. The sentence and both documentation gaps were corrected; read-only re-review reported no remaining Critical, Important, or Minor finding. This documentation review was distinct from, and did not substitute for, the final whole-branch code review.
+
+## Final Whole-Branch Review
+
+After the documentation closure at `d523e51`, a fresh independent read-only review inspected the exact range `5a5b4316c3820309894a3055a651830fd322d78d..d523e519342ae8e14f2f3df51024a0f397079a56`. It rechecked the original one Critical and eight Important blockers, the adjacent Minor closures, their non-vacuous regressions, and the complete Track B contract. The review reported no Critical, Important, or Minor finding and concluded **Ready to merge**.
+
+The reviewer did not rerun builds, tests, configuration, or runtime processes. It independently inspected the live diff, source, tests, and documentation and treated the final-HEAD execution matrix above as supplied verification evidence.
 
 ## Related Records
 
