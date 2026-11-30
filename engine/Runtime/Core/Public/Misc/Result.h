@@ -12,6 +12,14 @@ namespace Ant
     template <typename TValue, typename TError>
     class Result final
     {
+        struct SuccessInPlaceTag final
+        {
+        };
+
+        struct FailureInPlaceTag final
+        {
+        };
+
     public:
         static Result Success(TValue value)
         {
@@ -21,6 +29,22 @@ namespace Ant
         static Result Failure(TError error)
         {
             return Result(std::in_place_index<1>, std::move(error));
+        }
+
+        template <typename... TArgs>
+        static Result SuccessInPlace(TArgs&&... args)
+        {
+            return Result(
+                SuccessInPlaceTag{},
+                std::forward<TArgs>(args)...);
+        }
+
+        template <typename... TArgs>
+        static Result FailureInPlace(TArgs&&... args)
+        {
+            return Result(
+                FailureInPlaceTag{},
+                std::forward<TArgs>(args)...);
         }
 
         [[nodiscard]] bool HasValue() const noexcept { return m_Storage.index() == 0; }
@@ -52,8 +76,31 @@ namespace Ant
 
     private:
         template <typename TTag, typename TArg>
+            requires (!std::is_same_v<
+                std::remove_cvref_t<TTag>,
+                SuccessInPlaceTag> &&
+                !std::is_same_v<
+                    std::remove_cvref_t<TTag>,
+                    FailureInPlaceTag>)
         explicit Result(TTag tag, TArg&& arg)
             : m_Storage(tag, std::forward<TArg>(arg))
+        {
+        }
+
+        template <typename... TArgs>
+        explicit Result(SuccessInPlaceTag, TArgs&&... args)
+            : m_Storage(
+                  std::in_place_index<0>,
+                  std::forward<TArgs>(args)...)
+        {
+        }
+
+
+        template <typename... TArgs>
+        explicit Result(FailureInPlaceTag, TArgs&&... args)
+            : m_Storage(
+                  std::in_place_index<1>,
+                  std::forward<TArgs>(args)...)
         {
         }
 
@@ -63,6 +110,10 @@ namespace Ant
     template <typename TError>
     class Result<void, TError> final
     {
+        struct FailureInPlaceTag final
+        {
+        };
+
     public:
         static Result Success()
         {
@@ -72,6 +123,14 @@ namespace Ant
         static Result Failure(TError error)
         {
             return Result(std::in_place_index<1>, std::move(error));
+        }
+
+        template <typename... TArgs>
+        static Result FailureInPlace(TArgs&&... args)
+        {
+            return Result(
+                FailureInPlaceTag{},
+                std::forward<TArgs>(args)...);
         }
 
         [[nodiscard]] bool HasValue() const noexcept { return m_Storage.index() == 0; }
@@ -101,6 +160,14 @@ namespace Ant
 
         explicit Result(std::in_place_index_t<1> tag, TError error)
             : m_Storage(tag, std::move(error))
+        {
+        }
+
+        template <typename... TArgs>
+        explicit Result(FailureInPlaceTag, TArgs&&... args)
+            : m_Storage(
+                  std::in_place_index<1>,
+                  std::forward<TArgs>(args)...)
         {
         }
 

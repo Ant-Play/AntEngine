@@ -6,6 +6,10 @@ project(AntEngine
   LANGUAGES CXX
 )
 
+if(CMAKE_CXX_COMPILER_ID STREQUAL "MSVC" AND CMAKE_GENERATOR MATCHES "^Ninja")
+  include(cmake/AntNinjaShowIncludes.cmake)
+endif()
+
 option(ANT_BUILD_TESTS "Build AntEngine tests" ON)
 set(ANT_MEMORY_TRACKING_MODE "AUTO" CACHE STRING "Memory tracking mode: AUTO, 0=off, 1=counters, 2=full")
 set_property(CACHE ANT_MEMORY_TRACKING_MODE PROPERTY STRINGS AUTO 0 1 2)

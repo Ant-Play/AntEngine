@@ -1,19 +1,73 @@
 #include "Application.h"
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
+#include "Logging/Log.h"
+#include "Logging/LogSink.h"
 #include "Misc/Result.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
 
 #include <catch_amalgamated.hpp>
 
-#include <fstream>
+#include <algorithm>
 #include <array>
+#include <fstream>
+#include <functional>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace
 {
+    class CallbackLogSink final : public Ant::Core::ILogSink
+    {
+    public:
+        explicit CallbackLogSink(std::function<void(const Ant::Core::LogRecord&)> callback)
+            : m_Callback(std::move(callback))
+        {
+        }
+
+        void Serialize(const Ant::Core::LogRecord& record) override
+        {
+            m_Callback(record);
+        }
+
+    private:
+        std::function<void(const Ant::Core::LogRecord&)> m_Callback;
+    };
+
+    class ScopedLogSink final
+    {
+    public:
+        explicit ScopedLogSink(Ant::SharedPtr<Ant::Core::ILogSink> sink)
+        {
+            Ant::Core::Logger::Get().ClearSinks();
+            Ant::Core::Logger::Get().AddSink(std::move(sink));
+        }
+
+        ScopedLogSink(const ScopedLogSink&) = delete;
+        ScopedLogSink& operator=(const ScopedLogSink&) = delete;
+
+        ~ScopedLogSink()
+        {
+            Ant::Core::Logger::Get().ResetToDefaultSinks();
+        }
+    };
+
+    std::size_t CountLogMessagesContaining(
+        const std::vector<std::string>& messages,
+        const std::string& marker)
+    {
+        return static_cast<std::size_t>(std::count_if(
+            messages.begin(),
+            messages.end(),
+            [&marker](const std::string& message)
+            {
+                return message.find(marker) != std::string::npos;
+            }));
+    }
+
     std::string ReadWindowsApplicationSource()
     {
         std::ifstream input(
@@ -106,6 +160,12 @@ namespace
     class TestApplication final : public Ant::Application::IApplication
     {
     public:
+        void BeginRun() noexcept override
+        {
+            m_bShouldQuit = false;
+            m_PendingClose.reset();
+        }
+
         void SetMessageHandler(Ant::Application::IApplicationMessageHandler* messageHandler) override
         {
             m_MessageHandler = messageHandler;
@@ -126,13 +186,119 @@ namespace
         }
 
         bool ShouldQuit() const noexcept override { return m_bShouldQuit; }
-        void RequestQuit() noexcept override { m_bShouldQuit = true; }
+        void RequestQuit() noexcept override
+        {
+            ++m_RequestQuitCallCount;
+            m_bShouldQuit = true;
+            m_PendingClose.reset();
+        }
+        Ant::Application::CloseRequestResult RequestClose(
+            Ant::Application::IWindow& window,
+            Ant::Application::CloseReason reason) override
+        {
+            using namespace Ant::Application;
+
+            ++m_RequestCloseCallCount;
+            m_CloseReasons.push_back(reason);
+            if (m_bShouldQuit || m_Window.Get() != &window)
+            {
+                return {};
+            }
+            const bool bFatal = reason == CloseReason::FatalShutdown;
+            if (m_PendingClose && !bFatal)
+            {
+                return CloseRequestResult{
+                    .m_RequestId = m_PendingClose->m_RequestId,
+                    .m_Status = CloseRequestStatus::Coalesced,
+                };
+            }
+
+            if (bFatal)
+            {
+                m_PendingClose.reset();
+            }
+
+            const CloseRequestId requestId{m_NextCloseRequestValue++};
+            m_PendingClose = PendingClose{
+                .m_RequestId = requestId,
+                .m_Phase = PendingClosePhase::Notifying,
+            };
+            const CloseDecision decision = m_MessageHandler != nullptr
+                ? m_MessageHandler->OnCloseRequested(window, requestId, reason)
+                : CloseDecision::Allow;
+
+            if (bFatal)
+            {
+                m_PendingClose.reset();
+                return CloseRequestResult{requestId, CloseRequestStatus::Allowed};
+            }
+
+            switch (decision)
+            {
+            case CloseDecision::Allow:
+                m_PendingClose.reset();
+                return CloseRequestResult{requestId, CloseRequestStatus::Allowed};
+            case CloseDecision::Cancel:
+                m_PendingClose.reset();
+                return CloseRequestResult{requestId, CloseRequestStatus::Canceled};
+            case CloseDecision::Defer:
+                m_PendingClose->m_Phase = PendingClosePhase::Deferred;
+                return CloseRequestResult{requestId, CloseRequestStatus::Deferred};
+            default:
+                m_PendingClose.reset();
+                return CloseRequestResult{requestId, CloseRequestStatus::Canceled};
+            }
+        }
+        Ant::Application::CloseResolutionStatus ResolveDeferredClose(
+            Ant::Application::IWindow& window,
+            Ant::Application::CloseRequestId requestId,
+            Ant::Application::CloseResolution resolution) noexcept override
+        {
+            using namespace Ant::Application;
+
+            if (!requestId.IsValid() ||
+                (resolution != CloseResolution::Allow && resolution != CloseResolution::Cancel))
+            {
+                return CloseResolutionStatus::RejectedInvalid;
+            }
+            if (m_Window.Get() != &window || !m_PendingClose ||
+                m_PendingClose->m_RequestId != requestId)
+            {
+                return CloseResolutionStatus::RejectedStaleOrDuplicate;
+            }
+            if (m_PendingClose->m_Phase != PendingClosePhase::Deferred)
+            {
+                return CloseResolutionStatus::RejectedNotDeferred;
+            }
+
+            m_PendingClose.reset();
+            return resolution == CloseResolution::Allow
+                ? CloseResolutionStatus::AppliedAllow
+                : CloseResolutionStatus::AppliedCancel;
+        }
+
+        enum class PendingClosePhase
+        {
+            Notifying,
+            Deferred,
+        };
+
+        struct PendingClose final
+        {
+            Ant::Application::CloseRequestId m_RequestId;
+            PendingClosePhase m_Phase = PendingClosePhase::Notifying;
+        };
 
         Ant::Application::IApplicationMessageHandler* m_MessageHandler = nullptr;
         Ant::Application::WindowDesc m_LastDesc;
         Ant::SharedPtr<TestWindow> m_Window;
         int m_PumpCount = 0;
+        int m_RequestQuitCallCount = 0;
+        int m_RequestCloseCallCount = 0;
         bool m_bShouldQuit = false;
+        std::uint64_t m_NextCloseRequestValue = 1;
+        std::optional<PendingClose> m_PendingClose;
+        std::vector<Ant::Application::CloseReason> m_CloseReasons;
     };
 
     class CountingListener final : public Ant::Application::IEngineLoopListener
@@ -181,10 +347,24 @@ namespace
             ++m_ResizeCount;
         }
 
+        Ant::Application::CloseDecision OnCloseRequested(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow& window,
+            Ant::Application::CloseRequestId requestId,
+            Ant::Application::CloseReason reason) override
+        {
+            ++m_CloseRequestCount;
+            m_LastCloseWindow = &window;
+            m_LastCloseRequestId = requestId;
+            m_CloseReasons.push_back(reason);
+            return m_CloseDecision;
+        }
+
         int m_InitCount = 0;
         int m_TickCount = 0;
         int m_ExitCount = 0;
         int m_ResizeCount = 0;
+        int m_CloseRequestCount = 0;
         std::uint32_t m_LastResizeWidth = 0;
         std::uint32_t m_LastResizeHeight = 0;
         void* m_LastNativeWindowHandle = nullptr;
@@ -192,6 +372,11 @@ namespace
         std::uintptr_t m_LastWParam = 0;
         std::intptr_t m_LastLParam = 0;
         Ant::Application::NativeWindowMessageResult m_RawMessageResult;
+        Ant::Application::CloseDecision m_CloseDecision =
+            Ant::Application::CloseDecision::Allow;
+        Ant::Application::IWindow* m_LastCloseWindow = nullptr;
+        Ant::Application::CloseRequestId m_LastCloseRequestId;
+        std::vector<Ant::Application::CloseReason> m_CloseReasons;
     };
 
     class StatusListener final : public Ant::Application::IEngineLoopListener
@@ -204,6 +389,23 @@ namespace
         Ant::Status OnInit(Ant::Application::EngineLoop&) override { return m_Init; }
         Ant::Status Tick(Ant::Application::EngineLoop&, double) override { return m_Tick; }
         void OnExit(Ant::Application::EngineLoop&) override { ++m_ExitCount; }
+        Ant::Application::CloseDecision OnCloseRequested(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            Ant::Application::CloseRequestId requestId,
+            Ant::Application::CloseReason reason) override
+        {
+            ++m_CloseRequestCount;
+            m_CloseRequestIds.push_back(requestId);
+            m_CloseReasons.push_back(reason);
+            return m_CloseDecision;
+        }
+
+        Ant::Application::CloseDecision m_CloseDecision =
+            Ant::Application::CloseDecision::Allow;
+        int m_CloseRequestCount = 0;
+        std::vector<Ant::Application::CloseRequestId> m_CloseRequestIds;
+        std::vector<Ant::Application::CloseReason> m_CloseReasons;
     };
 
     class ReentrantExitListener final : public Ant::Application::IEngineLoopListener
@@ -238,6 +440,31 @@ namespace
 
         int m_TickCount = 0;
         int m_ExitCount = 0;
+    };
+
+    class TerminalCloseListener final : public Ant::Application::IEngineLoopListener
+    {
+    public:
+        Ant::Application::CloseDecision OnCloseRequested(
+            Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&,
+            Ant::Application::CloseRequestId,
+            Ant::Application::CloseReason) override
+        {
+            ++m_CloseRequestCount;
+            return Ant::Application::CloseDecision::Allow;
+        }
+
+        void OnExit(Ant::Application::EngineLoop& loop) override
+        {
+            ++m_ExitCount;
+            m_OnExitCloseResult = loop.RequestClose(
+                Ant::Application::CloseReason::EngineExit);
+        }
+
+        int m_CloseRequestCount = 0;
+        int m_ExitCount = 0;
+        Ant::Application::CloseRequestResult m_OnExitCloseResult;
     };
 
     class FailingFrameSource final : public Ant::Render::IRenderFrameSource
@@ -311,6 +538,27 @@ TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Applic
     CHECK(listener.m_TickCount == 3);
     CHECK(listener.m_ExitCount == 1);
 }
+
+#if defined(_WIN32)
+TEST_CASE("Consecutive native engine runs each reach their requested frame count", "[Application][EngineLoop][Windows]")
+{
+    CountingListener listener;
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_MainWindowDesc.m_bShowImmediately = false;
+    desc.m_Listener = &listener;
+    desc.m_MaxFrames = 2;
+    {
+        Ant::Application::EngineLoop loop;
+        REQUIRE(loop.Run(desc) == 0);
+        REQUIRE(listener.m_TickCount == 2);
+        REQUIRE(loop.Run(desc) == 0);
+        CHECK(listener.m_TickCount == 4);
+    }
+    Ant::Application::EngineLoop newLoop;
+    REQUIRE(newLoop.Run(desc) == 0);
+    CHECK(listener.m_TickCount == 6);
+}
+#endif
 
 TEST_CASE("EngineLoop returns the listener initialization failure code", "[Application][EngineLoop][Status]")
 {
@@ -395,6 +643,156 @@ TEST_CASE("EngineLoop returns the listener tick failure code", "[Application][En
     CHECK(listener.m_ExitCount == 1);
 }
 
+TEST_CASE(
+    "EngineLoop fatal shutdown bypasses close veto",
+    "[Application][EngineLoop][Status][CloseRequest]")
+{
+    using namespace Ant::Application;
+    constexpr const char* FatalMarker =
+        "[ApplicationClose] Action=Bypass Reason=FatalShutdown";
+
+    SECTION("listener initialization failure ignores Cancel and preserves its code")
+    {
+        std::vector<std::string> messages;
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                messages.push_back(record.m_Message);
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        auto application = Ant::MakeUnique<TestApplication>();
+        TestApplication* rawApplication = application.Get();
+        EngineLoop loop(std::move(application));
+        StatusListener listener;
+        listener.m_Init = Ant::Status::Failure("listener initialization failed");
+        listener.m_CloseDecision = CloseDecision::Cancel;
+
+        EngineLoopDesc desc;
+        desc.m_Listener = &listener;
+        const int result = loop.Run(desc);
+
+        CHECK(result == static_cast<int>(EngineExitCode::ListenerInitializationFailed));
+        CHECK(listener.m_ExitCount == 1);
+        CHECK(listener.m_CloseRequestCount == 1);
+        REQUIRE(listener.m_CloseReasons.size() == 1);
+        CHECK(listener.m_CloseReasons.front() == CloseReason::FatalShutdown);
+        CHECK(rawApplication->m_RequestCloseCallCount == 1);
+        REQUIRE(rawApplication->m_CloseReasons.size() == 1);
+        CHECK(rawApplication->m_CloseReasons.front() == CloseReason::FatalShutdown);
+        CHECK(rawApplication->m_RequestQuitCallCount == 1);
+        CHECK(CountLogMessagesContaining(messages, FatalMarker) == 1);
+    }
+
+    SECTION("listener tick failure ignores Defer and invalidates an ordinary request")
+    {
+        std::vector<std::string> messages;
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                messages.push_back(record.m_Message);
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        auto application = Ant::MakeUnique<TestApplication>();
+        TestApplication* rawApplication = application.Get();
+        EngineLoop loop(std::move(application));
+        StatusListener listener;
+        listener.m_Tick = Ant::Status::Failure("listener tick failed");
+        listener.m_CloseDecision = CloseDecision::Defer;
+
+        EngineLoopDesc desc;
+        desc.m_Listener = &listener;
+        desc.m_MaxFrames = 1;
+        REQUIRE(loop.Init(desc));
+
+        const CloseRequestResult ordinary = loop.RequestClose(CloseReason::WindowClose);
+        REQUIRE(ordinary.m_Status == CloseRequestStatus::Deferred);
+        REQUIRE(rawApplication->m_Window);
+
+        loop.Tick();
+
+        CHECK(loop.IsExitRequested());
+        CHECK(rawApplication->ShouldQuit());
+        CHECK(rawApplication->m_RequestQuitCallCount == 1);
+        REQUIRE(listener.m_CloseReasons.size() == 2);
+        CHECK(listener.m_CloseReasons[0] == CloseReason::WindowClose);
+        CHECK(listener.m_CloseReasons[1] == CloseReason::FatalShutdown);
+        CHECK(std::count(
+            listener.m_CloseReasons.begin(),
+            listener.m_CloseReasons.end(),
+            CloseReason::MaxFrames) == 0);
+        REQUIRE(rawApplication->m_CloseReasons.size() == 2);
+        CHECK(rawApplication->m_CloseReasons[0] == CloseReason::WindowClose);
+        CHECK(rawApplication->m_CloseReasons[1] == CloseReason::FatalShutdown);
+        CHECK(
+            rawApplication->ResolveDeferredClose(
+                *rawApplication->m_Window,
+                ordinary.m_RequestId,
+                CloseResolution::Cancel) ==
+            CloseResolutionStatus::RejectedStaleOrDuplicate);
+
+        loop.Exit();
+        loop.Exit();
+        CHECK(listener.m_ExitCount == 1);
+        CHECK(rawApplication->m_RequestQuitCallCount == 1);
+        CHECK(CountLogMessagesContaining(messages, FatalMarker) == 1);
+    }
+
+    SECTION("missing platform application keeps setup failure code and still marks bypass")
+    {
+        std::vector<std::string> messages;
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                messages.push_back(record.m_Message);
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        EngineLoop loop(Ant::UniquePtr<IApplication>{});
+        EngineLoopDesc desc;
+
+        CHECK(loop.Run(desc) ==
+            static_cast<int>(EngineExitCode::ApplicationInitializationFailed));
+        CHECK(loop.IsExitRequested());
+        CHECK(loop.GetMainWindow() == nullptr);
+        CHECK(CountLogMessagesContaining(messages, FatalMarker) == 1);
+    }
+
+    SECTION("a throwing fatal-marker sink cannot prevent forced shutdown")
+    {
+        std::vector<std::string> messages;
+        auto sink = Ant::MakeShared<CallbackLogSink>(
+            [&](const Ant::Core::LogRecord& record)
+            {
+                messages.push_back(record.m_Message);
+                if (record.m_Message.find(FatalMarker) != std::string::npos)
+                {
+                    throw std::runtime_error("fatal marker sink failure");
+                }
+            });
+        const ScopedLogSink scopedSink(std::move(sink));
+
+        auto application = Ant::MakeUnique<TestApplication>();
+        TestApplication* rawApplication = application.Get();
+        EngineLoop loop(std::move(application));
+        StatusListener listener;
+        listener.m_Init = Ant::Status::Failure("listener initialization failed");
+        listener.m_CloseDecision = CloseDecision::Cancel;
+
+        EngineLoopDesc desc;
+        desc.m_Listener = &listener;
+
+        const int result = loop.Run(desc);
+
+        CHECK(result == static_cast<int>(EngineExitCode::ListenerInitializationFailed));
+        CHECK(loop.IsExitRequested());
+        CHECK(rawApplication->m_RequestQuitCallCount == 1);
+        CHECK(listener.m_CloseRequestCount == 1);
+        CHECK(CountLogMessagesContaining(messages, FatalMarker) == 1);
+    }
+}
+
 TEST_CASE("EngineLoop returns a non-zero program code for every renderer frame-stage failure", "[Application][EngineLoop][Status][Renderer]")
 {
     constexpr std::array FailureNames{
@@ -443,7 +841,157 @@ TEST_CASE("EngineLoop requests exit on window close", "[Application][EngineLoop]
     loop.OnWindowClose(*rawApplication->m_Window);
 
     CHECK(loop.IsExitRequested());
+    CHECK(rawApplication->m_RequestCloseCallCount == 1);
+    REQUIRE(rawApplication->m_CloseReasons.size() == 1);
+    CHECK(rawApplication->m_CloseReasons.front() ==
+        Ant::Application::CloseReason::WindowClose);
     loop.Exit();
+}
+
+TEST_CASE(
+    "EngineLoop keeps running when close is canceled",
+    "[Application][EngineLoop][CloseRequest]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+    listener.m_CloseDecision = Ant::Application::CloseDecision::Cancel;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    REQUIRE(loop.Init(desc));
+
+    const Ant::Application::CloseRequestResult result = loop.RequestClose(
+        Ant::Application::CloseReason::WindowClose);
+
+    CHECK(result.m_Status == Ant::Application::CloseRequestStatus::Canceled);
+    CHECK(result.m_RequestId.IsValid());
+    CHECK_FALSE(loop.IsExitRequested());
+    CHECK_FALSE(rawApplication->ShouldQuit());
+    CHECK(rawApplication->m_RequestQuitCallCount == 0);
+    CHECK(listener.m_CloseRequestCount == 1);
+    CHECK(listener.m_LastCloseWindow == loop.GetMainWindow());
+    CHECK(listener.m_LastCloseRequestId == result.m_RequestId);
+    REQUIRE(listener.m_CloseReasons.size() == 1);
+    CHECK(listener.m_CloseReasons.front() == Ant::Application::CloseReason::WindowClose);
+
+    loop.Exit();
+}
+
+TEST_CASE(
+    "EngineLoop defers exit until close resolution allows it",
+    "[Application][EngineLoop][CloseRequest]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+    listener.m_CloseDecision = Ant::Application::CloseDecision::Defer;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    REQUIRE(loop.Init(desc));
+
+    const Ant::Application::CloseRequestResult deferred = loop.RequestClose(
+        Ant::Application::CloseReason::WindowClose);
+    REQUIRE(deferred.m_Status == Ant::Application::CloseRequestStatus::Deferred);
+    CHECK_FALSE(loop.IsExitRequested());
+    CHECK_FALSE(rawApplication->ShouldQuit());
+
+    const Ant::Application::CloseResolutionStatus resolution =
+        loop.ResolveDeferredClose(
+            deferred.m_RequestId,
+            Ant::Application::CloseResolution::Allow);
+
+    CHECK(resolution == Ant::Application::CloseResolutionStatus::AppliedAllow);
+    CHECK(loop.IsExitRequested());
+    CHECK(rawApplication->ShouldQuit());
+    CHECK(rawApplication->m_RequestQuitCallCount == 1);
+    CHECK(listener.m_CloseRequestCount == 1);
+
+    loop.Exit();
+    CHECK(rawApplication->m_RequestQuitCallCount == 1);
+}
+
+TEST_CASE(
+    "EngineLoop latches a canceled max-frame close request",
+    "[Application][EngineLoop][CloseRequest]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+    listener.m_CloseDecision = Ant::Application::CloseDecision::Cancel;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    desc.m_MaxFrames = 1;
+    REQUIRE(loop.Init(desc));
+
+    loop.Tick();
+    loop.Tick();
+    loop.Tick();
+
+    CHECK_FALSE(loop.IsExitRequested());
+    CHECK_FALSE(rawApplication->ShouldQuit());
+    CHECK(rawApplication->m_PumpCount == 3);
+    CHECK(listener.m_TickCount == 3);
+    CHECK(listener.m_CloseRequestCount == 1);
+    CHECK(rawApplication->m_RequestCloseCallCount == 1);
+    REQUIRE(listener.m_CloseReasons.size() == 1);
+    CHECK(listener.m_CloseReasons.front() == Ant::Application::CloseReason::MaxFrames);
+
+    loop.Exit();
+    CHECK(rawApplication->m_RequestQuitCallCount == 1);
+}
+
+TEST_CASE(
+    "EngineLoop default close policy preserves bounded run counts",
+    "[Application][EngineLoop][CloseRequest]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    CountingListener listener;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    desc.m_MaxFrames = 3;
+
+    CHECK(loop.Run(desc) == static_cast<int>(Ant::Application::EngineExitCode::Success));
+    CHECK(rawApplication->m_PumpCount == 3);
+    CHECK(listener.m_TickCount == 3);
+    CHECK(listener.m_CloseRequestCount == 1);
+    CHECK(rawApplication->m_RequestCloseCallCount == 1);
+    CHECK(rawApplication->m_RequestQuitCallCount == 1);
+    REQUIRE(listener.m_CloseReasons.size() == 1);
+    CHECK(listener.m_CloseReasons.front() == Ant::Application::CloseReason::MaxFrames);
+}
+
+TEST_CASE(
+    "EngineLoop terminal exit rejects new close requests",
+    "[Application][EngineLoop][CloseRequest][Lifecycle]")
+{
+    auto application = Ant::MakeUnique<TestApplication>();
+    TestApplication* rawApplication = application.Get();
+    Ant::Application::EngineLoop loop(std::move(application));
+    TerminalCloseListener listener;
+
+    Ant::Application::EngineLoopDesc desc;
+    desc.m_Listener = &listener;
+    REQUIRE(loop.Init(desc));
+
+    loop.RequestExit();
+    loop.Exit();
+
+    CHECK(listener.m_ExitCount == 1);
+    CHECK(listener.m_OnExitCloseResult.m_Status ==
+        Ant::Application::CloseRequestStatus::Rejected);
+    CHECK_FALSE(listener.m_OnExitCloseResult.m_RequestId.IsValid());
+    CHECK(listener.m_CloseRequestCount == 0);
+    CHECK(rawApplication->m_RequestCloseCallCount == 0);
+    CHECK(rawApplication->m_RequestQuitCallCount == 1);
 }
 
 TEST_CASE("EngineLoop exposes main window after initialization", "[Application][EngineLoop]")

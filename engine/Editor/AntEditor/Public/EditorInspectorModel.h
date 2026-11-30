@@ -25,6 +25,10 @@ namespace Ant::Editor
     struct EditorInspectorComponentRow
     {
         Ant::Scene::ComponentHandle m_Handle;
+        Ant::Scene::SceneObjectId m_Id;
+        Ant::Scene::SceneObjectId m_ParentId;
+        bool m_bSpatial = false;
+        bool m_bRoot = false;
         std::string m_DisplayName;
         std::string m_TypeName;
         std::string m_Diagnostics;
@@ -33,6 +37,8 @@ namespace Ant::Editor
 
     struct EditorInspectorPropertyRow
     {
+        Ant::Scene::SceneObjectId m_TargetId;
+        std::string m_PropertyName;
         std::string m_DisplayName;
         std::string m_PropertyPath;
         Ant::Reflection::PropertyValueType m_ValueType = Ant::Reflection::PropertyValueType::Unsupported;

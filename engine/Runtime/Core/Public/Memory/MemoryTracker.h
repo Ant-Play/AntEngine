@@ -60,11 +60,23 @@ namespace Ant::Memory
         std::size_t m_FullLiveAllocationRecordCount = 0;
         std::size_t m_TombstoneCount = 0;
         std::size_t m_TombstoneCapacity = 0;
+        std::uint64_t m_TombstoneEvictionCount = 0;
+        bool m_bTombstoneHistoryTruncated = false;
     };
 
     [[nodiscard]] TrackingMode GetTrackingMode() noexcept;
     [[nodiscard]] TrackerMetadataStats CaptureTrackerMetadataStatsForTesting();
     void InjectTrackerMetadataAllocationFailureForTesting() noexcept;
+    void InjectTombstoneEvictionCountForTesting(std::uint64_t evictionCount);
+    void InjectNextAllocationSequenceForTesting(std::uint64_t nextSequence);
+    // Test-only seam for deterministic numeric-address reuse coverage. The
+    // caller retains ownership of the platform allocation and must eventually
+    // release it through TryFree after re-recording succeeds.
+    [[nodiscard]] bool RecordAllocationAddressForTesting(
+        void* pointer,
+        std::size_t size,
+        std::size_t alignment,
+        Tag tag) noexcept;
     [[nodiscard]] LeakReport CaptureLeakReportForTesting();
     [[nodiscard]] FreeResult FreeForTesting(void* pointer);
 }

@@ -5,7 +5,6 @@
 
 #include <fstream>
 #include <iterator>
-#include <limits>
 #include <set>
 #include <string_view>
 #include <utility>
@@ -74,17 +73,12 @@ namespace Ant::Project
             {
                 return Failure(sourceName, "$.FileVersion", "required field is missing");
             }
-            if (fileVersion->GetType() != Ant::Json::ValueType::Integer)
+            auto fileVersionValue = fileVersion->ReadInt();
+            if (!fileVersionValue.HasValue())
             {
-                return Failure(sourceName, "$.FileVersion", "expected integer");
+                return Failure(sourceName, "$.FileVersion", std::move(fileVersionValue.GetError()));
             }
-            const std::int64_t fileVersionValue = fileVersion->GetInteger();
-            if (fileVersionValue < std::numeric_limits<int>::min() ||
-                fileVersionValue > std::numeric_limits<int>::max())
-            {
-                return Failure(sourceName, "$.FileVersion", "integer is outside supported range");
-            }
-            descriptor.m_FileVersion = static_cast<int>(fileVersionValue);
+            descriptor.m_FileVersion = fileVersionValue.GetValue();
             if (descriptor.m_FileVersion != 1)
             {
                 return Failure(sourceName, "$.FileVersion", "unsupported project FileVersion");
@@ -235,9 +229,14 @@ namespace Ant::Project
             return Failure(path.string(), "$", "could not open project descriptor");
         }
 
+        const auto resolved = NormalizeProjectPath(path);
+        if (resolved.empty())
+        {
+            return Failure(path.string(), "$", "could not resolve project descriptor path");
+        }
         return LoadFromTextInternal(
             std::string{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() },
-            path.parent_path(),
+            resolved.parent_path(),
             path.string());
     }
 

@@ -6,6 +6,7 @@
 
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Ant::Asset
 {
@@ -30,6 +31,14 @@ namespace Ant::Asset
         [[nodiscard]] std::string ToSerializedString() const;
 
         friend bool operator==(const AssetReference&, const AssetReference&) noexcept = default;
+        friend void swap(AssetReference& left, AssetReference& right) noexcept
+        {
+            using std::swap;
+            swap(left.m_Id, right.m_Id);
+            swap(left.m_AssetPath, right.m_AssetPath);
+            swap(left.m_TypeHint, right.m_TypeHint);
+            swap(left.m_Path, right.m_Path);
+        }
 
         static std::string NormalizePath(std::string_view path);
 

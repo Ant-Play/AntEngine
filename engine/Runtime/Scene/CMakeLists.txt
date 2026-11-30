@@ -1,25 +1,43 @@
 add_library(AntScene STATIC
   Public/Actor.h
+  Public/ActorTypeCatalog.h
   Public/ActorComponent.h
   Public/ActorHandle.h
   Public/CameraComponent.h
   Public/DirectionalLightComponent.h
   Public/Level.h
+  Public/PreparedWorldReplacement.h
   Public/SceneLifecycle.h
+  Public/SceneObjectRegistry.h
   Public/SceneReflection.h
   Public/SceneComponent.h
   Public/StaticMeshComponent.h
   Public/World.h
+  Public/WorldAuthoringSnapshot.h
+  Public/WorldMutationBatch.h
   Private/Actor.cpp
+  Private/ActorTypeCatalog.cpp
   Private/ActorComponent.cpp
   Private/CameraComponent.cpp
   Private/DirectionalLightComponent.cpp
+  Private/DetachedSceneObjectValidator.h
   Private/Level.cpp
+  Private/PreparedWorldReplacement.cpp
+  Private/PreparedSceneObjectReferenceAccessBridge.h
+  Private/ReflectedSceneObjectTypeAccess.h
+  Private/ReflectedWorldMutationReferenceSource.cpp
   Private/SceneLifecycle.cpp
+  Private/SceneObjectRegistry.cpp
   Private/SceneReflection.cpp
   Private/SceneComponent.cpp
   Private/StaticMeshComponent.cpp
+  Private/TestSupport/PreparedWorldReplacementTestAccess.h
+  Private/TestSupport/WorldAuthoringSnapshotTestAccess.h
+  Private/TestSupport/WorldMutationBatchTestAccess.h
   Private/World.cpp
+  Private/WorldAuthoringSnapshot.cpp
+  Private/WorldMutationBatch.cpp
+  Private/WorldMutationExternalPublicationAuthorization.h
 )
 
 add_library(Ant::Scene ALIAS AntScene)

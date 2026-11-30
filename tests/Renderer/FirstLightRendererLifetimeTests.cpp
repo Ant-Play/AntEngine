@@ -281,9 +281,13 @@ TEST_CASE("FirstLightRenderer binds the swap chain to the window render surface"
     CHECK(initBody.find("window.GetRenderNativeHandle()") != std::string::npos);
     CHECK(initBody.find("swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle()") !=
         std::string::npos);
-    CHECK(initBody.find(
-              "m_Desc.m_DebugUI->Initialize(\n                window,\n                *m_Device,\n                *m_SwapChain,\n                m_Desc.m_DebugUIIniFilename)") !=
-        std::string::npos);
+    const auto initialize = initBody.find("desc.m_DebugUI->Initialize(");
+    const auto ini = initBody.find("m_Desc.m_DebugUIIniFilename)", initialize);
+    const auto retain = initBody.find("m_Desc.m_DebugUI = desc.m_DebugUI;", initialize);
+    REQUIRE(initialize != std::string::npos);
+    REQUIRE(ini != std::string::npos);
+    REQUIRE(retain != std::string::npos);
+    CHECK(ini < retain);
 }
 
 TEST_CASE("Interactive programs forward resize events to FirstLightRenderer", "[Renderer][Resize]")
@@ -555,7 +559,7 @@ TEST_CASE("Editor and Sandbox use separate DebugUI ini files", "[Renderer][Debug
 
     CHECK(rendererHeader.find("m_DebugUIIniFilename") != std::string::npos);
     CHECK(rendererSource.find("m_Desc.m_DebugUIIniFilename") != std::string::npos);
-    CHECK(rendererSource.find("m_Desc.m_DebugUI->Initialize(") != std::string::npos);
+    CHECK(rendererSource.find("desc.m_DebugUI->Initialize(") != std::string::npos);
     CHECK(editorListener.find("rendererDesc.m_DebugUIIniFilename = \"AntEditorDebugUI.ini\"") !=
         std::string::npos);
     CHECK(sandboxMain.find("rendererDesc.m_DebugUIIniFilename = \"AntSandboxDebugUI.ini\"") !=

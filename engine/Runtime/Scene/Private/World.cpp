@@ -1,6 +1,8 @@
 #include "World.h"
 
-#include <algorithm>
+#include "ActorTypeCatalog.h"
+
+#include <atomic>
 #include <limits>
 #include <stdexcept>
 #include <utility>
@@ -9,27 +11,72 @@ namespace Ant::Scene
 {
     namespace
     {
-        void SetReplacementErrorNoThrow(
-            WorldReplacementResult& result,
-            const char* message) noexcept
+        const WorldActorHandleRemapCollection::Storage
+            GEmptyWorldActorHandleRemaps;
+        const std::string GEmptyWorldReplacementErrorMessage;
+        std::atomic<std::uint64_t> GNextWorldAuthoringSnapshotIdentity{ 1 };
+
+        std::uint64_t AcquireWorldAuthoringSnapshotIdentity() noexcept
         {
-            try
+            std::uint64_t current =
+                GNextWorldAuthoringSnapshotIdentity.load(
+                    std::memory_order_relaxed);
+            const std::uint64_t exhausted =
+                std::numeric_limits<std::uint64_t>::max();
+            while (current != exhausted)
             {
-                result.m_ErrorMessage = message;
+                if (GNextWorldAuthoringSnapshotIdentity.compare_exchange_weak(
+                        current,
+                        current + 1,
+                        std::memory_order_relaxed,
+                        std::memory_order_relaxed))
+                {
+                    return current;
+                }
             }
-            catch (...)
-            {
-                result.m_ErrorMessage.clear();
-            }
+            return 0;
         }
 
-        std::size_t AddCapacityOrThrow(std::size_t left, std::size_t right)
+        const char* GetLegacyReplacementPrepareErrorMessage(
+            WorldReplacementPrepareError error) noexcept
         {
-            if (right > std::numeric_limits<std::size_t>::max() - left)
+            switch (error)
             {
-                throw std::length_error("world lifecycle warning capacity overflow");
+            case WorldReplacementPrepareError::SelfReplacement:
+                return "cannot replace a World with itself";
+            case WorldReplacementPrepareError::DestinationFrozenOrConsumed:
+                return "cannot replace contents of a frozen or consumed World";
+            case WorldReplacementPrepareError::DestinationReplacementInProgress:
+                return "cannot replace a World while another replacement is in progress";
+            case WorldReplacementPrepareError::DestinationOperationInProgress:
+                return "destination World operation is already in progress";
+            case WorldReplacementPrepareError::DestinationLifecycleCallback:
+                return "cannot replace a World during a lifecycle callback";
+            case WorldReplacementPrepareError::DestinationDeferredLifecycle:
+                return "cannot publish into a lifecycle-deferred World";
+            case WorldReplacementPrepareError::DestinationLifecycleRetirement:
+                return "cannot replace a World during lifecycle retirement";
+            case WorldReplacementPrepareError::SourceNotDeferred:
+                return "replacement World must use deferred lifecycle";
+            case WorldReplacementPrepareError::SourceFrozenOrConsumed:
+                return "replacement World is already in flight or consumed";
+            case WorldReplacementPrepareError::SourceOperationInProgress:
+                return "replacement World operation is already in progress";
+            case WorldReplacementPrepareError::TypeRegistryMismatch:
+                return "destination and replacement Worlds use different type registries";
+            case WorldReplacementPrepareError::None:
+            case WorldReplacementPrepareError::ActorTypeCatalogMismatch:
+            case WorldReplacementPrepareError::InvalidIdentity:
+            case WorldReplacementPrepareError::InvalidRegistry:
+            case WorldReplacementPrepareError::InvalidAuthoredOrder:
+            case WorldReplacementPrepareError::InvalidRoot:
+            case WorldReplacementPrepareError::InvalidHierarchy:
+            case WorldReplacementPrepareError::UnknownActorType:
+            case WorldReplacementPrepareError::CapacityOverflow:
+            case WorldReplacementPrepareError::AllocationFailed:
+                return "world replacement preparation failed";
             }
-            return left + right;
+            return "world replacement preparation failed";
         }
 
         class ScopedFlag final
@@ -54,14 +101,382 @@ namespace Ant::Scene
         };
     }
 
+    WorldActorHandleRemapCollection::WorldActorHandleRemapCollection(
+        const WorldActorHandleRemapCollection& other)
+    {
+        if (other.m_Storage != nullptr)
+        {
+            m_Storage = Ant::MakeUnique<Storage>(*other.m_Storage);
+        }
+    }
+
+    WorldActorHandleRemapCollection&
+    WorldActorHandleRemapCollection::operator=(
+        const WorldActorHandleRemapCollection& other)
+    {
+        if (this == &other)
+        {
+            return *this;
+        }
+
+        Ant::UniquePtr<Storage> replacement;
+        if (other.m_Storage != nullptr)
+        {
+            replacement = Ant::MakeUnique<Storage>(*other.m_Storage);
+        }
+        m_Storage = std::move(replacement);
+        return *this;
+    }
+
+    void WorldActorHandleRemapCollection::reserve(std::size_t capacity)
+    {
+        if (capacity != 0)
+        {
+            GetOrCreateStorage().reserve(capacity);
+        }
+    }
+
+    void WorldActorHandleRemapCollection::push_back(
+        WorldActorHandleRemap remap)
+    {
+        GetOrCreateStorage().push_back(std::move(remap));
+    }
+
+    void WorldActorHandleRemapCollection::clear() noexcept
+    {
+        if (m_Storage != nullptr)
+        {
+            m_Storage->clear();
+        }
+    }
+
+    bool WorldActorHandleRemapCollection::empty() const noexcept
+    {
+        return m_Storage == nullptr || m_Storage->empty();
+    }
+
+    std::size_t WorldActorHandleRemapCollection::size() const noexcept
+    {
+        return m_Storage != nullptr ? m_Storage->size() : 0;
+    }
+
+    std::size_t WorldActorHandleRemapCollection::capacity() const noexcept
+    {
+        return m_Storage != nullptr ? m_Storage->capacity() : 0;
+    }
+
+    WorldActorHandleRemap* WorldActorHandleRemapCollection::data()
+    {
+        return GetOrCreateStorage().data();
+    }
+
+    const WorldActorHandleRemap*
+    WorldActorHandleRemapCollection::data() const noexcept
+    {
+        return GetStorage().data();
+    }
+
+    WorldActorHandleRemap& WorldActorHandleRemapCollection::front()
+    {
+        return GetOrCreateStorage().front();
+    }
+
+    const WorldActorHandleRemap&
+    WorldActorHandleRemapCollection::front() const noexcept
+    {
+        return GetStorage().front();
+    }
+
+    WorldActorHandleRemap& WorldActorHandleRemapCollection::back()
+    {
+        return GetOrCreateStorage().back();
+    }
+
+    const WorldActorHandleRemap&
+    WorldActorHandleRemapCollection::back() const noexcept
+    {
+        return GetStorage().back();
+    }
+
+    WorldActorHandleRemap& WorldActorHandleRemapCollection::at(
+        std::size_t index)
+    {
+        return GetOrCreateStorage().at(index);
+    }
+
+    const WorldActorHandleRemap& WorldActorHandleRemapCollection::at(
+        std::size_t index) const
+    {
+        return GetStorage().at(index);
+    }
+
+    WorldActorHandleRemap& WorldActorHandleRemapCollection::operator[](
+        std::size_t index)
+    {
+        return GetOrCreateStorage()[index];
+    }
+
+    const WorldActorHandleRemap&
+    WorldActorHandleRemapCollection::operator[](
+        std::size_t index) const noexcept
+    {
+        return GetStorage()[index];
+    }
+
+    WorldActorHandleRemapCollection::iterator
+    WorldActorHandleRemapCollection::begin()
+    {
+        return GetOrCreateStorage().begin();
+    }
+
+    WorldActorHandleRemapCollection::iterator
+    WorldActorHandleRemapCollection::end()
+    {
+        return GetOrCreateStorage().end();
+    }
+
+    WorldActorHandleRemapCollection::const_iterator
+    WorldActorHandleRemapCollection::begin() const noexcept
+    {
+        return GetStorage().begin();
+    }
+
+    WorldActorHandleRemapCollection::const_iterator
+    WorldActorHandleRemapCollection::end() const noexcept
+    {
+        return GetStorage().end();
+    }
+
+    WorldActorHandleRemapCollection::const_iterator
+    WorldActorHandleRemapCollection::cbegin() const noexcept
+    {
+        return GetStorage().cbegin();
+    }
+
+    WorldActorHandleRemapCollection::const_iterator
+    WorldActorHandleRemapCollection::cend() const noexcept
+    {
+        return GetStorage().cend();
+    }
+
+    WorldActorHandleRemapCollection::operator Storage&()
+    {
+        return GetOrCreateStorage();
+    }
+
+    WorldActorHandleRemapCollection::operator const Storage&() const noexcept
+    {
+        return GetStorage();
+    }
+
+    WorldActorHandleRemapCollection::Storage&
+    WorldActorHandleRemapCollection::GetOrCreateStorage()
+    {
+        if (m_Storage == nullptr)
+        {
+            m_Storage = Ant::MakeUnique<Storage>();
+        }
+        return *m_Storage;
+    }
+
+    const WorldActorHandleRemapCollection::Storage&
+    WorldActorHandleRemapCollection::GetStorage() const noexcept
+    {
+        return m_Storage != nullptr
+            ? *m_Storage
+            : GEmptyWorldActorHandleRemaps;
+    }
+
+    WorldReplacementErrorMessage::WorldReplacementErrorMessage(
+        const WorldReplacementErrorMessage& other)
+        : m_StaticLiteral(other.m_StaticLiteral)
+    {
+        if (other.m_Storage != nullptr)
+        {
+            m_Storage = Ant::MakeUnique<std::string>(*other.m_Storage);
+            m_StaticLiteral = nullptr;
+        }
+    }
+
+    WorldReplacementErrorMessage& WorldReplacementErrorMessage::operator=(
+        const WorldReplacementErrorMessage& other)
+    {
+        if (this == &other)
+        {
+            return *this;
+        }
+
+        Ant::UniquePtr<std::string> replacement;
+        if (other.m_Storage != nullptr)
+        {
+            replacement = Ant::MakeUnique<std::string>(*other.m_Storage);
+        }
+        m_Storage = std::move(replacement);
+        m_StaticLiteral = other.m_StaticLiteral;
+        return *this;
+    }
+
+    WorldReplacementErrorMessage& WorldReplacementErrorMessage::operator=(
+        const char* message)
+    {
+        Ant::UniquePtr<std::string> replacement =
+            Ant::MakeUnique<std::string>(message != nullptr ? message : "");
+        m_Storage = std::move(replacement);
+        m_StaticLiteral = nullptr;
+        return *this;
+    }
+
+    WorldReplacementErrorMessage& WorldReplacementErrorMessage::operator=(
+        std::string message)
+    {
+        Ant::UniquePtr<std::string> replacement =
+            Ant::MakeUnique<std::string>(std::move(message));
+        m_Storage = std::move(replacement);
+        m_StaticLiteral = nullptr;
+        return *this;
+    }
+
+    void WorldReplacementErrorMessage::clear() noexcept
+    {
+        m_Storage.reset();
+        m_StaticLiteral = nullptr;
+    }
+
+    bool WorldReplacementErrorMessage::empty() const noexcept
+    {
+        return GetView().empty();
+    }
+
+    WorldReplacementErrorMessage::size_type
+    WorldReplacementErrorMessage::size() const noexcept
+    {
+        return GetView().size();
+    }
+
+    WorldReplacementErrorMessage::size_type
+    WorldReplacementErrorMessage::length() const noexcept
+    {
+        return GetView().length();
+    }
+
+    const char* WorldReplacementErrorMessage::c_str() const noexcept
+    {
+        if (m_Storage != nullptr)
+        {
+            return m_Storage->c_str();
+        }
+        return m_StaticLiteral != nullptr ? m_StaticLiteral : "";
+    }
+
+    const char* WorldReplacementErrorMessage::data() const noexcept
+    {
+        return c_str();
+    }
+
+    WorldReplacementErrorMessage::size_type
+    WorldReplacementErrorMessage::find(
+        std::string_view value,
+        size_type position) const noexcept
+    {
+        return GetView().find(value, position);
+    }
+
+    WorldReplacementErrorMessage::size_type
+    WorldReplacementErrorMessage::find(
+        char value,
+        size_type position) const noexcept
+    {
+        return GetView().find(value, position);
+    }
+
+    char WorldReplacementErrorMessage::operator[](
+        size_type index) const noexcept
+    {
+        return GetView()[index];
+    }
+
+    WorldReplacementErrorMessage::operator const std::string&() const
+    {
+        return GetStorage();
+    }
+
+    bool operator==(
+        const WorldReplacementErrorMessage& left,
+        std::string_view right) noexcept
+    {
+        return left.GetView() == right;
+    }
+
+    bool operator==(
+        std::string_view left,
+        const WorldReplacementErrorMessage& right) noexcept
+    {
+        return left == right.GetView();
+    }
+
+    void WorldReplacementErrorMessage::AssignStaticLiteral(
+        const char* message) noexcept
+    {
+        m_Storage.reset();
+        m_StaticLiteral = message;
+    }
+
+    std::string_view WorldReplacementErrorMessage::GetView() const noexcept
+    {
+        if (m_Storage != nullptr)
+        {
+            return *m_Storage;
+        }
+        return m_StaticLiteral != nullptr
+            ? std::string_view(m_StaticLiteral)
+            : std::string_view();
+    }
+
+    std::string& WorldReplacementErrorMessage::GetOrCreateStorage() const
+    {
+        if (m_Storage == nullptr)
+        {
+            m_Storage = Ant::MakeUnique<std::string>(
+                m_StaticLiteral != nullptr ? m_StaticLiteral : "");
+        }
+        return *m_Storage;
+    }
+
+    const std::string& WorldReplacementErrorMessage::GetStorage() const
+    {
+        return m_Storage != nullptr
+            ? *m_Storage
+            : (m_StaticLiteral == nullptr
+                ? GEmptyWorldReplacementErrorMessage
+                : GetOrCreateStorage());
+    }
+
     World::World(WorldLifecycleMode lifecycleMode)
-        : m_PersistentLevel(*this)
+        : m_SceneObjectRegistry(*this)
+        , m_PersistentLevel(*this)
+        , m_AuthoringSnapshotIdentity(
+            AcquireWorldAuthoringSnapshotIdentity())
         , m_LifecycleMode(lifecycleMode)
     {
     }
 
     World::~World() noexcept
     {
+        for (DestructionObserver* observer = m_DestructionObservers;
+             observer != nullptr;
+             observer = observer->m_Previous)
+        {
+            observer->m_bWorldAlive = false;
+        }
+        m_DestructionObservers = nullptr;
+
+        PublicOperationScope operationScope(*this);
+        ANT_CHECKF(
+            m_ActiveReplacementPermitId == 0,
+            "World destroyed while a replacement permit is armed");
+        ANT_CHECKF(
+            m_ActiveMutationBatchGeneration == 0,
+            "World destroyed while a mutation batch is active");
         SceneLifecycleDiagnostics diagnostics;
         EndPlayInternal(&diagnostics);
         m_PersistentLevel.Clear(&diagnostics);
@@ -69,8 +484,134 @@ namespace Ant::Scene
 
     ActorHandle World::SpawnActor(std::string name)
     {
+        PublicOperationScope operationScope(*this);
         CheckCanSpawnActor();
         return SpawnActorInternal(Ant::MakeUnique<Actor>(std::move(name)));
+    }
+
+    ActorHandle World::SpawnActorWithId(std::string name, SceneObjectId id)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (!id.IsValid())
+        {
+            return {};
+        }
+        return SpawnActorInternal(
+            Ant::MakeUnique<Actor>(std::move(name)),
+            id,
+            true,
+            false);
+    }
+
+    ActorHandle World::RestoreActor(std::string name, SceneObjectId id)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (!id.IsValid())
+        {
+            return {};
+        }
+        if (!m_SceneObjectRegistry.BeginRestore(id, SceneObjectKind::Actor))
+        {
+            return {};
+        }
+        try
+        {
+            const ActorHandle handle = SpawnActorInternal(
+                Ant::MakeUnique<Actor>(std::move(name)),
+                id,
+                true,
+                true);
+            m_SceneObjectRegistry.CancelRestore(id, SceneObjectKind::Actor);
+            return handle;
+        }
+        catch (...)
+        {
+            m_SceneObjectRegistry.CancelRestore(id, SceneObjectKind::Actor);
+            throw;
+        }
+    }
+
+    ActorHandle World::SpawnActorByType(
+        std::string_view reflectedTypeName,
+        std::string authoredName)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (m_ActorTypeCatalog == nullptr)
+        {
+            return {};
+        }
+        return SpawnActorInternal(
+            m_ActorTypeCatalog->CreateActor(
+                reflectedTypeName,
+                std::move(authoredName)));
+    }
+
+    ActorHandle World::SpawnActorByTypeWithId(
+        std::string_view reflectedTypeName,
+        std::string authoredName,
+        SceneObjectId id)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (m_ActorTypeCatalog == nullptr || !id.IsValid())
+        {
+            return {};
+        }
+        return SpawnActorInternal(
+            m_ActorTypeCatalog->CreateDetachedActorShell(
+                reflectedTypeName,
+                std::move(authoredName)),
+            id,
+            true,
+            false);
+    }
+
+    ActorHandle World::RestoreActorByType(
+        std::string_view reflectedTypeName,
+        std::string authoredName,
+        SceneObjectId id)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (m_ActorTypeCatalog == nullptr
+            || !id.IsValid()
+            || !m_SceneObjectRegistry.BeginRestore(
+                id,
+                SceneObjectKind::Actor))
+        {
+            return {};
+        }
+
+        try
+        {
+            Ant::UniquePtr<Actor> actor =
+                m_ActorTypeCatalog->CreateDetachedActorShell(
+                reflectedTypeName,
+                std::move(authoredName));
+            if (actor == nullptr)
+            {
+                m_SceneObjectRegistry.CancelRestore(
+                    id,
+                    SceneObjectKind::Actor);
+                return {};
+            }
+
+            const ActorHandle handle = SpawnActorInternal(
+                std::move(actor),
+                id,
+                true,
+                true);
+            m_SceneObjectRegistry.CancelRestore(id, SceneObjectKind::Actor);
+            return handle;
+        }
+        catch (...)
+        {
+            m_SceneObjectRegistry.CancelRestore(id, SceneObjectKind::Actor);
+            throw;
+        }
     }
 
     Actor* World::ResolveActor(ActorHandle handle) noexcept
@@ -87,17 +628,40 @@ namespace Ant::Scene
         return m_PersistentLevel.ResolveActor(handle);
     }
 
+    ActorComponent* World::ResolveComponent(
+        ActorHandle owner,
+        ComponentHandle component) noexcept
+    {
+        Actor* actor = ResolveActor(owner);
+        return actor != nullptr ? actor->ResolveComponent(component) : nullptr;
+    }
+
+    const ActorComponent* World::ResolveComponent(
+        ActorHandle owner,
+        ComponentHandle component) const noexcept
+    {
+        const Actor* actor = ResolveActor(owner);
+        return actor != nullptr ? actor->ResolveComponent(component) : nullptr;
+    }
+
     bool World::DestroyActor(ActorHandle handle)
     {
+        PublicOperationScope operationScope(*this);
         if (!CanMutateActorStructure())
         {
             return false;
         }
-        return m_PersistentLevel.DestroyActor(handle);
+        if (!m_PersistentLevel.DestroyActor(handle))
+        {
+            return false;
+        }
+        AdvanceMutationRevision();
+        return true;
     }
 
     void World::ProcessPendingDestroy()
     {
+        PublicOperationScope operationScope(*this);
         if (!CanMutateActorStructure())
         {
             return;
@@ -134,11 +698,17 @@ namespace Ant::Scene
 
     void World::EndFrame()
     {
+        PublicOperationScope operationScope(*this);
         ProcessPendingDestroy();
     }
 
     void World::BeginPlay()
     {
+        PublicOperationScope operationScope(*this);
+        if (!CanRunPublicLifecycle())
+        {
+            return;
+        }
         BeginPlayInternal(nullptr);
     }
 
@@ -163,7 +733,8 @@ namespace Ant::Scene
 
     void World::Tick(double deltaSeconds)
     {
-        if (!m_bHasBegunPlay)
+        PublicOperationScope operationScope(*this);
+        if (!CanRunPublicLifecycle() || !m_bHasBegunPlay)
         {
             return;
         }
@@ -173,6 +744,11 @@ namespace Ant::Scene
 
     void World::EndPlay()
     {
+        PublicOperationScope operationScope(*this);
+        if (!CanRunPublicLifecycle())
+        {
+            return;
+        }
         EndPlayInternal(nullptr);
     }
 
@@ -198,198 +774,19 @@ namespace Ant::Scene
 
     WorldReplacementResult World::ReplaceContents(World&& replacement) noexcept
     {
-        WorldReplacementResult result;
-        if (this == &replacement)
+        WorldReplacementPreparation preparation =
+            PrepareReplacement(std::move(replacement));
+        if (!preparation)
         {
-            SetReplacementErrorNoThrow(result, "cannot replace a World with itself");
-            return result;
-        }
-        if (m_bReplacementSourceInFlight || m_bContentsConsumed)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "cannot replace contents of a frozen or consumed World");
-            return result;
-        }
-        if (m_bContentsReplacementInProgress)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "cannot replace a World while another replacement is in progress");
-            return result;
-        }
-        if (m_LifecycleCallbackDepth != 0)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "cannot replace a World during a lifecycle callback");
-            return result;
-        }
-        if (m_LifecycleMode == WorldLifecycleMode::Deferred)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "cannot publish into a lifecycle-deferred World");
-            return result;
-        }
-        if (m_bLifecycleDispatchSuppressed)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "cannot replace a World during lifecycle retirement");
-            return result;
-        }
-        if (replacement.m_LifecycleMode != WorldLifecycleMode::Deferred)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "replacement World must use deferred lifecycle");
-            return result;
-        }
-        if (replacement.m_bReplacementSourceInFlight
-            || replacement.m_bContentsConsumed)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "replacement World is already in flight or consumed");
-            return result;
-        }
-        if (m_TypeRegistry != nullptr
-            && replacement.m_TypeRegistry != nullptr
-            && m_TypeRegistry != replacement.m_TypeRegistry)
-        {
-            SetReplacementErrorNoThrow(
-                result,
-                "destination and replacement Worlds use different type registries");
+            WorldReplacementResult result;
+            result.m_ErrorMessage.AssignStaticLiteral(
+                GetLegacyReplacementPrepareErrorMessage(
+                    preparation.GetError()));
             return result;
         }
 
-        ScopedFlag sourceInFlight(replacement.m_bReplacementSourceInFlight);
-
-        const bool bResumePlay = m_bHasBegunPlay || m_bBeginPlayPending;
-        const Ant::Reflection::TypeRegistry* const publishedTypeRegistry =
-            m_TypeRegistry != nullptr ? m_TypeRegistry : replacement.m_TypeRegistry;
-        bool bReplacementHasPendingDestroy = false;
-
-        try
-        {
-            const std::size_t publishedSlotCount = std::max(
-                m_PersistentLevel.m_ActorSlots.size(),
-                replacement.m_PersistentLevel.m_ActorSlots.size());
-            replacement.m_PersistentLevel.EnsureActorRecycleCapacity(
-                publishedSlotCount);
-            replacement.m_PersistentLevel.m_ActorSlots.resize(publishedSlotCount);
-            replacement.m_PersistentLevel.m_FreeActorSlots.clear();
-            result.m_HandleRemaps.reserve(
-                replacement.m_PersistentLevel.m_ActorCount);
-
-            const std::size_t warningCapacity = AddCapacityOrThrow(
-                m_PersistentLevel.GetLifecycleWarningCapacity(),
-                replacement.m_PersistentLevel.GetLifecycleWarningCapacity());
-            result.m_LifecycleDiagnostics.Reserve(warningCapacity);
-
-            for (std::uint32_t slotIndex = 0;
-                 slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size();
-                 ++slotIndex)
-            {
-                Level::ActorSlot& slot =
-                    replacement.m_PersistentLevel.m_ActorSlots[slotIndex];
-                const ActorHandle stagingHandle(slotIndex, slot.m_Generation);
-
-                if (slot.m_Actor != nullptr)
-                {
-                    bReplacementHasPendingDestroy =
-                        bReplacementHasPendingDestroy
-                        || slot.m_Actor->IsPendingKill();
-                    result.m_HandleRemaps.push_back(WorldActorHandleRemap{
-                        .m_StagingHandle = stagingHandle,
-                        .m_PublishedHandle = ActorHandle(slotIndex, slot.m_Generation),
-                    });
-                }
-                else
-                {
-                    replacement.m_PersistentLevel.m_FreeActorSlots.push_back(slotIndex);
-                }
-            }
-        }
-        catch (...)
-        {
-            result.m_HandleRemaps.clear();
-            SetReplacementErrorNoThrow(
-                result,
-                "world replacement preparation failed");
-            return result;
-        }
-
-        result.m_bPublished = true;
-        replacement.m_bContentsConsumed = true;
-        m_bContentsReplacementInProgress = true;
-        // Retirement callbacks may mutate the old World. Keep actors and
-        // components created by those callbacks lifecycle-silent so retired
-        // resources cannot overlap the replacement's activation.
-        m_bLifecycleDispatchSuppressed = true;
-        EndPlayInternal(&result.m_LifecycleDiagnostics);
-        m_PersistentLevel.UnregisterComponents(&result.m_LifecycleDiagnostics);
-
-        std::size_t remapIndex = 0;
-        for (std::uint32_t slotIndex = 0;
-             slotIndex < replacement.m_PersistentLevel.m_ActorSlots.size();
-             ++slotIndex)
-        {
-            Level::ActorSlot& slot =
-                replacement.m_PersistentLevel.m_ActorSlots[slotIndex];
-            if (slotIndex < m_PersistentLevel.m_ActorSlots.size())
-            {
-                slot.m_Generation =
-                    m_PersistentLevel.m_ActorSlots[slotIndex].m_Generation;
-                Level::AdvanceGeneration(slot.m_Generation);
-            }
-
-            if (slot.m_Actor != nullptr)
-            {
-                result.m_HandleRemaps[remapIndex].m_PublishedHandle =
-                    ActorHandle(slotIndex, slot.m_Generation);
-                ++remapIndex;
-            }
-        }
-
-        using std::swap;
-        swap(m_PersistentLevel.m_ActorSlots, replacement.m_PersistentLevel.m_ActorSlots);
-        swap(m_PersistentLevel.m_FreeActorSlots, replacement.m_PersistentLevel.m_FreeActorSlots);
-        swap(m_PersistentLevel.m_ActorCount, replacement.m_PersistentLevel.m_ActorCount);
-
-        for (std::uint32_t slotIndex = 0;
-             slotIndex < m_PersistentLevel.m_ActorSlots.size();
-             ++slotIndex)
-        {
-            Level::ActorSlot& slot = m_PersistentLevel.m_ActorSlots[slotIndex];
-            if (slot.m_Actor != nullptr)
-            {
-                const ActorHandle publishedHandle(slotIndex, slot.m_Generation);
-                slot.m_Actor->SetWorldAndHandle(
-                    this,
-                    publishedHandle);
-            }
-        }
-        if (bReplacementHasPendingDestroy)
-        {
-            m_bPendingDestroyFlushRequested = true;
-        }
-
-        m_TypeRegistry = publishedTypeRegistry;
-        m_bLifecycleDispatchSuppressed = false;
-        m_PersistentLevel.RegisterComponents(&result.m_LifecycleDiagnostics);
-        if (bResumePlay)
-        {
-            BeginPlayInternal(&result.m_LifecycleDiagnostics);
-        }
-        replacement.m_PersistentLevel.Clear(&result.m_LifecycleDiagnostics);
-        if (m_bPendingDestroyFlushRequested)
-        {
-            ProcessPendingDestroyInternal(&result.m_LifecycleDiagnostics);
-        }
-        m_bContentsReplacementInProgress = false;
-        return result;
+        return CommitPreparedReplacement(
+            std::move(preparation.GetValue()));
     }
 
     const Level& World::GetPersistentLevel() const noexcept
@@ -410,7 +807,24 @@ namespace Ant::Scene
 
     void World::SetTypeRegistry(const Ant::Reflection::TypeRegistry* registry) noexcept
     {
+        PublicOperationScope operationScope(*this);
+        if (!CanRebindServices())
+        {
+            return;
+        }
+        if (m_TypeRegistry == registry)
+        {
+            return;
+        }
+
         m_TypeRegistry = registry;
+        if (m_ActorTypeCatalog != nullptr
+            && (registry == nullptr
+                || !m_ActorTypeCatalog->IsFrozenAgainst(*registry)))
+        {
+            m_ActorTypeCatalog = nullptr;
+        }
+        AdvanceMutationRevision();
     }
 
     const Ant::Reflection::TypeRegistry* World::GetTypeRegistry() const noexcept
@@ -418,10 +832,93 @@ namespace Ant::Scene
         return m_TypeRegistry;
     }
 
-    ActorHandle World::SpawnActorInternal(Ant::UniquePtr<Actor> actor)
+    bool World::SetActorTypeCatalog(
+        const ActorTypeCatalog* catalog) noexcept
+    {
+        PublicOperationScope operationScope(*this);
+        if (!CanRebindServices())
+        {
+            return false;
+        }
+        if (m_ActorTypeCatalog == catalog)
+        {
+            return true;
+        }
+        if (catalog != nullptr
+            && (m_TypeRegistry == nullptr
+                || !catalog->IsFrozenAgainst(*m_TypeRegistry)))
+        {
+            return false;
+        }
+
+        m_ActorTypeCatalog = catalog;
+        AdvanceMutationRevision();
+        return true;
+    }
+
+    const ActorTypeCatalog* World::GetActorTypeCatalog() const noexcept
+    {
+        return m_ActorTypeCatalog;
+    }
+
+    std::uint64_t World::GetMutationRevision() const noexcept
+    {
+        return m_MutationRevision;
+    }
+
+    const SceneObjectRegistry& World::GetSceneObjectRegistry() const noexcept
+    {
+        return m_SceneObjectRegistry;
+    }
+
+    bool World::ReserveSceneObjectId(SceneObjectId id) noexcept
+    {
+        PublicOperationScope operationScope(*this);
+        if (!CanMutateActorStructure() || !m_SceneObjectRegistry.Reserve(id))
+        {
+            return false;
+        }
+        AdvanceMutationRevision();
+        return true;
+    }
+
+    bool World::ReleaseSceneObjectIdReservation(SceneObjectId id) noexcept
+    {
+        PublicOperationScope operationScope(*this);
+        if (!CanMutateActorStructure()
+            || !m_SceneObjectRegistry.ReleaseReservation(id))
+        {
+            return false;
+        }
+        AdvanceMutationRevision();
+        return true;
+    }
+
+    bool World::IsSceneObjectIdReserved(SceneObjectId id) const noexcept
+    {
+        return m_SceneObjectRegistry.IsReserved(id);
+    }
+
+    ActorHandle World::SpawnActorInternal(
+        Ant::UniquePtr<Actor> actor,
+        SceneObjectId explicitId,
+        bool bHasExplicitId,
+        bool bRestore)
     {
         CheckCanSpawnActor();
+        if (!actor || (bHasExplicitId && !explicitId.IsValid()))
+        {
+            return {};
+        }
+        if (bHasExplicitId)
+        {
+            actor->SetSceneObjectId(explicitId);
+        }
 
+        const bool bReusedActorSlot =
+            !m_PersistentLevel.m_FreeActorSlots.empty();
+        const std::uint32_t previousNextFreshGeneration =
+            m_PersistentLevel.m_NextFreshActorGeneration;
         const ActorHandle handle = m_PersistentLevel.AddActor(std::move(actor));
         Actor* spawnedActor = m_PersistentLevel.ResolveActor(handle);
         if (spawnedActor == nullptr)
@@ -429,29 +926,192 @@ namespace Ant::Scene
             return handle;
         }
 
+        bool bLifecycleMayHaveObservedHandle = false;
         try
         {
+            if (!m_SceneObjectRegistry.RegisterActor(
+                    spawnedActor->GetSceneObjectId(),
+                    handle,
+                    bRestore))
+            {
+                RollbackUnpublishedActor(
+                    handle,
+                    bReusedActorSlot,
+                    previousNextFreshGeneration);
+                return {};
+            }
+            spawnedActor->m_bSceneObjectRegistered = true;
+            if (!spawnedActor->RegisterComponentIdentities())
+            {
+                RollbackUnpublishedActor(
+                    handle,
+                    bReusedActorSlot,
+                    previousNextFreshGeneration);
+                return {};
+            }
             if (!IsLifecycleDeferred())
             {
+                bLifecycleMayHaveObservedHandle =
+                    spawnedActor->GetComponentCount() != 0;
                 spawnedActor->RegisterComponents();
             }
             if (m_bHasBegunPlay || m_bBeginPlayTraversalActive)
             {
+                bLifecycleMayHaveObservedHandle = true;
                 spawnedActor->DispatchBeginPlay();
+            }
+            if (bRestore
+                && !m_SceneObjectRegistry.ConsumeReservation(
+                    spawnedActor->GetSceneObjectId(),
+                    SceneObjectKind::Actor))
+            {
+                if (bLifecycleMayHaveObservedHandle)
+                {
+                    m_PersistentLevel.RollbackAddedActor(handle);
+                    AdvanceMutationRevision();
+                }
+                else
+                {
+                    RollbackUnpublishedActor(
+                        handle,
+                        bReusedActorSlot,
+                        previousNextFreshGeneration);
+                }
+                return {};
             }
         }
         catch (...)
         {
-            m_PersistentLevel.RollbackAddedActor(handle);
+            if (bLifecycleMayHaveObservedHandle)
+            {
+                m_PersistentLevel.RollbackAddedActor(handle);
+                AdvanceMutationRevision();
+            }
+            else
+            {
+                RollbackUnpublishedActor(
+                    handle,
+                    bReusedActorSlot,
+                    previousNextFreshGeneration);
+            }
             throw;
         }
 
+        AdvanceMutationRevision();
         return handle;
+    }
+
+    void World::RollbackUnpublishedActor(
+        ActorHandle handle,
+        bool bReusedSlot,
+        std::uint32_t previousNextFreshGeneration) noexcept
+    {
+        m_PersistentLevel.RollbackAddedActor(handle);
+        if (bReusedSlot)
+        {
+            m_PersistentLevel.m_ActorSlots[handle.m_Index].m_Generation =
+                handle.m_Generation;
+            return;
+        }
+
+        m_PersistentLevel.m_FreeActorSlots.pop_back();
+        m_PersistentLevel.m_ActorSlots.pop_back();
+        m_PersistentLevel.m_NextFreshActorGeneration =
+            previousNextFreshGeneration;
     }
 
     bool World::CanMutateActorStructure() const noexcept
     {
-        return !m_bReplacementSourceInFlight && !m_bContentsConsumed;
+        if (m_bReplacementSourceInFlight
+            || m_bContentsConsumed
+            || m_CandidateDiscardDepth != 0
+            || m_ActiveReplacementPermitId != 0
+            || m_ActiveMutationBatchGeneration != 0)
+        {
+            return false;
+        }
+        if (m_ReplacementPhase == ReplacementPhase::Idle)
+        {
+            return !m_bContentsReplacementInProgress;
+        }
+        return (m_ReplacementPhase == ReplacementPhase::RetiringCallbacks
+                || m_ReplacementPhase
+                    == ReplacementPhase::ActivatingCallbacks)
+            && m_LifecycleCallbackDepth != 0;
+    }
+
+    bool World::CanRebindServices() const noexcept
+    {
+        return CanMutateActorStructure()
+            && m_ReplacementPhase == ReplacementPhase::Idle
+            && m_MutationBatchPhase == MutationBatchPhase::Idle
+            && !m_bContentsReplacementInProgress;
+    }
+
+    bool World::CanMutateAuthoredProperty() const noexcept
+    {
+        if (m_ActiveMutationBatchGeneration != 0
+            || m_MutationBatchPhase != MutationBatchPhase::Idle)
+        {
+            return false;
+        }
+        return CanMutateActorStructure();
+    }
+
+    void World::NotifySerializedAuthoredPropertyChanged() noexcept
+    {
+        if (m_LifecycleMode == WorldLifecycleMode::Deferred)
+        {
+            return;
+        }
+        AdvanceMutationRevision();
+    }
+
+    bool World::CanRunPublicLifecycle() const noexcept
+    {
+        return !m_bReplacementSourceInFlight
+            && !m_bContentsConsumed
+            && m_CandidateDiscardDepth == 0
+            && m_ActiveReplacementPermitId == 0
+            && m_ActiveMutationBatchGeneration == 0
+            && m_ReplacementPhase == ReplacementPhase::Idle
+            && m_MutationBatchPhase == MutationBatchPhase::Idle
+            && !m_bContentsReplacementInProgress
+            && m_LifecycleCallbackDepth == 0;
+    }
+
+    bool World::CanInvokePublicVisitor() const noexcept
+    {
+        if (m_CandidateDiscardDepth != 0
+            || m_ActiveReplacementPermitId != 0)
+        {
+            return false;
+        }
+        if (m_ReplacementPhase == ReplacementPhase::Idle)
+        {
+            return true;
+        }
+        return (m_ReplacementPhase == ReplacementPhase::RetiringCallbacks
+                || m_ReplacementPhase
+                    == ReplacementPhase::ActivatingCallbacks)
+            && m_LifecycleCallbackDepth != 0;
+    }
+
+    void World::AdvanceMutationRevision() noexcept
+    {
+        ANT_CHECKF(
+            m_ActiveReplacementPermitId == 0
+                && m_ActiveMutationBatchGeneration == 0,
+            "World mutation bypassed an armed publication gate");
+        if (m_ReplacementPhase == ReplacementPhase::ActivatingCallbacks)
+        {
+            m_bAuthoredMutationDuringActivation = true;
+        }
+        ++m_MutationRevision;
+        if (m_MutationRevision == 0)
+        {
+            m_MutationRevision = 1;
+        }
     }
 
     void World::CheckCanSpawnActor() const

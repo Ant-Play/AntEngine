@@ -907,14 +907,17 @@ namespace Ant::D3D12
             ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         }
         ImGuiIO& io = ImGui::GetIO();
-        if (io.IniFilename != nullptr)
+        if (m_bImGuiInitialized && io.IniFilename != nullptr)
         {
             ImGui::SaveIniSettingsToDisk(io.IniFilename);
         }
 
-        if (m_bImGuiInitialized)
+        if (io.BackendRendererUserData != nullptr)
         {
             ImGui_ImplDX12_Shutdown();
+        }
+        if (io.BackendPlatformUserData != nullptr)
+        {
             ImGui_ImplWin32_Shutdown();
         }
 

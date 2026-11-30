@@ -1,13 +1,47 @@
 #include "MaterialAsset.h"
 #include "TextureAsset.h"
+#include "AssetReflection.h"
+#include "AssetReference.h"
+#include "PropertyInfo.h"
+#include "PropertyValue.h"
+#include "TypeRegistry.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <cstdint>
+#include <filesystem>
+#include <fstream>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
+
+namespace
+{
+    std::string ReadSourceFile(const std::filesystem::path& path)
+    {
+        std::ifstream input(path, std::ios::binary);
+        REQUIRE(input.is_open());
+        std::ostringstream contents;
+        contents << input.rdbuf();
+        REQUIRE_FALSE(input.bad());
+        return contents.str();
+    }
+}
+
+TEST_CASE("Asset metadata delegates atomic publication to Core", "[Asset][Contracts][AtomicFile]")
+{
+    const std::filesystem::path source =
+        std::filesystem::path(ANT_ASSET_PRIVATE_DIR) / "AssetMetadata.cpp";
+    const std::string text = ReadSourceFile(source);
+
+    CHECK(text.find("#include \"IO/AtomicFileWriter.h\"") != std::string::npos);
+    CHECK(text.find("AtomicFileWriter::Write") != std::string::npos);
+    CHECK(text.find("MoveFileExW") == std::string::npos);
+    CHECK(text.find("PendingTemporaryFile") == std::string::npos);
+    CHECK(text.find("WriteTemporaryFileExclusive") == std::string::npos);
+}
 
 TEST_CASE("TextureAsset stores immutable RGBA8 pixel data and metadata", "[Asset][Texture]")
 {
@@ -110,4 +144,32 @@ TEST_CASE("MaterialAsset stores base color and optional albedo texture reference
     const Ant::Asset::AssetHandle replacementHandle(1, 1);
     material.SetLoadedAlbedoTextureHandle(replacementHandle);
     CHECK(material.GetLoadedAlbedoTextureHandle() == replacementHandle);
+}
+
+TEST_CASE(
+    "AssetReference Path reflection parses before assignment",
+    "[Asset][Reflection][Task4][PathPolicy]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
+    const Ant::Reflection::TypeInfo* type = registry.FindType("AssetReference");
+    REQUIRE(type != nullptr);
+    const Ant::Reflection::PropertyInfo* path = type->FindProperty("Path");
+    REQUIRE(path != nullptr);
+    CHECK(path->GetTransactionPolicy()
+        == Ant::Reflection::PropertyTransactionPolicy::AutomaticValue);
+
+    Ant::Asset::AssetReference reference("asset://Game/Original.antasset");
+    const Ant::Reflection::PropertyAccessResult invalid = path->SetValue(
+        &reference,
+        Ant::Reflection::PropertyValue::FromString("not-an-asset-reference"));
+    CHECK_FALSE(invalid.m_bSuccess);
+    CHECK(reference.GetPath() == "asset://Game/Original.antasset");
+
+    const Ant::Reflection::PropertyAccessResult valid = path->SetValue(
+        &reference,
+        Ant::Reflection::PropertyValue::FromString(
+            "asset://Game/Updated.antasset"));
+    REQUIRE(valid.m_bSuccess);
+    CHECK(reference.GetPath() == "asset://Game/Updated.antasset");
 }

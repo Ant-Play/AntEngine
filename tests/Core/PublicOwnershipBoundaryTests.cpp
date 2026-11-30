@@ -6,6 +6,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 #include <vector>
 
 namespace
@@ -127,6 +128,38 @@ namespace
 
         return false;
     }
+
+    bool ContainsForbiddenSceneCMakeTarget(std::string_view source)
+    {
+        const auto isTargetTokenCharacter = [](char character)
+        {
+            return (character >= 'a' && character <= 'z') ||
+                   (character >= 'A' && character <= 'Z') ||
+                   (character >= '0' && character <= '9') ||
+                   character == '_' || character == ':' || character == '.' ||
+                   character == '+' || character == '-';
+        };
+
+        for (const std::string_view target : { "Ant::Scene", "AntScene" })
+        {
+            std::size_t position = 0;
+            while ((position = source.find(target, position)) != std::string_view::npos)
+            {
+                const std::size_t afterTarget = position + target.size();
+                const bool bHasTokenBefore =
+                    position > 0 && isTargetTokenCharacter(source[position - 1]);
+                const bool bHasTokenAfter =
+                    afterTarget < source.size() && isTargetTokenCharacter(source[afterTarget]);
+                if (!bHasTokenBefore && !bHasTokenAfter)
+                {
+                    return true;
+                }
+                position = afterTarget;
+            }
+        }
+
+        return false;
+    }
 }
 
 TEST_CASE("Log public header depends on shared formatting, not assertions", "[Core][Ownership]")
@@ -180,4 +213,128 @@ TEST_CASE("Runtime public headers do not expose STL smart pointer ownership", "[
     }
 
     CHECK(hits.empty());
+}
+
+TEST_CASE(
+    "SceneObjectId has one Core-owned public header and legacy DTOs name their header",
+    "[Core][Ownership][SceneObjectId]")
+{
+    const std::filesystem::path root = ANT_ENGINE_SOURCE_DIR;
+    std::vector<std::filesystem::path> sceneObjectIdHeaders;
+
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::recursive_directory_iterator(root / "engine"))
+    {
+        if (entry.is_regular_file() && IsPublicPath(entry.path()) &&
+            entry.path().filename() == "SceneObjectId.h")
+        {
+            sceneObjectIdHeaders.push_back(entry.path().lexically_normal());
+        }
+    }
+
+    REQUIRE(sceneObjectIdHeaders.size() == 1);
+    CHECK(sceneObjectIdHeaders.front() ==
+          (root / "engine/Runtime/Core/Public/Identifiers/SceneObjectId.h").lexically_normal());
+
+    const std::filesystem::path serializationPublicDir = ANT_SERIALIZATION_PUBLIC_DIR;
+    const std::string sceneDocument = ReadTextFile(serializationPublicDir / "SceneDocument.h");
+    CHECK(sceneDocument.find("#include \"Identifiers/SceneObjectId.h\"") != std::string::npos);
+    CHECK(sceneDocument.find("LegacySceneObjectId") == std::string::npos);
+    for (const std::string_view legacyDtoHeader : {
+             "LegacySceneDocument.h",
+             "SerializationDiagnostics.h",
+             "SerializationResult.h",
+         })
+    {
+        const std::string source = ReadTextFile(serializationPublicDir / legacyDtoHeader);
+        INFO(std::string(legacyDtoHeader) + " must include LegacySceneObjectId.h");
+        CHECK(source.find("#include \"LegacySceneObjectId.h\"") != std::string::npos);
+        CHECK(source.find("#include \"SceneObjectId.h\"") == std::string::npos);
+    }
+}
+
+TEST_CASE(
+    "CMake Scene dependency detector recognizes exact alias and direct target tokens",
+    "[Core][Ownership][SceneBoundary][Detector]")
+{
+    CHECK(ContainsForbiddenSceneCMakeTarget(
+        "target_link_libraries(AntCore PRIVATE Ant::Scene)"));
+    CHECK(ContainsForbiddenSceneCMakeTarget(
+        "target_link_libraries(AntReflection PRIVATE AntScene)"));
+    CHECK_FALSE(ContainsForbiddenSceneCMakeTarget(
+        "add_executable(AntSceneTests SceneTests.cpp)"));
+    CHECK_FALSE(ContainsForbiddenSceneCMakeTarget(
+        "target_link_libraries(AntCore PRIVATE AntSceneTools)"));
+    CHECK_FALSE(ContainsForbiddenSceneCMakeTarget(
+        "target_link_libraries(AntCore PRIVATE MyAntScene)"));
+}
+
+TEST_CASE(
+    "Core and Reflection public boundaries do not depend on the Scene module",
+    "[Core][Ownership][SceneBoundary]")
+{
+    for (const std::filesystem::path moduleCmakePath : {
+             std::filesystem::path(ANT_CORE_CMAKE_PATH),
+             std::filesystem::path(ANT_REFLECTION_CMAKE_PATH),
+         })
+    {
+        const std::string source = ReadTextFile(moduleCmakePath);
+        INFO(moduleCmakePath.string() + " must not link Ant::Scene or AntScene");
+        CHECK_FALSE(ContainsForbiddenSceneCMakeTarget(source));
+    }
+
+    const std::filesystem::path root = ANT_ENGINE_SOURCE_DIR;
+    std::unordered_set<std::string> scenePublicHeaderNames;
+    for (const std::filesystem::directory_entry& entry :
+         std::filesystem::recursive_directory_iterator(
+             root / "engine/Runtime/Scene/Public"))
+    {
+        if (entry.is_regular_file() && IsHeader(entry.path()))
+        {
+            scenePublicHeaderNames.insert(entry.path().filename().string());
+        }
+    }
+
+    std::vector<std::string> forbiddenSceneIncludes;
+    for (const std::filesystem::path publicRoot : {
+             std::filesystem::path(ANT_CORE_PUBLIC_DIR),
+             std::filesystem::path(ANT_REFLECTION_PUBLIC_DIR),
+         })
+    {
+        for (const std::filesystem::directory_entry& entry :
+             std::filesystem::recursive_directory_iterator(publicRoot))
+        {
+            if (!entry.is_regular_file() || !IsHeader(entry.path()))
+            {
+                continue;
+            }
+
+            const std::string source = ReadTextFile(entry.path());
+            std::istringstream sourceLines(source);
+            std::string sourceLine;
+            while (std::getline(sourceLines, sourceLine))
+            {
+                const std::size_t includePosition = sourceLine.find("#include");
+                if (includePosition == std::string::npos)
+                {
+                    continue;
+                }
+
+                for (const std::string& sceneHeaderName : scenePublicHeaderNames)
+                {
+                    if (sourceLine.find(sceneHeaderName, includePosition) != std::string::npos)
+                    {
+                        forbiddenSceneIncludes.push_back(
+                            entry.path().string() + " includes " + sceneHeaderName);
+                    }
+                }
+            }
+        }
+    }
+
+    for (const std::string& forbiddenInclude : forbiddenSceneIncludes)
+    {
+        INFO(forbiddenInclude);
+    }
+    CHECK(forbiddenSceneIncludes.empty());
 }

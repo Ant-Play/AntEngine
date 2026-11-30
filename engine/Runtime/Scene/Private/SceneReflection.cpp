@@ -1,6 +1,11 @@
 #include "SceneReflection.h"
+#include "ScenePropertyValidation.h"
+#include "PreparedAuthoredPropertyAccess.h"
+#include "ReflectedSceneObjectTypeAccess.h"
 
 #include "Actor.h"
+#include "ActorTypeCatalog.h"
+#include "DetachedSceneObjectValidator.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "SceneComponent.h"
@@ -12,25 +17,60 @@
 #include "TypeId.h"
 #include "TypeInfo.h"
 
+#include <cmath>
 #include <map>
 #include <string>
+#include <stdexcept>
 #include <typeindex>
 #include <utility>
 
 namespace Ant::Scene
 {
+    SceneComponentTypeDescriptor::SceneComponentTypeDescriptor(
+        std::string reflectedTypeName,
+        Ant::Reflection::TypeId typeId,
+        std::type_index runtimeType)
+        : m_ReflectedTypeName(std::move(reflectedTypeName))
+        , m_TypeId(typeId)
+        , m_RuntimeType(runtimeType)
+    {
+    }
+
+    std::string_view SceneComponentTypeDescriptor::GetReflectedTypeName()
+        const noexcept
+    {
+        return m_ReflectedTypeName;
+    }
+
+    Ant::Reflection::TypeId SceneComponentTypeDescriptor::GetTypeId()
+        const noexcept
+    {
+        return m_TypeId;
+    }
+
+    std::type_index SceneComponentTypeDescriptor::GetRuntimeType()
+        const noexcept
+    {
+        return m_RuntimeType;
+    }
+
     namespace
     {
         struct ComponentCatalogEntry
         {
+            SceneComponentTypeDescriptor m_Descriptor;
             Ant::Reflection::TypeId m_TypeId;
             std::type_index m_RuntimeType;
             SceneComponentFactory m_Factory = nullptr;
         };
 
-        std::map<std::string, ComponentCatalogEntry>& ComponentCatalogByName()
+        std::map<std::string, ComponentCatalogEntry, std::less<>>&
+        ComponentCatalogByName()
         {
-            static std::map<std::string, ComponentCatalogEntry> catalog;
+            static std::map<
+                std::string,
+                ComponentCatalogEntry,
+                std::less<>> catalog;
             return catalog;
         }
 
@@ -72,17 +112,128 @@ namespace Ant::Scene
             return next;
         }
 
+        Ant::Reflection::PropertyValidationResult ValidateRelativeTransformValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            if (!value.AsTransform().IsValid())
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "relative transform must be finite and have a normalized rotation");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateFiniteColorValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const Ant::Math::LinearColor& color = value.AsLinearColor();
+            if (!IsFiniteSceneColor(color))
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "color channels must be finite");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateCameraFieldOfViewValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const double fieldOfViewYDegrees = value.AsDouble();
+            if (!std::isfinite(fieldOfViewYDegrees)
+                || fieldOfViewYDegrees <= 0.0
+                || fieldOfViewYDegrees >= 180.0)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "camera field of view must be finite and in (0, 180)");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateCameraAspectRatioValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const double aspectRatio = value.AsDouble();
+            if (!std::isfinite(aspectRatio) || aspectRatio <= 0.0)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "camera aspect ratio must be finite and positive");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateCameraNearClipPlaneValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const double nearClipPlane = value.AsDouble();
+            if (!std::isfinite(nearClipPlane) || nearClipPlane <= 0.0)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "camera near clip plane must be finite and positive");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateCameraFarClipPlaneValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const double farClipPlane = value.AsDouble();
+            if (!std::isfinite(farClipPlane) || farClipPlane <= 0.0)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "camera far clip plane must be finite and positive");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateCameraPerspectiveTuple(
+            double fieldOfViewYDegrees,
+            double aspectRatio,
+            double nearClipPlane,
+            double farClipPlane)
+        {
+            if (!std::isfinite(fieldOfViewYDegrees)
+                || !std::isfinite(aspectRatio)
+                || !std::isfinite(nearClipPlane)
+                || !std::isfinite(farClipPlane)
+                || fieldOfViewYDegrees <= 0.0
+                || fieldOfViewYDegrees >= 180.0
+                || aspectRatio <= 0.0
+                || nearClipPlane <= 0.0
+                || farClipPlane <= nearClipPlane)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "camera perspective tuple must satisfy 0 < FOV < 180, aspect > 0, near > 0, and far > near");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
+        Ant::Reflection::PropertyValidationResult ValidateNonNegativeFiniteFloatValue(
+            const Ant::Reflection::PropertyValue& value)
+        {
+            const float number = value.AsFloat();
+            if (!std::isfinite(number) || number < 0.0f)
+            {
+                return Ant::Reflection::PropertyValidationResult::Failure(
+                    "value must be finite and non-negative");
+            }
+            return Ant::Reflection::PropertyValidationResult::Success();
+        }
+
         Ant::Reflection::PropertyInfo AssetReferenceProperty(
             std::string name,
             Ant::Reflection::PropertyFlags flags,
             std::function<Ant::Asset::AssetReference(const StaticMeshComponent&)> getter,
             std::function<void(StaticMeshComponent&, Ant::Asset::AssetReference)> setter,
+            Ant::Reflection::PreparedPropertyWriteAccess<
+                StaticMeshComponent,
+                Ant::Asset::AssetReference> preparedAccess,
             Ant::Reflection::PropertyEditorMetadata metadata)
         {
-            return Ant::Reflection::PropertyInfo(
+            Ant::Reflection::PropertyInfo property(
                 std::move(name),
                 Ant::Reflection::PropertyValueType::AssetReference,
                 flags,
+                Ant::Reflection::PropertyTransactionPolicy::CustomChange,
                 [getter = std::move(getter)](const void* object)
                 {
                     const auto& component = *static_cast<const StaticMeshComponent*>(object);
@@ -101,23 +252,58 @@ namespace Ant::Scene
                     setter(component, reference.GetValue());
                     return Ant::Reflection::PropertyAccessResult::Success();
                 },
-                std::move(metadata));
+                std::move(metadata),
+                [](const Ant::Reflection::PropertyValue& value)
+                {
+                    const auto parsed = Ant::Asset::AssetReference::Parse(
+                        value.AsAssetReference().m_Path);
+                    return parsed.HasValue()
+                        ? Ant::Reflection::PropertyValidationResult::Success()
+                        : Ant::Reflection::PropertyValidationResult::Failure(
+                            parsed.GetError());
+                });
+            return Ant::Reflection::PropertyInfo::WithPreparedWrite<
+                StaticMeshComponent,
+                Ant::Asset::AssetReference>(
+                std::move(property),
+                preparedAccess,
+                [](const Ant::Reflection::PropertyValue& value)
+                {
+                    auto parsed = Ant::Asset::AssetReference::Parse(
+                        value.AsAssetReference().m_Path);
+                    if (!parsed.HasValue())
+                    {
+                        throw std::invalid_argument(parsed.GetError());
+                    }
+                    return std::move(parsed.GetValue());
+                });
         }
 
         void AddSceneComponentProperties(Ant::Reflection::TypeInfo& type)
         {
-            type.AddProperty(Ant::Reflection::PropertyInfo::Create<SceneComponent, Ant::Math::Transform>(
+            type.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<SceneComponent, Ant::Math::Transform>(
                 "RelativeTransform",
                 Ant::Reflection::PropertyValueType::Transform,
                 Ant::Reflection::PropertyFlags::Editable
                     | Ant::Reflection::PropertyFlags::Serializable
                     | Ant::Reflection::PropertyFlags::ScriptVisible,
+                Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
                 [](const SceneComponent& component) { return component.GetRelativeTransform(); },
                 [](SceneComponent& component, const Ant::Math::Transform& transform) { component.SetRelativeTransform(transform); },
+                Ant::Reflection::PreparedPropertyWriteAccess<
+                    SceneComponent,
+                    Ant::Math::Transform>{
+                    .m_CaptureAuthorization =
+                        &PreparedAuthoredPropertyAccess::
+                            CaptureComponentAuthorization,
+                    .m_Apply = &PreparedAuthoredPropertyAccess::
+                        ApplySceneRelativeTransform,
+                },
                 Ant::Reflection::PropertyEditorMetadata{
                     .m_DisplayName = "Relative Transform",
                     .m_Category = "Transform",
-                }));
+                },
+                &ValidateRelativeTransformValue));
         }
     }
 
@@ -180,6 +366,10 @@ namespace Ant::Scene
                 bNameInserted = byName.emplace(
                     typeName,
                     ComponentCatalogEntry{
+                        .m_Descriptor = SceneComponentTypeDescriptor(
+                            typeName,
+                            typeId,
+                            descriptor.m_RuntimeType),
                         .m_TypeId = typeId,
                         .m_RuntimeType = descriptor.m_RuntimeType,
                         .m_Factory = descriptor.m_Factory,
@@ -234,12 +424,20 @@ namespace Ant::Scene
             "Actor",
             "Scene",
             sizeof(Actor));
-        actorType.AddProperty(Ant::Reflection::PropertyInfo::Create<Actor, std::string>(
+        actorType.SetConstructible(true);
+        actorType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<Actor, std::string>(
             "DebugLabel",
             Ant::Reflection::PropertyValueType::String,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ScriptVisible,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const Actor& actor) { return actor.GetDebugLabel(); },
             [](Actor& actor, const std::string& label) { actor.SetDebugLabel(label); },
+            Ant::Reflection::PreparedPropertyWriteAccess<Actor, std::string>{
+                .m_CaptureAuthorization =
+                    &PreparedAuthoredPropertyAccess::CaptureActorAuthorization,
+                .m_Apply =
+                    &PreparedAuthoredPropertyAccess::ApplyActorDebugLabel,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Debug Label",
                 .m_Category = "Actor",
@@ -261,12 +459,22 @@ namespace Ant::Scene
             "ActorComponent",
             "Scene",
             sizeof(ActorComponent));
-        actorComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<ActorComponent, bool>(
+        actorComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<ActorComponent, bool>(
             "Active",
             Ant::Reflection::PropertyValueType::Bool,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const ActorComponent& component) { return component.IsActive(); },
             [](ActorComponent& component, bool bActive) { component.SetActive(bActive); },
+            Ant::Reflection::PreparedPropertyWriteAccess<
+                ActorComponent,
+                bool>{
+                .m_CaptureAuthorization =
+                    &PreparedAuthoredPropertyAccess::
+                        CaptureComponentAuthorization,
+                .m_Apply =
+                    &PreparedAuthoredPropertyAccess::ApplyComponentActive,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Active",
                 .m_Category = "Component",
@@ -311,6 +519,12 @@ namespace Ant::Scene
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
             [](const StaticMeshComponent& component) { return component.GetStaticMeshReference(); },
             [](StaticMeshComponent& component, Ant::Asset::AssetReference reference) { component.SetStaticMeshReference(std::move(reference)); },
+            Ant::Reflection::PreparedPropertyWriteAccess<
+                StaticMeshComponent,
+                Ant::Asset::AssetReference>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyStaticMeshReference,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Static Mesh",
                 .m_Category = "Mesh",
@@ -320,20 +534,37 @@ namespace Ant::Scene
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
             [](const StaticMeshComponent& component) { return component.GetMaterialReference(); },
             [](StaticMeshComponent& component, Ant::Asset::AssetReference reference) { component.SetMaterialReference(std::move(reference)); },
+            Ant::Reflection::PreparedPropertyWriteAccess<
+                StaticMeshComponent,
+                Ant::Asset::AssetReference>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyMaterialReference,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Material",
                 .m_Category = "Material",
             }));
-        meshComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<StaticMeshComponent, Ant::Math::LinearColor>(
+        meshComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<StaticMeshComponent, Ant::Math::LinearColor>(
             "MaterialBaseColor",
             Ant::Reflection::PropertyValueType::LinearColor,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ScriptVisible,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const StaticMeshComponent& component) { return component.GetMaterialBaseColor(); },
             [](StaticMeshComponent& component, const Ant::Math::LinearColor& baseColor) { component.SetMaterialBaseColor(baseColor); },
+            Ant::Reflection::PreparedPropertyWriteAccess<
+                StaticMeshComponent,
+                Ant::Math::LinearColor>{
+                .m_CaptureAuthorization =
+                    &PreparedAuthoredPropertyAccess::
+                        CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::
+                    ApplyMaterialBaseColor,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Material Base Color",
                 .m_Category = "Material",
-            }));
+            },
+            &ValidateFiniteColorValue));
         meshComponentType.AddFunction(Ant::Reflection::FunctionInfo(
             "SetMaterialBaseColor",
             Ant::Reflection::FunctionFlags::ScriptCallable,
@@ -341,6 +572,11 @@ namespace Ant::Scene
             Ant::Reflection::PropertyValueType::None,
             [](void* object, std::span<const Ant::Reflection::PropertyValue> arguments)
             {
+                const auto validation = ValidateFiniteColorValue(arguments[0]);
+                if (!validation.m_bSuccess)
+                {
+                    return Ant::Reflection::FunctionCallResult::Failure(validation.m_Message);
+                }
                 static_cast<StaticMeshComponent*>(object)->SetMaterialBaseColor(arguments[0].AsLinearColor());
                 return Ant::Reflection::FunctionCallResult::Success();
             }));
@@ -361,31 +597,117 @@ namespace Ant::Scene
             sizeof(CameraComponent));
         cameraComponentType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
         cameraComponentType.SetConstructible(true);
-        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<CameraComponent, double>(
+        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<CameraComponent, double>(
             "FieldOfViewYDegrees",
             Ant::Reflection::PropertyValueType::Double,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const CameraComponent& camera) { return camera.GetFieldOfViewYDegrees(); },
             [](CameraComponent& camera, double value)
             {
                 camera.SetPerspective(value, camera.GetAspectRatio(), camera.GetNearClipPlane(), camera.GetFarClipPlane());
             },
+            Ant::Reflection::PreparedPropertyWriteAccess<CameraComponent, double>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyCameraFieldOfView,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Field Of View",
                 .m_Category = "Camera",
+            },
+            &ValidateCameraFieldOfViewValue,
+            [](const void* object, const Ant::Reflection::PropertyValue& value)
+            {
+                const auto& camera = *static_cast<const CameraComponent*>(object);
+                return ValidateCameraPerspectiveTuple(
+                    value.AsDouble(),
+                    camera.GetAspectRatio(),
+                    camera.GetNearClipPlane(),
+                    camera.GetFarClipPlane());
             }));
-        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<CameraComponent, double>(
+        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<CameraComponent, double>(
             "AspectRatio",
             Ant::Reflection::PropertyValueType::Double,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const CameraComponent& camera) { return camera.GetAspectRatio(); },
             [](CameraComponent& camera, double value)
             {
                 camera.SetPerspective(camera.GetFieldOfViewYDegrees(), value, camera.GetNearClipPlane(), camera.GetFarClipPlane());
             },
+            Ant::Reflection::PreparedPropertyWriteAccess<CameraComponent, double>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyCameraAspectRatio,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Aspect Ratio",
                 .m_Category = "Camera",
+            },
+            &ValidateCameraAspectRatioValue,
+            [](const void* object, const Ant::Reflection::PropertyValue& value)
+            {
+                const auto& camera = *static_cast<const CameraComponent*>(object);
+                return ValidateCameraPerspectiveTuple(
+                    camera.GetFieldOfViewYDegrees(),
+                    value.AsDouble(),
+                    camera.GetNearClipPlane(),
+                    camera.GetFarClipPlane());
+            }));
+        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<CameraComponent, double>(
+            "NearClipPlane",
+            Ant::Reflection::PropertyValueType::Double,
+            Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
+            [](const CameraComponent& camera) { return camera.GetNearClipPlane(); },
+            [](CameraComponent& camera, double value)
+            {
+                camera.SetPerspective(camera.GetFieldOfViewYDegrees(), camera.GetAspectRatio(), value, camera.GetFarClipPlane());
+            },
+            Ant::Reflection::PreparedPropertyWriteAccess<CameraComponent, double>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyCameraNearClipPlane,
+            },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Near Clip Plane",
+                .m_Category = "Camera",
+            },
+            &ValidateCameraNearClipPlaneValue,
+            [](const void* object, const Ant::Reflection::PropertyValue& value)
+            {
+                const auto& camera = *static_cast<const CameraComponent*>(object);
+                return ValidateCameraPerspectiveTuple(
+                    camera.GetFieldOfViewYDegrees(),
+                    camera.GetAspectRatio(),
+                    value.AsDouble(),
+                    camera.GetFarClipPlane());
+            }));
+        cameraComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<CameraComponent, double>(
+            "FarClipPlane",
+            Ant::Reflection::PropertyValueType::Double,
+            Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
+            [](const CameraComponent& camera) { return camera.GetFarClipPlane(); },
+            [](CameraComponent& camera, double value)
+            {
+                camera.SetPerspective(camera.GetFieldOfViewYDegrees(), camera.GetAspectRatio(), camera.GetNearClipPlane(), value);
+            },
+            Ant::Reflection::PreparedPropertyWriteAccess<CameraComponent, double>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyCameraFarClipPlane,
+            },
+            Ant::Reflection::PropertyEditorMetadata{
+                .m_DisplayName = "Far Clip Plane",
+                .m_Category = "Camera",
+            },
+            &ValidateCameraFarClipPlaneValue,
+            [](const void* object, const Ant::Reflection::PropertyValue& value)
+            {
+                const auto& camera = *static_cast<const CameraComponent*>(object);
+                return ValidateCameraPerspectiveTuple(
+                    camera.GetFieldOfViewYDegrees(),
+                    camera.GetAspectRatio(),
+                    camera.GetNearClipPlane(),
+                    value.AsDouble());
             }));
         result = MergeRegistration(
             result,
@@ -404,43 +726,60 @@ namespace Ant::Scene
             sizeof(DirectionalLightComponent));
         lightComponentType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
         lightComponentType.SetConstructible(true);
-        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<DirectionalLightComponent, bool>(
+        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<DirectionalLightComponent, bool>(
             "Enabled",
             Ant::Reflection::PropertyValueType::Bool,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const DirectionalLightComponent& light) { return light.IsLightEnabled(); },
             [](DirectionalLightComponent& light, bool bEnabled) { light.SetLightEnabled(bEnabled); },
+            Ant::Reflection::PreparedPropertyWriteAccess<DirectionalLightComponent, bool>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyDirectionalLightEnabled,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Enabled",
                 .m_Category = "Light",
             }));
-        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<DirectionalLightComponent, Ant::Math::LinearColor>(
+        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<DirectionalLightComponent, Ant::Math::LinearColor>(
             "Color",
             Ant::Reflection::PropertyValueType::LinearColor,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const DirectionalLightComponent& light) { return light.GetLightColor(); },
             [](DirectionalLightComponent& light, const Ant::Math::LinearColor& color) { light.SetLightColor(color); },
+            Ant::Reflection::PreparedPropertyWriteAccess<DirectionalLightComponent, Ant::Math::LinearColor>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyDirectionalLightColor,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Color",
                 .m_Category = "Light",
-            }));
-        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::Create<DirectionalLightComponent, float>(
+            },
+            &ValidateFiniteColorValue));
+        lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<DirectionalLightComponent, float>(
             "Intensity",
             Ant::Reflection::PropertyValueType::Float,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const DirectionalLightComponent& light) { return light.GetIntensity(); },
             [](DirectionalLightComponent& light, float intensity) { light.SetIntensity(intensity); },
+            Ant::Reflection::PreparedPropertyWriteAccess<DirectionalLightComponent, float>{
+                .m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+                .m_Apply = &PreparedAuthoredPropertyAccess::ApplyDirectionalLightIntensity,
+            },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Intensity",
                 .m_Category = "Light",
                 .m_MinValue = 0.0,
-            }));
+            },
+            &ValidateNonNegativeFiniteFloatValue));
         lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<DirectionalLightComponent, Ant::Math::Vector3>(
             "Direction",
             Ant::Reflection::PropertyValueType::Vector3,
-            Ant::Reflection::PropertyFlags::Serializable
-                | Ant::Reflection::PropertyFlags::ReadOnly
+            Ant::Reflection::PropertyFlags::ReadOnly
                 | Ant::Reflection::PropertyFlags::Advanced,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const DirectionalLightComponent& light) { return light.GetDirection(); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Direction",
@@ -463,23 +802,81 @@ namespace Ant::Scene
         const Ant::Reflection::TypeRegistry& registry,
         const std::string& typeName)
     {
-        const Ant::Reflection::TypeInfo* typeInfo = registry.FindType(typeName);
-        if (typeInfo == nullptr || !typeInfo->IsConstructible())
+        return CreateDetachedComponentForSceneLoad(registry, typeName);
+    }
+
+    const SceneComponentTypeDescriptor* FindSceneComponentTypeDescriptor(
+        const Ant::Reflection::TypeRegistry& registry,
+        std::string_view reflectedTypeName) noexcept
+    {
+        if (!registry.IsFrozen())
+        {
+            return nullptr;
+        }
+        const auto found = ComponentCatalogByName().find(reflectedTypeName);
+        const Ant::Reflection::TypeInfo* const reflected =
+            registry.FindType(reflectedTypeName);
+        if (found == ComponentCatalogByName().end()
+            || reflected == nullptr
+            || reflected->GetId() != found->second.m_TypeId
+            || found->second.m_Descriptor.GetReflectedTypeName()
+                != reflectedTypeName)
+        {
+            return nullptr;
+        }
+        return &found->second.m_Descriptor;
+    }
+
+    const SceneComponentTypeDescriptor* FindSceneComponentTypeDescriptor(
+        const Ant::Reflection::TypeRegistry& registry,
+        const ActorComponent& component) noexcept
+    {
+        const auto runtime = ComponentCatalogByRuntimeType().find(
+            std::type_index(typeid(component)));
+        if (runtime == ComponentCatalogByRuntimeType().end())
+        {
+            return nullptr;
+        }
+        const SceneComponentTypeDescriptor* const descriptor =
+            FindSceneComponentTypeDescriptor(registry, runtime->second);
+        return descriptor != nullptr
+                && descriptor->GetRuntimeType()
+                    == std::type_index(typeid(component))
+            ? descriptor
+            : nullptr;
+    }
+
+    Ant::UniquePtr<ActorComponent> CreateDetachedComponentForSceneLoad(
+        const Ant::Reflection::TypeRegistry& registry,
+        std::string_view reflectedTypeName)
+    {
+        const SceneComponentTypeDescriptor* const descriptor =
+            FindSceneComponentTypeDescriptor(registry, reflectedTypeName);
+        const auto catalog = ComponentCatalogByName().find(reflectedTypeName);
+        const Ant::Reflection::TypeInfo* const reflected =
+            registry.FindType(reflectedTypeName);
+        if (descriptor == nullptr
+            || catalog == ComponentCatalogByName().end()
+            || reflected == nullptr
+            || !reflected->IsConstructible()
+            || catalog->second.m_Factory == nullptr)
         {
             return nullptr;
         }
 
-        const auto catalogIt = ComponentCatalogByName().find(typeName);
-        if (catalogIt == ComponentCatalogByName().end()
-            || catalogIt->second.m_TypeId != typeInfo->GetId()
-            || catalogIt->second.m_Factory == nullptr)
-        {
-            return nullptr;
-        }
-
-        Ant::UniquePtr<ActorComponent> component = catalogIt->second.m_Factory();
-        if (component != nullptr
-            && std::type_index(typeid(*component)) != catalogIt->second.m_RuntimeType)
+        Ant::UniquePtr<ActorComponent> component =
+            catalog->second.m_Factory();
+        if (component == nullptr
+            || std::type_index(typeid(*component))
+                != descriptor->GetRuntimeType()
+            || component->GetOwner() != nullptr
+            || component->GetHandle().IsValid()
+            || !DetachedSceneObjectValidator::
+                IsCanonicalComponentShell(*component)
+            || !DetachedSceneObjectValidator::HasValidSerializableDefaults(
+                registry,
+                *reflected,
+                component.Get()))
         {
             return nullptr;
         }
@@ -493,6 +890,75 @@ namespace Ant::Scene
         return found != ComponentCatalogByRuntimeType().end()
             ? found->second
             : std::string{};
+    }
+
+    const Ant::Reflection::TypeInfo*
+    ReflectedSceneObjectTypeAccess::ResolveActor(
+        const Ant::Reflection::TypeRegistry& registry,
+        const ActorTypeCatalog* catalog,
+        const Actor& actor,
+        std::string_view expectedReflectedTypeName) noexcept
+    {
+        if (!registry.IsFrozen())
+        {
+            return nullptr;
+        }
+        if (catalog == nullptr
+            || !catalog->IsFrozen()
+            || !catalog->IsFrozenAgainst(registry))
+        {
+            return nullptr;
+        }
+        const std::string_view canonicalName =
+            catalog->GetReflectedTypeName(actor);
+        if (canonicalName.empty()
+            || (!expectedReflectedTypeName.empty()
+                && expectedReflectedTypeName != canonicalName))
+        {
+            return nullptr;
+        }
+        const ActorTypeDescriptor* const descriptor =
+            catalog->FindType(canonicalName);
+        const Ant::Reflection::TypeInfo* const reflected =
+            registry.FindType(canonicalName);
+        return descriptor != nullptr && reflected != nullptr
+                && descriptor->GetRuntimeType()
+                    == std::type_index(typeid(actor))
+                && descriptor->GetReflectedTypeName() == canonicalName
+                && descriptor->GetTypeId() == reflected->GetId()
+                && reflected->GetName() == canonicalName
+            ? reflected
+            : nullptr;
+    }
+
+    const Ant::Reflection::TypeInfo*
+    ReflectedSceneObjectTypeAccess::ResolveComponent(
+        const Ant::Reflection::TypeRegistry& registry,
+        const ActorComponent& component,
+        std::string_view expectedReflectedTypeName) noexcept
+    {
+        if (!registry.IsFrozen())
+        {
+            return nullptr;
+        }
+        const std::type_index runtimeType(typeid(component));
+        const auto runtime = ComponentCatalogByRuntimeType().find(runtimeType);
+        if (runtime == ComponentCatalogByRuntimeType().end()
+            || (!expectedReflectedTypeName.empty()
+                && expectedReflectedTypeName != runtime->second))
+        {
+            return nullptr;
+        }
+        const auto canonical = ComponentCatalogByName().find(runtime->second);
+        const Ant::Reflection::TypeInfo* const reflected =
+            registry.FindType(std::string_view(runtime->second));
+        return canonical != ComponentCatalogByName().end()
+                && reflected != nullptr
+                && canonical->second.m_RuntimeType == runtimeType
+                && canonical->second.m_TypeId == reflected->GetId()
+                && reflected->GetName() == runtime->second
+            ? reflected
+            : nullptr;
     }
 
     SceneComponent* TryGetSceneComponent(ActorComponent& component) noexcept

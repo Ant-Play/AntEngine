@@ -1,0 +1,31 @@
+#pragma once
+
+#include "AssetReference.h"
+#include "SceneDocument.h"
+#include "SceneMigrationContext.h"
+
+namespace Ant::Editor::SceneEdits
+{
+    using Ant::Scene::SceneObjectId;
+    using Ant::Serialization::SceneActorRecord;
+    using Ant::Serialization::SceneComponentRecord;
+    using Ant::Serialization::SceneDocument;
+    using Ant::Serialization::ScenePropertyRecord;
+    using Ant::Serialization::SceneValidationServices;
+
+    SceneActorRecord* FindActor(SceneDocument& document, SceneObjectId id);
+    SceneComponentRecord* FindComponent(SceneDocument& document, SceneObjectId id);
+    Ant::Status AddActor(SceneDocument& document, SceneValidationServices services,
+                         std::string label, const Ant::Asset::AssetReference* mesh,
+                         SceneObjectId& selection);
+    Ant::Status AddComponent(SceneDocument& document, SceneValidationServices services,
+                             SceneObjectId owner, std::string_view typeName);
+    Ant::Status DuplicateActor(SceneDocument& document, SceneObjectId id, SceneObjectId& selection);
+    Ant::Status Remove(SceneDocument& document, SceneValidationServices services, SceneObjectId id,
+                       bool actor, SceneObjectId& selection);
+    Ant::Status Reparent(SceneDocument& document, SceneObjectId id, SceneObjectId parent);
+    Ant::Status WriteProperty(SceneDocument& document, SceneValidationServices services,
+                              SceneObjectId target, std::string_view name,
+                              const Ant::Reflection::PropertyValue& value);
+    void Fork(SceneDocument& document, SceneObjectId& selection);
+} // namespace Ant::Editor::SceneEdits

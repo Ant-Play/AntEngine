@@ -1,4 +1,5 @@
 #include "DirectionalLightComponent.h"
+#include "ScenePropertyValidation.h"
 
 #include "Misc/Assert.h"
 
@@ -13,13 +14,28 @@ namespace Ant::Scene
 
     void DirectionalLightComponent::SetLightColor(const Ant::Math::LinearColor& color) noexcept
     {
-        if (m_LightColor.IsNearlyEqual(color))
+        (void)SetLightColorConcrete(color, false);
+    }
+
+    bool DirectionalLightComponent::SetLightColorConcrete(
+        const Ant::Math::LinearColor& color,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!IsFiniteSceneColor(color) || (!bPrepared && m_LightColor.IsNearlyEqual(color)))
+        {
+            return false;
         }
 
         m_LightColor = color;
         AdvanceLightRevision();
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     float DirectionalLightComponent::GetIntensity() const noexcept
@@ -32,13 +48,34 @@ namespace Ant::Scene
         ANT_CHECKF(
             std::isfinite(intensity) && intensity >= 0.0f,
             "DirectionalLightComponent intensity must be finite and non-negative");
-        if (std::abs(m_Intensity - intensity) <= Ant::Math::KindaSmallNumber)
+        (void)SetIntensityConcrete(intensity, false);
+    }
+
+    bool DirectionalLightComponent::SetIntensityConcrete(
+        float intensity,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!std::isfinite(intensity) || intensity < 0.0f)
+        {
+            return false;
+        }
+        if (!bPrepared
+            && std::abs(m_Intensity - intensity)
+                <= Ant::Math::KindaSmallNumber)
+        {
+            return false;
         }
 
         m_Intensity = intensity;
         AdvanceLightRevision();
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     bool DirectionalLightComponent::IsLightEnabled() const noexcept
@@ -48,13 +85,28 @@ namespace Ant::Scene
 
     void DirectionalLightComponent::SetLightEnabled(bool bEnabled) noexcept
     {
-        if (m_bEnabled == bEnabled)
+        (void)SetLightEnabledConcrete(bEnabled, false);
+    }
+
+    bool DirectionalLightComponent::SetLightEnabledConcrete(
+        bool bEnabled,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!bPrepared && m_bEnabled == bEnabled)
+        {
+            return false;
         }
 
         m_bEnabled = bEnabled;
         AdvanceLightRevision();
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     Ant::Math::Vector3 DirectionalLightComponent::GetDirection() const noexcept

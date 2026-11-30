@@ -91,7 +91,9 @@ function(ant_configure_target target_name)
     "$<$<NOT:$<CONFIG:Debug>>:ANT_DO_CHECK=1;ANT_DO_GUARD_SLOW=0;ANT_DO_ENSURE=1;ANT_NO_LOGGING=0>"
   )
 
-  # Conservative fallback for MSVC/Ninja localized /showIncludes dependency issues.
-  ant_add_header_dependency_fallback(${target_name})
+  # Use the broad fallback only when native localized include discovery fails.
+  if(MSVC AND CMAKE_GENERATOR MATCHES "^Ninja" AND NOT ANT_NINJA_HEADER_DEPS_DETECTED)
+    ant_add_header_dependency_fallback(${target_name})
+  endif()
   ant_configure_visual_studio_target(${target_name})
 endfunction()

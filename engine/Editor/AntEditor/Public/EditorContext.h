@@ -3,14 +3,17 @@
 #include "AssetImporter.h"
 #include "AssetManager.h"
 #include "AssetRegistry.h"
+#include "ActorTypeCatalog.h"
 #include "EditorAssetBrowserModel.h"
 #include "EditorDiagnosticsModel.h"
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
+#include "EditorSceneDocument.h"
 #include "ProjectContext.h"
 #include "TypeRegistry.h"
 #include "World.h"
 #include "Templates/SharedPtr.h"
+#include "Templates/UniquePtr.h"
 
 #include <filesystem>
 #include <string>
@@ -42,8 +45,11 @@ namespace Ant::Editor
         [[nodiscard]] Ant::Scene::World& GetWorld() noexcept;
         [[nodiscard]] const Ant::Scene::World& GetWorld() const noexcept;
         [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
+        [[nodiscard]] const Ant::Scene::ActorTypeCatalog& GetActorTypeCatalog() const noexcept;
         [[nodiscard]] EditorSelection& GetSelection() noexcept;
         [[nodiscard]] const EditorSelection& GetSelection() const noexcept;
+        [[nodiscard]] EditorSceneDocument& GetDocument() noexcept { return m_Document; }
+        [[nodiscard]] const EditorSceneDocument& GetDocument() const noexcept { return m_Document; }
         [[nodiscard]] EditorAssetBrowserModel& GetAssetBrowserModel() noexcept;
         [[nodiscard]] const EditorAssetBrowserModel& GetAssetBrowserModel() const noexcept;
         [[nodiscard]] EditorLogBuffer& GetLogBuffer() noexcept;
@@ -51,9 +57,9 @@ namespace Ant::Editor
         [[nodiscard]] Ant::SharedPtr<EditorLogBuffer> GetLogBufferSink() noexcept;
         [[nodiscard]] EditorDiagnosticsModel& GetDiagnosticsModel() noexcept;
         [[nodiscard]] const EditorDiagnosticsModel& GetDiagnosticsModel() const noexcept;
-        [[nodiscard]] EditorProjectOpenResult OpenProject(const std::filesystem::path& projectFile);
+        [[nodiscard]] EditorProjectOpenResult OpenProject(const std::filesystem::path& projectFile, bool discard = false);
         [[nodiscard]] EditorProjectOpenResult RescanProject();
-        [[nodiscard]] EditorAssetLoadResult LoadSceneAsset(const EditorAssetEntry& entry);
+        [[nodiscard]] EditorAssetLoadResult LoadSceneAsset(const EditorAssetEntry& entry, bool discard = false);
         [[nodiscard]] const Ant::Project::ProjectContext& GetProjectContext() const noexcept;
         [[nodiscard]] const Ant::Asset::AssetRegistry& GetAssetRegistry() const noexcept;
         [[nodiscard]] Ant::Asset::AssetRegistry& GetAssetRegistry() noexcept;
@@ -63,19 +69,21 @@ namespace Ant::Editor
             std::vector<Ant::Asset::AssetHandle> acquisitions);
 
     private:
+        friend class EditorSceneDocument;
         void ReleaseWorldAssetAcquisitions() noexcept;
 
         Ant::Reflection::TypeRegistry m_TypeRegistry;
+        Ant::Scene::ActorTypeCatalog m_ActorTypeCatalog;
         Ant::Scene::World m_World;
+        Ant::Asset::AssetImporter m_AssetImporter;
+        Ant::Asset::AssetRegistry m_AssetRegistry;
+        Ant::UniquePtr<Ant::Asset::AssetManager> m_AssetManager;
         EditorSelection m_Selection;
         EditorAssetBrowserModel m_AssetBrowserModel;
         Ant::SharedPtr<EditorLogBuffer> m_LogBuffer;
         EditorDiagnosticsModel m_DiagnosticsModel;
         Ant::Project::ProjectContext m_ProjectContext;
-        Ant::Asset::AssetRegistry m_AssetRegistry;
-        Ant::Asset::AssetImporter m_AssetImporter;
-        Ant::Asset::AssetManager m_AssetManager;
-        Ant::Asset::AssetHandle m_LoadedSceneAssetHandle;
         std::vector<Ant::Asset::AssetHandle> m_WorldAssetAcquisitions;
+        EditorSceneDocument m_Document;
     };
 }

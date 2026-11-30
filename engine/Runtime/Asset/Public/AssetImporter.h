@@ -2,16 +2,25 @@
 
 #include "AssetHandle.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <functional>
 #include <map>
+#include <optional>
+#include <span>
 #include <string>
 
 namespace Ant::Asset
 {
+    [[nodiscard]] Ant::Result<std::string, std::string> ReadAssetSourceFile(const std::filesystem::path& source);
+
     struct AssetImportRequest final
     {
         AssetData m_Data;
+        std::span<const std::byte> m_AuthoritativeContent;
+        bool m_bHasAuthoritativeContent = false;
+
+        [[nodiscard]] Ant::Result<std::string, std::string> ReadText() const;
     };
 
     struct AssetImportResult final
@@ -31,7 +40,9 @@ namespace Ant::Asset
         static AssetImporter CreateDefault();
 
         void Register(AssetType type, std::string extension, AssetImportCallback callback);
-        [[nodiscard]] AssetImportResult Import(const AssetData& data) const;
+        [[nodiscard]] AssetImportResult Import(
+            const AssetData& data,
+            std::optional<std::span<const std::byte>> authoritativeContent = std::nullopt) const;
         [[nodiscard]] bool HasImporter(AssetType type, const std::filesystem::path& sourceFile) const;
 
     private:

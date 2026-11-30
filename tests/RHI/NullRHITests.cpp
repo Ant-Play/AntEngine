@@ -170,8 +170,20 @@ TEST_CASE("NullRHI validates command-list render-pass ordering", "[RHI][NullRHI]
     CHECK_THROWS_AS(
         commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{}),
         std::logic_error);
+    const auto otherSwapChain = device->CreateSwapChain(swapChainDesc);
+    CHECK_THROWS_AS(commandList->EndSwapChainRenderPass(*otherSwapChain), std::logic_error);
     commandList->EndSwapChainRenderPass(*swapChain);
     commandList->End();
+
+    auto& queue = device->GetGraphicsQueue();
+    CHECK_THROWS_AS(commandList->Begin(), std::logic_error);
+    CHECK(queue.Execute(*commandList) == 1);
+    CHECK_THROWS_AS(queue.Execute(*commandList), std::logic_error);
+    commandList->Begin();
+    commandList->BeginSwapChainRenderPass(*swapChain, Ant::RHI::SwapChainRenderPassDesc{});
+    commandList->EndSwapChainRenderPass(*swapChain);
+    commandList->End();
+    CHECK(queue.Execute(*commandList) == 2);
 }
 
 TEST_CASE("NullRHI executes a bounded mesh draw frame and advances fences", "[RHI][NullRHI]")

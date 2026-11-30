@@ -26,13 +26,22 @@ namespace Ant::Project
         ProjectContext context;
         context.m_Descriptor = std::move(descriptor.m_Descriptor);
         context.m_ProjectFile = NormalizeProjectPath(projectFile);
-        context.m_ProjectRoot = NormalizeProjectPath(projectFile.parent_path());
+        context.m_ProjectRoot = context.m_ProjectFile.parent_path();
+        if (context.m_ProjectRoot.empty())
+        {
+            return { .m_ErrorMessage = "could not resolve project directory" };
+        }
         context.m_ContentRoots.reserve(context.m_Descriptor.m_ContentRoots.size());
         for (const ProjectContentRoot& root : context.m_Descriptor.m_ContentRoots)
         {
+            const auto resolved = NormalizeProjectPath(context.m_ProjectRoot / root.m_Path);
+            if (!IsPathInsideDirectory(resolved, context.m_ProjectRoot))
+            {
+                return { .m_ErrorMessage = "could not resolve content root within the project: " + root.m_Name };
+            }
             context.m_ContentRoots.push_back(ProjectContentRoot{
                 .m_Name = root.m_Name,
-                .m_Path = NormalizeProjectPath(context.m_ProjectRoot / root.m_Path),
+                .m_Path = resolved,
             });
         }
 
@@ -117,7 +126,12 @@ namespace Ant::Project
                 continue;
             }
 
-            const std::filesystem::path relative = std::filesystem::relative(normalized, root.m_Path);
+            std::error_code error;
+            const auto relative = std::filesystem::relative(normalized, root.m_Path, error);
+            if (error)
+            {
+                return { .m_ErrorMessage = "could not map filesystem path to content root: " + error.message() };
+            }
             Ant::Result<Ant::Asset::AssetPath, std::string> assetPath =
                 Ant::Asset::AssetPath::FromRootAndRelativePath(root.m_Name, relative.generic_string());
             if (!assetPath.HasValue())

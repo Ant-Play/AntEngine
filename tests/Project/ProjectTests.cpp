@@ -224,3 +224,46 @@ TEST_CASE("ProjectContext opens sample project and maps asset paths", "[Project]
     CHECK_FALSE(context.MakeAssetPath(sampleProject.parent_path().parent_path() / "Outside.antmesh").IsValid());
     CHECK_FALSE(Ant::Asset::AssetPath::Parse("asset://Game/../Secrets.antmesh").HasValue());
 }
+
+TEST_CASE("Opening a project by filename uses its directory for content roots", "[Project][Descriptor]")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = UniqueTempProjectRoot();
+    fs::create_directories(root / "Content");
+    struct RestoreDirectory
+    {
+        fs::path previous;
+        fs::path temporary;
+        ~RestoreDirectory()
+        {
+            std::error_code error;
+            fs::current_path(previous, error);
+            fs::remove_all(temporary, error);
+        }
+    } restore{fs::current_path(), root};
+    fs::current_path(root);
+
+    const fs::path name = "Sample.antproject";
+    {
+        std::ofstream output(name);
+        REQUIRE(output);
+        output << SampleDescriptorText();
+    }
+    const auto byName = Ant::Project::ProjectContext::Open(name);
+    const auto byPath = Ant::Project::ProjectContext::Open(root / name);
+    REQUIRE(byName.IsValid());
+    REQUIRE(byPath.IsValid());
+    CHECK(byName.m_Context.GetProjectFile() == byPath.m_Context.GetProjectFile());
+    CHECK(byName.m_Context.GetProjectRoot() == fs::canonical(root));
+    REQUIRE(byName.m_Context.GetContentRoots().size() == 1);
+    CHECK(byName.m_Context.GetContentRoots()[0].m_Path == fs::canonical(root / "Content"));
+
+    {
+        std::ofstream output(name);
+        REQUIRE(output);
+        output << SampleDescriptorText("../OutsideContent");
+    }
+    CHECK_FALSE(Ant::Project::ProjectDescriptor::LoadFromFile(name).IsValid());
+    CHECK_FALSE(Ant::Project::ProjectContext::Open(name).IsValid());
+    CHECK_FALSE(Ant::Project::ProjectContext::Open(root / name).IsValid());
+}

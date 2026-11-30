@@ -1,4 +1,5 @@
 #include "StaticMeshComponent.h"
+#include "ScenePropertyValidation.h"
 
 #include <utility>
 
@@ -23,13 +24,29 @@ namespace Ant::Scene
 
     void StaticMeshComponent::SetStaticMeshReference(Ant::Asset::AssetReference staticMeshReference) noexcept
     {
-        if (m_StaticMeshReference == staticMeshReference)
+        (void)SetStaticMeshReferenceConcrete(staticMeshReference, false);
+    }
+
+    bool StaticMeshComponent::SetStaticMeshReferenceConcrete(
+        Ant::Asset::AssetReference& staticMeshReference,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!bPrepared && m_StaticMeshReference == staticMeshReference)
+        {
+            return false;
         }
 
-        m_StaticMeshReference = std::move(staticMeshReference);
+        using std::swap;
+        swap(m_StaticMeshReference, staticMeshReference);
         AdvanceRevision(m_StaticMeshRevision);
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     Ant::Asset::AssetHandle StaticMeshComponent::GetLoadedStaticMeshHandle() const noexcept
@@ -60,13 +77,29 @@ namespace Ant::Scene
 
     void StaticMeshComponent::SetMaterialReference(Ant::Asset::AssetReference materialReference) noexcept
     {
-        if (m_MaterialReference == materialReference)
+        (void)SetMaterialReferenceConcrete(materialReference, false);
+    }
+
+    bool StaticMeshComponent::SetMaterialReferenceConcrete(
+        Ant::Asset::AssetReference& materialReference,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!bPrepared && m_MaterialReference == materialReference)
+        {
+            return false;
         }
 
-        m_MaterialReference = std::move(materialReference);
+        using std::swap;
+        swap(m_MaterialReference, materialReference);
         AdvanceRevision(m_MaterialRevision);
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     Ant::Asset::AssetHandle StaticMeshComponent::GetLoadedMaterialHandle() const noexcept
@@ -92,13 +125,28 @@ namespace Ant::Scene
 
     void StaticMeshComponent::SetMaterialBaseColor(const Ant::Math::LinearColor& baseColor) noexcept
     {
-        if (m_MaterialBaseColor.IsNearlyEqual(baseColor))
+        (void)SetMaterialBaseColorConcrete(baseColor, false);
+    }
+
+    bool StaticMeshComponent::SetMaterialBaseColorConcrete(
+        const Ant::Math::LinearColor& baseColor,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!IsFiniteSceneColor(baseColor) || (!bPrepared && m_MaterialBaseColor.IsNearlyEqual(baseColor)))
+        {
+            return false;
         }
 
         m_MaterialBaseColor = baseColor;
         AdvanceRevision(m_MaterialRevision);
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     std::uint64_t StaticMeshComponent::GetMaterialRevision() const noexcept

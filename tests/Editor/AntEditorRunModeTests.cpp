@@ -1,11 +1,20 @@
 #include "AntEditorRunMode.h"
+#include "EditorSceneDialogs.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <fstream>
+#include <filesystem>
 #include <initializer_list>
 #include <stdexcept>
 #include <string>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace
 {
@@ -38,6 +47,7 @@ TEST_CASE("AntEditor default mode is interactive and renderer-enabled", "[Editor
     CHECK(mode.m_bEnableDebugUI);
     CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 0);
+    CHECK_FALSE(mode.m_SceneCommands.has_value());
     CHECK(mode.m_ProjectFile.find("Sample.antproject") != std::string::npos);
 }
 
@@ -192,6 +202,91 @@ TEST_CASE("AntEditor captures explicit project path arguments", "[Editor][RunMod
     CHECK(separatedMode.m_ProjectFile == "Other.antproject");
 }
 
+TEST_CASE("AntEditor scene command mode accepts an explicit batch without rendering", "[Editor][RunMode][Commands]")
+{
+    const auto mode = Resolve({"AntEditor", "--scene-commands", "plans/scene edits.json", "--project", "Work.antproject"});
+    REQUIRE(mode.m_SceneCommands.has_value());
+    CHECK(*mode.m_SceneCommands == "plans/scene edits.json");
+    CHECK(mode.m_ProjectFile == "Work.antproject");
+    CHECK(mode.m_ErrorMessage.empty());
+    CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bEnableDebugUI);
+    CHECK(Resolve({"AntEditor", "--scene-commands=commands.json"}).m_SceneCommands.value() == "commands.json");
+    CHECK_FALSE(Resolve({"AntEditor", "--scene-commands", "--project=p"}).m_ErrorMessage.empty());
+    CHECK_FALSE(Resolve({"AntEditor", "--scene-commands=a", "--scene-commands=b"}).m_ErrorMessage.empty());
+    CHECK_FALSE(Resolve({"AntEditor", "--scene-commands=a", "--smoke-render"}).m_ErrorMessage.empty());
+}
+
+TEST_CASE("Scene prompts preserve dirty edits and resolve the pending close exactly once", "[Editor][RunMode][Document][Close]")
+{
+    namespace fs = std::filesystem;
+    using Dialogs = Ant::Editor::EditorSceneDialogs;
+    struct Project
+    {
+        fs::path m_Root = fs::current_path() / ("EditorPrompt-" + Ant::Guid::NewGuid().ToString());
+        ~Project()
+        {
+            std::error_code error;
+            fs::remove_all(m_Root, error);
+        }
+    } project;
+    fs::create_directories(project.m_Root / "Content");
+    const fs::path descriptor = project.m_Root / "Prompt.antproject";
+    std::ofstream(descriptor) << R"({"FileVersion":1,"Name":"Prompt","ContentRoots":[{"Name":"Game","Path":"Content"}]})";
+    Ant::Editor::EditorContext context;
+    REQUIRE(context.OpenProject(descriptor).IsValid());
+    auto& doc = context.GetDocument();
+    REQUIRE(doc.OpenStartup().HasValue());
+    REQUIRE(doc.CreateActor("Keep me").HasValue());
+    Dialogs dialogs(context);
+
+    dialogs.Request(Dialogs::Intent::New);
+    REQUIRE(dialogs.GetPrompt() == Dialogs::Prompt::Changes);
+    dialogs.Cancel();
+    CHECK(context.GetWorld().GetActorCount() == 1);
+    CHECK(doc.IsDirty());
+
+    dialogs.Request(Dialogs::Intent::Close);
+    dialogs.Cancel();
+    CHECK(dialogs.TakeCloseDecision() == std::optional<bool>{false});
+    CHECK_FALSE(dialogs.TakeCloseDecision().has_value());
+
+    dialogs.Request(Dialogs::Intent::Close);
+    dialogs.Save();
+    REQUIRE(dialogs.GetPrompt() == Dialogs::Prompt::SavePath);
+    dialogs.SaveAs(project.m_Root / "OutsideContent.antscene");
+    CHECK(dialogs.GetPrompt() == Dialogs::Prompt::Error);
+    CHECK_FALSE(dialogs.GetError().empty());
+    CHECK(dialogs.TakeCloseDecision() == std::optional<bool>{false});
+    CHECK(doc.IsDirty());
+    dialogs.Cancel();
+
+    const auto path = project.m_Root / "Content" / "Saved.antscene";
+    dialogs.Request(Dialogs::Intent::Close);
+    dialogs.Save();
+    dialogs.SaveAs(path);
+    CHECK(dialogs.TakeCloseDecision() == std::optional<bool>{true});
+    CHECK_FALSE(dialogs.TakeCloseDecision().has_value());
+    REQUIRE(fs::is_regular_file(path));
+    CHECK_FALSE(doc.IsDirty());
+
+    REQUIRE(doc.CreateActor("Second actor").HasValue());
+    REQUIRE(doc.WriteRecovery().HasValue());
+    REQUIRE(doc.HasRecoverySnapshot());
+    dialogs.Request(Dialogs::Intent::Close);
+    dialogs.Discard();
+    CHECK(dialogs.TakeCloseDecision() == std::optional<bool>{true});
+    CHECK_FALSE(doc.HasRecoverySnapshot());
+
+    dialogs.Request(Dialogs::Intent::New);
+    dialogs.Save();
+    REQUIRE(dialogs.GetPrompt() == Dialogs::Prompt::None);
+    CHECK(context.GetWorld().GetActorCount() == 0);
+    CHECK_FALSE(doc.IsDirty());
+    dialogs.Open(path);
+    CHECK(context.GetWorld().GetActorCount() == 2);
+}
+
 TEST_CASE("AntEditor rejects a project flag without a value", "[Editor][RunMode][Project]")
 {
     const Ant::Editor::AntEditorRunMode terminalMode =
@@ -240,16 +335,29 @@ TEST_CASE("AntEditor required validation mode is explicit and render bounded", "
     CHECK(mode.m_MaxFrames == 3);
 }
 
-TEST_CASE("AntEditor embeds a PerMonitorV2 DPI awareness manifest", "[Editor][Windows][DPI]")
+#if defined(_WIN32)
+TEST_CASE("AntEditor executable embeds per-monitor DPI and UTF-8 settings", "[Editor][Windows][DPI]")
 {
-    const std::string cmake = ReadAntEditorProgramFile("CMakeLists.txt");
-    const std::string manifest = ReadAntEditorProgramFile("AntEditor.manifest");
-
-    CHECK(cmake.find("MANIFESTINPUT") != std::string::npos);
-    CHECK(cmake.find("AntEditor.manifest") != std::string::npos);
-    CHECK(manifest.find("dpiAwareness") != std::string::npos);
+    struct ResourceImage
+    {
+        HMODULE module = ::LoadLibraryExW(std::filesystem::path(ANT_EDITOR_EXECUTABLE).c_str(),
+            nullptr, LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+        ~ResourceImage() { if (module) ::FreeLibrary(module); }
+    } image;
+    REQUIRE(image.module != nullptr);
+    const HRSRC resource = ::FindResourceW(image.module, MAKEINTRESOURCEW(1), MAKEINTRESOURCEW(24));
+    REQUIRE(resource != nullptr);
+    const HGLOBAL loaded = ::LoadResource(image.module, resource);
+    REQUIRE(loaded != nullptr);
+    const auto* data = static_cast<const char*>(::LockResource(loaded));
+    REQUIRE(data != nullptr);
+    const std::string_view manifest(data, ::SizeofResource(image.module, resource));
+    CHECK(manifest.find("dpiAwareness") != std::string_view::npos);
     CHECK(manifest.find("PerMonitorV2") != std::string::npos);
+    CHECK(manifest.find("activeCodePage") != std::string_view::npos);
+    CHECK(manifest.find(">UTF-8</") != std::string_view::npos);
 }
+#endif
 
 TEST_CASE("AntEditor registers NullRHI and exposes a NullRHI smoke", "[Editor][RHI]")
 {

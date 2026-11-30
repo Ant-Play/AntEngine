@@ -1,15 +1,14 @@
 #include "EngineLoop.h"
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "ActorTypeCatalog.h"
 #include "AssetImporter.h"
 #include "AssetManager.h"
 #include "AssetRegistry.h"
-#include "AssetSerializer.h"
 #include "Logging/Log.h"
 #include "Logging/LogCommand.h"
 #include "DebugUIPanel.h"
 #include "DebugUISystem.h"
-#include "MaterialAsset.h"
 #include "Misc/Assert.h"
 #include "Misc/DiagnosticsReport.h"
 #include "Misc/Version.h"
@@ -17,8 +16,7 @@
 #include "Memory/Memory.h"
 #include "FirstLightRenderer.h"
 #include "ProjectContext.h"
-#include "SceneDocument.h"
-#include "SceneSerializer.h"
+#include "SceneAssetServices.h"
 #include "ScriptReflection.h"
 #include "StaticMeshAsset.h"
 #include "Templates/SharedPtr.h"
@@ -27,7 +25,6 @@
 #include "World.h"
 
 #include "SandboxDemoScene.h"
-#include "SandboxAssetImporter.h"
 #include "SandboxDynamicScene.h"
 #include "SandboxNormalProof.h"
 #include "SandboxRunMode.h"
@@ -37,9 +34,7 @@
 #include <chrono>
 #include <exception>
 #include <filesystem>
-#include <fstream>
 #include <iostream>
-#include <iterator>
 #include <string>
 #include <string_view>
 #include <stdexcept>
@@ -120,79 +115,6 @@ namespace
         return registry;
     }
 
-    Ant::Asset::AssetImporter CreateSandboxAssetImporter(
-        const Ant::Reflection::TypeRegistry& typeRegistry)
-    {
-        Ant::Asset::AssetImporter importer = Ant::Asset::AssetImporter::CreateDefault();
-        importer.Register(
-            Ant::Asset::AssetType::Material,
-            ".antmat",
-            [](const Ant::Asset::AssetImportRequest& request)
-            {
-                std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
-                if (!input)
-                {
-                    return Ant::Asset::AssetImportResult{
-                        .m_ErrorMessage = "failed to open material document",
-                    };
-                }
-
-                const std::string text{
-                    std::istreambuf_iterator<char>(input),
-                    std::istreambuf_iterator<char>() };
-                Ant::Serialization::MaterialAssetLoadResult loadResult =
-                    Ant::Serialization::AssetSerializer::LoadMaterial(
-                        text,
-                        request.m_Data.m_SourceFile.string());
-                if (loadResult.m_Diagnostics.HasErrors())
-                {
-                    return Ant::Asset::AssetImportResult{
-                        .m_ErrorMessage = "failed to load material document",
-                    };
-                }
-
-                Ant::Asset::LoadedAsset loaded;
-                loaded.m_Data = request.m_Data;
-                loaded.m_Type = Ant::Asset::AssetType::Material;
-                loaded.m_Material = Ant::MakeShared<Ant::Asset::MaterialAsset>(
-                    loadResult.m_Document.m_BaseColor,
-                    loadResult.m_Document.m_AlbedoTexture,
-                    Ant::Asset::AssetHandle{},
-                    loadResult.m_Document.m_DebugName);
-                return Ant::Asset::AssetImportResult{
-                    .m_bSuccess = true,
-                    .m_LoadedAsset = std::move(loaded),
-                };
-            });
-        importer.Register(
-            Ant::Asset::AssetType::Scene,
-            ".antscene",
-            [registry = &typeRegistry](const Ant::Asset::AssetImportRequest& request)
-            {
-                std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
-                if (!input)
-                {
-                    return Ant::Asset::AssetImportResult{
-                        .m_ErrorMessage = "failed to open scene document",
-                    };
-                }
-
-                const std::string text{
-                    std::istreambuf_iterator<char>(input),
-                    std::istreambuf_iterator<char>() };
-                Ant::Scene::World world;
-                Ant::Serialization::SceneLoadResult loadResult =
-                    Ant::Serialization::SceneSerializer::LoadWorld(
-                        text,
-                        world,
-                        *registry,
-                        request.m_Data.m_SourceFile.string());
-                return Ant::Sandbox::MakeSandboxSceneImportResult(
-                    request.m_Data,
-                    std::move(loadResult));
-            });
-        return importer;
-    }
 
     class SandboxFirstLightPanel final : public Ant::DebugUI::IDebugUIPanel
     {
@@ -238,10 +160,31 @@ namespace
         explicit SandboxListener(Ant::Sandbox::SandboxRunMode runMode)
             : m_RunMode(std::move(runMode))
             , m_TypeRegistry(CreateSandboxTypeRegistry())
-            , m_AssetImporter(CreateSandboxAssetImporter(m_TypeRegistry))
-            , m_AssetManager(m_AssetRegistry, m_AssetImporter)
         {
+            const Ant::Reflection::RegistrationResult catalogFreeze =
+                m_ActorTypeCatalog.Freeze(m_TypeRegistry);
+            if (!catalogFreeze.m_bSuccess)
+            {
+                throw std::runtime_error(
+                    "failed to compose sandbox actor type catalog: "
+                    + catalogFreeze.m_Message);
+            }
             m_World.SetTypeRegistry(&m_TypeRegistry);
+            if (m_World.GetTypeRegistry() != &m_TypeRegistry
+                || !m_World.SetActorTypeCatalog(&m_ActorTypeCatalog))
+            {
+                throw std::runtime_error("failed to bind sandbox authoring services");
+            }
+            const Ant::Serialization::SceneValidationServices services{ &m_TypeRegistry, &m_ActorTypeCatalog };
+            m_AssetImporter = Ant::Serialization::CreateRuntimeAssetImporter(services);
+            const auto registration = Ant::Serialization::RegisterSceneDependencyExtractor(m_AssetRegistry, services);
+            if (!registration.IsRegistered())
+            {
+                throw std::runtime_error("failed to register sandbox scene dependency extractor: " + registration.m_Message);
+            }
+            m_AssetManager = Ant::MakeUnique<Ant::Asset::AssetManager>(
+                m_AssetRegistry,
+                m_AssetImporter);
         }
 
         Ant::Status Tick(Ant::Application::EngineLoop&, double deltaSeconds) override
@@ -367,7 +310,7 @@ namespace
             rendererDesc.m_bRequireRHIValidation = m_RunMode.m_bRequireRHIValidation;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_World;
-            rendererDesc.m_AssetManager = &m_AssetManager;
+            rendererDesc.m_AssetManager = m_AssetManager.Get();
             rendererDesc.m_DebugUIIniFilename = "AntSandboxDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
             {
@@ -543,7 +486,6 @@ namespace
             }
 
             m_ProjectContext = std::move(projectResult.m_Context);
-            m_AssetImporter = CreateSandboxAssetImporter(m_TypeRegistry);
             const Ant::Asset::AssetRegistryScanResult scanResult =
                 m_AssetRegistry.ScanContentRoots(m_ProjectContext);
             if (!scanResult.m_bPublished)
@@ -555,7 +497,7 @@ namespace
                     "asset registry initialization failed: " + diagnosticMessage);
             }
 
-            m_AssetManager.Reset(m_AssetRegistry, m_AssetImporter);
+            m_AssetManager->Reset(m_AssetRegistry, m_AssetImporter);
             ANT_LOG(LogSandbox, Display, "Project opened: {}", m_ProjectContext.GetProjectName());
             ANT_LOG(
                 LogSandbox,
@@ -571,7 +513,7 @@ namespace
             m_DemoMeshAsset = Ant::Sandbox::BuildSandboxDemoSceneFromProjectAssets(
                 m_World,
                 m_DynamicSceneState,
-                m_AssetManager);
+                *m_AssetManager);
             if (m_DemoMeshAsset == nullptr)
             {
                 ANT_LOG(LogSandbox, Error, "Failed to build demo scene from project asset references");
@@ -585,12 +527,13 @@ namespace
 
         Ant::Sandbox::SandboxRunMode m_RunMode;
         Ant::Reflection::TypeRegistry m_TypeRegistry;
+        Ant::Scene::ActorTypeCatalog m_ActorTypeCatalog;
         Ant::Scene::World m_World;
+        Ant::Asset::AssetImporter m_AssetImporter;
+        Ant::Asset::AssetRegistry m_AssetRegistry;
+        Ant::UniquePtr<Ant::Asset::AssetManager> m_AssetManager;
         Ant::Sandbox::SandboxDynamicSceneState m_DynamicSceneState;
         Ant::Project::ProjectContext m_ProjectContext;
-        Ant::Asset::AssetRegistry m_AssetRegistry;
-        Ant::Asset::AssetImporter m_AssetImporter;
-        Ant::Asset::AssetManager m_AssetManager;
         Ant::SharedPtr<Ant::Asset::StaticMeshAsset> m_DemoMeshAsset;
         Ant::DebugUI::DebugUISystem m_DebugUI;
         SandboxFirstLightPanel m_FirstLightPanel;

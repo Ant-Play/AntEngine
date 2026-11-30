@@ -1,5 +1,6 @@
 #pragma once
 
+#include "CloseRequest.h"
 #include "Window.h"
 
 #include <cstdint>
@@ -76,6 +77,15 @@ namespace Ant::Application
 
         virtual void OnWindowClose(IWindow&)
         {
+        }
+
+        virtual CloseDecision OnCloseRequested(
+            IWindow& window,
+            CloseRequestId,
+            CloseReason)
+        {
+            OnWindowClose(window);
+            return CloseDecision::Allow;
         }
     };
 }

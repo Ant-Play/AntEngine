@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ActorHandle.h"
+#include "Templates/UniquePtr.h"
 
 #include <cstddef>
 #include <vector>
@@ -33,6 +34,15 @@ namespace Ant::Scene
     class SceneLifecycleDiagnostics final
     {
     public:
+        SceneLifecycleDiagnostics() noexcept = default;
+        SceneLifecycleDiagnostics(const SceneLifecycleDiagnostics& other);
+        SceneLifecycleDiagnostics& operator=(
+            const SceneLifecycleDiagnostics& other);
+        SceneLifecycleDiagnostics(SceneLifecycleDiagnostics&&) noexcept = default;
+        SceneLifecycleDiagnostics& operator=(
+            SceneLifecycleDiagnostics&&) noexcept = default;
+        ~SceneLifecycleDiagnostics() noexcept = default;
+
         void Reserve(std::size_t capacity);
         void Add(SceneLifecycleWarning warning) noexcept;
 
@@ -40,7 +50,7 @@ namespace Ant::Scene
         [[nodiscard]] std::size_t GetDroppedWarningCount() const noexcept;
 
     private:
-        std::vector<SceneLifecycleWarning> m_Warnings;
+        Ant::UniquePtr<std::vector<SceneLifecycleWarning>> m_Warnings;
         std::size_t m_DroppedWarningCount = 0;
     };
 }

@@ -1,6 +1,7 @@
 set(ANT_APPLICATION_SOURCES
   Public/Application.h
   Public/ApplicationMessageHandler.h
+  Public/CloseRequest.h
   Public/EngineLoop.h
   Public/InputEvent.h
   Public/Window.h

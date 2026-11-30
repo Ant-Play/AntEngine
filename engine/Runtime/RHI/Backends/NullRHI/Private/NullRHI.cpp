@@ -190,16 +190,22 @@ namespace Ant::NullRHI
 
         class NullCommandList final : public Ant::RHI::IRHICommandList
         {
+            enum class Phase
+            {
+                Idle,
+                Recording,
+                ReadyForSubmit,
+            };
+
         public:
             void Begin() override
             {
-                if (m_bBegan && !m_bEnded)
+                if (m_Phase != Phase::Idle)
                 {
-                    throw std::logic_error("NullRHI command list is already recording");
+                    throw std::logic_error("NullRHI command list is recording or awaiting submission");
                 }
 
-                m_bBegan = true;
-                m_bEnded = false;
+                m_Phase = Phase::Recording;
                 m_bRecordedRenderPass = false;
                 m_ActiveRenderPass = NullRenderPassKind::None;
                 m_CurrentTextureRenderTarget = nullptr;
@@ -236,6 +242,7 @@ namespace Ant::NullRHI
                 ValidateDepthAttachment(desc.m_DepthAttachment);
 
                 m_ActiveRenderPass = NullRenderPassKind::SwapChain;
+                m_CurrentSwapChain = &swapChain;
                 m_bRecordedRenderPass = true;
             }
 
@@ -243,11 +250,12 @@ namespace Ant::NullRHI
             {
                 EnsureRecording();
                 ValidateSwapChain(swapChain);
-                if (m_ActiveRenderPass != NullRenderPassKind::SwapChain)
+                if (m_ActiveRenderPass != NullRenderPassKind::SwapChain || m_CurrentSwapChain != &swapChain)
                 {
-                    throw std::logic_error("NullRHI swap-chain render pass is not active");
+                    throw std::logic_error("NullRHI render pass is not active on this swap chain");
                 }
 
+                m_CurrentSwapChain = nullptr;
                 m_ActiveRenderPass = NullRenderPassKind::None;
             }
 
@@ -330,18 +338,22 @@ namespace Ant::NullRHI
                     throw std::logic_error("NullRHI command list ended without recording a render pass");
                 }
 
-                m_bEnded = true;
+                m_Phase = Phase::ReadyForSubmit;
             }
 
-            bool IsEnded() const noexcept
+            void MarkSubmitted()
             {
-                return m_bBegan && m_bEnded;
+                if (m_Phase != Phase::ReadyForSubmit)
+                {
+                    throw std::logic_error("NullRHI queue requires an ended, unsubmitted command list");
+                }
+                m_Phase = Phase::Idle;
             }
 
         private:
             void EnsureRecording() const
             {
-                if (!m_bBegan || m_bEnded)
+                if (m_Phase != Phase::Recording)
                 {
                     throw std::logic_error("NullRHI command list is not recording");
                 }
@@ -567,11 +579,11 @@ namespace Ant::NullRHI
             }
 
             NullRenderPassKind m_ActiveRenderPass = NullRenderPassKind::None;
+            Ant::RHI::IRHISwapChain* m_CurrentSwapChain = nullptr;
             NullTexture* m_CurrentTextureRenderTarget = nullptr;
             Ant::RHI::MaterialBinding m_CurrentMaterialBinding;
             std::uint32_t m_DrawCount = 0;
-            bool m_bBegan = false;
-            bool m_bEnded = false;
+            Phase m_Phase = Phase::Idle;
             bool m_bRecordedRenderPass = false;
         };
 
@@ -585,11 +597,7 @@ namespace Ant::NullRHI
                 {
                     throw std::invalid_argument("NullRHI queue can only execute NullRHI command lists");
                 }
-                if (!nullCommandList->IsEnded())
-                {
-                    throw std::logic_error("NullRHI queue requires command lists to be ended before execute");
-                }
-
+                nullCommandList->MarkSubmitted();
                 m_LastSubmittedFenceValue = ++m_NextFenceValue;
                 return m_LastSubmittedFenceValue;
             }

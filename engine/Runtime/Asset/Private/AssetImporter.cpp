@@ -5,12 +5,13 @@
 #include "Templates/SharedPtr.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cstdint>
 #include <exception>
 #include <fstream>
-#include <iterator>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace Ant::Asset
@@ -28,7 +29,17 @@ namespace Ant::Asset
 
         AssetImportResult ImportStaticMesh(const AssetImportRequest& request)
         {
-            AntMeshLoadResult mesh = LoadAntMesh(request.m_Data.m_SourceFile);
+            AntMeshLoadResult mesh;
+            if (request.m_bHasAuthoritativeContent)
+            {
+                auto text = request.ReadText();
+                std::istringstream input(std::move(text.GetValue()));
+                mesh = LoadAntMesh(input);
+            }
+            else
+            {
+                mesh = LoadAntMesh(request.m_Data.m_SourceFile);
+            }
             if (!mesh.IsValid())
             {
                 return AssetImportResult{
@@ -85,12 +96,12 @@ namespace Ant::Asset
 
         AssetImportResult ImportTexture(const AssetImportRequest& request)
         {
-            std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
-            if (!input)
+            auto content = request.ReadText();
+            if (!content.HasValue())
             {
-                return AssetImportResult{ .m_ErrorMessage = "could not open texture file" };
+                return AssetImportResult{ .m_ErrorMessage = std::move(content.GetError()) };
             }
-            const std::string text{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() };
+            const std::string& text = content.GetValue();
             if (text.find("ANTTEX 1") == std::string::npos ||
                 text.find("Format = R8G8B8A8Unorm") == std::string::npos)
             {
@@ -124,6 +135,45 @@ namespace Ant::Asset
         }
     }
 
+    Ant::Result<std::string, std::string> AssetImportRequest::ReadText() const
+    {
+        using ReadResult = Ant::Result<std::string, std::string>;
+        if (m_bHasAuthoritativeContent)
+        {
+            if (m_AuthoritativeContent.empty())
+            {
+                return ReadResult::Success({});
+            }
+            return ReadResult::Success(std::string(
+                reinterpret_cast<const char*>(m_AuthoritativeContent.data()),
+                m_AuthoritativeContent.size()));
+        }
+
+        return ReadAssetSourceFile(m_Data.m_SourceFile);
+    }
+
+    Ant::Result<std::string, std::string> ReadAssetSourceFile(const std::filesystem::path& source)
+    {
+        using ReadResult = Ant::Result<std::string, std::string>;
+        std::ifstream input(source, std::ios::binary | std::ios::ate);
+        if (!input)
+        {
+            return ReadResult::Failure("could not open asset file " + source.string());
+        }
+        const std::streamoff size = input.tellg();
+        if (!std::in_range<std::size_t>(size) || !std::in_range<std::streamsize>(size))
+        {
+            return ReadResult::Failure("invalid asset file size for " + source.string());
+        }
+        std::string text(static_cast<std::size_t>(size), '\0');
+        if (!input.seekg(0) || !input.read(text.data(), static_cast<std::streamsize>(size)) ||
+            input.peek() != std::char_traits<char>::eof() || input.bad())
+        {
+            return ReadResult::Failure("could not read complete asset file " + source.string());
+        }
+        return ReadResult::Success(std::move(text));
+    }
+
     AssetImporter AssetImporter::CreateDefault()
     {
         AssetImporter importer;
@@ -142,7 +192,9 @@ namespace Ant::Asset
             std::move(callback);
     }
 
-    AssetImportResult AssetImporter::Import(const AssetData& data) const
+    AssetImportResult AssetImporter::Import(
+        const AssetData& data,
+        std::optional<std::span<const std::byte>> authoritativeContent) const
     {
         const std::string key = MakeKey(data.m_Type, data.m_SourceFile);
         const auto found = m_Callbacks.find(key);
@@ -156,7 +208,11 @@ namespace Ant::Asset
         }
         try
         {
-            return found->second(AssetImportRequest{ .m_Data = data });
+            return found->second(AssetImportRequest{
+                .m_Data = data,
+                .m_AuthoritativeContent = authoritativeContent.value_or(std::span<const std::byte>{}),
+                .m_bHasAuthoritativeContent = authoritativeContent.has_value(),
+            });
         }
         catch (const std::exception& exception)
         {

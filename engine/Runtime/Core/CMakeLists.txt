@@ -2,11 +2,14 @@ add_library(AntCore STATIC
   Public/Misc/App.h
   Public/Misc/Assert.h
   Public/Misc/Build.h
+  Public/Cryptography/Sha256.h
   Public/Misc/DiagnosticsReport.h
   Public/Misc/Format.h
   Public/Handles/Handle.h
   Public/Handles/HandleTable.h
   Public/Handles/ReferenceCollector.h
+  Public/Identifiers/SceneObjectId.h
+  Public/IO/AtomicFileWriter.h
   Public/Misc/Guid.h
   Public/Misc/Name.h
   Public/Misc/Result.h
@@ -86,6 +89,7 @@ add_library(AntCore STATIC
   Public/Math/VectorizedMath.h
   Public/Math/VectorRegister.h
   Private/App.cpp
+  Private/Cryptography/Sha256.cpp
   Private/Assert.cpp
   Private/Log.cpp
   Private/Logging/AsyncLogQueue.cpp
@@ -98,6 +102,7 @@ add_library(AntCore STATIC
   Private/Memory/Memory.cpp
   Private/Memory/MemoryTracker.cpp
   Private/Serialization/Json.cpp
+  Private/IO/AtomicFileWriter.cpp
   Private/Misc/DiagnosticsReport.cpp
   Private/Misc/Guid.cpp
   Private/Misc/Name.cpp

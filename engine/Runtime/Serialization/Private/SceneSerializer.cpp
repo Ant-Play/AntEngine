@@ -5,7 +5,8 @@
 #include "SceneSerializer.h"
 
 #include "SceneDocument.h"
-#include "SceneObjectId.h"
+#include "LegacySceneDocument.h"
+#include "LegacySceneObjectId.h"
 #include "SerializationDiagnostics.h"
 
 #include "AssetReference.h"
@@ -269,12 +270,14 @@ namespace Ant::Serialization
             std::string message,
             std::size_t line,
             std::size_t column = 1,
-            SceneObjectId objectId = {},
+            LegacySceneObjectId objectId = {},
             std::string typeName = {},
-            Ant::Reflection::PropertyPath propertyPath = {})
+            Ant::Reflection::PropertyPath propertyPath = {},
+            SerializationDiagnosticCode code = SerializationDiagnosticCode::Unspecified)
         {
             diagnostics.Add(SerializationDiagnostic{
                 .m_Severity = SerializationDiagnosticSeverity::Error,
+                .m_Code = code,
                 .m_FilePath = sourceName,
                 .m_Line = line,
                 .m_Column = column,
@@ -433,7 +436,7 @@ namespace Ant::Serialization
 
         bool ParseActorRecordHeader(
             std::string_view line,
-            SceneObjectId& actorId,
+            LegacySceneObjectId& actorId,
             std::string& typeName,
             std::string& label)
         {
@@ -458,7 +461,7 @@ namespace Ant::Serialization
             {
                 return false;
             }
-            actorId = SceneObjectId(*parsedId);
+            actorId = LegacySceneObjectId(*parsedId);
 
             if (!cursor.Consume("type="))
             {
@@ -486,7 +489,7 @@ namespace Ant::Serialization
 
         bool ParseComponentRecordHeader(
             std::string_view line,
-            SceneObjectId& componentId,
+            LegacySceneObjectId& componentId,
             std::string& typeName)
         {
             if (line.size() <= 9
@@ -510,7 +513,7 @@ namespace Ant::Serialization
             {
                 return false;
             }
-            componentId = SceneObjectId(*parsedId);
+            componentId = LegacySceneObjectId(*parsedId);
 
             if (!cursor.Consume("type="))
             {
@@ -786,6 +789,10 @@ namespace Ant::Serialization
                     return false;
                 }
             }
+            catch (const std::bad_alloc&)
+            {
+                throw;
+            }
             catch (...)
             {
                 return false;
@@ -930,12 +937,12 @@ namespace Ant::Serialization
         }
     }
 
-    SceneObjectId SceneObjectIdAllocator::Allocate() noexcept
+    LegacySceneObjectId LegacySceneObjectIdAllocator::Allocate() noexcept
     {
-        return SceneObjectId(m_NextId++);
+        return LegacySceneObjectId(m_NextId++);
     }
 
-    void SceneObjectRemap::AddActor(SceneObjectId id, Ant::Scene::ActorHandle handle)
+    void SceneObjectRemap::AddActor(LegacySceneObjectId id, Ant::Scene::ActorHandle handle)
     {
         m_Actors[id] = handle;
     }
@@ -954,7 +961,7 @@ namespace Ant::Serialization
         }
     }
 
-    Ant::Scene::ActorHandle SceneObjectRemap::ResolveActor(SceneObjectId id) const noexcept
+    Ant::Scene::ActorHandle SceneObjectRemap::ResolveActor(LegacySceneObjectId id) const noexcept
     {
         const auto actorIt = m_Actors.find(id);
         if (actorIt == m_Actors.end())
@@ -969,7 +976,10 @@ namespace Ant::Serialization
         m_Records.emplace_back(std::move(diagnostic));
     }
 
-    void SerializationDiagnostics::AddError(std::string message, std::size_t line, SceneObjectId objectId)
+    void SerializationDiagnostics::AddError(
+        std::string message,
+        std::size_t line,
+        LegacySceneObjectId objectId)
     {
         Add(SerializationDiagnostic{
             .m_Severity = SerializationDiagnosticSeverity::Error,
@@ -980,17 +990,23 @@ namespace Ant::Serialization
     }
 
     void SerializationDiagnostics::AddWarning(
-        std::string message,
-        std::size_t line,
-        SceneObjectId objectId)
+        SerializationDiagnostic diagnostic)
     {
         if (g_bFailNextWarningAddForTesting)
         {
             g_bFailNextWarningAddForTesting = false;
             throw std::bad_alloc();
         }
+        diagnostic.m_Severity = SerializationDiagnosticSeverity::Warning;
+        Add(std::move(diagnostic));
+    }
 
-        Add(SerializationDiagnostic{
+    void SerializationDiagnostics::AddWarning(
+        std::string message,
+        std::size_t line,
+        LegacySceneObjectId objectId)
+    {
+        AddWarning(SerializationDiagnostic{
             .m_Severity = SerializationDiagnosticSeverity::Warning,
             .m_Line = line,
             .m_ObjectId = objectId,
@@ -1040,7 +1056,7 @@ namespace Ant::Serialization
         return m_Records;
     }
 
-    SceneSaveResult SceneSerializer::SaveWorld(
+    SceneSaveResult SceneSerializer::SaveLegacyWorldForTesting(
         const Ant::Scene::World& world,
         const Ant::Reflection::TypeRegistry& registry)
     {
@@ -1048,11 +1064,11 @@ namespace Ant::Serialization
         std::ostringstream output;
         output << "AntScene 1\n";
 
-        SceneObjectIdAllocator idAllocator;
+        LegacySceneObjectIdAllocator idAllocator;
         world.ForEachActor(
             [&](const Ant::Scene::Actor& actor)
             {
-                const SceneObjectId actorId = idAllocator.Allocate();
+                const LegacySceneObjectId actorId = idAllocator.Allocate();
                 output << "Actor " << actorId.GetValue() << " type=Actor label=\""
                        << EscapeString(actor.GetDebugLabel()) << "\"\n";
 
@@ -1075,7 +1091,7 @@ namespace Ant::Serialization
                             return;
                         }
 
-                        const SceneObjectId componentId = idAllocator.Allocate();
+                        const LegacySceneObjectId componentId = idAllocator.Allocate();
                         output << "  Component " << componentId.GetValue() << " type=" << typeName << "\n";
 
                         std::vector<const Ant::Reflection::PropertyInfo*> properties;
@@ -1110,11 +1126,11 @@ namespace Ant::Serialization
         std::string rawLine;
         std::size_t lineNumber = 0;
         bool bHasHeader = false;
-        SceneActorRecord* currentActor = nullptr;
-        SceneComponentRecord* currentComponent = nullptr;
+        LegacySceneActorRecord* currentActor = nullptr;
+        LegacySceneComponentRecord* currentComponent = nullptr;
         std::string currentComponentType;
-        SceneObjectId currentComponentId;
-        std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
+        LegacySceneObjectId currentComponentId;
+        std::unordered_set<LegacySceneObjectId, LegacySceneObjectIdHash> seenIds;
         std::unordered_set<std::string> seenProperties;
 
         while (std::getline(input, rawLine))
@@ -1154,7 +1170,7 @@ namespace Ant::Serialization
                 currentComponentId = {};
                 seenProperties.clear();
 
-                SceneObjectId actorId;
+                LegacySceneObjectId actorId;
                 std::string typeName;
                 std::string label;
                 if (!ParseActorRecordHeader(line, actorId, typeName, label))
@@ -1191,11 +1207,11 @@ namespace Ant::Serialization
                     continue;
                 }
 
-                result.m_Document.m_Actors.push_back(SceneActorRecord{
+                result.m_Document.m_Actors.push_back(LegacySceneActorRecord{
                     .m_Id = actorId,
                     .m_TypeName = std::move(typeName),
                     .m_Label = std::move(label),
-                    .m_SourceLocation = SceneSourceLocation{
+                    .m_SourceLocation = LegacySceneSourceLocation{
                         .m_Line = lineNumber,
                         .m_Column = FindColumn(rawLine, "Actor"),
                     },
@@ -1215,7 +1231,7 @@ namespace Ant::Serialization
                 currentComponentId = {};
                 seenProperties.clear();
 
-                SceneObjectId componentId;
+                LegacySceneObjectId componentId;
                 std::string sourceComponentType;
                 if (!ParseComponentRecordHeader(line, componentId, sourceComponentType))
                 {
@@ -1265,6 +1281,10 @@ namespace Ant::Serialization
                             Ant::Scene::CreateComponentByTypeName(registry, currentComponentType);
                         bConstructible = probe != nullptr;
                     }
+                    catch (const std::bad_alloc&)
+                    {
+                        throw;
+                    }
                     catch (const std::exception& exception)
                     {
                         bConstructible = false;
@@ -1276,7 +1296,7 @@ namespace Ant::Serialization
                             lineNumber,
                             FindColumn(rawLine, "type="),
                             componentId,
-                            currentComponentType);
+                            currentComponentType, {}, SerializationDiagnosticCode::FactoryFailed);
                     }
                     catch (...)
                     {
@@ -1289,7 +1309,7 @@ namespace Ant::Serialization
                             lineNumber,
                             FindColumn(rawLine, "type="),
                             componentId,
-                            currentComponentType);
+                            currentComponentType, {}, SerializationDiagnosticCode::FactoryFailed);
                     }
                 }
                 if (!bConstructible)
@@ -1308,10 +1328,10 @@ namespace Ant::Serialization
                     continue;
                 }
 
-                currentActor->m_Components.push_back(SceneComponentRecord{
+                currentActor->m_Components.push_back(LegacySceneComponentRecord{
                     .m_Id = componentId,
                     .m_TypeName = std::move(sourceComponentType),
-                    .m_SourceLocation = SceneSourceLocation{
+                    .m_SourceLocation = LegacySceneSourceLocation{
                         .m_Line = lineNumber,
                         .m_Column = FindColumn(rawLine, "Component"),
                     },
@@ -1406,10 +1426,10 @@ namespace Ant::Serialization
                 continue;
             }
 
-            currentComponent->m_Properties.push_back(ScenePropertyRecord{
+            currentComponent->m_Properties.push_back(LegacyScenePropertyRecord{
                 .m_Name = rawPropertyName,
                 .m_Value = std::move(parsedValue),
-                .m_SourceLocation = SceneSourceLocation{
+                .m_SourceLocation = LegacySceneSourceLocation{
                     .m_Line = lineNumber,
                     .m_Column = propertyColumn,
                 },
@@ -1428,7 +1448,7 @@ namespace Ant::Serialization
     }
 
     SceneLoadResult SceneSerializer::InstantiateDocument(
-        const SceneDocument& document,
+        const LegacySceneDocument& document,
         Ant::Scene::World& stagingWorld,
         const Ant::Reflection::TypeRegistry& registry)
     {
@@ -1472,8 +1492,8 @@ namespace Ant::Serialization
             return finalizeResult();
         }
 
-        std::unordered_set<SceneObjectId, SceneObjectIdHash> seenIds;
-        for (const SceneActorRecord& actorRecord : document.m_Actors)
+        std::unordered_set<LegacySceneObjectId, LegacySceneObjectIdHash> seenIds;
+        for (const LegacySceneActorRecord& actorRecord : document.m_Actors)
         {
             if (!actorRecord.m_Id.IsValid() || !seenIds.insert(actorRecord.m_Id).second)
             {
@@ -1500,7 +1520,7 @@ namespace Ant::Serialization
                 continue;
             }
 
-            for (const SceneComponentRecord& componentRecord : actorRecord.m_Components)
+            for (const LegacySceneComponentRecord& componentRecord : actorRecord.m_Components)
             {
                 const std::string componentTypeName = ResolveSceneTypeRedirect(
                     document.m_Version,
@@ -1547,7 +1567,7 @@ namespace Ant::Serialization
                 }
 
                 std::unordered_set<std::string> seenProperties;
-                for (const ScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
+                for (const LegacyScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
                 {
                     const std::string propertyName = ResolveScenePropertyRedirect(
                         document.m_Version,
@@ -1612,7 +1632,7 @@ namespace Ant::Serialization
             return finalizeResult();
         }
 
-        for (const SceneActorRecord& actorRecord : document.m_Actors)
+        for (const LegacySceneActorRecord& actorRecord : document.m_Actors)
         {
             Ant::Scene::ActorHandle actorHandle;
             Ant::Scene::Actor* actor = nullptr;
@@ -1664,7 +1684,7 @@ namespace Ant::Serialization
             }
             result.m_Remap.AddActor(actorRecord.m_Id, actorHandle);
 
-            for (const SceneComponentRecord& componentRecord : actorRecord.m_Components)
+            for (const LegacySceneComponentRecord& componentRecord : actorRecord.m_Components)
             {
                 const std::string componentTypeName = ResolveSceneTypeRedirect(
                     document.m_Version,
@@ -1714,7 +1734,7 @@ namespace Ant::Serialization
                 }
 
                 const Ant::Reflection::TypeInfo* componentType = registry.FindType(componentTypeName);
-                for (const ScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
+                for (const LegacyScenePropertyRecord& propertyRecord : componentRecord.m_Properties)
                 {
                     const std::string propertyName = ResolveScenePropertyRedirect(
                         document.m_Version,
@@ -1788,6 +1808,20 @@ namespace Ant::Serialization
 
         Ant::Scene::World stagingWorld(Ant::Scene::WorldLifecycleMode::Deferred);
         stagingWorld.SetTypeRegistry(&registry);
+        if (const Ant::Scene::ActorTypeCatalog* const actorTypeCatalog =
+                world.GetActorTypeCatalog();
+            actorTypeCatalog != nullptr
+            && !stagingWorld.SetActorTypeCatalog(actorTypeCatalog))
+        {
+            SceneLoadResult result;
+            result.m_Document = std::move(parsed.m_Document);
+            AddLoadError(
+                result.m_Diagnostics,
+                sourceName,
+                "scene staging world rejected the destination actor type catalog",
+                0);
+            return result;
+        }
         SceneLoadResult result = InstantiateDocument(parsed.m_Document, stagingWorld, registry);
         if (result.m_Diagnostics.HasErrors())
         {
@@ -1800,12 +1834,14 @@ namespace Ant::Serialization
         if (!replacement.m_bPublished)
         {
             result.m_Remap = SceneObjectRemap{};
+            std::string replacementError = replacement.m_ErrorMessage.empty()
+                ? std::string("world replacement was rejected")
+                : static_cast<std::string>(
+                    std::move(replacement.m_ErrorMessage));
             AddLoadError(
                 result.m_Diagnostics,
                 sourceName,
-                replacement.m_ErrorMessage.empty()
-                    ? "world replacement was rejected"
-                    : std::move(replacement.m_ErrorMessage),
+                std::move(replacementError),
                 0);
             return result;
         }

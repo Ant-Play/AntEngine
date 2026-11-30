@@ -15,6 +15,8 @@ The current phase is B: make a small usable game engine. Dear ImGui is kept as
 a debug/development UI tool for overlays and inspection; a larger retained
 editor UI is deferred until late phase A or phase C.
 
+AntEditor opens the project's startup scene and supports persistent actor/component edits, undo, redo, recovery and atomic scene saves. The same commands run headlessly from a UTF-8 JSON file and report structured results. [Editor command line](docs/architecture/editor-command-line.md) · [Document architecture](docs/adr/0001-scene-document-transactions.md)
+
 ## Build
 
 For Visual Studio 2026, double-click:

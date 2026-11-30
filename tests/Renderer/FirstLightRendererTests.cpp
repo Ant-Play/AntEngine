@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -171,6 +172,27 @@ TEST_CASE("FirstLightRenderer reports zero extent as a successful non-presented 
     CHECK_FALSE(result.m_bPresented);
     CHECK(renderer.GetCompletedFrameCount() == 0);
     CHECK(renderer.GetSuspendedFrameCount() == 1);
+    CHECK(renderer.Shutdown());
+}
+
+TEST_CASE("FirstLightRenderer relinquishes client callbacks on shutdown", "[Renderer][Lifetime]")
+{
+    RendererTestWindow window(64, 32);
+    Ant::Render::FirstLightRenderer renderer;
+    std::weak_ptr<int> captured;
+    {
+        auto lifetime = std::make_shared<int>(0);
+        captured = lifetime;
+        auto desc = MakeNullRendererDesc();
+        desc.m_FrameStageHook = [lifetime](Ant::Render::FirstLightFrameStage) {
+            ++*lifetime;
+            return Ant::Status::Success();
+        };
+        REQUIRE(renderer.Init(window, desc));
+    }
+    REQUIRE_FALSE(captured.expired());
+    REQUIRE(renderer.Shutdown());
+    CHECK(captured.expired());
     CHECK(renderer.Shutdown());
 }
 

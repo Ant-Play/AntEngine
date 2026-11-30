@@ -153,19 +153,26 @@ namespace Ant::Math
         static TTransform FromMatrix(const TMatrix4x4<T>& matrix) noexcept
         {
             const TVector3<T> position(matrix.At(3, 0), matrix.At(3, 1), matrix.At(3, 2));
-            const TVector3<T> row0(matrix.At(0, 0), matrix.At(0, 1), matrix.At(0, 2));
-            const TVector3<T> row1(matrix.At(1, 0), matrix.At(1, 1), matrix.At(1, 2));
-            const TVector3<T> row2(matrix.At(2, 0), matrix.At(2, 1), matrix.At(2, 2));
-            const TVector3<T> scale(row0.Length(), row1.Length(), row2.Length());
-            const TVector3<T> reciprocalScale = SafeReciprocal(scale);
+            TMatrix4x4<T> basis = matrix;
+            TVector3<T> scale = basis.ExtractScaling(T{});
+            TQuat<T> rotation;
+            if (scale.X() == T{} || scale.Y() == T{} || scale.Z() == T{})
+            {
+                rotation = RotationFromCollapsedAxes(basis, scale);
+            }
+            else
+            {
+                // A reflection has many equivalent TRS representations. Keep its sign on X
+                // so the quaternion describes a proper rotation when an editor changes the TRS.
+                if (basis.RotDeterminant() < T{})
+                {
+                    scale = TVector3<T>(-scale.X(), scale.Y(), scale.Z());
+                    basis.SetAxis(MatrixAxis::X, -basis.GetScaledAxis(MatrixAxis::X));
+                }
+                rotation = QuaternionFromRotationMatrix(basis);
+            }
 
-            const TMatrix4x4<T> rotationMatrix(
-                row0.X() * reciprocalScale.X(), row0.Y() * reciprocalScale.X(), row0.Z() * reciprocalScale.X(), T{},
-                row1.X() * reciprocalScale.Y(), row1.Y() * reciprocalScale.Y(), row1.Z() * reciprocalScale.Y(), T{},
-                row2.X() * reciprocalScale.Z(), row2.Y() * reciprocalScale.Z(), row2.Z() * reciprocalScale.Z(), T{},
-                T{}, T{}, T{}, T{ 1 });
-
-            TTransform result(position, QuaternionFromRotationMatrix(rotationMatrix), scale);
+            TTransform result(position, rotation, scale);
             result.m_MatrixOverride = matrix;
             result.m_bHasMatrixOverride = true;
             return result;
@@ -468,6 +475,42 @@ namespace Ant::Math
                 b10, b11, b12, T{},
                 b20, b21, b22, T{},
                 inverseTranslation.X(), inverseTranslation.Y(), inverseTranslation.Z(), T{ 1 });
+        }
+
+        static TQuat<T> RotationFromCollapsedAxes(TMatrix4x4<T>& basis, const TVector3<T>& scale) noexcept
+        {
+            const TVector3<T> x = basis.GetScaledAxis(MatrixAxis::X);
+            const TVector3<T> y = basis.GetScaledAxis(MatrixAxis::Y);
+            const TVector3<T> z = basis.GetScaledAxis(MatrixAxis::Z);
+            if (scale.X() != T{} && scale.Y() != T{})
+            {
+                basis.SetAxis(MatrixAxis::Z, x.Cross(y).Normalized());
+            }
+            else if (scale.Y() != T{} && scale.Z() != T{})
+            {
+                basis.SetAxis(MatrixAxis::X, y.Cross(z).Normalized());
+            }
+            else if (scale.Z() != T{} && scale.X() != T{})
+            {
+                basis.SetAxis(MatrixAxis::Y, z.Cross(x).Normalized());
+            }
+            else if (scale.X() != T{})
+            {
+                return TQuat<T>::FindBetweenNormals(TVector3<T>::UnitX(), x);
+            }
+            else if (scale.Y() != T{})
+            {
+                return TQuat<T>::FindBetweenNormals(TVector3<T>::UnitY(), y);
+            }
+            else if (scale.Z() != T{})
+            {
+                return TQuat<T>::FindBetweenNormals(TVector3<T>::UnitZ(), z);
+            }
+            else
+            {
+                return TQuat<T>::Identity();
+            }
+            return QuaternionFromRotationMatrix(basis);
         }
 
         static TQuat<T> QuaternionFromRotationMatrix(const TMatrix4x4<T>& matrix) noexcept

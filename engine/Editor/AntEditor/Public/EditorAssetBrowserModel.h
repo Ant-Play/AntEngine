@@ -55,13 +55,20 @@ namespace Ant::Editor
     class EditorAssetBrowserModel final
     {
     public:
+        EditorAssetBrowserModel() = default;
+        ~EditorAssetBrowserModel();
+        EditorAssetBrowserModel(const EditorAssetBrowserModel&) = delete;
+        EditorAssetBrowserModel& operator=(const EditorAssetBrowserModel&) = delete;
         void SetRegistry(const Ant::Asset::AssetRegistry* registry);
         void SetAssetManager(Ant::Asset::AssetManager* assetManager);
         void RefreshFromRegistry();
         void Refresh();
         [[nodiscard]] const std::vector<EditorAssetEntry>& GetEntries() const noexcept;
         [[nodiscard]] std::size_t GetDiagnosticsCount() const noexcept;
+        // LoadAsset transfers one manager acquisition to the caller. PreviewAsset
+        // borrows its result from a single browser-owned preview slot.
         [[nodiscard]] EditorAssetLoadResult LoadAsset(const EditorAssetEntry& entry);
+        [[nodiscard]] EditorAssetLoadResult PreviewAsset(const EditorAssetEntry& entry);
         [[nodiscard]] EditorAssetLoadResult LoadMesh(const EditorAssetEntry& entry);
         [[nodiscard]] EditorMaterialAssetLoadResult LoadMaterial(const EditorAssetEntry& entry);
 
@@ -69,6 +76,6 @@ namespace Ant::Editor
         const Ant::Asset::AssetRegistry* m_Registry = nullptr;
         Ant::Asset::AssetManager* m_AssetManager = nullptr;
         std::vector<EditorAssetEntry> m_Entries;
-        std::map<std::string, Ant::Asset::AssetHandle> m_LoadedHandlesByPath;
+        Ant::Asset::AssetHandle m_Preview;
     };
 }

@@ -15,6 +15,7 @@
 #include "AssetSerializer.h"
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "ActorTypeCatalog.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "Logging/LogVerbosity.h"
@@ -567,23 +568,91 @@ TEST_CASE("EditorInspectorModel source no longer owns component dynamic cast cha
     CHECK(source.find("BuildInspectorRegistry") == std::string::npos);
 }
 
-TEST_CASE("EditorContext composes one frozen registry for inspector consumers", "[Editor][Reflection][Registry][Lifetime]")
+TEST_CASE("EditorContext composes exact frozen authoring services before borrowers", "[Editor][Reflection][Registry][Lifetime][Task3F][Composition]")
 {
     Ant::Editor::EditorContext context;
     STATIC_REQUIRE((std::is_same_v<
         decltype(context.GetTypeRegistry()),
         const Ant::Reflection::TypeRegistry&>));
+    STATIC_REQUIRE((std::is_same_v<
+        decltype(context.GetActorTypeCatalog()),
+        const Ant::Scene::ActorTypeCatalog&>));
     const Ant::Reflection::TypeRegistry& registry = context.GetTypeRegistry();
+    const Ant::Scene::ActorTypeCatalog& catalog = context.GetActorTypeCatalog();
 
     CHECK(registry.IsFrozen());
+    CHECK(catalog.IsFrozenAgainst(registry));
     CHECK(registry.FindType("AssetReference") != nullptr);
     CHECK(registry.FindType("Actor") != nullptr);
     CHECK(registry.FindType("ScriptComponent") != nullptr);
     CHECK(context.GetWorld().GetTypeRegistry() == &registry);
+    CHECK(context.GetWorld().GetActorTypeCatalog() == &catalog);
 
     Ant::Editor::EditorInspectorModel inspector(registry);
     CHECK(&inspector.GetTypeRegistry() == &registry);
 
+    const std::string header = ReadEditorCorePrivateSource("../Public/EditorContext.h");
+    const std::size_t registryField =
+        header.find("Ant::Reflection::TypeRegistry m_TypeRegistry;");
+    const std::size_t catalogField =
+        header.find("Ant::Scene::ActorTypeCatalog m_ActorTypeCatalog;");
+    const std::size_t worldField = header.find("Ant::Scene::World m_World;");
+    const std::size_t importerField =
+        header.find("Ant::Asset::AssetImporter m_AssetImporter;");
+    const std::size_t assetRegistryField =
+        header.find("Ant::Asset::AssetRegistry m_AssetRegistry;");
+    const std::size_t assetManagerField =
+        header.find("Ant::UniquePtr<Ant::Asset::AssetManager> m_AssetManager;");
+    REQUIRE(registryField != std::string::npos);
+    REQUIRE(catalogField != std::string::npos);
+    REQUIRE(worldField != std::string::npos);
+    REQUIRE(importerField != std::string::npos);
+    REQUIRE(assetRegistryField != std::string::npos);
+    REQUIRE(assetManagerField != std::string::npos);
+    CHECK(registryField < catalogField);
+    CHECK(catalogField < worldField);
+    CHECK(worldField < importerField);
+    CHECK(importerField < assetRegistryField);
+    CHECK(assetRegistryField < assetManagerField);
+
+
+    Ant::Editor::EditorContext twinContext;
+    CHECK(&twinContext.GetTypeRegistry() != &registry);
+    CHECK(&twinContext.GetActorTypeCatalog() != &catalog);
+    CHECK(twinContext.GetActorTypeCatalog().IsFrozenAgainst(
+        twinContext.GetTypeRegistry()));
+
+    Ant::Scene::World exactPairProbe;
+    exactPairProbe.SetTypeRegistry(&registry);
+    CHECK_FALSE(exactPairProbe.SetActorTypeCatalog(
+        &twinContext.GetActorTypeCatalog()));
+    CHECK(exactPairProbe.SetActorTypeCatalog(&catalog));
+    CHECK(exactPairProbe.GetActorTypeCatalog() == &catalog);
+
+    Ant::Editor::EditorProjectOpenResult openResult =
+        context.OpenProject(std::filesystem::path(ANT_SAMPLE_PROJECT_DIR)
+            / "Sample.antproject");
+    REQUIRE(openResult.IsValid());
+    const Ant::Editor::EditorAssetEntry* sceneEntry =
+        FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
+    REQUIRE(sceneEntry != nullptr);
+    const Ant::Editor::EditorAssetLoadResult sceneLoad =
+        context.GetAssetBrowserModel().LoadAsset(*sceneEntry);
+    REQUIRE(sceneLoad.m_bSuccess);
+    const auto cached = context.GetAssetManager().ResolveSceneDocument(sceneLoad.m_Handle);
+    REQUIRE(cached != nullptr);
+    auto checked = Ant::Serialization::ValidateSceneDocument(
+        Ant::Serialization::SceneDocument(*cached), { &registry, &catalog });
+    REQUIRE(checked.HasValue());
+    auto wrongServices = Ant::Serialization::InstantiateSceneDocument(
+        std::move(checked.GetValue()), { &twinContext.GetTypeRegistry(), &twinContext.GetActorTypeCatalog() });
+    CHECK_FALSE(wrongServices.HasValue());
+    REQUIRE(context.GetDocument().OpenStartup());
+    REQUIRE_FALSE(cached->m_Actors.empty());
+    CHECK(context.GetWorld().GetSceneObjectRegistry().ResolveActor(cached->m_Actors.front().m_Id).IsResolved());
+    CHECK(context.GetAssetManager().Release(sceneLoad.m_Handle));
+    CHECK(context.GetWorld().GetTypeRegistry() == &registry);
+    CHECK(context.GetWorld().GetActorTypeCatalog() == &catalog);
 }
 
 TEST_CASE("EditorAssetBrowserModel is backed by the project asset registry", "[Editor][Asset][M9]")
@@ -637,7 +706,7 @@ TEST_CASE("EditorAssetBrowserModel is backed by the project asset registry", "[E
 
     Ant::Editor::EditorAssetLoadResult sceneResult = model.LoadAsset(*sceneEntry);
     REQUIRE(sceneResult.m_bSuccess);
-    Ant::SharedPtr<Ant::Serialization::SceneDocument> sceneDocument =
+    const auto sceneDocument =
         context.GetAssetManager().ResolveSceneDocument(sceneResult.m_Handle);
     REQUIRE(sceneDocument != nullptr);
     REQUIRE(sceneDocument->m_Actors.size() == 1);
@@ -724,8 +793,9 @@ TEST_CASE("EditorContext loads scene assets into the editor world", "[Editor][As
     const Ant::Editor::EditorAssetEntry* thirdSceneEntry =
         FindAssetEntry(context.GetAssetBrowserModel().GetEntries(), "Startup.antscene");
     REQUIRE(thirdSceneEntry != nullptr);
+    CHECK_FALSE(context.LoadSceneAsset(*thirdSceneEntry).m_bSuccess);
     const Ant::Editor::EditorAssetLoadResult thirdLoad =
-        context.LoadSceneAsset(*thirdSceneEntry);
+        context.LoadSceneAsset(*thirdSceneEntry, true);
     REQUIRE(thirdLoad.m_bSuccess);
     REQUIRE(context.GetSelection().HasSelectedActor());
     Ant::Scene::Actor* thirdActor =
@@ -840,7 +910,8 @@ TEST_CASE("AntEditor generated scene preserves persistent asset identity across 
     Ant::Reflection::TypeRegistry registry;
     REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
     const Ant::Serialization::SceneSaveResult saved =
-        Ant::Serialization::SceneSerializer::SaveWorld(context.GetWorld(), registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(
+            context.GetWorld(), registry);
     REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
     {
         std::ofstream scene(sceneFile, std::ios::binary | std::ios::trunc);
@@ -991,21 +1062,25 @@ TEST_CASE("EditorContext preserves scene identity across asset rename and reopen
 
     const Ant::Editor::EditorAssetLoadResult firstLoad = context.LoadSceneAsset(*sceneEntry);
     REQUIRE(firstLoad.m_bSuccess);
-    Ant::SharedPtr<Ant::Serialization::SceneDocument> sourceDocument =
+    const auto sourceDocument =
         context.GetAssetManager().ResolveSceneDocument(firstLoad.m_Handle);
     REQUIRE(sourceDocument != nullptr);
-    CHECK(sourceDocument->m_Version == 1);
+    CHECK(sourceDocument->m_FileVersion == 2);
+    CHECK(sourceDocument->m_bMigratedFromLegacy);
     REQUIRE(sourceDocument->m_Actors.size() == 1);
     const Ant::Serialization::SceneActorRecord& sourceActor = sourceDocument->m_Actors[0];
-    CHECK(sourceActor.m_Id == Ant::Serialization::SceneObjectId(41));
+    CHECK(sourceActor.m_Id.IsValid());
+    CHECK(sourceActor.m_Id == context.GetDocument().GetSelectedActorId());
     CHECK(sourceActor.m_TypeName == "Actor");
     CHECK(sourceActor.m_Label == "PersistentTriangle");
     REQUIRE(sourceActor.m_Components.size() == 1);
     const Ant::Serialization::SceneComponentRecord& sourceComponent =
         sourceActor.m_Components[0];
-    CHECK(sourceComponent.m_Id == Ant::Serialization::SceneObjectId(99));
+    CHECK(sourceComponent.m_Id.IsValid());
+    CHECK(sourceComponent.m_Id != sourceActor.m_Id);
+    CHECK(sourceComponent.m_OwnerId == sourceActor.m_Id);
     CHECK(sourceComponent.m_TypeName == "StaticMeshComponent");
-    REQUIRE(sourceComponent.m_Properties.size() == 2);
+    REQUIRE(FindSceneProperty(sourceComponent, "RelativeTransform") != nullptr);
     const Ant::Serialization::ScenePropertyRecord* meshProperty =
         FindSceneProperty(sourceComponent, "StaticMesh");
     const Ant::Serialization::ScenePropertyRecord* materialProperty =
@@ -1059,7 +1134,8 @@ TEST_CASE("EditorContext preserves scene identity across asset rename and reopen
     Ant::Reflection::TypeRegistry registry;
     REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
     const Ant::Serialization::SceneSaveResult saved =
-        Ant::Serialization::SceneSerializer::SaveWorld(context.GetWorld(), registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(
+            context.GetWorld(), registry);
     REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
     {
         std::ofstream scene(sceneFile, std::ios::binary | std::ios::trunc);
@@ -1081,8 +1157,8 @@ TEST_CASE("EditorContext preserves scene identity across asset rename and reopen
         "asset://Game/Meshes/RenamedTriangle.antmesh").GetValue();
 
     REQUIRE(context.RescanProject().IsValid());
-    CHECK(context.GetAssetManager().ResolveStaticMesh(firstMeshHandle) == nullptr);
-    CHECK(context.GetAssetManager().ResolveMaterial(firstMaterialHandle) == nullptr);
+    CHECK(context.GetAssetManager().ResolveStaticMesh(firstMeshHandle) != nullptr);
+    CHECK(context.GetAssetManager().ResolveMaterial(firstMaterialHandle) != nullptr);
     CHECK(firstMesh->GetStaticMeshReference() == meshReference);
     CHECK(firstMesh->GetMaterialReference() == materialReference);
 
@@ -1118,12 +1194,14 @@ TEST_CASE("EditorContext preserves scene identity across asset rename and reopen
     CHECK_FALSE(cleanupError);
 }
 
-TEST_CASE("AssetBrowserPanel routes scene load through EditorContext", "[Editor][Asset][Scene][M9][Source]")
+TEST_CASE("AssetBrowserPanel routes authored changes through the document", "[Editor][Asset][Scene][Source]")
 {
     const std::string source = ReadEditorImGuiSource("AssetBrowserPanel.cpp");
 
-    CHECK(source.find("LoadSceneAsset") != std::string::npos);
-    CHECK(source.find("GetAssetReference") != std::string::npos);
+    CHECK(source.find("m_Dialogs.Open") != std::string::npos);
+    CHECK(source.find("CreateMeshActor") != std::string::npos);
+    CHECK(source.find("FromIdAndPath") != std::string::npos);
+    CHECK(source.find("SpawnActor") == std::string::npos);
     CHECK(source.find("AssetReference(entry.m_AssetPathText)") == std::string::npos);
 }
 

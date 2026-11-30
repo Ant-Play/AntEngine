@@ -9,8 +9,14 @@
 
 namespace Ant::Scene
 {
+    class WorldAuthoringSnapshotTestAccess;
+    class PreparedWorldReplacementTestAccess;
     class SceneLifecycleDiagnostics;
     class World;
+    class WorldMutationBatchTestAccess;
+    class WorldMutationProjectedReferenceView;
+    class WorldMutationPublicationImage;
+    class WorldAuthoringSnapshot;
 
     class Level final
     {
@@ -38,7 +44,14 @@ namespace Ant::Scene
         }
 
     private:
+        friend class PreparedWorldReplacementTestAccess;
+        friend class WorldMutationBatch;
+        friend class WorldMutationBatchTestAccess;
+        friend class WorldAuthoringSnapshotTestAccess;
+        friend class WorldMutationPublicationImage;
+        friend class WorldMutationProjectedReferenceView;
         friend class World;
+        friend class WorldAuthoringSnapshot;
 
         struct ActorSlot
         {

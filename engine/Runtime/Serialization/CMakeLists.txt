@@ -1,13 +1,18 @@
 add_library(AntSerialization STATIC
   Public/AssetDocument.h
   Public/AssetSerializer.h
+  Public/LegacySceneObjectId.h
+  Public/LegacySceneDocument.h
   Public/SceneDocument.h
-  Public/SceneObjectId.h
+  Public/SceneAssetServices.h
+  Public/SceneMigrationContext.h
   Public/SceneSerializer.h
   Public/SerializationDiagnostics.h
   Public/SerializationResult.h
   Private/AssetSerializer.cpp
+  Private/SceneAssetServices.cpp
   Private/SceneSerializer.cpp
+  Private/SceneV2Serializer.cpp
 )
 
 add_library(Ant::Serialization ALIAS AntSerialization)

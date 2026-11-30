@@ -1,6 +1,8 @@
 #pragma once
 
-#include "AssetData.h"
+#include "AssetDependencyExtractor.h"
+#include "PreparedAssetRegistryUpdate.h"
+#include "Templates/SharedPtr.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -13,19 +15,7 @@
 
 namespace Ant::Asset
 {
-    enum class AssetDiagnosticSeverity
-    {
-        Warning,
-        Error,
-    };
-
-    struct AssetDiagnostic final
-    {
-        AssetDiagnosticSeverity m_Severity = AssetDiagnosticSeverity::Warning;
-        std::string m_Message;
-        std::filesystem::path m_SourceFile;
-        AssetPath m_AssetPath;
-    };
+    class PreparedAssetAcquisitionPublication;
 
     struct AssetContentRoot final
     {
@@ -36,6 +26,8 @@ namespace Ant::Asset
     struct AssetRegistryScanResult final
     {
         bool m_bPublished = false;
+        AssetRegistryPrepareErrorCode m_FailureCode =
+            AssetRegistryPrepareErrorCode::None;
         std::vector<AssetDiagnostic> m_Diagnostics;
 
         [[nodiscard]] bool HasFatalErrors() const noexcept { return !m_bPublished; }
@@ -93,6 +85,19 @@ namespace Ant::Asset
             std::string projectName,
             std::vector<AssetContentRoot> roots);
 
+        [[nodiscard]] AssetDependencyExtractorRegistrationResult
+        RegisterDependencyExtractor(
+            AssetType type,
+            Ant::SharedPtr<const IAssetDependencyExtractor> extractor);
+        [[nodiscard]] AssetRegistryPublicationPreparation PrepareContentRoots(
+            std::string projectName,
+            std::vector<AssetContentRoot> roots);
+        [[nodiscard]] AssetRegistryPublicationPreparation PrepareAdditivePublication(
+            AssetData entry,
+            std::span<const std::byte> authoritativeContent = {});
+        [[nodiscard]] AssetRegistryPublishStatus PublishPreparedPublication(
+            PreparedAssetRegistryPublication&& prepared) noexcept;
+
         [[nodiscard]] const AssetData* FindById(const AssetId& id) const noexcept;
         [[nodiscard]] const AssetData* FindByPath(const AssetPath& path) const noexcept;
         [[nodiscard]] std::vector<AssetData> GetAssetsByType(AssetType type) const;
@@ -100,9 +105,48 @@ namespace Ant::Asset
         [[nodiscard]] std::vector<AssetReference> GetDependencies(const AssetPath& path) const;
         [[nodiscard]] const std::vector<AssetDiagnostic>& GetDiagnostics() const noexcept;
         [[nodiscard]] std::uint64_t GetRevision() const noexcept;
+        [[nodiscard]] std::uint64_t GetExtractorConfigurationRevision() const noexcept;
         [[nodiscard]] bool IsMutationActive() const noexcept;
 
     private:
+        class PreparationLease final
+        {
+        public:
+            PreparationLease() noexcept = default;
+            PreparationLease(PreparationLease&& other) noexcept;
+            PreparationLease& operator=(PreparationLease&& other) noexcept;
+            ~PreparationLease() noexcept;
+
+            PreparationLease(const PreparationLease&) = delete;
+            PreparationLease& operator=(const PreparationLease&) = delete;
+
+            [[nodiscard]] bool IsValid() const noexcept;
+            [[nodiscard]] bool HadMutationViolation() const noexcept;
+
+        private:
+            explicit PreparationLease(const AssetRegistry& registry) noexcept;
+            void Release() noexcept;
+
+            const AssetRegistry* m_Registry = nullptr;
+
+            friend class AssetManager;
+            friend class AssetRegistry;
+        };
+
+        [[nodiscard]] PreparationLease AcquirePreparationLease(
+            std::uint64_t expectedRevision,
+            std::uint64_t expectedConfigurationRevision) const noexcept;
+        [[nodiscard]] AuthoritativeAssetDependencyPreparationResult
+        ExtractAuthoritativeDependenciesForPreparation(
+            PreparationLease& lease,
+            const AssetReference& scene,
+            std::span<const std::byte> authoritativeContent,
+            const PreparedAssetRegistryPublication* candidate = nullptr) const;
+        [[nodiscard]] AuthoritativeAssetDependencyPreparationResult
+        ExtractPathlessAuthoritativeDependenciesForPreparation(
+            PreparationLease& lease,
+            std::span<const std::byte> authoritativeContent) const;
+
         [[nodiscard]] DirectoryAccessProbeResult ProbeDirectoryAccess(
             const std::filesystem::path& directory) const;
         [[nodiscard]] std::error_code ProbeScanOperation(
@@ -120,9 +164,18 @@ namespace Ant::Asset
         std::map<std::string, std::size_t> m_ByPath;
         std::map<AssetId, std::size_t> m_ById;
         std::map<AssetType, std::vector<std::size_t>> m_ByType;
+        std::map<AssetType, Ant::SharedPtr<const IAssetDependencyExtractor>>
+            m_DependencyExtractors;
         DirectoryAccessProbe m_DirectoryAccessProbe;
         ScanOperationProbe m_ScanOperationProbe;
         std::uint64_t m_Revision = 0;
-        bool m_bMutationActive = false;
+        std::uint64_t m_ExtractorConfigurationRevision = 0;
+        mutable bool m_bMutationActive = false;
+        mutable bool m_bMutationViolation = false;
+        bool m_bSuppressSuccessLog = false;
+
+        friend class AssetManager;
+        friend class PreparedAssetAcquisitionPublication;
+        friend class AssetStateCommitPermit;
     };
 }

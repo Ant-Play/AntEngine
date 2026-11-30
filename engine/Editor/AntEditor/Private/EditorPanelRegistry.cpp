@@ -3,6 +3,7 @@
 #include "DebugUIPanel.h"
 #include "DebugUISystem.h"
 #include "ImGui/EditorImGuiPanels.h"
+#include "ImGui/EditorSceneDialogs.h"
 
 #include <utility>
 #include <vector>
@@ -14,6 +15,7 @@ namespace Ant::Editor
     public:
         explicit Impl(EditorContext& context)
             : m_Context(context)
+            , m_Dialogs(context)
         {
         }
 
@@ -24,11 +26,11 @@ namespace Ant::Editor
                 return;
             }
 
-            m_Panels.push_back(CreateEditorDockspacePanel(m_Context));
-            m_Panels.push_back(CreateEditorViewportPanel(m_Context));
-            m_Panels.push_back(CreateSceneHierarchyPanel(m_Context));
-            m_Panels.push_back(CreateInspectorPanel(m_Context));
-            m_Panels.push_back(CreateAssetBrowserPanel(m_Context));
+            m_Panels.push_back(CreateEditorDockspacePanel(m_Context, m_Dialogs));
+            m_Panels.push_back(CreateEditorViewportPanel(m_Context, m_Dialogs));
+            m_Panels.push_back(CreateSceneHierarchyPanel(m_Context, m_Dialogs));
+            m_Panels.push_back(CreateInspectorPanel(m_Context, m_Dialogs));
+            m_Panels.push_back(CreateAssetBrowserPanel(m_Context, m_Dialogs));
             m_Panels.push_back(CreateLogCategoryPanel(m_Context));
             m_Panels.push_back(CreateLogConsolePanel(m_Context));
             m_Panels.push_back(CreateEnsurePanel(m_Context));
@@ -44,6 +46,7 @@ namespace Ant::Editor
             }
 
             m_bRegistered = true;
+            m_Dialogs.OfferRecovery();
         }
 
         void Unregister(Ant::DebugUI::DebugUISystem& debugUI)
@@ -64,8 +67,21 @@ namespace Ant::Editor
             return m_bRegistered;
         }
 
+        bool BeginClosePrompt()
+        {
+            if (!m_bRegistered || m_Dialogs.IsBusy())
+            {
+                return false;
+            }
+            m_Dialogs.Request(EditorSceneDialogs::Intent::Close);
+            return true;
+        }
+
+        std::optional<bool> TakeCloseDecision() noexcept { return m_Dialogs.TakeCloseDecision(); }
+
     private:
         EditorContext& m_Context;
+        EditorSceneDialogs m_Dialogs;
         std::vector<Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel>> m_Panels;
         std::vector<Ant::DebugUI::DebugUIPanelHandle> m_Handles;
         bool m_bRegistered = false;
@@ -91,5 +107,15 @@ namespace Ant::Editor
     bool EditorPanelRegistry::IsRegistered() const noexcept
     {
         return m_Impl->IsRegistered();
+    }
+
+    bool EditorPanelRegistry::BeginClosePrompt()
+    {
+        return m_Impl->BeginClosePrompt();
+    }
+
+    std::optional<bool> EditorPanelRegistry::TakeCloseDecision() noexcept
+    {
+        return m_Impl->TakeCloseDecision();
     }
 }

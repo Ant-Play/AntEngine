@@ -44,7 +44,7 @@ This is still not "UE complete". It is the point where the engine has real workf
 M9.0  Core Foundation
 M9    Project And AssetRegistry-lite
 M10   Editor Document And Transaction
-M11   World Persistence And Prefab-lite
+M11   Prefab-lite
 M12   RenderGraph And RHI 2.0
 M13   Shader Binding And PBR-lite
 M14   Visibility And Renderer Scene
@@ -52,7 +52,7 @@ M15   Shadows And Ambient Baseline
 M16   Script/Game Runtime And Cook/Stage
 ```
 
-The order matters. Project and asset identity must exist before editor documents can reliably save references. Editor documents and scene persistence should exist before prefab and transaction work grows. RenderGraph/RHI cleanup should happen before PBR, shadows, and renderer-scene scale-up. Script/game runtime should come after assets, scenes, and basic rendering have stable contracts.
+The order matters. Project and asset identity must exist before editor documents can reliably save references. M10 editor documents, transactions, and Scene v2 persistence must exist before Prefab-lite grows. RenderGraph/RHI cleanup should happen before PBR, shadows, and renderer-scene scale-up. Script/game runtime should come after assets, scenes, and basic rendering have stable contracts.
 
 ## Milestone 9.0: Core Foundation
 
@@ -300,7 +300,7 @@ Verification:
 Purpose:
 
 - Create the bridge between pointer ownership and future GC/reference tracking.
-- Give M9 asset references, M10 editor documents, M11 scene persistence, and later GC a common reference shape.
+- Give M9 asset references, M10 editor documents and scene persistence, M11 Prefab-lite, and later GC a common reference shape.
 
 Candidate files:
 
@@ -480,6 +480,8 @@ Copy the separation between asset metadata, loaded asset objects, and soft refer
 
 ## Milestone 10: Editor Document And Transaction
 
+> The implemented document model, undo representation, identity and save semantics are recorded in the [scene document decision](../adr/0001-scene-document-transactions.md). M10 owns stable authored identity, Scene v2, dependency publication, editor transactions and recovery. M11 begins with Prefab-lite. [Foundation review and validation](milestone-10-closure.md) · [Original July proposal](../superpowers/specs/2026-07-21-milestone-10-editor-authoring-core-design.md)
+
 ### Goal
 
 Turn AntEditor from a panel host into an editor with document state. Opening, saving, dirty tracking, selection persistence, and undo/redo should be model-level systems rather than ad hoc ImGui behavior.
@@ -495,22 +497,34 @@ Copy the idea that editor operations should be commands/transactions over a docu
 
 ### Proposed Modules And Files
 
+- `engine/Runtime/Core/Public/Identifiers/SceneObjectId.h`
+- `engine/Runtime/Core/Public/IO/AtomicFileWriter.h`
+- `engine/Runtime/Scene/Public/SceneObjectRegistry.h`
+- `engine/Runtime/Scene/Public/ActorTypeCatalog.h`
+- `engine/Runtime/Serialization/Public/SceneDocument.h`
 - `engine/Editor/AntEditor/Public/EditorDocument.h`
-- `engine/Editor/AntEditor/Public/SceneDocument.h`
+- `engine/Editor/AntEditor/Public/EditorSceneDocument.h`
+- `engine/Editor/AntEditor/Public/EditorObjectRef.h`
 - `engine/Editor/AntEditor/Public/EditorSelection.h`
 - `engine/Editor/AntEditor/Public/EditorCommand.h`
 - `engine/Editor/AntEditor/Public/Transaction.h`
-- `engine/Editor/AntEditor/Public/TransactionStack.h`
+- `engine/Editor/AntEditor/Public/TransactionBuffer.h`
+- `engine/Editor/AntEditor/Public/ScopedTransaction.h`
+- `engine/Editor/AntEditor/Public/SceneDocumentStorage.h`
 - `engine/Editor/AntEditor/Private/*PanelModel.cpp`
 
 ### Workstreams
 
 - Editor document model: current document path, dirty state, load/save lifecycle, close/reopen behavior, and error reporting.
-- Scene document: owns the edited world/level instance and routes save/load through serialization.
+- Stable authored identity and Scene v2: persistent Actor/Component GUIDs, hierarchy, reflected properties, object/asset references, deterministic legacy migration, and staged validation before publication.
+- Scene document: owns the edited stable-address World, selection, history, savepoint, path/identity, recovery, and dependency acquisitions.
 - Selection model: stable selected object/component identity that survives panel refresh and can serialize editor-only state if needed.
-- Command registry: central command names, enabled state, shortcuts later, and dispatch to document/selection operations.
+- Command registry: central command names, enabled state, M10 menu shortcuts, dynamic labels, and dispatch to document/selection operations.
 - Transaction stack: undo/redo records for property edit, transform edit, actor create/delete, component attach/detach, and asset assignment.
 - Scoped transaction helper: editor code groups low-level mutations into one undoable operation.
+- Storage: cooperative per-path leases, external-modification detection, recoverable tri-state namespace replacement, install-if-absent Save As journals, and validated recovery snapshots.
+- Asset publication: content-derived scene dependencies, staged additive registry updates, and handle-preserving AssetManager rebind.
+- Lifecycle gate: Open, New, Reopen, project switch, and OS close share one Allow/Cancel/Defer continuation protocol.
 - Panel integration: hierarchy, inspector, asset browser, and viewport manipulator mutate the model through commands/transactions.
 - Save prompts and failure paths: keep document dirty on failed save, log useful errors, and avoid losing user changes.
 
@@ -533,7 +547,9 @@ Copy the idea that editor operations should be commands/transactions over a docu
 - Unit tests for document dirty transitions, save success, save failure, and close/reopen.
 - Unit tests for selection identity after hierarchy mutation.
 - Unit tests for transaction push, undo, redo, squash/grouping, and redo invalidation after a new edit.
+- Unit and process tests for deterministic Scene v2 migration/round-trip, object lifetime, storage fault injection, cooperative writers, recovery, and Save As publication.
 - AntEditor smoke can open a sample project scene, change a transform/property, undo, redo, save, and reopen.
+- The same temporary-project smoke covers structural and asset edits on NullRHI and D3D12 with exact render counters and validation enabled.
 - Logging captures failed document operations with file path and reason.
 
 ### Done When
@@ -541,13 +557,17 @@ Copy the idea that editor operations should be commands/transactions over a docu
 - AntEditor has a real open scene document.
 - Common edits are undoable and redoable.
 - Dirty state is trustworthy.
-- Save/reopen uses serialization and project paths rather than demo-only construction.
+- Save/reopen uses deterministic Scene v2, supported-backend atomic storage, and project paths rather than demo-only construction.
+- Failed open, replay, save, recovery, or close decisions preserve authoritative in-memory/disk state or enter an explicit recovery-required state.
 
-## Milestone 11: World Persistence And Prefab-lite
+## Milestone 11: Prefab-lite
 
 ### Goal
 
-Make authored worlds durable and reusable. Scene serialization should support stable object identity, component hierarchy, asset references, and prefab-like templates with per-instance overrides.
+Build Prefab-lite on M10's durable authored-world foundation. Prefabs provide
+reusable actor/component templates, placed-instance identity, and explicit
+property overrides without reopening Scene v2, identity, migration, or atomic
+scene-storage scope.
 
 ### UE Reference
 
@@ -560,24 +580,20 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 
 ### Proposed Modules And Files
 
-- `engine/Runtime/Scene/Public/WorldSerializer.h`
-- `engine/Runtime/Scene/Public/SceneObjectId.h`
-- `engine/Runtime/Scene/Public/SceneReference.h`
 - `engine/Runtime/Scene/Public/Prefab.h`
 - `engine/Runtime/Scene/Public/PrefabInstance.h`
-- `engine/Runtime/Serialization/Public/VersionedArchive.h`
+- `engine/Runtime/Scene/Public/PrefabOverride.h`
+- `engine/Runtime/Serialization/Public/PrefabDocument.h`
 - `engine/Editor/AntEditor/Public/PrefabCommands.h`
 
 ### Workstreams
 
-- World file format: define stable JSON/text representation for world, level, actors, components, transforms, reflected properties, and asset references.
-- Object identity: use GUID/generation/name path rules so references survive save/reopen and copy/paste.
-- Component persistence: serialize component type, attachment, transform, enabled state, and reflected component data.
-- Reference serialization: store object references as scene references and asset references as asset identity/path, not raw pointers.
-- Versioning baseline: file format version, migration hook, unknown field tolerance where practical, and clear errors for unsupported versions.
-- Prefab asset format: authored actor/component hierarchy template with asset and property data.
-- Prefab instance: placed instance points to prefab asset plus local overrides.
-- Override tracking: property-level diff/apply for transform, component properties, and asset assignments.
+- Prefab template identity: assign persistent template-object IDs distinct from placed SceneObjectIds.
+- Prefab asset format: serialize one authored Actor/component hierarchy template using M10 reflection and reference contracts.
+- Prefab instance placement: allocate fresh scene identities while retaining the template-to-instance mapping.
+- Override tracking: compute and persist property/component diffs against the referenced prefab version.
+- Apply and revert: validate and transactionally apply selected instance overrides without weakening M10 document guarantees.
+- Prefab-specific migration: version template/override data without changing the Scene v2 baseline.
 - Editor commands: create prefab from selection, place prefab, apply selected override, revert selected override.
 
 ### Boundaries
@@ -598,16 +614,14 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 
 ### Verification
 
-- Unit tests for world save/load round trip with actors, components, hierarchy, transforms, and asset refs.
-- Unit tests for stale/missing object references.
-- Unit tests for version mismatch and migration stub behavior.
-- Unit tests for prefab create, instantiate, override, apply, and revert.
+- Unit tests for prefab template identity, create, instantiate, override diff, apply, revert, and prefab-version migration.
+- Unit tests for missing template assets, stale template-object mappings, invalid overrides, and transactional rollback.
 - AntEditor smoke creates a scene, saves it, reopens it, creates a prefab, places it, edits an override, and reopens again.
 
 ### Done When
 
-- Authored scenes are no longer demo-only runtime construction.
-- Object and asset references survive save/reopen.
+- Prefab instances retain stable template relationships and explicit overrides across save/reopen.
+- Apply/revert and prefab migration preserve the M10 document, transaction, identity, and storage guarantees.
 - Prefab-lite supports practical reuse without dragging in a full Blueprint system.
 
 ## Milestone 12: RenderGraph And RHI 2.0

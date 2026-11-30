@@ -6,20 +6,39 @@
 #include "AssetReflection.h"
 #include "SceneReflection.h"
 #include "TypeRegistry.h"
+#include "TypeInfo.h"
 
 #include "Actor.h"
+#include "ActorTypeCatalog.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
+#include "WorldMutationBatch.h"
+#include "TestSupport/ScriptComponentTestAccess.h"
 
 #include <catch_amalgamated.hpp>
 
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 
 namespace
 {
+    class ScriptTestActor final : public Ant::Scene::Actor
+    {
+    public:
+        explicit ScriptTestActor(std::string name)
+            : Actor(std::move(name))
+        {
+        }
+    };
+
+    Ant::UniquePtr<Ant::Scene::Actor> MakeScriptTestActor(std::string name)
+    {
+        return Ant::MakeUnique<ScriptTestActor>(std::move(name));
+    }
+
     class RecordingScriptBackend final : public Ant::Script::IScriptBackend
     {
     public:
@@ -92,6 +111,76 @@ TEST_CASE(
     CHECK(registry.IsFrozen());
 }
 
+TEST_CASE(
+    "ScriptComponent detached factory exposes canonical deterministic defaults",
+    "[Script][Scene][Authoring][Snapshot][Task3F][Factory]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    CHECK(Ant::Scene::FindSceneComponentTypeDescriptor(
+        registry,
+        "ScriptComponent") == nullptr);
+    CHECK(Ant::Scene::CreateDetachedComponentForSceneLoad(
+        registry,
+        "ScriptComponent") == nullptr);
+    REQUIRE(registry.Freeze().m_bSuccess);
+
+    const Ant::Scene::SceneComponentTypeDescriptor* const descriptor =
+        Ant::Scene::FindSceneComponentTypeDescriptor(
+            registry,
+            "ScriptComponent");
+    REQUIRE(descriptor != nullptr);
+    CHECK(descriptor->GetTypeId()
+        == Ant::Reflection::TypeId::For<Ant::Script::ScriptComponent>());
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent> first =
+        Ant::Scene::CreateDetachedComponentForSceneLoad(
+            registry,
+            "ScriptComponent");
+    Ant::UniquePtr<Ant::Scene::ActorComponent> second =
+        Ant::Scene::CreateDetachedComponentForSceneLoad(
+            registry,
+            "ScriptComponent");
+    REQUIRE(first != nullptr);
+    REQUIRE(second != nullptr);
+    const auto* const firstScript =
+        dynamic_cast<const Ant::Script::ScriptComponent*>(first.Get());
+    const auto* const secondScript =
+        dynamic_cast<const Ant::Script::ScriptComponent*>(second.Get());
+    REQUIRE(firstScript != nullptr);
+    REQUIRE(secondScript != nullptr);
+    CHECK(firstScript->GetOwner() == nullptr);
+    CHECK(secondScript->GetOwner() == nullptr);
+    CHECK_FALSE(firstScript->GetHandle().IsValid());
+    CHECK_FALSE(secondScript->GetHandle().IsValid());
+    CHECK(Ant::Script::ScriptComponentTestAccess::
+        IsCanonicalDetachedState(*firstScript));
+    CHECK(Ant::Script::ScriptComponentTestAccess::
+        IsCanonicalDetachedState(*secondScript));
+
+    const Ant::Reflection::TypeInfo* const reflected =
+        registry.FindType("ScriptComponent");
+    REQUIRE(reflected != nullptr);
+    const Ant::Reflection::PropertyInfo* const scriptName =
+        reflected->FindProperty("ScriptName");
+    REQUIRE(scriptName != nullptr);
+    CHECK(scriptName->HasFlag(
+        Ant::Reflection::PropertyFlags::Serializable));
+    const Ant::Reflection::PropertyAccessResult firstValue =
+        scriptName->GetValue(firstScript);
+    const Ant::Reflection::PropertyAccessResult secondValue =
+        scriptName->GetValue(secondScript);
+    REQUIRE(firstValue.m_bSuccess);
+    REQUIRE(secondValue.m_bSuccess);
+    CHECK(firstValue.m_Value.GetType()
+        == Ant::Reflection::PropertyValueType::String);
+    CHECK(secondValue.m_Value.GetType()
+        == Ant::Reflection::PropertyValueType::String);
+    CHECK(firstValue.m_Value.IsSemanticallyEqual(secondValue.m_Value));
+    CHECK(firstScript->GetScriptName().empty());
+    CHECK(secondScript->GetScriptName().empty());
+}
+
 TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[Script]")
 {
     Ant::Reflection::TypeRegistry registry;
@@ -133,6 +222,135 @@ TEST_CASE("ScriptComponent drives fake backend lifecycle through World tick", "[
     REQUIRE(world.DestroyActor(actorHandle));
     world.EndFrame();
     CHECK(backend->m_Events.back() == "Destroy");
+}
+
+TEST_CASE("Script backends follow registration, replacement and late activation", "[Script][Lifecycle]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
+    Ant::Scene::World world;
+    world.SetTypeRegistry(&registry);
+    const auto handle = world.SpawnActor("Owner");
+    auto& actor = RequireActor(world, handle);
+    actor.AddComponent<Ant::Scene::StaticMeshComponent>();
+    auto first = Ant::MakeShared<RecordingScriptBackend>();
+    auto second = Ant::MakeShared<RecordingScriptBackend>();
+    auto component = Ant::MakeUnique<Ant::Script::ScriptComponent>();
+    auto* script = component.Get();
+    script->SetScriptName("Test");
+    script->SetBackend(first);
+    CHECK(first->m_Events.empty());
+    REQUIRE(actor.AddComponent(std::move(component)) == script);
+    CHECK_FALSE(script->GetDiagnostics().HasErrors());
+    CHECK(first->m_Events == std::vector<std::string>{"Create:Test", "Label:Owner"});
+
+    world.BeginPlay();
+    world.Tick(0.016);
+    script->SetBackend(second);
+    CHECK(first->m_Events == std::vector<std::string>{
+        "Create:Test", "Label:Owner", "BeginPlay", "Tick:16", "EndPlay", "Destroy"});
+    script->SetActive(false);
+    world.Tick(0.016);
+    CHECK(second->m_Events == std::vector<std::string>{"Create:Test", "Label:ScriptRenamed"});
+
+    script->SetActive(true);
+    script->SetBackend(second);
+    world.Tick(0.016);
+    script->SetBackend(nullptr);
+    world.Tick(0.016);
+    world.EndPlay();
+    REQUIRE(world.DestroyActor(handle));
+    world.EndFrame();
+    CHECK(second->m_Events == std::vector<std::string>{
+        "Create:Test", "Label:ScriptRenamed", "BeginPlay", "Tick:16", "EndPlay", "Destroy"});
+}
+
+TEST_CASE(
+    "Task4B stages ScriptName through the sealed component prepared branch",
+    "[Script][Scene][Authoring][MutationBatch][Task4B][PropertyStage]")
+{
+    Ant::Reflection::TypeRegistry registry;
+    REQUIRE(Ant::Script::RegisterRuntimeReflection(registry).m_bSuccess);
+    Ant::Reflection::TypeInfo actorType(
+        Ant::Reflection::TypeId::For<ScriptTestActor>(),
+        "ScriptTestActor",
+        "Tests",
+        sizeof(ScriptTestActor));
+    actorType.SetBaseType(
+        Ant::Reflection::TypeId::For<Ant::Scene::Actor>(),
+        "Actor");
+    actorType.SetConstructible(true);
+    REQUIRE(registry.RegisterType(std::move(actorType)).m_bSuccess);
+    REQUIRE(registry.Freeze().m_bSuccess);
+    Ant::Scene::ActorTypeCatalog catalog;
+    REQUIRE(catalog.RegisterType<ScriptTestActor>(
+        "ScriptTestActor",
+        &MakeScriptTestActor).m_bSuccess);
+    REQUIRE(catalog.Freeze(registry).m_bSuccess);
+    Ant::Scene::World world;
+    world.SetTypeRegistry(&registry);
+    REQUIRE(world.SetActorTypeCatalog(&catalog));
+    auto begin = world.BeginMutationBatch();
+    REQUIRE(begin.HasValue());
+    Ant::Scene::WorldMutationBatch batch = std::move(begin.GetValue());
+    auto actor = batch.StageCreate(Ant::Scene::WorldMutationActorCreate{
+        .m_ReflectedTypeName = "ScriptTestActor",
+        .m_AuthoredName = "script-owner",
+        .m_IdClaim = Ant::Scene::WorldMutationIdClaim::Generated(),
+    });
+    REQUIRE(actor.HasValue());
+    auto component = batch.StageCreate(
+        Ant::Scene::WorldMutationComponentCreate{
+            .m_OwnerId = actor.GetValue(),
+            .m_ReflectedTypeName = "ScriptComponent",
+            .m_IdClaim = Ant::Scene::WorldMutationIdClaim::Generated(),
+        });
+    REQUIRE(component.HasValue());
+    const auto identity = registry.ResolveFrozenPropertyIdentity(
+        "ScriptComponent",
+        "ScriptName");
+    REQUIRE(identity.has_value());
+
+    const auto staged = batch.StageAuthoredProperty(
+        Ant::Scene::WorldMutationAuthoredProperty{
+            .m_TargetId = component.GetValue(),
+            .m_Property = *identity,
+            .m_Value = Ant::Reflection::PropertyValue::FromString(
+                "Scripts/Prepared"),
+        });
+
+    REQUIRE(staged.HasValue());
+    const auto* candidate = dynamic_cast<const Ant::Script::ScriptComponent*>(
+        batch.ResolveComponent(component.GetValue()));
+    REQUIRE(candidate != nullptr);
+    CHECK(candidate->GetScriptName() == "Scripts/Prepared");
+    batch.Abort();
+}
+
+TEST_CASE(
+    "ScriptName follows serialized authored revision and no-op policy",
+    "[Script][Reflection][Task4][AuthoredRevision]")
+{
+    Ant::Scene::World world;
+    const Ant::Scene::ActorHandle actorHandle = world.SpawnActor("Script revision");
+    Ant::Scene::Actor& actor = RequireActor(world, actorHandle);
+    Ant::Script::ScriptComponent& script =
+        actor.AddComponent<Ant::Script::ScriptComponent>();
+
+    const std::uint64_t before = world.GetMutationRevision();
+    script.SetScriptName("Gameplay.Authored");
+    CHECK(script.GetScriptName() == "Gameplay.Authored");
+    CHECK(world.GetMutationRevision() == before + 1);
+
+    const std::uint64_t afterChange = world.GetMutationRevision();
+    script.SetScriptName("Gameplay.Authored");
+    CHECK(world.GetMutationRevision() == afterChange);
+
+    Ant::Script::ScriptComponent detached;
+    detached.SetScriptName("Detached.Script");
+    CHECK(detached.GetScriptName() == "Detached.Script");
+    CHECK(world.GetMutationRevision() == afterChange);
 }
 
 TEST_CASE("ScriptContext resolves plain SceneComponent targets through reflected component names", "[Script][Reflection]")
@@ -194,6 +412,14 @@ TEST_CASE("ScriptContext only exposes script-visible properties", "[Script][Refl
         Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(0.2f, 0.3f, 0.4f, 1.0f)));
     REQUIRE(colorWrite.m_bSuccess);
     CHECK(mesh.GetMaterialBaseColor().B() == Catch::Approx(0.4f));
+
+    const auto before = world.GetMutationRevision();
+    const auto badCall = context.InvokeFunction("StaticMeshComponent.SetMaterialBaseColor",
+        {Ant::Reflection::PropertyValue::FromLinearColor(Ant::Math::LinearColor(
+            std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.0f, 1.0f))});
+    CHECK_FALSE(badCall.m_bSuccess);
+    CHECK(mesh.GetMaterialBaseColor().R() == Catch::Approx(0.2f));
+    CHECK(world.GetMutationRevision() == before);
 }
 
 TEST_CASE("ScriptComponent reports missing backend and honors disabled components", "[Script]")

@@ -26,9 +26,9 @@ namespace Ant::Math
     inline SH3Basis EvaluateSH3Basis(const Vector3& direction) noexcept
     {
         const Vector3 normalizedDirection = direction.Normalized();
-        const float x = normalizedDirection.X();
-        const float y = normalizedDirection.Y();
-        const float z = normalizedDirection.Z();
+        const float x = static_cast<float>(normalizedDirection.X());
+        const float y = static_cast<float>(normalizedDirection.Y());
+        const float z = static_cast<float>(normalizedDirection.Z());
 
         return SH3Basis{
             Detail::SHY00,

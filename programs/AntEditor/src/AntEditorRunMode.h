@@ -29,6 +29,7 @@ namespace Ant::Editor
         std::string m_ErrorMessage;
         std::string m_LogCommands;
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
+        std::optional<std::string> m_SceneCommands;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -178,6 +179,26 @@ namespace Ant::Editor
             bSmokeResize ? 6u : ((bSmoke || bSmokeRender) ? 3u : 0u));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
+        constexpr std::string_view prefix = "--scene-commands=";
+        for (int index = 1; index < argc; ++index)
+        {
+            const std::string_view arg(argv[index]);
+            if (arg != "--scene-commands" && !arg.starts_with(prefix)) continue;
+            if (mode.m_SceneCommands)
+            {
+                mode.m_ErrorMessage = "Specify --scene-commands once";
+                break;
+            }
+            std::string_view file;
+            if (arg.starts_with(prefix)) file = arg.substr(prefix.size());
+            else if (index + 1 < argc && !std::string_view(argv[index + 1]).starts_with("--")) file = argv[++index];
+            mode.m_SceneCommands.emplace(file);
+            if (file.empty()) mode.m_ErrorMessage = "--scene-commands requires a JSON file";
+            else if (bSmoke || bSmokeRender || bSmokeResize || !mode.m_LogCommands.empty())
+                mode.m_ErrorMessage = "--scene-commands cannot be combined with smoke modes or --log-cmds";
+            mode.m_bEnableRenderer = false;
+            mode.m_bEnableDebugUI = false;
+        }
         return mode;
     }
 }

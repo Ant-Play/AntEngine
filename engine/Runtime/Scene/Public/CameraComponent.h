@@ -24,6 +24,15 @@ namespace Ant::Scene
         Ant::Math::Matrix4x4 BuildViewProjectionMatrix() const noexcept;
 
     private:
+        friend class PreparedAuthoredPropertyAccess;
+
+        bool SetPerspectiveConcrete(
+            double fieldOfViewYDegrees,
+            double aspectRatio,
+            double nearClipPlane,
+            double farClipPlane,
+            bool bPrepared) noexcept;
+
         double m_FieldOfViewYDegrees = 60.0;
         double m_AspectRatio = 16.0 / 9.0;
         double m_NearClipPlane = 0.1;

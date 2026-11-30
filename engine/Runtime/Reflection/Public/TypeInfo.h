@@ -2,6 +2,7 @@
 
 #include "FunctionInfo.h"
 #include "PropertyInfo.h"
+#include "SchemaFingerprint.h"
 #include "TypeId.h"
 
 #include <cstddef>
@@ -26,6 +27,7 @@ namespace Ant::Reflection
         [[nodiscard]] const std::string& GetName() const noexcept;
         [[nodiscard]] const std::string& GetCategory() const noexcept;
         [[nodiscard]] std::size_t GetSize() const noexcept;
+        [[nodiscard]] SchemaFingerprint GetSchemaFingerprint() const noexcept;
 
         void SetBaseType(TypeId baseType, std::string baseTypeName);
         [[nodiscard]] std::optional<TypeId> GetBaseType() const noexcept;
@@ -49,6 +51,8 @@ namespace Ant::Reflection
             const std::string& name) const;
 
     private:
+        friend class TypeRegistry;
+
         TypeId m_Id;
         std::string m_Name;
         std::string m_Category;
@@ -58,5 +62,6 @@ namespace Ant::Reflection
         std::vector<PropertyInfo> m_Properties;
         std::vector<FunctionInfo> m_Functions;
         bool m_bConstructible = false;
+        SchemaFingerprint m_SchemaFingerprint;
     };
 }

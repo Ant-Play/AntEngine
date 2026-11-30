@@ -6,6 +6,7 @@ add_library(AntScript STATIC
   Private/ScriptComponent.cpp
   Private/ScriptContext.cpp
   Private/ScriptReflection.cpp
+  Private/TestSupport/ScriptComponentTestAccess.h
 )
 
 add_library(Ant::Script ALIAS AntScript)

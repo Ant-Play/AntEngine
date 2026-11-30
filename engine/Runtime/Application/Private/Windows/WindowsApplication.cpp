@@ -197,6 +197,7 @@ namespace Ant::Application
 
     WindowsApplication::~WindowsApplication()
     {
+        InvalidateCloseRequests();
         UnregisterWindowClass();
         g_WindowsApplication = nullptr;
     }
@@ -206,8 +207,18 @@ namespace Ant::Application
         return L"AntEngineWindow";
     }
 
+    void WindowsApplication::BeginRun() noexcept
+    {
+        m_bShouldQuit = false;
+        InvalidateCloseRequests();
+    }
+
     void WindowsApplication::SetMessageHandler(IApplicationMessageHandler* messageHandler)
     {
+        if (m_MessageHandler != messageHandler)
+        {
+            InvalidateCloseRequests();
+        }
         m_MessageHandler = messageHandler;
     }
 
@@ -234,6 +245,10 @@ namespace Ant::Application
         {
             if (message.message == WM_QUIT)
             {
+                if (!m_bShouldQuit)
+                {
+                    LogTerminalBypass("WM_QUIT");
+                }
                 RequestQuit();
                 continue;
             }
@@ -256,7 +271,205 @@ namespace Ant::Application
 
     void WindowsApplication::RequestQuit() noexcept
     {
+        if (m_bShouldQuit)
+        {
+            return;
+        }
+
         m_bShouldQuit = true;
+        InvalidateCloseRequests();
+    }
+
+    CloseRequestResult WindowsApplication::RequestClose(
+        IWindow& requestedWindow,
+        CloseReason reason)
+    {
+        if (m_bShouldQuit)
+        {
+            return {};
+        }
+
+        WindowsWindow* window = FindTrackedWindow(requestedWindow);
+        if (window == nullptr)
+        {
+            return {};
+        }
+
+        const bool bFatal = reason == CloseReason::FatalShutdown;
+        if (bFatal)
+        {
+            for (const auto& [pendingWindow, pendingRequest] : m_PendingCloseRequests)
+            {
+                (void)pendingWindow;
+                if (pendingRequest.m_Reason == CloseReason::FatalShutdown)
+                {
+                    return CloseRequestResult{
+                        .m_RequestId = pendingRequest.m_RequestId,
+                        .m_Status = CloseRequestStatus::Allowed,
+                    };
+                }
+            }
+        }
+
+        if (!bFatal)
+        {
+            const auto pending = m_PendingCloseRequests.find(window);
+            if (pending != m_PendingCloseRequests.end())
+            {
+                return CloseRequestResult{
+                    .m_RequestId = pending->second.m_RequestId,
+                    .m_Status = CloseRequestStatus::Coalesced,
+                };
+            }
+        }
+        if (bFatal)
+        {
+            InvalidateCloseRequests();
+        }
+
+        const CloseRequestId requestId = AllocateCloseRequestId();
+        m_PendingCloseRequests.emplace(
+            window,
+            PendingCloseRequest{
+                .m_RequestId = requestId,
+                .m_Reason = reason,
+                .m_Phase = PendingClosePhase::Notifying,
+            });
+
+        CloseDecision decision = CloseDecision::Allow;
+        if (m_MessageHandler != nullptr)
+        {
+            try
+            {
+                decision = m_MessageHandler->OnCloseRequested(
+                    requestedWindow,
+                    requestId,
+                    reason);
+            }
+            catch (...)
+            {
+                decision = CloseDecision::Cancel;
+                try
+                {
+                    ANT_LOG(
+                        LogWindow,
+                        Error,
+                        "[ApplicationClose] Action={} Reason=HandlerException RequestId={}",
+                        bFatal ? "Ignore" : "Cancel",
+                        requestId.m_Value);
+                }
+                catch (...)
+                {
+                    OutputDebugStringA(
+                        "[ApplicationClose] Reason=HandlerException\n");
+                }
+            }
+        }
+
+        auto current = m_PendingCloseRequests.find(window);
+        if (bFatal)
+        {
+            InvalidateCloseRequests();
+            return CloseRequestResult{
+                .m_RequestId = requestId,
+                .m_Status = CloseRequestStatus::Allowed,
+            };
+        }
+
+        if (current == m_PendingCloseRequests.end() ||
+            current->second.m_RequestId != requestId)
+        {
+            return {};
+        }
+
+        if (m_bShouldQuit || FindTrackedWindow(requestedWindow) != window)
+        {
+            m_PendingCloseRequests.erase(current);
+            return {};
+        }
+
+        switch (decision)
+        {
+        case CloseDecision::Allow:
+            m_PendingCloseRequests.erase(current);
+            return CloseRequestResult{
+                .m_RequestId = requestId,
+                .m_Status = CloseRequestStatus::Allowed,
+            };
+
+        case CloseDecision::Cancel:
+            m_PendingCloseRequests.erase(current);
+            return CloseRequestResult{
+                .m_RequestId = requestId,
+                .m_Status = CloseRequestStatus::Canceled,
+            };
+
+        case CloseDecision::Defer:
+            current->second.m_Phase = PendingClosePhase::Deferred;
+            return CloseRequestResult{
+                .m_RequestId = requestId,
+                .m_Status = CloseRequestStatus::Deferred,
+            };
+
+        default:
+            m_PendingCloseRequests.erase(current);
+            try
+            {
+                ANT_LOG(
+                    LogWindow,
+                    Error,
+                    "[ApplicationClose] Action=Cancel Reason=InvalidDecision RequestId={}",
+                    requestId.m_Value);
+            }
+            catch (...)
+            {
+                OutputDebugStringA(
+                    "[ApplicationClose] Action=Cancel Reason=InvalidDecision\n");
+            }
+            return CloseRequestResult{
+                .m_RequestId = requestId,
+                .m_Status = CloseRequestStatus::Canceled,
+            };
+        }
+    }
+
+    CloseResolutionStatus WindowsApplication::ResolveDeferredClose(
+        IWindow& requestedWindow,
+        CloseRequestId requestId,
+        CloseResolution resolution) noexcept
+    {
+        if (!requestId.IsValid() ||
+            (resolution != CloseResolution::Allow && resolution != CloseResolution::Cancel))
+        {
+            return CloseResolutionStatus::RejectedInvalid;
+        }
+
+        WindowsWindow* window = FindTrackedWindow(requestedWindow);
+        if (window == nullptr)
+        {
+            return IsCloseRequestIdLive(requestId)
+                ? CloseResolutionStatus::RejectedWrongWindow
+                : CloseResolutionStatus::RejectedStaleOrDuplicate;
+        }
+
+        auto pending = m_PendingCloseRequests.find(window);
+        if (pending == m_PendingCloseRequests.end() ||
+            pending->second.m_RequestId != requestId)
+        {
+            return IsCloseRequestIdLive(requestId)
+                ? CloseResolutionStatus::RejectedWrongWindow
+                : CloseResolutionStatus::RejectedStaleOrDuplicate;
+        }
+
+        if (pending->second.m_Phase != PendingClosePhase::Deferred)
+        {
+            return CloseResolutionStatus::RejectedNotDeferred;
+        }
+
+        m_PendingCloseRequests.erase(pending);
+        return resolution == CloseResolution::Allow
+            ? CloseResolutionStatus::AppliedAllow
+            : CloseResolutionStatus::AppliedCancel;
     }
 
     LRESULT WindowsApplication::ProcessMessage(
@@ -269,6 +482,64 @@ namespace Ant::Application
         if (ShouldTraceWindowMessage(message))
         {
             TraceWindowGeometry(window, hwnd, message, wParam, lParam, "pre-raw");
+        }
+
+        switch (message)
+        {
+        case WM_CLOSE:
+            try
+            {
+                if (window == nullptr || FindTrackedWindow(*window) == nullptr)
+                {
+                    if (!m_bShouldQuit)
+                    {
+                        LogTerminalBypass("UntrackedWindowClose");
+                    }
+                    RequestQuit();
+                    return 0;
+                }
+
+                const CloseRequestResult result = RequestClose(
+                    *window,
+                    CloseReason::WindowClose);
+                if (result.m_Status == CloseRequestStatus::Allowed)
+                {
+                    RequestQuit();
+                }
+            }
+            catch (...)
+            {
+                try
+                {
+                    ANT_LOG(
+                        LogWindow,
+                        Error,
+                        "[ApplicationClose] Action=Cancel Reason=DispatchException");
+                }
+                catch (...)
+                {
+                    OutputDebugStringA(
+                        "[ApplicationClose] Action=Cancel Reason=DispatchException\n");
+                }
+            }
+            return 0;
+
+        case WM_DESTROY:
+            if (!m_bShouldQuit)
+            {
+                LogTerminalBypass("WM_DESTROY");
+            }
+            if (window != nullptr)
+            {
+                InvalidateCloseRequest(window);
+                window->MarkDestroyed();
+            }
+            m_Windows.erase(hwnd);
+            RequestQuit();
+            return 0;
+
+        default:
+            break;
         }
 
         if (window != nullptr && m_MessageHandler != nullptr)
@@ -292,14 +563,6 @@ namespace Ant::Application
 
         switch (message)
         {
-        case WM_CLOSE:
-            if (window != nullptr && m_MessageHandler != nullptr)
-            {
-                m_MessageHandler->OnWindowClose(*window);
-            }
-            RequestQuit();
-            return 0;
-
         case WM_ENTERSIZEMOVE:
             m_bInSizeMove = true;
             m_bResizedDuringSizeMove = false;
@@ -469,16 +732,6 @@ namespace Ant::Application
             }
             break;
 
-        case WM_DESTROY:
-            if (window != nullptr)
-            {
-                window->MarkDestroyed();
-            }
-            m_Windows.erase(hwnd);
-            RequestQuit();
-            PostQuitMessage(0);
-            return 0;
-
         default:
             break;
         }
@@ -522,6 +775,74 @@ namespace Ant::Application
         }
 
         return reinterpret_cast<WindowsWindow*>(GetWindowLongPtrW(hwnd, GWLP_USERDATA));
+    }
+
+    WindowsWindow* WindowsApplication::FindTrackedWindow(IWindow& requestedWindow) const noexcept
+    {
+        for (const auto& [hwnd, window] : m_Windows)
+        {
+            (void)hwnd;
+            if (window == &requestedWindow)
+            {
+                return window;
+            }
+        }
+        return nullptr;
+    }
+
+    CloseRequestId WindowsApplication::AllocateCloseRequestId() noexcept
+    {
+        for (;;)
+        {
+            CloseRequestId requestId{m_NextCloseRequestValue};
+            ++m_NextCloseRequestValue;
+            if (m_NextCloseRequestValue == 0)
+            {
+                m_NextCloseRequestValue = 1;
+            }
+
+            if (requestId.IsValid() && !IsCloseRequestIdLive(requestId))
+            {
+                return requestId;
+            }
+        }
+    }
+
+    bool WindowsApplication::IsCloseRequestIdLive(CloseRequestId requestId) const noexcept
+    {
+        return std::any_of(
+            m_PendingCloseRequests.begin(),
+            m_PendingCloseRequests.end(),
+            [requestId](const auto& entry)
+            {
+                return entry.second.m_RequestId == requestId;
+            });
+    }
+
+    void WindowsApplication::InvalidateCloseRequests() noexcept
+    {
+        m_PendingCloseRequests.clear();
+    }
+
+    void WindowsApplication::InvalidateCloseRequest(WindowsWindow* window) noexcept
+    {
+        m_PendingCloseRequests.erase(window);
+    }
+
+    void WindowsApplication::LogTerminalBypass(const char* reason) const noexcept
+    {
+        try
+        {
+            ANT_LOG(
+                LogWindow,
+                Warning,
+                "[ApplicationClose] Action=Bypass Reason={}",
+                reason);
+        }
+        catch (...)
+        {
+            OutputDebugStringA("[ApplicationClose] Action=Bypass\n");
+        }
     }
 
     bool WindowsApplication::ShouldProcessInput(const WindowsWindow* window) const noexcept

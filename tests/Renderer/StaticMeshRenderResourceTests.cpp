@@ -22,6 +22,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <map>
 #include <memory>
 #include <stdexcept>
@@ -767,6 +768,15 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.2f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[2] == Catch::Approx(0.1f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[3] == Catch::Approx(1.0f));
+
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+    TestCommandList stationaryFrame;
+    sceneRenderer.Draw(stationaryFrame);
+    REQUIRE(stationaryFrame.m_MeshUniformData.size() == 1);
+    const auto& stationary = stationaryFrame.m_MeshUniformData[0].m_Primitive;
+    CHECK(std::equal(std::begin(stationary.m_LocalToWorld), std::end(stationary.m_LocalToWorld),
+        std::begin(stationary.m_PreviousLocalToWorld)));
+    CHECK(device.m_CreateBufferCount == 2);
 }
 
 TEST_CASE("SceneRenderer warns once for each singular transform revision", "[Renderer][NormalTransform][Log]")
@@ -944,6 +954,27 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
     CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_View->GetTexture().GetDesc().m_Format ==
         Ant::RHI::Format::R8G8B8A8Unorm);
     CHECK(commandList.m_MaterialBindings[0].m_BaseColor.m_Sampler != nullptr);
+
+    auto loadedMaterial = assets.GetManager().ResolveMaterial(materialHandle);
+    REQUIRE(loadedMaterial != nullptr);
+    const auto textureHandle = loadedMaterial->GetLoadedAlbedoTextureHandle();
+    loadedMaterial->SetLoadedAlbedoTextureHandle({});
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+    TestCommandList untextured;
+    sceneRenderer.Draw(untextured);
+    REQUIRE(untextured.m_MaterialBindings.size() == 1);
+    CHECK_FALSE(Ant::RHI::HasMaterialBindingFlag(
+        untextured.m_MaterialBindings[0].m_Flags,
+        Ant::RHI::MaterialBindingFlags::HasAlbedoTexture));
+
+    loadedMaterial->SetLoadedAlbedoTextureHandle(textureHandle);
+    REQUIRE(sceneRenderer.SyncWorld(device, world));
+    TestCommandList restored;
+    sceneRenderer.Draw(restored);
+    REQUIRE(restored.m_MaterialBindings.size() == 1);
+    CHECK(restored.m_MaterialBindings[0].m_BaseColor.m_View != nullptr);
+    CHECK(device.m_CreateTextureCount == 2);
+    CHECK(device.m_CreateBufferCount == 2);
 }
 
 TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uniforms", "[Renderer][Lighting]")

@@ -100,6 +100,19 @@ TEST_CASE("GeometryCore mesh spatial surface finds nearest and ray-hit triangles
     CHECK(hitTriangle == 0);
     CHECK(hitTime == Catch::Approx(3.0));
     CHECK(barycentric.IsNearlyEqual(Ant::Math::Vector3(0.75, 0.125, 0.125)));
+
+    Ant::Math::TStaticTriangleMesh<double> replacement;
+    tree.SetMesh(&replacement, false);
+    REQUIRE(tree.GetTriangleCount() == 0u);
+    REQUIRE(tree.GetNodeCount() == 0u);
+    CHECK(tree.GetLeafCount() == 0u);
+    CHECK(tree.GetMaxDepth() == 0u);
+    CHECK(tree.FindNearestTriangle(Ant::Math::Vector3::Zero(), nearestDistanceSquared) == -1);
+    replacement.Vertices = mesh.Vertices;
+    replacement.Triangles = {Ant::Math::FIndex3i(0, 1, 2)};
+    tree.Build();
+    CHECK(tree.GetTriangleCount() == 1u);
+    CHECK(tree.FindNearestTriangle(Ant::Math::Vector3::Zero(), nearestDistanceSquared) == 0);
 }
 
 TEST_CASE("GeometryCore mesh AABB tree exposes BVH traversal and early-out", "[Math][GeometryCore]")

@@ -6,7 +6,9 @@
 #include <catch_amalgamated.hpp>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <stdexcept>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -156,6 +158,10 @@ namespace
         {
             ++m_InitializeCount;
             m_LastDebugUIIniFilename = std::string(debugUIIniFilename);
+            if (m_bThrowDuringInitialize)
+            {
+                throw std::runtime_error("injected backend initialization failure");
+            }
             return m_bInitializeResult;
         }
 
@@ -193,6 +199,7 @@ namespace
         }
 
         bool m_bInitializeResult = true;
+        bool m_bThrowDuringInitialize = false;
         bool m_bRawMessageHandled = true;
         std::intptr_t m_RawMessageResult = 42;
         int m_InitializeCount = 0;
@@ -227,8 +234,13 @@ namespace
             m_LastFrameIndex = context.m_FrameIndex;
             m_LastImageRenderer = context.m_ImageRenderer;
             m_Draws.push_back(m_Name);
+            if (m_OnDraw)
+            {
+                m_OnDraw();
+            }
         }
 
+        std::function<void()> m_OnDraw;
         std::uint64_t m_LastFrameIndex = 0;
         Ant::DebugUI::IDebugUIImageRenderer* m_LastImageRenderer = nullptr;
 
@@ -287,6 +299,33 @@ TEST_CASE("DebugUISystem draws registered panels by priority then registration o
 
     CHECK(draws == std::vector<std::string>{ "early", "late-second" });
     CHECK_FALSE(system.UnregisterPanel(lateHandle));
+}
+
+TEST_CASE("Panel callbacks can unregister pending panels and register panels for the next draw", "[DebugUI][Lifetime]")
+{
+    Ant::DebugUI::DebugUISystem system;
+    std::vector<std::string> draws;
+    RecordingPanel first("first", draws);
+    auto removed = std::make_unique<RecordingPanel>("removed", draws);
+    RecordingPanel last("last", draws);
+    RecordingPanel nextEarly("next-early", draws);
+    RecordingPanel nextLate("next-late", draws);
+    const auto firstHandle = system.RegisterPanel(first, 0);
+    const auto removedHandle = system.RegisterPanel(*removed, 1);
+    (void)system.RegisterPanel(last, 2);
+    first.m_OnDraw = [&] {
+        CHECK(system.UnregisterPanel(firstHandle));
+        REQUIRE(system.UnregisterPanel(removedHandle));
+        removed.reset();
+        (void)system.RegisterPanel(nextEarly, -1);
+        (void)system.RegisterPanel(nextLate, 3);
+    };
+
+    system.DrawPanels({});
+    CHECK(draws == std::vector<std::string>{"first", "last"});
+    draws.clear();
+    system.DrawPanels({});
+    CHECK(draws == std::vector<std::string>{"next-early", "last", "next-late"});
 }
 
 TEST_CASE("DebugUI frame context carries passive viewport image data", "[DebugUI][Viewport]")
@@ -363,6 +402,26 @@ TEST_CASE("DebugUISystem owns backend lifecycle and raw window message forwardin
 
     CHECK_FALSE(system.IsInitialized());
     CHECK(backendView->m_ShutdownCount == 1);
+}
+
+TEST_CASE("DebugUI cleans failed backend initialization before a retry", "[DebugUI][Lifetime]")
+{
+    auto backend = Ant::MakeUnique<RecordingBackend>();
+    auto* recorder = backend.Get();
+    Ant::DebugUI::DebugUISystem system(std::move(backend));
+    FakeWindow window;
+    FakeDevice device;
+    FakeSwapChain swapChain;
+    SECTION("returned failure") { recorder->m_bInitializeResult = false; }
+    SECTION("thrown failure") { recorder->m_bThrowDuringInitialize = true; }
+    CHECK_FALSE(system.Initialize(window, device, swapChain, "Retry.ini"));
+    CHECK_FALSE(system.IsInitialized());
+    CHECK(recorder->m_ShutdownCount == 1);
+    recorder->m_bInitializeResult = true;
+    recorder->m_bThrowDuringInitialize = false;
+    REQUIRE(system.Initialize(window, device, swapChain, "Retry.ini"));
+    system.Shutdown();
+    CHECK(recorder->m_ShutdownCount == 2);
 }
 
 TEST_CASE("DebugUISystem can end an active frame without rendering", "[DebugUI][Lifetime]")

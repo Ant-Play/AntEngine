@@ -2,14 +2,21 @@
 
 #include "Actor.h"
 #include "Misc/Assert.h"
+#include "World.h"
 
 #include <algorithm>
+#include <stdexcept>
 
 namespace Ant::Scene
 {
+    SceneComponent::SceneComponent()
+        : m_Children(std::size_t{0})
+    {
+    }
+
     SceneComponent::~SceneComponent()
     {
-        DetachFromParent();
+        DetachFromParentUnchecked();
 
         for (SceneComponent* child : m_Children)
         {
@@ -29,13 +36,28 @@ namespace Ant::Scene
 
     void SceneComponent::SetRelativeTransform(const Ant::Math::Transform& transform) noexcept
     {
-        if (m_RelativeTransform.IsNearlyEqual(transform))
+        (void)SetRelativeTransformConcrete(transform, false);
+    }
+
+    bool SceneComponent::SetRelativeTransformConcrete(
+        const Ant::Math::Transform& transform,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
         {
-            return;
+            return false;
+        }
+        if (!transform.IsValid() || (!bPrepared && m_RelativeTransform.IsNearlyEqual(transform)))
+        {
+            return false;
         }
 
         m_RelativeTransform = transform;
         AdvanceTransformRevisionTree();
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     const Ant::Math::Vector3& SceneComponent::GetRelativeLocation() const noexcept
@@ -45,13 +67,18 @@ namespace Ant::Scene
 
     void SceneComponent::SetRelativeLocation(const Ant::Math::Vector3& location) noexcept
     {
-        if (m_RelativeTransform.GetLocation().IsNearlyEqual(location))
+        if (!CanMutateAuthoredProperty())
+        {
+            return;
+        }
+        if (location.ContainsNaN() || m_RelativeTransform.GetLocation().IsNearlyEqual(location))
         {
             return;
         }
 
         m_RelativeTransform.SetLocation(location);
         AdvanceTransformRevisionTree();
+        NotifySerializedAuthoredPropertyChanged();
     }
 
     std::uint64_t SceneComponent::GetTransformRevision() const noexcept
@@ -103,6 +130,15 @@ namespace Ant::Scene
 
     void SceneComponent::AttachTo(SceneComponent& parent)
     {
+        if (m_bMutationBatchStructuralSeal)
+        {
+            throw std::logic_error(
+                "cannot attach a sealed mutation batch Component candidate");
+        }
+        if (Actor* owner = GetOwner())
+        {
+            owner->CheckCanMutateStructure();
+        }
         ANT_CHECKF(&parent != this, "Cannot attach SceneComponent to itself");
         ANT_CHECKF(GetOwner() != nullptr, "Cannot attach SceneComponent without an owning actor");
         ANT_CHECKF(parent.GetOwner() != nullptr, "Cannot attach to SceneComponent without an owning actor");
@@ -115,19 +151,43 @@ namespace Ant::Scene
             return;
         }
 
+        // Grow the destination first so an allocation failure preserves both sides of the old link.
+        parent.m_Children.push_back(this);
         if (m_Parent != nullptr)
         {
-            SceneComponent* previousParent = m_Parent;
-            m_Parent = nullptr;
-            previousParent->RemoveAttachChild(*this);
+            m_Parent->RemoveAttachChild(*this);
         }
 
         m_Parent = &parent;
-        parent.m_Children.push_back(this);
         AdvanceTransformRevisionTree();
+        GetOwner()->AdvanceWorldMutationRevisionIfPublished();
     }
 
     void SceneComponent::DetachFromParent() noexcept
+    {
+        if (m_bMutationBatchStructuralSeal)
+        {
+            return;
+        }
+        if (Actor* owner = GetOwner();
+            owner != nullptr && owner->m_World != nullptr
+            && !owner->m_World->CanMutateActorStructure())
+        {
+            return;
+        }
+        if (m_Parent == nullptr)
+        {
+            return;
+        }
+
+        DetachFromParentUnchecked();
+        if (Actor* owner = GetOwner())
+        {
+            owner->AdvanceWorldMutationRevisionIfPublished();
+        }
+    }
+
+    void SceneComponent::DetachFromParentUnchecked() noexcept
     {
         if (m_Parent == nullptr)
         {

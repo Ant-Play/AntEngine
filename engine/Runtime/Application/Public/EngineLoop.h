@@ -40,6 +40,14 @@ namespace Ant::Application
             return NativeWindowMessageResult::Unhandled();
         }
         virtual void OnWindowResize(EngineLoop&, IWindow&, std::uint32_t, std::uint32_t) {}
+        virtual CloseDecision OnCloseRequested(
+            EngineLoop&,
+            IWindow&,
+            CloseRequestId,
+            CloseReason)
+        {
+            return CloseDecision::Allow;
+        }
     };
 
     struct EngineLoopDesc
@@ -65,6 +73,10 @@ namespace Ant::Application
         void RequestExit() noexcept;
         bool IsExitRequested() const noexcept;
         IWindow* GetMainWindow() const noexcept;
+        [[nodiscard]] CloseRequestResult RequestClose(CloseReason reason);
+        [[nodiscard]] CloseResolutionStatus ResolveDeferredClose(
+            CloseRequestId requestId,
+            CloseResolution resolution) noexcept;
 
         NativeWindowMessageResult OnRawWindowMessage(
             IWindow& window,
@@ -74,6 +86,10 @@ namespace Ant::Application
             std::intptr_t lParam) override;
         void OnWindowResize(IWindow& window, std::uint32_t width, std::uint32_t height) override;
         void OnWindowClose(IWindow& window) override;
+        CloseDecision OnCloseRequested(
+            IWindow& window,
+            CloseRequestId requestId,
+            CloseReason reason) override;
 
     private:
         enum class State
@@ -92,6 +108,7 @@ namespace Ant::Application
         State m_State = State::Exited;
         bool m_bListenerInitEntered = false;
         bool m_bExitRequested = false;
+        bool m_bMaxFrameCloseIssued = false;
         std::uint32_t m_FrameCounter = 0;
         EngineExitCode m_ExitCode = EngineExitCode::Success;
     };

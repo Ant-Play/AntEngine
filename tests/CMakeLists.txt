@@ -17,6 +17,7 @@ function(ant_add_test_executable target_name)
 endfunction()
 
 ant_add_test_executable(AntCoreTests
+  Core/AtomicFileWriterTests.cpp
   Core/AssertTests.cpp
   Core/GuidTests.cpp
   Core/HandleTests.cpp
@@ -27,6 +28,8 @@ ant_add_test_executable(AntCoreTests
   Core/PointerTests.cpp
   Core/PublicOwnershipBoundaryTests.cpp
   Core/ResultTests.cpp
+  Core/SceneObjectIdTests.cpp
+  Core/Sha256Tests.cpp
   Core/SourceLocationTests.cpp
   Core/TimeTests.cpp
   Core/VersionTests.cpp
@@ -35,12 +38,28 @@ ant_add_test_executable(AntCoreTests
 
 target_compile_definitions(AntCoreTests PRIVATE
   ANT_ENGINE_SOURCE_DIR="${PROJECT_SOURCE_DIR}"
+  ANT_CORE_CMAKE_PATH="${PROJECT_SOURCE_DIR}/engine/Runtime/Core/CMakeLists.txt"
   ANT_CORE_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Core/Public"
+  ANT_REFLECTION_CMAKE_PATH="${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/CMakeLists.txt"
+  ANT_REFLECTION_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/Public"
+  ANT_SERIALIZATION_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Serialization/Public"
 )
 
 target_link_libraries(AntCoreTests PRIVATE
   Ant::Core
 )
+
+add_executable(AntMemoryTrackerNoAllocProbe
+  Core/MemoryTrackerNoAllocProbe.cpp
+)
+
+target_link_libraries(AntMemoryTrackerNoAllocProbe PRIVATE
+  Ant::Core
+)
+
+ant_configure_target(AntMemoryTrackerNoAllocProbe)
+add_test(NAME AntMemoryTrackerNoAllocProbe COMMAND AntMemoryTrackerNoAllocProbe)
+set_tests_properties(AntMemoryTrackerNoAllocProbe PROPERTIES SKIP_RETURN_CODE 91)
 
 ant_add_test_executable(AntMathTests
   Math/AdvancedGeometryTests.cpp
@@ -126,11 +145,13 @@ ant_add_test_executable(AntAssetTests
   Asset/AssetContractsTests.cpp
   Asset/AssetIdentityTests.cpp
   Asset/AssetManagerTests.cpp
+  Asset/AssetPublicationTests.cpp
   Asset/AssetRegistryTests.cpp
   Asset/AntMeshLoaderTests.cpp
 )
 
 target_compile_definitions(AntAssetTests PRIVATE
+  ANT_ASSET_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Asset/Private"
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
   ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
   ANT_ASSET_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/Asset/Public"
@@ -155,6 +176,7 @@ target_link_libraries(AntProjectTests PRIVATE
 
 ant_add_test_executable(AntReflectionTests
   Reflection/ReflectionCoreTests.cpp
+  Reflection/ReflectionTransactionTests.cpp
 )
 
 target_compile_definitions(AntReflectionTests PRIVATE
@@ -165,7 +187,12 @@ target_link_libraries(AntReflectionTests PRIVATE
   Ant::Reflection
 )
 
+target_include_directories(AntReflectionTests PRIVATE
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/Private
+)
+
 ant_add_test_executable(AntApplicationTests
+  Application/CloseRequestTests.cpp
   Application/EngineLoopTests.cpp
   Application/InputEventTests.cpp
 )
@@ -194,14 +221,17 @@ target_link_libraries(AntDebugUITests PRIVATE
 
 ant_add_test_executable(AntEditorTests
   Editor/EditorCoreTests.cpp
+  Editor/EditorSceneDocumentTests.cpp
   Editor/AntEditorRunModeTests.cpp
 )
 
 target_include_directories(AntEditorTests PRIVATE
   ${PROJECT_SOURCE_DIR}/programs/AntEditor/src
+  ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui
 )
 
 target_compile_definitions(AntEditorTests PRIVATE
+  ANT_EDITOR_EXECUTABLE="$<TARGET_FILE:AntEditor>"
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
   ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
   ANT_DEFAULT_PROJECT_FILE="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Sample.antproject"
@@ -215,6 +245,7 @@ target_link_libraries(AntEditorTests PRIVATE
   Ant::RHI
   Ant::Renderer
 )
+add_dependencies(AntEditorTests AntEditor)
 
 ant_add_test_executable(AntRHITests
   RHI/RHITests.cpp
@@ -274,7 +305,16 @@ target_link_libraries(AntRenderCoreTests PRIVATE
 )
 
 ant_add_test_executable(AntSceneTests
+  Scene/SceneAuthoringMutationTests.cpp
   Scene/SceneLifecycleTests.cpp
+  Scene/SceneObjectRegistryTests.cpp
+  Scene/WorldAuthoringSnapshotTests.cpp
+  Scene/PreparedWorldReplacementCollisionTests.cpp
+  Scene/PreparedWorldReplacementDestructionTests.cpp
+  Scene/PreparedWorldReplacementFullGraphTests.cpp
+  Scene/PreparedWorldReplacementGateTests.cpp
+  Scene/PreparedWorldReplacementIsolationTests.cpp
+  Scene/PreparedWorldReplacementPhaseTests.cpp
   Scene/SceneReflectionTests.cpp
 )
 
@@ -282,6 +322,11 @@ target_link_libraries(AntSceneTests PRIVATE
   Ant::Core
   Ant::Scene
   Ant::Asset
+)
+
+target_include_directories(AntSceneTests PRIVATE
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Scene/Private
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/Private
 )
 
 add_executable(AntSceneRecycleNoAllocProbe
@@ -293,12 +338,59 @@ target_link_libraries(AntSceneRecycleNoAllocProbe PRIVATE
   Ant::Scene
 )
 
+target_include_directories(AntSceneRecycleNoAllocProbe PRIVATE
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Scene/Private
+)
+
 ant_configure_target(AntSceneRecycleNoAllocProbe)
 add_test(NAME AntSceneRecycleNoAllocProbe COMMAND AntSceneRecycleNoAllocProbe)
 add_test(
   NAME AntSceneReplacementRecycleNoAllocProbe
   COMMAND AntSceneRecycleNoAllocProbe --replacement-recycle
 )
+add_test(
+  NAME AntSceneComponentRecycleNoAllocProbe
+  COMMAND AntSceneRecycleNoAllocProbe --component-recycle
+)
+
+add_executable(AntSceneMutationBatchNoAllocProbe
+  Scene/SceneMutationBatchNoAllocProbe.cpp
+)
+
+target_link_libraries(AntSceneMutationBatchNoAllocProbe PRIVATE
+  Ant::Core
+  Ant::Scene
+)
+
+target_include_directories(AntSceneMutationBatchNoAllocProbe PRIVATE
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Scene/Private
+  ${PROJECT_SOURCE_DIR}/engine/Runtime/Reflection/Private
+)
+
+ant_configure_target(AntSceneMutationBatchNoAllocProbe)
+add_test(
+  NAME AntSceneMutationBatchNoAllocProbe
+  COMMAND AntSceneMutationBatchNoAllocProbe
+)
+add_test(
+  NAME AntSceneMutationBatchTask4BReferenceNoAllocProbe
+  COMMAND AntSceneMutationBatchNoAllocProbe --task4b-reference-patch
+)
+add_test(
+  NAME AntSceneAuthoringSnapshotNoAllocProbe
+  COMMAND AntSceneMutationBatchNoAllocProbe --task3f-snapshot
+)
+
+add_executable(SceneDocumentStorageHelper
+  Editor/SceneDocumentStorageHelper.cpp
+)
+
+target_link_libraries(SceneDocumentStorageHelper PRIVATE
+  Ant::Core
+)
+
+ant_configure_target(SceneDocumentStorageHelper)
+add_dependencies(AntCoreTests SceneDocumentStorageHelper)
 
 ant_add_test_executable(AntSerializationTests
   Serialization/SceneSerializationTests.cpp
@@ -315,6 +407,18 @@ target_link_libraries(AntSerializationTests PRIVATE
   Ant::Script
 )
 
+target_include_directories(AntSerializationTests PRIVATE
+  "${PROJECT_SOURCE_DIR}/engine/Runtime/Scene/Private"
+)
+
+ant_add_test_executable(SceneV2SerializationTests
+  Serialization/SceneV2SerializationTests.cpp
+)
+
+target_link_libraries(SceneV2SerializationTests PRIVATE
+  Ant::Serialization
+)
+
 ant_add_test_executable(AntScriptTests
   Script/ScriptComponentTests.cpp
 )
@@ -322,6 +426,10 @@ ant_add_test_executable(AntScriptTests
 target_link_libraries(AntScriptTests PRIVATE
   Ant::Script
   Ant::Asset
+)
+
+target_include_directories(AntScriptTests PRIVATE
+  "${PROJECT_SOURCE_DIR}/engine/Runtime/Script/Private"
 )
 
 ant_add_test_executable(AntRendererTests

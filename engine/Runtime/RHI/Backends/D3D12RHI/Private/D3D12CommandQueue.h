@@ -103,6 +103,7 @@ namespace Ant::D3D12
         DXGI_FORMAT m_CurrentDepthStencilFormat = DXGI_FORMAT_UNKNOWN;
         std::uint32_t m_CurrentRenderTargetWidth = 0;
         std::uint32_t m_CurrentRenderTargetHeight = 0;
+        Ant::RHI::IRHISwapChain* m_CurrentSwapChain = nullptr;
         D3D12Texture* m_CurrentTextureRenderTarget = nullptr;
         Ant::RHI::ViewportDesc m_CurrentRenderViewport;
         bool m_bCurrentDepthEnabled = false;

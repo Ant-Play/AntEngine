@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-21
 
-**Status:** Proposed
+**Status:** Historical proposal. See the [implemented document design](../../adr/0001-scene-document-transactions.md) and [milestone validation](../../architecture/milestone-10-closure.md) for the current contracts.
 
 **Revision:** 1
 

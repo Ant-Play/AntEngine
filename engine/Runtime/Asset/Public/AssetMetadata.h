@@ -34,7 +34,9 @@ namespace Ant::Asset
     class AssetMetadataSerializer final
     {
     public:
-        [[nodiscard]] static AssetMetadataLoadResult LoadFromFile(const std::filesystem::path& path);
+        enum class DependencySource { Sidecar, AssetContent };
+        [[nodiscard]] static AssetMetadataLoadResult LoadFromFile(
+            const std::filesystem::path& path, DependencySource dependencies = DependencySource::Sidecar);
         [[nodiscard]] static AssetMetadataLoadResult LoadFromStream(
             std::istream& input,
             const std::string& sourceName = {});
@@ -44,7 +46,8 @@ namespace Ant::Asset
             const std::string& sourceName = {});
         [[nodiscard]] static AssetMetadataLoadResult LoadFromText(
             const std::string& text,
-            const std::string& sourceName = {});
+            const std::string& sourceName = {},
+            DependencySource dependencies = DependencySource::Sidecar);
         [[nodiscard]] static std::string SaveToText(const AssetMetadata& metadata);
         [[nodiscard]] static Ant::Status SaveToFile(
             const std::filesystem::path& path,

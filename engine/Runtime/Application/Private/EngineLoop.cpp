@@ -47,6 +47,7 @@ namespace Ant::Application
         m_Desc = desc;
         m_bListenerInitEntered = false;
         m_bExitRequested = false;
+        m_bMaxFrameCloseIssued = false;
         m_FrameCounter = 0;
         m_ExitCode = EngineExitCode::Success;
 
@@ -57,6 +58,7 @@ namespace Ant::Application
             return false;
         }
 
+        m_Application->BeginRun();
         m_Application->SetMessageHandler(this);
         m_MainWindow = m_Application->MakeWindow(m_Desc.m_MainWindowDesc);
         if (!m_MainWindow)
@@ -109,9 +111,13 @@ namespace Ant::Application
         }
 
         ++m_FrameCounter;
-        if (m_Desc.m_MaxFrames > 0 && m_FrameCounter >= m_Desc.m_MaxFrames)
+        if (!IsExitRequested() &&
+            m_Desc.m_MaxFrames > 0 &&
+            m_FrameCounter >= m_Desc.m_MaxFrames &&
+            !m_bMaxFrameCloseIssued)
         {
-            RequestExit();
+            m_bMaxFrameCloseIssued = true;
+            (void)RequestClose(CloseReason::MaxFrames);
         }
     }
 
@@ -164,17 +170,52 @@ namespace Ant::Application
         }
 
         m_ExitCode = exitCode;
-        ANT_LOG(
-            LogEngineLoop,
-            Error,
-            "Engine loop failed with exit code {}: {}",
-            static_cast<int>(exitCode),
-            message);
+        try
+        {
+            ANT_LOG(
+                LogEngineLoop,
+                Error,
+                "[ApplicationClose] Action=Bypass Reason=FatalShutdown ExitCode={}",
+                static_cast<int>(exitCode));
+        }
+        catch (...)
+        {
+        }
+        try
+        {
+            ANT_LOG(
+                LogEngineLoop,
+                Error,
+                "Engine loop failed with exit code {}: {}",
+                static_cast<int>(exitCode),
+                message);
+        }
+        catch (...)
+        {
+        }
+
+        if (m_Application && m_MainWindow)
+        {
+            try
+            {
+                (void)m_Application->RequestClose(
+                    *m_MainWindow,
+                    CloseReason::FatalShutdown);
+            }
+            catch (...)
+            {
+            }
+        }
         RequestExit();
     }
 
     void EngineLoop::RequestExit() noexcept
     {
+        if (m_bExitRequested)
+        {
+            return;
+        }
+
         m_bExitRequested = true;
         if (m_Application)
         {
@@ -190,6 +231,51 @@ namespace Ant::Application
     IWindow* EngineLoop::GetMainWindow() const noexcept
     {
         return m_MainWindow.Get();
+    }
+
+    CloseRequestResult EngineLoop::RequestClose(CloseReason reason)
+    {
+        if (m_bExitRequested ||
+            m_State == State::Exiting ||
+            m_State == State::Exited ||
+            !m_Application ||
+            !m_MainWindow)
+        {
+            return {};
+        }
+
+        const CloseRequestResult result = m_Application->RequestClose(
+            *m_MainWindow,
+            reason);
+        if (result.m_Status == CloseRequestStatus::Allowed)
+        {
+            RequestExit();
+        }
+        return result;
+    }
+
+    CloseResolutionStatus EngineLoop::ResolveDeferredClose(
+        CloseRequestId requestId,
+        CloseResolution resolution) noexcept
+    {
+        if (m_bExitRequested ||
+            m_State == State::Exiting ||
+            m_State == State::Exited ||
+            !m_Application ||
+            !m_MainWindow)
+        {
+            return CloseResolutionStatus::RejectedInvalid;
+        }
+
+        const CloseResolutionStatus status = m_Application->ResolveDeferredClose(
+            *m_MainWindow,
+            requestId,
+            resolution);
+        if (status == CloseResolutionStatus::AppliedAllow)
+        {
+            RequestExit();
+        }
+        return status;
     }
 
     NativeWindowMessageResult EngineLoop::OnRawWindowMessage(
@@ -223,6 +309,27 @@ namespace Ant::Application
 
     void EngineLoop::OnWindowClose(IWindow&)
     {
-        RequestExit();
+        (void)RequestClose(CloseReason::WindowClose);
+    }
+
+    CloseDecision EngineLoop::OnCloseRequested(
+        IWindow& window,
+        CloseRequestId requestId,
+        CloseReason reason)
+    {
+        if (m_bExitRequested || m_State == State::Exiting || m_State == State::Exited)
+        {
+            return CloseDecision::Cancel;
+        }
+        if (m_Desc.m_Listener == nullptr)
+        {
+            return CloseDecision::Allow;
+        }
+
+        return m_Desc.m_Listener->OnCloseRequested(
+            *this,
+            window,
+            requestId,
+            reason);
     }
 }

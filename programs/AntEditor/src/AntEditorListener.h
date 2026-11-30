@@ -5,6 +5,7 @@
 #include "DebugUISystem.h"
 #include "EditorContext.h"
 #include "EditorPanelRegistry.h"
+#include "EditorSceneDocument.h"
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
 #include "Logging/Log.h"
@@ -12,6 +13,7 @@
 #include "Misc/DiagnosticsReport.h"
 #include "Templates/UniquePtr.h"
 
+#include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -89,18 +91,26 @@ namespace Ant::Editor
                 "Asset Browser registry entries: {} diagnostics={}",
                 m_Context.GetAssetBrowserModel().GetEntries().size(),
                 m_Context.GetAssetBrowserModel().GetDiagnosticsCount());
-            std::vector<Ant::Asset::AssetHandle> demoSceneAcquisitions;
-            const Ant::Status buildDemoSceneStatus = BuildAntEditorDemoScene(
-                m_Context.GetWorld(),
-                m_Context.GetAssetManager(),
-                demoSceneAcquisitions);
-            if (!buildDemoSceneStatus)
+            if (IsRenderSmoke())
             {
-                ANT_LOG(LogAntEditor, Error, "{}", buildDemoSceneStatus.GetError());
-                return buildDemoSceneStatus;
+                std::vector<Ant::Asset::AssetHandle> acquisitions;
+                const auto demo = BuildAntEditorDemoScene(m_Context.GetWorld(), m_Context.GetAssetManager(), acquisitions);
+                if (!demo) return demo;
+                m_Context.AdoptWorldAssetAcquisitions(std::move(acquisitions));
+                m_Context.GetAssetBrowserModel().Refresh();
             }
-            m_Context.AdoptWorldAssetAcquisitions(std::move(demoSceneAcquisitions));
-            m_Context.GetAssetBrowserModel().Refresh();
+            else
+            {
+                const auto startup = m_Context.GetDocument().OpenStartup();
+                if (!startup)
+                {
+                    ANT_LOG(LogAntEditor, Error, "Failed to open startup scene: {}", startup.GetError());
+                    return startup;
+                }
+                const auto& path = m_Context.GetDocument().GetPath();
+                ANT_LOG(LogAntEditor, Display, "Scene document opened: {} actors={}",
+                    path.empty() ? "Untitled" : path.filename().string(), m_Context.GetWorld().GetActorCount());
+            }
 
             if (m_RunMode.m_bEnableDebugUI)
             {
@@ -117,7 +127,7 @@ namespace Ant::Editor
             return Ant::Status::Success();
         }
 
-        Ant::Status Tick(Ant::Application::EngineLoop&, double) override
+        Ant::Status Tick(Ant::Application::EngineLoop& loop, double) override
         {
             if (m_Renderer != nullptr)
             {
@@ -157,7 +167,36 @@ namespace Ant::Editor
                 }
             }
 
+            if (m_PendingClose.IsValid() && m_PanelRegistry)
+            {
+                if (auto decision = m_PanelRegistry->TakeCloseDecision())
+                {
+                    const auto resolved = loop.ResolveDeferredClose(std::exchange(m_PendingClose, {}),
+                        *decision ? Ant::Application::CloseResolution::Allow : Ant::Application::CloseResolution::Cancel);
+                    if (resolved == Ant::Application::CloseResolutionStatus::AppliedAllow)
+                        return Ant::Status::Success();
+                    if (resolved != Ant::Application::CloseResolutionStatus::AppliedCancel)
+                        return Ant::Status::Failure("Could not resolve the pending editor close request");
+                }
+            }
+            UpdateRecoverySnapshot();
             return Ant::Status::Success();
+        }
+
+        Ant::Application::CloseDecision OnCloseRequested(Ant::Application::EngineLoop&,
+            Ant::Application::IWindow&, Ant::Application::CloseRequestId request, Ant::Application::CloseReason reason) override
+        {
+            using Ant::Application::CloseDecision;
+            if (!m_Context.GetDocument().IsDirty()) return CloseDecision::Allow;
+            if (reason == Ant::Application::CloseReason::FatalShutdown)
+            {
+                const auto recovery = m_Context.GetDocument().WriteRecovery();
+                if (!recovery) ANT_LOG(LogAntEditor, Error, "Recovery snapshot failed: {}", recovery.GetError());
+                return CloseDecision::Allow;
+            }
+            if (!m_Renderer || !m_PanelRegistry || !m_PanelRegistry->BeginClosePrompt()) return CloseDecision::Cancel;
+            m_PendingClose = request;
+            return CloseDecision::Defer;
         }
 
         void OnExit(Ant::Application::EngineLoop&) override
@@ -229,6 +268,23 @@ namespace Ant::Editor
         }
 
     private:
+        void UpdateRecoverySnapshot()
+        {
+            const auto now = std::chrono::steady_clock::now();
+            if (now < m_NextRecoveryCheck) return;
+            m_NextRecoveryCheck = now + std::chrono::minutes(2);
+            const auto& doc = m_Context.GetDocument();
+            const auto revision = m_Context.GetWorld().GetMutationRevision();
+            if (!doc.IsDirty() || (doc.GetSceneId() == m_RecoveryScene && revision == m_RecoveryRevision)) return;
+            const auto saved = m_Context.GetDocument().WriteRecovery();
+            if (saved)
+            {
+                m_RecoveryScene = doc.GetSceneId();
+                m_RecoveryRevision = revision;
+            }
+            else ANT_LOG(LogAntEditor, Error, "Recovery snapshot failed: {}", saved.GetError());
+        }
+
         Ant::Status ValidateResizeSmoke() const
         {
             ANT_CHECK(m_Renderer != nullptr);
@@ -265,6 +321,12 @@ namespace Ant::Editor
 
         void FinalizeRenderSmoke(bool bRendererWasInitialized)
         {
+            if (!IsRenderSmoke() && bRendererWasInitialized && m_RunMode.m_MaxFrames > 0)
+            {
+                const auto& summary = m_RenderSmokeTracker.GetSummary();
+                ANT_LOG(LogAntEditor, Display, "Project scene rendered frames={} presented={} draws={} passes={}",
+                    summary.m_Frames, summary.m_Presented, summary.m_Draws, summary.m_Passes);
+            }
             if (!IsRenderSmoke() || m_bSmokeResultEmitted)
             {
                 m_FinalStatus = m_RenderSmokeTracker.GetStatus();
@@ -405,6 +467,10 @@ namespace Ant::Editor
         }
 
         AntEditorRunMode m_RunMode;
+        Ant::Application::CloseRequestId m_PendingClose;
+        std::chrono::steady_clock::time_point m_NextRecoveryCheck = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+        Ant::Guid m_RecoveryScene;
+        std::uint64_t m_RecoveryRevision = 0;
         EditorContext m_Context;
         Ant::DebugUI::DebugUISystem m_DebugUI;
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;

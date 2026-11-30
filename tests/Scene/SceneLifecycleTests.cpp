@@ -210,7 +210,7 @@ namespace
         bool m_bSpawnRejected = false;
         bool m_bSpawnWrongException = false;
         bool m_bDestroyAccepted = true;
-        bool m_bSourceActorSurvived = false;
+        bool m_bSourceResolveEmpty = false;
         std::string m_SpawnError;
     };
 
@@ -269,8 +269,8 @@ namespace
             m_State.m_bDestroyAccepted = m_Source.DestroyActor(m_SourceHandle);
             m_Source.ProcessPendingDestroy();
             const Ant::Scene::World& constSource = m_Source;
-            m_State.m_bSourceActorSurvived =
-                constSource.ResolveActor(m_SourceHandle) != nullptr;
+            m_State.m_bSourceResolveEmpty =
+                constSource.ResolveActor(m_SourceHandle) == nullptr;
         }
 
     private:
@@ -282,7 +282,7 @@ namespace
     struct SourceConsumptionDuringRetirementState
     {
         bool m_bNestedPublished = true;
-        bool m_bSourceActorSurvived = false;
+        bool m_bSourceResolveEmpty = false;
         std::string m_ErrorMessage;
     };
 
@@ -310,8 +310,8 @@ namespace
             m_State.m_bNestedPublished = result.m_bPublished;
             m_State.m_ErrorMessage = std::move(result.m_ErrorMessage);
             const Ant::Scene::World& constSource = m_Source;
-            m_State.m_bSourceActorSurvived =
-                constSource.ResolveActor(m_SourceHandle) != nullptr;
+            m_State.m_bSourceResolveEmpty =
+                constSource.ResolveActor(m_SourceHandle) == nullptr;
         }
 
     private:
@@ -326,7 +326,7 @@ namespace
         int m_TypedConstructionCount = 0;
         int m_TypeErasedConstructionCount = 0;
         bool m_bMutableResolveBlocked = false;
-        bool m_bConstResolveSucceeded = false;
+        bool m_bConstResolveEmpty = false;
         bool m_bTypedAddRejected = false;
         bool m_bTypedAddWrongException = false;
         bool m_bTypeErasedAddRejected = false;
@@ -357,8 +357,8 @@ namespace
             m_State.m_bMutableResolveBlocked =
                 m_Source.ResolveActor(m_SourceHandle) == nullptr;
             const Ant::Scene::World& constSource = m_Source;
-            m_State.m_bConstResolveSucceeded =
-                constSource.ResolveActor(m_SourceHandle) != nullptr;
+            m_State.m_bConstResolveEmpty =
+                constSource.ResolveActor(m_SourceHandle) == nullptr;
 
             try
             {
@@ -1427,18 +1427,17 @@ namespace
     };
 }
 
-TEST_CASE("Actor transform facade is identity until a root SceneComponent is set", "[Scene]")
+TEST_CASE("Actor assigns its first SceneComponent as the root", "[Scene][RootPolicy]")
 {
-    Ant::Scene::Actor actor("Rootless");
+    Ant::Scene::Actor actor("RootOwner");
     Ant::Scene::SceneComponent& component = actor.AddComponent<Ant::Scene::SceneComponent>();
 
     component.SetRelativeLocation(Ant::Math::Vector3(5.0, 6.0, 7.0));
     actor.SetActorLocation(Ant::Math::Vector3(10.0, 11.0, 12.0));
 
-    CHECK(actor.GetRootComponent() == nullptr);
-    CHECK(actor.GetActorTransform().IsNearlyEqual(Ant::Math::Transform::Identity()));
-    CheckVector3(actor.GetActorLocation(), 0.0, 0.0, 0.0);
-    CheckVector3(component.GetRelativeLocation(), 5.0, 6.0, 7.0);
+    CHECK(actor.GetRootComponent() == &component);
+    CheckVector3(actor.GetActorLocation(), 10.0, 11.0, 12.0);
+    CheckVector3(component.GetRelativeLocation(), 10.0, 11.0, 12.0);
 }
 
 TEST_CASE("Actor root transform facade delegates to the root SceneComponent", "[Scene]")
@@ -1595,6 +1594,30 @@ TEST_CASE("SceneComponent transform revision tracks full relative transform chan
 
     component.SetRelativeTransform(transform);
     CHECK(component.GetTransformRevision() == 1);
+}
+
+TEST_CASE("Native scene setters preserve renderable and serializable values on invalid input", "[Scene][Validation]")
+{
+    Ant::Scene::World world;
+    auto* actor = world.ResolveActor(world.SpawnActor("RenderProperties"));
+    REQUIRE(actor != nullptr);
+    auto& mesh = actor->AddComponent<Ant::Scene::StaticMeshComponent>();
+    auto& light = actor->AddComponent<Ant::Scene::DirectionalLightComponent>();
+    const auto before = world.GetMutationRevision();
+    const auto oldTransform = mesh.GetRelativeTransform();
+    const auto oldMaterial = mesh.GetMaterialBaseColor();
+    const auto oldLight = light.GetLightColor();
+    const auto location = Ant::Math::Vector3(std::numeric_limits<double>::infinity(), 0.0, 0.0);
+    const auto color = Ant::Math::LinearColor(1.0f, 0.0f, std::numeric_limits<float>::quiet_NaN(), 1.0f);
+
+    mesh.SetRelativeLocation(location);
+    mesh.SetRelativeTransform(Ant::Math::Transform(location, oldTransform.GetRotation(), oldTransform.GetScale()));
+    mesh.SetMaterialBaseColor(color);
+    light.SetLightColor(color);
+    CHECK(mesh.GetRelativeTransform().IsNearlyEqual(oldTransform));
+    CHECK(mesh.GetMaterialBaseColor().IsNearlyEqual(oldMaterial));
+    CHECK(light.GetLightColor().IsNearlyEqual(oldLight));
+    CHECK(world.GetMutationRevision() == before);
 }
 
 TEST_CASE("SceneComponent rejects indirect attachment cycles", "[Scene]")
@@ -1794,6 +1817,28 @@ TEST_CASE("DirectionalLightComponent tracks light properties and derives directi
     CheckVector3(light.GetDirection(), 0.0, 1.0, 0.0, 1.0e-5);
 }
 
+TEST_CASE("DirectionalLightComponent rejects invalid intensity without authored drift", "[Scene][Lighting][Task4]")
+{
+    Ant::Scene::World world;
+    Ant::Scene::Actor* const actor = world.ResolveActor(world.SpawnActor("InvalidLightOwner"));
+    REQUIRE(actor != nullptr);
+    Ant::Scene::DirectionalLightComponent& light =
+        actor->AddComponent<Ant::Scene::DirectionalLightComponent>();
+    const float intensity = light.GetIntensity();
+    const std::uint64_t lightRevision = light.GetLightRevision();
+    const std::uint64_t worldRevision = world.GetMutationRevision();
+
+    ScopedThrowingAssertHandler assertHandler;
+
+    CHECK_THROWS_AS(light.SetIntensity(-1.0f), Ant::Core::AssertionException);
+    CHECK_THROWS_AS(
+        light.SetIntensity(std::numeric_limits<float>::infinity()),
+        Ant::Core::AssertionException);
+    CHECK(light.GetIntensity() == intensity);
+    CHECK(light.GetLightRevision() == lightRevision);
+    CHECK(world.GetMutationRevision() == worldRevision);
+}
+
 TEST_CASE("World and Actor expose read-only traversal for scene extraction", "[Scene]")
 {
     Ant::Scene::World world;
@@ -1836,7 +1881,7 @@ TEST_CASE("SceneComponent rejects cross actor and self hierarchy preconditions",
     ScopedThrowingAssertHandler assertHandler;
 
     CHECK_THROWS_AS(firstActor.SetRootComponent(&second), Ant::Core::AssertionException);
-    CHECK(firstActor.GetRootComponent() == nullptr);
+    CHECK(firstActor.GetRootComponent() == &first);
     CHECK_THROWS_AS(first.AttachTo(second), Ant::Core::AssertionException);
     CHECK_THROWS_AS(first.AttachTo(first), Ant::Core::AssertionException);
     CHECK(first.GetAttachParent() == nullptr);
@@ -1858,7 +1903,7 @@ TEST_CASE("SceneComponent rejects attaching the actor root below another compone
     CHECK(actor.GetRootComponent() == &root);
 }
 
-TEST_CASE("Clearing actor root leaves owned SceneComponent hierarchy intact", "[Scene]")
+TEST_CASE("Actor rejects clearing its root while SceneComponents remain", "[Scene][RootPolicy]")
 {
     Ant::Scene::Actor actor("ClearRootOwner");
     Ant::Scene::SceneComponent& root = actor.AddComponent<Ant::Scene::SceneComponent>();
@@ -1868,15 +1913,16 @@ TEST_CASE("Clearing actor root leaves owned SceneComponent hierarchy intact", "[
     child.AttachTo(root);
     actor.SetRootComponent(&root);
 
-    actor.SetRootComponent(nullptr);
+    ScopedThrowingAssertHandler assertHandler;
 
-    CHECK(actor.GetRootComponent() == nullptr);
+    CHECK_THROWS_AS(actor.SetRootComponent(nullptr), Ant::Core::AssertionException);
+    CHECK(actor.GetRootComponent() == &root);
     CHECK(child.GetAttachParent() == &root);
     CHECK(root.GetAttachChildCount() == 1);
     CHECK(root.GetOwner() == &actor);
     CHECK(child.GetOwner() == &actor);
-    CHECK(actor.GetActorTransform().IsNearlyEqual(Ant::Math::Transform::Identity()));
-    CheckVector3(actor.GetActorLocation(), 0.0, 0.0, 0.0);
+    CHECK_FALSE(actor.GetActorTransform().IsNearlyEqual(Ant::Math::Transform::Identity()));
+    CheckVector3(actor.GetActorLocation(), 4.0, 5.0, 6.0);
     CheckVector3(child.GetWorldLocation(), 4.0, 5.0, 6.0);
 }
 
@@ -3002,7 +3048,7 @@ TEST_CASE(
     CHECK(state.m_SpawnError ==
         "cannot spawn actors in a frozen or consumed World");
     CHECK_FALSE(state.m_bDestroyAccepted);
-    CHECK(state.m_bSourceActorSurvived);
+    CHECK(state.m_bSourceResolveEmpty);
     REQUIRE(result.m_HandleRemaps.size() == 1);
     CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
     CHECK(destination.ResolveActor(
@@ -3035,7 +3081,7 @@ TEST_CASE(
     CHECK_FALSE(state.m_bNestedPublished);
     CHECK(state.m_ErrorMessage ==
         "replacement World is already in flight or consumed");
-    CHECK(state.m_bSourceActorSurvived);
+    CHECK(state.m_bSourceResolveEmpty);
     CHECK(thirdWorld.GetActorCount() == 0);
     REQUIRE(result.m_HandleRemaps.size() == 1);
     CHECK(result.m_HandleRemaps.front().m_StagingHandle == stagedHandle);
@@ -3066,7 +3112,7 @@ TEST_CASE(
 
     REQUIRE(result.m_bPublished);
     CHECK(state.m_bMutableResolveBlocked);
-    CHECK(state.m_bConstResolveSucceeded);
+    CHECK(state.m_bConstResolveEmpty);
     CHECK(state.m_TypedConstructionCount == 0);
     CHECK(state.m_bTypedAddRejected);
     CHECK_FALSE(state.m_bTypedAddWrongException);

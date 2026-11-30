@@ -197,9 +197,14 @@ namespace Ant::Render
             throw std::invalid_argument("RenderGraph raster pass requires exactly one color target");
         }
 
+        const Ant::RHI::IRHITexture* colorTexture = nullptr;
         if (bHasColorTarget)
         {
-            (void)ResolveTexture(desc.m_ColorTarget);
+            colorTexture = ResolveTexture(desc.m_ColorTarget).m_Desc.m_Texture;
+            if (!Ant::RHI::HasTextureUsage(colorTexture->GetDesc().m_Usage, Ant::RHI::TextureUsage::RenderTarget))
+            {
+                throw std::invalid_argument("RenderGraph color target requires render-target usage");
+            }
         }
         if (bHasSwapChainTarget)
         {
@@ -207,7 +212,15 @@ namespace Ant::Render
         }
         for (RenderGraphTextureHandle readTexture : desc.m_ReadTextures)
         {
-            (void)ResolveTexture(readTexture);
+            const auto* texture = ResolveTexture(readTexture).m_Desc.m_Texture;
+            if (texture == colorTexture)
+            {
+                throw std::invalid_argument("RenderGraph raster pass cannot sample its own color target");
+            }
+            if (!Ant::RHI::HasTextureUsage(texture->GetDesc().m_Usage, Ant::RHI::TextureUsage::ShaderResource))
+            {
+                throw std::invalid_argument("RenderGraph sampled texture requires shader-resource usage");
+            }
         }
 
         m_Passes.push_back(RasterPass{
@@ -260,7 +273,6 @@ namespace Ant::Render
                 TextureRenderPassScope renderPassScope(commandList, texturePass);
                 pass.m_Execute(commandList);
                 renderPassScope.End();
-                colorTarget.m_CurrentAccess = Ant::RHI::ResourceAccess::RenderTarget;
             }
             else
             {
@@ -326,6 +338,12 @@ namespace Ant::Render
         TextureResource& resource,
         Ant::RHI::ResourceAccess after)
     {
+        // EndTextureRenderPass can transition a sampled attachment back to shader-resource access.
+        const auto reportedAccess = resource.m_Desc.m_Texture->GetCurrentAccess();
+        if (reportedAccess != Ant::RHI::ResourceAccess::Unknown)
+        {
+            resource.m_CurrentAccess = reportedAccess;
+        }
         if (after == Ant::RHI::ResourceAccess::Unknown ||
             resource.m_CurrentAccess == after)
         {

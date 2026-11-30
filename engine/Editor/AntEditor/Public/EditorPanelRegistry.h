@@ -2,6 +2,8 @@
 
 #include "Templates/UniquePtr.h"
 
+#include <optional>
+
 namespace Ant::DebugUI
 {
     class DebugUISystem;
@@ -25,6 +27,8 @@ namespace Ant::Editor
         void Register(Ant::DebugUI::DebugUISystem& debugUI);
         void Unregister(Ant::DebugUI::DebugUISystem& debugUI);
         [[nodiscard]] bool IsRegistered() const noexcept;
+        [[nodiscard]] bool BeginClosePrompt();
+        [[nodiscard]] std::optional<bool> TakeCloseDecision() noexcept;
 
     private:
         class Impl;

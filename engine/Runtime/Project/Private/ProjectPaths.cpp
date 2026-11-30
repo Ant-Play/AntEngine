@@ -23,18 +23,18 @@ namespace Ant::Project
 
     std::filesystem::path NormalizeProjectPath(const std::filesystem::path& path)
     {
+        if (path.empty())
+        {
+            return {};
+        }
         std::error_code error;
-        std::filesystem::path normalized = std::filesystem::weakly_canonical(path, error);
+        const auto absolute = std::filesystem::absolute(path, error);
         if (error)
         {
-            normalized = std::filesystem::absolute(path, error);
-            if (error)
-            {
-                normalized = path;
-            }
-            normalized = normalized.lexically_normal();
+            return {};
         }
-        return normalized;
+        const auto normalized = std::filesystem::weakly_canonical(absolute, error);
+        return error ? std::filesystem::path{} : normalized;
     }
 
     bool IsPathInsideDirectory(
@@ -43,6 +43,10 @@ namespace Ant::Project
     {
         const std::string pathText = NormalizeComparablePath(path);
         const std::string directoryText = NormalizeComparablePath(directory);
+        if (pathText.empty() || directoryText.empty())
+        {
+            return false;
+        }
         if (pathText == directoryText)
         {
             return true;

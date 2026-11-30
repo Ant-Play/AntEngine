@@ -29,12 +29,19 @@ namespace Ant::Asset
 
     struct LoadedAsset final
     {
+        LoadedAsset() = default;
+        LoadedAsset(LoadedAsset&&) noexcept = default;
+        LoadedAsset& operator=(LoadedAsset&&) noexcept = default;
+
+        LoadedAsset(const LoadedAsset&) = delete;
+        LoadedAsset& operator=(const LoadedAsset&) = delete;
+
         AssetData m_Data;
         AssetType m_Type = AssetType::Unknown;
         Ant::SharedPtr<StaticMeshAsset> m_StaticMesh;
         Ant::SharedPtr<MaterialAsset> m_Material;
         Ant::SharedPtr<TextureAsset> m_Texture;
-        Ant::SharedPtr<Ant::Serialization::SceneDocument> m_SceneDocument;
+        Ant::SharedPtr<const Ant::Serialization::SceneDocument> m_SceneDocument;
         std::vector<AssetHandle> m_DependentHandles;
         std::uint32_t m_ReferenceCount = 1;
     };

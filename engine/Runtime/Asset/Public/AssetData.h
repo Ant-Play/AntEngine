@@ -22,5 +22,6 @@ namespace Ant::Asset
         std::map<std::string, std::string> m_Tags;
         std::vector<AssetReference> m_Dependencies;
         bool m_bHasPersistentMetadata = false;
+        std::string m_SourceContentError;
     };
 }

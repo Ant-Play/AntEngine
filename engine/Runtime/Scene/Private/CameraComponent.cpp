@@ -41,10 +41,55 @@ namespace Ant::Scene
         ANT_CHECKF(nearClipPlane > 0.0, "Camera near clip plane must be positive");
         ANT_CHECKF(farClipPlane > nearClipPlane, "Camera far clip plane must be greater than near clip plane");
 
+        (void)SetPerspectiveConcrete(
+            fieldOfViewYDegrees,
+            aspectRatio,
+            nearClipPlane,
+            farClipPlane,
+            false);
+    }
+
+    bool CameraComponent::SetPerspectiveConcrete(
+        double fieldOfViewYDegrees,
+        double aspectRatio,
+        double nearClipPlane,
+        double farClipPlane,
+        bool bPrepared) noexcept
+    {
+        if (bPrepared
+                ? !IsPreparedAuthoredPropertyClaimed()
+                : !CanMutateAuthoredProperty())
+        {
+            return false;
+        }
+        if (!std::isfinite(fieldOfViewYDegrees)
+            || !std::isfinite(aspectRatio)
+            || !std::isfinite(nearClipPlane)
+            || !std::isfinite(farClipPlane)
+            || fieldOfViewYDegrees <= 0.0
+            || fieldOfViewYDegrees >= 180.0
+            || aspectRatio <= 0.0
+            || nearClipPlane <= 0.0
+            || farClipPlane <= nearClipPlane)
+        {
+            return false;
+        }
+
+        if (!bPrepared
+            && m_FieldOfViewYDegrees == fieldOfViewYDegrees
+            && m_AspectRatio == aspectRatio
+            && m_NearClipPlane == nearClipPlane
+            && m_FarClipPlane == farClipPlane)
+        {
+            return false;
+        }
+
         m_FieldOfViewYDegrees = fieldOfViewYDegrees;
         m_AspectRatio = aspectRatio;
         m_NearClipPlane = nearClipPlane;
         m_FarClipPlane = farClipPlane;
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
     }
 
     Ant::Math::Matrix4x4 CameraComponent::BuildViewMatrix() const noexcept

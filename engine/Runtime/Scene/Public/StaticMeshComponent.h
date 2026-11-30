@@ -27,6 +27,18 @@ namespace Ant::Scene
         std::uint64_t GetMaterialRevision() const noexcept;
 
     private:
+        friend class PreparedAuthoredPropertyAccess;
+
+        bool SetStaticMeshReferenceConcrete(
+            Ant::Asset::AssetReference& staticMeshReference,
+            bool bPrepared) noexcept;
+        bool SetMaterialReferenceConcrete(
+            Ant::Asset::AssetReference& materialReference,
+            bool bPrepared) noexcept;
+        bool SetMaterialBaseColorConcrete(
+            const Ant::Math::LinearColor& baseColor,
+            bool bPrepared) noexcept;
+
         Ant::Asset::AssetReference m_StaticMeshReference;
         Ant::Asset::AssetReference m_MaterialReference;
         Ant::Asset::AssetHandle m_StaticMeshHandle;

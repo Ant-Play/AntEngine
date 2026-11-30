@@ -37,7 +37,15 @@ namespace Ant::Editor
 
     void EditorAssetBrowserModel::SetAssetManager(Ant::Asset::AssetManager* assetManager)
     {
+        if (m_AssetManager == assetManager) return;
+        if (m_AssetManager && m_Preview.IsValid()) (void)m_AssetManager->Release(m_Preview);
+        m_Preview = {};
         m_AssetManager = assetManager;
+    }
+
+    EditorAssetBrowserModel::~EditorAssetBrowserModel()
+    {
+        SetAssetManager(nullptr);
     }
 
     void EditorAssetBrowserModel::RefreshFromRegistry()
@@ -67,7 +75,7 @@ namespace Ant::Editor
                 .m_IdText = asset.m_Id.IsPersistent() ? asset.m_Id.ToString() : std::string(),
                 .m_bHasPersistentMetadata = asset.m_bHasPersistentMetadata,
                 .m_bLoaded = bLoaded,
-                .m_bHasWarning = !asset.m_bHasPersistentMetadata,
+                .m_bHasWarning = !asset.m_Id.IsPersistent() || !asset.m_SourceContentError.empty(),
             });
         }
 
@@ -112,12 +120,24 @@ namespace Ant::Editor
             return EditorAssetLoadResult{ .m_ErrorMessage = loadResult.GetErrorMessage() };
         }
 
-        m_LoadedHandlesByPath[entry.m_Data.m_Path.ToString()] = loadResult.m_Handle;
         return EditorAssetLoadResult{
             .m_bSuccess = true,
             .m_Handle = loadResult.m_Handle,
             .m_Type = entry.m_Data.m_Type,
         };
+    }
+
+    EditorAssetLoadResult EditorAssetBrowserModel::PreviewAsset(const EditorAssetEntry& entry)
+    {
+        if (m_AssetManager && m_Preview.IsValid() && m_AssetManager->FindLoadedHandle(entry.m_Data.m_Path) == m_Preview)
+            return { .m_bSuccess = true, .m_Handle = m_Preview, .m_Type = entry.m_Type };
+        auto result = LoadAsset(entry);
+        if (result.m_bSuccess)
+        {
+            if (m_Preview.IsValid()) (void)m_AssetManager->Release(m_Preview);
+            m_Preview = result.m_Handle;
+        }
+        return result;
     }
 
     EditorAssetLoadResult EditorAssetBrowserModel::LoadMesh(const EditorAssetEntry& entry)
@@ -159,7 +179,7 @@ namespace Ant::Editor
             return result;
         }
 
-        EditorAssetLoadResult loadResult = LoadAsset(entry);
+        EditorAssetLoadResult loadResult = PreviewAsset(entry);
         result.m_bSuccess = loadResult.m_bSuccess;
         if (!loadResult.m_bSuccess)
         {

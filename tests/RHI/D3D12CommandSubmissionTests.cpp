@@ -114,6 +114,38 @@ TEST_CASE("D3D12 best-effort cleanup contains exceptions", "[RHI][D3D12][Lifetim
     CHECK(attempted);
 }
 
+TEST_CASE("D3D12 can retry a rejected texture pass and retain its attachments through submission",
+    "[RHI][D3D12][Lifetime][Validation]")
+{
+    Ant::RHI::DeviceDesc deviceDesc;
+    deviceDesc.m_bRequireValidation = true;
+    auto device = Ant::D3D12::CreateD3D12Device(deviceDesc);
+    auto commands = device->CreateCommandList();
+    auto color = device->CreateTexture(Ant::RHI::TextureDesc{
+        .m_Width = 4,
+        .m_Height = 4,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+    });
+    const auto initialAccess = color->GetCurrentAccess();
+    Ant::RHI::TextureRenderPassDesc pass;
+    pass.m_ColorTarget = color.Get();
+    pass.m_DepthAttachment.m_bEnabled = true;
+    pass.m_DepthAttachment.m_Format = Ant::RHI::Format::R8G8B8A8Unorm;
+    commands->Begin();
+    CHECK_THROWS_AS(commands->BeginTextureRenderPass(pass), std::runtime_error);
+    CHECK(color->GetCurrentAccess() == initialAccess);
+    pass.m_DepthAttachment.m_Format = Ant::RHI::Format::D24UnormS8Uint;
+    commands->BeginTextureRenderPass(pass);
+    commands->EndTextureRenderPass();
+    commands->End();
+    color.Reset();
+    auto& queue = device->GetGraphicsQueue();
+    REQUIRE(queue.Execute(*commands) > 0);
+    queue.WaitForIdle();
+    CHECK(device->CheckValidationErrors());
+}
+
 TEST_CASE("D3D12 device teardown tolerates device removal", "[RHI][D3D12][Lifetime]")
 {
     Ant::RHI::DeviceDesc desc;

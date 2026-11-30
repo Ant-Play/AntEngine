@@ -5,6 +5,7 @@
 #include <compare>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace Ant::Asset
 {
@@ -25,6 +26,13 @@ namespace Ant::Asset
 
         friend bool operator==(const AssetPath&, const AssetPath&) noexcept = default;
         friend auto operator<=>(const AssetPath&, const AssetPath&) noexcept = default;
+        friend void swap(AssetPath& left, AssetPath& right) noexcept
+        {
+            using std::swap;
+            swap(left.m_RootName, right.m_RootName);
+            swap(left.m_RelativePath, right.m_RelativePath);
+            swap(left.m_Text, right.m_Text);
+        }
 
     private:
         std::string m_RootName;

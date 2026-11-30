@@ -276,6 +276,7 @@ namespace Ant::Render
         }
 
         m_Desc = desc;
+        m_Desc.m_DebugUI = nullptr;
 
         Ant::RHI::DeviceDesc deviceDesc;
         deviceDesc.m_Backend = desc.m_Backend;
@@ -297,6 +298,7 @@ namespace Ant::Render
 
         if (!bDeviceCreated || m_Device == nullptr)
         {
+            m_Desc = {};
             return false;
         }
         if (desc.m_bRequireRHIValidation && !m_Device->IsValidationAvailable())
@@ -366,8 +368,8 @@ namespace Ant::Render
         }
 
         m_AdapterName = m_Device->GetAdapterName();
-        if (m_Desc.m_DebugUI != nullptr &&
-            !m_Desc.m_DebugUI->Initialize(
+        if (desc.m_DebugUI != nullptr &&
+            !desc.m_DebugUI->Initialize(
                 window,
                 *m_Device,
                 *m_SwapChain,
@@ -377,6 +379,7 @@ namespace Ant::Render
             return false;
         }
 
+        m_Desc.m_DebugUI = desc.m_DebugUI;
         m_bInitialized = true;
         if (window.GetWidth() == 0 || window.GetHeight() == 0)
         {
@@ -884,6 +887,7 @@ namespace Ant::Render
         }
         m_Device.reset();
         m_AdapterName.clear();
+        m_Desc = {};
         m_RenderFrame = {};
         m_RenderSurface.Reset();
         m_bInitialized = false;

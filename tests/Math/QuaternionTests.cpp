@@ -8,7 +8,7 @@
 
 namespace
 {
-    void CheckVector3(const Ant::Math::Vector3& value, float x, float y, float z)
+    void CheckVector3(const Ant::Math::Vector3& value, Ant::Math::WorldReal x, Ant::Math::WorldReal y, Ant::Math::WorldReal z)
     {
         CHECK(value.X() == Catch::Approx(x).margin(0.00001f));
         CHECK(value.Y() == Catch::Approx(y).margin(0.00001f));

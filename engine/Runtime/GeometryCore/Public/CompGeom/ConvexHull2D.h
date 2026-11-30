@@ -8,29 +8,30 @@
 
 namespace Ant::Math
 {
-    inline float Cross2D(const Vector2& origin, const Vector2& a, const Vector2& b) noexcept
+    inline WorldReal Cross2D(const Vector2& origin, const Vector2& a, const Vector2& b) noexcept
     {
         const Vector2 oa = a - origin;
         const Vector2 ob = b - origin;
         return (oa.X() * ob.Y()) - (oa.Y() * ob.X());
     }
 
-    inline float ComputeSignedArea2D(const std::vector<Vector2>& polygon) noexcept
+    inline WorldReal ComputeSignedArea2D(const std::vector<Vector2>& polygon) noexcept
     {
         if (polygon.size() < 3u)
         {
-            return 0.0f;
+            return 0.0;
         }
 
-        float doubledArea = 0.0f;
-        for (std::size_t index = 0u; index < polygon.size(); ++index)
+        // Work relative to a vertex so translating a small polygon far from the
+        // world origin does not cancel its area in the absolute-coordinate products.
+        const Vector2& origin = polygon.front();
+        WorldReal doubledArea = 0.0;
+        for (std::size_t index = 1; index + 1 < polygon.size(); ++index)
         {
-            const Vector2& a = polygon[index];
-            const Vector2& b = polygon[(index + 1u) % polygon.size()];
-            doubledArea += (a.X() * b.Y()) - (b.X() * a.Y());
+            doubledArea += Cross2D(origin, polygon[index], polygon[index + 1]);
         }
 
-        return doubledArea * 0.5f;
+        return doubledArea * 0.5;
     }
 
     inline std::vector<Vector2> ComputeConvexHull2D(

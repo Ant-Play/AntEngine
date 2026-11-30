@@ -1,11 +1,13 @@
 #include "AssetRegistry.h"
 
+#include "AssetImporter.h"
 #include "AssetMetadata.h"
 #include "Logging/Log.h"
 
 #include <algorithm>
 #include <cctype>
 #include <limits>
+#include <new>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
@@ -20,9 +22,13 @@ namespace Ant::Asset
         class RegistryMutationGuard final
         {
         public:
-            explicit RegistryMutationGuard(bool& mutationActive) noexcept
+            RegistryMutationGuard(
+                bool& mutationActive,
+                bool& mutationViolation) noexcept
                 : m_MutationActive(mutationActive)
+                , m_MutationViolation(mutationViolation)
             {
+                m_MutationViolation = false;
                 m_MutationActive = true;
             }
 
@@ -32,15 +38,23 @@ namespace Ant::Asset
             ~RegistryMutationGuard()
             {
                 m_MutationActive = false;
+                m_MutationViolation = false;
             }
 
         private:
             bool& m_MutationActive;
+            bool& m_MutationViolation;
         };
 
         bool IsRecognizedAssetFile(const std::filesystem::path& path)
         {
             return InferAssetTypeFromExtension(path) != AssetType::Unknown;
+        }
+
+        [[nodiscard]] bool IsStructurallyValidDependencyReference(
+            const AssetReference& reference) noexcept
+        {
+            return reference.IsValid() && reference.GetAssetPath().IsValid();
         }
 
         std::filesystem::path MetadataPathForSource(const std::filesystem::path& sourceFile)
@@ -108,6 +122,7 @@ namespace Ant::Asset
     {
         if (other.m_bMutationActive)
         {
+            other.m_bMutationViolation = true;
             throw std::logic_error("cannot move an AssetRegistry while a mutation is active");
         }
 
@@ -116,10 +131,16 @@ namespace Ant::Asset
         m_ByPath.swap(other.m_ByPath);
         m_ById.swap(other.m_ById);
         m_ByType.swap(other.m_ByType);
+        m_DependencyExtractors.swap(other.m_DependencyExtractors);
         m_DirectoryAccessProbe.swap(other.m_DirectoryAccessProbe);
         m_ScanOperationProbe.swap(other.m_ScanOperationProbe);
+        m_bSuppressSuccessLog = other.m_bSuppressSuccessLog;
         m_Revision = other.m_Revision;
+        m_ExtractorConfigurationRevision = other.m_ExtractorConfigurationRevision;
         other.m_Revision = NextRevision(other.m_Revision);
+        other.m_ExtractorConfigurationRevision =
+            NextRevision(other.m_ExtractorConfigurationRevision);
+        other.m_bSuppressSuccessLog = false;
     }
 
     AssetRegistry& AssetRegistry::operator=(AssetRegistry&& other)
@@ -130,20 +151,30 @@ namespace Ant::Asset
         }
         if (m_bMutationActive || other.m_bMutationActive)
         {
+            m_bMutationViolation = m_bMutationActive;
+            other.m_bMutationViolation = other.m_bMutationActive;
             throw std::logic_error("cannot move an AssetRegistry while a mutation is active");
         }
 
         const std::uint64_t destinationRevision = NextRevision(m_Revision);
         const std::uint64_t sourceRevision = NextRevision(other.m_Revision);
+        const std::uint64_t destinationConfigurationRevision =
+            NextRevision(m_ExtractorConfigurationRevision);
+        const std::uint64_t sourceConfigurationRevision =
+            NextRevision(other.m_ExtractorConfigurationRevision);
         m_Assets.swap(other.m_Assets);
         m_Diagnostics.swap(other.m_Diagnostics);
         m_ByPath.swap(other.m_ByPath);
         m_ById.swap(other.m_ById);
         m_ByType.swap(other.m_ByType);
+        m_DependencyExtractors.swap(other.m_DependencyExtractors);
         m_DirectoryAccessProbe.swap(other.m_DirectoryAccessProbe);
         m_ScanOperationProbe.swap(other.m_ScanOperationProbe);
+        std::swap(m_bSuppressSuccessLog, other.m_bSuppressSuccessLog);
         m_Revision = destinationRevision;
         other.m_Revision = sourceRevision;
+        m_ExtractorConfigurationRevision = destinationConfigurationRevision;
+        other.m_ExtractorConfigurationRevision = sourceConfigurationRevision;
         return *this;
     }
 
@@ -151,6 +182,7 @@ namespace Ant::Asset
     {
         if (m_bMutationActive)
         {
+            m_bMutationViolation = true;
             return;
         }
         m_Assets.clear();
@@ -163,11 +195,13 @@ namespace Ant::Asset
 
     AssetRegistryScanResult AssetRegistry::ScanContentRoots(
         std::string projectName,
-        std::vector<AssetContentRoot> roots)
+        std::vector<AssetContentRoot> roots) try
     {
         if (m_bMutationActive)
         {
+            m_bMutationViolation = true;
             return AssetRegistryScanResult{
+                .m_FailureCode = AssetRegistryPrepareErrorCode::RegistryBusy,
                 .m_Diagnostics = std::vector<AssetDiagnostic>{
                     AssetDiagnostic{
                         .m_Severity = AssetDiagnosticSeverity::Error,
@@ -176,9 +210,12 @@ namespace Ant::Asset
                 },
             };
         }
-        RegistryMutationGuard mutationGuard(m_bMutationActive);
+        RegistryMutationGuard mutationGuard(
+            m_bMutationActive,
+            m_bMutationViolation);
         AssetRegistry staging;
-        const auto makeFatalResult = [&staging]()
+        const auto makeFatalResult = [&staging](
+                                         AssetRegistryPrepareErrorCode code)
         {
             AssetDiagnostic fatalDiagnostic = std::move(staging.m_Diagnostics.back());
             staging.m_Diagnostics.pop_back();
@@ -191,6 +228,7 @@ namespace Ant::Asset
                 diagnostics.push_back(std::move(diagnostic));
             }
             return AssetRegistryScanResult{
+                .m_FailureCode = code,
                 .m_Diagnostics = std::move(diagnostics),
             };
         };
@@ -206,7 +244,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     DescribeFilesystemError("could not access content root", root.m_Path, existsError),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
             if (!bRootExists)
             {
@@ -214,7 +252,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     "content root does not exist: " + root.m_Path.string(),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
 
             std::error_code directoryError;
@@ -225,7 +263,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     DescribeFilesystemError("could not inspect content root", root.m_Path, directoryError),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
             if (!bRootIsDirectory)
             {
@@ -234,7 +272,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     DescribeFilesystemError("content root is not a directory", root.m_Path, notDirectoryError),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
 
             const DirectoryAccessProbeResult rootAccess = ProbeDirectoryAccess(root.m_Path);
@@ -244,7 +282,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     DescribeFilesystemError("could not access content root", root.m_Path, rootAccess.m_Error),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
 
             std::error_code iteratorError;
@@ -258,7 +296,7 @@ namespace Ant::Asset
                     AssetDiagnosticSeverity::Error,
                     DescribeFilesystemError("could not enumerate content root", root.m_Path, iteratorError),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
 
             const std::filesystem::recursive_directory_iterator end;
@@ -272,7 +310,7 @@ namespace Ant::Asset
                         root.m_Path,
                         skippedError),
                     root.m_Path);
-                return makeFatalResult();
+                return makeFatalResult(AssetRegistryPrepareErrorCode::InvalidRoot);
             }
             while (it != end)
             {
@@ -292,7 +330,8 @@ namespace Ant::Asset
                         AssetDiagnosticSeverity::Error,
                         DescribeFilesystemError("could not inspect content entry", entryPath, entryTypeError),
                         entryPath);
-                    return makeFatalResult();
+                    return makeFatalResult(
+                        AssetRegistryPrepareErrorCode::FilesystemFailure);
                 }
                 else if (std::filesystem::is_directory(entryType))
                 {
@@ -303,10 +342,11 @@ namespace Ant::Asset
                             AssetDiagnosticSeverity::Error,
                             DescribeFilesystemError(
                                 "could not access content directory",
-                                entryPath,
-                                childAccess.m_Error),
-                            entryPath);
-                        return makeFatalResult();
+                            entryPath,
+                            childAccess.m_Error),
+                        entryPath);
+                        return makeFatalResult(
+                            AssetRegistryPrepareErrorCode::FilesystemFailure);
                     }
                     bExpectedDescent = childAccess.m_bHasEntries;
                 }
@@ -325,7 +365,8 @@ namespace Ant::Asset
                                 entryPath,
                                 regularFileError),
                             entryPath);
-                        return makeFatalResult();
+                        return makeFatalResult(
+                            AssetRegistryPrepareErrorCode::FilesystemFailure);
                     }
                     else if (bIsRegularFile && IsRecognizedAssetFile(entryPath))
                     {
@@ -344,7 +385,8 @@ namespace Ant::Asset
                                 AssetDiagnosticSeverity::Error,
                                 DescribeFilesystemError("could not map asset source", entryPath, relativeError),
                                 entryPath);
-                            return makeFatalResult();
+                            return makeFatalResult(
+                                AssetRegistryPrepareErrorCode::InvalidAssetPath);
                         }
                         else
                         {
@@ -356,7 +398,8 @@ namespace Ant::Asset
                                     AssetDiagnosticSeverity::Error,
                                     assetPath.GetError(),
                                     entryPath);
-                                return makeFatalResult();
+                                return makeFatalResult(
+                                    AssetRegistryPrepareErrorCode::InvalidAssetPath);
                             }
                             else
                             {
@@ -365,6 +408,7 @@ namespace Ant::Asset
                                 data.m_Type = InferAssetTypeFromExtension(entryPath);
                                 data.m_SourceFile = entryPath;
                                 data.m_DisplayName = entryPath.stem().string();
+                                const auto extractorIt = m_DependencyExtractors.find(data.m_Type);
 
                                 const std::filesystem::path metadataPath = MetadataPathForSource(entryPath);
                                 std::error_code metadataExistsError =
@@ -382,11 +426,15 @@ namespace Ant::Asset
                                             metadataExistsError),
                                         metadataPath,
                                         data.m_Path);
-                                    return makeFatalResult();
+                                    return makeFatalResult(
+                                        AssetRegistryPrepareErrorCode::MetadataIoFailure);
                                 }
                                 else if (bMetadataExists)
                                 {
-                                    AssetMetadataLoadResult metadata = AssetMetadataSerializer::LoadFromFile(metadataPath);
+                                    using DependencySource = AssetMetadataSerializer::DependencySource;
+                                    auto metadata = AssetMetadataSerializer::LoadFromFile(metadataPath,
+                                        extractorIt == m_DependencyExtractors.end() ? DependencySource::Sidecar
+                                                                                   : DependencySource::AssetContent);
                                     if (metadata.IsValid())
                                     {
                                         data.m_Id = metadata.m_Metadata.m_Id;
@@ -411,19 +459,119 @@ namespace Ant::Asset
                                             data.m_Path);
                                         if (metadata.IsIoFailure())
                                         {
-                                            return makeFatalResult();
+                                            return makeFatalResult(
+                                                AssetRegistryPrepareErrorCode::MetadataIoFailure);
                                         }
                                     }
                                 }
-                                else
+                                if (extractorIt != m_DependencyExtractors.end())
+                                {
+                                    auto content = ReadAssetSourceFile(entryPath);
+                                    if (!content.HasValue())
+                                    {
+                                        staging.AddDiagnostic(
+                                            AssetDiagnosticSeverity::Error,
+                                            content.GetError(),
+                                            entryPath,
+                                            data.m_Path);
+                                        return makeFatalResult(
+                                            AssetRegistryPrepareErrorCode::
+                                                DependencyOpenFailure);
+                                    }
+
+                                    const auto authoritativeContent = std::as_bytes(std::span(content.GetValue()));
+                                    try
+                                    {
+                                        AssetContentDescriptionResult extraction =
+                                            extractorIt->second->DescribeContent(
+                                                AssetDependencyExtractionRequest{
+                                                    .m_AssetData = data,
+                                                    .m_AuthoritativeContent =
+                                                        authoritativeContent,
+                                                });
+                                        if (m_bMutationViolation)
+                                        {
+                                            staging.AddDiagnostic(
+                                                AssetDiagnosticSeverity::Error,
+                                                "dependency extractor attempted Registry mutation for " +
+                                                    data.m_Path.ToString(),
+                                                entryPath,
+                                                data.m_Path);
+                                            return makeFatalResult(AssetRegistryPrepareErrorCode::DependencyExtractionFailure);
+                                        }
+                                        if (!extraction.HasValue())
+                                        {
+                                            const auto& failure = extraction.GetError();
+                                            const auto message = "dependency extraction failed for " +
+                                                data.m_Path.ToString() + ": " + failure.m_Message;
+                                            staging.AddDiagnostic(AssetDiagnosticSeverity::Error, message, entryPath, data.m_Path);
+                                            if (failure.m_Code != AssetDependencyExtractionErrorCode::InvalidSourceFile)
+                                            {
+                                                return makeFatalResult(failure.m_Code == AssetDependencyExtractionErrorCode::AllocationFailed
+                                                    ? AssetRegistryPrepareErrorCode::AllocationFailed
+                                                    : AssetRegistryPrepareErrorCode::DependencyExtractionFailure);
+                                            }
+                                            data.m_SourceContentError = message;
+                                        }
+                                        else
+                                        {
+                                            for (const AssetReference& dependency : extraction.GetValue().m_Dependencies)
+                                            {
+                                                if (!IsStructurallyValidDependencyReference(dependency))
+                                                {
+                                                    staging.AddDiagnostic(
+                                                        AssetDiagnosticSeverity::Error,
+                                                        "dependency extractor returned an invalid reference for " +
+                                                            data.m_Path.ToString(),
+                                                        entryPath, data.m_Path);
+                                                    return makeFatalResult(AssetRegistryPrepareErrorCode::DependencyExtractionFailure);
+                                                }
+                                            }
+                                            data.m_Dependencies = std::move(extraction.GetValue().m_Dependencies);
+                                            if (!bMetadataExists && extraction.GetValue().m_EmbeddedId.IsPersistent())
+                                            {
+                                                data.m_Id = extraction.GetValue().m_EmbeddedId;
+                                            }
+                                        }
+                                    }
+                                    catch (const std::bad_alloc&)
+                                    {
+                                        throw;
+                                    }
+                                    catch (const std::exception& exception)
+                                    {
+                                        staging.AddDiagnostic(
+                                            AssetDiagnosticSeverity::Error,
+                                            "dependency extractor threw for " +
+                                                data.m_Path.ToString() + ": " +
+                                                exception.what(),
+                                            entryPath,
+                                            data.m_Path);
+                                        return makeFatalResult(
+                                            AssetRegistryPrepareErrorCode::
+                                                DependencyExtractionFailure);
+                                    }
+                                    catch (...)
+                                    {
+                                        staging.AddDiagnostic(
+                                            AssetDiagnosticSeverity::Error,
+                                            "dependency extractor threw for " +
+                                                data.m_Path.ToString(),
+                                            entryPath,
+                                            data.m_Path);
+                                        return makeFatalResult(
+                                            AssetRegistryPrepareErrorCode::
+                                                DependencyExtractionFailure);
+                                    }
+                                }
+
+                                if (!bMetadataExists && !data.m_Id.IsPersistent() && data.m_SourceContentError.empty())
                                 {
                                     staging.AddDiagnostic(
                                         AssetDiagnosticSeverity::Warning,
                                         "missing persistent metadata for " + data.m_Path.ToString(),
-                                        entryPath,
-                                        data.m_Path);
+                                        entryPath, data.m_Path);
                                 }
-
                                 staging.m_Assets.push_back(std::move(data));
                             }
                         }
@@ -437,7 +585,8 @@ namespace Ant::Asset
                         AssetDiagnosticSeverity::Error,
                         DescribeFilesystemError("could not continue content scan at", entryPath, iteratorError),
                         entryPath);
-                    return makeFatalResult();
+                    return makeFatalResult(
+                        AssetRegistryPrepareErrorCode::FilesystemFailure);
                 }
                 if (bExpectedDescent && (it == end || it.depth() <= entryDepth))
                 {
@@ -446,10 +595,11 @@ namespace Ant::Asset
                         AssetDiagnosticSeverity::Error,
                         DescribeFilesystemError(
                             "content directory changed or was skipped before descent",
-                            entryPath,
-                            skippedError),
-                        entryPath);
-                    return makeFatalResult();
+                        entryPath,
+                        skippedError),
+                    entryPath);
+                    return makeFatalResult(
+                        AssetRegistryPrepareErrorCode::FilesystemFailure);
                 }
             }
         }
@@ -497,7 +647,17 @@ namespace Ant::Asset
 
         if (duplicateCount != 0)
         {
+            const bool hasDuplicatePath = std::ranges::any_of(
+                staging.m_Diagnostics,
+                [](const AssetDiagnostic& diagnostic)
+                {
+                    return diagnostic.m_Message.starts_with(
+                        "duplicate asset path ");
+                });
             return AssetRegistryScanResult{
+                .m_FailureCode = hasDuplicatePath
+                    ? AssetRegistryPrepareErrorCode::DuplicatePath
+                    : AssetRegistryPrepareErrorCode::DuplicatePersistentId,
                 .m_Diagnostics = std::move(staging.m_Diagnostics),
             };
         }
@@ -506,17 +666,27 @@ namespace Ant::Asset
             .m_bPublished = true,
             .m_Diagnostics = staging.m_Diagnostics,
         };
-        ANT_LOG(
-            LogAssetRegistry,
-            Display,
-            "Asset scan complete: project={} roots={} scanned={} registered={} diagnostics={} warnings={} duplicates={}",
-            projectName,
-            roots.size(),
-            scannedFileCount,
-            staging.m_Assets.size(),
-            staging.m_Diagnostics.size(),
-            warningCount,
-            duplicateCount);
+        if (!m_bSuppressSuccessLog)
+        {
+            ANT_LOG(
+                LogAssetRegistry,
+                Display,
+                "Asset scan complete: project={} roots={} scanned={} registered={} diagnostics={} warnings={} duplicates={}",
+                projectName,
+                roots.size(),
+                scannedFileCount,
+                staging.m_Assets.size(),
+                staging.m_Diagnostics.size(),
+                warningCount,
+                duplicateCount);
+            if (m_bMutationViolation)
+            {
+                staging.AddDiagnostic(
+                    AssetDiagnosticSeverity::Error,
+                    "asset Registry mutation was attempted during success logging");
+                return makeFatalResult(AssetRegistryPrepareErrorCode::RegistryBusy);
+            }
+        }
 
         m_Assets.swap(staging.m_Assets);
         m_Diagnostics.swap(staging.m_Diagnostics);
@@ -525,6 +695,10 @@ namespace Ant::Asset
         m_ByType.swap(staging.m_ByType);
         m_Revision = NextRevision(m_Revision);
         return result;
+    }
+    catch (const std::bad_alloc&)
+    {
+        return { .m_FailureCode = AssetRegistryPrepareErrorCode::AllocationFailed };
     }
 
     AssetRegistry::DirectoryAccessProbeResult AssetRegistry::ProbeDirectoryAccess(
@@ -608,6 +782,11 @@ namespace Ant::Asset
     std::uint64_t AssetRegistry::GetRevision() const noexcept
     {
         return m_Revision;
+    }
+
+    std::uint64_t AssetRegistry::GetExtractorConfigurationRevision() const noexcept
+    {
+        return m_ExtractorConfigurationRevision;
     }
 
     bool AssetRegistry::IsMutationActive() const noexcept

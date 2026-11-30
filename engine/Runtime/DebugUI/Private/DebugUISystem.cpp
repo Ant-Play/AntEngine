@@ -56,21 +56,25 @@ namespace Ant::DebugUI
 
         try
         {
-            if (!m_Backend->Initialize(window, device, swapChain, debugUIIniFilename))
+            if (m_Backend->Initialize(window, device, swapChain, debugUIIniFilename))
             {
-                ANT_LOG(LogDebugUI, Error, "DebugUI backend failed to initialize");
-                return false;
+                m_bInitialized = true;
+                ANT_LOG(LogDebugUI, Display, "DebugUI initialized");
+                return true;
             }
+            ANT_LOG(LogDebugUI, Error, "DebugUI backend failed to initialize");
         }
         catch (const std::exception& exception)
         {
             ANT_LOG(LogDebugUI, Error, "DebugUI backend initialization failed: {}", exception.what());
-            return false;
         }
-
-        m_bInitialized = true;
-        ANT_LOG(LogDebugUI, Display, "DebugUI initialized");
-        return true;
+        catch (...)
+        {
+            ANT_LOG(LogDebugUI, Error, "DebugUI backend initialization failed");
+        }
+        m_bInitialized = false;
+        m_Backend->Shutdown();
+        return false;
     }
 
     void DebugUISystem::BeginFrame()
@@ -98,11 +102,21 @@ namespace Ant::DebugUI
         DebugUIFrameContext panelContext = context;
         panelContext.m_ImageRenderer = m_Backend.Get();
 
-        for (const PanelEntry& entry : m_Panels)
+        const auto registrationCutoff = m_NextRegistrationOrder;
+        for (std::size_t index = 0; index < m_Panels.size();)
         {
-            if (entry.m_Panel != nullptr)
+            const PanelEntry entry = m_Panels[index++];
+            if (entry.m_RegistrationOrder >= registrationCutoff)
             {
-                entry.m_Panel->Draw(panelContext);
+                continue;
+            }
+            entry.m_Panel->Draw(panelContext);
+
+            // Callbacks can remove panels (including themselves) or insert higher-priority panels.
+            if (index > m_Panels.size() || m_Panels[index - 1].m_Handle != entry.m_Handle)
+            {
+                const auto next = std::upper_bound(m_Panels.begin(), m_Panels.end(), entry, DrawsBefore);
+                index = static_cast<std::size_t>(next - m_Panels.begin());
             }
         }
     }
@@ -154,13 +168,14 @@ namespace Ant::DebugUI
     DebugUIPanelHandle DebugUISystem::RegisterPanel(IDebugUIPanel& panel, int priority)
     {
         const DebugUIPanelHandle handle = m_NextPanelHandle++;
-        m_Panels.push_back(PanelEntry{
+        const PanelEntry entry{
             .m_Handle = handle,
             .m_Panel = &panel,
             .m_Priority = priority,
             .m_RegistrationOrder = m_NextRegistrationOrder++,
-        });
-        SortPanels();
+        };
+        const auto insertion = std::upper_bound(m_Panels.begin(), m_Panels.end(), entry, DrawsBefore);
+        m_Panels.insert(insertion, entry);
         return handle;
     }
 
@@ -188,19 +203,10 @@ namespace Ant::DebugUI
         return m_bInitialized;
     }
 
-    void DebugUISystem::SortPanels()
+    bool DebugUISystem::DrawsBefore(const PanelEntry& lhs, const PanelEntry& rhs) noexcept
     {
-        std::sort(
-            m_Panels.begin(),
-            m_Panels.end(),
-            [](const PanelEntry& lhs, const PanelEntry& rhs)
-            {
-                if (lhs.m_Priority != rhs.m_Priority)
-                {
-                    return lhs.m_Priority < rhs.m_Priority;
-                }
-
-                return lhs.m_RegistrationOrder < rhs.m_RegistrationOrder;
-            });
+        return lhs.m_Priority != rhs.m_Priority
+            ? lhs.m_Priority < rhs.m_Priority
+            : lhs.m_RegistrationOrder < rhs.m_RegistrationOrder;
     }
 }

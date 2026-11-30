@@ -2,7 +2,19 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <vector>
+
+TEST_CASE("Signed polygon area retains precision far from the origin", "[Math][ConvexHull2D][LWC]")
+{
+    using namespace Ant::Math;
+    constexpr WorldReal offset = 1.0e12;
+    std::vector<Vector2> rectangle{{offset, offset}, {offset + 3, offset}, {offset + 3, offset + 4}, {offset, offset + 4}};
+    CHECK(ComputeSignedArea2D(rectangle) == 12.0);
+    std::reverse(rectangle.begin(), rectangle.end());
+    CHECK(ComputeSignedArea2D(rectangle) == -12.0);
+    CHECK(Cross2D(Vector2(0, 0), Vector2(1.0e20, 0), Vector2(0, 1.0e20)) == Catch::Approx(1.0e40));
+}
 
 TEST_CASE("ConvexHull2D removes duplicate and interior points", "[Math][ConvexHull2D]")
 {

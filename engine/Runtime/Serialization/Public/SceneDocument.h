@@ -1,48 +1,74 @@
 #pragma once
 
+#include "Identifiers/SceneObjectId.h"
+#include "Misc/Guid.h"
 #include "PropertyValue.h"
-#include "SceneObjectId.h"
+#include "Serialization/Json.h"
+#include "SerializationDiagnostics.h"
 
-#include <cstddef>
+#include <cstdint>
+#include <functional>
+#include <map>
 #include <string>
 #include <vector>
 
 namespace Ant::Serialization
 {
-    struct SceneSourceLocation
+    struct SceneFieldSource final
     {
-        std::size_t m_Line = 0;
-        std::size_t m_Column = 0;
+        std::string m_Path;
+        Ant::Json::SourceSpan m_KeySpan;
+        Ant::Json::SourceSpan m_ValueSpan;
     };
 
-    struct ScenePropertyRecord
+    struct SceneRecordSource final
+    {
+        Ant::Json::SourceSpan m_RecordSpan;
+        std::map<std::string, SceneFieldSource, std::less<>> m_Fields;
+    };
+
+    struct ScenePropertyRecord final
     {
         std::string m_Name;
+        Ant::Reflection::PropertyValueType m_DeclaredType =
+            Ant::Reflection::PropertyValueType::Unsupported;
         Ant::Reflection::PropertyValue m_Value;
-        SceneSourceLocation m_SourceLocation;
+        SceneRecordSource m_Source;
     };
 
-    struct SceneComponentRecord
+    struct SceneComponentRecord final
     {
-        SceneObjectId m_Id;
+        Ant::Scene::SceneObjectId m_Id;
         std::string m_TypeName;
+        Ant::Scene::SceneObjectId m_OwnerId;
+        Ant::Scene::SceneObjectId m_ParentId;
+        std::uint64_t m_SiblingOrder = 0;
         std::vector<ScenePropertyRecord> m_Properties;
-        SceneSourceLocation m_SourceLocation;
+        SceneRecordSource m_Source;
     };
 
-    struct SceneActorRecord
+    struct SceneActorRecord final
     {
-        SceneObjectId m_Id;
-        std::string m_TypeName = "Actor";
+        Ant::Scene::SceneObjectId m_Id;
+        std::string m_TypeName;
         std::string m_Label;
+        std::vector<ScenePropertyRecord> m_Properties;
+        Ant::Scene::SceneObjectId m_RootComponentId;
         std::vector<SceneComponentRecord> m_Components;
-        SceneSourceLocation m_SourceLocation;
+        SceneRecordSource m_Source;
     };
 
-    struct SceneDocument
+    struct SceneDocument final
     {
-        int m_Version = 1;
+        int m_FileVersion = 2;
+        Ant::Guid m_SceneId;
         std::vector<SceneActorRecord> m_Actors;
+        std::vector<Ant::Scene::SceneObjectId> m_ComponentOrder;
         std::string m_SourceName;
+        bool m_bMigratedFromLegacy = false;
+        bool m_bNormalized = false;
+        bool m_bRequiresV2Save = false;
+        SerializationDiagnostics m_Diagnostics;
+        SceneRecordSource m_Source;
     };
 }

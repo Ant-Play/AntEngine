@@ -3,6 +3,8 @@
 #include "DebugUIPanel.h"
 #include "EditorContext.h"
 #include "EditorImGuiTrace.h"
+#include "EditorSceneDialogs.h"
+#include "Actor.h"
 #include "SceneRenderer.h"
 
 #include <array>
@@ -10,6 +12,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <string_view>
 
@@ -21,6 +24,7 @@ namespace Ant::Editor
 {
     namespace
     {
+#if defined(_WIN32)
         void DrawOverlayLine(
             ImDrawList& drawList,
             ImVec2& textPosition,
@@ -96,11 +100,13 @@ namespace Ant::Editor
             ImGuiTrace::AppendLine(stream.str());
         }
 
+#endif
         class EditorViewportPanel final : public Ant::DebugUI::IDebugUIPanel
         {
         public:
-            explicit EditorViewportPanel(EditorContext& context)
+            EditorViewportPanel(EditorContext& context, EditorSceneDialogs& dialogs)
                 : m_Context(context)
+                , m_Dialogs(dialogs)
             {
             }
 
@@ -124,6 +130,20 @@ namespace Ant::Editor
                 const bool isViewportVisible = ImGui::Begin("Viewport", nullptr, viewportFlags);
                 if (isViewportVisible)
                 {
+                    const auto selected = m_Context.GetDocument().GetSelectedActorId();
+                    if (selected.IsValid())
+                    {
+                        ImGui::SetNextItemWidth(95);
+                        ImGui::Combo("Tool", &m_Tool, "View\0Move\0Rotate\0Scale\0");
+                        if (m_Tool != 0)
+                        {
+                            ImGui::SameLine();
+                            ImGui::SetNextItemWidth(48);
+                            ImGui::Combo("Axis", &m_Axis, "X\0Y\0Z\0");
+                            ImGui::SameLine();
+                            ImGui::TextDisabled("Drag horizontally. Release to apply, Esc to cancel.");
+                        }
+                    }
                     const ImVec2 viewportMin = ImGui::GetCursorScreenPos();
                     const ImVec2 viewportSize = ImGui::GetContentRegionAvail();
                     ImVec2 itemRectMin = viewportMin;
@@ -160,6 +180,7 @@ namespace Ant::Editor
                         bSubmittedViewportItem = true;
                         itemRectMin = ImGui::GetItemRectMin();
                         itemRectMax = ImGui::GetItemRectMax();
+                        HandleTransformDrag(selected);
                     }
 
                     TraceViewportPanel(
@@ -221,12 +242,68 @@ namespace Ant::Editor
             }
 
         private:
+#if defined(_WIN32)
+            struct TransformDrag
+            {
+                Ant::Scene::SceneObjectId m_Actor;
+                Ant::Guid m_Scene;
+                std::uint64_t m_Revision;
+                Ant::Math::Transform m_Original;
+                float m_StartX;
+            };
+
+            void HandleTransformDrag(Ant::Scene::SceneObjectId selected)
+            {
+                const auto& world = m_Context.GetWorld();
+                const auto scene = m_Context.GetDocument().GetSceneId();
+                if (m_Dialogs.IsBusy() || m_Tool == 0 || !selected.IsValid() || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
+                    (m_Drag && (m_Drag->m_Actor != selected || m_Drag->m_Scene != scene ||
+                        m_Drag->m_Revision != world.GetMutationRevision())))
+                {
+                    m_Drag.reset();
+                    return;
+                }
+                const float mouseX = ImGui::GetMousePos().x;
+                if (ImGui::IsItemHovered() && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                {
+                    const auto* actor = world.GetSceneObjectRegistry().ResolveActor(selected).m_Actor;
+                    if (actor && actor->GetRootComponent())
+                        m_Drag.emplace(TransformDrag{selected, scene, world.GetMutationRevision(), actor->GetActorTransform(), mouseX});
+                }
+                if (!m_Drag) return;
+                using Ant::Math::Vector3;
+                const auto axis = m_Axis == 0 ? Vector3::UnitX() : m_Axis == 1 ? Vector3::UnitY() : Vector3::UnitZ();
+                const double delta = static_cast<double>(mouseX - m_Drag->m_StartX);
+                const double amount = m_Tool == 3 ? delta * 0.01 : delta;
+                if (ImGui::IsMouseDown(ImGuiMouseButton_Left))
+                {
+                    ImGui::SetTooltip("%s %c  %+.3f", m_Tool == 1 ? "Move" : m_Tool == 2 ? "Rotate (deg)" : "Scale",
+                        "XYZ"[m_Axis], amount);
+                    return;
+                }
+                if (ImGui::IsMouseReleased(ImGuiMouseButton_Left) && delta != 0)
+                {
+                    auto transform = m_Drag->m_Original;
+                    if (m_Tool == 1) transform.SetLocation(transform.GetLocation() + axis * amount);
+                    else if (m_Tool == 2) transform.SetRotation(
+                        (Ant::Math::Quaternion::FromAxisAngleDegrees(axis, amount) * transform.GetRotation()).Normalized());
+                    else transform.SetScale(transform.GetScale() + axis * amount);
+                    m_Dialogs.Report(m_Context.GetDocument().SetTransform(selected, transform));
+                }
+                m_Drag.reset();
+            }
+
+            std::optional<TransformDrag> m_Drag;
+            int m_Tool = 0;
+            int m_Axis = 0;
+#endif
             EditorContext& m_Context;
+            EditorSceneDialogs& m_Dialogs;
         };
     }
 
-    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorViewportPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorViewportPanel(EditorContext& context, EditorSceneDialogs& dialogs)
     {
-        return Ant::MakeUnique<EditorViewportPanel>(context);
+        return Ant::MakeUnique<EditorViewportPanel>(context, dialogs);
     }
 }

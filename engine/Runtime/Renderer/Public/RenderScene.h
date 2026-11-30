@@ -14,6 +14,7 @@ namespace Ant::Asset
 {
     class MaterialAsset;
     class StaticMeshAsset;
+    class TextureAsset;
 }
 
 namespace Ant::Render
@@ -95,6 +96,7 @@ namespace Ant::Render
         RenderPrimitiveId m_Id;
         Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
         Ant::SharedPtr<const Ant::Asset::MaterialAsset> m_Material;
+        Ant::SharedPtr<const Ant::Asset::TextureAsset> m_AlbedoTexture;
         Ant::UniquePtr<StaticMeshRenderResource> m_Resource;
         Ant::UniquePtr<MaterialRenderResource> m_MaterialResource;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();

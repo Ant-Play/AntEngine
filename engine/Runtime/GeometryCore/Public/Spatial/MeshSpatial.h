@@ -150,6 +150,10 @@ namespace Ant::Math
             {
                 Build();
             }
+            else
+            {
+                ClearTree();
+            }
         }
 
         const TriangleMeshType* GetMesh() const noexcept
@@ -179,10 +183,7 @@ namespace Ant::Math
 
         void Build()
         {
-            m_Entries.clear();
-            m_Nodes.clear();
-            m_LeafCount = 0u;
-            m_MaxDepth = 0u;
+            ClearTree();
             if (m_Mesh == nullptr)
             {
                 return;
@@ -369,6 +370,14 @@ namespace Ant::Math
         }
 
     private:
+        void ClearTree() noexcept
+        {
+            m_Entries.clear();
+            m_Nodes.clear();
+            m_LeafCount = 0u;
+            m_MaxDepth = 0u;
+        }
+
         struct Entry
         {
             int TriangleId = -1;

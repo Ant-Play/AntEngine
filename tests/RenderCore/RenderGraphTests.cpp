@@ -25,6 +25,8 @@ namespace
         }
 
         const Ant::RHI::TextureDesc& GetDesc() const noexcept override { return m_Desc; }
+        Ant::RHI::ResourceAccess GetCurrentAccess() const noexcept override { return m_Access; }
+        void SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept override { m_Access = access; }
         const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override
         {
             return nullptr;
@@ -32,6 +34,7 @@ namespace
 
     private:
         Ant::RHI::TextureDesc m_Desc;
+        Ant::RHI::ResourceAccess m_Access = Ant::RHI::ResourceAccess::Unknown;
     };
 
     class TestSwapChain final : public Ant::RHI::IRHISwapChain
@@ -42,7 +45,7 @@ namespace
         void Present(bool) override {}
     };
 
-    class RecordingCommandList final : public Ant::RHI::IRHICommandList
+    class RecordingCommandList : public Ant::RHI::IRHICommandList
     {
     public:
         explicit RecordingCommandList(std::vector<Event>& events)
@@ -85,6 +88,31 @@ namespace
 
     private:
         std::vector<Event>& m_Events;
+    };
+
+    class RestoringCommandList final : public RecordingCommandList
+    {
+    public:
+        using RecordingCommandList::RecordingCommandList;
+        void Transition(const Ant::RHI::ResourceTransitionDesc& desc) override
+        {
+            REQUIRE(desc.m_Before == desc.m_Resource->GetCurrentAccess());
+            desc.m_Resource->SetCurrentAccess(desc.m_After);
+            RecordingCommandList::Transition(desc);
+        }
+        void BeginTextureRenderPass(const Ant::RHI::TextureRenderPassDesc& desc) override
+        {
+            m_Target = desc.m_ColorTarget;
+            RecordingCommandList::BeginTextureRenderPass(desc);
+        }
+        void EndTextureRenderPass() override
+        {
+            m_Target->SetCurrentAccess(Ant::RHI::ResourceAccess::ShaderResource);
+            RecordingCommandList::EndTextureRenderPass();
+        }
+
+    private:
+        Ant::RHI::IRHITexture* m_Target = nullptr;
     };
 }
 
@@ -187,6 +215,56 @@ TEST_CASE("RenderGraph validates pass targets and handle usage", "[RenderCore][R
     duplicateTargets.m_SwapChainTarget = backBuffer;
     duplicateTargets.m_ColorTarget = colorTarget;
     CHECK_THROWS_AS(graph.AddRasterPass(duplicateTargets, [](Ant::RHI::IRHICommandList&) {}), std::invalid_argument);
+
+    Ant::Render::RenderGraphRasterPassDesc unsupportedRead;
+    unsupportedRead.m_Name = "ReadUnsampled";
+    unsupportedRead.m_SwapChainTarget = backBuffer;
+    unsupportedRead.m_ReadTextures = {colorTarget};
+    CHECK_THROWS_AS(graph.AddRasterPass(unsupportedRead, [](Ant::RHI::IRHICommandList&) {}), std::invalid_argument);
+}
+
+TEST_CASE("RenderGraph reconciles backend attachment transitions and rejects feedback through an alias",
+    "[RenderCore][RenderGraph]")
+{
+    using Ant::RHI::ResourceAccess;
+    TestTexture texture(Ant::RHI::TextureDesc{
+        .m_Width = 8,
+        .m_Height = 8,
+        .m_Format = Ant::RHI::Format::B8G8R8A8Unorm,
+        .m_Usage = Ant::RHI::TextureUsage::RenderTarget | Ant::RHI::TextureUsage::ShaderResource,
+    });
+    texture.SetCurrentAccess(ResourceAccess::ShaderResource);
+    Ant::Render::RenderGraphBuilder graph("Offscreen");
+    const auto color = graph.ImportTexture({
+        .m_Texture = &texture,
+        .m_FinalAccess = ResourceAccess::RenderTarget,
+    });
+    const auto alias = graph.ImportTexture({.m_Texture = &texture});
+    Ant::Render::RenderGraphRasterPassDesc pass;
+    pass.m_Name = "Scene";
+    pass.m_ColorTarget = color;
+    pass.m_ReadTextures = {alias};
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, [](auto&) {}), std::invalid_argument);
+    pass.m_ReadTextures.clear();
+
+    bool fail = true;
+    graph.AddRasterPass(pass, [&](auto&) {
+        if (fail)
+        {
+            throw std::runtime_error("injected draw failure");
+        }
+    });
+    std::vector<Event> events;
+    RestoringCommandList commands(events);
+    REQUIRE_THROWS_AS(graph.Execute(commands), std::runtime_error);
+    REQUIRE(texture.GetCurrentAccess() == ResourceAccess::ShaderResource);
+    fail = false;
+    graph.Execute(commands);
+    CHECK(texture.GetCurrentAccess() == ResourceAccess::RenderTarget);
+    REQUIRE_FALSE(events.empty());
+    CHECK(events.back().m_Name == "Transition");
+    CHECK(events.back().m_Before == ResourceAccess::ShaderResource);
+    CHECK(events.back().m_After == ResourceAccess::RenderTarget);
 }
 
 TEST_CASE("RenderGraph rejects recursive execution", "[RenderCore][RenderGraph]")

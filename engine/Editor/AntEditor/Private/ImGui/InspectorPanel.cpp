@@ -4,104 +4,216 @@
 #include "EditorContext.h"
 #include "EditorImGuiTrace.h"
 #include "EditorInspectorModel.h"
-#include "EditorSelection.h"
+#include "EditorPropertyFields.h"
+#include "EditorSceneDialogs.h"
+#include "SceneReflection.h"
 
-#include <algorithm>
-#include <cstdio>
-#include <cstring>
-#include <memory>
-#include <string_view>
-
-#if defined(_WIN32)
-#include <imgui.h>
-#endif
+#include <optional>
+#include <sstream>
+#include <string>
 
 namespace Ant::Editor
 {
     namespace
     {
+#if defined(_WIN32)
+        using Value = Ant::Reflection::PropertyValue;
+        using Id = Ant::Scene::SceneObjectId;
+
+        std::string DisplayValue(const Value& value)
+        {
+            using Type = Ant::Reflection::PropertyValueType;
+            std::ostringstream out;
+            switch (value.GetType())
+            {
+            case Type::Bool: return value.AsBool() ? "true" : "false";
+            case Type::Int64: out << value.AsInt64(); break;
+            case Type::UInt64: out << value.AsUInt64(); break;
+            case Type::Float: out << value.AsFloat(); break;
+            case Type::Double: out << value.AsDouble(); break;
+            case Type::Vector2: out << value.AsVector2().X() << ", " << value.AsVector2().Y(); break;
+            case Type::Vector3: out << value.AsVector3().X() << ", " << value.AsVector3().Y() << ", " << value.AsVector3().Z(); break;
+            case Type::Quaternion:
+            {
+                const auto& q = value.AsQuaternion();
+                out << q.X() << ", " << q.Y() << ", " << q.Z() << ", " << q.W();
+                break;
+            }
+            case Type::LinearColor:
+            {
+                const auto& c = value.AsLinearColor();
+                out << c.R() << ", " << c.G() << ", " << c.B() << ", " << c.A();
+                break;
+            }
+            case Type::Transform:
+            {
+                const auto& p = value.AsTransform().GetLocation();
+                out << "Location (" << p.X() << ", " << p.Y() << ", " << p.Z() << ')';
+                break;
+            }
+            default: return PropertyText(value);
+            }
+            return out.str();
+        }
+#endif
         class InspectorPanel final : public Ant::DebugUI::IDebugUIPanel
         {
         public:
-            explicit InspectorPanel(EditorContext& context)
-                : m_Context(context)
-                , m_Model(context.GetTypeRegistry())
-            {
-            }
+            InspectorPanel(EditorContext& context, EditorSceneDialogs& dialogs)
+                : m_Context(context), m_Dialogs(dialogs), m_Model(context.GetTypeRegistry()) {}
 
-            std::string_view GetName() const noexcept override
-            {
-                return "Inspector";
-            }
+            std::string_view GetName() const noexcept override { return "Inspector"; }
 
-            void Draw(const Ant::DebugUI::DebugUIFrameContext& context) override
+            void Draw(const Ant::DebugUI::DebugUIFrameContext&) override
             {
-                (void)context;
-                const EditorInspectorSnapshot snapshot =
-                    m_Model.BuildSnapshot(m_Context.GetWorld(), m_Context.GetSelection());
 #if defined(_WIN32)
                 if (ImGui::Begin("Inspector"))
                 {
-                    if (!snapshot.m_bHasActor)
-                    {
-                        ImGui::TextUnformatted("No selection");
-                    }
+                    const auto snapshot = m_Model.BuildSnapshot(m_Context.GetWorld(), m_Context.GetSelection());
+                    const Id actor = m_Context.GetDocument().GetSelectedActorId();
+                    if (m_Draft && (m_Draft->m_Actor != actor || m_Draft->m_Scene != m_Context.GetDocument().GetSceneId() ||
+                        m_Draft->m_Revision != m_Context.GetWorld().GetMutationRevision() || m_Dialogs.IsBusy()))
+                        m_Draft.reset();
+                    if (!snapshot.m_bHasActor) ImGui::TextUnformatted("No selection");
                     else
                     {
-                        char label[128]{};
-                        std::snprintf(label, sizeof(label), "%s", snapshot.m_DisplayLabel.c_str());
-                        if (ImGui::InputText("Label", label, sizeof(label)))
-                        {
-                            const bool bUpdated = m_Model.SetSelectedActorLabel(
-                                m_Context.GetWorld(),
-                                m_Context.GetSelection(),
-                                label);
-                            (void)bUpdated;
-                        }
+                        ImGui::BeginDisabled(m_Dialogs.IsBusy());
+                        ImGui::TextWrapped("%s", snapshot.m_DisplayLabel.c_str());
+                        if (ImGui::Button("Rename..."))
+                            BeginEdit(actor, "DebugLabel", Kind::Label, Value::FromString(snapshot.m_DisplayLabel));
                         ImGuiTrace::TraceLastItem("Inspector", "LabelInput", "Label");
-
-                        const Ant::Math::Vector3 location = snapshot.m_LocalTransform.GetLocation();
-                        float position[3] = {
-                            static_cast<float>(location.X()),
-                            static_cast<float>(location.Y()),
-                            static_cast<float>(location.Z()),
-                        };
-                        if (ImGui::InputFloat3("Location", position))
+                        if (ImGui::Button("Edit transform..."))
+                            BeginEdit(actor, "Transform", Kind::Transform, Value::FromTransform(snapshot.m_WorldTransform));
+                        DrawRows(snapshot, actor);
+                        if (ImGui::BeginCombo("Add component", "Choose type"))
                         {
-                            Ant::Math::Transform transform = snapshot.m_LocalTransform;
-                            transform.SetLocation(Ant::Math::Vector3(position[0], position[1], position[2]));
-                            const bool bUpdated = m_Model.SetSelectedActorTransform(
-                                m_Context.GetWorld(),
-                                m_Context.GetSelection(),
-                                transform);
-                            (void)bUpdated;
-                        }
-
-                        ImGui::Separator();
-                        for (const EditorInspectorComponentRow& component : snapshot.m_Components)
-                        {
-                            ImGui::Text("%s", component.m_DisplayName.c_str());
-                            if (!component.m_Diagnostics.empty())
+                            for (const auto* type : m_Context.GetTypeRegistry().GetTypes())
                             {
-                                ImGui::TextDisabled(
-                                    "%s",
-                                    component.m_Diagnostics.c_str());
+                                if (Ant::Scene::FindSceneComponentTypeDescriptor(m_Context.GetTypeRegistry(), type->GetName()) &&
+                                    type->IsConstructible() && ImGui::Selectable(type->GetName().c_str()))
+                                    m_Dialogs.Report(m_Context.GetDocument().AddComponent(actor, type->GetName()));
                             }
+                            ImGui::EndCombo();
                         }
+                        for (const EditorInspectorComponentRow& component : snapshot.m_Components)
+                            DrawComponent(snapshot, component);
+                        ImGui::EndDisabled();
                     }
+                    DrawEdit();
                 }
                 ImGui::End();
 #endif
             }
 
         private:
+#if defined(_WIN32)
+            enum class Kind { Property, Label, Transform };
+            struct Draft
+            {
+                Id m_Actor;
+                Id m_Target;
+                Ant::Guid m_Scene;
+                std::uint64_t m_Revision;
+                std::string m_Name;
+                Kind m_Kind;
+                Value m_Value;
+                std::string m_Text;
+                std::string m_Error;
+            };
+
+            void DrawRows(const EditorInspectorSnapshot& snapshot, Id target)
+            {
+                for (const auto& row : snapshot.m_PropertyRows)
+                {
+                    if (row.m_TargetId != target || row.m_PropertyPath == "Actor.DebugLabel") continue;
+                    ImGui::PushID(row.m_PropertyPath.c_str());
+                    ImGui::TextWrapped("%s  %s", row.m_DisplayName.c_str(), DisplayValue(row.m_Value).c_str());
+                    if (row.m_bEditable)
+                    {
+                        ImGui::SameLine();
+                        if (ImGui::SmallButton("Edit")) BeginEdit(target, row.m_PropertyName, Kind::Property, row.m_Value);
+                    }
+                    ImGui::PopID();
+                }
+            }
+
+            void DrawComponent(const EditorInspectorSnapshot& snapshot, const EditorInspectorComponentRow& component)
+            {
+                ImGui::PushID(component.m_Id.ToString().c_str());
+                if (ImGui::TreeNodeEx("component", ImGuiTreeNodeFlags_DefaultOpen, "%s%s",
+                    component.m_DisplayName.c_str(), component.m_bRoot ? " (root)" : ""))
+                {
+                    if (!component.m_Diagnostics.empty()) ImGui::TextDisabled("%s", component.m_Diagnostics.c_str());
+                    DrawRows(snapshot, component.m_Id);
+                    if (component.m_bSpatial && !component.m_bRoot &&
+                        ImGui::BeginCombo("Parent", component.m_ParentId.IsValid() ? component.m_ParentId.ToString().c_str() : "None"))
+                    {
+                        if (ImGui::Selectable("None", !component.m_ParentId.IsValid()))
+                            m_Dialogs.Report(m_Context.GetDocument().ReparentComponent(component.m_Id, {}));
+                        for (const auto& other : snapshot.m_Components)
+                        {
+                            if (!other.m_bSpatial || other.m_Id == component.m_Id) continue;
+                            const std::string label = other.m_TypeName + " / " + other.m_Id.ToString();
+                            if (ImGui::Selectable(label.c_str(), component.m_ParentId == other.m_Id))
+                                m_Dialogs.Report(m_Context.GetDocument().ReparentComponent(component.m_Id, other.m_Id));
+                        }
+                        ImGui::EndCombo();
+                    }
+                    if (ImGui::SmallButton("Remove component")) m_Dialogs.Report(m_Context.GetDocument().RemoveComponent(component.m_Id));
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+
+            void BeginEdit(Id target, const std::string& name, Kind kind, const Value& value)
+            {
+                m_Draft.emplace(Draft{m_Context.GetDocument().GetSelectedActorId(), target, m_Context.GetDocument().GetSceneId(),
+                    m_Context.GetWorld().GetMutationRevision(), name, kind, value, PropertyText(value), {}});
+            }
+
+            void DrawEdit()
+            {
+                constexpr const char* title = "Edit value";
+                if (m_Draft && !ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
+                if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+                if (m_Draft)
+                {
+                    Draft& draft = *m_Draft;
+                    ImGui::TextUnformatted(draft.m_Name.c_str());
+                    const bool valid = DrawPropertyFields(draft.m_Value, draft.m_Text);
+                    if (!draft.m_Error.empty()) ImGui::TextWrapped("%s", draft.m_Error.c_str());
+                    ImGui::BeginDisabled(!valid);
+                    if (ImGui::Button("Apply") || (valid && ImGui::IsKeyPressed(ImGuiKey_Enter)))
+                    {
+                        auto& doc = m_Context.GetDocument();
+                        Ant::Status result = Ant::Status::Success();
+                        switch (draft.m_Kind)
+                        {
+                        case Kind::Label: result = doc.RenameActor(draft.m_Target, draft.m_Value.AsString()); break;
+                        case Kind::Transform: result = doc.SetTransform(draft.m_Target, draft.m_Value.AsTransform()); break;
+                        case Kind::Property: result = doc.SetProperty(draft.m_Target, draft.m_Name, draft.m_Value); break;
+                        }
+                        if (result) m_Draft.reset();
+                        else draft.m_Error = result.GetError();
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) m_Draft.reset();
+                }
+                if (!m_Draft) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+
+            std::optional<Draft> m_Draft;
+#endif
             EditorContext& m_Context;
+            EditorSceneDialogs& m_Dialogs;
             EditorInspectorModel m_Model;
         };
     }
 
-    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateInspectorPanel(EditorContext& context, EditorSceneDialogs& dialogs)
     {
-        return Ant::MakeUnique<InspectorPanel>(context);
+        return Ant::MakeUnique<InspectorPanel>(context, dialogs);
     }
 }

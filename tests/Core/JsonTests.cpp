@@ -2,8 +2,11 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <cmath>
 #include <cstdint>
+#include <limits>
 #include <string>
+#include <utility>
 
 namespace
 {
@@ -61,7 +64,7 @@ TEST_CASE("Json rejects lone and malformed Unicode surrogates", "[Core][Json]")
     CheckFailure(R"("\uD83D\u0041")", "surrogate", 1, 8);
 }
 
-TEST_CASE("Json accepts signed 64-bit boundaries and rejects integer overflow", "[Core][Json]")
+TEST_CASE("Json accepts signed 64-bit boundaries and rejects negative overflow", "[Core][Json]")
 {
     const Ant::Json::ParseResult minimum = Ant::Json::Parse("-9223372036854775808");
     const Ant::Json::ParseResult maximum = Ant::Json::Parse("9223372036854775807");
@@ -71,7 +74,10 @@ TEST_CASE("Json accepts signed 64-bit boundaries and rejects integer overflow", 
     CHECK(minimum.GetValue().GetInteger() == INT64_MIN);
     CHECK(maximum.GetValue().GetInteger() == INT64_MAX);
 
-    CheckFailure("9223372036854775808", "range");
+    const Ant::Json::ParseResult firstUnsigned =
+        Ant::Json::Parse("9223372036854775808");
+    REQUIRE(firstUnsigned.HasValue());
+    CHECK(firstUnsigned.GetValue().IsUnsignedInteger());
     CheckFailure("-9223372036854775809", "range");
 }
 
@@ -205,4 +211,133 @@ TEST_CASE("Json writer preserves finite double values as numbers", "[Core][Json]
     REQUIRE(reparsed.HasValue());
     CHECK(reparsed.GetValue().GetObject().at("Real").GetNumber() == Catch::Approx(1.0));
     CHECK(reparsed.GetValue().GetObject().at("Whole").GetInteger() == 1);
+}
+
+TEST_CASE("Json public builders preserve the complete typed value model", "[Core][Json][SceneV2]")
+{
+    Ant::Json::Value::Array array;
+    array.push_back(Ant::Json::Value::Null());
+    array.push_back(Ant::Json::Value::FromBool(true));
+
+    Ant::Json::Value::Object object;
+    object.emplace("Array", Ant::Json::Value::FromArray(std::move(array)));
+    object.emplace("Signed", Ant::Json::Value::FromInt64(INT64_MIN));
+    object.emplace("Unsigned", Ant::Json::Value::FromUInt64(UINT64_MAX));
+    object.emplace("Float", Ant::Json::Value::FromFloat(-0.0F));
+    object.emplace("Double", Ant::Json::Value::FromDouble(-0.0));
+    object.emplace("String", Ant::Json::Value::FromString("value"));
+
+    const Ant::Json::Value root = Ant::Json::Value::FromObject(std::move(object));
+    const Ant::Json::Value::Object& values = root.GetObject();
+    CHECK(values.at("Unsigned").IsUnsignedInteger());
+    CHECK(values.at("Unsigned").GetUnsignedInteger() == UINT64_MAX);
+    CHECK(values.at("Float").GetNumberPrecision() ==
+          Ant::Json::NumberPrecision::Float32);
+    CHECK(values.at("Double").GetNumberPrecision() ==
+          Ant::Json::NumberPrecision::Float64);
+    CHECK(std::signbit(values.at("Float").GetNumber()));
+    CHECK(std::signbit(values.at("Double").GetNumber()));
+}
+
+TEST_CASE("Json narrows signed and unsigned integer storage with a range diagnostic", "[Core][Json]")
+{
+    const auto small = Ant::Json::Value::FromUInt64(1).ReadInt();
+    REQUIRE(small.HasValue());
+    CHECK(small.GetValue() == 1);
+    const auto large = Ant::Json::Value::FromUInt64(UINT64_MAX).ReadInt();
+    REQUIRE_FALSE(large.HasValue());
+    CHECK(large.GetError().find("range") != std::string::npos);
+    const auto text = Ant::Json::Value::FromString("1").ReadInt();
+    REQUIRE_FALSE(text.HasValue());
+    CHECK(text.GetError() != large.GetError());
+}
+
+TEST_CASE("Json parses the full unsigned 64-bit range without a double round trip", "[Core][Json][SceneV2]")
+{
+    const Ant::Json::ParseResult firstUnsigned =
+        Ant::Json::Parse("9223372036854775808");
+    const Ant::Json::ParseResult maximumUnsigned =
+        Ant::Json::Parse("18446744073709551615");
+
+    REQUIRE(firstUnsigned.HasValue());
+    REQUIRE(maximumUnsigned.HasValue());
+    CHECK(firstUnsigned.GetValue().IsUnsignedInteger());
+    CHECK(firstUnsigned.GetValue().GetUnsignedInteger() ==
+          std::uint64_t{9223372036854775808ull});
+    CHECK(maximumUnsigned.GetValue().IsUnsignedInteger());
+    CHECK(maximumUnsigned.GetValue().GetUnsignedInteger() == UINT64_MAX);
+    CHECK(Ant::Json::Write(maximumUnsigned.GetValue(), false) ==
+          "18446744073709551615");
+
+    CheckFailure("18446744073709551616", "unsigned 64-bit");
+    CheckFailure("-9223372036854775809", "signed 64-bit");
+}
+
+TEST_CASE("Json retains exact value and object-key source spans", "[Core][Json][SceneV2]")
+{
+    const std::string text =
+        "{\n"
+        "  \"Alpha\": 12,\n"
+        "  \"Nested\": {\"Value\": true}\n"
+        "}";
+    const Ant::Json::ParseResult parsed = Ant::Json::Parse(text, "Spans.json");
+    REQUIRE(parsed.HasValue());
+
+    const Ant::Json::Value& root = parsed.GetValue();
+    CHECK(root.GetSourceSpan().m_Begin.m_Offset == 0);
+    CHECK(root.GetSourceSpan().m_Begin.m_Line == 1);
+    CHECK(root.GetSourceSpan().m_Begin.m_Column == 1);
+    CHECK(root.GetSourceSpan().m_End.m_Offset == text.size());
+    CHECK(root.GetSourceSpan().m_End.m_Line == 4);
+    CHECK(root.GetSourceSpan().m_End.m_Column == 2);
+
+    const Ant::Json::SourceSpan* alphaKey = root.FindObjectKeySpan("Alpha");
+    REQUIRE(alphaKey != nullptr);
+    CHECK(alphaKey->m_Begin.m_Line == 2);
+    CHECK(alphaKey->m_Begin.m_Column == 3);
+    CHECK(alphaKey->m_End.m_Line == 2);
+    CHECK(alphaKey->m_End.m_Column == 10);
+
+    const Ant::Json::Value& alpha = root.GetObject().at("Alpha");
+    CHECK(alpha.GetSourceSpan().m_Begin.m_Line == 2);
+    CHECK(alpha.GetSourceSpan().m_Begin.m_Column == 12);
+    CHECK(alpha.GetSourceSpan().m_End.m_Line == 2);
+    CHECK(alpha.GetSourceSpan().m_End.m_Column == 14);
+    CHECK(root.FindObjectKeySpan("Missing") == nullptr);
+    CHECK(alpha.FindObjectKeySpan("Alpha") == nullptr);
+}
+
+TEST_CASE("Json writer preserves float precision and negative zero", "[Core][Json][SceneV2]")
+{
+    CHECK(Ant::Json::Write(Ant::Json::Value::FromFloat(1.2345678F), false) ==
+          "1.23456776");
+    CHECK(Ant::Json::Write(
+              Ant::Json::Value::FromDouble(1.2345678901234567),
+              false) == "1.2345678901234567");
+    CHECK(Ant::Json::Write(Ant::Json::Value::FromFloat(-0.0F), false) ==
+          "-0.0");
+    CHECK(Ant::Json::Write(Ant::Json::Value::FromDouble(-0.0), false) ==
+          "-0.0");
+}
+
+TEST_CASE("Json fallible writer rejects invalid UTF-8 and excessive depth", "[Core][Json][SceneV2]")
+{
+    const Ant::Json::WriteResult invalidUtf8 = Ant::Json::TryWrite(
+        Ant::Json::Value::FromString(std::string("\xC3\x28", 2)),
+        false);
+    REQUIRE_FALSE(invalidUtf8.HasValue());
+    CHECK(invalidUtf8.GetError().m_Path == "$");
+    CHECK(invalidUtf8.GetError().m_Message.find("UTF-8") != std::string::npos);
+
+    Ant::Json::Value nested = Ant::Json::Value::Null();
+    for (std::size_t depth = 0; depth < 65; ++depth)
+    {
+        Ant::Json::Value::Array child;
+        child.push_back(std::move(nested));
+        nested = Ant::Json::Value::FromArray(std::move(child));
+    }
+
+    const Ant::Json::WriteResult tooDeep = Ant::Json::TryWrite(nested, false);
+    REQUIRE_FALSE(tooDeep.HasValue());
+    CHECK(tooDeep.GetError().m_Message.find("depth") != std::string::npos);
 }

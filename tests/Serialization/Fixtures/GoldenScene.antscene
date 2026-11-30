@@ -5,6 +5,8 @@ Actor 1 type=Actor label="Camera"
     RelativeTransform = Transform(Location=(0, 0, 0), Rotation=(0, 0, 0, 1), Scale=(1, 1, 1))
     FieldOfViewYDegrees = 70
     AspectRatio = 1.5
+    NearClipPlane = 0.1
+    FarClipPlane = 1000
 Actor 3 type=Actor label="Mesh"
   Component 4 type=StaticMeshComponent
     Active = true

@@ -1,8 +1,8 @@
 #include "AssetReference.h"
 #include "AssetReflection.h"
 #include "AssetSerializer.h"
-#include "SceneDocument.h"
-#include "SceneObjectId.h"
+#include "LegacySceneDocument.h"
+#include "LegacySceneObjectId.h"
 #include "SceneReflection.h"
 #include "SceneSerializer.h"
 #include "ScriptBackend.h"
@@ -15,11 +15,13 @@
 #include "TypeRegistry.h"
 
 #include "Actor.h"
+#include "ActorTypeCatalog.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 #include "World.h"
+#include "TestSupport/WorldAuthoringSnapshotTestAccess.h"
 
 #include <catch_amalgamated.hpp>
 
@@ -40,11 +42,15 @@ namespace
         return *actor;
     }
 
-    Ant::Reflection::TypeRegistry BuildM8Registry()
+    Ant::Reflection::TypeRegistry BuildM8Registry(bool bFreeze = true)
     {
         Ant::Reflection::TypeRegistry registry;
         REQUIRE(Ant::Asset::RegisterAssetReflection(registry).m_bSuccess);
         REQUIRE(Ant::Scene::RegisterSceneReflection(registry).m_bSuccess);
+        if (bFreeze)
+        {
+            REQUIRE(registry.Freeze().m_bSuccess);
+        }
         return registry;
     }
 
@@ -66,6 +72,7 @@ namespace
                 Ant::Reflection::PropertyValueType::Bool,
                 Ant::Reflection::PropertyFlags::Editable
                     | Ant::Reflection::PropertyFlags::Serializable,
+                Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
                 [](const Ant::Scene::SceneComponent&) { return false; },
                 [](Ant::Scene::SceneComponent&, bool)
                 {
@@ -76,6 +83,7 @@ namespace
                     .m_Category = "Test",
                 }));
         REQUIRE(registry.RegisterType(std::move(sceneComponentType)).m_bSuccess);
+        REQUIRE(registry.Freeze().m_bSuccess);
         return registry;
     }
 
@@ -113,7 +121,7 @@ namespace
 
     Ant::Reflection::TypeRegistry BuildThrowingRegisterRegistry()
     {
-        Ant::Reflection::TypeRegistry registry = BuildM8Registry();
+        Ant::Reflection::TypeRegistry registry = BuildM8Registry(false);
         Ant::Reflection::TypeInfo type(
             Ant::Reflection::TypeId::For<ThrowingRegisterComponent>(),
             "ThrowingRegisterComponent",
@@ -130,6 +138,48 @@ namespace
                 .m_RuntimeType = std::type_index(typeid(ThrowingRegisterComponent)),
                 .m_Factory = &MakeThrowingRegisterComponent,
             }).m_bSuccess);
+        REQUIRE(registry.Freeze().m_bSuccess);
+        return registry;
+    }
+
+    class SnapshotPoisonedSerializationComponent final
+        : public Ant::Scene::SceneComponent
+    {
+    };
+
+    Ant::UniquePtr<Ant::Scene::ActorComponent>
+    MakeSnapshotPoisonedSerializationComponent()
+    {
+        auto component =
+            Ant::MakeUnique<SnapshotPoisonedSerializationComponent>();
+        Ant::Scene::WorldAuthoringSnapshotTestAccess::
+            SetComponentRegistered(*component, true);
+        return component;
+    }
+
+    Ant::Reflection::TypeRegistry BuildSnapshotPoisonedSerializationRegistry()
+    {
+        Ant::Reflection::TypeRegistry registry = BuildM8Registry(false);
+        Ant::Reflection::TypeInfo type(
+            Ant::Reflection::TypeId::For<
+                SnapshotPoisonedSerializationComponent>(),
+            "SnapshotPoisonedSerializationComponent",
+            "Test",
+            sizeof(SnapshotPoisonedSerializationComponent));
+        type.SetBaseType(
+            Ant::Reflection::TypeId::For<Ant::Scene::SceneComponent>(),
+            "SceneComponent");
+        type.SetConstructible(true);
+        REQUIRE(Ant::Scene::RegisterSceneComponentReflection(
+            registry,
+            Ant::Scene::SceneComponentReflectionDescriptor{
+                .m_TypeInfo = std::move(type),
+                .m_RuntimeType = std::type_index(
+                    typeid(SnapshotPoisonedSerializationComponent)),
+                .m_Factory =
+                    &MakeSnapshotPoisonedSerializationComponent,
+            }).m_bSuccess);
+        REQUIRE(registry.Freeze().m_bSuccess);
         return registry;
     }
 
@@ -249,11 +299,11 @@ namespace
     }
 }
 
-TEST_CASE("SceneObjectId allocator and AssetReference normalize saved identity", "[Serialization]")
+TEST_CASE("LegacySceneObjectId allocator and AssetReference normalize saved identity", "[Serialization]")
 {
-    Ant::Serialization::SceneObjectIdAllocator allocator;
-    const Ant::Serialization::SceneObjectId actorId = allocator.Allocate();
-    const Ant::Serialization::SceneObjectId componentId = allocator.Allocate();
+    Ant::Serialization::LegacySceneObjectIdAllocator allocator;
+    const Ant::Serialization::LegacySceneObjectId actorId = allocator.Allocate();
+    const Ant::Serialization::LegacySceneObjectId componentId = allocator.Allocate();
     CHECK(actorId.IsValid());
     CHECK(componentId.IsValid());
     CHECK(actorId != componentId);
@@ -264,6 +314,52 @@ TEST_CASE("SceneObjectId allocator and AssetReference normalize saved identity",
 
     const Ant::Asset::AssetReference emptyReference;
     CHECK_FALSE(emptyReference.IsValid());
+}
+
+TEST_CASE("SceneSerializer staging inherits the exact destination authoring services", "[Serialization][Scene][Task3F][Composition]")
+{
+    Ant::Reflection::TypeRegistry registryA = BuildM8Registry();
+    Ant::Reflection::TypeRegistry registryB = BuildM8Registry();
+    Ant::Scene::ActorTypeCatalog catalogA;
+    Ant::Scene::ActorTypeCatalog catalogB;
+    REQUIRE(catalogA.Freeze(registryA).m_bSuccess);
+    REQUIRE(catalogB.Freeze(registryB).m_bSuccess);
+    CHECK(catalogA.IsFrozenAgainst(registryA));
+    CHECK_FALSE(catalogA.IsFrozenAgainst(registryB));
+    CHECK(catalogB.IsFrozenAgainst(registryB));
+    CHECK_FALSE(catalogB.IsFrozenAgainst(registryA));
+
+    Ant::Scene::World world;
+    world.SetTypeRegistry(&registryA);
+    REQUIRE(world.SetActorTypeCatalog(&catalogA));
+    const std::uint64_t revisionBefore = world.GetMutationRevision();
+    const std::string scene =
+        "AntScene 1\n"
+        "Actor 1 type=Actor label=\"Composed\"\n";
+
+    const Ant::Serialization::SceneLoadResult wrongPair =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            scene,
+            world,
+            registryB,
+            "WrongPair.antscene");
+    CHECK_FALSE(wrongPair.m_bPublished);
+    CHECK(wrongPair.m_Diagnostics.HasErrors());
+    CHECK(world.GetMutationRevision() == revisionBefore);
+    CHECK(world.GetActorCount() == 0);
+    CHECK(world.GetTypeRegistry() == &registryA);
+    CHECK(world.GetActorTypeCatalog() == &catalogA);
+
+    const Ant::Serialization::SceneLoadResult exactPair =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            scene,
+            world,
+            registryA,
+            "ExactPair.antscene");
+    REQUIRE(exactPair.m_bPublished);
+    CHECK(world.GetTypeRegistry() == &registryA);
+    CHECK(world.GetActorTypeCatalog() == &catalogA);
+    CHECK(world.GetActorCount() == 1);
 }
 
 TEST_CASE("SceneSerializer saves and loads deterministic reflected scene documents", "[Serialization]")
@@ -297,7 +393,7 @@ TEST_CASE("SceneSerializer saves and loads deterministic reflected scene documen
     lightActor.SetRootComponent(&light);
 
     Ant::Serialization::SceneSaveResult saveResult =
-        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(world, registry);
     REQUIRE(saveResult.m_Diagnostics.HasErrors() == false);
     const std::string firstText = saveResult.m_Text;
     CHECK(firstText.find("AntScene 1") != std::string::npos);
@@ -315,10 +411,10 @@ TEST_CASE("SceneSerializer saves and loads deterministic reflected scene documen
         Ant::Serialization::SceneSerializer::LoadWorld(firstText, loadedWorld, registry);
     REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
     CHECK(loadedWorld.GetActorCount() == 3);
-    CHECK(loadResult.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(3)).IsValid());
+    CHECK(loadResult.m_Remap.ResolveActor(Ant::Serialization::LegacySceneObjectId(3)).IsValid());
 
     Ant::Serialization::SceneSaveResult secondSave =
-        Ant::Serialization::SceneSerializer::SaveWorld(loadedWorld, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(loadedWorld, registry);
     REQUIRE_FALSE(secondSave.m_Diagnostics.HasErrors());
     CHECK(secondSave.m_Text == firstText);
 }
@@ -335,7 +431,7 @@ TEST_CASE("SceneSerializer round-trips the checked-in golden scene fixture", "[S
     REQUIRE_FALSE(loadResult.m_Diagnostics.HasErrors());
 
     Ant::Serialization::SceneSaveResult saveResult =
-        Ant::Serialization::SceneSerializer::SaveWorld(loadedWorld, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(loadedWorld, registry);
     REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
     CHECK(saveResult.m_Text == goldenText);
     CheckNoSavedRuntimeTokens(goldenText);
@@ -354,7 +450,7 @@ TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documen
     Ant::Serialization::SceneLoadResult invalidTypeResult =
         Ant::Serialization::SceneSerializer::LoadWorld(invalidType, world, registry);
     REQUIRE(invalidTypeResult.m_Diagnostics.HasErrors());
-    CHECK(invalidTypeResult.m_Diagnostics.GetRecords()[0].m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(invalidTypeResult.m_Diagnostics.GetRecords()[0].m_ObjectId == Ant::Serialization::LegacySceneObjectId(2));
     CHECK(invalidTypeResult.m_Diagnostics.GetRecords()[0].m_Message.find("MissingComponent") != std::string::npos);
 
     const std::string invalidProperty =
@@ -375,7 +471,7 @@ TEST_CASE("SceneSerializer reports property-path diagnostics for invalid documen
         invalidPropertyResult.m_Diagnostics.GetRecords()[0];
     CHECK(diagnostic.m_Severity == Ant::Serialization::SerializationDiagnosticSeverity::Error);
     CHECK(diagnostic.m_FilePath == "BrokenScene.antscene");
-    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::LegacySceneObjectId(2));
     CHECK(diagnostic.m_TypeName == "StaticMeshComponent");
     CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].DoesNotExist");
     CHECK(diagnostic.m_Line == 4);
@@ -404,7 +500,7 @@ TEST_CASE("SceneSerializer reports source and property-path diagnostics for malf
     CHECK(diagnostic.m_FilePath == "InvalidReference.antscene");
     CHECK(diagnostic.m_Line == 4);
     CHECK(diagnostic.m_Column == 5);
-    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::LegacySceneObjectId(2));
     CHECK(diagnostic.m_TypeName == "StaticMeshComponent");
     CHECK(diagnostic.m_PropertyPath.ToString() == "Actors[1].Components[StaticMeshComponent].Material");
     CHECK(diagnostic.m_Message.find("Material") != std::string::npos);
@@ -456,7 +552,7 @@ TEST_CASE("SceneSerializer loads bounded legacy scene redirects and saves curren
     CHECK(loadResult.m_Document.m_Version == 0);
     REQUIRE(loadResult.m_Document.m_Actors.size() == 1);
     REQUIRE(loadResult.m_Document.m_Actors[0].m_Components.size() == 1);
-    const Ant::Serialization::SceneComponentRecord& sourceComponent =
+    const Ant::Serialization::LegacySceneComponentRecord& sourceComponent =
         loadResult.m_Document.m_Actors[0].m_Components[0];
     CHECK(sourceComponent.m_TypeName == "MeshComponent");
     REQUIRE(sourceComponent.m_Properties.size() == 2);
@@ -464,7 +560,7 @@ TEST_CASE("SceneSerializer loads bounded legacy scene redirects and saves curren
     CHECK(sourceComponent.m_Properties[1].m_Name == "BaseColor");
 
     Ant::Serialization::SceneSaveResult saveResult =
-        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(world, registry);
     REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
     CHECK(saveResult.m_Text.find("AntScene 1") == 0);
     CHECK(saveResult.m_Text.find("type=StaticMeshComponent") != std::string::npos);
@@ -568,10 +664,38 @@ TEST_CASE(
             REQUIRE(result.m_Diagnostics.HasErrors());
             CHECK_FALSE(result.m_bPublished);
             CHECK_FALSE(result.m_Remap.ResolveActor(
-                Ant::Serialization::SceneObjectId(1)).IsValid());
+                Ant::Serialization::LegacySceneObjectId(1)).IsValid());
             CheckTransactionalDestinationUnchanged(world, snapshot);
         }
     }
+}
+
+TEST_CASE(
+    "SceneSerializer rejects a poisoned canonical Component product without destination drift",
+    "[Serialization][Scene][Authoring][Snapshot][Task3F][Factory]")
+{
+    const Ant::Reflection::TypeRegistry registry =
+        BuildSnapshotPoisonedSerializationRegistry();
+    Ant::Scene::World world;
+    const SeededWorldSnapshot snapshot = SeedTransactionalDestination(world);
+    const std::uint64_t revision = world.GetMutationRevision();
+
+    const Ant::Serialization::SceneLoadResult result =
+        Ant::Serialization::SceneSerializer::LoadWorld(
+            "AntScene 1\n"
+            "Actor 1 type=Actor label=\"Poisoned\"\n"
+            "Component 2 type=SnapshotPoisonedSerializationComponent\n",
+            world,
+            registry,
+            "PoisonedFactory.antscene");
+
+    REQUIRE(result.m_Diagnostics.HasErrors());
+    CHECK_FALSE(result.m_bPublished);
+    CHECK_FALSE(result.m_Remap.ResolveActor(
+        Ant::Serialization::LegacySceneObjectId(1)).IsValid());
+    CHECK(world.GetMutationRevision() == revision);
+    CHECK(world.GetTypeRegistry() == nullptr);
+    CheckTransactionalDestinationUnchanged(world, snapshot);
 }
 
 TEST_CASE(
@@ -599,7 +723,7 @@ TEST_CASE(
     REQUIRE_FALSE(result.m_Diagnostics.HasErrors());
     CHECK(world.GetActorCount() == 1);
     const Ant::Scene::ActorHandle loadedHandle =
-        result.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(10));
+        result.m_Remap.ResolveActor(Ant::Serialization::LegacySceneObjectId(10));
     const Ant::Scene::Actor* loadedActor = world.ResolveActor(loadedHandle);
     REQUIRE(loadedActor != nullptr);
     CHECK(loadedActor->GetDebugLabel() == "Loaded");
@@ -619,17 +743,17 @@ TEST_CASE(
     REQUIRE_FALSE(parsed.m_Diagnostics.HasErrors());
     REQUIRE(parsed.m_Document.m_Actors.size() == 1);
 
-    Ant::Serialization::SceneDocument invalidDocument;
-    invalidDocument.m_Actors.push_back(Ant::Serialization::SceneActorRecord{
-        .m_Id = Ant::Serialization::SceneObjectId(1),
+    Ant::Serialization::LegacySceneDocument invalidDocument;
+    invalidDocument.m_Actors.push_back(Ant::Serialization::LegacySceneActorRecord{
+        .m_Id = Ant::Serialization::LegacySceneObjectId(1),
         .m_TypeName = "Actor",
         .m_Label = "SetterFailure",
         .m_Components = {
-            Ant::Serialization::SceneComponentRecord{
-                .m_Id = Ant::Serialization::SceneObjectId(2),
+            Ant::Serialization::LegacySceneComponentRecord{
+                .m_Id = Ant::Serialization::LegacySceneObjectId(2),
                 .m_TypeName = "StaticMeshComponent",
                 .m_Properties = {
-                    Ant::Serialization::ScenePropertyRecord{
+                    Ant::Serialization::LegacyScenePropertyRecord{
                         .m_Name = "Active",
                         .m_Value = Ant::Reflection::PropertyValue::FromString("wrong type"),
                     },
@@ -670,12 +794,12 @@ TEST_CASE(
     REQUIRE(result.m_Diagnostics.HasErrors());
     CHECK_FALSE(result.m_bPublished);
     CHECK_FALSE(result.m_Remap.ResolveActor(
-        Ant::Serialization::SceneObjectId(1)).IsValid());
+        Ant::Serialization::LegacySceneObjectId(1)).IsValid());
     CheckTransactionalDestinationUnchanged(world, snapshot);
     const Ant::Serialization::SerializationDiagnostic& diagnostic =
         result.m_Diagnostics.GetRecords().back();
     CHECK(diagnostic.m_FilePath == "SetterFailure.antscene");
-    CHECK(diagnostic.m_ObjectId == Ant::Serialization::SceneObjectId(2));
+    CHECK(diagnostic.m_ObjectId == Ant::Serialization::LegacySceneObjectId(2));
     CHECK(diagnostic.m_PropertyPath.ToString()
         == "Actors[1].Components[SceneComponent].FailOnSet");
     CHECK(diagnostic.m_Message.find("injected setter failure") != std::string::npos);
@@ -709,7 +833,7 @@ TEST_CASE(
     CHECK(result.m_Diagnostics.GetDroppedDiagnosticCount() == 0);
     CHECK(world.GetActorCount() == 1);
     CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
-        Ant::Serialization::SceneObjectId(1))) != nullptr);
+        Ant::Serialization::LegacySceneObjectId(1))) != nullptr);
 }
 
 TEST_CASE(
@@ -736,7 +860,7 @@ TEST_CASE(
     CHECK(result.m_Diagnostics.GetDroppedDiagnosticCount() == 1);
     CHECK(world.GetActorCount() == 1);
     CHECK(world.ResolveActor(result.m_Remap.ResolveActor(
-        Ant::Serialization::SceneObjectId(1))) != nullptr);
+        Ant::Serialization::LegacySceneObjectId(1))) != nullptr);
 }
 
 TEST_CASE(
@@ -756,7 +880,7 @@ TEST_CASE(
     sourceScript.SetScriptName("Gameplay.Test");
 
     const Ant::Serialization::SceneSaveResult saved =
-        Ant::Serialization::SceneSerializer::SaveWorld(sourceWorld, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(sourceWorld, registry);
     REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
     CHECK(saved.m_Text.find("type=ScriptComponent") != std::string::npos);
     CHECK(saved.m_Text.find("ScriptName = \"Gameplay.Test\"") != std::string::npos);
@@ -773,7 +897,7 @@ TEST_CASE(
     REQUIRE(loaded.m_bPublished);
     REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
     Ant::Scene::Actor* loadedActor = loadedWorld.ResolveActor(
-        loaded.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(1)));
+        loaded.m_Remap.ResolveActor(Ant::Serialization::LegacySceneObjectId(1)));
     REQUIRE(loadedActor != nullptr);
     Ant::Script::ScriptComponent* loadedScript =
         loadedActor->GetComponent<Ant::Script::ScriptComponent>();
@@ -806,7 +930,7 @@ TEST_CASE(
     REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
     CHECK(world.GetTypeRegistry() == &registry);
     Ant::Scene::Actor* actor = world.ResolveActor(
-        loaded.m_Remap.ResolveActor(Ant::Serialization::SceneObjectId(1)));
+        loaded.m_Remap.ResolveActor(Ant::Serialization::LegacySceneObjectId(1)));
     REQUIRE(actor != nullptr);
     Ant::Script::ScriptComponent* script =
         actor->GetComponent<Ant::Script::ScriptComponent>();
@@ -825,18 +949,18 @@ TEST_CASE(
     "[Serialization][Scene][Transactional][FinalAudit]")
 {
     const Ant::Reflection::TypeRegistry registry = BuildThrowingSetterRegistry();
-    Ant::Serialization::SceneDocument document;
+    Ant::Serialization::LegacySceneDocument document;
     document.m_SourceName = "PartialRemap.antscene";
-    document.m_Actors.push_back(Ant::Serialization::SceneActorRecord{
-        .m_Id = Ant::Serialization::SceneObjectId(41),
+    document.m_Actors.push_back(Ant::Serialization::LegacySceneActorRecord{
+        .m_Id = Ant::Serialization::LegacySceneObjectId(41),
         .m_TypeName = "Actor",
         .m_Label = "PartiallyInstantiated",
         .m_Components = {
-            Ant::Serialization::SceneComponentRecord{
-                .m_Id = Ant::Serialization::SceneObjectId(42),
+            Ant::Serialization::LegacySceneComponentRecord{
+                .m_Id = Ant::Serialization::LegacySceneObjectId(42),
                 .m_TypeName = "SceneComponent",
                 .m_Properties = {
-                    Ant::Serialization::ScenePropertyRecord{
+                    Ant::Serialization::LegacyScenePropertyRecord{
                         .m_Name = "FailOnSet",
                         .m_Value = Ant::Reflection::PropertyValue::FromBool(true),
                     },
@@ -855,7 +979,7 @@ TEST_CASE(
     REQUIRE(result.m_Diagnostics.HasErrors());
     CHECK(staging.GetActorCount() == 1);
     CHECK_FALSE(result.m_Remap.ResolveActor(
-        Ant::Serialization::SceneObjectId(41)).IsValid());
+        Ant::Serialization::LegacySceneObjectId(41)).IsValid());
 }
 
 TEST_CASE("Serialization and script consumers use Scene reflection component type resolution", "[Serialization][Reflection][Source]")
@@ -942,7 +1066,7 @@ TEST_CASE("SceneSerializer saves and reopens empty static mesh components", "[Se
     actor.SetRootComponent(&mesh);
 
     const Ant::Serialization::SceneSaveResult saveResult =
-        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(world, registry);
     REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
     CHECK(saveResult.m_Text.find("StaticMesh = None") != std::string::npos);
     CHECK(saveResult.m_Text.find("Material = None") != std::string::npos);
@@ -970,7 +1094,7 @@ TEST_CASE("SceneSerializer saves and reopens empty static mesh components", "[Se
     CHECK_FALSE(reopenedMesh->GetMaterialReference().IsValid());
 
     const Ant::Serialization::SceneSaveResult reopenSave =
-        Ant::Serialization::SceneSerializer::SaveWorld(reopenedWorld, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(reopenedWorld, registry);
     REQUIRE_FALSE(reopenSave.m_Diagnostics.HasErrors());
     CHECK(reopenSave.m_Text == saveResult.m_Text);
 }
@@ -1057,7 +1181,7 @@ TEST_CASE("SceneSerializer loads and saves persistent asset references", "[Seria
     CHECK(mesh->GetMaterialReference().GetTypeHint() == Ant::Asset::AssetType::Material);
 
     Ant::Serialization::SceneSaveResult saveResult =
-        Ant::Serialization::SceneSerializer::SaveWorld(world, registry);
+        Ant::Serialization::SceneSerializer::SaveLegacyWorldForTesting(world, registry);
     REQUIRE_FALSE(saveResult.m_Diagnostics.HasErrors());
     CHECK(saveResult.m_Text.find("StaticMesh = AssetRef(Id=11111111-2222-3333-4444-555555555555") != std::string::npos);
     CHECK(saveResult.m_Text.find("Material = AssetRef(Id=22222222-3333-4444-5555-666666666666") != std::string::npos);

@@ -1,5 +1,6 @@
 #include "AssetManager.h"
 
+#include "AssetPublicationInternals.h"
 #include "MaterialAsset.h"
 #include "StaticMeshAsset.h"
 #include "TextureAsset.h"
@@ -7,6 +8,11 @@
 
 #include <algorithm>
 #include <limits>
+#include <map>
+#include <new>
+#include <optional>
+#include <set>
+#include <utility>
 #include <vector>
 
 namespace Ant::Asset
@@ -40,12 +46,21 @@ namespace Ant::Asset
                 return;
             }
 
+            const bool retiredTentativeHandle = !m_Context.m_TentativeHandles.empty();
             for (auto acquired = m_Context.m_AcquiredHandles.rbegin();
                  acquired != m_Context.m_AcquiredHandles.rend();
                  ++acquired)
             {
                 const bool bReleased = m_Manager.ReleaseInternal(*acquired);
                 (void)bReleased;
+            }
+            if (retiredTentativeHandle)
+            {
+                m_Manager.m_MutationRevision =
+                    m_Manager.m_MutationRevision ==
+                            std::numeric_limits<std::uint64_t>::max()
+                        ? 1
+                        : m_Manager.m_MutationRevision + 1;
             }
         }
 
@@ -181,6 +196,29 @@ namespace Ant::Asset
 
         private:
             bool& m_OwnershipMutationActive;
+            bool m_bPreviousState = false;
+        };
+
+        class DeferredDrainGuard final
+        {
+        public:
+            explicit DeferredDrainGuard(bool& deferredDrainActive) noexcept
+                : m_DeferredDrainActive(deferredDrainActive)
+                , m_bPreviousState(deferredDrainActive)
+            {
+                m_DeferredDrainActive = true;
+            }
+
+            DeferredDrainGuard(const DeferredDrainGuard&) = delete;
+            DeferredDrainGuard& operator=(const DeferredDrainGuard&) = delete;
+
+            ~DeferredDrainGuard()
+            {
+                m_DeferredDrainActive = m_bPreviousState;
+            }
+
+        private:
+            bool& m_DeferredDrainActive;
             bool m_bPreviousState = false;
         };
 
@@ -327,6 +365,1362 @@ namespace Ant::Asset
         }
     }
 
+    class AssetManager::PreparedAcquisitionBuilder final
+    {
+    public:
+        PreparedAcquisitionBuilder(
+            AssetManager& manager,
+            PreparedAssetAcquisitionPublication::State& state,
+            AssetRegistry::PreparationLease& registryLease) noexcept
+            : m_Manager(manager)
+            , m_State(state)
+            , m_RegistryLease(registryLease)
+        {
+        }
+
+        [[nodiscard]] bool Build(
+            AssetAcquisitionLedgerKind kind,
+            const std::optional<AssetData>& scene,
+            std::span<const AssetReference> dependencies,
+            std::span<const std::byte> authoritativeSceneContent,
+            const AssetAcquisitionLedger* currentLedger)
+        {
+            if (!ValidateCurrentLedger(currentLedger))
+            {
+                return false;
+            }
+
+            Ant::SharedPtr<AssetAcquisitionLedger::State> ledger =
+                Ant::MakeShared<AssetAcquisitionLedger::State>();
+            ledger->m_Manager = &m_Manager;
+            ledger->m_PublicationIdentity = m_State.m_PublishedManagerRevision;
+            ledger->m_Kind = kind;
+            ledger->m_Dependencies.reserve(dependencies.size());
+            m_State.m_DeferredRetiredReleases.reserve(m_OldRecords.size());
+
+            std::map<AssetId, AssetType> desiredIdentities;
+            if (scene.has_value())
+            {
+                desiredIdentities.emplace(scene->m_Id, scene->m_Type);
+                const AssetHandle existing = FindCandidateHandle(*scene);
+                if (existing.IsValid())
+                {
+                    LoadedAsset refreshed;
+                    if (!ImportForPreparation(*scene, authoritativeSceneContent, refreshed))
+                    {
+                        return false;
+                    }
+                    m_State.m_RefreshedSceneHandle = existing;
+                    m_State.m_RefreshedSceneDocument = std::move(refreshed.m_SceneDocument);
+                    m_State.m_LoadedSceneDependencies = scene->m_Dependencies;
+                }
+                const AssetHandle handle = AcquireOrTransfer(
+                    *scene,
+                    authoritativeSceneContent);
+                if (!handle.IsValid())
+                {
+                    return false;
+                }
+                ledger->m_Scene = AssetAcquisitionRecord{
+                    .m_Reference = MakeCanonicalReference(*scene),
+                    .m_Handle = handle,
+                };
+            }
+
+            for (const AssetReference& dependency : dependencies)
+            {
+                const AssetData* canonical = ResolveCanonical(dependency);
+                if (canonical == nullptr)
+                {
+                    return false;
+                }
+                if (scene.has_value() && canonical->m_Id == scene->m_Id)
+                {
+                    SetFailure(
+                        AssetAcquisitionPrepareErrorCode::DuplicateRequestedIdentity,
+                        dependency,
+                        "Scene dependency list contains the Scene root identity");
+                    return false;
+                }
+                const auto [identityIt, inserted] =
+                    desiredIdentities.emplace(canonical->m_Id, canonical->m_Type);
+                if (!inserted)
+                {
+                    if (identityIt->second != canonical->m_Type)
+                    {
+                        SetFailure(
+                            AssetAcquisitionPrepareErrorCode::TypeMismatch,
+                            dependency,
+                            "one dependency identity has conflicting type hints");
+                        return false;
+                    }
+                    continue;
+                }
+
+                const AssetHandle handle = AcquireOrTransfer(*canonical, {});
+                if (!handle.IsValid())
+                {
+                    return false;
+                }
+                ledger->m_Dependencies.push_back(AssetAcquisitionRecord{
+                    .m_Reference = MakeCanonicalReference(*canonical),
+                    .m_Handle = handle,
+                });
+            }
+
+            for (const AssetId& identity : m_OldRecordOrder)
+            {
+                const AssetAcquisitionRecord& oldRecord =
+                    m_OldRecords.find(identity)->second;
+                if (!m_TransferredOldIdentities.contains(identity))
+                {
+                    m_State.m_DeferredRetiredReleases.push_back(oldRecord.m_Handle);
+                }
+            }
+
+            m_State.m_PreparedLedger = std::move(ledger);
+            m_State.m_PreallocatedPermit =
+                Ant::MakeUnique<AssetStateCommitPermit::State>();
+            return true;
+        }
+
+        [[nodiscard]] const AssetAcquisitionPrepareFailure& GetFailure() const noexcept
+        {
+            return m_Failure;
+        }
+
+    private:
+        [[nodiscard]] static AssetReference MakeCanonicalReference(
+            const AssetData& data)
+        {
+            return AssetReference::FromIdAndPath(data.m_Id, data.m_Path, data.m_Type);
+        }
+
+        void SetFailure(
+            AssetAcquisitionPrepareErrorCode code,
+            AssetReference reference,
+            std::string message)
+        {
+            if (m_Failure.m_Code == AssetAcquisitionPrepareErrorCode::None)
+            {
+                m_Failure = AssetAcquisitionPrepareFailure{
+                    .m_Code = code,
+                    .m_FailingReference = std::move(reference),
+                    .m_Message = std::move(message),
+                };
+            }
+        }
+
+        [[nodiscard]] bool ValidateCurrentLedger(
+            const AssetAcquisitionLedger* currentLedger)
+        {
+            if (currentLedger == nullptr)
+            {
+                return true;
+            }
+            AssetAcquisitionLedger::State* state = currentLedger->m_State.Get();
+            if (state != nullptr &&
+                (state->m_Manager != nullptr && state->m_Manager != &m_Manager))
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::WrongCurrentLedger,
+                    {},
+                    "current acquisition ledger belongs to another AssetManager");
+                return false;
+            }
+            if (state != nullptr && state->m_bRetired)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::CurrentLedgerAlreadyRetired,
+                    {},
+                    "current acquisition ledger was already retired");
+                return false;
+            }
+
+            if (state == nullptr)
+            {
+                return true;
+            }
+
+            m_State.m_bHasCurrentLedgerBinding = true;
+            m_State.m_CurrentLedgerState = currentLedger->m_State;
+            m_State.m_CapturedCurrentLedgerPublicationIdentity =
+                state->m_PublicationIdentity;
+            if (state->m_Kind == AssetAcquisitionLedgerKind::Empty)
+            {
+                return true;
+            }
+
+            const auto addOldRecord = [this](const AssetAcquisitionRecord& record)
+            {
+                if (!record.m_Reference.IsPersistent() || !record.m_Handle.IsValid())
+                {
+                    return false;
+                }
+                const LoadedAsset* loaded = m_Manager.m_LoadedAssets.Resolve(record.m_Handle);
+                if (loaded == nullptr || loaded->m_Data.m_Id != record.m_Reference.GetId())
+                {
+                    return false;
+                }
+                const AssetId& identity = record.m_Reference.GetId();
+                const auto [oldRecord, inserted] =
+                    m_OldRecords.emplace(identity, record);
+                (void)oldRecord;
+                if (inserted)
+                {
+                    m_OldRecordOrder.push_back(identity);
+                }
+                return inserted;
+            };
+            if (state->m_Scene.has_value() && !addOldRecord(*state->m_Scene))
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::WrongCurrentLedger,
+                    {},
+                    "current Scene acquisition record is invalid");
+                return false;
+            }
+            for (const AssetAcquisitionRecord& record : state->m_Dependencies)
+            {
+                if (!addOldRecord(record))
+                {
+                    SetFailure(
+                        AssetAcquisitionPrepareErrorCode::WrongCurrentLedger,
+                        record.m_Reference,
+                        "current dependency acquisition record is invalid or duplicated");
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        [[nodiscard]] const AssetData* ResolveCanonical(
+            const AssetReference& reference)
+        {
+            if (!reference.IsValid() || !reference.GetAssetPath().IsValid())
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::InvalidDependencyReference,
+                    reference,
+                    "dependency reference is malformed");
+                return nullptr;
+            }
+            const AssetData* canonicalByPath =
+                m_Manager.m_Registry->FindByPath(reference.GetAssetPath());
+            const AssetData* canonical = reference.IsPersistent()
+                ? m_Manager.m_Registry->FindById(reference.GetId()) : canonicalByPath;
+            if (canonical == nullptr)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::MissingRegistryEntry,
+                    reference,
+                    "dependency identity is missing from the Registry snapshot");
+                return nullptr;
+            }
+            if (!canonical->m_SourceContentError.empty())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, reference, canonical->m_SourceContentError);
+                return nullptr;
+            }
+            if (!canonical->m_Id.IsPersistent())
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::InvalidDependencyReference,
+                    reference,
+                    "dependency has no persistent identity in the Registry snapshot");
+                return nullptr;
+            }
+            if (canonicalByPath != nullptr && canonicalByPath != canonical)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::InvalidDependencyReference,
+                    reference,
+                    "dependency reference ID and path do not name the same asset");
+                return nullptr;
+            }
+            if (reference.GetTypeHint() != AssetType::Unknown &&
+                reference.GetTypeHint() != canonical->m_Type)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::TypeMismatch,
+                    reference,
+                    "dependency type hint does not match the Registry asset type");
+                return nullptr;
+            }
+            return canonical;
+        }
+
+        [[nodiscard]] AssetHandle FindCandidateHandle(const AssetData& data)
+        {
+            AssetHandle byId;
+            const auto idIt = m_State.m_CandidateById.find(data.m_Id);
+            if (idIt != m_State.m_CandidateById.end())
+            {
+                byId = idIt->second;
+            }
+            AssetHandle byPath;
+            const auto pathIt = m_State.m_CandidateByPath.find(data.m_Path);
+            if (pathIt != m_State.m_CandidateByPath.end())
+            {
+                byPath = pathIt->second;
+            }
+            if (byId.IsValid() && byPath.IsValid() && byId != byPath)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::CacheConflict,
+                    MakeCanonicalReference(data),
+                    "AssetManager path and ID caches disagree");
+                return {};
+            }
+            return byId.IsValid() ? byId : byPath;
+        }
+
+        [[nodiscard]] bool RecordExistingIncrement(
+            AssetHandle handle,
+            const AssetData& data)
+        {
+            LoadedAsset* loaded = m_Manager.m_LoadedAssets.Resolve(handle);
+            if (loaded == nullptr || loaded->m_Data.m_Id != data.m_Id ||
+                loaded->m_Type != data.m_Type)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::CacheConflict,
+                    MakeCanonicalReference(data),
+                    "cached handle does not match the canonical Registry identity");
+                return false;
+            }
+            ExistingAssetReferenceIncrement* increment = nullptr;
+            for (ExistingAssetReferenceIncrement& candidate :
+                 m_State.m_ExistingIncrements)
+            {
+                if (candidate.m_Handle == handle)
+                {
+                    increment = &candidate;
+                    break;
+                }
+            }
+            if (increment == nullptr)
+            {
+                m_State.m_ExistingIncrements.push_back(
+                    ExistingAssetReferenceIncrement{ .m_Handle = handle });
+                increment = &m_State.m_ExistingIncrements.back();
+            }
+            if (loaded->m_ReferenceCount == std::numeric_limits<std::uint32_t>::max() ||
+                increment->m_Delta >=
+                    std::numeric_limits<std::uint32_t>::max() -
+                        loaded->m_ReferenceCount)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::ReferenceCountOverflow,
+                    MakeCanonicalReference(data),
+                    "prepared acquisition would overflow an asset reference count");
+                return false;
+            }
+            ++increment->m_Delta;
+            return true;
+        }
+
+        [[nodiscard]] AssetHandle AcquireOrTransfer(
+            const AssetData& data,
+            std::span<const std::byte> authoritativeContent)
+        {
+            const auto transferred = m_OldRecords.find(data.m_Id);
+            if (transferred != m_OldRecords.end() &&
+                !m_TransferredOldIdentities.contains(data.m_Id))
+            {
+                const LoadedAsset* loaded =
+                    m_Manager.m_LoadedAssets.Resolve(transferred->second.m_Handle);
+                if (loaded == nullptr || loaded->m_Data.m_Id != data.m_Id ||
+                    loaded->m_Type != data.m_Type)
+                {
+                    SetFailure(
+                        AssetAcquisitionPrepareErrorCode::WrongCurrentLedger,
+                        transferred->second.m_Reference,
+                        "transferred acquisition no longer resolves to its identity");
+                    return {};
+                }
+                m_TransferredOldIdentities.insert(data.m_Id);
+                return transferred->second.m_Handle;
+            }
+
+            const AssetHandle candidateHandle = FindCandidateHandle(data);
+            if (candidateHandle.IsValid())
+            {
+                if (LoadedAsset* prepared =
+                        m_State.m_DetachedInsertions.ResolvePrepared(candidateHandle))
+                {
+                    if (prepared->m_ReferenceCount ==
+                        std::numeric_limits<std::uint32_t>::max())
+                    {
+                        SetFailure(
+                            AssetAcquisitionPrepareErrorCode::ReferenceCountOverflow,
+                            MakeCanonicalReference(data),
+                            "prepared asset reference count overflow");
+                        return {};
+                    }
+                    ++prepared->m_ReferenceCount;
+                    return candidateHandle;
+                }
+                return RecordExistingIncrement(candidateHandle, data)
+                    ? candidateHandle
+                    : AssetHandle{};
+            }
+
+            if (m_LoadStack.size() >= MaxAssetDependencyDepth)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::DependencyDepthExceeded,
+                    MakeCanonicalReference(data),
+                    "asset dependency depth limit 64 exceeded");
+                return {};
+            }
+            if (std::find(m_LoadStack.begin(), m_LoadStack.end(), data.m_Id) !=
+                m_LoadStack.end())
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::DependencyCycle,
+                    MakeCanonicalReference(data),
+                    "asset dependency cycle detected during detached preparation");
+                return {};
+            }
+            LoadedAsset imported;
+            if (!ImportForPreparation(data, authoritativeContent, imported))
+            {
+                return {};
+            }
+            m_LoadStack.push_back(data.m_Id);
+            if (imported.m_Type == AssetType::Material && imported.m_Material != nullptr)
+            {
+                imported.m_Material = CloneMaterialForManager(*imported.m_Material);
+                const AssetReference& albedo =
+                    imported.m_Material->GetAlbedoTextureReference();
+                if (albedo.IsValid())
+                {
+                    const AssetData* dependencyData = ResolveCanonical(albedo);
+                    if (dependencyData == nullptr)
+                    {
+                        m_LoadStack.pop_back();
+                        return {};
+                    }
+                    if (dependencyData->m_Type != AssetType::Texture)
+                    {
+                        SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, albedo,
+                            "material albedo dependency must resolve to a Texture");
+                        m_LoadStack.pop_back();
+                        return {};
+                    }
+                    const AssetHandle dependentHandle =
+                        AcquireOrTransfer(*dependencyData, {});
+                    if (!dependentHandle.IsValid())
+                    {
+                        m_LoadStack.pop_back();
+                        return {};
+                    }
+                    imported.m_Material->SetLoadedAlbedoTextureHandle(dependentHandle);
+                    imported.m_DependentHandles.push_back(dependentHandle);
+                }
+            }
+            m_LoadStack.pop_back();
+
+            const AssetHandle handle =
+                m_State.m_DetachedInsertions.Emplace(std::move(imported));
+            if (!handle.IsValid())
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::HandleCapacityOverflow,
+                    MakeCanonicalReference(data),
+                    "detached HandleTable capacity is exhausted");
+                return {};
+            }
+            const auto [pathIt, pathInserted] =
+                m_State.m_CandidateByPath.emplace(data.m_Path, handle);
+            const auto [idIt, idInserted] =
+                m_State.m_CandidateById.emplace(data.m_Id, handle);
+            (void)pathIt;
+            (void)idIt;
+            if (!pathInserted || !idInserted)
+            {
+                SetFailure(
+                    AssetAcquisitionPrepareErrorCode::CacheConflict,
+                    MakeCanonicalReference(data),
+                    "candidate cache insertion conflicted with an existing identity");
+                return {};
+            }
+            return handle;
+        }
+
+        [[nodiscard]] bool ImportForPreparation(
+            const AssetData& data, std::span<const std::byte> bytes, LoadedAsset& imported)
+        {
+            if (!m_Manager.m_Importer->HasImporter(data.m_Type, data.m_SourceFile))
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::MissingImporter, MakeCanonicalReference(data),
+                    "no importer is registered for the requested asset");
+                return false;
+            }
+            m_Manager.m_bImporterOwnershipViolation = false;
+            AssetImportResult result;
+            {
+                ImporterExecutionGuard guard(m_Manager.m_bImporterExecutionActive);
+                result = bytes.empty() ? m_Manager.m_Importer->Import(data)
+                                       : m_Manager.m_Importer->Import(data, bytes);
+            }
+            if (std::exchange(m_Manager.m_bImporterOwnershipViolation, false))
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::ImporterOwnershipViolation, MakeCanonicalReference(data),
+                    "importer attempted an AssetManager ownership operation");
+                return false;
+            }
+            if (m_RegistryLease.HadMutationViolation())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::RegistryMutationViolation, MakeCanonicalReference(data),
+                    "importer attempted an AssetRegistry mutation");
+                return false;
+            }
+            if (!result.IsValid())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, MakeCanonicalReference(data),
+                    std::move(result.m_ErrorMessage));
+                return false;
+            }
+            auto validation = ValidateImportedAsset(result.m_LoadedAsset, data);
+            if (!validation.IsValid())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, MakeCanonicalReference(data),
+                    std::move(validation.m_ErrorMessage));
+                return false;
+            }
+            imported = std::move(result.m_LoadedAsset);
+            return true;
+        }
+
+        AssetManager& m_Manager;
+        PreparedAssetAcquisitionPublication::State& m_State;
+        AssetRegistry::PreparationLease& m_RegistryLease;
+        AssetAcquisitionPrepareFailure m_Failure;
+        std::map<AssetId, AssetAcquisitionRecord> m_OldRecords;
+        std::vector<AssetId> m_OldRecordOrder;
+        std::set<AssetId> m_TransferredOldIdentities;
+        std::vector<AssetId> m_LoadStack;
+    };
+
+    namespace
+    {
+        [[nodiscard]] std::uint64_t NextManagerRevision(
+            std::uint64_t revision) noexcept
+        {
+            return revision == std::numeric_limits<std::uint64_t>::max()
+                ? 1
+                : revision + 1;
+        }
+
+        [[nodiscard]] AssetAcquisitionPreparation MakeAcquisitionFailure(
+            AssetAcquisitionPrepareErrorCode code,
+            std::string message,
+            AssetReference reference = {})
+        {
+            return AssetAcquisitionPreparation::Failure(
+                AssetAcquisitionPrepareFailure{
+                    .m_Code = code,
+                    .m_FailingReference = std::move(reference),
+                    .m_Message = std::move(message),
+                });
+        }
+
+        [[nodiscard]] AssetAcquisitionPrepareErrorCode MapExtractionFailure(
+            AssetDependencyExtractionErrorCode code) noexcept
+        {
+            return code == AssetDependencyExtractionErrorCode::AllocationFailed
+                ? AssetAcquisitionPrepareErrorCode::AllocationFailed
+                : AssetAcquisitionPrepareErrorCode::DependencyExtractionFailed;
+        }
+    }
+
+    AssetAcquisitionPreparation AssetManager::PrepareAcquisitionReplacement(
+        AssetAcquisitionBatchRequest request)
+    {
+        return PrepareAcquisition(std::move(request), nullptr, nullptr);
+    }
+
+    AssetAcquisitionPreparation AssetManager::PrepareSceneContentUpdate(
+        AssetRegistry& registry, AssetAcquisitionBatchRequest request)
+    {
+        return PrepareAcquisition(std::move(request), &registry, nullptr);
+    }
+
+    AssetAcquisitionPreparation AssetManager::PrepareAcquisition(
+        AssetAcquisitionBatchRequest request, AssetRegistry* sceneUpdateRegistry,
+        const PreparedAssetRegistryPublication* additiveCandidate)
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ManagerBusy,
+                "AssetManager is busy");
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ManagerBusy,
+                "AssetManager is busy");
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::DeferredCleanupPending,
+                "deferred retired acquisitions must be drained first");
+        }
+        if (m_Registry == nullptr || m_Importer == nullptr ||
+            !IsRegistryRevisionCurrent(m_RegistryRevision))
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::RegistryChanged,
+                "AssetManager Registry binding is stale");
+        }
+        if (sceneUpdateRegistry != nullptr && (sceneUpdateRegistry != m_Registry || !request.m_Scene.has_value()))
+        {
+            return MakeAcquisitionFailure(AssetAcquisitionPrepareErrorCode::InvalidSceneReference,
+                "Scene content update requires a Scene in the bound Registry");
+        }
+        if (!request.m_Scene.has_value() &&
+            !request.m_AuthoritativeSceneContent.empty())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::InvalidSceneReference,
+                "an absent Scene requests the explicit Empty ledger and cannot carry bytes");
+        }
+        if (request.m_Scene.has_value() &&
+            (!request.m_Scene->IsValid() || !request.m_Scene->IsPersistent() ||
+             (request.m_Scene->GetTypeHint() != AssetType::Unknown &&
+              request.m_Scene->GetTypeHint() != AssetType::Scene)))
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::InvalidSceneReference,
+                "Scene acquisition requires a persistent Scene reference",
+                request.m_Scene.value_or(AssetReference{}));
+        }
+        if (request.m_Scene.has_value() && additiveCandidate == nullptr &&
+            request.m_AuthoritativeSceneContent.empty())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::AuthoritativeSceneContentRequired,
+                "standalone Scene acquisition requires authoritative content",
+                *request.m_Scene);
+        }
+
+        const std::uint64_t registryRevision = m_Registry->GetRevision();
+        const std::uint64_t configurationRevision =
+            m_Registry->GetExtractorConfigurationRevision();
+        AssetRegistry::PreparationLease registryLease =
+            m_Registry->AcquirePreparationLease(
+                registryRevision,
+                configurationRevision);
+        if (!registryLease.IsValid())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::RegistryChanged,
+                "could not acquire a stable Registry preparation lease");
+        }
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+
+        try
+        {
+            Ant::UniquePtr<PreparedAssetAcquisitionPublication::State> state =
+                Ant::MakeUnique<PreparedAssetAcquisitionPublication::State>();
+            state->m_Manager = this;
+            state->m_Registry = m_Registry;
+            state->m_Importer = m_Importer;
+            state->m_CapturedRegistryRevision = registryRevision;
+            state->m_CapturedExtractorConfigurationRevision =
+                configurationRevision;
+            state->m_CapturedManagerRevision = m_MutationRevision;
+            state->m_PublishedManagerRevision =
+                NextManagerRevision(m_MutationRevision);
+            state->m_DetachedInsertions =
+                m_LoadedAssets.PrepareDetachedInsertionBatch();
+            state->m_CandidateByPath = m_ByPath;
+            state->m_CandidateById = m_ById;
+
+            std::optional<AssetData> sceneData;
+            std::vector<AssetReference> dependencies;
+            std::span<const std::byte> effectiveContent;
+            if (request.m_Scene.has_value())
+            {
+                state->m_AuthoritativeContent.assign(
+                    request.m_AuthoritativeSceneContent.begin(), request.m_AuthoritativeSceneContent.end());
+                AuthoritativeAssetDependencyPreparationResult extraction =
+                    m_Registry->ExtractAuthoritativeDependenciesForPreparation(
+                        registryLease,
+                        *request.m_Scene,
+                        state->m_AuthoritativeContent, additiveCandidate);
+                if (!extraction.HasValue())
+                {
+                    return MakeAcquisitionFailure(
+                        MapExtractionFailure(extraction.GetError().m_Code),
+                        extraction.GetError().m_Message,
+                        *request.m_Scene);
+                }
+                sceneData = extraction.GetValue().m_CanonicalData;
+                sceneData->m_SourceContentError.clear();
+                dependencies = std::move(extraction.GetValue().m_Dependencies);
+                sceneData->m_Dependencies = dependencies;
+                if (sceneUpdateRegistry != nullptr)
+                {
+                    const auto it = sceneUpdateRegistry->m_ById.find(sceneData->m_Id);
+                    if (it == sceneUpdateRegistry->m_ById.end())
+                    {
+                        return MakeAcquisitionFailure(AssetAcquisitionPrepareErrorCode::MissingRegistryEntry,
+                            "registered Scene disappeared before preparing its content update");
+                    }
+                    const AssetData& registered = sceneUpdateRegistry->m_Assets[it->second];
+                    if (!registered.m_SourceContentError.empty())
+                    {
+                        auto& diagnostics = state->m_RepairedSceneDiagnostics.emplace(sceneUpdateRegistry->m_Diagnostics);
+                        std::erase_if(diagnostics, [&](const AssetDiagnostic& record)
+                        {
+                            return record.m_AssetPath == registered.m_Path &&
+                                record.m_SourceFile == registered.m_SourceFile && record.m_Message == registered.m_SourceContentError;
+                        });
+                    }
+                    if (state->m_RepairedSceneDiagnostics || registered.m_Dependencies != dependencies)
+                    {
+                        state->m_SceneUpdateRegistry = sceneUpdateRegistry;
+                        state->m_SceneUpdateIndex = it->second;
+                        state->m_RegistrySceneDependencies = dependencies;
+                        state->m_UpdatedRegistryRevision = NextManagerRevision(registryRevision);
+                    }
+                }
+                effectiveContent = extraction.GetValue().m_EffectiveContent;
+                state->m_ContentDigest = extraction.GetValue().m_ContentDigest;
+            }
+
+            PreparedAcquisitionBuilder builder(*this, *state, registryLease);
+            if (!builder.Build(
+                    request.m_Scene.has_value()
+                        ? AssetAcquisitionLedgerKind::SceneRooted
+                        : AssetAcquisitionLedgerKind::Empty,
+                    sceneData,
+                    dependencies,
+                    effectiveContent,
+                    request.m_CurrentLedger))
+            {
+                return AssetAcquisitionPreparation::Failure(builder.GetFailure());
+            }
+            if (registryLease.HadMutationViolation())
+            {
+                return MakeAcquisitionFailure(
+                    AssetAcquisitionPrepareErrorCode::RegistryMutationViolation,
+                    "Registry mutation was attempted during acquisition preparation");
+            }
+            if (m_Registry->GetRevision() != registryRevision ||
+                m_Registry->GetExtractorConfigurationRevision() !=
+                    configurationRevision)
+            {
+                return MakeAcquisitionFailure(
+                    AssetAcquisitionPrepareErrorCode::RegistryChanged,
+                    "Registry changed during acquisition preparation");
+            }
+            state->m_RegistryLease = std::move(registryLease);
+            return AssetAcquisitionPreparation::Success(
+                PreparedAssetAcquisitionPublication(std::move(state)));
+        }
+        catch (const std::bad_alloc&)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::AllocationFailed,
+                "acquisition preparation allocation failed");
+        }
+        catch (const std::exception& exception)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ImportFailure,
+                std::string("acquisition preparation threw: ") + exception.what());
+        }
+        catch (...)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ImportFailure,
+                "acquisition preparation threw");
+        }
+    }
+
+    AssetAcquisitionPreparation
+    AssetManager::PreparePathlessSceneDependencyAcquisitionReplacement(
+        PathlessSceneDependencyAcquisitionRequest request)
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ManagerBusy,
+                "AssetManager is busy");
+        }
+        if (request.m_AuthoritativeSceneContent.empty())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::AuthoritativeSceneContentRequired,
+                "pathless recovery requires authoritative Scene content");
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ManagerBusy,
+                "AssetManager is busy");
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::DeferredCleanupPending,
+                "deferred retired acquisitions must be drained first");
+        }
+        if (m_Registry == nullptr || m_Importer == nullptr ||
+            !IsRegistryRevisionCurrent(m_RegistryRevision))
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::RegistryChanged,
+                "AssetManager Registry binding is stale");
+        }
+
+        const std::uint64_t registryRevision = m_Registry->GetRevision();
+        const std::uint64_t configurationRevision =
+            m_Registry->GetExtractorConfigurationRevision();
+        AssetRegistry::PreparationLease registryLease =
+            m_Registry->AcquirePreparationLease(
+                registryRevision,
+                configurationRevision);
+        if (!registryLease.IsValid())
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::RegistryChanged,
+                "could not acquire a stable Registry preparation lease");
+        }
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+
+        try
+        {
+            Ant::UniquePtr<PreparedAssetAcquisitionPublication::State> state =
+                Ant::MakeUnique<PreparedAssetAcquisitionPublication::State>();
+            state->m_Manager = this;
+            state->m_Registry = m_Registry;
+            state->m_Importer = m_Importer;
+            state->m_CapturedRegistryRevision = registryRevision;
+            state->m_CapturedExtractorConfigurationRevision =
+                configurationRevision;
+            state->m_CapturedManagerRevision = m_MutationRevision;
+            state->m_PublishedManagerRevision =
+                NextManagerRevision(m_MutationRevision);
+            state->m_AuthoritativeContent.assign(
+                request.m_AuthoritativeSceneContent.begin(),
+                request.m_AuthoritativeSceneContent.end());
+            state->m_DetachedInsertions =
+                m_LoadedAssets.PrepareDetachedInsertionBatch();
+            state->m_CandidateByPath = m_ByPath;
+            state->m_CandidateById = m_ById;
+
+            AuthoritativeAssetDependencyPreparationResult extraction =
+                m_Registry->ExtractPathlessAuthoritativeDependenciesForPreparation(
+                    registryLease,
+                    state->m_AuthoritativeContent);
+            if (!extraction.HasValue())
+            {
+                return MakeAcquisitionFailure(
+                    MapExtractionFailure(extraction.GetError().m_Code),
+                    extraction.GetError().m_Message);
+            }
+            state->m_ContentDigest = extraction.GetValue().m_ContentDigest;
+            PreparedAcquisitionBuilder builder(*this, *state, registryLease);
+            if (!builder.Build(
+                    AssetAcquisitionLedgerKind::PathlessSceneDependencies,
+                    std::nullopt,
+                    extraction.GetValue().m_Dependencies,
+                    {},
+                    request.m_CurrentLedger))
+            {
+                return AssetAcquisitionPreparation::Failure(builder.GetFailure());
+            }
+            if (registryLease.HadMutationViolation())
+            {
+                return MakeAcquisitionFailure(
+                    AssetAcquisitionPrepareErrorCode::RegistryMutationViolation,
+                    "Registry mutation was attempted during acquisition preparation");
+            }
+            state->m_RegistryLease = std::move(registryLease);
+            return AssetAcquisitionPreparation::Success(
+                PreparedAssetAcquisitionPublication(std::move(state)));
+        }
+        catch (const std::bad_alloc&)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::AllocationFailed,
+                "pathless acquisition preparation allocation failed");
+        }
+        catch (const std::exception& exception)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ImportFailure,
+                std::string("pathless acquisition preparation threw: ") +
+                    exception.what());
+        }
+        catch (...)
+        {
+            return MakeAcquisitionFailure(
+                AssetAcquisitionPrepareErrorCode::ImportFailure,
+                "pathless acquisition preparation threw");
+        }
+    }
+
+    AssetStateCommitPermitResult
+    AssetManager::AcquirePreparedAcquisitionCommitPermit(
+        PreparedAssetAcquisitionPublication&& prepared) noexcept
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return AssetStateCommitPermitResult{
+                .m_Status = AssetStateCommitPermitStatus::Busy,
+            };
+        }
+        const auto reject = [&prepared](AssetStateCommitPermitStatus status) noexcept
+        {
+            prepared.Abort();
+            return AssetStateCommitPermitResult{ .m_Status = status };
+        };
+        PreparedAssetAcquisitionPublication::State* state = prepared.m_State.Get();
+        if (state == nullptr || state->m_Phase != PreparedAcquisitionPhase::Prepared)
+        {
+            return reject(AssetStateCommitPermitStatus::InvalidOrConsumedToken);
+        }
+        if (state->m_Manager != this)
+        {
+            return reject(AssetStateCommitPermitStatus::WrongManager);
+        }
+        if (state->m_Registry != m_Registry || state->m_Importer != m_Importer)
+        {
+            return reject(AssetStateCommitPermitStatus::WrongRegistry);
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive)
+        {
+            return reject(AssetStateCommitPermitStatus::Busy);
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return reject(AssetStateCommitPermitStatus::DeferredCleanupPending);
+        }
+        if (m_Registry == nullptr || !state->m_RegistryLease.IsValid() ||
+            m_Registry->GetRevision() != state->m_CapturedRegistryRevision ||
+            m_Registry->GetExtractorConfigurationRevision() !=
+                state->m_CapturedExtractorConfigurationRevision)
+        {
+            return reject(AssetStateCommitPermitStatus::StaleRegistry);
+        }
+        if (m_MutationRevision != state->m_CapturedManagerRevision ||
+            !state->m_DetachedInsertions.IsCurrent())
+        {
+            return reject(AssetStateCommitPermitStatus::StaleManager);
+        }
+        if (state->m_bHasCurrentLedgerBinding)
+        {
+            Ant::SharedPtr<AssetAcquisitionLedger::State> currentLedgerState =
+                state->m_CurrentLedgerState.Lock();
+            if (currentLedgerState == nullptr || currentLedgerState->m_bRetired ||
+                currentLedgerState->m_Manager != this ||
+                currentLedgerState->m_PublicationIdentity !=
+                    state->m_CapturedCurrentLedgerPublicationIdentity)
+            {
+                return reject(AssetStateCommitPermitStatus::WrongCurrentLedger);
+            }
+            state->m_LockedCurrentLedgerState = std::move(currentLedgerState);
+        }
+        if (state->m_PreallocatedPermit == nullptr)
+        {
+            return reject(AssetStateCommitPermitStatus::InvalidOrConsumedToken);
+        }
+
+        Ant::UniquePtr<AssetStateCommitPermit::State> permitState =
+            std::move(state->m_PreallocatedPermit);
+        state->m_Phase = PreparedAcquisitionPhase::Permitted;
+        permitState->m_Manager = this;
+        permitState->m_RegistryLease = std::move(state->m_RegistryLease);
+        permitState->m_bHasLedgerReplacement = true;
+        permitState->m_Acquisition = std::move(prepared.m_State);
+        m_bOwnershipMutationActive = true;
+        m_bCommitPermitActive = true;
+        return AssetStateCommitPermitResult{
+            .m_Status = AssetStateCommitPermitStatus::PermitAcquired,
+            .m_Permit = AssetStateCommitPermit(std::move(permitState)),
+        };
+    }
+
+    Ant::Result<PreparedAssetManagerRebind, AssetManagerRebindPrepareFailure>
+    AssetManager::PrepareCompatibleRebind(
+        PreparedAssetRegistryPublication& registryPublication,
+        AssetManagerRebindRequest request)
+    {
+        const auto fail = [](AssetManagerRebindPrepareError code, std::string message)
+        {
+            return Ant::Result<
+                PreparedAssetManagerRebind,
+                AssetManagerRebindPrepareFailure>::Failure(
+                AssetManagerRebindPrepareFailure{
+                    .m_Code = code,
+                    .m_Message = std::move(message),
+                });
+        };
+        if (RejectImporterOwnershipOperation())
+        {
+            return fail(
+                AssetManagerRebindPrepareError::ManagerBusy,
+                "AssetManager or Registry is busy");
+        }
+        PreparedAssetRegistryPublication::State* registryState =
+            registryPublication.m_State.Get();
+        if (registryState == nullptr ||
+            registryState->m_Phase != RegistryPublicationPhase::Unpaired)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::InvalidRegistryPublication,
+                "Registry publication token is invalid or already paired");
+        }
+        if (registryState->m_Destination != m_Registry)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::WrongRegistry,
+                "Registry publication token targets another Registry");
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive || m_Registry->IsMutationActive())
+        {
+            return fail(
+                AssetManagerRebindPrepareError::ManagerBusy,
+                "AssetManager or Registry is busy");
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return fail(
+                AssetManagerRebindPrepareError::DeferredCleanupPending,
+                "deferred retired acquisitions must be drained first");
+        }
+        if (m_RegistryRevision != registryState->m_CapturedRevision ||
+            m_Registry->GetRevision() != registryState->m_CapturedRevision ||
+            m_Registry->GetExtractorConfigurationRevision() !=
+                registryState->m_CapturedConfigurationRevision)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::StaleRegistry,
+                "Registry publication or AssetManager binding is stale");
+        }
+        if (request.m_AcquisitionReplacement != nullptr &&
+            (registryState->m_bFullScan || !request.m_AcquisitionReplacement->m_Scene.has_value()))
+        {
+            return fail(
+                AssetManagerRebindPrepareError::AcquisitionRequiresAdditiveCandidate,
+                "paired Scene acquisition requires an additive Scene candidate");
+        }
+
+        try
+        {
+            Ant::UniquePtr<PreparedAssetManagerRebind::State> state =
+                Ant::MakeUnique<PreparedAssetManagerRebind::State>();
+            if (request.m_AcquisitionReplacement != nullptr)
+            {
+                auto acquisition = PrepareAcquisition(
+                    *request.m_AcquisitionReplacement, nullptr, &registryPublication);
+                if (!acquisition.HasValue())
+                {
+                    AssetManagerRebindPrepareFailure failure{
+                        .m_Code = AssetManagerRebindPrepareError::AcquisitionPreparationFailed,
+                        .m_Message = acquisition.GetError().m_Message,
+                    };
+                    failure.m_AcquisitionFailure.emplace(std::move(acquisition.GetError()));
+                    return Ant::Result<PreparedAssetManagerRebind, AssetManagerRebindPrepareFailure>::Failure(
+                        std::move(failure));
+                }
+                state->m_Acquisition.emplace(std::move(acquisition.GetValue()));
+            }
+            OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+            state->m_Manager = this;
+            state->m_Registry = registryState->m_Destination;
+            state->m_RegistryPublication = registryState;
+            state->m_CapturedManagerRevision = m_MutationRevision;
+            state->m_PublishedManagerRevision =
+                NextManagerRevision(m_MutationRevision);
+            state->m_LoadedAssetUpdates.reserve(m_ByPath.size());
+
+            std::vector<AssetHandle> visitedHandles;
+            visitedHandles.reserve(m_ByPath.size());
+            std::size_t persistentHandleCount = 0;
+            for (const auto& [path, handle] : m_ByPath)
+            {
+                if (std::find(visitedHandles.begin(), visitedHandles.end(), handle) !=
+                    visitedHandles.end())
+                {
+                    return fail(
+                        AssetManagerRebindPrepareError::CorruptCacheBijection,
+                        "multiple path cache entries reference one loaded handle");
+                }
+                LoadedAsset* loaded = m_LoadedAssets.Resolve(handle);
+                if (loaded == nullptr || loaded->m_Data.m_Path != path)
+                {
+                    return fail(
+                        AssetManagerRebindPrepareError::CorruptCacheBijection,
+                        "loaded asset and path cache are not a canonical bijection");
+                }
+                const bool persistent = loaded->m_Data.m_Id.IsPersistent();
+                const AssetData* candidateData = nullptr;
+                if (persistent)
+                {
+                    ++persistentHandleCount;
+                    const auto currentId = m_ById.find(loaded->m_Data.m_Id);
+                    if (currentId == m_ById.end() || currentId->second != handle)
+                    {
+                        return fail(
+                            AssetManagerRebindPrepareError::CorruptCacheBijection,
+                            "loaded asset is missing its matching persistent-ID cache key");
+                    }
+                    const auto candidateId =
+                        registryState->m_ById.find(loaded->m_Data.m_Id);
+                    if (candidateId == registryState->m_ById.end())
+                    {
+                        return fail(
+                            AssetManagerRebindPrepareError::MissingLoadedIdentity,
+                            "candidate Registry removed a currently loaded identity");
+                    }
+                    candidateData = &registryState->m_Assets[candidateId->second];
+                }
+                else
+                {
+                    const auto candidatePath =
+                        registryState->m_ByPath.find(path.ToString());
+                    if (candidatePath == registryState->m_ByPath.end())
+                    {
+                        return fail(
+                            AssetManagerRebindPrepareError::
+                                IncompatibleTransientIdentity,
+                            "candidate Registry changed a transient asset path");
+                    }
+                    candidateData =
+                        &registryState->m_Assets[candidatePath->second];
+                    if (candidateData->m_Id.IsPersistent() ||
+                        candidateData->m_Path != loaded->m_Data.m_Path)
+                    {
+                        return fail(
+                            AssetManagerRebindPrepareError::
+                                IncompatibleTransientIdentity,
+                            "candidate Registry changed a transient asset identity");
+                    }
+                }
+                if (candidateData->m_Type != loaded->m_Type)
+                {
+                    return fail(
+                        AssetManagerRebindPrepareError::LoadedTypeChanged,
+                        "candidate Registry changed a loaded asset type");
+                }
+                for (const AssetHandle dependency : loaded->m_DependentHandles)
+                {
+                    const LoadedAsset* dependent = m_LoadedAssets.Resolve(dependency);
+                    bool dependencyPresent = false;
+                    if (dependent != nullptr)
+                    {
+                        if (dependent->m_Data.m_Id.IsPersistent())
+                        {
+                            dependencyPresent = registryState->m_ById.contains(
+                                dependent->m_Data.m_Id);
+                        }
+                        else
+                        {
+                            const auto candidateDependency =
+                                registryState->m_ByPath.find(
+                                    dependent->m_Data.m_Path.ToString());
+                            dependencyPresent =
+                                candidateDependency != registryState->m_ByPath.end() &&
+                                !registryState
+                                     ->m_Assets[candidateDependency->second]
+                                     .m_Id.IsPersistent() &&
+                                registryState
+                                        ->m_Assets[candidateDependency->second]
+                                        .m_Type == dependent->m_Type;
+                        }
+                    }
+                    if (!dependencyPresent)
+                    {
+                        return fail(
+                            AssetManagerRebindPrepareError::
+                                BrokenLoadedDependencyClosure,
+                            "candidate Registry breaks a loaded dependency closure");
+                    }
+                }
+                const auto [pathIt, pathInserted] =
+                    state->m_CandidateByPath.emplace(candidateData->m_Path, handle);
+                bool idInserted = true;
+                if (candidateData->m_Id.IsPersistent())
+                {
+                    idInserted = state->m_CandidateById
+                                     .emplace(candidateData->m_Id, handle)
+                                     .second;
+                }
+                (void)pathIt;
+                if (!pathInserted || !idInserted)
+                {
+                    return fail(
+                        AssetManagerRebindPrepareError::CorruptCacheBijection,
+                        "candidate cache keys are not unique");
+                }
+                state->m_LoadedAssetUpdates.push_back(LoadedAssetMetadataRebind{
+                    .m_Handle = handle,
+                    .m_CandidateData = *candidateData,
+                });
+                visitedHandles.push_back(handle);
+            }
+            if (visitedHandles.size() != m_LoadedAssets.GetLiveCount() ||
+                m_ById.size() != persistentHandleCount ||
+                state->m_CandidateById.size() != persistentHandleCount)
+            {
+                return fail(
+                    AssetManagerRebindPrepareError::CorruptCacheBijection,
+                    "AssetManager cache counts do not cover every loaded handle exactly once");
+            }
+            if (!state->m_Acquisition.has_value())
+            {
+                state->m_PreallocatedPermit = Ant::MakeUnique<AssetStateCommitPermit::State>();
+            }
+
+            registryState->m_PairedManagerPlan = state.Get();
+            registryState->m_PairedManagerDetach =
+                &PreparedAssetManagerRebind::DetachFromRegistryStateDestruction;
+            registryState->m_Phase = RegistryPublicationPhase::Paired;
+            return Ant::Result<
+                PreparedAssetManagerRebind,
+                AssetManagerRebindPrepareFailure>::Success(
+                PreparedAssetManagerRebind(std::move(state)));
+        }
+        catch (const std::bad_alloc&)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::AllocationFailed,
+                "compatible rebind allocation failed");
+        }
+        catch (const std::exception& exception)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::CorruptCacheBijection,
+                std::string("compatible rebind preparation threw: ") +
+                    exception.what());
+        }
+        catch (...)
+        {
+            return fail(
+                AssetManagerRebindPrepareError::CorruptCacheBijection,
+                "compatible rebind preparation threw");
+        }
+    }
+
+    AssetStateCommitPermitResult AssetManager::AcquirePreparedRebindCommitPermit(
+        AssetRegistry& registry,
+        PreparedAssetRegistryPublication&& registryPublication,
+        PreparedAssetManagerRebind&& managerRebind) noexcept
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return AssetStateCommitPermitResult{
+                .m_Status = AssetStateCommitPermitStatus::Busy,
+            };
+        }
+        const auto reject = [&registryPublication, &managerRebind](
+                                AssetStateCommitPermitStatus status) noexcept
+        {
+            managerRebind.m_State.Reset();
+            registryPublication.m_State.Reset();
+            return AssetStateCommitPermitResult{ .m_Status = status };
+        };
+        PreparedAssetRegistryPublication::State* registryState =
+            registryPublication.m_State.Get();
+        PreparedAssetManagerRebind::State* rebindState = managerRebind.m_State.Get();
+        if (registryState == nullptr || rebindState == nullptr ||
+            registryState->m_Phase != RegistryPublicationPhase::Paired ||
+            rebindState->m_Phase != PreparedManagerRebindPhase::Prepared)
+        {
+            return reject(AssetStateCommitPermitStatus::InvalidOrConsumedToken);
+        }
+        if (rebindState->m_Manager != this)
+        {
+            return reject(AssetStateCommitPermitStatus::WrongManager);
+        }
+        if (&registry != m_Registry || registryState->m_Destination != &registry ||
+            rebindState->m_Registry != &registry)
+        {
+            return reject(AssetStateCommitPermitStatus::WrongRegistry);
+        }
+        if (registryState->m_PairedManagerPlan != rebindState ||
+            rebindState->m_RegistryPublication != registryState)
+        {
+            return reject(AssetStateCommitPermitStatus::MismatchedPublication);
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive || (registry.IsMutationActive() && !rebindState->m_Acquisition.has_value()))
+        {
+            return reject(AssetStateCommitPermitStatus::Busy);
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return reject(AssetStateCommitPermitStatus::DeferredCleanupPending);
+        }
+        if (registry.GetRevision() != registryState->m_CapturedRevision ||
+            registry.GetExtractorConfigurationRevision() !=
+                registryState->m_CapturedConfigurationRevision)
+        {
+            return reject(AssetStateCommitPermitStatus::StaleRegistry);
+        }
+        if (m_MutationRevision != rebindState->m_CapturedManagerRevision)
+        {
+            return reject(AssetStateCommitPermitStatus::StaleManager);
+        }
+        if (!rebindState->m_Acquisition.has_value() && rebindState->m_PreallocatedPermit == nullptr)
+        {
+            return reject(AssetStateCommitPermitStatus::InvalidOrConsumedToken);
+        }
+
+        Ant::UniquePtr<AssetStateCommitPermit::State> permitState;
+        if (rebindState->m_Acquisition.has_value())
+        {
+            auto acquisitionPermit = AcquirePreparedAcquisitionCommitPermit(
+                std::move(*rebindState->m_Acquisition));
+            if (!acquisitionPermit.IsValid())
+            {
+                return reject(acquisitionPermit.m_Status);
+            }
+            permitState = std::move(acquisitionPermit.m_Permit.m_State);
+        }
+        else
+        {
+            auto registryLease = registry.AcquirePreparationLease(
+                registryState->m_CapturedRevision, registryState->m_CapturedConfigurationRevision);
+            if (!registryLease.IsValid())
+            {
+                return reject(AssetStateCommitPermitStatus::StaleRegistry);
+            }
+            permitState = std::move(rebindState->m_PreallocatedPermit);
+            permitState->m_RegistryLease = std::move(registryLease);
+            permitState->m_Manager = this;
+        }
+        rebindState->m_Phase = PreparedManagerRebindPhase::Permitted;
+        registryState->m_Phase = RegistryPublicationPhase::Permitted;
+        permitState->m_Rebind = std::move(managerRebind.m_State);
+        permitState->m_RegistryPublication =
+            std::move(registryPublication.m_State);
+        m_bOwnershipMutationActive = true;
+        m_bCommitPermitActive = true;
+        return AssetStateCommitPermitResult{
+            .m_Status = AssetStateCommitPermitStatus::PermitAcquired,
+            .m_Permit = AssetStateCommitPermit(std::move(permitState)),
+        };
+    }
+
     AssetManager::AssetManager(
         std::reference_wrapper<const AssetRegistry> registry,
         std::reference_wrapper<const AssetImporter> importer)
@@ -341,6 +1735,17 @@ namespace Ant::Asset
         m_bPermanentTeardown = true;
         m_bOwnershipMutationActive = true;
         m_ActiveLoadContext = nullptr;
+        {
+            DeferredDrainGuard deferredDrainGuard(m_bDeferredDrainActive);
+            for (const AssetHandle handle : m_DeferredRetiredReleases)
+            {
+                if (!ReleaseInternal(handle))
+                {
+                    std::terminate();
+                }
+            }
+            m_DeferredRetiredReleases.clear();
+        }
         InvalidateLoadedRuntimeHandles();
         m_ByPath.clear();
         m_ById.clear();
@@ -351,13 +1756,12 @@ namespace Ant::Asset
         std::reference_wrapper<const AssetRegistry> registry,
         std::reference_wrapper<const AssetImporter> importer)
     {
-        if (m_bPermanentTeardown)
+        if (RejectImporterOwnershipOperation())
         {
             return;
         }
-        if (m_bImporterExecutionActive)
+        if (m_bPermanentTeardown)
         {
-            m_bImporterOwnershipViolation = true;
             return;
         }
         if (m_ActiveLoadContext != nullptr)
@@ -365,6 +1769,10 @@ namespace Ant::Asset
             return;
         }
         if (m_bOwnershipMutationActive)
+        {
+            return;
+        }
+        if (!m_DeferredRetiredReleases.empty())
         {
             return;
         }
@@ -381,20 +1789,21 @@ namespace Ant::Asset
         m_Registry = &registry.get();
         m_Importer = &importer.get();
         m_RegistryRevision = registry.get().GetRevision();
+        m_MutationRevision = NextManagerRevision(m_MutationRevision);
     }
 
     AssetLoadResult AssetManager::Load(const AssetReference& reference)
     {
+        if (RejectImporterOwnershipOperation())
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage =
+                    "AssetManager::Load is not allowed during importer execution",
+            };
+        }
         if (m_bPermanentTeardown)
         {
             return AssetLoadResult{ .m_ErrorMessage = "AssetManager is tearing down" };
-        }
-        if (m_bImporterExecutionActive)
-        {
-            m_bImporterOwnershipViolation = true;
-            return AssetLoadResult{
-                .m_ErrorMessage = "AssetManager::Load is not allowed during importer execution",
-            };
         }
         if (m_ActiveLoadContext != nullptr)
         {
@@ -406,6 +1815,12 @@ namespace Ant::Asset
         {
             return AssetLoadResult{
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
+            };
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager has deferred retired acquisitions",
             };
         }
         if (!IsRegistryRevisionCurrent(m_RegistryRevision))
@@ -426,6 +1841,7 @@ namespace Ant::Asset
         if (result.IsValid())
         {
             transaction.Commit();
+            m_MutationRevision = NextManagerRevision(m_MutationRevision);
         }
         return result;
     }
@@ -496,16 +1912,16 @@ namespace Ant::Asset
 
     AssetLoadResult AssetManager::Load(const AssetPath& path)
     {
+        if (RejectImporterOwnershipOperation())
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage =
+                    "AssetManager::Load is not allowed during importer execution",
+            };
+        }
         if (m_bPermanentTeardown)
         {
             return AssetLoadResult{ .m_ErrorMessage = "AssetManager is tearing down" };
-        }
-        if (m_bImporterExecutionActive)
-        {
-            m_bImporterOwnershipViolation = true;
-            return AssetLoadResult{
-                .m_ErrorMessage = "AssetManager::Load is not allowed during importer execution",
-            };
         }
         if (m_ActiveLoadContext != nullptr)
         {
@@ -517,6 +1933,12 @@ namespace Ant::Asset
         {
             return AssetLoadResult{
                 .m_ErrorMessage = "AssetManager::Load is not allowed while an ownership mutation is active",
+            };
+        }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return AssetLoadResult{
+                .m_ErrorMessage = "AssetManager has deferred retired acquisitions",
             };
         }
         if (!IsRegistryRevisionCurrent(m_RegistryRevision))
@@ -546,13 +1968,15 @@ namespace Ant::Asset
         if (result.IsValid())
         {
             transaction.Commit();
+            m_MutationRevision = NextManagerRevision(m_MutationRevision);
         }
         return result;
     }
 
     Ant::SharedPtr<StaticMeshAsset> AssetManager::ResolveStaticMesh(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -562,7 +1986,8 @@ namespace Ant::Asset
 
     Ant::SharedPtr<MaterialAsset> AssetManager::ResolveMaterial(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -572,7 +1997,8 @@ namespace Ant::Asset
 
     Ant::SharedPtr<TextureAsset> AssetManager::ResolveTexture(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -580,9 +2006,10 @@ namespace Ant::Asset
         return asset != nullptr && asset->m_Type == AssetType::Texture ? asset->m_Texture : nullptr;
     }
 
-    Ant::SharedPtr<Ant::Serialization::SceneDocument> AssetManager::ResolveSceneDocument(AssetHandle handle) const noexcept
+    Ant::SharedPtr<const Ant::Serialization::SceneDocument> AssetManager::ResolveSceneDocument(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return nullptr;
         }
@@ -592,7 +2019,7 @@ namespace Ant::Asset
 
     AssetHandle AssetManager::FindLoadedHandle(const AssetPath& path) const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || m_bDeferredDrainActive)
         {
             return {};
         }
@@ -606,7 +2033,8 @@ namespace Ant::Asset
 
     AssetReference AssetManager::GetAssetReference(AssetHandle handle) const
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return {};
         }
@@ -627,13 +2055,13 @@ namespace Ant::Asset
 
     bool AssetManager::Release(AssetHandle handle)
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (RejectImporterOwnershipOperation())
         {
             return false;
         }
-        if (m_bImporterExecutionActive)
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
-            m_bImporterOwnershipViolation = true;
             return false;
         }
         if (m_ActiveLoadContext != nullptr)
@@ -644,9 +2072,18 @@ namespace Ant::Asset
         {
             return false;
         }
+        if (!m_DeferredRetiredReleases.empty())
+        {
+            return false;
+        }
 
         OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
-        return ReleaseInternal(handle);
+        const bool released = ReleaseInternal(handle);
+        if (released)
+        {
+            m_MutationRevision = NextManagerRevision(m_MutationRevision);
+        }
+        return released;
     }
 
     bool AssetManager::ReleaseInternal(AssetHandle handle) noexcept
@@ -678,7 +2115,8 @@ namespace Ant::Asset
 
     bool AssetManager::IsLoaded(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return false;
         }
@@ -687,16 +2125,99 @@ namespace Ant::Asset
 
     std::size_t AssetManager::GetLoadedCount() const noexcept
     {
-        if (m_bPermanentTeardown)
+        if (m_bPermanentTeardown || m_bDeferredDrainActive)
         {
             return 0;
         }
         return m_LoadedAssets.GetLiveCount() - GetTentativeLoadedCount();
     }
 
+    std::uint64_t AssetManager::GetMutationRevision() const noexcept
+    {
+        return m_MutationRevision;
+    }
+
+    bool AssetManager::HasDeferredRetiredReleases() const noexcept
+    {
+        return !m_bPermanentTeardown && !m_bDeferredDrainActive &&
+            !m_DeferredRetiredReleases.empty();
+    }
+
+    void AssetManager::DrainDeferredRetiredReleases() noexcept
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return;
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive || m_DeferredRetiredReleases.empty())
+        {
+            return;
+        }
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+        DeferredDrainGuard deferredDrainGuard(m_bDeferredDrainActive);
+        for (const AssetHandle handle : m_DeferredRetiredReleases)
+        {
+            const bool released = ReleaseInternal(handle);
+            if (!released)
+            {
+                std::terminate();
+            }
+        }
+        m_DeferredRetiredReleases.clear();
+    }
+
+    void AssetManager::RetireLedgerForTeardown(
+        AssetAcquisitionLedger&& ledger) noexcept
+    {
+        if (RejectImporterOwnershipOperation())
+        {
+            return;
+        }
+        if (m_bPermanentTeardown ||
+            m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive ||
+            m_bCommitPermitActive)
+        {
+            return;
+        }
+        AssetAcquisitionLedger::State* state = ledger.m_State.Get();
+        if (state == nullptr)
+        {
+            return;
+        }
+        if (state->m_Manager != this || state->m_bRetired)
+        {
+            std::terminate();
+        }
+        OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+        DeferredDrainGuard deferredDrainGuard(m_bDeferredDrainActive);
+        if (state->m_Scene.has_value() &&
+            !ReleaseInternal(state->m_Scene->m_Handle))
+        {
+            std::terminate();
+        }
+        for (const AssetAcquisitionRecord& dependency : state->m_Dependencies)
+        {
+            if (!ReleaseInternal(dependency.m_Handle))
+            {
+                std::terminate();
+            }
+        }
+        const bool wasNonEmpty =
+            state->m_Kind != AssetAcquisitionLedgerKind::Empty;
+        state->m_bRetired = true;
+        ledger.m_State.Reset();
+        if (wasNonEmpty)
+        {
+            m_MutationRevision = NextManagerRevision(m_MutationRevision);
+        }
+    }
+
     std::uint32_t AssetManager::GetReferenceCountForTesting(AssetHandle handle) const noexcept
     {
-        if (m_bPermanentTeardown || IsTentativeHandle(handle))
+        if (m_bPermanentTeardown || m_bDeferredDrainActive ||
+            IsTentativeHandle(handle))
         {
             return 0;
         }
@@ -708,7 +2229,11 @@ namespace Ant::Asset
         AssetHandle handle,
         std::uint32_t referenceCount) noexcept
     {
-        if (m_bPermanentTeardown || m_bImporterExecutionActive ||
+        if (RejectImporterOwnershipOperation())
+        {
+            return false;
+        }
+        if (m_bPermanentTeardown ||
             m_ActiveLoadContext != nullptr || m_bOwnershipMutationActive || referenceCount == 0 ||
             IsTentativeHandle(handle))
         {
@@ -720,11 +2245,26 @@ namespace Ant::Asset
             return false;
         }
         asset->m_ReferenceCount = referenceCount;
+        m_MutationRevision = NextManagerRevision(m_MutationRevision);
+        return true;
+    }
+
+    bool AssetManager::RejectImporterOwnershipOperation() noexcept
+    {
+        if (!m_bImporterExecutionActive)
+        {
+            return false;
+        }
+        m_bImporterOwnershipViolation = true;
         return true;
     }
 
     std::size_t AssetManager::GetPathCacheEntryCountForTesting() const noexcept
     {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive)
+        {
+            return 0;
+        }
         return static_cast<std::size_t>(std::count_if(
             m_ByPath.begin(),
             m_ByPath.end(),
@@ -736,6 +2276,10 @@ namespace Ant::Asset
 
     std::size_t AssetManager::GetIdCacheEntryCountForTesting() const noexcept
     {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive)
+        {
+            return 0;
+        }
         return static_cast<std::size_t>(std::count_if(
             m_ById.begin(),
             m_ById.end(),
@@ -800,6 +2344,10 @@ namespace Ant::Asset
             return MakeRegistryChangedFailure();
         }
 
+        if (!registryData.m_SourceContentError.empty())
+        {
+            return AssetLoadResult{ .m_ErrorMessage = registryData.m_SourceContentError };
+        }
         const AssetData data = registryData;
 
         if (data.m_Id.IsPersistent())

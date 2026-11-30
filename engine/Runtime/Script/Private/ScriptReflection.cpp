@@ -33,12 +33,13 @@ namespace Ant::Script
             "ActorComponent");
         type.SetConstructible(true);
         type.AddProperty(
-            Ant::Reflection::PropertyInfo::Create<ScriptComponent, std::string>(
+            Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<ScriptComponent, std::string>(
                 "ScriptName",
                 Ant::Reflection::PropertyValueType::String,
                 Ant::Reflection::PropertyFlags::Editable
                     | Ant::Reflection::PropertyFlags::Serializable
                     | Ant::Reflection::PropertyFlags::ScriptVisible,
+                Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
                 [](const ScriptComponent& component)
                 {
                     return component.GetScriptName();
@@ -46,6 +47,14 @@ namespace Ant::Script
                 [](ScriptComponent& component, const std::string& scriptName)
                 {
                     component.SetScriptName(scriptName);
+                },
+                Ant::Reflection::PreparedPropertyWriteAccess<
+                    ScriptComponent,
+                    std::string>{
+                    .m_CaptureAuthorization =
+                        &ScriptComponent::
+                            CapturePreparedScriptNameAuthorization,
+                    .m_Apply = &ScriptComponent::ApplyPreparedScriptName,
                 },
                 Ant::Reflection::PropertyEditorMetadata{
                     .m_DisplayName = "Script Name",

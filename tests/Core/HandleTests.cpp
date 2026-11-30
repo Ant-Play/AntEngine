@@ -18,6 +18,7 @@ namespace
     };
     using TestHandle = Ant::Core::Handle<TestHandleTag>;
     using TestHandleTable = Ant::Core::HandleTable<int, TestHandleTag>;
+    using TestDetachedInsertionBatch = TestHandleTable::DetachedInsertionBatch;
 
     static_assert(!std::is_copy_constructible_v<TestHandleTable>);
     static_assert(!std::is_copy_assignable_v<TestHandleTable>);
@@ -26,6 +27,12 @@ namespace
     static_assert(noexcept(std::declval<TestHandleTable&>().Remove(TestHandle{})));
     static_assert(noexcept(std::declval<TestHandleTable&>().Clear()));
     static_assert(noexcept(std::declval<TestHandleTable&>().DestroyAll()));
+    static_assert(!std::is_copy_constructible_v<TestDetachedInsertionBatch>);
+    static_assert(!std::is_copy_assignable_v<TestDetachedInsertionBatch>);
+    static_assert(std::is_nothrow_move_constructible_v<TestDetachedInsertionBatch>);
+    static_assert(std::is_nothrow_move_assignable_v<TestDetachedInsertionBatch>);
+    static_assert(noexcept(std::declval<TestDetachedInsertionBatch&>().Publish()));
+    static_assert(noexcept(std::declval<TestDetachedInsertionBatch&>().Abort()));
 
     class RecordingReferenceCollector final : public Ant::Core::ReferenceCollector
     {
@@ -531,6 +538,112 @@ TEST_CASE("HandleTable growth does not relocate existing payloads", "[Core][Hand
     CHECK(table.Resolve(first)->m_Value == 7);
     CHECK(table.Resolve(second)->m_Value == 9);
     CHECK(table.GetLiveCount() == 2);
+}
+
+TEST_CASE("HandleTable detached insertion exposes final handles without publishing", "[Core][Handle][DetachedInsertion]")
+{
+    TestHandleTable table;
+    const TestHandle stable = table.Emplace(10);
+    const TestHandle recycled = table.Emplace(20);
+    REQUIRE(table.Remove(recycled));
+    const int* stableAddress = table.Resolve(stable);
+    REQUIRE(stableAddress != nullptr);
+
+    auto batch = table.PrepareDetachedInsertionBatch();
+    const TestHandle preparedRecycled = batch.Emplace(21);
+    const TestHandle preparedFresh = batch.Emplace(30);
+
+    CHECK(batch.IsPrepared());
+    CHECK(batch.IsCurrent());
+    CHECK(preparedRecycled.m_Index == recycled.m_Index);
+    CHECK(preparedRecycled.m_Generation == recycled.m_Generation + 1);
+    CHECK(preparedFresh.m_Index == 2);
+    CHECK(preparedFresh.m_Generation == 1);
+    CHECK(table.GetLiveCount() == 1);
+    CHECK(table.Resolve(preparedRecycled) == nullptr);
+    CHECK(table.Resolve(preparedFresh) == nullptr);
+    REQUIRE(batch.ResolvePrepared(preparedRecycled) != nullptr);
+    REQUIRE(batch.ResolvePrepared(preparedFresh) != nullptr);
+    CHECK(*batch.ResolvePrepared(preparedRecycled) == 21);
+    CHECK(*batch.ResolvePrepared(preparedFresh) == 30);
+    CHECK(table.Resolve(stable) == stableAddress);
+    CHECK(*table.Resolve(stable) == 10);
+
+    REQUIRE(batch.Publish());
+    CHECK_FALSE(batch.IsPrepared());
+    CHECK_FALSE(batch.Publish());
+    CHECK(table.GetLiveCount() == 3);
+    CHECK(table.Resolve(stable) == stableAddress);
+    REQUIRE(table.Resolve(preparedRecycled) != nullptr);
+    REQUIRE(table.Resolve(preparedFresh) != nullptr);
+    CHECK(*table.Resolve(preparedRecycled) == 21);
+    CHECK(*table.Resolve(preparedFresh) == 30);
+}
+
+TEST_CASE("HandleTable detached insertion abort preserves exact future handles", "[Core][Handle][DetachedInsertion]")
+{
+    TestHandleTable table;
+    TestHandleTable twin;
+    const TestHandle stable = table.Emplace(10);
+    const TestHandle twinStable = twin.Emplace(10);
+    const TestHandle recycled = table.Emplace(20);
+    const TestHandle twinRecycled = twin.Emplace(20);
+    REQUIRE(table.Remove(recycled));
+    REQUIRE(twin.Remove(twinRecycled));
+    const int* stableAddress = table.Resolve(stable);
+    REQUIRE(stableAddress != nullptr);
+
+    auto batch = table.PrepareDetachedInsertionBatch();
+    REQUIRE(batch.Emplace(21).IsValid());
+    REQUIRE(batch.Emplace(30).IsValid());
+    batch.Abort();
+
+    CHECK_FALSE(batch.IsPrepared());
+    CHECK(table.GetLiveCount() == twin.GetLiveCount());
+    CHECK(table.Resolve(stable) == stableAddress);
+    REQUIRE(twin.Resolve(twinStable) != nullptr);
+    const TestHandle afterAbortRecycled = table.Emplace(21);
+    const TestHandle twinAfterRecycled = twin.Emplace(21);
+    const TestHandle afterAbortFresh = table.Emplace(30);
+    const TestHandle twinAfterFresh = twin.Emplace(30);
+    CHECK(afterAbortRecycled == twinAfterRecycled);
+    CHECK(afterAbortFresh == twinAfterFresh);
+    CHECK(table.GetLiveCount() == twin.GetLiveCount());
+    CHECK(table.Resolve(stable) == stableAddress);
+}
+
+TEST_CASE("HandleTable detached insertion becomes stale after live mutation", "[Core][Handle][DetachedInsertion]")
+{
+    TestHandleTable table;
+    const TestHandle existing = table.Emplace(10);
+    auto batch = table.PrepareDetachedInsertionBatch();
+    const TestHandle prepared = batch.Emplace(20);
+    REQUIRE(prepared.IsValid());
+
+    const TestHandle intervening = table.Emplace(30);
+    REQUIRE(intervening.IsValid());
+    CHECK_FALSE(batch.IsCurrent());
+    CHECK_FALSE(batch.Publish());
+    CHECK(table.GetLiveCount() == 2);
+    CHECK(table.Resolve(existing) != nullptr);
+    CHECK(table.Resolve(intervening) != nullptr);
+    CHECK(prepared == intervening);
+    CHECK(*table.Resolve(prepared) == 30);
+}
+
+TEST_CASE("HandleTable detached insertion remains valid across token moves", "[Core][Handle][DetachedInsertion]")
+{
+    TestHandleTable table;
+    auto source = table.PrepareDetachedInsertionBatch();
+    const TestHandle prepared = source.Emplace(42);
+    REQUIRE(prepared.IsValid());
+
+    TestDetachedInsertionBatch destination = std::move(source);
+    CHECK_FALSE(source.IsPrepared());
+    CHECK(destination.IsPrepared());
+    REQUIRE(destination.Publish());
+    REQUIRE(table.Resolve(prepared) != nullptr);
+    CHECK(*table.Resolve(prepared) == 42);
 }
 
 TEST_CASE("HandleTable reuses slots after explicit destruction", "[Core][Handle][Lifetime]")

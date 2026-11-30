@@ -153,6 +153,8 @@ namespace Ant::Render
             }
 
             primitive.SetMaterial(material);
+            primitive.m_AlbedoTexture = std::move(albedoTexture);
+            primitive.AddDirtyFlag(RenderPrimitiveDirtyFlags::Material);
             primitive.m_MaterialResource = std::move(materialResource);
             primitive.m_MaterialBaseColor = primitive.m_MaterialResource->GetBaseColor();
             primitive.m_MaterialRevision = materialRevision;
@@ -371,6 +373,7 @@ namespace Ant::Render
 
                             const bool bNeedsMaterialRebuild =
                                 primitive->m_Material != materialAsset ||
+                                primitive->m_AlbedoTexture != albedoTexture ||
                                 primitive->m_MaterialRevision != staticMeshComponent->GetMaterialRevision() ||
                                 primitive->m_MaterialResource == nullptr ||
                                 !primitive->m_MaterialResource->IsValid();
@@ -404,6 +407,10 @@ namespace Ant::Render
                                         actor.GetDebugLabel(),
                                         transformRevision);
                                 }
+                            }
+                            else
+                            {
+                                primitive->m_PreviousLocalToWorld = primitive->m_LocalToWorld;
                             }
                         }
 

@@ -2,13 +2,15 @@ add_executable(AntEditor
   src/AntEditorDemoScene.h
   src/AntEditorListener.h
   src/AntEditorRunMode.h
+  src/AntEditorSceneCommands.cpp
+  src/AntEditorSceneCommands.h
+  src/AntEditorCommandValues.cpp
+  src/AntEditorCommandValues.h
   src/Main.cpp
 )
 
 if(MSVC)
-  target_link_options(AntEditor PRIVATE
-    /MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/AntEditor.manifest
-  )
+  target_sources(AntEditor PRIVATE AntEditor.manifest)
 endif()
 
 target_compile_definitions(AntEditor PRIVATE
@@ -41,7 +43,7 @@ if(ANT_BUILD_TESTS)
     "\\[Display\\]\\[LogEngineLoop\\] Engine loop exited\r?\n\\[Display\\]\\[LogCore\\] Shutdown memory summary: live=[0-9]+ peak=[0-9]+ allocations=[0-9]+ frees=[0-9]+"
   )
   set(ANT_EDITOR_SMOKE_OUTPUT_REGEX
-    "\\[Display\\]\\[LogAntEditor\\] AntEditor context created\r?\n\\[Display\\]\\[LogAssetRegistry\\] Asset scan complete: project=SampleProject roots=1 scanned=4 registered=4 diagnostics=0 warnings=0 duplicates=0\r?\n\\[Display\\]\\[LogAntEditor\\] Project opened: SampleProject\r?\n\\[Display\\]\\[LogAntEditor\\] Asset Browser registry entries: 4 diagnostics=0\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
+    "\\[Display\\]\\[LogAntEditor\\] Scene document opened: Startup\\.antscene actors=1\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor panels registered\r?\n\\[Display\\]\\[LogAntEditor\\] AntEditor shutdown complete\r?\n${ANT_MEMORY_SUMMARY_OUTPUT_REGEX}"
   )
 
   add_test(NAME AntEditorSmoke COMMAND AntEditor --smoke)
@@ -96,15 +98,32 @@ endif()
   )
 
   add_test(
-    NAME AntEditorMissingDemoAssets
+    NAME AntEditorMissingStartupScene
     COMMAND "${CMAKE_COMMAND}"
       "-DANT_INVALID_PROJECT_EXECUTABLE=$<TARGET_FILE:AntEditor>"
       "-DANT_INVALID_PROJECT_ARGUMENT=--project=${PROJECT_SOURCE_DIR}/tests/Fixtures/MissingDemoAssetsProject/MissingDemoAssets.antproject"
-      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to load editor demo mesh"
+      "-DANT_INVALID_PROJECT_DIAGNOSTIC=Failed to open startup scene"
       -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyInvalidProject.cmake"
   )
 
+  add_test(NAME AntEditorSceneCommands
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEDITOR=$<TARGET_FILE:AntEditor>"
+      "-DSAMPLE_PROJECT=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
+      "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifySceneCommands.cmake")
+
   if(WIN32)
+    foreach(backend IN ITEMS d3d12 null)
+      add_test(NAME AntEditorAuthoredSceneRender_${backend}
+        COMMAND "${CMAKE_COMMAND}"
+          "-DEDITOR=$<TARGET_FILE:AntEditor>"
+          "-DSAMPLE_PROJECT=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
+          "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+          "-DRENDER_RHI=${backend}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifySceneCommands.cmake")
+    endforeach()
+
     foreach(smoke_failure_stage IN ITEMS
         sync-world
         viewport-allocation

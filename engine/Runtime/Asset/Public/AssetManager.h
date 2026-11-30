@@ -4,12 +4,15 @@
 #include "AssetImporter.h"
 #include "AssetRegistry.h"
 #include "Handles/HandleTable.h"
+#include "PreparedAssetAcquisition.h"
+#include "PreparedAssetManagerRebind.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace Ant::Asset
 {
@@ -49,13 +52,39 @@ namespace Ant::Asset
         [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept;
-        [[nodiscard]] Ant::SharedPtr<Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<const Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
         [[nodiscard]] AssetHandle FindLoadedHandle(const AssetPath& path) const noexcept;
         [[nodiscard]] AssetReference GetAssetReference(AssetHandle handle) const;
 
         [[nodiscard]] bool Release(AssetHandle handle);
+        [[nodiscard]] AssetAcquisitionPreparation PrepareAcquisitionReplacement(
+            AssetAcquisitionBatchRequest request);
+        // Publish edited bytes with the new dependency ledger. The commit hook updates
+        // the registered dependencies and the snapshot behind any existing scene handle.
+        [[nodiscard]] AssetAcquisitionPreparation PrepareSceneContentUpdate(
+            AssetRegistry& registry, AssetAcquisitionBatchRequest request);
+        [[nodiscard]] AssetAcquisitionPreparation
+        PreparePathlessSceneDependencyAcquisitionReplacement(
+            PathlessSceneDependencyAcquisitionRequest request);
+        [[nodiscard]] Ant::Result<
+            PreparedAssetManagerRebind,
+            AssetManagerRebindPrepareFailure>
+        PrepareCompatibleRebind(
+            PreparedAssetRegistryPublication& registryPublication,
+            AssetManagerRebindRequest request = {});
+        [[nodiscard]] AssetStateCommitPermitResult
+        AcquirePreparedAcquisitionCommitPermit(
+            PreparedAssetAcquisitionPublication&& prepared) noexcept;
+        [[nodiscard]] AssetStateCommitPermitResult AcquirePreparedRebindCommitPermit(
+            AssetRegistry& registry,
+            PreparedAssetRegistryPublication&& registryPublication,
+            PreparedAssetManagerRebind&& managerRebind) noexcept;
+        [[nodiscard]] bool HasDeferredRetiredReleases() const noexcept;
+        void DrainDeferredRetiredReleases() noexcept;
+        void RetireLedgerForTeardown(AssetAcquisitionLedger&& ledger) noexcept;
         [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
+        [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept;
         // Test-only state inspection; production ownership behavior remains unchanged.
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
         [[nodiscard]] bool SetReferenceCountForTesting(
@@ -66,6 +95,12 @@ namespace Ant::Asset
 
     private:
         class AssetLoadTransaction;
+        class PreparedAcquisitionBuilder;
+
+        [[nodiscard]] AssetAcquisitionPreparation PrepareAcquisition(
+            AssetAcquisitionBatchRequest request,
+            AssetRegistry* sceneUpdateRegistry,
+            const PreparedAssetRegistryPublication* additiveCandidate);
 
         [[nodiscard]] AssetLoadResult LoadReference(
             const AssetReference& reference,
@@ -78,6 +113,7 @@ namespace Ant::Asset
         [[nodiscard]] bool IsRegistryRevisionCurrent(std::uint64_t expectedRevision) const noexcept;
         [[nodiscard]] AssetLoadResult MakeRegistryChangedFailure() const;
         [[nodiscard]] bool ReleaseInternal(AssetHandle handle) noexcept;
+        [[nodiscard]] bool RejectImporterOwnershipOperation() noexcept;
         void InvalidateLoadedRuntimeHandles() noexcept;
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 
@@ -91,6 +127,14 @@ namespace Ant::Asset
         bool m_bOwnershipMutationActive = false;
         bool m_bImporterExecutionActive = false;
         bool m_bImporterOwnershipViolation = false;
+        bool m_bCommitPermitActive = false;
+        bool m_bDeferredDrainActive = false;
         bool m_bPermanentTeardown = false;
+        std::uint64_t m_MutationRevision = 1;
+        std::vector<AssetHandle> m_DeferredRetiredReleases;
+
+        friend class PreparedAssetAcquisitionPublication;
+        friend class PreparedAssetManagerRebind;
+        friend class AssetStateCommitPermit;
     };
 }

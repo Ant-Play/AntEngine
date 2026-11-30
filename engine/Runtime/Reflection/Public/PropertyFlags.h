@@ -4,6 +4,13 @@
 
 namespace Ant::Reflection
 {
+    enum class PropertyTransactionPolicy : std::uint8_t
+    {
+        NotTransactional,
+        AutomaticValue,
+        CustomChange,
+    };
+
     enum class PropertyFlags : std::uint32_t
     {
         None = 0,

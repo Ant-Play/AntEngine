@@ -9,12 +9,14 @@
 #include "Math/Color.h"
 #include "Math/Transform.h"
 #include "Math/Vector.h"
+#include "Identifiers/SceneObjectId.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 
@@ -96,6 +98,17 @@ TEST_CASE(
     STATIC_REQUIRE_FALSE(std::is_move_assignable_v<Ant::Reflection::TypeRegistry>);
 }
 
+TEST_CASE(
+    "Reflection consumes the Core SceneObjectId value without a Scene module dependency",
+    "[Reflection][SceneObjectId]")
+{
+    const auto parsed = Ant::Scene::SceneObjectId::Parse(
+        "00112233-4455-6677-8899-aabbccddeeff");
+
+    REQUIRE(parsed.HasValue());
+    CHECK(parsed.GetValue().ToString() == "00112233-4455-6677-8899-aabbccddeeff");
+}
+
 TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate names", "[Reflection]")
 {
     Ant::Reflection::TypeRegistry registry;
@@ -109,6 +122,7 @@ TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate nam
         "Label",
         Ant::Reflection::PropertyValueType::String,
         Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+        Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
         [](const ReflectionFixture& fixture) { return fixture.m_Label; },
         [](ReflectionFixture& fixture, const std::string& label) { fixture.SetLabel(label); },
         Ant::Reflection::PropertyEditorMetadata{
@@ -119,6 +133,7 @@ TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate nam
         "Location",
         Ant::Reflection::PropertyValueType::Vector3,
         Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+        Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
         [](const ReflectionFixture& fixture) { return fixture.m_Location; },
         [](ReflectionFixture& fixture, const Ant::Math::Vector3& location) { fixture.SetLocation(location); },
         Ant::Reflection::PropertyEditorMetadata{
@@ -129,6 +144,7 @@ TEST_CASE("TypeRegistry registers reflected properties and rejects duplicate nam
         "Revision",
         Ant::Reflection::PropertyValueType::UInt64,
         Ant::Reflection::PropertyFlags::Transient | Ant::Reflection::PropertyFlags::ReadOnly,
+        Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
         [](const ReflectionFixture& fixture) { return fixture.m_Revision; },
         Ant::Reflection::PropertyEditorMetadata{
             .m_DisplayName = "Revision",
@@ -315,10 +331,13 @@ TEST_CASE("PropertyValue supports M8 primitive math reference values and rejects
     CHECK(assetReference.GetType() == Ant::Reflection::PropertyValueType::AssetReference);
     CHECK(assetReference.AsAssetReference().m_Path == "asset://Materials/Checker.antmat");
 
+    const auto parsedObjectId = Ant::Scene::SceneObjectId::Parse(
+        "10112233-4455-6677-8899-aabbccddeeff");
+    REQUIRE(parsedObjectId.HasValue());
     const Ant::Reflection::PropertyValue objectReference =
-        Ant::Reflection::PropertyValue::FromSceneObjectReference(7, "StaticMeshComponent");
+        Ant::Reflection::PropertyValue::FromSceneObjectReference(parsedObjectId.GetValue());
     CHECK(objectReference.GetType() == Ant::Reflection::PropertyValueType::SceneObjectReference);
-    CHECK(objectReference.AsSceneObjectReference().m_Id == 7);
+    CHECK(objectReference.AsSceneObjectReference().m_Id == parsedObjectId.GetValue());
 
     CHECK_THROWS_AS(boolValue.AsString(), std::bad_variant_access);
 }
@@ -403,5 +422,20 @@ TEST_CASE("Reflection public headers remain runtime-core only", "[Reflection][So
             INFO(entry.path().string() + " must not contain " + forbiddenToken);
             CHECK(source.find(forbiddenToken) == std::string::npos);
         }
+    }
+
+    const std::string reflectionCMake =
+        ReadWholeFile(publicDir.parent_path() / "CMakeLists.txt");
+    CHECK(reflectionCMake.find("Ant::Core") != std::string::npos);
+    for (const std::string_view forbiddenDependency : {
+             "Ant::Scene",
+             "Ant::Asset",
+             "Ant::Script",
+             "Ant::Serialization",
+             "Ant::Editor",
+         })
+    {
+        INFO("AntReflection must not link " << forbiddenDependency);
+        CHECK(reflectionCMake.find(forbiddenDependency) == std::string::npos);
     }
 }

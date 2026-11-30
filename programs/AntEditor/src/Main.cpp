@@ -1,5 +1,6 @@
 #include "AntEditorListener.h"
 #include "AntEditorRunMode.h"
+#include "AntEditorSceneCommands.h"
 #include "EngineLoop.h"
 #include "Logging/Log.h"
 #include "Logging/LogCommand.h"
@@ -74,14 +75,17 @@ int main(int argc, char** argv)
 {
     try
     {
+        const Ant::Editor::AntEditorRunMode runMode = Ant::Editor::ResolveAntEditorRunMode(argc, argv);
+        if (runMode.m_SceneCommands)
+        {
+            return Ant::Editor::RunSceneCommands(runMode);
+        }
 #if defined(_WIN32)
         Ant::D3D12::RegisterD3D12Backend();
 #endif
         Ant::NullRHI::RegisterNullBackend();
         Ant::Core::Debug::SetDiagnosticsReportHandler(WriteAntEditorDiagnosticsReport);
 
-        const Ant::Editor::AntEditorRunMode runMode =
-            Ant::Editor::ResolveAntEditorRunMode(argc, argv);
         if (!runMode.m_ErrorMessage.empty())
         {
             ANT_LOG(LogAntEditor, Error, "Invalid run mode: {}", runMode.m_ErrorMessage);

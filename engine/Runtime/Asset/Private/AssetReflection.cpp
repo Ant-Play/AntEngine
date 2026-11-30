@@ -40,6 +40,7 @@ namespace Ant::Asset
             "Path",
             Ant::Reflection::PropertyValueType::String,
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            Ant::Reflection::PropertyTransactionPolicy::AutomaticValue,
             [](const void* object)
             {
                 const auto& reference = *static_cast<const AssetReference*>(object);
@@ -49,7 +50,14 @@ namespace Ant::Asset
             [](void* object, const Ant::Reflection::PropertyValue& value)
             {
                 auto& reference = *static_cast<AssetReference*>(object);
-                reference = AssetReference(value.AsString());
+                Ant::Result<AssetReference, std::string> parsed =
+                    AssetReference::Parse(value.AsString());
+                if (!parsed.HasValue())
+                {
+                    return Ant::Reflection::PropertyAccessResult::Failure(
+                        parsed.GetError());
+                }
+                reference = std::move(parsed.GetValue());
                 return Ant::Reflection::PropertyAccessResult::Success();
             },
             Ant::Reflection::PropertyEditorMetadata{
@@ -67,6 +75,7 @@ namespace Ant::Asset
             "BaseColor",
             Ant::Reflection::PropertyValueType::LinearColor,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const MaterialAsset& material) { return material.GetBaseColor(); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Base Color",
@@ -76,6 +85,7 @@ namespace Ant::Asset
             "DebugName",
             Ant::Reflection::PropertyValueType::String,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const MaterialAsset& material) { return material.GetDebugName(); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Debug Name",
@@ -92,6 +102,7 @@ namespace Ant::Asset
             "Width",
             Ant::Reflection::PropertyValueType::UInt64,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const TextureAsset& texture) { return static_cast<std::uint64_t>(texture.GetWidth()); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Width",
@@ -101,6 +112,7 @@ namespace Ant::Asset
             "Height",
             Ant::Reflection::PropertyValueType::UInt64,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const TextureAsset& texture) { return static_cast<std::uint64_t>(texture.GetHeight()); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Height",
@@ -117,6 +129,7 @@ namespace Ant::Asset
             "VertexCount",
             Ant::Reflection::PropertyValueType::UInt64,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const StaticMeshAsset& mesh) { return static_cast<std::uint64_t>(mesh.GetVertexCount()); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Vertex Count",
@@ -126,6 +139,7 @@ namespace Ant::Asset
             "IndexCount",
             Ant::Reflection::PropertyValueType::UInt64,
             Ant::Reflection::PropertyFlags::Serializable | Ant::Reflection::PropertyFlags::ReadOnly,
+            Ant::Reflection::PropertyTransactionPolicy::NotTransactional,
             [](const StaticMeshAsset& mesh) { return static_cast<std::uint64_t>(mesh.GetIndexCount()); },
             Ant::Reflection::PropertyEditorMetadata{
                 .m_DisplayName = "Index Count",

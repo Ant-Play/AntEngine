@@ -164,6 +164,49 @@ TEST_CASE("Transform FromMatrix preserves negative scale matrices", "[Math][Tran
     CHECK(roundTrip.ToMatrix().TransformPoint(vector).IsNearlyEqual(transform.ToMatrix().TransformPoint(vector)));
 }
 
+TEST_CASE("Editing a rotation after matrix decomposition preserves mirrored scale", "[Math][Transform]")
+{
+    using namespace Ant::Math;
+    const Vector3 position(3.0, 4.0, 5.0);
+    const auto rotation = Quaternion::FromAxisAngleDegrees(Vector3(1.0, -2.0, 3.0).Normalized(), 79.0);
+    const auto editedRotation = Quaternion::FromAxisAngleDegrees(Vector3::UnitY(), 32.0);
+    const Vector3 signedScale(-2.0, 3.0, 4.0);
+    for (const Vector3 scale : {signedScale, Vector3(2.0, -3.0, 4.0),
+        Vector3(2.0, 3.0, -4.0), Vector3(-2.0, -3.0, -4.0)})
+    {
+        const auto matrix = Transform(position, rotation, scale).ToMatrix();
+        auto loaded = Transform::FromMatrix(matrix);
+        CHECK(loaded.GetScale().IsNearlyEqual(signedScale));
+        CHECK(loaded.GetRotation().IsNormalized());
+        const Transform pureRotation(Vector3::Zero(), loaded.GetRotation(), Vector3(1.0, 1.0, 1.0));
+        CHECK(pureRotation.ToMatrix().RotDeterminant() == Catch::Approx(1.0));
+        CHECK(Transform(position, loaded.GetRotation(), loaded.GetScale()).ToMatrix().IsNearlyEqual(matrix));
+
+        loaded.SetRotation(editedRotation);
+        const auto expected = Transform(position, editedRotation, signedScale).ToMatrix();
+        CHECK(loaded.ToMatrix().IsNearlyEqual(expected));
+        CHECK(loaded.ToMatrix().RotDeterminant() == Catch::Approx(-24.0));
+    }
+}
+
+TEST_CASE("Decomposition of collapsed axes retains the surviving transform directions", "[Math][Transform]")
+{
+    using namespace Ant::Math;
+    const auto rotation = Quaternion::FromAxisAngleDegrees(Vector3(1.0, 2.0, 3.0).Normalized(), 58.0);
+    for (const Vector3 scale : {Vector3(0.0, -3.0, 4.0), Vector3(-2.0, 0.0, 4.0),
+        Vector3(2.0, -3.0, 0.0), Vector3(0.0, 0.0, -4.0), Vector3(0.0, 3.0, 0.0),
+        Vector3(-2.0, 0.0, 0.0), Vector3::Zero()})
+    {
+        const auto matrix = Transform(Vector3::Zero(), rotation, scale).ToMatrix();
+        auto loaded = Transform::FromMatrix(matrix);
+        REQUIRE(loaded.IsValid());
+        CHECK(loaded.GetScale().IsNearlyEqual(Vector3(std::abs(scale.X()), std::abs(scale.Y()), std::abs(scale.Z()))));
+        loaded.SetRotation(loaded.GetRotation());
+        CHECK(loaded.ToMatrix().IsNearlyEqual(matrix));
+        CHECK(loaded.ToMatrix().RotDeterminant() == Catch::Approx(0.0).margin(1.0e-12));
+    }
+}
+
 TEST_CASE("Transform setters clear matrix override state", "[Math][Transform]")
 {
     Ant::Math::Transform transform = Ant::Math::Transform::FromMatrix(

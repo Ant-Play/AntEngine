@@ -489,23 +489,28 @@ namespace Ant::D3D12
             m_CurrentRenderViewport,
             bUseViewportClear,
             clearRect);
-        m_bRenderPassActive = true;
-        m_CurrentTextureRenderTarget = nullptr;
-
         ID3D12Resource* backBuffer = d3d12SwapChain.GetCurrentBackBuffer();
+        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = d3d12SwapChain.GetCurrentRenderTargetView();
+        D3D12DepthBuffer* depthBuffer = nullptr;
+        if (desc.m_DepthAttachment.m_bEnabled)
+        {
+            depthBuffer = &d3d12SwapChain.GetOrCreateDepthBuffer(desc.m_DepthAttachment);
+            m_ReferencedResources.emplace_back(depthBuffer->GetResource());
+        }
+        m_ReferencedResources.emplace_back(backBuffer);
+
+        m_bRenderPassActive = true;
+        m_CurrentSwapChain = &swapChain;
         D3D12_RESOURCE_BARRIER barrier = MakeTransitionBarrier(
             backBuffer,
             D3D12_RESOURCE_STATE_PRESENT,
             D3D12_RESOURCE_STATE_RENDER_TARGET);
         m_CommandList->ResourceBarrier(1, &barrier);
 
-        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = d3d12SwapChain.GetCurrentRenderTargetView();
-        if (desc.m_DepthAttachment.m_bEnabled)
+        if (depthBuffer != nullptr)
         {
-            D3D12DepthBuffer& depthBuffer =
-                d3d12SwapChain.GetOrCreateDepthBuffer(desc.m_DepthAttachment);
-            m_CurrentDepthStencilFormat = depthBuffer.GetFormat();
-            const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer.GetDepthStencilView();
+            m_CurrentDepthStencilFormat = depthBuffer->GetFormat();
+            const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer->GetDepthStencilView();
             m_CommandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
             if (bUseViewportClear)
             {
@@ -549,9 +554,9 @@ namespace Ant::D3D12
             throw std::runtime_error("EndSwapChainRenderPass called before command list Begin");
         }
 
-        if (!m_bRenderPassActive)
+        if (!m_bRenderPassActive || m_CurrentSwapChain != &swapChain)
         {
-            throw std::runtime_error("EndSwapChainRenderPass called without an active render pass");
+            throw std::runtime_error("EndSwapChainRenderPass called without a render pass on this swap chain");
         }
 
         D3D12SwapChain& d3d12SwapChain = CastSwapChain(swapChain);
@@ -560,6 +565,7 @@ namespace Ant::D3D12
             D3D12_RESOURCE_STATE_RENDER_TARGET,
             D3D12_RESOURCE_STATE_PRESENT);
         m_CommandList->ResourceBarrier(1, &barrier);
+        m_CurrentSwapChain = nullptr;
         m_bRenderPassActive = false;
     }
 
@@ -595,8 +601,14 @@ namespace Ant::D3D12
         m_CurrentRenderTargetWidth = texture.GetWidth();
         m_CurrentRenderTargetHeight = texture.GetHeight();
         m_CurrentRenderViewport = ResolveTextureRenderViewport(texture, desc.m_Viewport);
-        m_bRenderPassActive = true;
-        m_CurrentTextureRenderTarget = &texture;
+        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = texture.GetRenderTargetView();
+        D3D12DepthBuffer* depthBuffer = nullptr;
+        if (desc.m_DepthAttachment.m_bEnabled)
+        {
+            depthBuffer = &texture.GetOrCreateDepthBuffer(desc.m_DepthAttachment);
+            m_ReferencedResources.emplace_back(depthBuffer->GetResource());
+        }
+        m_ReferencedResources.push_back(texture.GetResourceRef());
 
         Transition(Ant::RHI::ResourceTransitionDesc{
             .m_Resource = &texture,
@@ -604,14 +616,12 @@ namespace Ant::D3D12
             .m_After = Ant::RHI::ResourceAccess::RenderTarget,
         });
 
-        m_ReferencedResources.push_back(texture.GetResourceRef());
-
-        const D3D12_CPU_DESCRIPTOR_HANDLE rtv = texture.GetRenderTargetView();
-        if (desc.m_DepthAttachment.m_bEnabled)
+        m_bRenderPassActive = true;
+        m_CurrentTextureRenderTarget = &texture;
+        if (depthBuffer != nullptr)
         {
-            D3D12DepthBuffer& depthBuffer = texture.GetOrCreateDepthBuffer(desc.m_DepthAttachment);
-            m_CurrentDepthStencilFormat = depthBuffer.GetFormat();
-            const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer.GetDepthStencilView();
+            m_CurrentDepthStencilFormat = depthBuffer->GetFormat();
+            const D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthBuffer->GetDepthStencilView();
             m_CommandList->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
             m_CommandList->ClearDepthStencilView(
                 dsv,

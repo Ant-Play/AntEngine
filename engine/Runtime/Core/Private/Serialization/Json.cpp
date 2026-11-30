@@ -3,6 +3,7 @@
 #include <charconv>
 #include <cmath>
 #include <limits>
+#include <new>
 #include <optional>
 #include <system_error>
 #include <utility>
@@ -11,12 +12,7 @@ namespace Ant::Json
 {
     namespace
     {
-        struct SourceLocation
-        {
-            std::size_t m_Offset = 0;
-            std::size_t m_Line = 1;
-            std::size_t m_Column = 1;
-        };
+        using SourceLocation = SourcePosition;
 
         [[nodiscard]] bool IsDigit(char character)
         {
@@ -104,6 +100,66 @@ namespace Ant::Json
             }
         }
 
+        [[nodiscard]] bool IsValidUtf8(std::string_view text) noexcept
+        {
+            std::size_t offset = 0;
+            while (offset < text.size())
+            {
+                const auto byteAt = [&text, offset](std::size_t relativeOffset)
+                {
+                    return static_cast<unsigned char>(text[offset + relativeOffset]);
+                };
+                const unsigned char first = byteAt(0);
+                if (first < 0x80)
+                {
+                    ++offset;
+                    continue;
+                }
+
+                std::size_t length = 0;
+                if (first >= 0xC2 && first <= 0xDF)
+                {
+                    length = 2;
+                }
+                else if (first >= 0xE0 && first <= 0xEF)
+                {
+                    length = 3;
+                }
+                else if (first >= 0xF0 && first <= 0xF4)
+                {
+                    length = 4;
+                }
+                else
+                {
+                    return false;
+                }
+
+                if (offset + length > text.size())
+                {
+                    return false;
+                }
+                for (std::size_t index = 1; index < length; ++index)
+                {
+                    const unsigned char continuation = byteAt(index);
+                    if (continuation < 0x80 || continuation > 0xBF)
+                    {
+                        return false;
+                    }
+                }
+
+                const unsigned char second = byteAt(1);
+                if ((first == 0xE0 && second < 0xA0) ||
+                    (first == 0xED && second > 0x9F) ||
+                    (first == 0xF0 && second < 0x90) ||
+                    (first == 0xF4 && second > 0x8F))
+                {
+                    return false;
+                }
+                offset += length;
+            }
+            return true;
+        }
+
         void AppendIndent(std::string& output, std::size_t depth)
         {
             output.append(depth * 2, ' ');
@@ -142,34 +198,84 @@ namespace Ant::Json
             output.push_back('"');
         }
 
-        void WriteValue(std::string& output, const Value& value, bool bPretty, std::size_t depth)
+        [[nodiscard]] bool SetWriteError(
+            WriteError& error,
+            std::string_view path,
+            std::string message)
+        {
+            error.m_Path = path;
+            error.m_Message = std::move(message);
+            return false;
+        }
+
+        [[nodiscard]] bool WriteValue(
+            std::string& output,
+            const Value& value,
+            bool bPretty,
+            std::size_t depth,
+            std::string_view path,
+            WriteError& error)
         {
             switch (value.GetType())
             {
             case ValueType::Null:
                 output.append("null");
-                break;
+                return true;
             case ValueType::Bool:
                 output.append(value.GetBool() ? "true" : "false");
-                break;
+                return true;
             case ValueType::Integer:
             {
                 char buffer[32]{};
                 const auto conversion =
                     std::to_chars(buffer, buffer + sizeof(buffer), value.GetInteger());
+                if (conversion.ec != std::errc{})
+                {
+                    return SetWriteError(error, path, "failed to format signed integer");
+                }
                 output.append(buffer, conversion.ptr);
-                break;
+                return true;
+            }
+            case ValueType::UnsignedInteger:
+            {
+                char buffer[32]{};
+                const auto conversion = std::to_chars(
+                    buffer,
+                    buffer + sizeof(buffer),
+                    value.GetUnsignedInteger());
+                if (conversion.ec != std::errc{})
+                {
+                    return SetWriteError(error, path, "failed to format unsigned integer");
+                }
+                output.append(buffer, conversion.ptr);
+                return true;
             }
             case ValueType::Number:
             {
                 char buffer[64]{};
-                const auto conversion = std::to_chars(
-                    buffer,
-                    buffer + sizeof(buffer),
-                    value.GetNumber(),
-                    std::chars_format::general,
-                    std::numeric_limits<double>::max_digits10);
-                ANT_CHECKF(conversion.ec == std::errc{}, "Failed to format JSON number");
+                std::to_chars_result conversion{};
+                if (value.GetNumberPrecision() == NumberPrecision::Float32)
+                {
+                    conversion = std::to_chars(
+                        buffer,
+                        buffer + sizeof(buffer),
+                        static_cast<float>(value.GetNumber()),
+                        std::chars_format::general,
+                        std::numeric_limits<float>::max_digits10);
+                }
+                else
+                {
+                    conversion = std::to_chars(
+                        buffer,
+                        buffer + sizeof(buffer),
+                        value.GetNumber(),
+                        std::chars_format::general,
+                        std::numeric_limits<double>::max_digits10);
+                }
+                if (conversion.ec != std::errc{})
+                {
+                    return SetWriteError(error, path, "failed to format number");
+                }
                 const std::string_view formatted(
                     buffer,
                     static_cast<std::size_t>(conversion.ptr - buffer));
@@ -178,13 +284,21 @@ namespace Ant::Json
                 {
                     output.append(".0");
                 }
-                break;
+                return true;
             }
             case ValueType::String:
+                if (!IsValidUtf8(value.GetString()))
+                {
+                    return SetWriteError(error, path, "invalid UTF-8 in string");
+                }
                 AppendEscapedString(output, value.GetString());
-                break;
+                return true;
             case ValueType::Array:
             {
+                if (depth >= 64u)
+                {
+                    return SetWriteError(error, path, "maximum JSON depth exceeded");
+                }
                 const Value::Array& array = value.GetArray();
                 output.push_back('[');
                 if (!array.empty())
@@ -197,10 +311,20 @@ namespace Ant::Json
                     {
                         if (bPretty)
                         {
-                            AppendIndent(output, depth + 1);
+                            AppendIndent(output, depth + 1u);
                         }
-                        WriteValue(output, array[index], bPretty, depth + 1);
-                        if (index + 1 < array.size())
+                        const std::string childPath = AppendIndexPath(path, index);
+                        if (!WriteValue(
+                                output,
+                                array[index],
+                                bPretty,
+                                depth + 1u,
+                                childPath,
+                                error))
+                        {
+                            return false;
+                        }
+                        if (index + 1u < array.size())
                         {
                             output.push_back(',');
                         }
@@ -215,10 +339,14 @@ namespace Ant::Json
                     }
                 }
                 output.push_back(']');
-                break;
+                return true;
             }
             case ValueType::Object:
             {
+                if (depth >= 64u)
+                {
+                    return SetWriteError(error, path, "maximum JSON depth exceeded");
+                }
                 const Value::Object& object = value.GetObject();
                 output.push_back('{');
                 if (!object.empty())
@@ -231,13 +359,30 @@ namespace Ant::Json
                     std::size_t index = 0;
                     for (const auto& [key, child] : object)
                     {
+                        if (!IsValidUtf8(key))
+                        {
+                            return SetWriteError(
+                                error,
+                                path,
+                                "invalid UTF-8 in object key");
+                        }
                         if (bPretty)
                         {
-                            AppendIndent(output, depth + 1);
+                            AppendIndent(output, depth + 1u);
                         }
                         AppendEscapedString(output, key);
                         output.append(bPretty ? ": " : ":");
-                        WriteValue(output, child, bPretty, depth + 1);
+                        const std::string childPath = AppendKeyPath(path, key);
+                        if (!WriteValue(
+                                output,
+                                child,
+                                bPretty,
+                                depth + 1u,
+                                childPath,
+                                error))
+                        {
+                            return false;
+                        }
                         if (++index < object.size())
                         {
                             output.push_back(',');
@@ -253,9 +398,10 @@ namespace Ant::Json
                     }
                 }
                 output.push_back('}');
-                break;
+                return true;
             }
             }
+            return SetWriteError(error, path, "unsupported JSON value");
         }
     }
 
@@ -369,10 +515,16 @@ namespace Ant::Json
                     return std::nullopt;
                 }
 
+                const SourceLocation start = CurrentLocation();
+                std::optional<Value> value;
                 switch (Peek())
                 {
-                case '{': return ParseObject(path, depth);
-                case '[': return ParseArray(path, depth);
+                case '{':
+                    value = ParseObject(path, depth);
+                    break;
+                case '[':
+                    value = ParseArray(path, depth);
+                    break;
                 case '"':
                 {
                     std::optional<std::string> string = ParseString(path);
@@ -380,19 +532,38 @@ namespace Ant::Json
                     {
                         return std::nullopt;
                     }
-                    return Value(std::move(*string));
+                    value = Value(std::move(*string));
+                    break;
                 }
-                case 't': return ParseLiteral(path, "true", Value(true));
-                case 'f': return ParseLiteral(path, "false", Value(false));
-                case 'n': return ParseLiteral(path, "null", Value(std::monostate{}));
+                case 't':
+                    value = ParseLiteral(path, "true", Value(true));
+                    break;
+                case 'f':
+                    value = ParseLiteral(path, "false", Value(false));
+                    break;
+                case 'n':
+                    value = ParseLiteral(path, "null", Value(std::monostate{}));
+                    break;
                 default:
                     if (Peek() == '-' || IsDigit(Peek()))
                     {
-                        return ParseNumber(path);
+                        value = ParseNumber(path);
                     }
-                    SetError(CurrentLocation(), path, "expected JSON value");
-                    return std::nullopt;
+                    else
+                    {
+                        SetError(CurrentLocation(), path, "expected JSON value");
+                    }
+                    break;
                 }
+
+                if (value.has_value())
+                {
+                    value->SetSourceSpan(SourceSpan{
+                        .m_Begin = start,
+                        .m_End = CurrentLocation(),
+                    });
+                }
+                return value;
             }
 
             [[nodiscard]] std::optional<Value> ParseObject(
@@ -408,10 +579,11 @@ namespace Ant::Json
                 Advance();
                 SkipWhitespace();
                 Value::Object object;
+                std::map<std::string, SourceSpan, std::less<>> keySpans;
                 if (Peek() == '}')
                 {
                     Advance();
-                    return Value(std::move(object));
+                    return Value(std::move(object), std::move(keySpans));
                 }
 
                 while (!AtEnd())
@@ -429,6 +601,7 @@ namespace Ant::Json
                     {
                         return std::nullopt;
                     }
+                    const SourceLocation keyEnd = CurrentLocation();
                     const std::string keyPath = AppendKeyPath(path, *key);
                     if (object.find(*key) != object.end())
                     {
@@ -449,13 +622,19 @@ namespace Ant::Json
                     {
                         return std::nullopt;
                     }
+                    keySpans.emplace(
+                        *key,
+                        SourceSpan{
+                            .m_Begin = keyLocation,
+                            .m_End = keyEnd,
+                        });
                     object.emplace(std::move(*key), std::move(*child));
 
                     SkipWhitespace();
                     if (Peek() == '}')
                     {
                         Advance();
-                        return Value(std::move(object));
+                        return Value(std::move(object), std::move(keySpans));
                     }
                     if (Peek() != ',')
                     {
@@ -821,18 +1000,46 @@ namespace Ant::Json
                     m_Text.substr(start.m_Offset, m_Offset - start.m_Offset);
                 if (!bFloatingPoint)
                 {
-                    std::int64_t integer = 0;
-                    const auto conversion =
-                        std::from_chars(token.data(), token.data() + token.size(), integer);
+                    if (token.front() == '-')
+                    {
+                        std::int64_t integer = 0;
+                        const auto conversion = std::from_chars(
+                            token.data(),
+                            token.data() + token.size(),
+                            integer);
+                        if (conversion.ec == std::errc::result_out_of_range)
+                        {
+                            SetError(start, path, "integer is outside signed 64-bit range");
+                            return std::nullopt;
+                        }
+                        if (conversion.ec != std::errc{} ||
+                            conversion.ptr != token.data() + token.size())
+                        {
+                            SetError(start, path, "invalid integer");
+                            return std::nullopt;
+                        }
+                        return Value(integer);
+                    }
+
+                    std::uint64_t integer = 0;
+                    const auto conversion = std::from_chars(
+                        token.data(),
+                        token.data() + token.size(),
+                        integer);
                     if (conversion.ec == std::errc::result_out_of_range)
                     {
-                        SetError(start, path, "integer is outside signed 64-bit range");
+                        SetError(start, path, "integer is outside unsigned 64-bit range");
                         return std::nullopt;
                     }
-                    if (conversion.ec != std::errc{} || conversion.ptr != token.data() + token.size())
+                    if (conversion.ec != std::errc{} ||
+                        conversion.ptr != token.data() + token.size())
                     {
                         SetError(start, path, "invalid integer");
                         return std::nullopt;
+                    }
+                    if (integer <= static_cast<std::uint64_t>(INT64_MAX))
+                    {
+                        return Value(static_cast<std::int64_t>(integer));
                     }
                     return Value(integer);
                 }
@@ -863,6 +1070,51 @@ namespace Ant::Json
         };
     }
 
+    Value Value::Null()
+    {
+        return Value(std::monostate{});
+    }
+
+    Value Value::FromBool(bool value)
+    {
+        return Value(value);
+    }
+
+    Value Value::FromInt64(std::int64_t value)
+    {
+        return Value(value);
+    }
+
+    Value Value::FromUInt64(std::uint64_t value)
+    {
+        return Value(value);
+    }
+
+    Value Value::FromFloat(float value)
+    {
+        return Value(value);
+    }
+
+    Value Value::FromDouble(double value)
+    {
+        return Value(value);
+    }
+
+    Value Value::FromString(std::string value)
+    {
+        return Value(std::move(value));
+    }
+
+    Value Value::FromArray(Array value)
+    {
+        return Value(std::move(value));
+    }
+
+    Value Value::FromObject(Object value)
+    {
+        return Value(std::move(value));
+    }
+
     Value::Value(std::monostate value)
         : m_Storage(value)
     {
@@ -876,6 +1128,17 @@ namespace Ant::Json
     Value::Value(std::int64_t value)
         : m_Storage(value)
     {
+    }
+
+    Value::Value(std::uint64_t value)
+        : m_Storage(value)
+    {
+    }
+
+    Value::Value(float value)
+        : m_Storage(value)
+    {
+        ANT_CHECKF(std::isfinite(value), "JSON numbers must be finite");
     }
 
     Value::Value(double value)
@@ -899,14 +1162,61 @@ namespace Ant::Json
     {
     }
 
+    Value::Value(
+        Object value,
+        std::map<std::string, SourceSpan, std::less<>> keySpans)
+        : m_Storage(std::move(value))
+        , m_ObjectKeySpans(std::move(keySpans))
+    {
+    }
+
+    void Value::SetSourceSpan(SourceSpan span) noexcept
+    {
+        m_SourceSpan = span;
+    }
+
     ValueType Value::GetType() const noexcept
     {
-        return static_cast<ValueType>(m_Storage.index());
+        if (std::holds_alternative<std::monostate>(m_Storage))
+        {
+            return ValueType::Null;
+        }
+        if (std::holds_alternative<bool>(m_Storage))
+        {
+            return ValueType::Bool;
+        }
+        if (std::holds_alternative<std::int64_t>(m_Storage))
+        {
+            return ValueType::Integer;
+        }
+        if (std::holds_alternative<std::uint64_t>(m_Storage))
+        {
+            return ValueType::UnsignedInteger;
+        }
+        if (std::holds_alternative<float>(m_Storage) ||
+            std::holds_alternative<double>(m_Storage))
+        {
+            return ValueType::Number;
+        }
+        if (std::holds_alternative<std::string>(m_Storage))
+        {
+            return ValueType::String;
+        }
+        if (std::holds_alternative<Array>(m_Storage))
+        {
+            return ValueType::Array;
+        }
+        return ValueType::Object;
     }
 
     bool Value::IsNull() const noexcept
     {
         return std::holds_alternative<std::monostate>(m_Storage);
+    }
+
+    bool Value::IsUnsignedInteger() const noexcept
+    {
+        return std::holds_alternative<std::uint64_t>(m_Storage);
     }
 
     bool Value::GetBool() const
@@ -915,16 +1225,65 @@ namespace Ant::Json
         return std::get<bool>(m_Storage);
     }
 
+    Ant::Result<int, std::string> Value::ReadInt() const
+    {
+        if (GetType() == ValueType::Integer)
+        {
+            const std::int64_t value = GetInteger();
+            if (std::in_range<int>(value))
+            {
+                return Ant::Result<int, std::string>::Success(static_cast<int>(value));
+            }
+        }
+        else if (IsUnsignedInteger())
+        {
+            const std::uint64_t value = GetUnsignedInteger();
+            if (std::in_range<int>(value))
+            {
+                return Ant::Result<int, std::string>::Success(static_cast<int>(value));
+            }
+        }
+        else
+        {
+            return Ant::Result<int, std::string>::Failure("expected integer");
+        }
+        return Ant::Result<int, std::string>::Failure("integer is outside supported range");
+    }
+
     std::int64_t Value::GetInteger() const
     {
-        ANT_CHECKF(std::holds_alternative<std::int64_t>(m_Storage), "JSON value is not an integer");
+        ANT_CHECKF(
+            std::holds_alternative<std::int64_t>(m_Storage),
+            "JSON value is not a signed integer");
         return std::get<std::int64_t>(m_Storage);
+    }
+
+    std::uint64_t Value::GetUnsignedInteger() const
+    {
+        ANT_CHECKF(
+            std::holds_alternative<std::uint64_t>(m_Storage),
+            "JSON value is not an unsigned integer");
+        return std::get<std::uint64_t>(m_Storage);
     }
 
     double Value::GetNumber() const
     {
+        if (std::holds_alternative<float>(m_Storage))
+        {
+            return static_cast<double>(std::get<float>(m_Storage));
+        }
         ANT_CHECKF(std::holds_alternative<double>(m_Storage), "JSON value is not a number");
         return std::get<double>(m_Storage);
+    }
+
+    NumberPrecision Value::GetNumberPrecision() const
+    {
+        if (std::holds_alternative<float>(m_Storage))
+        {
+            return NumberPrecision::Float32;
+        }
+        ANT_CHECKF(std::holds_alternative<double>(m_Storage), "JSON value is not a number");
+        return NumberPrecision::Float64;
     }
 
     const std::string& Value::GetString() const
@@ -945,15 +1304,44 @@ namespace Ant::Json
         return std::get<Object>(m_Storage);
     }
 
+    const SourceSpan& Value::GetSourceSpan() const noexcept
+    {
+        return m_SourceSpan;
+    }
+
+    const SourceSpan* Value::FindObjectKeySpan(std::string_view key) const noexcept
+    {
+        const auto found = m_ObjectKeySpans.find(key);
+        return found == m_ObjectKeySpans.end() ? nullptr : &found->second;
+    }
+
     ParseResult Parse(std::string_view text, std::string sourceName, std::size_t maximumDepth)
     {
         return Detail::Reader(text, std::move(sourceName), maximumDepth).Read();
     }
 
+    WriteResult TryWrite(const Value& value, bool pretty)
+    {
+        try
+        {
+            std::string output;
+            WriteError error;
+            if (!WriteValue(output, value, pretty, 0, "$", error))
+            {
+                return WriteResult::FailureInPlace(error.m_Path, error.m_Message);
+            }
+            return WriteResult::SuccessInPlace(output);
+        }
+        catch (const std::bad_alloc&)
+        {
+            return WriteResult::FailureInPlace("$", "out of memory");
+        }
+    }
+
     std::string Write(const Value& value, bool pretty)
     {
-        std::string output;
-        WriteValue(output, value, pretty, 0);
-        return output;
+        WriteResult result = TryWrite(value, pretty);
+        ANT_CHECKF(result.HasValue(), "Failed to write JSON");
+        return result.GetValue();
     }
 }

@@ -10,11 +10,12 @@
 #include <cstdlib>
 #include <cstring>
 #include <iostream>
+#include <limits>
 #include <malloc.h>
 #include <mutex>
 #include <new>
+#include <type_traits>
 #include <unordered_map>
-#include <unordered_set>
 #include <utility>
 
 #ifndef ANT_MEMORY_TRACKING_MODE
@@ -52,13 +53,23 @@ namespace Ant::Memory
             std::unordered_map<void*, CompactAllocationInfo> m_Allocations;
 #else
             std::unordered_map<void*, AllocationInfo> m_Allocations;
+            // The fixed ring is the sole tombstone source of truth. Full-mode
+            // allocation/free diagnostics may scan it, but freeing memory must
+            // never allocate tracker metadata.
             std::array<AllocationInfo, TombstoneCapacity> m_Tombstones{};
-            std::unordered_set<void*> m_TombstoneLookup;
             std::size_t m_TombstoneCount = 0;
             std::size_t m_NextTombstoneIndex = 0;
+            std::uint64_t m_TombstoneEvictionCount = 0;
+            bool m_bTombstoneHistoryTruncated = false;
             std::uint64_t m_NextSequence = 1;
 #endif
         };
+
+#if ANT_MEMORY_TRACKING_MODE == 2
+        static_assert(std::is_nothrow_default_constructible_v<AllocationInfo>);
+        static_assert(std::is_nothrow_copy_assignable_v<AllocationInfo>);
+        static_assert(std::is_nothrow_move_assignable_v<AllocationInfo>);
+#endif
 
         std::atomic_bool g_bFailNextMetadataAllocation = false;
 
@@ -155,13 +166,8 @@ namespace Ant::Memory
         }
 
 #if ANT_MEMORY_TRACKING_MODE == 2
-        void RemoveTombstone(TrackerState& state, void* pointer)
+        void RemoveTombstone(TrackerState& state, void* pointer) noexcept
         {
-            if (state.m_TombstoneLookup.erase(pointer) == 0)
-            {
-                return;
-            }
-
             const std::size_t oldestIndex =
                 (state.m_NextTombstoneIndex + TombstoneCapacity - state.m_TombstoneCount)
                 % TombstoneCapacity;
@@ -194,26 +200,26 @@ namespace Ant::Memory
             }
         }
 
-        void AddTombstone(TrackerState& state, AllocationInfo allocation)
+        void AddTombstone(
+            TrackerState& state,
+            const AllocationInfo& allocation) noexcept
         {
             RemoveTombstone(state, allocation.m_Pointer);
-            allocation.m_bFreed = true;
-            const auto [lookupIt, bInserted] =
-                state.m_TombstoneLookup.insert(allocation.m_Pointer);
-            (void)lookupIt;
-            if (!bInserted)
-            {
-                return;
-            }
 
             AllocationInfo& destination =
                 state.m_Tombstones[state.m_NextTombstoneIndex];
             if (destination.m_Pointer != nullptr)
             {
-                state.m_TombstoneLookup.erase(destination.m_Pointer);
                 --state.m_TombstoneCount;
+                if (state.m_TombstoneEvictionCount
+                    != std::numeric_limits<std::uint64_t>::max())
+                {
+                    ++state.m_TombstoneEvictionCount;
+                }
+                state.m_bTombstoneHistoryTruncated = true;
             }
-            destination = std::move(allocation);
+            destination = allocation;
+            destination.m_bFreed = true;
             ++state.m_TombstoneCount;
             state.m_NextTombstoneIndex =
                 (state.m_NextTombstoneIndex + 1) % TombstoneCapacity;
@@ -221,11 +227,6 @@ namespace Ant::Memory
 
         const AllocationInfo* FindTombstone(const TrackerState& state, void* pointer)
         {
-            if (!state.m_TombstoneLookup.contains(pointer))
-            {
-                return nullptr;
-            }
-
             for (std::size_t offset = 1; offset <= state.m_TombstoneCount; ++offset)
             {
                 const std::size_t index =
@@ -240,7 +241,7 @@ namespace Ant::Memory
         }
 #endif
 
-        void RecordAllocation(
+        bool RecordAllocation(
             void* pointer,
             std::size_t size,
             std::size_t alignment,
@@ -249,7 +250,7 @@ namespace Ant::Memory
         {
             if (pointer == nullptr || g_bInsideMemoryTracker)
             {
-                return;
+                return false;
             }
 
             TrackerRecursionGuard recursionGuard(g_bInsideMemoryTracker);
@@ -260,6 +261,18 @@ namespace Ant::Memory
 
             TrackerState& state = GetTrackerState();
             std::scoped_lock lock(state.m_Mutex);
+#if ANT_MEMORY_TRACKING_MODE == 2
+            // Zero is an exhausted-sequence sentinel. Never recycle sequence
+            // provenance: a later allocation must fail before it can alter a
+            // retained tombstone or return an untracked success.
+            if (state.m_NextSequence == 0)
+            {
+                throw std::bad_alloc();
+            }
+#endif
+            // Shrinking or rehashing live ownership metadata is allocation-side
+            // maintenance. RecordFree intentionally performs erase only.
+            CompactAllocationMapIfNeeded(state.m_Allocations);
 
 #if ANT_MEMORY_TRACKING_MODE <= 1
             const auto [allocationIt, bInserted] = state.m_Allocations.emplace(
@@ -270,7 +283,6 @@ namespace Ant::Memory
                     .m_Tag = tag,
                 });
 #else
-            RemoveTombstone(state, pointer);
             AllocationInfo info;
             info.m_Pointer = pointer;
             info.m_Size = size;
@@ -285,14 +297,17 @@ namespace Ant::Memory
             (void)allocationIt;
             if (!bInserted)
             {
-                return;
+                return false;
             }
 #if ANT_MEMORY_TRACKING_MODE == 2
-            ++state.m_NextSequence;
-            if (state.m_NextSequence == 0)
-            {
-                state.m_NextSequence = 1;
-            }
+            // Commit the live record before removing an older tombstone for a
+            // reused address. A metadata allocation failure therefore retains
+            // the prior diagnostic instead of silently weakening history.
+            RemoveTombstone(state, pointer);
+            state.m_NextSequence = state.m_NextSequence
+                == std::numeric_limits<std::uint64_t>::max()
+                ? 0
+                : state.m_NextSequence + 1;
 #else
             (void)location;
 #endif
@@ -308,6 +323,7 @@ namespace Ant::Memory
             tagStats.m_PeakBytes = std::max(tagStats.m_PeakBytes, tagStats.m_LiveBytes);
             ++tagStats.m_AllocationCount;
 #endif
+            return true;
         }
 
         FreeResult RecordFree(void* pointer)
@@ -354,7 +370,6 @@ namespace Ant::Memory
             result.m_Allocation = found->second;
 #endif
             state.m_Allocations.erase(found);
-            CompactAllocationMapIfNeeded(state.m_Allocations);
 
 #if ANT_MEMORY_TRACKING_MODE > 0
             state.m_Stats.m_LiveBytes -= result.m_Allocation.m_Size;
@@ -365,13 +380,7 @@ namespace Ant::Memory
 #endif
 
 #if ANT_MEMORY_TRACKING_MODE == 2
-            try
-            {
-                AddTombstone(state, result.m_Allocation);
-            }
-            catch (...)
-            {
-            }
+            AddTombstone(state, result.m_Allocation);
 #endif
             return result;
         }
@@ -444,7 +453,7 @@ namespace Ant::Memory
         void* pointer = PlatformAlignedMalloc(size, alignment);
         try
         {
-            RecordAllocation(pointer, size, alignment, ResolveTag(tag), location);
+            (void)RecordAllocation(pointer, size, alignment, ResolveTag(tag), location);
         }
         catch (...)
         {
@@ -504,10 +513,10 @@ namespace Ant::Memory
         CompactAllocationMapIfNeeded(state.m_Allocations);
 #if ANT_MEMORY_TRACKING_MODE == 2
         state.m_Tombstones.fill({});
-        state.m_TombstoneLookup.clear();
-        state.m_TombstoneLookup.rehash(0);
         state.m_TombstoneCount = 0;
         state.m_NextTombstoneIndex = 0;
+        state.m_TombstoneEvictionCount = 0;
+        state.m_bTombstoneHistoryTruncated = false;
         state.m_NextSequence = 1;
 #endif
         g_bFailNextMetadataAllocation = false;
@@ -566,6 +575,9 @@ namespace Ant::Memory
         metadata.m_FullLiveAllocationRecordCount = state.m_Allocations.size();
         metadata.m_TombstoneCount = state.m_TombstoneCount;
         metadata.m_TombstoneCapacity = TombstoneCapacity;
+        metadata.m_TombstoneEvictionCount = state.m_TombstoneEvictionCount;
+        metadata.m_bTombstoneHistoryTruncated =
+            state.m_bTombstoneHistoryTruncated;
 #endif
         return metadata;
     }
@@ -573,6 +585,58 @@ namespace Ant::Memory
     void InjectTrackerMetadataAllocationFailureForTesting() noexcept
     {
         g_bFailNextMetadataAllocation = true;
+    }
+
+    void InjectTombstoneEvictionCountForTesting(std::uint64_t evictionCount)
+    {
+#if ANT_MEMORY_TRACKING_MODE == 2
+        if (g_bInsideMemoryTracker)
+        {
+            return;
+        }
+        TrackerRecursionGuard recursionGuard(g_bInsideMemoryTracker);
+        TrackerState& state = GetTrackerState();
+        std::scoped_lock lock(state.m_Mutex);
+        state.m_TombstoneEvictionCount = evictionCount;
+#else
+        (void)evictionCount;
+#endif
+    }
+
+    void InjectNextAllocationSequenceForTesting(std::uint64_t nextSequence)
+    {
+#if ANT_MEMORY_TRACKING_MODE == 2
+        if (g_bInsideMemoryTracker)
+        {
+            return;
+        }
+        TrackerRecursionGuard recursionGuard(g_bInsideMemoryTracker);
+        TrackerState& state = GetTrackerState();
+        std::scoped_lock lock(state.m_Mutex);
+        state.m_NextSequence = nextSequence;
+#else
+        (void)nextSequence;
+#endif
+    }
+
+    bool RecordAllocationAddressForTesting(
+        void* pointer,
+        std::size_t size,
+        std::size_t alignment,
+        Tag tag) noexcept
+    {
+        if (pointer == nullptr || size == 0)
+        {
+            return false;
+        }
+        try
+        {
+            return RecordAllocation(pointer, size, alignment, tag, SourceLocation{});
+        }
+        catch (...)
+        {
+            return false;
+        }
     }
 
     LeakReport CaptureLeakReportForTesting()

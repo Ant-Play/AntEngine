@@ -80,7 +80,7 @@ namespace Ant::DebugUI
             std::uint64_t m_RegistrationOrder = 0;
         };
 
-        void SortPanels();
+        static bool DrawsBefore(const PanelEntry& lhs, const PanelEntry& rhs) noexcept;
 
         Ant::UniquePtr<IDebugUIBackend> m_Backend;
         std::vector<PanelEntry> m_Panels;

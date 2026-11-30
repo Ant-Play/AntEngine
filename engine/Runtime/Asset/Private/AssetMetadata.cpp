@@ -1,11 +1,10 @@
 #include "AssetMetadata.h"
 
+#include "IO/AtomicFileWriter.h"
 #include "Serialization/Json.h"
 
 #include <algorithm>
 #include <array>
-#include <atomic>
-#include <chrono>
 #include <limits>
 #include <optional>
 #include <string_view>
@@ -264,17 +263,6 @@ namespace Ant::Asset
             return result;
         }
 
-        std::filesystem::path MakeTemporaryCandidate(const std::filesystem::path& target)
-        {
-            static std::atomic<std::uint64_t> counter = 0;
-            const std::filesystem::path directory =
-                target.parent_path().empty() ? std::filesystem::path(".") : target.parent_path();
-            const std::string prefix = target.filename().string() + ".tmp.";
-            const auto timestamp = std::chrono::steady_clock::now().time_since_epoch().count();
-            const std::uint64_t sequence = counter.fetch_add(1, std::memory_order_relaxed);
-            return directory / (prefix + std::to_string(timestamp) + "." + std::to_string(sequence));
-        }
-
         class NativeFileOwner final
         {
         public:
@@ -379,104 +367,6 @@ namespace Ant::Asset
                     return Ant::Status::Failure(
                         "metadata file ended before its expected byte count");
                 }
-                return Ant::Status::Success();
-            }
-
-            [[nodiscard]] Ant::Status WriteAll(std::string_view text)
-            {
-#if defined(_WIN32)
-                std::size_t offset = 0;
-                while (offset < text.size())
-                {
-                    const DWORD chunkSize = static_cast<DWORD>(std::min<std::size_t>(
-                        text.size() - offset,
-                        std::numeric_limits<DWORD>::max()));
-                    DWORD bytesWritten = 0;
-                    if (::WriteFile(
-                            m_Handle,
-                            text.data() + offset,
-                            chunkSize,
-                            &bytesWritten,
-                            nullptr) == 0 ||
-                        bytesWritten == 0)
-                    {
-                        DWORD errorCode = ::GetLastError();
-                        if (errorCode == ERROR_SUCCESS)
-                        {
-                            errorCode = ERROR_WRITE_FAULT;
-                        }
-                        const std::error_code error(
-                            static_cast<int>(errorCode), std::system_category());
-                        return Ant::Status::Failure(error.message());
-                    }
-                    offset += bytesWritten;
-                }
-                return Ant::Status::Success();
-#else
-                std::size_t offset = 0;
-                while (offset < text.size())
-                {
-                    const ssize_t bytesWritten =
-                        ::write(m_Handle, text.data() + offset, text.size() - offset);
-                    if (bytesWritten == -1 && errno == EINTR)
-                    {
-                        continue;
-                    }
-                    if (bytesWritten <= 0)
-                    {
-                        const int errorCode = bytesWritten == 0 ? EIO : errno;
-                        const std::error_code error(errorCode, std::generic_category());
-                        return Ant::Status::Failure(error.message());
-                    }
-                    offset += static_cast<std::size_t>(bytesWritten);
-                }
-                return Ant::Status::Success();
-#endif
-            }
-
-            [[nodiscard]] Ant::Status Flush()
-            {
-#if defined(_WIN32)
-                if (::FlushFileBuffers(m_Handle) == 0)
-                {
-                    const std::error_code error(
-                        static_cast<int>(::GetLastError()), std::system_category());
-                    return Ant::Status::Failure(error.message());
-                }
-                return Ant::Status::Success();
-#else
-                if (::fsync(m_Handle) != 0)
-                {
-                    const std::error_code error(errno, std::generic_category());
-                    return Ant::Status::Failure(error.message());
-                }
-                return Ant::Status::Success();
-#endif
-            }
-
-            [[nodiscard]] Ant::Status Close()
-            {
-                if (!IsOpen())
-                {
-                    return Ant::Status::Success();
-                }
-
-#if defined(_WIN32)
-                if (::CloseHandle(m_Handle) == 0)
-                {
-                    const std::error_code error(
-                        static_cast<int>(::GetLastError()), std::system_category());
-                    return Ant::Status::Failure(error.message());
-                }
-                m_Handle = InvalidHandle();
-#else
-                const int handle = std::exchange(m_Handle, InvalidHandle());
-                if (::close(handle) != 0)
-                {
-                    const std::error_code error(errno, std::generic_category());
-                    return Ant::Status::Failure(error.message());
-                }
-#endif
                 return Ant::Status::Success();
             }
 
@@ -612,168 +502,6 @@ namespace Ant::Asset
         }
 #endif
 
-        class PendingTemporaryFile final
-        {
-        public:
-            PendingTemporaryFile(std::filesystem::path path, NativeFileOwner file) noexcept
-                : m_Path(std::move(path))
-                , m_File(std::move(file))
-            {
-            }
-
-            PendingTemporaryFile(const PendingTemporaryFile&) = delete;
-            PendingTemporaryFile& operator=(const PendingTemporaryFile&) = delete;
-
-            PendingTemporaryFile(PendingTemporaryFile&& other) noexcept
-                : m_Path(std::move(other.m_Path))
-                , m_File(std::move(other.m_File))
-                , m_bOwnsPath(std::exchange(other.m_bOwnsPath, false))
-            {
-            }
-
-            PendingTemporaryFile& operator=(PendingTemporaryFile&&) = delete;
-
-            ~PendingTemporaryFile()
-            {
-                CleanupBestEffort();
-            }
-
-            [[nodiscard]] const std::filesystem::path& GetPath() const noexcept { return m_Path; }
-            [[nodiscard]] Ant::Status WriteAll(std::string_view text) { return m_File.WriteAll(text); }
-            [[nodiscard]] Ant::Status Flush() { return m_File.Flush(); }
-            [[nodiscard]] Ant::Status Close() { return m_File.Close(); }
-
-            [[nodiscard]] Ant::Status Fail(std::string message)
-            {
-                const Ant::Status closeStatus = m_File.Close();
-                if (!closeStatus.HasValue())
-                {
-                    message.append("; could not close native temp file: " + closeStatus.GetError());
-                }
-
-                if (m_bOwnsPath)
-                {
-                    std::error_code cleanupError;
-                    std::filesystem::remove(m_Path, cleanupError);
-                    if (cleanupError)
-                    {
-                        message.append(
-                            "; could not clean temporary file '" + m_Path.string() + "': " +
-                            cleanupError.message());
-                    }
-                    else
-                    {
-                        m_bOwnsPath = false;
-                    }
-                }
-                return Ant::Status::Failure(std::move(message));
-            }
-
-            void ReleaseAfterReplacement() noexcept { m_bOwnsPath = false; }
-
-        private:
-            void CleanupBestEffort() noexcept
-            {
-                m_File.CloseNoThrow();
-                if (m_bOwnsPath)
-                {
-                    try
-                    {
-                        std::error_code cleanupError;
-                        std::filesystem::remove(m_Path, cleanupError);
-                        if (!cleanupError)
-                        {
-                            m_bOwnsPath = false;
-                        }
-                    }
-                    catch (...)
-                    {
-                        // Explicit failure paths report cleanup errors; destruction is best effort.
-                    }
-                }
-            }
-
-            std::filesystem::path m_Path;
-            NativeFileOwner m_File;
-            bool m_bOwnsPath = true;
-        };
-
-        using PendingTemporaryFileResult = Ant::Result<PendingTemporaryFile, std::string>;
-
-        PendingTemporaryFileResult WriteTemporaryFileExclusive(
-            const std::filesystem::path& target,
-            std::string_view text)
-        {
-            constexpr std::size_t MaximumAttempts = 128;
-            for (std::size_t attempt = 0; attempt < MaximumAttempts; ++attempt)
-            {
-                std::filesystem::path candidate = MakeTemporaryCandidate(target);
-
-#if defined(_WIN32)
-                const HANDLE rawFile = ::CreateFileW(
-                    candidate.c_str(),
-                    GENERIC_WRITE,
-                    0,
-                    nullptr,
-                    CREATE_NEW,
-                    FILE_ATTRIBUTE_TEMPORARY,
-                    nullptr);
-                if (rawFile == INVALID_HANDLE_VALUE)
-                {
-                    const DWORD createError = ::GetLastError();
-                    if (createError == ERROR_FILE_EXISTS || createError == ERROR_ALREADY_EXISTS)
-                    {
-                        continue;
-                    }
-                    const std::error_code error(static_cast<int>(createError), std::system_category());
-                    return Ant::Failure<PendingTemporaryFile, std::string>(
-                        "could not create temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
-                }
-#else
-                const int rawFile = ::open(candidate.c_str(), O_WRONLY | O_CREAT | O_EXCL, 0600);
-                if (rawFile == -1)
-                {
-                    const int createError = errno;
-                    if (createError == EEXIST)
-                    {
-                        continue;
-                    }
-                    const std::error_code error(createError, std::generic_category());
-                    return Ant::Failure<PendingTemporaryFile, std::string>(
-                        "could not create temporary metadata file '" + candidate.string() + "': " +
-                        error.message());
-                }
-#endif
-
-                NativeFileOwner nativeFile(rawFile);
-                PendingTemporaryFile temporary(std::move(candidate), std::move(nativeFile));
-
-                const Ant::Status writeStatus = temporary.WriteAll(text);
-                if (!writeStatus.HasValue())
-                {
-                    const Ant::Status failure = temporary.Fail(
-                        "could not write temporary metadata file '" + temporary.GetPath().string() +
-                        "': " + writeStatus.GetError());
-                    return Ant::Failure<PendingTemporaryFile, std::string>(failure.GetError());
-                }
-
-                const Ant::Status flushStatus = temporary.Flush();
-                if (!flushStatus.HasValue())
-                {
-                    const Ant::Status failure = temporary.Fail(
-                        "could not flush temporary metadata file '" + temporary.GetPath().string() +
-                        "': " + flushStatus.GetError());
-                    return Ant::Failure<PendingTemporaryFile, std::string>(failure.GetError());
-                }
-
-                return Ant::Success<PendingTemporaryFile, std::string>(std::move(temporary));
-            }
-
-            return Ant::Failure<PendingTemporaryFile, std::string>(
-                "could not reserve a unique sibling temporary file for '" + target.string() + "'");
-        }
-
         bool MetadataEquals(const AssetMetadata& lhs, const AssetMetadata& rhs)
         {
             return lhs.m_FileVersion == rhs.m_FileVersion && lhs.m_Id == rhs.m_Id &&
@@ -782,7 +510,8 @@ namespace Ant::Asset
         }
     }
 
-    AssetMetadataLoadResult AssetMetadataSerializer::LoadFromFile(const std::filesystem::path& path)
+    AssetMetadataLoadResult AssetMetadataSerializer::LoadFromFile(
+        const std::filesystem::path& path, DependencySource dependencies)
     {
 #if defined(_WIN32)
         const HANDLE rawSnapshotFile = ::CreateFileW(
@@ -861,7 +590,7 @@ namespace Ant::Asset
         {
             return IoFailure(path.string(), "$", "metadata file changed while it was being read");
         }
-        return LoadFromText(text, path.string());
+        return LoadFromText(text, path.string(), dependencies);
     }
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromStream(
@@ -897,7 +626,8 @@ namespace Ant::Asset
 
     AssetMetadataLoadResult AssetMetadataSerializer::LoadFromText(
         const std::string& text,
-        const std::string& sourceName)
+        const std::string& sourceName,
+        DependencySource dependencySource)
     {
         const std::string effectiveSource = sourceName.empty() ? std::string(DefaultSourceName) : sourceName;
         const Ant::Json::ParseResult parsed = Ant::Json::Parse(text, effectiveSource);
@@ -918,17 +648,12 @@ namespace Ant::Asset
         {
             return Failure(effectiveSource, "$.FileVersion", "required field is missing");
         }
-        if (fileVersion->GetType() != Ant::Json::ValueType::Integer)
+        auto fileVersionValue = fileVersion->ReadInt();
+        if (!fileVersionValue.HasValue())
         {
-            return Failure(effectiveSource, "$.FileVersion", "expected integer");
+            return Failure(effectiveSource, "$.FileVersion", std::move(fileVersionValue.GetError()));
         }
-        const std::int64_t fileVersionValue = fileVersion->GetInteger();
-        if (fileVersionValue < std::numeric_limits<int>::min() ||
-            fileVersionValue > std::numeric_limits<int>::max())
-        {
-            return Failure(effectiveSource, "$.FileVersion", "integer is outside supported range");
-        }
-        metadata.m_FileVersion = static_cast<int>(fileVersionValue);
+        metadata.m_FileVersion = fileVersionValue.GetValue();
         if (metadata.m_FileVersion != 1)
         {
             return Failure(effectiveSource, "$.FileVersion", "unsupported metadata FileVersion");
@@ -983,7 +708,8 @@ namespace Ant::Asset
             }
         }
 
-        if (const Ant::Json::Value* dependenciesValue = FindField(object, "Dependencies"))
+        if (const auto* dependenciesValue = FindField(object, "Dependencies");
+            dependencySource == DependencySource::Sidecar && dependenciesValue != nullptr)
         {
             if (dependenciesValue->GetType() != Ant::Json::ValueType::Array)
             {
@@ -1124,55 +850,60 @@ namespace Ant::Asset
                 "could not encode metadata for '" + path.string() + "' as valid JSON");
         }
 
-        PendingTemporaryFileResult temporaryResult = WriteTemporaryFileExclusive(path, text);
-        if (!temporaryResult.HasValue())
+        std::error_code existenceError;
+        const bool bTargetExists = std::filesystem::exists(path, existenceError);
+        if (existenceError)
         {
-            return Ant::Status::Failure(temporaryResult.GetError());
-        }
-        PendingTemporaryFile temporary = std::move(temporaryResult.GetValue());
-
-        const Ant::Status closeStatus = temporary.Close();
-        if (!closeStatus.HasValue())
-        {
-            return temporary.Fail(
-                "could not close temporary metadata file '" + temporary.GetPath().string() +
-                "': " + closeStatus.GetError());
+            return Ant::Status::Failure(
+                "could not inspect metadata target '" + path.string() + "': " +
+                existenceError.message());
         }
 
-        const AssetMetadataLoadResult validation = LoadFromFile(temporary.GetPath());
-        if (!validation.IsValid())
-        {
-            return temporary.Fail(
-                "temporary metadata validation failed: " + validation.GetErrorMessage());
-        }
-        if (!MetadataEquals(validation.m_Metadata, metadata))
-        {
-            return temporary.Fail(
-                "temporary metadata validation changed content for '" + path.string() + "'");
-        }
+        Ant::IO::AtomicFileRequest request;
+        request.m_TargetPath = path;
+        request.m_RecordDirectory =
+            path.parent_path().empty() ? std::filesystem::path(".") : path.parent_path();
+        request.m_Content = text;
+        request.m_Operation = bTargetExists
+            ? Ant::IO::AtomicFileOperation::ReplaceExisting
+            : Ant::IO::AtomicFileOperation::InstallIfAbsent;
+        request.m_Validator = [&metadata, &path](std::string_view candidateBytes) {
+            const AssetMetadataLoadResult validation =
+                AssetMetadataSerializer::LoadFromText(
+                    std::string(candidateBytes),
+                    path.string());
+            if (!validation.IsValid())
+            {
+                return Ant::Status::Failure(validation.GetErrorMessage());
+            }
+            if (!MetadataEquals(validation.m_Metadata, metadata))
+            {
+                return Ant::Status::Failure(
+                    "temporary metadata validation changed content");
+            }
+            return Ant::Status::Success();
+        };
 
-#if defined(_WIN32)
-        if (::MoveFileExW(
-                temporary.GetPath().c_str(),
-                path.c_str(),
-                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH) == 0)
+        Ant::IO::AtomicFileCommitResult commit =
+            Ant::IO::AtomicFileWriter::Write(request);
+        const Ant::IO::AtomicFileResult& result = commit.m_Result;
+        if (result.m_Outcome == Ant::IO::AtomicFileOutcome::Committed)
         {
-            const std::error_code replaceError(
-                static_cast<int>(::GetLastError()), std::system_category());
-            return temporary.Fail(
-                "could not replace metadata file '" + path.string() + "': " + replaceError.message());
+            return Ant::Status::Success();
         }
-#else
-        std::error_code replaceError;
-        std::filesystem::rename(temporary.GetPath(), path, replaceError);
-        if (replaceError)
+        if (result.m_Outcome == Ant::IO::AtomicFileOutcome::Indeterminate)
         {
-            return temporary.Fail(
-                "could not replace metadata file '" + path.string() + "': " + replaceError.message());
+            return Ant::Status::Failure(
+                "metadata atomic write outcome is unresolved for '" + path.string() +
+                "' at phase " + std::to_string(static_cast<unsigned>(result.m_Phase)) +
+                ": " + result.m_Reason);
         }
-#endif
-
-        temporary.ReleaseAfterReplacement();
-        return Ant::Status::Success();
+        if (result.m_Error == Ant::IO::AtomicFileError::ValidationFailed)
+        {
+            return Ant::Status::Failure(result.m_Reason);
+        }
+        return Ant::Status::Failure(
+            "could not replace metadata file '" + path.string() + "' at phase " +
+            std::to_string(static_cast<unsigned>(result.m_Phase)) + ": " + result.m_Reason);
     }
 }

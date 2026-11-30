@@ -3,6 +3,7 @@
 #include "DebugUIPanel.h"
 #include "EditorContext.h"
 #include "EditorImGuiTrace.h"
+#include "EditorSceneDialogs.h"
 
 #include <array>
 #include <cstdio>
@@ -220,8 +221,9 @@ namespace Ant::Editor
         class EditorDockspacePanel final : public Ant::DebugUI::IDebugUIPanel
         {
         public:
-            explicit EditorDockspacePanel(EditorContext& context)
+            EditorDockspacePanel(EditorContext& context, EditorSceneDialogs& dialogs)
                 : m_Context(context)
+                , m_Dialogs(dialogs)
             {
             }
 
@@ -238,7 +240,7 @@ namespace Ant::Editor
 
                 if (ImGui::BeginMainMenuBar())
                 {
-                    ImGui::TextUnformatted("AntEditor");
+                    DrawMenus();
                     if (ImGui::BeginMenu("Window"))
                     {
                         if (ImGui::MenuItem("Reset Layout"))
@@ -247,6 +249,10 @@ namespace Ant::Editor
                         }
                         ImGui::EndMenu();
                     }
+                    const auto name = m_Context.GetDocument().GetPath().filename().u8string();
+                    ImGui::TextDisabled("%s%s",
+                        name.empty() ? "Untitled" : reinterpret_cast<const char*>(name.c_str()),
+                        m_Context.GetDocument().IsDirty() ? " *" : "");
                     ImGui::EndMainMenuBar();
                 }
 
@@ -294,6 +300,7 @@ namespace Ant::Editor
                     NormalizeEditorDockspaceSizeRefs(*dockspaceNode, dockspaceSize);
                 }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
+                DrawDocumentPrompt();
                 TraceDockspaceGeometry(
                     *viewport,
                     dockspacePos,
@@ -305,13 +312,118 @@ namespace Ant::Editor
             }
 
         private:
+#if defined(_WIN32)
+            void DrawMenus()
+            {
+                using Intent = EditorSceneDialogs::Intent;
+                EditorSceneDocument& doc = m_Context.GetDocument();
+                const bool idle = !m_Dialogs.IsBusy();
+                const bool canShortcut = idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
+                const auto shortcut = [canShortcut](ImGuiKeyChord keys)
+                {
+                    return canShortcut && ImGui::Shortcut(keys, ImGuiInputFlags_RouteGlobal);
+                };
+                if (shortcut(ImGuiMod_Ctrl | ImGuiKey_N)) m_Dialogs.Request(Intent::New);
+                if (shortcut(ImGuiMod_Ctrl | ImGuiKey_O)) m_Dialogs.Request(Intent::Open);
+                if (shortcut(ImGuiMod_Ctrl | ImGuiKey_S)) m_Dialogs.Save();
+                if (shortcut(ImGuiMod_Ctrl | ImGuiMod_Shift | ImGuiKey_S)) m_Dialogs.Save(true);
+                if (doc.CanUndo() && shortcut(ImGuiMod_Ctrl | ImGuiKey_Z)) m_Dialogs.Report(doc.Undo());
+                if (doc.CanRedo() && shortcut(ImGuiMod_Ctrl | ImGuiKey_Y)) m_Dialogs.Report(doc.Redo());
+
+                if (ImGui::BeginMenu("File", idle))
+                {
+                    if (ImGui::MenuItem("New", "Ctrl+N")) m_Dialogs.Request(Intent::New);
+                    if (ImGui::MenuItem("Open...", "Ctrl+O")) m_Dialogs.Request(Intent::Open);
+                    if (ImGui::MenuItem("Reopen", nullptr, false, !doc.GetPath().empty()))
+                        m_Dialogs.Request(Intent::Reopen);
+                    ImGui::Separator();
+                    if (ImGui::MenuItem("Save", "Ctrl+S")) m_Dialogs.Save();
+                    if (ImGui::MenuItem("Save As...", "Ctrl+Shift+S")) m_Dialogs.Save(true);
+                    ImGui::Separator();
+                    if (ImGui::MenuItem("Write Recovery Snapshot")) m_Dialogs.Report(doc.WriteRecovery());
+                    if (ImGui::MenuItem("Recover Scene")) m_Dialogs.Request(Intent::Recover);
+                    ImGui::EndMenu();
+                }
+                if (ImGui::BeginMenu("Edit", idle))
+                {
+                    if (ImGui::MenuItem("Undo", "Ctrl+Z", false, doc.CanUndo())) m_Dialogs.Report(doc.Undo());
+                    if (ImGui::MenuItem("Redo", "Ctrl+Y", false, doc.CanRedo())) m_Dialogs.Report(doc.Redo());
+                    ImGui::EndMenu();
+                }
+            }
+
+            void DrawDocumentPrompt()
+            {
+                using Prompt = EditorSceneDialogs::Prompt;
+                const Prompt prompt = m_Dialogs.GetPrompt();
+                if (prompt == Prompt::None)
+                {
+                    m_LastPrompt = Prompt::None;
+                    return;
+                }
+                constexpr const char* title = "Scene document";
+                if (!ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
+                if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+                if (prompt == Prompt::Changes)
+                {
+                    ImGui::TextUnformatted("Save changes to this scene?");
+                    if (ImGui::Button("Save")) m_Dialogs.Save();
+                    ImGui::SameLine();
+                    if (ImGui::Button("Discard")) m_Dialogs.Discard();
+                    ImGui::SameLine();
+                }
+                else if (prompt == Prompt::OfferRecovery)
+                {
+                    ImGui::TextUnformatted("A recovery snapshot is available for this project.");
+                    if (ImGui::Button("Recover as untitled scene")) m_Dialogs.Discard();
+                    ImGui::SameLine();
+                }
+                else if (prompt == Prompt::Error)
+                {
+                    ImGui::TextWrapped("%s", m_Dialogs.GetError().c_str());
+                }
+                else
+                {
+                    const bool save = prompt == Prompt::SavePath;
+                    if (prompt != m_LastPrompt)
+                    {
+                        m_PathBuffer.fill('\0');
+                        ImGui::SetKeyboardFocusHere();
+                    }
+                    ImGui::TextUnformatted(save ? "Save scene as" : "Open scene");
+                    ImGui::TextDisabled("Enter a .antscene path, relative to the project or absolute.");
+                    ImGui::SetNextItemWidth(480.0f);
+                    const bool enter = ImGui::InputText("##scene-path", m_PathBuffer.data(),
+                        m_PathBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+                    ImGui::BeginDisabled(m_PathBuffer.front() == '\0');
+                    if ((ImGui::Button(save ? "Save As" : "Open") || enter) && m_PathBuffer.front() != '\0')
+                    {
+                        const std::filesystem::path path(std::u8string(
+                            reinterpret_cast<const char8_t*>(m_PathBuffer.data())));
+                        if (save) m_Dialogs.SaveAs(path);
+                        else m_Dialogs.Open(path);
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                }
+                if (ImGui::Button(prompt == Prompt::Error ? "OK" : "Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+                    m_Dialogs.Cancel();
+                if (!m_Dialogs.IsBusy()) ImGui::CloseCurrentPopup();
+                m_LastPrompt = prompt;
+                ImGui::EndPopup();
+            }
+
+            EditorSceneDialogs::Prompt m_LastPrompt = EditorSceneDialogs::Prompt::None;
+            std::array<char, 4096> m_PathBuffer{};
+#endif
             EditorContext& m_Context;
+            EditorSceneDialogs& m_Dialogs;
             bool m_bRequestLayoutReset = false;
         };
     }
 
-    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context, EditorSceneDialogs& dialogs)
     {
-        return Ant::MakeUnique<EditorDockspacePanel>(context);
+        return Ant::MakeUnique<EditorDockspacePanel>(context, dialogs);
     }
 }

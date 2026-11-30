@@ -84,6 +84,7 @@ namespace Ant::Editor
             const Ant::Reflection::TypeRegistry& registry,
             const Ant::Reflection::TypeInfo& type,
             const void* object,
+            Ant::Scene::SceneObjectId targetId,
             const std::string& pathPrefix)
         {
             std::vector<const Ant::Reflection::PropertyInfo*> properties;
@@ -93,6 +94,8 @@ namespace Ant::Editor
             {
                 Ant::Reflection::PropertyAccessResult value = property->GetValue(object);
                 EditorInspectorPropertyRow row;
+                row.m_TargetId = targetId;
+                row.m_PropertyName = property->GetName();
                 row.m_DisplayName = property->GetMetadata().m_DisplayName.empty()
                     ? property->GetName()
                     : property->GetMetadata().m_DisplayName;
@@ -377,7 +380,7 @@ namespace Ant::Editor
 
         if (const Ant::Reflection::TypeInfo* actorType = registry.FindType("Actor"))
         {
-            AddPropertyRows(snapshot, registry, *actorType, actor, "Actor");
+            AddPropertyRows(snapshot, registry, *actorType, actor, actor->GetSceneObjectId(), "Actor");
         }
 
         std::unordered_map<std::string, std::size_t> componentTypeCounts;
@@ -388,13 +391,19 @@ namespace Ant::Editor
             });
 
         actor->ForEachComponent(
-            [&snapshot, &registry, &componentTypeCounts](const Ant::Scene::ActorComponent& component)
+            [&snapshot, &registry, &componentTypeCounts, actor](const Ant::Scene::ActorComponent& component)
             {
                 const std::string typeName = Ant::Scene::GetComponentReflectionTypeName(component);
                 const Ant::Reflection::TypeInfo* componentType =
                     typeName.empty() ? nullptr : registry.FindType(typeName);
+                const auto* spatial = Ant::Scene::TryGetSceneComponent(component);
+                const auto* parent = spatial != nullptr ? spatial->GetAttachParent() : nullptr;
                 snapshot.m_Components.push_back(EditorInspectorComponentRow{
                     .m_Handle = component.GetHandle(),
+                    .m_Id = component.GetSceneObjectId(),
+                    .m_ParentId = parent != nullptr ? parent->GetSceneObjectId() : Ant::Scene::SceneObjectId{},
+                    .m_bSpatial = spatial != nullptr,
+                    .m_bRoot = spatial != nullptr && spatial == actor->GetRootComponent(),
                     .m_DisplayName = componentType != nullptr
                         ? typeName
                         : "<Unregistered Component>",
@@ -412,6 +421,7 @@ namespace Ant::Editor
                         registry,
                         *componentType,
                         &component,
+                        component.GetSceneObjectId(),
                         BuildComponentPathPrefix(component, typeName, componentTypeCounts[typeName] > 1));
                 }
             });

@@ -3,8 +3,10 @@
 #include "DebugUIPanel.h"
 #include "EditorContext.h"
 #include "EditorImGuiTrace.h"
+#include "EditorSceneDialogs.h"
 #include "EditorSceneModel.h"
-#include "EditorSelection.h"
+#include "SceneComponent.h"
+#include "SceneReflection.h"
 
 #include <memory>
 #include <string>
@@ -18,11 +20,34 @@ namespace Ant::Editor
 {
     namespace
     {
+#if defined(_WIN32)
+        void DrawComponent(const Ant::Scene::ActorComponent& component, const Ant::Scene::SceneComponent* root)
+        {
+            const auto* node = Ant::Scene::TryGetSceneComponent(component);
+            const bool hasChildren = node != nullptr && node->GetAttachChildCount() > 0;
+            const std::string type = Ant::Scene::GetComponentReflectionTypeName(component);
+            const std::string id = component.GetSceneObjectId().ToString();
+            ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_SpanAvailWidth;
+            if (!hasChildren) flags |= ImGuiTreeNodeFlags_Leaf | ImGuiTreeNodeFlags_NoTreePushOnOpen;
+            const bool open = ImGui::TreeNodeEx(id.c_str(), flags, "%s%s",
+                type.empty() ? "Unregistered component" : type.c_str(), node != nullptr && node == root ? " (root)" : "");
+            ImGuiTrace::TraceLastItem("Scene Hierarchy", "ComponentText", type);
+            if (open && hasChildren)
+            {
+                for (std::size_t i = 0; i < node->GetAttachChildCount(); ++i)
+                {
+                    if (const auto* child = node->GetAttachChild(i)) DrawComponent(*child, root);
+                }
+                ImGui::TreePop();
+            }
+        }
+#endif
         class SceneHierarchyPanel final : public Ant::DebugUI::IDebugUIPanel
         {
         public:
-            explicit SceneHierarchyPanel(EditorContext& context)
+            SceneHierarchyPanel(EditorContext& context, EditorSceneDialogs& dialogs)
                 : m_Context(context)
+                , m_Dialogs(dialogs)
             {
             }
 
@@ -34,33 +59,49 @@ namespace Ant::Editor
             void Draw(const Ant::DebugUI::DebugUIFrameContext& context) override
             {
                 (void)context;
-                m_Model.Refresh(m_Context.GetWorld());
 #if defined(_WIN32)
                 if (ImGui::Begin("Scene Hierarchy"))
                 {
+                    EditorSceneDocument& doc = m_Context.GetDocument();
+                    ImGui::BeginDisabled(m_Dialogs.IsBusy());
+                    if (ImGui::Button("Create actor")) m_Dialogs.Report(doc.CreateActor("Actor"));
+                    const auto selected = doc.GetSelectedActorId();
+                    ImGui::BeginDisabled(!selected.IsValid());
+                    if (ImGui::Button("Duplicate")) m_Dialogs.Report(doc.DuplicateActor(selected));
+                    ImGui::SameLine();
+                    if (ImGui::Button("Delete")) m_Dialogs.Report(doc.DeleteActor(selected));
+                    ImGui::EndDisabled();
+                    ImGui::Separator();
+                    m_Model.Refresh(m_Context.GetWorld());
                     for (const EditorSceneRow& row : m_Model.GetRows())
                     {
-                        const bool bSelected = m_Context.GetSelection().GetSelectedActor() == row.m_Handle;
-                        const std::string label =
-                            row.m_DisplayLabel + "##actor" + std::to_string(row.m_Handle.m_Index);
-                        if (ImGui::Selectable(label.c_str(), bSelected))
+                        const auto* actor = m_Context.GetWorld().ResolveActor(row.m_Handle);
+                        if (actor == nullptr) continue;
+                        const auto id = actor->GetSceneObjectId();
+                        ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
+                        if (doc.GetSelectedActorId() == id) flags |= ImGuiTreeNodeFlags_Selected;
+                        if (row.m_ComponentCount == 0) flags |= ImGuiTreeNodeFlags_Leaf;
+                        const bool open = ImGui::TreeNodeEx(id.ToString().c_str(), flags, "%s", row.m_DisplayLabel.c_str());
+                        if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
                         {
-                            m_Context.GetSelection().SetSelectedActor(row.m_Handle);
+                            m_Dialogs.Report(doc.SelectActor(id));
                         }
                         ImGuiTrace::TraceLastItem(
                             "Scene Hierarchy",
                             "ActorSelectable",
                             row.m_DisplayLabel);
-                        if (row.m_ComponentCount > 0)
+                        if (open)
                         {
-                            ImGui::TextDisabled("  %llu components",
-                                static_cast<unsigned long long>(row.m_ComponentCount));
-                            ImGuiTrace::TraceLastItem(
-                                "Scene Hierarchy",
-                                "ComponentText",
-                                row.m_DisplayLabel);
+                            actor->ForEachComponent([actor](const Ant::Scene::ActorComponent& component)
+                            {
+                                const auto* node = Ant::Scene::TryGetSceneComponent(component);
+                                if (node == nullptr || node->GetAttachParent() == nullptr)
+                                    DrawComponent(component, actor->GetRootComponent());
+                            });
+                            ImGui::TreePop();
                         }
                     }
+                    ImGui::EndDisabled();
                 }
                 ImGui::End();
 #endif
@@ -68,12 +109,13 @@ namespace Ant::Editor
 
         private:
             EditorContext& m_Context;
+            EditorSceneDialogs& m_Dialogs;
             EditorSceneModel m_Model;
         };
     }
 
-    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context)
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context, EditorSceneDialogs& dialogs)
     {
-        return Ant::MakeUnique<SceneHierarchyPanel>(context);
+        return Ant::MakeUnique<SceneHierarchyPanel>(context, dialogs);
     }
 }

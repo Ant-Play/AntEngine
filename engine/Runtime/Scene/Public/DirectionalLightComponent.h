@@ -25,6 +25,13 @@ namespace Ant::Scene
         std::uint64_t GetLightRevision() const noexcept;
 
     private:
+        friend class PreparedAuthoredPropertyAccess;
+
+        bool SetLightColorConcrete(
+            const Ant::Math::LinearColor& color,
+            bool bPrepared) noexcept;
+        bool SetIntensityConcrete(float intensity, bool bPrepared) noexcept;
+        bool SetLightEnabledConcrete(bool bEnabled, bool bPrepared) noexcept;
         void AdvanceLightRevision() noexcept;
 
         Ant::Math::LinearColor m_LightColor = Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f);

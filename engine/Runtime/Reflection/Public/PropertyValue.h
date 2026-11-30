@@ -4,7 +4,9 @@
 #include "Math/Quaternion.h"
 #include "Math/Transform.h"
 #include "Math/Vector.h"
+#include "Identifiers/SceneObjectId.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <utility>
@@ -12,7 +14,7 @@
 
 namespace Ant::Reflection
 {
-    enum class PropertyValueType
+    enum class PropertyValueType : std::uint8_t
     {
         None,
         Unsupported,
@@ -33,13 +35,17 @@ namespace Ant::Reflection
 
     struct AssetReferenceValue
     {
+        explicit AssetReferenceValue(const std::string& path)
+            : m_Path(path)
+        {
+        }
+
         std::string m_Path;
     };
 
     struct SceneObjectReferenceValue
     {
-        std::uint64_t m_Id = 0;
-        std::string m_TypeName;
+        Ant::Scene::SceneObjectId m_Id;
     };
 
     struct EmptyPropertyValue
@@ -91,27 +97,39 @@ namespace Ant::Reflection
         [[nodiscard]] const AssetReferenceValue& AsAssetReference() const { return std::get<AssetReferenceValue>(m_Value); }
         [[nodiscard]] const SceneObjectReferenceValue& AsSceneObjectReference() const { return std::get<SceneObjectReferenceValue>(m_Value); }
 
+        [[nodiscard]] bool IsSemanticallyEqual(const PropertyValue& other) const noexcept;
+        [[nodiscard]] std::size_t GetAccountedMemoryCost() const noexcept;
+
         static PropertyValue None() { return PropertyValue(); }
         static PropertyValue FromBool(bool value) { return PropertyValue(PropertyValueType::Bool, value); }
         static PropertyValue FromInt64(std::int64_t value) { return PropertyValue(PropertyValueType::Int64, value); }
         static PropertyValue FromUInt64(std::uint64_t value) { return PropertyValue(PropertyValueType::UInt64, value); }
         static PropertyValue FromFloat(float value) { return PropertyValue(PropertyValueType::Float, value); }
         static PropertyValue FromDouble(double value) { return PropertyValue(PropertyValueType::Double, value); }
-        static PropertyValue FromString(std::string value) { return PropertyValue(PropertyValueType::String, std::move(value)); }
+        static PropertyValue FromString(const std::string& value)
+        {
+            return PropertyValue(
+                PropertyValueType::String,
+                std::in_place_type<std::string>,
+                value);
+        }
         static PropertyValue FromVector2(const Ant::Math::Vector2& value) { return PropertyValue(PropertyValueType::Vector2, value); }
         static PropertyValue FromVector3(const Ant::Math::Vector3& value) { return PropertyValue(PropertyValueType::Vector3, value); }
         static PropertyValue FromQuaternion(const Ant::Math::Quaternion& value) { return PropertyValue(PropertyValueType::Quaternion, value); }
         static PropertyValue FromTransform(const Ant::Math::Transform& value) { return PropertyValue(PropertyValueType::Transform, value); }
         static PropertyValue FromLinearColor(const Ant::Math::LinearColor& value) { return PropertyValue(PropertyValueType::LinearColor, value); }
-        static PropertyValue FromAssetReference(std::string path)
+        static PropertyValue FromAssetReference(const std::string& path)
         {
-            return PropertyValue(PropertyValueType::AssetReference, AssetReferenceValue{ std::move(path) });
+            return PropertyValue(
+                PropertyValueType::AssetReference,
+                std::in_place_type<AssetReferenceValue>,
+                path);
         }
-        static PropertyValue FromSceneObjectReference(std::uint64_t id, std::string typeName)
+        static PropertyValue FromSceneObjectReference(Ant::Scene::SceneObjectId id)
         {
             return PropertyValue(
                 PropertyValueType::SceneObjectReference,
-                SceneObjectReferenceValue{ id, std::move(typeName) });
+                SceneObjectReferenceValue{ id });
         }
 
     private:
@@ -119,6 +137,16 @@ namespace Ant::Reflection
         PropertyValue(PropertyValueType type, TValue&& value)
             : m_Type(type)
             , m_Value(std::forward<TValue>(value))
+        {
+        }
+
+        template <typename TValue, typename... TArgs>
+        PropertyValue(
+            PropertyValueType type,
+            std::in_place_type_t<TValue> tag,
+            TArgs&&... args)
+            : m_Type(type)
+            , m_Value(tag, std::forward<TArgs>(args)...)
         {
         }
 
@@ -176,7 +204,7 @@ namespace Ant::Reflection
     struct PropertyValueTraits<std::string>
     {
         static constexpr bool Supported = true;
-        static PropertyValue ToValue(std::string value) { return PropertyValue::FromString(std::move(value)); }
+        static PropertyValue ToValue(const std::string& value) { return PropertyValue::FromString(value); }
         static std::string FromValue(const PropertyValue& value) { return value.AsString(); }
     };
 
@@ -218,5 +246,19 @@ namespace Ant::Reflection
         static constexpr bool Supported = true;
         static PropertyValue ToValue(const Ant::Math::LinearColor& value) { return PropertyValue::FromLinearColor(value); }
         static Ant::Math::LinearColor FromValue(const PropertyValue& value) { return value.AsLinearColor(); }
+    };
+
+    template <>
+    struct PropertyValueTraits<Ant::Scene::SceneObjectId>
+    {
+        static constexpr bool Supported = true;
+        static PropertyValue ToValue(Ant::Scene::SceneObjectId value)
+        {
+            return PropertyValue::FromSceneObjectReference(value);
+        }
+        static Ant::Scene::SceneObjectId FromValue(const PropertyValue& value)
+        {
+            return value.AsSceneObjectReference().m_Id;
+        }
     };
 }
