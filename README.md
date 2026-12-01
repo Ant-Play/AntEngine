@@ -21,6 +21,8 @@ AntEditor opens the project's startup scene and supports persistent actor/compon
 
 The [Phase 2 gallery](Samples/Phase2Gallery/README.md) opens in AntEditor and runs as a separately cooked game. Its two visible crates share a prefab and have distinct PBR materials. [Editor, render diagnostics and standalone stage workflow](docs/architecture/phase-2-workflows.md) · [Phase 2 verification results](docs/architecture/phase-2-closure.md)
 
+The proposed next milestones cover playable rooms, imported assets and production editing. [Phase 3 production roadmap](docs/architecture/phase-3-production-roadmap.md) · [UE 5.8.3 source comparison and measured gaps](docs/architecture/phase-3-source-audit.md)
+
 For Visual Studio 2026, double-click:
 
 ```text
