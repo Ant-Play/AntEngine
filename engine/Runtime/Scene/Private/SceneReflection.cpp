@@ -8,6 +8,7 @@
 #include "DetachedSceneObjectValidator.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
+#include "LightingPropertyAccess.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 
@@ -726,6 +727,7 @@ namespace Ant::Scene
             sizeof(DirectionalLightComponent));
         lightComponentType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
         lightComponentType.SetConstructible(true);
+        LightingPropertyAccess::AddDirectional(lightComponentType);
         lightComponentType.AddProperty(Ant::Reflection::PropertyInfo::CreateWithPreparedWrite<DirectionalLightComponent, bool>(
             "Enabled",
             Ant::Reflection::PropertyValueType::Bool,
@@ -794,6 +796,14 @@ namespace Ant::Scene
                     .m_RuntimeType = std::type_index(typeid(DirectionalLightComponent)),
                     .m_Factory = &MakeDirectionalLightComponent,
                 }));
+
+        Ant::Reflection::TypeInfo skyType(Ant::Reflection::TypeId::For<SkyLightComponent>(), "SkyLightComponent", "Scene", sizeof(SkyLightComponent));
+        skyType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
+        skyType.SetConstructible(true);
+        LightingPropertyAccess::AddSky(skyType);
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(skyType), .m_RuntimeType = std::type_index(typeid(SkyLightComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<SkyLightComponent>(); }}));
 
         return result;
     }

@@ -22,6 +22,7 @@ namespace Ant::Editor
         bool m_bEnableDebugUI = true;
         bool m_bSmokeRender = false;
         bool m_bSmokeResize = false;
+        bool m_bCaptureFrameReport = false;
         bool m_bRequireRHIValidation = false;
         Ant::RHI::RHIBackendType m_RHIBackend = Ant::RHI::RHIBackendType::Default;
         std::optional<Ant::Render::FirstLightFrameStage> m_SmokeFailureStage;
@@ -30,6 +31,7 @@ namespace Ant::Editor
         std::string m_LogCommands;
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
         std::optional<std::string> m_SceneCommands;
+        std::optional<std::string> m_PlaySmokeScene;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -160,6 +162,7 @@ namespace Ant::Editor
         mode.m_bEnableRenderer = !bSmoke || bSmokeRender || bSmokeResize;
         mode.m_bSmokeRender = bSmokeRender;
         mode.m_bSmokeResize = bSmokeResize;
+        mode.m_bCaptureFrameReport = HasArgument(argc,argv,"--frame-report");
         ResolveSmokeFailureStageArgument(argc, argv, bSmokeRender, mode);
         mode.m_bRequireRHIValidation =
             HasArgument(argc, argv, "--rhi-validation=required");
@@ -180,9 +183,20 @@ namespace Ant::Editor
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         constexpr std::string_view prefix = "--scene-commands=";
+        constexpr std::string_view playSmokePrefix = "--smoke-play-saved=";
         for (int index = 1; index < argc; ++index)
         {
             const std::string_view arg(argv[index]);
+            if (arg == "--smoke-play-saved" || arg.starts_with(playSmokePrefix))
+            {
+                if (mode.m_PlaySmokeScene || !arg.starts_with(playSmokePrefix) || arg.size() == playSmokePrefix.size())
+                {
+                    mode.m_ErrorMessage = "Specify --smoke-play-saved=<scene-file> once";
+                    break;
+                }
+                mode.m_PlaySmokeScene.emplace(arg.substr(playSmokePrefix.size()));
+                continue;
+            }
             if (arg != "--scene-commands" && !arg.starts_with(prefix)) continue;
             if (mode.m_SceneCommands)
             {
@@ -198,6 +212,16 @@ namespace Ant::Editor
                 mode.m_ErrorMessage = "--scene-commands cannot be combined with smoke modes or --log-cmds";
             mode.m_bEnableRenderer = false;
             mode.m_bEnableDebugUI = false;
+        }
+        if (mode.m_PlaySmokeScene)
+        {
+            if (bSmoke || bSmokeRender || bSmokeResize || mode.m_SceneCommands)
+            {
+                mode.m_ErrorMessage = "--smoke-play-saved cannot be combined with other editor smoke or scene command modes";
+            }
+            mode.m_bEnableRenderer = false;
+            mode.m_bEnableDebugUI = false;
+            mode.m_MaxFrames = 0;
         }
         return mode;
     }

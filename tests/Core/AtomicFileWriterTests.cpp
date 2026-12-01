@@ -2562,6 +2562,33 @@ TEST_CASE("Atomic file namespace outcomes remain explicit and evidence based", "
         CHECK_FALSE(std::filesystem::exists(result.m_Evidence.m_RecordPath));
     }
 
+    SECTION("long legal target leaves keep private record names within Windows limits")
+    {
+        ScopedAtomicFileDirectory directory;
+        const auto parentSize=directory.GetPath().native().size();
+        REQUIRE(parentSize < 230);
+        const auto leafSize=std::min<std::size_t>(230, 252-parentSize);
+        const auto target=directory.GetPath() / (std::string(leafSize-6, 'T') + ".scene");
+        Ant::IO::AtomicFileRequest request;
+        request.m_TargetPath=target;
+        request.m_RecordDirectory=directory.GetPath();
+        request.m_Operation=Ant::IO::AtomicFileOperation::InstallIfAbsent;
+        request.m_Content="installed";
+        request.m_Validator=[](std::string_view){return Ant::Status::Success();};
+        {
+            const auto install=Ant::IO::AtomicFileWriter::Write(request);
+            INFO(install.m_Result.m_Reason);
+            REQUIRE(install.m_Result.IsCommitted());
+        }
+        CHECK(ReadWholeFile(target)=="installed");
+        request.m_Operation=Ant::IO::AtomicFileOperation::ReplaceExisting;
+        request.m_Content="replaced";
+        const auto replace=Ant::IO::AtomicFileWriter::Write(request);
+        INFO(replace.m_Result.m_Reason);
+        REQUIRE(replace.m_Result.IsCommitted());
+        CHECK(ReadWholeFile(target)=="replaced");
+    }
+
     SECTION("install target-leaf allocation failure before the syscall is proven NotCommitted")
     {
         ScopedAtomicFileDirectory directory;

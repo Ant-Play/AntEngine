@@ -2,81 +2,21 @@
 
 #include "D3D12Buffer.h"
 #include "D3D12MeshUniformUpload.h"
-#include "D3D12Texture.h"
-
-#include <d3dcompiler.h>
+#include "MeshShaderLayout.h"
+#include "ShaderArtifact.h"
 
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <fstream>
 #include <functional>
 #include <limits>
 #include <stdexcept>
 #include <string>
-#include <sstream>
 
 namespace Ant::D3D12
 {
     namespace
     {
-        std::string LoadBasePassShaderSource()
-        {
-            const std::string path = std::string(ANT_SHADER_SOURCE_DIR) + "/BasePass.ash";
-            std::ifstream input(path);
-            if (!input)
-            {
-                throw std::runtime_error("Failed to open base-pass shader source: " + path);
-            }
-
-            std::ostringstream stream;
-            stream << input.rdbuf();
-            return stream.str();
-        }
-
-        ComPtr<ID3DBlob> CompileShader(
-            const std::string& source,
-            const char* entryPoint,
-            const char* target,
-            const D3D_SHADER_MACRO* macros)
-        {
-            UINT flags = D3DCOMPILE_ENABLE_STRICTNESS;
-#if defined(_DEBUG)
-            flags |= D3DCOMPILE_DEBUG | D3DCOMPILE_SKIP_OPTIMIZATION;
-#endif
-
-            ComPtr<ID3DBlob> shader;
-            ComPtr<ID3DBlob> errors;
-            const HRESULT result = D3DCompile(
-                source.data(),
-                source.size(),
-                "BasePass.ash",
-                macros,
-                nullptr,
-                entryPoint,
-                target,
-                flags,
-                0,
-                &shader,
-                &errors);
-            if (FAILED(result))
-            {
-                std::string message = "D3DCompile ";
-                message += entryPoint;
-                if (errors != nullptr)
-                {
-                    message += ": ";
-                    message.append(
-                        static_cast<const char*>(errors->GetBufferPointer()),
-                        errors->GetBufferSize());
-                }
-                ThrowIfFailed(result, message.c_str());
-            }
-
-            return shader;
-        }
-
         ComPtr<ID3D12RootSignature> CreateRootSignature(
             ID3D12Device* device,
             const D3D12_ROOT_PARAMETER* rootParameters,
@@ -128,77 +68,63 @@ namespace Ant::D3D12
             return rootSignature;
         }
 
-        ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device)
+        ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device, bool textured)
         {
-            D3D12_DESCRIPTOR_RANGE albedoTextureRange{};
-            albedoTextureRange.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-            albedoTextureRange.NumDescriptors = 1;
-            albedoTextureRange.BaseShaderRegister = 0;
-            albedoTextureRange.RegisterSpace = 0;
-            albedoTextureRange.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+            const std::array ranges{
+                D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 3, 0, 0},
+                D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 0, 0, 0},
+                D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0, 0, 0},
+            };
+            std::array<D3D12_ROOT_PARAMETER, 6> rootParameters{};
+            for (UINT index = 0; index < 3; ++index)
+            {
+                auto& parameter = rootParameters[index];
+                parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+                parameter.Descriptor.ShaderRegister = index;
+                parameter.ShaderVisibility = index == 2 ? D3D12_SHADER_VISIBILITY_PIXEL : D3D12_SHADER_VISIBILITY_ALL;
+            }
+            for (std::size_t index = 0; index < ranges.size(); ++index)
+            {
+                auto& parameter = rootParameters[index + 3];
+                parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+                parameter.DescriptorTable.NumDescriptorRanges = 1;
+                parameter.DescriptorTable.pDescriptorRanges = &ranges[index];
+                parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+            }
 
-            std::array<D3D12_ROOT_PARAMETER, 4> rootParameters{};
-            rootParameters[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-            rootParameters[0].Descriptor.ShaderRegister = 0;
-            rootParameters[0].Descriptor.RegisterSpace = 0;
-            rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+            D3D12_STATIC_SAMPLER_DESC shadowSampler{};
+            shadowSampler.Filter = D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+            shadowSampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
+            shadowSampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
+            shadowSampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_BORDER;
+            shadowSampler.MaxAnisotropy = 1;
+            shadowSampler.ComparisonFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
+            shadowSampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
+            shadowSampler.MaxLOD = D3D12_FLOAT32_MAX;
+            shadowSampler.ShaderRegister = 1;
+            shadowSampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-            rootParameters[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-            rootParameters[1].Descriptor.ShaderRegister = 1;
-            rootParameters[1].Descriptor.RegisterSpace = 0;
-            rootParameters[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
-
-            rootParameters[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
-            rootParameters[2].Descriptor.ShaderRegister = 2;
-            rootParameters[2].Descriptor.RegisterSpace = 0;
-            rootParameters[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-            rootParameters[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
-            rootParameters[3].DescriptorTable.NumDescriptorRanges = 1;
-            rootParameters[3].DescriptorTable.pDescriptorRanges = &albedoTextureRange;
-            rootParameters[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-            D3D12_STATIC_SAMPLER_DESC albedoSampler{};
-            albedoSampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
-            albedoSampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-            albedoSampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-            albedoSampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
-            albedoSampler.MipLODBias = 0.0f;
-            albedoSampler.MaxAnisotropy = 1;
-            albedoSampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
-            albedoSampler.BorderColor = D3D12_STATIC_BORDER_COLOR_OPAQUE_WHITE;
-            albedoSampler.MinLOD = 0.0f;
-            albedoSampler.MaxLOD = D3D12_FLOAT32_MAX;
-            albedoSampler.ShaderRegister = 0;
-            albedoSampler.RegisterSpace = 0;
-            albedoSampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
-
-            return CreateRootSignature(
-                device,
-                rootParameters.data(),
-                static_cast<UINT>(rootParameters.size()),
-                &albedoSampler,
-                1,
-                "Create mesh root signature");
+            return CreateRootSignature(device, rootParameters.data(), textured ? 6u : 4u,
+                &shadowSampler, 1, "Create mesh root signature");
         }
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeBasePipelineDesc(
             ID3D12RootSignature* rootSignature,
-            ID3DBlob* vertexShader,
-            ID3DBlob* pixelShader,
+            const std::vector<std::uint8_t>& vertexShader,
+            const std::vector<std::uint8_t>& pixelShader,
             const D3D12MeshPipelineKey& key)
         {
             D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc{};
             pipelineDesc.pRootSignature = rootSignature;
-            pipelineDesc.VS = {vertexShader->GetBufferPointer(), vertexShader->GetBufferSize()};
-            pipelineDesc.PS = {pixelShader->GetBufferPointer(), pixelShader->GetBufferSize()};
+            pipelineDesc.VS = {vertexShader.data(), vertexShader.size()};
+            pipelineDesc.PS = {pixelShader.data(), pixelShader.size()};
             pipelineDesc.BlendState.AlphaToCoverageEnable = FALSE;
             pipelineDesc.BlendState.IndependentBlendEnable = FALSE;
             const D3D12_RENDER_TARGET_BLEND_DESC defaultRenderTargetBlendDesc = {
+                key.m_bBlendEnabled ? TRUE : FALSE,
                 FALSE,
-                FALSE,
-                D3D12_BLEND_ONE,
-                D3D12_BLEND_ZERO,
+                key.m_bBlendEnabled ? D3D12_BLEND_SRC_ALPHA : D3D12_BLEND_ONE,
+                key.m_bBlendEnabled ? D3D12_BLEND_INV_SRC_ALPHA : D3D12_BLEND_ZERO,
                 D3D12_BLEND_OP_ADD,
                 D3D12_BLEND_ONE,
                 D3D12_BLEND_ZERO,
@@ -212,7 +138,7 @@ namespace Ant::D3D12
             }
             pipelineDesc.SampleMask = std::numeric_limits<UINT>::max();
             pipelineDesc.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
-            pipelineDesc.RasterizerState.CullMode = D3D12_CULL_MODE_BACK;
+            pipelineDesc.RasterizerState.CullMode = key.m_CullMode;
             pipelineDesc.RasterizerState.FrontCounterClockwise = FALSE;
             pipelineDesc.RasterizerState.DepthBias = D3D12_DEFAULT_DEPTH_BIAS;
             pipelineDesc.RasterizerState.DepthBiasClamp = D3D12_DEFAULT_DEPTH_BIAS_CLAMP;
@@ -270,6 +196,9 @@ namespace Ant::D3D12
         combine(std::hash<bool>{}(key.m_bDepthWriteEnabled));
         combine(std::hash<bool>{}(key.m_bTextured));
         combine(std::hash<int>{}(static_cast<int>(key.m_DepthFunc)));
+        combine(std::hash<int>{}(static_cast<int>(key.m_CullMode)));
+        combine(std::hash<int>{}(static_cast<int>(key.m_VertexLayout)));
+        combine(std::hash<bool>{}(key.m_bBlendEnabled));
         return seed;
     }
 
@@ -295,50 +224,36 @@ namespace Ant::D3D12
 
     D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key)
         : m_Key(key)
-        , m_RootSignature(CreateMeshRootSignature(device))
+        , m_RootSignature(CreateMeshRootSignature(device, key.m_bTextured))
     {
-        const std::string shaderSource = LoadBasePassShaderSource();
-        const D3D_SHADER_MACRO macros[] = {
-            {"ANT_TEXTURED_BASE_COLOR", key.m_bTextured ? "1" : "0"},
-            {nullptr, nullptr},
-        };
-        const ComPtr<ID3DBlob> vertexShader = CompileShader(shaderSource, "VSMain", "vs_5_0", macros);
-        const ComPtr<ID3DBlob> pixelShader = CompileShader(shaderSource, "PSMain", "ps_5_0", macros);
+        using Ant::Render::BuiltinShader;
+        using Ant::Render::StaticMeshVertexElements;
+        if (key.m_VertexLayout != D3D12MeshVertexLayout::PackedStaticMesh)
+        {
+            throw std::runtime_error("unsupported D3D12 mesh vertex layout");
+        }
+        const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(BuiltinShader::BasePassVertex);
+        const auto pixelShader = Ant::Render::LoadBuiltinShaderBytecode(
+            key.m_bTextured ? BuiltinShader::TexturedBasePassPixel : BuiltinShader::BasePassPixel);
 
-        const std::array<D3D12_INPUT_ELEMENT_DESC, 3> inputElements = {
-            D3D12_INPUT_ELEMENT_DESC{
-                "POSITION",
-                0,
-                DXGI_FORMAT_R32G32B32_FLOAT,
-                0,
-                0,
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-                0,
-            },
-            D3D12_INPUT_ELEMENT_DESC{
-                "TEXCOORD",
-                0,
-                DXGI_FORMAT_R32G32_FLOAT,
-                0,
-                sizeof(float) * 3u,
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-                0,
-            },
-            D3D12_INPUT_ELEMENT_DESC{
-                "NORMAL",
-                0,
-                DXGI_FORMAT_R32G32B32_FLOAT,
-                0,
-                sizeof(float) * 5u,
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
-                0,
-            },
-        };
+        constexpr std::array scalarFormats{DXGI_FORMAT_UNKNOWN, DXGI_FORMAT_R32_FLOAT,
+            DXGI_FORMAT_R32G32_FLOAT, DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT};
+        std::array<D3D12_INPUT_ELEMENT_DESC, StaticMeshVertexElements.size()> inputElements{};
+        for (std::size_t index = 0; index < StaticMeshVertexElements.size(); ++index)
+        {
+            const auto& element = StaticMeshVertexElements[index];
+            inputElements[index] = D3D12_INPUT_ELEMENT_DESC{
+                .SemanticName = element.m_Semantic,
+                .Format = scalarFormats.at(element.m_Components),
+                .AlignedByteOffset = static_cast<UINT>(element.m_Offset),
+                .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
+            };
+        }
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
             m_RootSignature.Get(),
-            vertexShader.Get(),
-            pixelShader.Get(),
+            vertexShader,
+            pixelShader,
             m_Key);
         pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
 
@@ -350,11 +265,14 @@ namespace Ant::D3D12
     void D3D12MeshPipeline::DrawMesh(
         ID3D12GraphicsCommandList* commandList,
         const Ant::RHI::ViewportDesc& viewportDesc,
-            const Ant::RHI::DrawMeshDesc& desc,
-            const D3D12MeshUniformGpuBindings& uniformBindings,
-            const Ant::RHI::MaterialBinding& materialBinding,
-            const D3D12Buffer& vertexBuffer,
-            const D3D12Buffer& indexBuffer) const
+        const Ant::RHI::DrawMeshDesc& desc,
+        const D3D12MeshUniformGpuBindings& uniformBindings,
+        const Ant::RHI::MaterialBinding&,
+        const D3D12Buffer& vertexBuffer,
+        const D3D12Buffer& indexBuffer,
+        D3D12_GPU_DESCRIPTOR_HANDLE materialTextures,
+        D3D12_GPU_DESCRIPTOR_HANDLE shadowMap,
+        D3D12_GPU_DESCRIPTOR_HANDLE materialSampler) const
     {
         SetViewportAndScissor(commandList, viewportDesc);
         commandList->SetGraphicsRootSignature(m_RootSignature.Get());
@@ -362,16 +280,15 @@ namespace Ant::D3D12
         commandList->SetGraphicsRootConstantBufferView(0, uniformBindings.m_PrimitiveConstantBuffer);
         commandList->SetGraphicsRootConstantBufferView(1, uniformBindings.m_ViewConstantBuffer);
         commandList->SetGraphicsRootConstantBufferView(2, uniformBindings.m_ForwardLightConstantBuffer);
+        if (shadowMap.ptr == 0 || (m_Key.m_bTextured && (materialTextures.ptr == 0 || materialSampler.ptr == 0)))
+        {
+            throw std::runtime_error("D3D12 mesh draw is missing the reflected shader descriptor tables");
+        }
+        commandList->SetGraphicsRootDescriptorTable(3, shadowMap);
         if (m_Key.m_bTextured)
         {
-            const auto* srv = dynamic_cast<const D3D12ShaderResourceView*>(
-                materialBinding.m_BaseColor.m_View);
-            if (srv == nullptr || srv->GetGpuDescriptor().ptr == 0)
-            {
-                throw std::runtime_error("D3D12 textured mesh draw requires an albedo texture SRV");
-            }
-
-            commandList->SetGraphicsRootDescriptorTable(3, srv->GetGpuDescriptor());
+            commandList->SetGraphicsRootDescriptorTable(4, materialTextures);
+            commandList->SetGraphicsRootDescriptorTable(5, materialSampler);
         }
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 

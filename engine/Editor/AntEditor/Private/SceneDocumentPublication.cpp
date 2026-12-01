@@ -88,7 +88,8 @@ namespace Ant::Editor
     SceneDocumentPublication::Result SceneDocumentPublication::Prepare(
         EditorContext& context, Ant::Asset::AssetAcquisitionLedger& ledger,
         Ant::Serialization::ValidatedSceneDocument&& document, std::string_view bytes,
-        SceneAssetPublication mode, const Ant::Asset::AssetData* asset, bool replaceWorld)
+        SceneAssetPublication mode, const Ant::Asset::AssetData* asset, bool replaceWorld,
+        const Ant::Asset::PrefabContentUpdateRequest* prefabUpdate)
     {
         using namespace Ant::Asset;
         using namespace Ant::Serialization;
@@ -154,7 +155,7 @@ namespace Ant::Editor
             auto prepared = mode == SceneAssetPublication::ExistingFile
                                 ? manager.PrepareSceneContentUpdate(registry, request)
                                 : manager.PreparePathlessSceneDependencyAcquisitionReplacement(
-                                      {SceneBytes(bytes), &ledger});
+                                      {SceneBytes(bytes), &ledger, prefabUpdate});
             if (!prepared)
                 return Result::Failure(prepared.GetError().m_Message);
             auto world = prepareWorld(prepared.GetValue().GetPreparedDependencies());

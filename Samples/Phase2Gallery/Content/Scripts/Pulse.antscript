@@ -1,0 +1,4 @@
+AntScript 1
+BeginPlay TranslateRoot 0 0 0.02
+Tick RotateRootPerSecond 0 0 22
+EndPlay TranslateRoot 0 0 -0.02

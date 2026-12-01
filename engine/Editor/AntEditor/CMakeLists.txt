@@ -12,6 +12,7 @@ add_library(AntEditorCore STATIC
   Private/EditorContext.cpp
   Private/EditorSceneDocument.cpp
   Private/EditorSceneDocumentImpl.h
+  Private/PrefabCommands.cpp
   Private/SceneDocumentTransactions.cpp
   Private/SceneDocumentEdits.cpp
   Private/SceneDocumentEdits.h
@@ -52,6 +53,7 @@ target_link_libraries(AntEditorCore
     Ant::Core
     Ant::Project
     Ant::Scene
+    Ant::RenderCore
     Ant::Script
     Ant::Serialization
   PRIVATE

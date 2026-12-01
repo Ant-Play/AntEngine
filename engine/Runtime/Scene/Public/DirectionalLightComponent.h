@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SceneComponent.h"
+#include "LightingSettings.h"
 
 #include "Math/Color.h"
 #include "Math/Vector.h"
@@ -23,9 +24,14 @@ namespace Ant::Scene
 
         Ant::Math::Vector3 GetDirection() const noexcept;
         std::uint64_t GetLightRevision() const noexcept;
+        const DirectionalShadowSettings& GetLightingSettings() const noexcept { return m_Shadow; }
+        bool SetLightingSettings(const DirectionalShadowSettings& settings) noexcept { return ApplyLightingSettings(settings, false); }
 
     private:
         friend class PreparedAuthoredPropertyAccess;
+        friend class LightingPropertyAccess;
+        bool ApplyLightingSettings(const DirectionalShadowSettings& settings, bool prepared) noexcept;
+        DirectionalShadowSettings m_Shadow;
 
         bool SetLightColorConcrete(
             const Ant::Math::LinearColor& color,

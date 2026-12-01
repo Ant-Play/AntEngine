@@ -1,0 +1,8 @@
+add_executable(AntRuntime src/Main.cpp)
+target_link_libraries(AntRuntime PRIVATE Ant::Application Ant::GameFramework Ant::NullRHI Ant::Renderer)
+if(WIN32)
+  target_link_libraries(AntRuntime PRIVATE Ant::D3D12RHI)
+  ant_stage_builtin_shaders(AntRuntime)
+endif()
+set_target_properties(AntRuntime PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/RuntimeTools")
+ant_configure_program(AntRuntime)

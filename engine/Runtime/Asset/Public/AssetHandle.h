@@ -17,6 +17,12 @@ namespace Ant::Asset
 namespace Ant::Serialization
 {
     struct SceneDocument;
+    struct PrefabDocument;
+}
+
+namespace Ant::Script
+{
+    struct ScriptProgram;
 }
 
 namespace Ant::Asset
@@ -42,6 +48,8 @@ namespace Ant::Asset
         Ant::SharedPtr<MaterialAsset> m_Material;
         Ant::SharedPtr<TextureAsset> m_Texture;
         Ant::SharedPtr<const Ant::Serialization::SceneDocument> m_SceneDocument;
+        Ant::SharedPtr<const Ant::Script::ScriptProgram> m_ScriptProgram;
+        Ant::SharedPtr<const Ant::Serialization::PrefabDocument> m_PrefabDocument;
         std::vector<AssetHandle> m_DependentHandles;
         std::uint32_t m_ReferenceCount = 1;
     };

@@ -2,6 +2,7 @@
 
 #include "EditorContext.h"
 #include "IO/AtomicFileWriter.h"
+#include "PrefabDocument.h"
 #include "SceneDocumentEdits.h"
 #include "SceneDocumentPublication.h"
 
@@ -28,6 +29,13 @@ namespace Ant::Editor
             std::string m_Start;
             Id m_Selection;
         };
+        struct PrefabChange
+        {
+            Ant::Asset::AssetReference m_Asset;
+            std::filesystem::path m_Path;
+            std::optional<std::string> m_Before;
+            std::string m_After;
+        };
         struct Change
         {
             std::size_t m_Offset = 0;
@@ -36,6 +44,7 @@ namespace Ant::Editor
             Id m_SelectionBefore;
             Id m_SelectionAfter;
             PropertyTarget m_Property;
+            std::optional<PrefabChange> m_Prefab;
             [[nodiscard]] std::size_t Cost() const noexcept;
         };
 
@@ -43,6 +52,7 @@ namespace Ant::Editor
         Ant::Serialization::SceneValidationServices Services() const noexcept;
         Id Selection() const noexcept;
         void RestoreSelection(Id id) noexcept;
+        Ant::Serialization::SceneCaptureResult CaptureWithPrefabInstances() const;
         bool Dirty() const;
         void AcceptImage(std::string& bytes, Ant::SharedPtr<const Document> snapshot) noexcept;
         void ClearHistory() noexcept;
@@ -54,10 +64,17 @@ namespace Ant::Editor
                             const Ant::Asset::AssetData* asset, std::string_view source,
                             std::filesystem::path path, bool recovery);
         Ant::Status Store(const std::filesystem::path& input, bool saveAs);
-        Ant::Status Apply(const Edit& edit, PropertyTarget property = {});
+        Ant::Status Apply(const Edit& edit, PropertyTarget property = {},
+                          std::optional<PrefabChange> prefab = std::nullopt);
         Ant::Status Replay(bool redo);
         Ant::Status ApplyToWorld(Validated&& document, std::string_view bytes,
-                                 const PropertyTarget& property);
+                                 const PropertyTarget& property, const PrefabChange* prefab = nullptr,
+                                 bool undo = false);
+        Ant::Status ValidatePrefabAssets(
+            const Document& document, const PrefabChange* updated = nullptr, bool undo = false) const;
+        Ant::Status TrackPrefabProperty(Document& document, Id id, std::string_view name) const;
+        Ant::Status RefreshInstance(Id target, std::optional<std::string_view> revert);
+        Ant::Status WritePrefabChange(const PrefabChange& change, bool undo) const;
         Ant::Result<Ant::Asset::AssetData, std::string> Locate(
             const std::filesystem::path& input) const;
         std::filesystem::path RecoveryPath() const;

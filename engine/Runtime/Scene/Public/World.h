@@ -7,6 +7,7 @@
 #include "SceneLifecycle.h"
 #include "SceneObjectRegistry.h"
 #include "WorldMutationBatch.h"
+#include "WorldChangeJournal.h"
 
 #include <concepts>
 #include <cstddef>
@@ -316,6 +317,7 @@ namespace Ant::Scene
         ValidateAuthoringSnapshot(
             const WorldAuthoringSnapshot& snapshot) const noexcept;
         [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept;
+        [[nodiscard]] const WorldChangeJournal& GetChangeJournal() const;
         [[nodiscard]] const SceneObjectRegistry& GetSceneObjectRegistry() const noexcept;
         [[nodiscard]] bool ReserveSceneObjectId(SceneObjectId id) noexcept;
         [[nodiscard]] bool ReleaseSceneObjectIdReservation(SceneObjectId id) noexcept;
@@ -428,7 +430,8 @@ namespace Ant::Scene
         [[nodiscard]] bool CanRebindServices() const noexcept;
         [[nodiscard]] bool CanRunPublicLifecycle() const noexcept;
         [[nodiscard]] bool CanInvokePublicVisitor() const noexcept;
-        void NotifySerializedAuthoredPropertyChanged() noexcept;
+        void NotifySerializedAuthoredPropertyChanged(ActorHandle actor) noexcept;
+        void RecordSceneChange(ActorHandle actor = {}) noexcept;
         [[nodiscard]] WorldReplacementPrepareError ValidateReplacementCandidate(
             const World& staging) const noexcept;
         [[nodiscard]] OwnedPreflightOutcome PreflightOwned(
@@ -440,7 +443,7 @@ namespace Ant::Scene
             std::uint64_t expectedPermitId) noexcept;
         [[nodiscard]] bool TryReleaseMutationBatchGate(
             std::uint64_t expectedGeneration) noexcept;
-        void AdvanceMutationRevision() noexcept;
+        void AdvanceMutationRevision(ActorHandle actor = {}) noexcept;
         void CheckCanSpawnActor() const;
         void ProcessPendingDestroyInternal(SceneLifecycleDiagnostics* diagnostics);
         void BeginPlayInternal(SceneLifecycleDiagnostics* diagnostics);
@@ -452,6 +455,7 @@ namespace Ant::Scene
         const ActorTypeCatalog* m_ActorTypeCatalog = nullptr;
         std::uint64_t m_MutationRevision = 1;
         std::uint64_t m_AuthoringSnapshotIdentity = 0;
+        mutable Ant::UniquePtr<WorldChangeJournal> m_ChangeJournal;
         std::uint64_t m_NextReplacementPermitId = 0;
         std::uint64_t m_ActiveReplacementPermitId = 0;
         std::uint64_t m_NextMutationBatchGeneration = 0;

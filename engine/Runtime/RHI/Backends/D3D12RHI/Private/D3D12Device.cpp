@@ -541,7 +541,6 @@ namespace Ant::D3D12
         if (m_GraphicsQueue)
         {
             RunCleanupNoThrow([this]() { m_GraphicsQueue->WaitForIdle(); });
-            RunCleanupNoThrow([this]() { RetireShaderResourceDescriptors(); });
         }
         RunCleanupNoThrow([this]() { ShutdownImGui(); });
     }
@@ -565,8 +564,7 @@ namespace Ant::D3D12
     {
         return Ant::MakeUnique<D3D12CommandList>(
             m_Device.Get(),
-            m_GraphicsQueue,
-            m_RendererSrvAllocator.GetHeap());
+            m_GraphicsQueue);
     }
 
     Ant::UniquePtr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
@@ -584,7 +582,6 @@ namespace Ant::D3D12
         const Ant::RHI::TextureDesc& desc,
         const Ant::RHI::TextureInitialData* initialData)
     {
-        RetireShaderResourceDescriptors();
         return Ant::MakeUnique<D3D12Texture>(
             m_Device.Get(),
             m_GraphicsQueue,
@@ -1056,10 +1053,10 @@ namespace Ant::D3D12
 
     void D3D12Device::CreateShaderResourceDescriptorAllocators()
     {
-        m_RendererSrvAllocator.Initialize(
+        m_RendererSrvAllocator->Initialize(
             m_Device.Get(),
             RendererSrvDescriptorCount,
-            "Create renderer SRV descriptor heap");
+            "Create renderer CPU SRV descriptor heap", false);
         m_ImGuiSrvAllocator.Initialize(
             m_Device.Get(),
             ImGuiSrvDescriptorCount,
@@ -1068,31 +1065,12 @@ namespace Ant::D3D12
 
     D3D12ShaderVisibleDescriptor D3D12Device::AllocateShaderResourceDescriptor()
     {
-        RetireShaderResourceDescriptors();
-        return m_RendererSrvAllocator.Allocate();
+        return m_RendererSrvAllocator->Allocate();
     }
 
     void D3D12Device::FreeShaderResourceDescriptor(D3D12ShaderVisibleDescriptor descriptor)
     {
-        m_RendererSrvAllocator.Free(descriptor);
-    }
-
-    void D3D12Device::DeferredFreeShaderResourceDescriptor(
-        D3D12ShaderVisibleDescriptor descriptor,
-        std::uint64_t fenceValue)
-    {
-        m_RendererSrvAllocator.DeferredFree(descriptor, fenceValue);
-        RetireShaderResourceDescriptors();
-    }
-
-    void D3D12Device::RetireShaderResourceDescriptors()
-    {
-        if (m_GraphicsQueue == nullptr)
-        {
-            return;
-        }
-
-        m_RendererSrvAllocator.Retire(m_GraphicsQueue->GetCompletedFenceValue());
+        m_RendererSrvAllocator->Free(descriptor);
     }
 
     void D3D12Device::AllocateImGuiShaderResourceDescriptor(

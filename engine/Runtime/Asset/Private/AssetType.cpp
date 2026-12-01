@@ -17,6 +17,10 @@ namespace Ant::Asset
             return "Texture";
         case AssetType::Scene:
             return "Scene";
+        case AssetType::Script:
+            return "Script";
+        case AssetType::Prefab:
+            return "Prefab";
         case AssetType::Unknown:
         default:
             return "Unknown";
@@ -40,6 +44,14 @@ namespace Ant::Asset
         if (text == "Scene")
         {
             return Ant::Success<AssetType, std::string>(AssetType::Scene);
+        }
+        if (text == "Script")
+        {
+            return Ant::Success<AssetType, std::string>(AssetType::Script);
+        }
+        if (text == "Prefab")
+        {
+            return Ant::Success<AssetType, std::string>(AssetType::Prefab);
         }
         if (text == "Unknown")
         {
@@ -71,6 +83,14 @@ namespace Ant::Asset
         if (extension == ".antscene")
         {
             return AssetType::Scene;
+        }
+        if (extension == ".antscript" || extension == ".antbc")
+        {
+            return AssetType::Script;
+        }
+        if (extension == ".antprefab")
+        {
+            return AssetType::Prefab;
         }
         return AssetType::Unknown;
     }

@@ -81,6 +81,43 @@ namespace Ant::Asset
                 .m_DisplayName = "Base Color",
                 .m_Category = "Material",
             }));
+        using Ant::Reflection::PropertyFlags;
+        using Ant::Reflection::PropertyInfo;
+        using Ant::Reflection::PropertyTransactionPolicy;
+        using Ant::Reflection::PropertyValueType;
+        constexpr auto savedReadOnly = PropertyFlags::Serializable | PropertyFlags::ReadOnly;
+        const auto addSurfaceScalar = [&](const char* name, auto field, double maximum)
+        {
+            materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, float>(
+                name, PropertyValueType::Float, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+                [field](const MaterialAsset& asset) { return asset.GetSurfaceParameters().*field; },
+                {.m_DisplayName = name, .m_Category = "Material", .m_MinValue = 0.0, .m_MaxValue = maximum}));
+        };
+        addSurfaceScalar("Metallic", &MaterialSurfaceParameters::m_Metallic, 1.0);
+        addSurfaceScalar("Roughness", &MaterialSurfaceParameters::m_Roughness, 1.0);
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, float>(
+            "NormalScale", PropertyValueType::Float, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_NormalScale; },
+            {.m_DisplayName = "Normal Scale", .m_Category = "Material", .m_MinValue = 0.0}));
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, Ant::Math::LinearColor>(
+            "Emissive", PropertyValueType::LinearColor, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_Emissive; },
+            {.m_DisplayName = "Emissive", .m_Category = "Material"}));
+        const auto addTextureSlot = [&](const char* name, MaterialTextureSlot slot)
+        {
+            materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, Ant::Reflection::AssetReferenceValue>(
+                name, PropertyValueType::AssetReference, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+                [slot](const MaterialAsset& asset)
+                {
+                    const auto& reference = asset.GetTextureReference(slot);
+                    return Ant::Reflection::AssetReferenceValue{
+                        reference.IsValid() ? reference.ToSerializedString() : std::string{}};
+                },
+                {.m_DisplayName = name, .m_Category = "Material"}));
+        };
+        addTextureSlot("AlbedoTexture", MaterialTextureSlot::Albedo);
+        addTextureSlot("NormalTexture", MaterialTextureSlot::Normal);
+        addTextureSlot("OrmTexture", MaterialTextureSlot::Orm);
         materialType.AddProperty(Ant::Reflection::PropertyInfo::CreateReadOnly<MaterialAsset, std::string>(
             "DebugName",
             Ant::Reflection::PropertyValueType::String,

@@ -3,6 +3,8 @@
 #include "D3D12Helpers.h"
 
 #include "RHIFrame.h"
+#include "RHIResource.h"
+#include "MeshShaderLayout.h"
 
 #include <cstdint>
 #include <memory>
@@ -18,34 +20,9 @@ namespace Ant::D3D12
             ~(D3D12ConstantBufferAlignment - 1u);
     }
 
-    struct D3D12MeshPrimitiveUniformConstants
-    {
-        float m_LocalToWorld[16] = {};
-        float m_NormalToWorld[16] = {};
-        float m_PreviousLocalToWorld[16] = {};
-        float m_BoundsOrigin[4] = {};
-        float m_BoundsExtent[4] = {};
-        float m_BoundsRadiusAndPadding[4] = {};
-        float m_MaterialBaseColor[4] = {};
-        std::uint32_t m_PrimitiveIds[4] = {};
-    };
-
-    struct D3D12MeshViewUniformConstants
-    {
-        float m_View[16] = {};
-        float m_Projection[16] = {};
-        float m_ViewProjection[16] = {};
-        float m_PreviousViewProjection[16] = {};
-        float m_CameraWorldPosition[4] = {};
-        float m_ViewportSize[4] = {};
-        float m_TemporalJitter[4] = {};
-    };
-
-    struct D3D12ForwardLightUniformConstants
-    {
-        float m_DirectionAndEnabled[4] = {};
-        float m_ColorAndIntensity[4] = {};
-    };
+    using D3D12MeshPrimitiveUniformConstants = Ant::Render::MeshPrimitiveShaderConstants;
+    using D3D12MeshViewUniformConstants = Ant::Render::MeshViewShaderConstants;
+    using D3D12ForwardLightUniformConstants = Ant::Render::ForwardLightShaderConstants;
 
     struct D3D12MeshUniformGpuBindings
     {
@@ -86,5 +63,6 @@ namespace Ant::D3D12
     D3D12MeshUniformGpuBindings UploadMeshUniformData(
         ID3D12Device* device,
         D3D12TransientUniformAllocator& allocator,
-        const Ant::RHI::MeshUniformData& uniformData);
+        const Ant::RHI::MeshUniformData& uniformData,
+        const Ant::RHI::MaterialBinding* material = nullptr);
 }

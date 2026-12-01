@@ -1,5 +1,9 @@
+#include "MeshShaderLayout.h"
+#include "ShaderArtifact.h"
+
 #include <catch_amalgamated.hpp>
 
+#include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <stdexcept>
@@ -22,20 +26,6 @@ namespace
             std::istreambuf_iterator<char>());
     }
 
-    std::string ReadShaderSource(const std::string& fileName)
-    {
-        const std::filesystem::path filePath =
-            std::filesystem::path(ANT_SHADER_SOURCE_DIR) / fileName;
-        std::ifstream input(filePath);
-        if (!input)
-        {
-            throw std::runtime_error("Failed to open " + filePath.string());
-        }
-
-        return std::string(
-            std::istreambuf_iterator<char>(input),
-            std::istreambuf_iterator<char>());
-    }
 }
 
 TEST_CASE("D3D12 swap-chain render pass owns lazy depth attachments", "[RHI][D3D12][Depth]")
@@ -217,14 +207,31 @@ TEST_CASE("D3D12 debug UI trace can capture transient ImGui and render pass stat
     CHECK(commandQueueSource.find("OutputDebugStringA") != std::string::npos);
 }
 
-TEST_CASE("D3D12 mesh shader consumes primitive material base color", "[RHI][D3D12][Material]")
+TEST_CASE("D3D12 offline pixel shader reflection matches the material base color binding",
+    "[RHI][D3D12][Material][ShaderArtifact]")
 {
-    const std::string pipelineSource = ReadD3D12PrivateSource("D3D12Pipeline.cpp");
-    const std::string shaderSource = ReadShaderSource("BasePass.ash");
+    using namespace Ant::Render;
 
-    CHECK(shaderSource.find("float4 MaterialBaseColor") != std::string::npos);
-    CHECK(shaderSource.find("float4 baseColor = MaterialBaseColor") != std::string::npos);
-    CHECK(pipelineSource.find("rootParameters[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL") != std::string::npos);
+    // Validation compares the serialized compiler reflection with each C++ layout.
+    REQUIRE_NOTHROW(ValidateBuiltinShaderArtifact(ANT_SHADER_ARTIFACT_FILE));
+    const std::string materialBaseColor = "buffer.MeshPrimitiveUniformData.MaterialBaseColor=" +
+        std::to_string(offsetof(MeshPrimitiveShaderConstants, m_MaterialBaseColor)) + "," +
+        std::to_string(sizeof(MeshPrimitiveShaderConstants::m_MaterialBaseColor)) + ",float4\n";
+
+    std::size_t pixelVariants = 0;
+    for (const auto& shader : DescribeBuiltinShaders())
+    {
+        if (shader.m_Shader != BuiltinShader::BasePassPixel && shader.m_Shader != BuiltinShader::TexturedBasePassPixel)
+        {
+            continue;
+        }
+        CAPTURE(shader.m_DefineValue);
+        const std::string layout = shader.GetLayout();
+        CHECK(layout.find("resource.MeshPrimitiveUniformData=b0,1,cbuffer\n") != std::string::npos);
+        CHECK(layout.find(materialBaseColor) != std::string::npos);
+        ++pixelVariants;
+    }
+    CHECK(pixelVariants == 2);
 }
 
 TEST_CASE("D3D12 command list caches mesh pipelines by pipeline key", "[RHI][D3D12][Pipeline]")

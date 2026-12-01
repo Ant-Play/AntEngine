@@ -247,6 +247,23 @@ target_link_libraries(AntEditorTests PRIVATE
 )
 add_dependencies(AntEditorTests AntEditor)
 
+add_executable(AntPrefabAuthoringScale Editor/PrefabAuthoringScale.cpp)
+target_link_libraries(AntPrefabAuthoringScale PRIVATE Ant::EditorCore)
+target_compile_definitions(AntPrefabAuthoringScale PRIVATE
+  ANT_PREFAB_SCALE_CONFIGURATION="$<CONFIG>"
+  ANT_PREFAB_SCALE_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}/prefab-authoring-scale/$<CONFIG>"
+)
+if(WIN32)
+  target_compile_definitions(AntPrefabAuthoringScale PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+endif()
+ant_configure_target(AntPrefabAuthoringScale)
+foreach(instance_count IN ITEMS 10 100 1000)
+  add_test(NAME AntPrefabAuthoringScale_${instance_count}
+    COMMAND AntPrefabAuthoringScale --instances ${instance_count}
+    CONFIGURATIONS Release RelWithDebInfo)
+  set_tests_properties(AntPrefabAuthoringScale_${instance_count} PROPERTIES TIMEOUT 240)
+endforeach()
+
 ant_add_test_executable(AntRHITests
   RHI/RHITests.cpp
 )
@@ -269,12 +286,15 @@ if(WIN32)
     RHI/D3D12DepthBufferTests.cpp
     RHI/D3D12DeferredDeletionQueueTests.cpp
     RHI/D3D12FrameResourceTests.cpp
+    RHI/D3D12GraphTests.cpp
     RHI/D3D12LifetimeSourceTests.cpp
+    RHI/D3D12MaterialShaderTests.cpp
     RHI/D3D12MeshUniformUploadTests.cpp
     RHI/D3D12MeshTransformStateTests.cpp
     RHI/D3D12PipelineKeyTests.cpp
     RHI/D3D12RenderPassSourceTests.cpp
     RHI/D3D12TextureSourceTests.cpp
+    RHI/ShaderArtifactTests.cpp
   )
 
   target_include_directories(AntD3D12RHITests PRIVATE
@@ -285,6 +305,8 @@ if(WIN32)
     ANT_D3D12_RHI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private"
     ANT_RHI_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Public"
     ANT_SHADER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
+    ANT_SHADER_ARTIFACT_FILE="${PROJECT_BINARY_DIR}/ShaderArtifacts/$<CONFIG>/AntBuiltin.ashlib"
+    ANT_SHADER_ARTIFACT_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}/ShaderArtifactTests/$<CONFIG>"
     NOMINMAX
     WIN32_LEAN_AND_MEAN
   )
@@ -292,6 +314,23 @@ if(WIN32)
   target_link_libraries(AntD3D12RHITests PRIVATE
     Ant::D3D12RHI
   )
+  ant_stage_builtin_shaders(AntD3D12RHITests)
+  set_tests_properties(AntD3D12RHITests PROPERTIES WORKING_DIRECTORY "${PROJECT_BINARY_DIR}")
+  add_test(NAME ShaderArtifactLineEndings
+    COMMAND "${CMAKE_COMMAND}"
+      "-DCASE_DIR=${CMAKE_CURRENT_BINARY_DIR}/ShaderArtifactTests/$<CONFIG>/line-endings"
+      "-DSHADER_SOURCE_DIR=${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
+      "-DSHADER_TOOL=$<TARGET_FILE:AntShaderBuild>"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/RHI/ShaderArtifactLineEndings.cmake")
+  foreach(case IN ITEMS constant resource vertex permutation compute)
+    add_test(NAME ShaderArtifactLayoutRejects_${case}
+      COMMAND "${CMAKE_COMMAND}"
+        "-DCASE=${case}"
+        "-DCASE_DIR=${CMAKE_CURRENT_BINARY_DIR}/ShaderArtifactTests/$<CONFIG>/${case}"
+        "-DSHADER_SOURCE_DIR=${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
+        "-DSHADER_TOOL=$<TARGET_FILE:AntShaderBuild>"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/RHI/ShaderArtifactLayoutMismatch.cmake")
+  endforeach()
 endif()
 
 ant_add_test_executable(AntRenderCoreTests
@@ -301,6 +340,7 @@ ant_add_test_executable(AntRenderCoreTests
 )
 
 target_link_libraries(AntRenderCoreTests PRIVATE
+  Ant::NullRHI
   Ant::RenderCore
 )
 
@@ -433,6 +473,7 @@ target_include_directories(AntScriptTests PRIVATE
 )
 
 ant_add_test_executable(AntRendererTests
+  Renderer/SceneBridgeTests.cpp
   Renderer/BasePassProcessorTests.cpp
   Renderer/FirstLightRendererTests.cpp
   Renderer/FirstLightRendererLifetimeTests.cpp
@@ -478,3 +519,41 @@ target_link_libraries(AntSandboxModeTests PRIVATE
   Ant::Scene
   Ant::Serialization
 )
+
+add_executable(AntRendererScale Renderer/SceneScale.cpp)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/ScaleBudget.json" ant_scale_budget)
+string(JSON ant_visible_hash GET "${ant_scale_budget}" expected_visible_hash)
+target_compile_definitions(AntRendererScale PRIVATE "ANT_SCALE_VISIBLE_HASH=${ant_visible_hash}ull")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Renderer/ScaleBudget.json")
+foreach(metric IN ITEMS idle_sync dirty_sync two_view_cull visible_resolve)
+  string(JSON budget_us GET "${ant_scale_budget}" p95_microseconds ${metric})
+  string(TOUPPER "${metric}" upper_metric)
+  target_compile_definitions(AntRendererScale PRIVATE "ANT_P95_${upper_metric}=${budget_us}")
+endforeach()
+foreach(metric IN ITEMS seed primitives lights dirty_per_frame warmup_frames measured_frames proxy_payload_bytes)
+  string(JSON value GET "${ant_scale_budget}" ${metric})
+  string(TOUPPER "${metric}" upper_metric)
+  target_compile_definitions(AntRendererScale PRIVATE "ANT_SCALE_${upper_metric}=${value}")
+endforeach()
+target_link_libraries(AntRendererScale PRIVATE Ant::Renderer Ant::NullRHI Ant::Scene Ant::Asset)
+ant_configure_target(AntRendererScale)
+add_test(NAME AntRendererScale COMMAND AntRendererScale CONFIGURATIONS Release RelWithDebInfo)
+set_tests_properties(AntRendererScale PROPERTIES TIMEOUT 240)
+
+if(WIN32)
+  add_executable(AntDirectionalLightingProof Renderer/DirectionalLightingProof.cpp)
+  target_link_libraries(AntDirectionalLightingProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
+  ant_configure_target(AntDirectionalLightingProof)
+  ant_stage_builtin_shaders(AntDirectionalLightingProof)
+  add_executable(AntGalleryReadback Integration/GalleryReadback.cpp)
+  target_link_libraries(AntGalleryReadback PRIVATE Ant::GameFramework Ant::Renderer Ant::D3D12RHI)
+  ant_configure_program(AntGalleryReadback)
+  ant_stage_builtin_shaders(AntGalleryReadback)
+  add_test(NAME AntDirectionalLightingProof COMMAND AntDirectionalLightingProof "${CMAKE_CURRENT_BINARY_DIR}/lighting-proof/$<CONFIG>")
+  add_test(NAME AntPhase2Gallery COMMAND "${CMAKE_COMMAND}"
+    "-DEDITOR=$<TARGET_FILE:AntEditor>" "-DCOOK=$<TARGET_FILE:AntCook>"
+    "-DREADBACK=$<TARGET_FILE:AntGalleryReadback>"
+    "-DGALLERY=${PROJECT_SOURCE_DIR}/Samples/Phase2Gallery" "-DEVIDENCE=${CMAKE_CURRENT_BINARY_DIR}/phase2-gallery/$<CONFIG>"
+    "-DLINK_TOOL=${CMAKE_LINKER}" -P "${CMAKE_CURRENT_SOURCE_DIR}/Integration/VerifyPhase2Gallery.cmake")
+  set_tests_properties(AntPhase2Gallery PROPERTIES TIMEOUT 240)
+endif()

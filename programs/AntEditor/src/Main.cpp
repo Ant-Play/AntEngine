@@ -1,6 +1,7 @@
 #include "AntEditorListener.h"
 #include "AntEditorRunMode.h"
 #include "AntEditorSceneCommands.h"
+#include "AntEditorStageCommands.h"
 #include "EngineLoop.h"
 #include "Logging/Log.h"
 #include "Logging/LogCommand.h"
@@ -76,6 +77,10 @@ int main(int argc, char** argv)
     try
     {
         const Ant::Editor::AntEditorRunMode runMode = Ant::Editor::ResolveAntEditorRunMode(argc, argv);
+        if (const auto result = Ant::Editor::TryRunStageCommand(runMode, argc, argv))
+        {
+            return *result;
+        }
         if (runMode.m_SceneCommands)
         {
             return Ant::Editor::RunSceneCommands(runMode);

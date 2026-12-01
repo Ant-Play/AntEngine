@@ -5,6 +5,7 @@
 #include "EditorContext.h"
 #include "EditorSceneDocument.h"
 #include "Logging/Log.h"
+#include "PrefabDocument.h"
 #include "SceneComponent.h"
 #include "SceneReflection.h"
 
@@ -155,6 +156,9 @@ namespace Ant::Editor
                 }
                 else if (op == "create-actor" || op == "duplicate-actor" || op == "create-mesh-actor" || op == "add-component")
                     Create(op, command, result);
+                else if (op == "create-prefab" || op == "place-prefab" || op == "inspect-prefab" ||
+                         op == "refresh-prefab" || op == "apply-prefab-override" || op == "revert-prefab-override")
+                    Prefab(op, command, result);
                 else if (op == "select" || op == "delete-actor" || op == "remove-component")
                 {
                     CheckFields(command, {"op", "target"});
@@ -173,6 +177,16 @@ namespace Ant::Editor
                     CheckFields(command, {"op", "target", "parent"});
                     const auto& parent = Field(command, "parent");
                     Require(m_Doc.ReparentComponent(ObjectId(Field(command, "target")), parent.IsNull() ? Id{} : ObjectId(parent)));
+                }
+                else if (op == "root-component")
+                {
+                    CheckFields(command, {"op", "target", "as"});
+                    const auto alias = NewAlias(command);
+                    const auto actor = m_Context.GetWorld().GetSceneObjectRegistry().ResolveActor(ObjectId(Field(command,"target")));
+                    if (!actor.IsResolved() || !actor.m_Actor->GetRootComponent()) throw std::runtime_error("Target has no root component");
+                    const auto id=actor.m_Actor->GetRootComponent()->GetSceneObjectId();
+                    result.emplace("id",IdValue(id));
+                    if (!alias.empty()) m_Aliases.emplace(alias,id);
                 }
                 else if (op == "set-transform")
                 {
@@ -220,7 +234,7 @@ namespace Ant::Editor
                 return resolved.m_Path;
             }
 
-            void Create(const std::string& op, const Json& command, Json::Object& result)
+            std::string NewAlias(const Json& command) const
             {
                 std::string alias;
                 if (const auto* field = OptionalField(command, "as"))
@@ -229,6 +243,71 @@ namespace Ant::Editor
                     if (alias.empty() || alias == "selected" || alias.starts_with('$') || m_Aliases.contains(alias))
                         throw std::runtime_error("Expected a new alias (without a leading $, distinct from selected)");
                 }
+                return alias;
+            }
+
+            void Prefab(const std::string& op, const Json& command, Json::Object& result)
+            {
+                if (op == "create-prefab")
+                {
+                    CheckFields(command, {"op", "path", "target"});
+                    const auto* target = OptionalField(command, "target");
+                    Require(m_Doc.CreatePrefab(ScenePath(command), target ? ObjectId(*target) : m_Doc.GetSelectedActorId()));
+                }
+                else if (op == "place-prefab")
+                {
+                    CheckFields(command, {"op", "asset", "as"});
+                    const auto alias = NewAlias(command);
+                    const auto reference = Ant::Asset::AssetReference::Parse(String(Field(command, "asset")));
+                    if (!reference)
+                        throw std::runtime_error(reference.GetError());
+                    Require(m_Doc.PlacePrefab(reference.GetValue()));
+                    const auto actor = m_Doc.GetSelectedActorId();
+                    result.emplace("id", IdValue(actor));
+                    if (!alias.empty()) m_Aliases.emplace(alias, actor);
+                }
+                else
+                {
+                    const Id target = ObjectId(Field(command, "target"));
+                    if (op == "refresh-prefab" || op == "inspect-prefab")
+                    {
+                        CheckFields(command, {"op", "target"});
+                        auto instance = m_Doc.GetPrefabInstance(target);
+                        if (!instance) throw std::runtime_error("Target is not a prefab instance");
+                        if (op == "refresh-prefab")
+                        {
+                            Require(m_Doc.RefreshPrefab(target));
+                            instance = m_Doc.GetPrefabInstance(instance->m_Actor);
+                        }
+                        Json::Object mapping;
+                        for (const auto& [from, to] : instance->m_Mapping)
+                            mapping.emplace(from.ToString(), IdValue(to));
+                        Json::Array overrides;
+                        for (const auto& key : instance->m_Overrides)
+                            overrides.push_back(Json::FromObject({
+                                {"object", IdValue(key.m_TemplateObject)},
+                                {"target", IdValue(instance->m_Mapping.at(key.m_TemplateObject))},
+                                {"name", Json::FromString(key.m_Property)},
+                            }));
+                        result.emplace("actor", IdValue(instance->m_Actor));
+                        result.emplace("asset", Json::FromString(instance->m_Asset.ToSerializedString()));
+                        result.emplace("revision", Json::FromUInt64(instance->m_Revision));
+                        result.emplace("mapping", Json::FromObject(std::move(mapping)));
+                        result.emplace("overrides", Json::FromArray(std::move(overrides)));
+                    }
+                    else
+                    {
+                        CheckFields(command, {"op", "target", "name"});
+                        const auto& name = String(Field(command, "name"));
+                        if (op == "apply-prefab-override") Require(m_Doc.ApplyPrefabOverride(target, name));
+                        else Require(m_Doc.RevertPrefabOverride(target, name));
+                    }
+                }
+            }
+
+            void Create(const std::string& op, const Json& command, Json::Object& result)
+            {
+                const auto alias = NewAlias(command);
                 Id created;
                 if (op == "create-actor")
                 {

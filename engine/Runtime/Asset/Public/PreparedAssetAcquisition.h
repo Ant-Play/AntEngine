@@ -15,6 +15,7 @@
 namespace Ant::Asset
 {
     class AssetManager;
+    class AssetRegistry;
     class AssetStateCommitPermit;
 
     struct AssetAcquisitionRecord final
@@ -66,10 +67,18 @@ namespace Ant::Asset
         const AssetAcquisitionLedger* m_CurrentLedger = nullptr;
     };
 
+    struct PrefabContentUpdateRequest final
+    {
+        AssetRegistry* m_Registry = nullptr;
+        AssetReference m_Asset;
+        std::span<const std::byte> m_AuthoritativeContent;
+    };
+
     struct PathlessSceneDependencyAcquisitionRequest final
     {
         std::span<const std::byte> m_AuthoritativeSceneContent;
         const AssetAcquisitionLedger* m_CurrentLedger = nullptr;
+        const PrefabContentUpdateRequest* m_PrefabUpdate = nullptr;
     };
 
     enum class AssetAcquisitionPrepareErrorCode : std::uint8_t

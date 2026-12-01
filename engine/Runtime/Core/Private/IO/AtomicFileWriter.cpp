@@ -4286,6 +4286,14 @@ namespace Ant::IO
 
         const std::wstring operationText =
             std::filesystem::path(impl->m_Evidence.m_OperationId.ToString()).native();
+        // The durable record stores the exact target identity. Its private files
+        // need a unique sibling name, even when appending a GUID to the user's
+        // leaf would exceed an NTFS component or Win32 path limit.
+        auto siblingStem = absoluteTarget.filename().native();
+        const std::size_t maxSuffix = std::wstring_view(L".ant-replace.").size() + operationText.size() + std::wstring_view(L".record").size();
+        const auto parentLength = std::max(targetProbe.m_CanonicalDirectory.native().size(), canonicalRecordDirectory.native().size());
+        if (siblingStem.size() + maxSuffix > 255 || parentLength + 1 + siblingStem.size() + maxSuffix >= MAX_PATH)
+            siblingStem.clear();
         std::uint32_t candidateCreateError = ERROR_SUCCESS;
         std::optional<NativeFileHandle> candidateHandle;
         checkpoint(AtomicFilePhase::CreateCandidate);
@@ -4305,7 +4313,7 @@ namespace Ant::IO
             }
             impl->m_Evidence.m_CandidatePath =
                 targetProbe.m_CanonicalDirectory /
-                (absoluteTarget.filename().native() + suffix);
+                (siblingStem + suffix);
             candidateHandle = CreateExclusiveFile(
                 impl->m_Evidence.m_CandidatePath,
                 FILE_ATTRIBUTE_TEMPORARY,
@@ -4522,10 +4530,10 @@ namespace Ant::IO
         const std::wstring backupSuffix = L".ant-backup." + operationText;
         impl->m_Evidence.m_BackupPath =
             targetProbe.m_CanonicalDirectory /
-            (absoluteTarget.filename().native() + backupSuffix);
+            (siblingStem + backupSuffix);
         impl->m_Evidence.m_RecordPath =
             canonicalRecordDirectory /
-            (absoluteTarget.filename().native() + L".ant-replace." + operationText + L".record");
+            (siblingStem + L".ant-replace." + operationText + L".record");
         if (impl->m_Evidence.m_TargetPath == impl->m_Evidence.m_CandidatePath ||
             impl->m_Evidence.m_TargetPath == impl->m_Evidence.m_BackupPath ||
             impl->m_Evidence.m_TargetPath == impl->m_Evidence.m_RecordPath ||

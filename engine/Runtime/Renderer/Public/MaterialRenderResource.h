@@ -6,6 +6,7 @@
 #include "RHIDevice.h"
 #include "Templates/UniquePtr.h"
 
+#include <array>
 #include <cstdint>
 #include <string>
 
@@ -17,6 +18,13 @@ namespace Ant::Asset
 
 namespace Ant::Render
 {
+    struct MaterialTextureSet
+    {
+        const Ant::Asset::TextureAsset* m_Albedo = nullptr;
+        const Ant::Asset::TextureAsset* m_Normal = nullptr;
+        const Ant::Asset::TextureAsset* m_Orm = nullptr;
+    };
+
     class MaterialRenderResource final : public RenderResource
     {
     public:
@@ -29,6 +37,12 @@ namespace Ant::Render
             Ant::RHI::IRHIDevice& device,
             const Ant::Asset::MaterialAsset& material,
             const Ant::Asset::TextureAsset* albedoTexture,
+            std::uint64_t revision,
+            std::string debugName);
+        bool Init(
+            Ant::RHI::IRHIDevice& device,
+            const Ant::Asset::MaterialAsset& material,
+            const MaterialTextureSet& textures,
             std::uint64_t revision,
             std::string debugName);
         bool InitFallback(
@@ -45,24 +59,20 @@ namespace Ant::Render
         bool HasAlbedoTexture() const noexcept;
 
     private:
-        bool InitFromData(
-            Ant::RHI::IRHIDevice& device,
-            Ant::Math::LinearColor baseColor,
-            const Ant::Asset::TextureAsset* albedoTexture,
-            std::uint64_t revision,
-            std::string debugName);
+        struct ResourceData
+        {
+            Ant::Math::LinearColor m_BaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
+            std::uint64_t m_Revision = 0;
+            Ant::RHI::MaterialBinding m_Binding;
+            std::array<Ant::UniquePtr<Ant::RHI::IRHITexture>, 3> m_Textures;
+            Ant::UniquePtr<Ant::RHI::IRHISampler> m_Sampler;
+        };
+
+        bool Publish(Ant::RHI::IRHIDevice& device, ResourceData data, std::string debugName);
         bool InitRHI(Ant::RHI::IRHIDevice& device) override;
         void ReleaseRHI() noexcept override;
 
-        Ant::Math::LinearColor m_BaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
-        Ant::RHI::MaterialBinding m_Binding;
-        Ant::UniquePtr<Ant::RHI::IRHITexture> m_AlbedoTexture;
-        Ant::UniquePtr<Ant::RHI::IRHISampler> m_AlbedoSampler;
-        std::uint64_t m_Revision = 0;
-
-        Ant::Math::LinearColor m_StagedBaseColor = Ant::Math::LinearColor(1.0f, 0.85f, 0.25f, 1.0f);
-        Ant::UniquePtr<Ant::RHI::IRHITexture> m_StagedAlbedoTexture;
-        Ant::UniquePtr<Ant::RHI::IRHISampler> m_StagedAlbedoSampler;
-        std::uint64_t m_StagedRevision = 0;
+        ResourceData m_Data;
+        ResourceData m_Staged;
     };
 }

@@ -3,6 +3,8 @@ add_library(AntSerialization STATIC
   Public/AssetSerializer.h
   Public/LegacySceneObjectId.h
   Public/LegacySceneDocument.h
+  Public/PrefabDocument.h
+  Public/PrefabInstance.h
   Public/SceneDocument.h
   Public/SceneAssetServices.h
   Public/SceneMigrationContext.h
@@ -10,6 +12,7 @@ add_library(AntSerialization STATIC
   Public/SerializationDiagnostics.h
   Public/SerializationResult.h
   Private/AssetSerializer.cpp
+  Private/PrefabDocument.cpp
   Private/SceneAssetServices.cpp
   Private/SceneSerializer.cpp
   Private/SceneV2Serializer.cpp

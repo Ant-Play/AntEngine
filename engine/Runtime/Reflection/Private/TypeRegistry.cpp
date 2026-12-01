@@ -199,6 +199,7 @@ namespace Ant::Reflection
             PropertyFlags::Editable
             | PropertyFlags::Serializable
             | PropertyFlags::Transient
+            | PropertyFlags::DefaultIfMissing
             | PropertyFlags::ReadOnly;
 
         bool IsSupportedPropertyDescriptorType(PropertyValueType valueType) noexcept

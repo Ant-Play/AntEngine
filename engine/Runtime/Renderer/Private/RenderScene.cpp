@@ -4,9 +4,23 @@
 #include "StaticMeshRenderResource.h"
 
 #include <utility>
+#include <algorithm>
+#include <atomic>
+#include <limits>
+#include <stdexcept>
 
 namespace Ant::Render
 {
+    namespace
+    {
+        std::uint64_t NewSceneEpoch() noexcept
+        {
+            static std::atomic<std::uint64_t> next{1};
+            const auto value=next.fetch_add(1, std::memory_order_relaxed);
+            if (!value) std::terminate();
+            return value;
+        }
+    }
     RenderPrimitive::RenderPrimitive() = default;
 
     RenderPrimitive::~RenderPrimitive() = default;
@@ -65,13 +79,28 @@ namespace Ant::Render
         m_DirtyFlags = RenderPrimitiveDirtyFlags::None;
     }
 
-    RenderScene::RenderScene() = default;
+    RenderScene::RenderScene() : m_Epoch(NewSceneEpoch()) {}
 
     RenderScene::~RenderScene() = default;
 
-    RenderScene::RenderScene(RenderScene&&) noexcept = default;
+    RenderScene::RenderScene(RenderScene&& other) noexcept : RenderScene()
+    {
+        *this = std::move(other);
+    }
 
-    RenderScene& RenderScene::operator=(RenderScene&&) noexcept = default;
+    RenderScene& RenderScene::operator=(RenderScene&& other) noexcept
+    {
+        if (this != &other)
+        {
+            m_Slots=std::move(other.m_Slots);
+            m_ByKey=std::move(other.m_ByKey);
+            m_FreeSlots=std::move(other.m_FreeSlots);
+            m_Epoch=std::exchange(other.m_Epoch,NewSceneEpoch());
+            m_PrimitiveCount=std::exchange(other.m_PrimitiveCount,0);
+            m_SyncSerial=std::exchange(other.m_SyncSerial,0);
+        }
+        return *this;
+    }
 
     RenderPrimitive& RenderScene::AddPrimitive(const RenderPrimitiveKey& key)
     {
@@ -80,25 +109,26 @@ namespace Ant::Render
             return *existing;
         }
 
-        std::uint32_t slotIndex = 0;
-        if (!m_FreeSlots.empty())
-        {
-            slotIndex = m_FreeSlots.back();
-            m_FreeSlots.pop_back();
-        }
-        else
-        {
-            slotIndex = static_cast<std::uint32_t>(m_Slots.size());
-            m_Slots.emplace_back();
-        }
-
-        PrimitiveSlot& slot = m_Slots[slotIndex];
         auto primitive = Ant::MakeUnique<RenderPrimitive>();
+        const bool recycle = !m_FreeSlots.empty();
+        const auto index = recycle ? m_FreeSlots.back() : static_cast<std::uint32_t>(m_Slots.size());
+        if (!recycle)
+        {
+            if (m_Slots.size() == std::numeric_limits<std::uint32_t>::max()) throw std::length_error("renderer primitive capacity");
+            if (m_Slots.size() == m_Slots.capacity())
+            {
+                const auto capacity = std::max<std::size_t>(16, m_Slots.size() * 2);
+                m_FreeSlots.reserve(capacity);
+                m_Slots.reserve(capacity);
+            }
+        }
+        const auto generation = recycle ? m_Slots[index].m_Generation : 1u;
         primitive->m_Key = key;
-        primitive->m_Id = RenderPrimitiveId{
-            .m_Index = slotIndex,
-            .m_Generation = slot.m_Generation,
-        };
+        primitive->m_Id = {index, generation, m_Epoch};
+        m_ByKey.emplace(key, primitive->m_Id);
+        if (recycle) m_FreeSlots.pop_back();
+        else m_Slots.emplace_back();
+        auto& slot = m_Slots[index];
         primitive->AddDirtyFlag(RenderPrimitiveDirtyFlags::Added);
 
         slot.m_Primitive = std::move(primitive);
@@ -118,7 +148,7 @@ namespace Ant::Render
 
     bool RenderScene::RemovePrimitive(RenderPrimitiveId id)
     {
-        if (!id.IsValid() || id.m_Index >= m_Slots.size())
+        if (!id.IsValid() || id.m_Epoch != m_Epoch || id.m_Index >= m_Slots.size())
         {
             return false;
         }
@@ -129,6 +159,7 @@ namespace Ant::Render
             return false;
         }
 
+        m_ByKey.erase(slot.m_Primitive->m_Key);
         slot.m_Primitive.reset();
         AdvanceGeneration(slot.m_Generation);
         m_FreeSlots.push_back(id.m_Index);
@@ -138,33 +169,35 @@ namespace Ant::Render
 
     RenderPrimitive* RenderScene::FindPrimitive(const RenderPrimitiveKey& key) noexcept
     {
-        for (PrimitiveSlot& slot : m_Slots)
-        {
-            if (slot.m_Primitive && slot.m_Primitive->m_Key == key)
-            {
-                return slot.m_Primitive.get();
-            }
-        }
-
-        return nullptr;
+        const auto found = m_ByKey.find(key);
+        return found == m_ByKey.end() ? nullptr : FindPrimitive(found->second);
     }
 
     const RenderPrimitive* RenderScene::FindPrimitive(const RenderPrimitiveKey& key) const noexcept
     {
-        for (const PrimitiveSlot& slot : m_Slots)
+        const auto found = m_ByKey.find(key);
+        return found == m_ByKey.end() ? nullptr : FindPrimitive(found->second);
+    }
+
+    std::size_t RenderScene::RemoveUnseenForActor(Ant::Scene::ActorHandle actor, std::uint64_t serial)
+    {
+        std::size_t removed = 0;
+        auto it = m_ByKey.lower_bound({ actor, Ant::Scene::ComponentHandle(0, 0) });
+        while (it != m_ByKey.end() && it->first.m_Actor == actor)
         {
-            if (slot.m_Primitive && slot.m_Primitive->m_Key == key)
+            const auto id = (it++)->second;
+            if (auto* entry = FindPrimitive(id); entry && entry->m_LastSeenSyncSerial != serial)
             {
-                return slot.m_Primitive.get();
+                RemovePrimitive(id);
+                ++removed;
             }
         }
-
-        return nullptr;
+        return removed;
     }
 
     RenderPrimitive* RenderScene::FindPrimitive(RenderPrimitiveId id) noexcept
     {
-        if (!id.IsValid() || id.m_Index >= m_Slots.size())
+        if (!id.IsValid() || id.m_Epoch != m_Epoch || id.m_Index >= m_Slots.size())
         {
             return nullptr;
         }
@@ -180,7 +213,7 @@ namespace Ant::Render
 
     const RenderPrimitive* RenderScene::FindPrimitive(RenderPrimitiveId id) const noexcept
     {
-        if (!id.IsValid() || id.m_Index >= m_Slots.size())
+        if (!id.IsValid() || id.m_Epoch != m_Epoch || id.m_Index >= m_Slots.size())
         {
             return nullptr;
         }
@@ -221,10 +254,7 @@ namespace Ant::Render
                 continue;
             }
 
-            slot.m_Primitive.reset();
-            AdvanceGeneration(slot.m_Generation);
-            m_FreeSlots.push_back(slotIndex);
-            --m_PrimitiveCount;
+            RemovePrimitive(slot.m_Primitive->m_Id);
             ++removedCount;
         }
 
@@ -234,6 +264,8 @@ namespace Ant::Render
     void RenderScene::Reset() noexcept
     {
         m_Slots.clear();
+        m_ByKey.clear();
+        m_Epoch=NewSceneEpoch();
         m_FreeSlots.clear();
         m_PrimitiveCount = 0;
         m_SyncSerial = 0;

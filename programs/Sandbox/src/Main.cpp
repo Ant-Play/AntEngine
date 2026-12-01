@@ -182,6 +182,12 @@ namespace
             {
                 throw std::runtime_error("failed to register sandbox scene dependency extractor: " + registration.m_Message);
             }
+            const auto materialRegistration = Ant::Serialization::RegisterMaterialDependencyExtractor(m_AssetRegistry);
+            if (!materialRegistration.IsRegistered())
+            {
+                throw std::runtime_error("failed to register sandbox material dependency extractor: " +
+                    materialRegistration.m_Message);
+            }
             m_AssetManager = Ant::MakeUnique<Ant::Asset::AssetManager>(
                 m_AssetRegistry,
                 m_AssetImporter);
@@ -435,7 +441,8 @@ namespace
                 ? (m_RunMode.m_MaxFrames >= 2 ? m_RunMode.m_MaxFrames - 2 : 0)
                 : m_RunMode.m_MaxFrames;
             const std::uint64_t expectedDraws = expectedFrames * 2;
-            const std::uint64_t expectedPasses = expectedFrames;
+            // A native DebugUI overlay loads the separately rendered scene color.
+            const std::uint64_t expectedPasses = expectedFrames * (m_RunMode.m_bEnableDebugUI ? 2u : 1u);
             (void)m_RenderSmokeTracker.Validate(
                 expectedFrames,
                 expectedFrames,

@@ -1,0 +1,4 @@
+add_executable(AntShaderBuild Main.cpp)
+target_link_libraries(AntShaderBuild PRIVATE Ant::RenderCore d3dcompiler dxguid)
+target_compile_definitions(AntShaderBuild PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+ant_configure_program(AntShaderBuild)

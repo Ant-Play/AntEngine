@@ -1,9 +1,14 @@
 #include "RenderGraphBuilder.h"
+#include "NullRHI.h"
+#include "RHIBackend.h"
+#include "Serialization/Json.h"
 
 #include <catch_amalgamated.hpp>
 
+#include <array>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -148,7 +153,7 @@ TEST_CASE("RenderGraph executes linear raster passes with explicit texture trans
     scenePass.m_ColorTarget = viewport;
     graph.AddRasterPass(
         scenePass,
-        [&](Ant::RHI::IRHICommandList&)
+        [&](Ant::Render::RenderGraphRasterEncoder&)
         {
             events.push_back(Event{.m_Name = "DrawScene"});
         });
@@ -159,7 +164,7 @@ TEST_CASE("RenderGraph executes linear raster passes with explicit texture trans
     uiPass.m_ReadTextures.push_back(viewport);
     graph.AddRasterPass(
         uiPass,
-        [&](Ant::RHI::IRHICommandList&)
+        [&](Ant::Render::RenderGraphRasterEncoder&)
         {
             events.push_back(Event{.m_Name = "DrawDebugUI"});
         });
@@ -208,19 +213,19 @@ TEST_CASE("RenderGraph validates pass targets and handle usage", "[RenderCore][R
 
     Ant::Render::RenderGraphRasterPassDesc missingTarget;
     missingTarget.m_Name = "MissingTarget";
-    CHECK_THROWS_AS(graph.AddRasterPass(missingTarget, [](Ant::RHI::IRHICommandList&) {}), std::invalid_argument);
+    CHECK_THROWS_AS(graph.AddRasterPass(missingTarget, [](Ant::Render::RenderGraphRasterEncoder&) {}), std::invalid_argument);
 
     Ant::Render::RenderGraphRasterPassDesc duplicateTargets;
     duplicateTargets.m_Name = "DuplicateTargets";
     duplicateTargets.m_SwapChainTarget = backBuffer;
     duplicateTargets.m_ColorTarget = colorTarget;
-    CHECK_THROWS_AS(graph.AddRasterPass(duplicateTargets, [](Ant::RHI::IRHICommandList&) {}), std::invalid_argument);
+    CHECK_THROWS_AS(graph.AddRasterPass(duplicateTargets, [](Ant::Render::RenderGraphRasterEncoder&) {}), std::invalid_argument);
 
     Ant::Render::RenderGraphRasterPassDesc unsupportedRead;
     unsupportedRead.m_Name = "ReadUnsampled";
     unsupportedRead.m_SwapChainTarget = backBuffer;
     unsupportedRead.m_ReadTextures = {colorTarget};
-    CHECK_THROWS_AS(graph.AddRasterPass(unsupportedRead, [](Ant::RHI::IRHICommandList&) {}), std::invalid_argument);
+    CHECK_THROWS_AS(graph.AddRasterPass(unsupportedRead, [](Ant::Render::RenderGraphRasterEncoder&) {}), std::invalid_argument);
 }
 
 TEST_CASE("RenderGraph reconciles backend attachment transitions and rejects feedback through an alias",
@@ -285,9 +290,9 @@ TEST_CASE("RenderGraph rejects recursive execution", "[RenderCore][RenderGraph]"
     pass.m_SwapChainTarget = backBuffer;
     graph.AddRasterPass(
         pass,
-        [&](Ant::RHI::IRHICommandList& innerCommandList)
+        [&](Ant::Render::RenderGraphRasterEncoder&)
         {
-            graph.Execute(innerCommandList);
+            graph.Execute(commandList);
         });
 
     CHECK_THROWS_AS(graph.Execute(commandList), std::logic_error);
@@ -316,7 +321,7 @@ TEST_CASE("RenderGraph ends active render passes when execution throws", "[Rende
     texturePass.m_ColorTarget = colorTarget;
     textureGraph.AddRasterPass(
         texturePass,
-        [](Ant::RHI::IRHICommandList&)
+        [](Ant::Render::RenderGraphRasterEncoder&)
         {
             throw std::runtime_error("texture pass failed");
         });
@@ -341,7 +346,7 @@ TEST_CASE("RenderGraph ends active render passes when execution throws", "[Rende
     swapChainPass.m_SwapChainTarget = backBuffer;
     swapChainGraph.AddRasterPass(
         swapChainPass,
-        [](Ant::RHI::IRHICommandList&)
+        [](Ant::Render::RenderGraphRasterEncoder&)
         {
             throw std::runtime_error("swap-chain pass failed");
         });
@@ -377,7 +382,7 @@ TEST_CASE("RenderGraph rejects resource and pass mutation while executing", "[Re
     pass.m_SwapChainTarget = backBuffer;
     graph.AddRasterPass(
         pass,
-        [&](Ant::RHI::IRHICommandList&)
+        [&](Ant::Render::RenderGraphRasterEncoder&)
         {
             (void)graph.ImportTexture(Ant::Render::RenderGraphTextureImportDesc{
                 .m_Name = "LateTexture",
@@ -398,13 +403,208 @@ TEST_CASE("RenderGraph rejects resource and pass mutation while executing", "[Re
     mutatingPass.m_SwapChainTarget = passGraphBackBuffer;
     passGraph.AddRasterPass(
         mutatingPass,
-        [&](Ant::RHI::IRHICommandList&)
+        [&](Ant::Render::RenderGraphRasterEncoder&)
         {
             Ant::Render::RenderGraphRasterPassDesc latePass;
             latePass.m_Name = "LatePass";
             latePass.m_SwapChainTarget = passGraphBackBuffer;
-            passGraph.AddRasterPass(latePass, [](Ant::RHI::IRHICommandList&) {});
+            passGraph.AddRasterPass(latePass, [](Ant::Render::RenderGraphRasterEncoder&) {});
         });
 
     CHECK_THROWS_AS(passGraph.Execute(commandList), std::logic_error);
+}
+
+TEST_CASE("RenderGraph schedules an out-of-order shadow producer and records a declared draw", "[RenderCore][RenderGraph][Shadow]")
+{
+    using namespace Ant::RHI;
+    using namespace Ant::Render;
+    Ant::NullRHI::RegisterNullBackend();
+    auto device = CreateDevice(DeviceDesc{.m_Backend = RHIBackendType::Null});
+    REQUIRE(device != nullptr);
+    auto commands = device->CreateCommandList();
+    auto color = device->CreateTexture(TextureDesc{.m_Width = 8, .m_Height = 8, .m_Usage = TextureUsage::RenderTarget});
+    auto vertices = device->CreateBuffer(BufferDesc{.m_SizeInBytes = 36, .m_Usage = BufferUsage::Vertex});
+    auto indices = device->CreateBuffer(BufferDesc{.m_SizeInBytes = 12, .m_Usage = BufferUsage::Index});
+
+    RenderGraphBuilder graph("ShadowGraph");
+    const auto depth = graph.CreateTexture(TextureDesc{
+        .m_Width = 8, .m_Height = 8, .m_Format = Format::D32Float,
+        .m_Usage = TextureUsage::DepthStencil | TextureUsage::ShaderResource, .m_DebugName = "ShadowDepth"});
+    const auto target = graph.ImportTexture({.m_Texture = color.Get(), .m_FinalAccess = ResourceAccess::RenderTarget});
+    const auto vertex = graph.ImportBuffer({.m_Buffer = vertices.Get()});
+    const auto index = graph.ImportBuffer({.m_Buffer = indices.Get()});
+    bool wroteDepth = false;
+    bool sampledDepth = false;
+    graph.AddRasterPass({
+        .m_Name = "Lighting", .m_ColorTarget = target, .m_ReadTextures = {depth}},
+        [&](RenderGraphRasterEncoder& encoder)
+        {
+            REQUIRE(wroteDepth);
+            CHECK_THROWS_AS(encoder.SetGraphicsPipeline(GraphicsPipeline::DepthOnly), std::invalid_argument);
+            encoder.SetGraphicsPipeline(GraphicsPipeline::Surface);
+            CHECK_THROWS_AS(encoder.BindVertexBuffer(*vertices, 12, 3), std::invalid_argument);
+            encoder.SetShadowMap(depth);
+            sampledDepth = true;
+        });
+    graph.AddRasterPass({
+        .m_Name = "ShadowDepthPass", .m_DepthTarget = depth, .m_ReadBuffers = {vertex, index}},
+        [&](RenderGraphRasterEncoder& encoder)
+        {
+            CHECK_THROWS_AS(encoder.SetGraphicsPipeline(GraphicsPipeline::Surface), std::invalid_argument);
+            encoder.SetGraphicsPipeline(GraphicsPipeline::DepthOnly);
+            CHECK_THROWS_AS(encoder.DrawIndexed(3), std::logic_error);
+            encoder.SetMeshUniformData({});
+            encoder.BindVertexBuffer(*vertices, 12, 3);
+            encoder.BindIndexBuffer(*indices, IndexFormat::Uint32);
+            CHECK_THROWS_AS(encoder.DrawIndexed(6), std::invalid_argument);
+            encoder.DrawIndexed(3);
+            wroteDepth = true;
+        });
+
+    const std::string dump = graph.Dump();
+    CHECK(dump.find("lifetime=0..1") != std::string::npos);
+    CHECK(dump.find("pass Lighting raster after=ShadowDepthPass") != std::string::npos);
+    commands->Begin();
+    CHECK_THROWS_AS(commands->SetGraphicsPipeline(GraphicsPipeline::Surface), std::logic_error);
+    graph.Execute(*device, *commands);
+    CHECK(sampledDepth);
+    CHECK(color->GetCurrentAccess() == ResourceAccess::RenderTarget);
+    CHECK_THROWS_AS(graph.Execute(*device, *commands), std::logic_error);
+    commands->End();
+    CHECK(device->GetGraphicsQueue().Execute(*commands) > 0);
+
+    graph.Reset();
+    const auto replacement = graph.CreateTexture(TextureDesc{.m_Usage = TextureUsage::RenderTarget});
+    CHECK(replacement != depth);
+    CHECK_THROWS_AS(graph.AddRasterPass({.m_Name = "Stale", .m_DepthTarget = depth}, [](auto&) {}),
+                    std::invalid_argument);
+}
+
+TEST_CASE("RenderGraph rejects cycles, unproduced contents, and resource handles from other graphs", "[RenderCore][RenderGraph]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    RenderGraphBuilder graph("Hazards");
+    RenderGraphBuilder other("Other");
+    const TextureDesc colorDesc{.m_Usage = TextureUsage::RenderTarget | TextureUsage::ShaderResource};
+    const auto first = graph.CreateTexture(colorDesc);
+    const auto second = graph.CreateTexture(colorDesc);
+    const auto foreign = other.CreateTexture(colorDesc);
+    CHECK_THROWS_AS(graph.AddRasterPass({.m_Name = "Foreign", .m_ColorTarget = foreign}, [](auto&) {}),
+                    std::invalid_argument);
+    graph.AddRasterPass({.m_Name = "First", .m_ColorTarget = first, .m_ReadTextures = {second}}, [](auto&) {});
+    CHECK_THROWS_WITH(graph.Dump(), Catch::Matchers::ContainsSubstring("missing producer"));
+    graph.AddRasterPass({.m_Name = "Second", .m_ColorTarget = second, .m_ReadTextures = {first}}, [](auto&) {});
+    CHECK_THROWS_WITH(graph.Dump(), "RenderGraph dependency cycle");
+
+    graph.Reset();
+    const auto discarded = graph.CreateTexture(colorDesc);
+    const auto consumer = graph.CreateTexture(colorDesc);
+    graph.AddRasterPass({.m_Name = "Discards", .m_ColorTarget = discarded, .m_ColorStore = AttachmentStoreOp::Discard},
+                        [](auto&) {});
+    graph.AddRasterPass({.m_Name = "ReadsDiscard", .m_ColorTarget = consumer, .m_ReadTextures = {discarded}}, [](auto&) {});
+    CHECK_THROWS_WITH(graph.Dump(), Catch::Matchers::ContainsSubstring("no stored producer"));
+
+    static_assert(!std::is_convertible_v<RenderGraphBufferHandle, RenderGraphTextureHandle>);
+}
+
+TEST_CASE("RenderGraph executes copy dependencies on NullRHI and restores aborted imports", "[RenderCore][RenderGraph][Copy]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    Ant::NullRHI::RegisterNullBackend();
+    auto device = CreateDevice(DeviceDesc{.m_Backend = RHIBackendType::Null});
+    REQUIRE(device != nullptr);
+    auto commands = device->CreateCommandList();
+    auto source = device->CreateBuffer(BufferDesc{.m_SizeInBytes = 16, .m_Usage = BufferUsage::Vertex});
+    auto destination = device->CreateBuffer(BufferDesc{.m_SizeInBytes = 16, .m_Usage = BufferUsage::Index});
+    RenderGraphBuilder graph("Copy");
+    const auto importedSource = graph.ImportBuffer({
+        .m_Buffer = source.Get(), .m_FinalAccess = ResourceAccess::VertexOrIndexBuffer});
+    const auto importedDestination = graph.ImportBuffer({.m_Buffer = destination.Get()});
+    const auto transient = graph.CreateBuffer(BufferDesc{.m_SizeInBytes = 16, .m_Usage = BufferUsage::Copy});
+    graph.AddBufferCopyPass({
+        .m_Name = "Consume", .m_Source = transient, .m_Destination = importedDestination, .m_SizeInBytes = 8});
+    graph.AddBufferCopyPass({
+        .m_Name = "Populate", .m_Source = importedSource, .m_Destination = transient, .m_SizeInBytes = 8});
+    CHECK_THROWS_AS(graph.AddBufferCopyPass({
+        .m_Name = "Overflow", .m_Source = transient, .m_Destination = importedDestination,
+        .m_SourceOffset = 9, .m_SizeInBytes = 8}), std::invalid_argument);
+
+    commands->Begin();
+    graph.Execute(*device, *commands);
+    CHECK(source->GetCurrentAccess() == ResourceAccess::VertexOrIndexBuffer);
+    CHECK(destination->GetCurrentAccess() == ResourceAccess::CopyDest);
+    commands->Abandon();
+    CHECK(destination->GetCurrentAccess() == ResourceAccess::VertexOrIndexBuffer);
+}
+
+TEST_CASE("RenderGraph computes with declared storage and emits a versioned graph dump", "[RenderCore][RenderGraph][Compute]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    Ant::NullRHI::RegisterNullBackend();
+    auto device = CreateDevice(DeviceDesc{.m_Backend = RHIBackendType::Null});
+    auto commands = device->CreateCommandList();
+    const BufferDesc storageDesc{.m_SizeInBytes = 4 * sizeof(std::uint32_t), .m_Usage = BufferUsage::Storage};
+    auto imported = device->CreateBuffer(storageDesc);
+    RenderGraphBuilder graph("Compute");
+    const auto output = graph.ImportBuffer({.m_Buffer = imported.Get(), .m_FinalAccess = ResourceAccess::CopySource});
+    const auto undeclared = graph.CreateBuffer(storageDesc);
+    graph.AddComputePass({.m_Name = "Fill", .m_WriteBuffers = {output}}, [&](RenderGraphComputeEncoder& encoder)
+    {
+        CHECK_THROWS_AS(encoder.Dispatch(1), std::logic_error);
+        encoder.SetComputePipeline(ComputePipeline::FillUint32);
+        CHECK_THROWS_AS(encoder.BindStorageBuffer(0, undeclared), std::invalid_argument);
+        CHECK_THROWS_AS(encoder.BindStorageBuffer(1, output), std::invalid_argument);
+        encoder.BindStorageBuffer(0, output);
+        CHECK_THROWS_AS(encoder.Dispatch(1), std::logic_error);
+
+        const std::array<std::uint32_t, 3> truncatedConstants{2, 0, 4};
+        CHECK_THROWS_AS(encoder.SetConstants(truncatedConstants), std::invalid_argument);
+        CHECK_THROWS_AS(encoder.SetConstants(FillUint32Constants{2, 0, 4, 1}), std::invalid_argument);
+        encoder.SetConstants(FillUint32Constants{2, 0, 4, 0});
+        CHECK_THROWS_AS(encoder.Dispatch(0), std::invalid_argument);
+        CHECK_THROWS_AS(encoder.Dispatch(MaxComputeGroupsPerDimension + 1), std::invalid_argument);
+        CHECK_THROWS_AS(encoder.Dispatch(1, 2), std::invalid_argument);
+        encoder.Dispatch(1);
+
+        encoder.SetConstants(FillUint32Constants{3, 2, 3, 0});
+        CHECK_THROWS_AS(encoder.Dispatch(1), std::invalid_argument);
+        encoder.SetConstants(FillUint32Constants{3, 1, 2, 0});
+        encoder.Dispatch(1);
+    });
+    graph.AddComputePass({.m_Name = "Refill", .m_WriteBuffers = {output}}, [&](RenderGraphComputeEncoder& encoder)
+    {
+        encoder.DispatchFillUint32(output, 4, 1);
+    });
+
+    const auto parsed = Ant::Json::Parse(graph.DumpJson());
+    REQUIRE(parsed);
+    const auto& root = parsed.GetValue().GetObject();
+    CHECK(root.at("version").ReadInt().GetValue() == 1);
+    const auto& passes = root.at("passes").GetArray();
+    REQUIRE(passes.size() == 2);
+    CHECK(passes.front().GetObject().at("kind").GetString() == "compute");
+    const auto& prerequisite = passes.back().GetObject().at("dependsOn").GetArray();
+    REQUIRE(prerequisite.size() == 1);
+    CHECK(prerequisite.front().ReadInt().GetValue() == 0);
+    const auto& resources = root.at("resources").GetArray();
+    REQUIRE(resources.size() == 2);
+    CHECK(resources.front().GetObject().at("finalAccess").GetString() == "CopySource");
+    CHECK(resources.back().GetObject().at("firstUse").IsNull());
+
+    commands->Begin();
+    graph.Execute(*device, *commands);
+    CHECK(imported->GetCurrentAccess() == ResourceAccess::CopySource);
+    commands->End();
+    CHECK(device->GetGraphicsQueue().Execute(*commands) > 0);
+    CHECK(graph.DumpJson() == Ant::Json::Write(parsed.GetValue()));
+
+    RenderGraphBuilder invalid("MissingDispatch");
+    const auto promised = invalid.CreateBuffer(storageDesc);
+    invalid.AddComputePass({.m_Name = "MissingDispatch", .m_WriteBuffers = {promised}}, [](auto&) {});
+    commands->Begin();
+    CHECK_THROWS_WITH(invalid.Execute(*device, *commands), "RenderGraph compute pass did not write each declared output");
+    commands->Abandon();
 }

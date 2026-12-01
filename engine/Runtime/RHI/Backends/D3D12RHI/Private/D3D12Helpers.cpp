@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 
+#include <limits>
 #include <stdexcept>
 #include <string>
 
@@ -18,6 +19,27 @@ namespace Ant::D3D12
             std::string(operation) + " failed with HRESULT 0x" + std::to_string(result));
     }
 
+    void SetD3D12DebugName(ID3D12Object& object, std::string_view name) noexcept
+    {
+        if (name.empty() || name.size() > std::numeric_limits<int>::max())
+        {
+            return;
+        }
+        RunCleanupNoThrow([&]()
+        {
+            const auto length = static_cast<int>(name.size());
+            const int wideLength = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name.data(), length, nullptr, 0);
+            if (wideLength > 0)
+            {
+                std::wstring wideName(static_cast<std::size_t>(wideLength), L'\0');
+                if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, name.data(), length, wideName.data(), wideLength) != 0)
+                {
+                    (void)object.SetName(wideName.c_str());
+                }
+            }
+        });
+    }
+
     DXGI_FORMAT ToDxgiFormat(Ant::RHI::Format format) noexcept
     {
         switch (format)
@@ -26,6 +48,8 @@ namespace Ant::D3D12
             return DXGI_FORMAT_B8G8R8A8_UNORM;
         case Ant::RHI::Format::R8G8B8A8Unorm:
             return DXGI_FORMAT_R8G8B8A8_UNORM;
+        case Ant::RHI::Format::D32Float:
+            return DXGI_FORMAT_D32_FLOAT;
         case Ant::RHI::Format::D24UnormS8Uint:
             return DXGI_FORMAT_D24_UNORM_S8_UINT;
         default:

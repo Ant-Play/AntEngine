@@ -6,6 +6,7 @@
 #include "RHIBackend.h"
 #include "RenderGraphBuilder.h"
 #include "SceneRenderer.h"
+#include "Serialization/Json.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshRenderResource.h"
 
@@ -536,6 +537,18 @@ namespace Ant::Render
             {
                 return result;
             }
+            struct RecordingGuard
+            {
+                Ant::RHI::IRHICommandList* m_Commands;
+                ~RecordingGuard()
+                {
+                    if (m_Commands != nullptr)
+                    {
+                        m_Commands->Abandon();
+                    }
+                }
+            };
+            RecordingGuard recordingGuard{m_CommandList.get()};
             m_CommandList->Begin();
             m_bSceneDrawnThisFrame = false;
             Ant::Render::RenderGraphBuilder graph("FirstLightFrame");
@@ -580,12 +593,12 @@ namespace Ant::Render
                     scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
                         static_cast<float>(viewportWidth),
                         static_cast<float>(viewportHeight));
+                    DeclareDemoMeshInputs(graph, scenePassDesc);
                     graph.AddRasterPass(
                         std::move(scenePassDesc),
-                        [this](Ant::RHI::IRHICommandList&)
+                        [this](Ant::Render::RenderGraphRasterEncoder& encoder)
                         {
-                            m_bSceneDrawnThisFrame = false;
-                            DrawSceneContentForCurrentPass();
+                            DrawSceneContentForCurrentPass(encoder);
                         });
                 }
             }
@@ -596,6 +609,28 @@ namespace Ant::Render
             swapChainPassDesc.m_SwapChainTarget = swapChainTarget;
             swapChainPassDesc.m_ColorClear = m_Desc.m_ClearColor;
             swapChainPassDesc.m_DepthAttachment.m_bEnabled = true;
+
+            const bool bSceneUsesSwapChain = !bUseEditorViewportTexture;
+            Ant::Render::RenderGraphPassExecute draw;
+            if (bSceneUsesSwapChain && m_SceneRenderer != nullptr)
+            {
+                SceneBasePassGraphDesc scenePassDesc;
+                scenePassDesc.m_SwapChainTarget = swapChainTarget;
+                scenePassDesc.m_ClearColor = m_Desc.m_ClearColor;
+                scenePassDesc.m_DepthAttachment.m_bEnabled = true;
+                scenePassDesc.m_DebugName = "SwapChainSceneBasePass";
+                m_SceneRenderer->AddBasePass(graph, scenePassDesc);
+                swapChainPassDesc.m_ColorLoad = Ant::RHI::AttachmentLoadOp::Load;
+                swapChainPassDesc.m_DepthAttachment.m_bEnabled = false;
+            }
+            else if (bSceneUsesSwapChain)
+            {
+                DeclareDemoMeshInputs(graph, swapChainPassDesc);
+                draw = [this](Ant::Render::RenderGraphRasterEncoder& encoder)
+                {
+                    DrawSceneContentForCurrentPass(encoder);
+                };
+            }
 #if defined(_WIN32)
             if (bUseEditorViewportTexture)
             {
@@ -605,39 +640,30 @@ namespace Ant::Render
                     swapChainPassDesc.m_ReadTextures.push_back(editorViewportTarget);
                 }
             }
-#endif
-            graph.AddRasterPass(
-                std::move(swapChainPassDesc),
-                [this
-#if defined(_WIN32)
-                 , bUseEditorViewportTexture
-                 , &debugUIFrameGuard
-#endif
-                ](Ant::RHI::IRHICommandList&)
-                {
-#if defined(_WIN32)
-                    if (m_Desc.m_DebugUI == nullptr || !bUseEditorViewportTexture)
-#else
-                    if (true)
-#endif
+            if (m_Desc.m_DebugUI != nullptr)
+            {
+                graph.AddExternalRasterPass(
+                    std::move(swapChainPassDesc),
+                    std::move(draw),
+                    [this, &debugUIFrameGuard](Ant::RHI::IRHICommandList& commands)
                     {
-                        m_bSceneDrawnThisFrame = false;
-                        DrawSceneContentForCurrentPass();
-                    }
-#if defined(_WIN32)
-                    if (m_Desc.m_DebugUI != nullptr)
-                    {
-                        m_Desc.m_DebugUI->Render(*m_CommandList);
+                        m_Desc.m_DebugUI->Render(commands);
                         debugUIFrameGuard.Dismiss();
-                    }
+                    });
+            }
+            else
 #endif
-                });
-            graph.Execute(*m_CommandList);
+            if (draw)
+            {
+                graph.AddRasterPass(std::move(swapChainPassDesc), std::move(draw));
+            }
+            graph.Execute(*m_Device, *m_CommandList);
             m_CommandList->End();
 
             const std::uint32_t executedPasses = ToFrameCounter(graph.GetPassCount());
             const std::uint32_t submittedDraws = m_SceneRenderer != nullptr
-                ? ToFrameCounter(m_SceneRenderer->GetLastRenderStats().m_DrawCount)
+                ? ToFrameCounter(m_SceneRenderer->GetLastRenderStats().m_DrawCount +
+                    m_SceneRenderer->GetLastRenderStats().m_ShadowDrawCount)
                 : (m_bSceneDrawnThisFrame ? 1u : 0u);
 
             currentStage = FirstLightFrameStage::Submit;
@@ -648,6 +674,7 @@ namespace Ant::Render
             }
             Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
             const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
+            recordingGuard.m_Commands = nullptr;
             (void)submittedFenceValue;
 
             if (m_Desc.m_bRequireRHIValidation)
@@ -681,6 +708,22 @@ namespace Ant::Render
             result.m_SubmittedDraws = submittedDraws;
             result.m_ExecutedPasses = executedPasses;
             result.m_bPresented = true;
+            if (m_Desc.m_bCaptureFrameReport)
+            {
+                using Ant::Json::Value;
+                auto compiled = Ant::Json::Parse(graph.DumpJson());
+                if (!compiled) throw std::runtime_error("could not encode compiled render graph diagnostic");
+                const auto stats = m_SceneRenderer ? m_SceneRenderer->GetLastRenderStats() : SceneRenderStats{};
+                const auto sync = m_SceneRenderer ? m_SceneRenderer->GetLastSyncStats() : SceneSyncStats{};
+                m_LastFrameReport = Ant::Json::Write(Value::FromObject({
+                    {"version",Value::FromUInt64(1)}, {"frame",Value::FromUInt64(result.m_FrameNumber)},
+                    {"adapter",Value::FromString(m_AdapterName)}, {"primitives",Value::FromUInt64(stats.m_PrimitiveCount)},
+                    {"visible",Value::FromUInt64(stats.m_VisiblePrimitiveCount)}, {"culled",Value::FromUInt64(stats.m_CulledPrimitiveCount)},
+                    {"surfaceDraws",Value::FromUInt64(stats.m_DrawCount)}, {"shadowDraws",Value::FromUInt64(stats.m_ShadowDrawCount)},
+                    {"lights",Value::FromUInt64(sync.m_LightCount)}, {"changedActors",Value::FromUInt64(sync.m_ActorsVisited)},
+                    {"proxyBytes",Value::FromUInt64(sync.m_ProxyPayloadBytes)}, {"graph",std::move(compiled.GetValue())}
+                }), false);
+            }
             return result;
         }
         catch (const std::exception& exception)
@@ -764,28 +807,39 @@ namespace Ant::Render
         m_EditorViewportTextureHeight = 0;
     }
 
-    void FirstLightRenderer::DrawSceneContentForCurrentPass()
+    void FirstLightRenderer::DeclareDemoMeshInputs(
+        Ant::Render::RenderGraphBuilder& graph, Ant::Render::RenderGraphRasterPassDesc& pass) const
     {
-        if (m_bSceneDrawnThisFrame)
+        ANT_CHECK(m_DemoMeshResource != nullptr);
+        ANT_CHECK(m_DemoMeshResource->IsValid());
+        const auto mesh = m_DemoMeshResource->GetRenderMesh().ToDrawMeshDesc();
+        for (Ant::RHI::IRHIBuffer* buffer : {mesh.m_VertexBuffer, mesh.m_IndexBuffer})
         {
-            return;
+            pass.m_ReadBuffers.push_back(graph.ImportBuffer({
+                .m_Buffer = buffer,
+                .m_InitialAccess = buffer->GetCurrentAccess(),
+                .m_FinalAccess = buffer->GetCurrentAccess(),
+                .m_UploadDependency = buffer->GetUploadDependency(),
+            }));
         }
+    }
 
-        if (m_SceneRenderer != nullptr)
-        {
-            m_SceneRenderer->Draw(*m_CommandList);
-        }
-        else
-        {
-            ANT_CHECK(m_DemoMeshResource != nullptr);
-            ANT_CHECK(m_DemoMeshResource->IsValid());
-            Ant::Render::RenderMesh mesh = m_DemoMeshResource->GetRenderMesh();
-            Ant::Render::RenderCamera camera;
-            m_CommandList->SetMeshTransformConstants(mesh.ToMeshTransformConstants(camera));
-            m_CommandList->DrawMesh(mesh.ToDrawMeshDesc());
-        }
-
+    void FirstLightRenderer::DrawSceneContentForCurrentPass(Ant::RHI::IRHIGraphicsEncoder& encoder)
+    {
+        ANT_CHECK(m_DemoMeshResource != nullptr);
+        ANT_CHECK(m_DemoMeshResource->IsValid());
+        const Ant::Render::RenderMesh mesh = m_DemoMeshResource->GetRenderMesh();
+        const Ant::Render::RenderCamera camera;
+        encoder.SetMeshTransformConstants(mesh.ToMeshTransformConstants(camera));
+        encoder.DrawMesh(mesh.ToDrawMeshDesc());
         m_bSceneDrawnThisFrame = true;
+    }
+
+    void FirstLightRenderer::SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected) noexcept
+    {
+        if (!m_SceneRenderer) return;
+        m_SceneRenderer->SetLightingDebugView(view);
+        m_SceneRenderer->SetSelectedActor(selected);
     }
 
     void FirstLightRenderer::Resize(std::uint32_t width, std::uint32_t height)
@@ -887,6 +941,7 @@ namespace Ant::Render
         }
         m_Device.reset();
         m_AdapterName.clear();
+        m_LastFrameReport.clear();
         m_Desc = {};
         m_RenderFrame = {};
         m_RenderSurface.Reset();

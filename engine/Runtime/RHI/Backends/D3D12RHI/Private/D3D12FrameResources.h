@@ -1,5 +1,6 @@
 #pragma once
 
+#include "D3D12FrameDescriptors.h"
 #include "D3D12Helpers.h"
 #include "D3D12MeshUniformUpload.h"
 
@@ -34,11 +35,21 @@ namespace Ant::D3D12
 
         ID3D12CommandAllocator* GetCommandAllocator() const noexcept;
         D3D12TransientUniformAllocator& GetTransientUniformAllocator() noexcept;
+        D3D12FrameDescriptors& GetShaderResourceDescriptors() noexcept { return m_ShaderResourceDescriptors; }
+        D3D12FrameDescriptors& GetSamplerDescriptors() noexcept { return m_SamplerDescriptors; }
+        void RetainSubmittedResources(
+            std::vector<ComPtr<ID3D12Resource>>& resources,
+            std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps) noexcept;
+        void ReleaseSubmittedResources() noexcept;
         void ResetForRecording();
 
     private:
         ComPtr<ID3D12CommandAllocator> m_CommandAllocator;
+        std::vector<ComPtr<ID3D12Resource>> m_SubmittedResources;
+        std::vector<ComPtr<ID3D12DescriptorHeap>> m_SubmittedAttachmentHeaps;
         D3D12TransientUniformAllocator m_TransientUniformAllocator;
+        D3D12FrameDescriptors m_ShaderResourceDescriptors{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 256, 128};
+        D3D12FrameDescriptors m_SamplerDescriptors{D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, 64, 128};
     };
 
     class D3D12FrameResourceRing final
@@ -48,12 +59,12 @@ namespace Ant::D3D12
 
         std::uint64_t GetFenceToWaitBeforeAcquire(std::uint64_t completedFenceValue) const noexcept;
         std::uint64_t GetLastSubmittedFenceValue() const noexcept;
-        D3D12FrameContext& Acquire(std::uint64_t completedFenceValue);
+        std::shared_ptr<D3D12FrameContext> Acquire(std::uint64_t completedFenceValue);
         D3D12FrameContext& GetInitialFrameContext() const;
         void MarkSubmitted(const D3D12FrameContext& frameContext, std::uint64_t fenceValue);
 
     private:
         D3D12FrameResourceRingState m_State;
-        std::vector<std::unique_ptr<D3D12FrameContext>> m_FrameContexts;
+        std::vector<std::shared_ptr<D3D12FrameContext>> m_FrameContexts;
     };
 }

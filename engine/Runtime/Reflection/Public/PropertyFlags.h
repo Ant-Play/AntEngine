@@ -21,6 +21,7 @@ namespace Ant::Reflection
         ScriptCallable = 1u << 4u,
         ReadOnly = 1u << 5u,
         Advanced = 1u << 6u,
+        DefaultIfMissing = 1u << 7u,
     };
 
     constexpr PropertyFlags operator|(PropertyFlags lhs, PropertyFlags rhs) noexcept

@@ -208,6 +208,10 @@ namespace Ant::Asset
         }
         try
         {
+            if (!authoritativeContent && data.m_StagedContent)
+            {
+                authoritativeContent = std::as_bytes(std::span(*data.m_StagedContent));
+            }
             return found->second(AssetImportRequest{
                 .m_Data = data,
                 .m_AuthoritativeContent = authoritativeContent.value_or(std::span<const std::byte>{}),

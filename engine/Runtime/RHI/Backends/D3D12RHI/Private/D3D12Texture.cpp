@@ -85,9 +85,9 @@ namespace Ant::D3D12
     }
 
     D3D12ShaderVisibleDescriptorLease::D3D12ShaderVisibleDescriptorLease(
-        D3D12Device& owner,
+        std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> owner,
         D3D12ShaderVisibleDescriptor descriptor)
-        : m_Owner(&owner)
+        : m_Owner(std::move(owner))
         , m_Descriptor(descriptor)
     {
     }
@@ -99,32 +99,12 @@ namespace Ant::D3D12
             return;
         }
 
-        try
-        {
-            if (m_LastUseFenceValue != 0)
-            {
-                m_Owner->DeferredFreeShaderResourceDescriptor(
-                    m_Descriptor,
-                    m_LastUseFenceValue);
-            }
-            else
-            {
-                m_Owner->FreeShaderResourceDescriptor(m_Descriptor);
-            }
-        }
-        catch (...)
-        {
-        }
+        RunCleanupNoThrow([this]() { m_Owner->Free(m_Descriptor); });
     }
 
     D3D12ShaderVisibleDescriptor D3D12ShaderVisibleDescriptorLease::GetDescriptor() const noexcept
     {
         return m_Descriptor;
-    }
-
-    void D3D12ShaderVisibleDescriptorLease::MarkUsedByFence(std::uint64_t fenceValue) noexcept
-    {
-        m_LastUseFenceValue = std::max(m_LastUseFenceValue, fenceValue);
     }
 
     D3D12ShaderResourceView::D3D12ShaderResourceView(
@@ -153,11 +133,6 @@ namespace Ant::D3D12
         return m_DebugName;
     }
 
-    D3D12_GPU_DESCRIPTOR_HANDLE D3D12ShaderResourceView::GetGpuDescriptor() const noexcept
-    {
-        return m_Descriptor->GetDescriptor().m_Gpu;
-    }
-
     D3D12_CPU_DESCRIPTOR_HANDLE D3D12ShaderResourceView::GetCpuDescriptor() const noexcept
     {
         return m_Descriptor->GetDescriptor().m_Cpu;
@@ -177,16 +152,6 @@ namespace Ant::D3D12
             m_Texture.GetResource(),
             &m_NativeDesc,
             destination);
-    }
-
-    D3D12ShaderVisibleDescriptor D3D12ShaderResourceView::GetDescriptor() const noexcept
-    {
-        return m_Descriptor->GetDescriptor();
-    }
-
-    std::shared_ptr<D3D12ShaderVisibleDescriptorLease> D3D12ShaderResourceView::GetDescriptorLease() const noexcept
-    {
-        return m_Descriptor;
     }
 
     D3D12Texture::D3D12Texture(
@@ -219,6 +184,10 @@ namespace Ant::D3D12
         if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::RenderTarget))
         {
             CreateRenderTargetView();
+        }
+        if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::DepthStencil))
+        {
+            CreateDepthStencilView();
         }
 
         if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
@@ -257,12 +226,22 @@ namespace Ant::D3D12
 
     Ant::RHI::ResourceAccess D3D12Texture::GetCurrentAccess() const noexcept
     {
-        return m_CurrentAccess;
+        return m_State->m_Access;
     }
 
     void D3D12Texture::SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept
     {
-        m_CurrentAccess = access;
+        m_State->m_Access = access;
+    }
+
+    std::shared_ptr<D3D12ResourceAccessState> D3D12Texture::GetAccessState() const noexcept
+    {
+        return m_State;
+    }
+
+    const D3D12CommandQueue* D3D12Texture::GetOwnerQueue() const noexcept
+    {
+        return m_OwnerQueue.get();
     }
 
     ID3D12Resource* D3D12Texture::GetResource() const noexcept
@@ -283,6 +262,25 @@ namespace Ant::D3D12
         }
 
         return m_RtvHeap->GetCPUDescriptorHandleForHeapStart();
+    }
+
+    D3D12_CPU_DESCRIPTOR_HANDLE D3D12Texture::GetDepthStencilView() const
+    {
+        if (m_DsvHeap == nullptr)
+        {
+            throw std::runtime_error("D3D12 texture has no depth-stencil view");
+        }
+        return m_DsvHeap->GetCPUDescriptorHandleForHeapStart();
+    }
+
+    ID3D12DescriptorHeap* D3D12Texture::GetAttachmentDescriptorHeap() const noexcept
+    {
+        return m_DsvHeap != nullptr ? m_DsvHeap.Get() : m_RtvHeap.Get();
+    }
+
+    Ant::RHI::UploadDependency D3D12Texture::GetUploadDependency() const noexcept
+    {
+        return {m_OwnerQueue.get(), m_UploadFence};
     }
 
     D3D12DepthBuffer& D3D12Texture::GetOrCreateDepthBuffer(
@@ -329,12 +327,12 @@ namespace Ant::D3D12
 
     D3D12_RESOURCE_STATES D3D12Texture::GetCurrentState() const noexcept
     {
-        return m_CurrentState;
+        return m_State->m_Native;
     }
 
     void D3D12Texture::SetCurrentState(D3D12_RESOURCE_STATES state) noexcept
     {
-        m_CurrentState = state;
+        m_State->m_Native = state;
     }
 
     D3D12TextureReadback D3D12Texture::ReadbackPixels()
@@ -404,8 +402,8 @@ namespace Ant::D3D12
                 IID_PPV_ARGS(&commandList)),
             "Create D3D12 texture readback command list");
 
-        const D3D12_RESOURCE_STATES originalState = m_CurrentState;
-        const Ant::RHI::ResourceAccess originalAccess = m_CurrentAccess;
+        const D3D12_RESOURCE_STATES originalState = m_State->m_Native;
+        const Ant::RHI::ResourceAccess originalAccess = m_State->m_Access;
         if (originalState != D3D12_RESOURCE_STATE_COPY_SOURCE)
         {
             D3D12_RESOURCE_BARRIER barrier{};
@@ -468,8 +466,8 @@ namespace Ant::D3D12
         const D3D12_RANGE writtenRange{0, 0};
         readbackResource->Unmap(0, &writtenRange);
 
-        m_CurrentState = originalState;
-        m_CurrentAccess = originalAccess;
+        m_State->m_Native = originalState;
+        m_State->m_Access = originalAccess;
         return readback;
     }
 
@@ -485,9 +483,10 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 texture requires at least one usage flag");
         }
 
-        if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::DepthStencil))
+        const bool bDepth = Ant::RHI::GetFormatInfo(m_Desc.m_Format).m_bIsDepthStencil;
+        if (bDepth != Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::DepthStencil))
         {
-            throw std::runtime_error("D3D12 texture depth-stencil resources are not exposed yet");
+            throw std::runtime_error("D3D12 depth-stencil usage requires a depth format");
         }
 
         if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::RenderTarget) &&
@@ -510,7 +509,7 @@ namespace Ant::D3D12
         }
 
         const Ant::RHI::FormatInfo formatInfo = Ant::RHI::GetFormatInfo(m_Desc.m_Format);
-        if (formatInfo.m_BytesPerPixel == 0)
+        if (formatInfo.m_BytesPerPixel == 0 || formatInfo.m_bIsDepthStencil)
         {
             throw std::runtime_error("D3D12 texture initial data requires a sized color format");
         }
@@ -546,7 +545,13 @@ namespace Ant::D3D12
         resourceDesc.Height = m_Desc.m_Height;
         resourceDesc.DepthOrArraySize = 1;
         resourceDesc.MipLevels = 1;
+        const bool bDepth = Ant::RHI::GetFormatInfo(m_Desc.m_Format).m_bIsDepthStencil;
+        const bool bSampled = Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource);
         resourceDesc.Format = m_Format;
+        if (bDepth && bSampled)
+        {
+            resourceDesc.Format = m_Format == DXGI_FORMAT_D32_FLOAT ? DXGI_FORMAT_R32_TYPELESS : DXGI_FORMAT_R24G8_TYPELESS;
+        }
         resourceDesc.SampleDesc.Count = 1;
         resourceDesc.SampleDesc.Quality = 0;
         resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
@@ -558,7 +563,18 @@ namespace Ant::D3D12
 
         D3D12_CLEAR_VALUE clearValue{};
         D3D12_CLEAR_VALUE* clearValuePtr = nullptr;
-        if ((resourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET) != 0)
+        if (bDepth)
+        {
+            resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            if (!bSampled)
+            {
+                resourceDesc.Flags |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
+            }
+            clearValue.Format = m_Format;
+            clearValue.DepthStencil.Depth = 1.0f;
+            clearValuePtr = &clearValue;
+        }
+        else if ((resourceDesc.Flags & D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET) != 0)
         {
             clearValue.Format = m_Format;
             const std::array<float, 4> color = {
@@ -571,14 +587,14 @@ namespace Ant::D3D12
             clearValuePtr = &clearValue;
         }
 
-        m_CurrentState = bNeedsInitialUpload
+        m_State->m_Native = bNeedsInitialUpload
             ? D3D12_RESOURCE_STATE_COPY_DEST
             : Ant::RHI::HasTextureUsage(
                   m_Desc.m_Usage,
                   Ant::RHI::TextureUsage::ShaderResource)
                 ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
                 : D3D12_RESOURCE_STATE_COMMON;
-        m_CurrentAccess = bNeedsInitialUpload
+        m_State->m_Access = bNeedsInitialUpload
             ? Ant::RHI::ResourceAccess::CopyDest
             : Ant::RHI::HasTextureUsage(
                   m_Desc.m_Usage,
@@ -591,10 +607,11 @@ namespace Ant::D3D12
                 &heapProperties,
                 D3D12_HEAP_FLAG_NONE,
                 &resourceDesc,
-                m_CurrentState,
+                m_State->m_Native,
                 clearValuePtr,
                 IID_PPV_ARGS(&m_Resource)),
             "Create D3D12 texture resource");
+        SetD3D12DebugName(*m_Resource.Get(), m_Desc.m_DebugName);
     }
 
     void D3D12Texture::UploadInitialData(
@@ -620,130 +637,44 @@ namespace Ant::D3D12
             &rowSizeInBytes,
             &uploadSizeInBytes);
 
-        D3D12_HEAP_PROPERTIES uploadHeapProperties{};
-        uploadHeapProperties.Type = D3D12_HEAP_TYPE_UPLOAD;
-        uploadHeapProperties.CPUPageProperty = D3D12_CPU_PAGE_PROPERTY_UNKNOWN;
-        uploadHeapProperties.MemoryPoolPreference = D3D12_MEMORY_POOL_UNKNOWN;
-        uploadHeapProperties.CreationNodeMask = 1;
-        uploadHeapProperties.VisibleNodeMask = 1;
-
-        D3D12_RESOURCE_DESC uploadDesc{};
-        uploadDesc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
-        uploadDesc.Alignment = 0;
-        uploadDesc.Width = uploadSizeInBytes;
-        uploadDesc.Height = 1;
-        uploadDesc.DepthOrArraySize = 1;
-        uploadDesc.MipLevels = 1;
-        uploadDesc.Format = DXGI_FORMAT_UNKNOWN;
-        uploadDesc.SampleDesc.Count = 1;
-        uploadDesc.SampleDesc.Quality = 0;
-        uploadDesc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
-        uploadDesc.Flags = D3D12_RESOURCE_FLAG_NONE;
-
-        ComPtr<ID3D12Resource> uploadResource;
-        ThrowIfFailed(
-            m_Device->CreateCommittedResource(
-                &uploadHeapProperties,
-                D3D12_HEAP_FLAG_NONE,
-                &uploadDesc,
-                D3D12_RESOURCE_STATE_GENERIC_READ,
-                nullptr,
-                IID_PPV_ARGS(&uploadResource)),
-            "Create D3D12 texture upload resource");
-
-        std::uint8_t* mappedData = nullptr;
-        D3D12_RANGE readRange{0, 0};
-        ThrowIfFailed(
-            uploadResource->Map(0, &readRange, reinterpret_cast<void**>(&mappedData)),
-            "Map D3D12 texture upload resource");
-
-        const auto* sourceRows = static_cast<const std::uint8_t*>(initialData.m_Data);
-        for (UINT row = 0; row < rowCount; ++row)
-        {
-            std::memcpy(
-                mappedData + layout.Offset + (static_cast<std::uint64_t>(row) * layout.Footprint.RowPitch),
-                sourceRows + (static_cast<std::uint64_t>(row) * initialData.m_RowPitchInBytes),
-                static_cast<std::size_t>(rowSizeInBytes));
-        }
-        uploadResource->Unmap(0, nullptr);
-
-        ComPtr<ID3D12CommandAllocator> commandAllocator;
-        ThrowIfFailed(
-            m_Device->CreateCommandAllocator(
-                D3D12_COMMAND_LIST_TYPE_DIRECT,
-                IID_PPV_ARGS(&commandAllocator)),
-            "Create D3D12 texture upload command allocator");
-
-        ComPtr<ID3D12GraphicsCommandList> commandList;
-        ThrowIfFailed(
-            m_Device->CreateCommandList(
-                0,
-                D3D12_COMMAND_LIST_TYPE_DIRECT,
-                commandAllocator.Get(),
-                nullptr,
-                IID_PPV_ARGS(&commandList)),
-            "Create D3D12 texture upload command list");
-
-        D3D12_TEXTURE_COPY_LOCATION destination{};
-        destination.pResource = m_Resource.Get();
-        destination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-        destination.SubresourceIndex = 0;
-
-        D3D12_TEXTURE_COPY_LOCATION source{};
-        source.pResource = uploadResource.Get();
-        source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-        source.PlacedFootprint = layout;
-
-        commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
-
-        const D3D12_RESOURCE_STATES finalState = Ant::RHI::HasTextureUsage(
-            m_Desc.m_Usage,
-            Ant::RHI::TextureUsage::ShaderResource)
-            ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
-            : D3D12_RESOURCE_STATE_COMMON;
-        if (finalState != D3D12_RESOURCE_STATE_COPY_DEST)
-        {
-            D3D12_RESOURCE_BARRIER barrier{};
-            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-            barrier.Transition.pResource = m_Resource.Get();
-            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-            barrier.Transition.StateAfter = finalState;
-            commandList->ResourceBarrier(1, &barrier);
-        }
-
-        ThrowIfFailed(commandList->Close(), "Close D3D12 texture upload command list");
-
-        ID3D12CommandList* commandLists[] = {commandList.Get()};
-        ID3D12CommandQueue* nativeQueue = m_OwnerQueue->GetNativeQueue();
-        nativeQueue->ExecuteCommandLists(1, commandLists);
-
-        ComPtr<ID3D12Fence> fence;
-        ThrowIfFailed(
-            m_Device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)),
-            "Create D3D12 texture upload fence");
-        ThrowIfFailed(nativeQueue->Signal(fence.Get(), 1), "Signal D3D12 texture upload fence");
-        if (fence->GetCompletedValue() < 1)
-        {
-            HANDLE eventHandle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
-            if (eventHandle == nullptr)
+        const bool bShaderResource = Ant::RHI::HasTextureUsage(
+            m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource);
+        const auto finalState = bShaderResource
+            ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE : D3D12_RESOURCE_STATE_COMMON;
+        m_UploadFence = m_OwnerQueue->SubmitUpload(
+            *m_Resource.Get(), uploadSizeInBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT,
+            [&, this](ID3D12GraphicsCommandList& commands, ID3D12Resource& page,
+                      std::uint64_t offset, std::uint8_t* mapped)
             {
-                throw std::runtime_error("Create D3D12 texture upload fence event failed");
-            }
-            ThrowIfFailed(
-                fence->SetEventOnCompletion(1, eventHandle),
-                "Set D3D12 texture upload fence completion event");
-            WaitForSingleObject(eventHandle, INFINITE);
-            CloseHandle(eventHandle);
-        }
+                const auto* sourceRows = static_cast<const std::uint8_t*>(initialData.m_Data);
+                for (UINT row = 0; row < rowCount; ++row)
+                {
+                    std::memcpy(
+                        mapped + layout.Offset + (static_cast<std::uint64_t>(row) * layout.Footprint.RowPitch),
+                        sourceRows + (static_cast<std::uint64_t>(row) * initialData.m_RowPitchInBytes),
+                        static_cast<std::size_t>(rowSizeInBytes));
+                }
+                D3D12_TEXTURE_COPY_LOCATION destination{};
+                destination.pResource = m_Resource.Get();
+                destination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                D3D12_TEXTURE_COPY_LOCATION source{};
+                source.pResource = &page;
+                source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                source.PlacedFootprint = layout;
+                source.PlacedFootprint.Offset += offset;
+                commands.CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
 
-        m_CurrentState = finalState;
-        m_CurrentAccess = Ant::RHI::HasTextureUsage(
-            m_Desc.m_Usage,
-            Ant::RHI::TextureUsage::ShaderResource)
-            ? Ant::RHI::ResourceAccess::ShaderResource
-            : Ant::RHI::ResourceAccess::Unknown;
+                D3D12_RESOURCE_BARRIER barrier{};
+                barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                barrier.Transition.pResource = m_Resource.Get();
+                barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+                barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+                barrier.Transition.StateAfter = finalState;
+                commands.ResourceBarrier(1, &barrier);
+            });
+        m_State->m_Native = finalState;
+        m_State->m_Access = bShaderResource
+            ? Ant::RHI::ResourceAccess::ShaderResource : Ant::RHI::ResourceAccess::Unknown;
     }
 
     void D3D12Texture::CreateRenderTargetView()
@@ -771,6 +702,22 @@ namespace Ant::D3D12
         m_bHasRenderTargetView = true;
     }
 
+    void D3D12Texture::CreateDepthStencilView()
+    {
+        D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
+        heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
+        heapDesc.NumDescriptors = 1;
+        ThrowIfFailed(
+            m_Device->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&m_DsvHeap)),
+            "Create D3D12 texture DSV descriptor heap");
+
+        D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
+        dsvDesc.Format = m_Format;
+        dsvDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
+        m_Device->CreateDepthStencilView(
+            m_Resource.Get(), &dsvDesc, m_DsvHeap->GetCPUDescriptorHandleForHeapStart());
+    }
+
     void D3D12Texture::CreateShaderResourceView()
     {
         if (m_DescriptorOwner == nullptr)
@@ -780,9 +727,28 @@ namespace Ant::D3D12
 
         const D3D12ShaderVisibleDescriptor descriptor =
             m_DescriptorOwner->AllocateShaderResourceDescriptor();
+        std::shared_ptr<D3D12ShaderVisibleDescriptorLease> lease;
+        try
+        {
+            lease = std::make_shared<D3D12ShaderVisibleDescriptorLease>(
+                m_DescriptorOwner->GetRendererDescriptorAllocator(), descriptor);
+        }
+        catch (...)
+        {
+            m_DescriptorOwner->FreeShaderResourceDescriptor(descriptor);
+            throw;
+        }
 
         D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{};
         srvDesc.Format = m_Format;
+        if (m_Format == DXGI_FORMAT_D32_FLOAT)
+        {
+            srvDesc.Format = DXGI_FORMAT_R32_FLOAT;
+        }
+        else if (m_Format == DXGI_FORMAT_D24_UNORM_S8_UINT)
+        {
+            srvDesc.Format = DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
+        }
         srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.Texture2D.MostDetailedMip = 0;
@@ -793,7 +759,7 @@ namespace Ant::D3D12
 
         m_DefaultShaderResourceView = std::make_unique<D3D12ShaderResourceView>(
             *this,
-            std::make_shared<D3D12ShaderVisibleDescriptorLease>(*m_DescriptorOwner, descriptor),
+            std::move(lease),
             srvDesc,
             m_Desc.m_DebugName.empty() ? "D3D12Texture.SRV" : m_Desc.m_DebugName + ".SRV");
     }

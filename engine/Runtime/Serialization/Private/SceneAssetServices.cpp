@@ -2,6 +2,7 @@
 
 #include "AssetSerializer.h"
 #include "MaterialAsset.h"
+#include "PrefabDocument.h"
 
 #include <algorithm>
 #include <new>
@@ -54,9 +55,50 @@ namespace Ant::Serialization
                 material.m_Document.m_BaseColor,
                 std::move(material.m_Document.m_AlbedoTexture),
                 Ant::Asset::AssetHandle{},
-                std::move(material.m_Document.m_DebugName));
+                std::move(material.m_Document.m_DebugName),
+                material.m_Document.m_Surface,
+                std::move(material.m_Document.m_NormalTexture),
+                std::move(material.m_Document.m_OrmTexture));
             return { .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
         }
+
+        class MaterialDependencyExtractor final : public Ant::Asset::IAssetDependencyExtractor
+        {
+        public:
+            Ant::Asset::AssetType GetAssetType() const noexcept override
+            {
+                return Ant::Asset::AssetType::Material;
+            }
+
+            Ant::Asset::AssetDependencyExtractionResult ExtractDependencies(
+                const Ant::Asset::AssetDependencyExtractionRequest& request) const override
+            {
+                using Result = Ant::Asset::AssetDependencyExtractionResult;
+                const auto bytes = request.m_AuthoritativeContent;
+                auto material = AssetSerializer::LoadMaterial(
+                    bytes.empty() ? std::string{} :
+                        std::string(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+                    request.m_AssetData.m_SourceFile.string());
+                if (bytes.empty() || material.m_Diagnostics.HasErrors())
+                {
+                    return Result::Failure({
+                        .m_Code = Ant::Asset::AssetDependencyExtractionErrorCode::InvalidSourceFile,
+                        .m_Message = ErrorMessage(material.m_Diagnostics, "invalid material document"),
+                    });
+                }
+
+                std::vector<Ant::Asset::AssetReference> dependencies;
+                for (const auto* slot : {&material.m_Document.m_AlbedoTexture,
+                    &material.m_Document.m_NormalTexture, &material.m_Document.m_OrmTexture})
+                {
+                    if (slot->IsValid() && std::ranges::find(dependencies, *slot) == dependencies.end())
+                    {
+                        dependencies.push_back(*slot);
+                    }
+                }
+                return Result::Success(std::move(dependencies));
+            }
+        };
 
         Ant::Asset::AssetImportResult ImportScene(
             const Ant::Asset::AssetImportRequest& request,
@@ -87,17 +129,36 @@ namespace Ant::Serialization
             return { .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
         }
 
+        Ant::Asset::AssetImportResult ImportPrefab(
+            const Ant::Asset::AssetImportRequest& request, SceneValidationServices services)
+        {
+            auto bytes = request.ReadText();
+            if (!bytes)
+                return { .m_ErrorMessage = std::move(bytes.GetError()) };
+            auto prefab = ParsePrefabDocument(bytes.GetValue(), services, request.m_Data.m_SourceFile.string());
+            if (!prefab)
+                return { .m_ErrorMessage = std::move(prefab.GetError()) };
+            if (!request.m_Data.m_bHasPersistentMetadata &&
+                Ant::Asset::AssetId::Persistent(prefab.GetValue().m_Template.m_SceneId).GetValue() != request.m_Data.m_Id)
+                return { .m_ErrorMessage = "embedded prefab asset identity changed" };
+            Ant::Asset::LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = Ant::Asset::AssetType::Prefab;
+            loaded.m_PrefabDocument = Ant::MakeShared<PrefabDocument>(std::move(prefab.GetValue()));
+            return { .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
+        }
+
         class SceneDependencyExtractor final : public Ant::Asset::IAssetDependencyExtractor
         {
         public:
-            explicit SceneDependencyExtractor(SceneValidationServices services) noexcept
-                : m_Services(services)
+            SceneDependencyExtractor(SceneValidationServices services, Ant::Asset::AssetType type) noexcept
+                : m_Services(services), m_Type(type)
             {
             }
 
             Ant::Asset::AssetType GetAssetType() const noexcept override
             {
-                return Ant::Asset::AssetType::Scene;
+                return m_Type;
             }
 
             Ant::Asset::AssetDependencyExtractionResult ExtractDependencies(
@@ -121,6 +182,16 @@ namespace Ant::Serialization
                 {
                     return Result::Failure({ .m_Code = Code::InvalidContent,
                         .m_Message = "scene extraction requires a matching frozen registry and actor catalog" });
+                }
+                if (m_Type == Ant::Asset::AssetType::Prefab)
+                {
+                    auto text = std::string_view(reinterpret_cast<const char*>(request.m_AuthoritativeContent.data()),
+                        request.m_AuthoritativeContent.size());
+                    auto prefab = ParsePrefabDocument(text, m_Services, request.m_AssetData.m_SourceFile.string());
+                    if (!prefab)
+                        return Result::Failure({ .m_Code = Code::InvalidSourceFile,
+                            .m_Message = std::move(prefab.GetError()) });
+                    return DescribeDocument(prefab.GetValue().m_Template);
                 }
                 auto prepared = PrepareSceneAssetDocument(request.m_AuthoritativeContent,
                     request.m_AssetData.m_Id, m_Services, request.m_AssetData.m_SourceFile.string());
@@ -149,8 +220,16 @@ namespace Ant::Serialization
                     });
                 }
 
+                return DescribeDocument(prepared.GetValue().GetDocument());
+            }
+
+        private:
+            static Ant::Asset::AssetContentDescriptionResult DescribeDocument(const SceneDocument& document)
+            {
+                using Result = Ant::Asset::AssetContentDescriptionResult;
+                using Code = Ant::Asset::AssetDependencyExtractionErrorCode;
                 std::vector<Ant::Asset::AssetReference> dependencies;
-                std::set<std::string_view> seen;
+                std::set<std::string> seen;
                 const auto collect = [&](const std::vector<ScenePropertyRecord>& properties)
                 {
                     for (const ScenePropertyRecord& property : properties)
@@ -172,7 +251,6 @@ namespace Ant::Serialization
                     }
                     return true;
                 };
-                const SceneDocument& document = prepared.GetValue().GetDocument();
                 for (const SceneActorRecord& actor : document.m_Actors)
                 {
                     if (!collect(actor.m_Properties) ||
@@ -183,6 +261,11 @@ namespace Ant::Serialization
                             .m_Message = "invalid serialized asset reference on Actor " + actor.m_Id.ToString() });
                     }
                 }
+                for (const auto& instance : document.m_PrefabInstances)
+                {
+                    if (seen.insert(instance.m_Asset.ToSerializedString()).second)
+                        dependencies.push_back(instance.m_Asset);
+                }
                 return Result::Success({
                     .m_Dependencies = std::move(dependencies),
                     .m_EmbeddedId = document.m_bMigratedFromLegacy ? Ant::Asset::AssetId{}
@@ -190,8 +273,8 @@ namespace Ant::Serialization
                 });
             }
 
-        private:
             SceneValidationServices m_Services;
+            Ant::Asset::AssetType m_Type;
         };
     }
 
@@ -201,6 +284,8 @@ namespace Ant::Serialization
         importer.Register(Ant::Asset::AssetType::Material, ".antmat", ImportMaterial);
         importer.Register(Ant::Asset::AssetType::Scene, ".antscene",
             [services](const Ant::Asset::AssetImportRequest& request) { return ImportScene(request, services); });
+        importer.Register(Ant::Asset::AssetType::Prefab, ".antprefab",
+            [services](const Ant::Asset::AssetImportRequest& request) { return ImportPrefab(request, services); });
         return importer;
     }
 
@@ -209,13 +294,33 @@ namespace Ant::Serialization
     {
         try
         {
-            return registry.RegisterDependencyExtractor(Ant::Asset::AssetType::Scene,
-                Ant::MakeShared<SceneDependencyExtractor>(services));
+            using Ant::Asset::AssetType;
+            auto scene = registry.RegisterDependencyExtractor(AssetType::Scene,
+                Ant::MakeShared<SceneDependencyExtractor>(services, AssetType::Scene));
+            if (!scene.IsRegistered())
+                return scene;
+            return registry.RegisterDependencyExtractor(AssetType::Prefab,
+                Ant::MakeShared<SceneDependencyExtractor>(services, AssetType::Prefab));
         }
         catch (const std::bad_alloc&)
         {
             return { .m_Status = Ant::Asset::AssetDependencyExtractorRegistrationStatus::AllocationFailed,
                 .m_Message = "could not allocate scene dependency extractor" };
+        }
+    }
+
+    Ant::Asset::AssetDependencyExtractorRegistrationResult RegisterMaterialDependencyExtractor(
+        Ant::Asset::AssetRegistry& registry)
+    {
+        try
+        {
+            return registry.RegisterDependencyExtractor(Ant::Asset::AssetType::Material,
+                Ant::MakeShared<MaterialDependencyExtractor>());
+        }
+        catch (const std::bad_alloc&)
+        {
+            return { .m_Status = Ant::Asset::AssetDependencyExtractorRegistrationStatus::AllocationFailed,
+                .m_Message = "could not allocate material dependency extractor" };
         }
     }
 

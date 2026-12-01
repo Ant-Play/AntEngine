@@ -5,6 +5,7 @@ add_library(AntAsset STATIC
   Public/AssetId.h
   Public/AssetImporter.h
   Public/AssetManager.h
+  Public/RenderAssetResolver.h
   Public/AssetMetadata.h
   Public/AssetPath.h
   Public/AssetReference.h

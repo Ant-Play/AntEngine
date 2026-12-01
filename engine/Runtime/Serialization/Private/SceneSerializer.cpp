@@ -242,6 +242,7 @@ namespace Ant::Serialization
             for (const Ant::Reflection::PropertyInfo& property : type.GetProperties())
             {
                 if (property.HasFlag(Ant::Reflection::PropertyFlags::Serializable)
+                        && !property.HasFlag(Ant::Reflection::PropertyFlags::DefaultIfMissing)
                     && !property.HasFlag(Ant::Reflection::PropertyFlags::ReadOnly))
                 {
                     properties.push_back(&property);

@@ -91,7 +91,7 @@ namespace Ant::Asset
         {
             if (asset.m_Material != nullptr)
             {
-                asset.m_Material->SetLoadedAlbedoTextureHandle({});
+                asset.m_Material->ClearLoadedTextureHandles();
             }
         }
 
@@ -102,7 +102,10 @@ namespace Ant::Asset
                 material.GetBaseColor(),
                 material.GetAlbedoTextureReference(),
                 AssetHandle{},
-                material.GetDebugName());
+                material.GetDebugName(),
+                material.GetSurfaceParameters(),
+                material.GetTextureReference(MaterialTextureSlot::Normal),
+                material.GetTextureReference(MaterialTextureSlot::Orm));
         }
 
         class MaterialRuntimeHandleGuard final
@@ -116,7 +119,7 @@ namespace Ant::Asset
             {
                 if (m_Material != nullptr)
                 {
-                    m_Material->SetLoadedAlbedoTextureHandle({});
+                    m_Material->ClearLoadedTextureHandles();
                 }
             }
 
@@ -293,12 +296,16 @@ namespace Ant::Asset
                 (expectedData.m_Type != AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
                 (expectedData.m_Type != AssetType::Material && asset.m_Material != nullptr) ||
                 (expectedData.m_Type != AssetType::Texture && asset.m_Texture != nullptr) ||
-                (expectedData.m_Type != AssetType::Scene && asset.m_SceneDocument != nullptr);
+                (expectedData.m_Type != AssetType::Scene && asset.m_SceneDocument != nullptr) ||
+                (expectedData.m_Type != AssetType::Prefab && asset.m_PrefabDocument != nullptr) ||
+                (expectedData.m_Type != AssetType::Script && asset.m_ScriptProgram != nullptr);
             const bool bHasExpectedPayload =
                 (expectedData.m_Type == AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
                 (expectedData.m_Type == AssetType::Material && asset.m_Material != nullptr) ||
                 (expectedData.m_Type == AssetType::Texture && asset.m_Texture != nullptr) ||
-                (expectedData.m_Type == AssetType::Scene && asset.m_SceneDocument != nullptr);
+                (expectedData.m_Type == AssetType::Scene && asset.m_SceneDocument != nullptr) ||
+                (expectedData.m_Type == AssetType::Prefab && asset.m_PrefabDocument != nullptr) ||
+                (expectedData.m_Type == AssetType::Script && asset.m_ScriptProgram != nullptr);
             if (!bHasExpectedPayload || bHasUnexpectedPayload)
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with invalid payload" };
@@ -308,7 +315,7 @@ namespace Ant::Asset
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with prepopulated dependencies" };
             }
             if (asset.m_Material != nullptr &&
-                asset.m_Material->GetLoadedAlbedoTextureHandle().IsValid())
+                asset.m_Material->HasLoadedTextureHandles())
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with a prepopulated runtime handle" };
             }
@@ -487,6 +494,28 @@ namespace Ant::Asset
         [[nodiscard]] const AssetAcquisitionPrepareFailure& GetFailure() const noexcept
         {
             return m_Failure;
+        }
+
+        [[nodiscard]] bool PreparePrefabUpdate(const AssetData& data,
+            std::span<const std::byte> bytes)
+        {
+            for (const auto& dependency : data.m_Dependencies)
+                if (!ResolveCanonical(dependency))
+                    return false;
+            auto handle = FindCandidateHandle(data);
+            if (!handle.IsValid())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::MissingRegistryEntry,
+                    MakeCanonicalReference(data), "edited prefab is absent from the prepared scene dependencies");
+                return false;
+            }
+            LoadedAsset refreshed;
+            if (!ImportForPreparation(data, bytes, refreshed))
+                return false;
+            m_State.m_RefreshedPrefabHandle = handle;
+            m_State.m_RefreshedPrefabDocument = std::move(refreshed.m_PrefabDocument);
+            m_State.m_LoadedPrefabDependencies = data.m_Dependencies;
+            return true;
         }
 
     private:
@@ -792,11 +821,14 @@ namespace Ant::Asset
             if (imported.m_Type == AssetType::Material && imported.m_Material != nullptr)
             {
                 imported.m_Material = CloneMaterialForManager(*imported.m_Material);
-                const AssetReference& albedo =
-                    imported.m_Material->GetAlbedoTextureReference();
-                if (albedo.IsValid())
+                for (const auto slot : MaterialTextureSlots)
                 {
-                    const AssetData* dependencyData = ResolveCanonical(albedo);
+                    const AssetReference& reference = imported.m_Material->GetTextureReference(slot);
+                    if (!reference.IsValid())
+                    {
+                        continue;
+                    }
+                    const AssetData* dependencyData = ResolveCanonical(reference);
                     if (dependencyData == nullptr)
                     {
                         m_LoadStack.pop_back();
@@ -804,8 +836,8 @@ namespace Ant::Asset
                     }
                     if (dependencyData->m_Type != AssetType::Texture)
                     {
-                        SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, albedo,
-                            "material albedo dependency must resolve to a Texture");
+                        SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, reference,
+                            "material dependency must resolve to a Texture");
                         m_LoadStack.pop_back();
                         return {};
                     }
@@ -816,7 +848,7 @@ namespace Ant::Asset
                         m_LoadStack.pop_back();
                         return {};
                     }
-                    imported.m_Material->SetLoadedAlbedoTextureHandle(dependentHandle);
+                    imported.m_Material->SetLoadedTextureHandle(slot, dependentHandle);
                     imported.m_DependentHandles.push_back(dependentHandle);
                 }
             }
@@ -1240,6 +1272,33 @@ namespace Ant::Asset
                     request.m_CurrentLedger))
             {
                 return AssetAcquisitionPreparation::Failure(builder.GetFailure());
+            }
+            if (const auto* update = request.m_PrefabUpdate)
+            {
+                const auto extractor = m_Registry->m_DependencyExtractors.find(AssetType::Prefab);
+                const auto index = m_Registry->m_ById.find(update->m_Asset.GetId());
+                if (update->m_Registry != m_Registry || !update->m_Asset.IsPersistent() ||
+                    update->m_Asset.GetTypeHint() != AssetType::Prefab ||
+                    update->m_AuthoritativeContent.empty() ||
+                    index == m_Registry->m_ById.end() || extractor == m_Registry->m_DependencyExtractors.end())
+                    return MakeAcquisitionFailure(AssetAcquisitionPrepareErrorCode::InvalidDependencyReference,
+                        "edited prefab must resolve in the active Registry");
+                AssetData prefab = m_Registry->m_Assets[index->second];
+                if (prefab.m_Type != AssetType::Prefab || prefab.m_Path != update->m_Asset.GetAssetPath())
+                    return MakeAcquisitionFailure(AssetAcquisitionPrepareErrorCode::InvalidDependencyReference,
+                        "edited prefab reference differs from its registered asset");
+                auto description = extractor->second->DescribeContent({
+                    .m_AssetData = prefab, .m_AuthoritativeContent = update->m_AuthoritativeContent});
+                if (!description)
+                    return MakeAcquisitionFailure(MapExtractionFailure(description.GetError().m_Code),
+                        description.GetError().m_Message);
+                prefab.m_Dependencies = std::move(description.GetValue().m_Dependencies);
+                if (!builder.PreparePrefabUpdate(prefab, update->m_AuthoritativeContent))
+                    return AssetAcquisitionPreparation::Failure(builder.GetFailure());
+                state->m_PrefabUpdateRegistry = update->m_Registry;
+                state->m_PrefabUpdateIndex = index->second;
+                state->m_RegistryPrefabDependencies = std::move(prefab.m_Dependencies);
+                state->m_UpdatedRegistryRevision = NextManagerRevision(registryRevision);
             }
             if (registryLease.HadMutationViolation())
             {
@@ -2017,6 +2076,24 @@ namespace Ant::Asset
         return asset != nullptr && asset->m_Type == AssetType::Scene ? asset->m_SceneDocument : nullptr;
     }
 
+    Ant::SharedPtr<const Ant::Serialization::PrefabDocument> AssetManager::ResolvePrefabDocument(AssetHandle handle) const noexcept
+    {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive || IsTentativeHandle(handle))
+            return nullptr;
+        const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
+        return asset != nullptr && asset->m_Type == AssetType::Prefab ? asset->m_PrefabDocument : nullptr;
+    }
+
+    Ant::SharedPtr<const Ant::Script::ScriptProgram> AssetManager::ResolveScriptProgram(AssetHandle handle) const noexcept
+    {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive || IsTentativeHandle(handle))
+        {
+            return nullptr;
+        }
+        const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
+        return asset != nullptr && asset->m_Type == AssetType::Script ? asset->m_ScriptProgram : nullptr;
+    }
+
     AssetHandle AssetManager::FindLoadedHandle(const AssetPath& path) const noexcept
     {
         if (m_bPermanentTeardown || m_bDeferredDrainActive)
@@ -2463,11 +2540,15 @@ namespace Ant::Asset
         if (importedAsset.m_Type == AssetType::Material && importedAsset.m_Material != nullptr)
         {
             importedAsset.m_Material = CloneMaterialForManager(*importedAsset.m_Material);
-            const AssetReference& albedoReference =
-                importedAsset.m_Material->GetAlbedoTextureReference();
-            if (albedoReference.IsValid())
+            runtimeHandleGuard.Track(importedAsset.m_Material);
+            for (const auto slot : MaterialTextureSlots)
             {
-                AssetLoadResult textureLoad = LoadReference(albedoReference, context);
+                const AssetReference& reference = importedAsset.m_Material->GetTextureReference(slot);
+                if (!reference.IsValid())
+                {
+                    continue;
+                }
+                AssetLoadResult textureLoad = LoadReference(reference, context);
                 if (!textureLoad.IsValid())
                 {
                     return AssetLoadResult{
@@ -2484,8 +2565,7 @@ namespace Ant::Asset
                             data.m_Path.ToString(),
                     };
                 }
-                importedAsset.m_Material->SetLoadedAlbedoTextureHandle(textureLoad.m_Handle);
-                runtimeHandleGuard.Track(importedAsset.m_Material);
+                importedAsset.m_Material->SetLoadedTextureHandle(slot, textureLoad.m_Handle);
                 importedAsset.m_DependentHandles.push_back(textureLoad.m_Handle);
             }
         }

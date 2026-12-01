@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Ceramic"
+BaseColor = Color(0.10, 0.57, 0.62, 1)
+AlbedoTexture = AssetRef(Id=f8abf7cc-f34e-4faa-b178-44444e911dcb, Path=asset://Game/Textures/Tiles.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=25e61ccb-5332-4812-b946-ae520b210f10, Path=asset://Game/Textures/Normal.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=5ff1b09e-4365-4149-9231-49db5e363e3a, Path=asset://Game/Textures/Surface.anttex, Type=Texture)
+Metallic = 0
+Roughness = 0.7
+NormalScale = 0.5
+Emissive = Color(0, 0, 0, 1)

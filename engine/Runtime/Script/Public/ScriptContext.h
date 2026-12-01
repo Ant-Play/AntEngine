@@ -55,6 +55,7 @@ namespace Ant::Script
         [[nodiscard]] const std::string& GetScriptName() const noexcept;
         [[nodiscard]] Ant::Scene::ActorComponent& GetComponent() const noexcept;
         [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
+        void ReportError(std::string message) const;
         [[nodiscard]] ScriptPropertyResult ReadProperty(const std::string& propertyPath) const;
         [[nodiscard]] ScriptPropertyResult WriteProperty(
             const std::string& propertyPath,

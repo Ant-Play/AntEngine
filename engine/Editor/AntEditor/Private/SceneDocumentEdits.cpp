@@ -1,4 +1,5 @@
 #include "SceneDocumentEdits.h"
+#include "PrefabDocument.h"
 
 #include "Actor.h"
 #include "SceneComponent.h"
@@ -163,6 +164,8 @@ namespace Ant::Editor::SceneEdits
     Ant::Status AddComponent(SceneDocument& document, SceneValidationServices services,
                              SceneObjectId owner, std::string_view typeName)
     {
+        if (Ant::Serialization::FindPrefabInstance(document, owner))
+            return Ant::Status::Failure("prefab instance component hierarchy is owned by its template");
         auto* actor = FindActor(document, owner);
         if (!actor)
             return Ant::Status::Failure("component owner was not found");
@@ -195,10 +198,21 @@ namespace Ant::Editor::SceneEdits
         IdMap ids;
         AllocateIds(copy, ids);
         RemapActor(copy, ids);
-        copy.m_Label += " Copy";
-        for (auto& property : copy.m_Properties)
-            if (property.m_Name == "DebugLabel")
-                property.m_Value = PropertyValue::FromString(property.m_Value.AsString() + " Copy");
+        if (const auto* instance = Ant::Serialization::FindPrefabInstance(document, id))
+        {
+            auto duplicate = *instance;
+            duplicate.m_Actor = copy.m_Id;
+            for (auto& [templateObject, sceneObject] : duplicate.m_Mapping)
+                sceneObject = Remap(sceneObject, ids);
+            document.m_PrefabInstances.push_back(std::move(duplicate));
+        }
+        else
+        {
+            copy.m_Label += " Copy";
+            for (auto& property : copy.m_Properties)
+                if (property.m_Name == "DebugLabel")
+                    property.m_Value = PropertyValue::FromString(property.m_Value.AsString() + " Copy");
+        }
         for (const auto& component : copy.m_Components)
             document.m_ComponentOrder.push_back(component.m_Id);
         selection = copy.m_Id;
@@ -208,6 +222,8 @@ namespace Ant::Editor::SceneEdits
 
     Ant::Status Reparent(SceneDocument& document, SceneObjectId id, SceneObjectId parent)
     {
+        if (Ant::Serialization::FindPrefabInstance(document, id))
+            return Ant::Status::Failure("prefab instance component hierarchy is owned by its template");
         auto* component = FindComponent(document, id);
         if (!component)
             return Ant::Status::Failure("Component to reparent was not found");
@@ -247,11 +263,14 @@ namespace Ant::Editor::SceneEdits
             for (const auto& component : actor->m_Components)
                 removed.emplace(component.m_Id, SceneObjectId{});
             std::erase_if(document.m_Actors, [&](const auto& item) { return item.m_Id == id; });
+            std::erase_if(document.m_PrefabInstances, [&](const auto& instance) { return instance.m_Actor == id; });
             if (selection == id)
                 selection = {};
         }
         else
         {
+            if (Ant::Serialization::FindPrefabInstance(document, id))
+                return Ant::Status::Failure("prefab instance component hierarchy is owned by its template");
             const auto* component = FindComponent(document, id);
             if (!component)
                 return Ant::Status::Failure("Component to remove was not found");
@@ -304,7 +323,8 @@ namespace Ant::Editor::SceneEdits
     }
 
     Ant::Status WriteProperty(SceneDocument& document, SceneValidationServices services,
-                              SceneObjectId id, std::string_view name, const PropertyValue& value)
+                              SceneObjectId id, std::string_view name, const PropertyValue& value,
+                              bool* changed)
     {
         auto* actor = FindActor(document, id);
         auto* component = actor ? nullptr : FindComponent(document, id);
@@ -325,6 +345,8 @@ namespace Ant::Editor::SceneEdits
         {
             if (record.m_Name == name)
             {
+                if (changed)
+                    *changed = !record.m_Value.IsSemanticallyEqual(value);
                 record.m_Value = value;
                 return Ant::Status::Success();
             }
@@ -342,6 +364,12 @@ namespace Ant::Editor::SceneEdits
             RemapActor(actor, ids);
         for (auto& id : document.m_ComponentOrder)
             id = Remap(id, ids);
+        for (auto& instance : document.m_PrefabInstances)
+        {
+            instance.m_Actor = Remap(instance.m_Actor, ids);
+            for (auto& [templateObject, sceneObject] : instance.m_Mapping)
+                sceneObject = Remap(sceneObject, ids);
+        }
         selection = Remap(selection, ids);
         document.m_SceneId = Ant::Guid::NewGuid();
     }

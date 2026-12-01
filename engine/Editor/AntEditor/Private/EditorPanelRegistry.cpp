@@ -78,6 +78,13 @@ namespace Ant::Editor
         }
 
         std::optional<bool> TakeCloseDecision() noexcept { return m_Dialogs.TakeCloseDecision(); }
+        bool RequestScenePlay(EditorScenePlayAction action) { return m_Dialogs.RequestScenePlay(action); }
+        std::optional<EditorScenePlayRequest> TakeScenePlayRequest() noexcept
+        {
+            return m_Dialogs.TakeScenePlayRequest();
+        }
+        const EditorScenePlayStatus& GetScenePlayStatus() const noexcept { return m_Dialogs.GetScenePlayStatus(); }
+        void SetScenePlayStatus(EditorScenePlayStatus status) { m_Dialogs.SetScenePlayStatus(std::move(status)); }
 
     private:
         EditorContext& m_Context;
@@ -117,5 +124,25 @@ namespace Ant::Editor
     std::optional<bool> EditorPanelRegistry::TakeCloseDecision() noexcept
     {
         return m_Impl->TakeCloseDecision();
+    }
+
+    bool EditorPanelRegistry::RequestScenePlay(EditorScenePlayAction action)
+    {
+        return m_Impl->RequestScenePlay(action);
+    }
+
+    std::optional<EditorScenePlayRequest> EditorPanelRegistry::TakeScenePlayRequest() noexcept
+    {
+        return m_Impl->TakeScenePlayRequest();
+    }
+
+    const EditorScenePlayStatus& EditorPanelRegistry::GetScenePlayStatus() const noexcept
+    {
+        return m_Impl->GetScenePlayStatus();
+    }
+
+    void EditorPanelRegistry::SetScenePlayStatus(EditorScenePlayStatus status)
+    {
+        m_Impl->SetScenePlayStatus(std::move(status));
     }
 }

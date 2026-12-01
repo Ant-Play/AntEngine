@@ -5,6 +5,7 @@
 #include <Windows.h>
 
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -46,17 +47,13 @@ namespace Ant::D3D12
             {
             case Ant::RHI::BufferUsage::Vertex:
             case Ant::RHI::BufferUsage::Index:
+            case Ant::RHI::BufferUsage::Copy:
+            case Ant::RHI::BufferUsage::Storage:
                 return true;
             case Ant::RHI::BufferUsage::Uniform:
             default:
                 return false;
             }
-        }
-
-        D3D12_RESOURCE_STATES GetStaticDrawBufferState() noexcept
-        {
-            return D3D12_RESOURCE_STATE_VERTEX_AND_CONSTANT_BUFFER |
-                D3D12_RESOURCE_STATE_INDEX_BUFFER;
         }
 
         void CopyInitialDataToUploadBuffer(
@@ -70,96 +67,6 @@ namespace Ant::D3D12
             uploadResource->Unmap(0, nullptr);
         }
 
-        void WaitForBufferUpload(
-            ID3D12Device* device,
-            ID3D12CommandQueue* nativeQueue)
-        {
-            ComPtr<ID3D12Fence> fence;
-            ThrowIfFailed(
-                device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)),
-                "Create D3D12 buffer upload fence");
-            ThrowIfFailed(nativeQueue->Signal(fence.Get(), 1), "Signal D3D12 buffer upload fence");
-            if (fence->GetCompletedValue() >= 1)
-            {
-                return;
-            }
-
-            HANDLE eventHandle = CreateEvent(nullptr, FALSE, FALSE, nullptr);
-            if (eventHandle == nullptr)
-            {
-                throw std::runtime_error("Create D3D12 buffer upload fence event failed");
-            }
-            ThrowIfFailed(
-                fence->SetEventOnCompletion(1, eventHandle),
-                "Set D3D12 buffer upload fence completion event");
-            WaitForSingleObject(eventHandle, INFINITE);
-            CloseHandle(eventHandle);
-        }
-
-        void UploadInitialDataToDefaultBuffer(
-            ID3D12Device* device,
-            D3D12CommandQueue& ownerQueue,
-            ID3D12Resource* destinationResource,
-            const Ant::RHI::BufferInitialData& initialData)
-        {
-            const D3D12_HEAP_PROPERTIES uploadHeapProperties =
-                MakeHeapProperties(D3D12_HEAP_TYPE_UPLOAD);
-            const D3D12_RESOURCE_DESC uploadDesc =
-                MakeBufferResourceDesc(initialData.m_SizeInBytes);
-
-            ComPtr<ID3D12Resource> uploadResource;
-            ThrowIfFailed(
-                device->CreateCommittedResource(
-                    &uploadHeapProperties,
-                    D3D12_HEAP_FLAG_NONE,
-                    &uploadDesc,
-                    D3D12_RESOURCE_STATE_GENERIC_READ,
-                    nullptr,
-                    IID_PPV_ARGS(&uploadResource)),
-                "Create D3D12 buffer upload resource");
-
-            CopyInitialDataToUploadBuffer(uploadResource.Get(), initialData);
-
-            ComPtr<ID3D12CommandAllocator> commandAllocator;
-            ThrowIfFailed(
-                device->CreateCommandAllocator(
-                    D3D12_COMMAND_LIST_TYPE_DIRECT,
-                    IID_PPV_ARGS(&commandAllocator)),
-                "Create D3D12 buffer upload command allocator");
-
-            ComPtr<ID3D12GraphicsCommandList> commandList;
-            ThrowIfFailed(
-                device->CreateCommandList(
-                    0,
-                    D3D12_COMMAND_LIST_TYPE_DIRECT,
-                    commandAllocator.Get(),
-                    nullptr,
-                    IID_PPV_ARGS(&commandList)),
-                "Create D3D12 buffer upload command list");
-
-            commandList->CopyBufferRegion(
-                destinationResource,
-                0,
-                uploadResource.Get(),
-                0,
-                initialData.m_SizeInBytes);
-
-            D3D12_RESOURCE_BARRIER barrier{};
-            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-            barrier.Transition.pResource = destinationResource;
-            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-            barrier.Transition.StateAfter = GetStaticDrawBufferState();
-            commandList->ResourceBarrier(1, &barrier);
-
-            ThrowIfFailed(commandList->Close(), "Close D3D12 buffer upload command list");
-
-            ID3D12CommandList* commandLists[] = {commandList.Get()};
-            ID3D12CommandQueue* nativeQueue = ownerQueue.GetNativeQueue();
-            nativeQueue->ExecuteCommandLists(1, commandLists);
-            WaitForBufferUpload(device, nativeQueue);
-        }
     }
 
     D3D12Buffer::D3D12Buffer(
@@ -175,10 +82,12 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12Buffer requires a valid D3D12 device");
         }
 
-        if (m_Desc.m_SizeInBytes == 0)
+        if (m_Desc.m_SizeInBytes == 0 || m_Desc.m_SizeInBytes > std::numeric_limits<std::size_t>::max() ||
+            m_Desc.m_Usage == Ant::RHI::BufferUsage::Unknown)
         {
-            throw std::runtime_error("D3D12Buffer requires a non-zero size");
+            throw std::runtime_error("D3D12Buffer requires a valid size and usage");
         }
+        m_State->m_Access = Ant::RHI::GetDefaultBufferAccess(m_Desc.m_Usage);
 
         if (initialData != nullptr && initialData->m_SizeInBytes > 0)
         {
@@ -193,7 +102,11 @@ namespace Ant::D3D12
             }
         }
 
-        const D3D12_RESOURCE_DESC resourceDesc = MakeBufferResourceDesc(m_Desc.m_SizeInBytes);
+        D3D12_RESOURCE_DESC resourceDesc = MakeBufferResourceDesc(m_Desc.m_SizeInBytes);
+        if (m_Desc.m_Usage == Ant::RHI::BufferUsage::Storage)
+        {
+            resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        }
         if (UsesDefaultHeap(m_Desc.m_Usage))
         {
             if (initialData != nullptr && initialData->m_SizeInBytes > 0 && m_OwnerQueue == nullptr)
@@ -206,7 +119,7 @@ namespace Ant::D3D12
             const D3D12_RESOURCE_STATES initialState =
                 initialData != nullptr && initialData->m_SizeInBytes > 0
                     ? D3D12_RESOURCE_STATE_COPY_DEST
-                    : GetStaticDrawBufferState();
+                    : D3D12_RESOURCE_STATE_COMMON;
 
             ThrowIfFailed(
                 device->CreateCommittedResource(
@@ -217,14 +130,25 @@ namespace Ant::D3D12
                     nullptr,
                     IID_PPV_ARGS(&m_Resource)),
                 "Create D3D12 default buffer");
+            SetD3D12DebugName(*m_Resource.Get(), m_Desc.m_DebugName);
 
             if (initialData != nullptr && initialData->m_SizeInBytes > 0)
             {
-                UploadInitialDataToDefaultBuffer(
-                    device,
-                    *m_OwnerQueue,
-                    m_Resource.Get(),
-                    *initialData);
+                m_UploadFence = m_OwnerQueue->SubmitUpload(
+                    *m_Resource.Get(), initialData->m_SizeInBytes, 16,
+                    [this, initialData](ID3D12GraphicsCommandList& commands, ID3D12Resource& page,
+                                        std::uint64_t offset, std::uint8_t* mapped)
+                    {
+                        std::memcpy(mapped, initialData->m_Data, static_cast<std::size_t>(initialData->m_SizeInBytes));
+                        commands.CopyBufferRegion(m_Resource.Get(), 0, &page, offset, initialData->m_SizeInBytes);
+                        D3D12_RESOURCE_BARRIER barrier{};
+                        barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+                        barrier.Transition.pResource = m_Resource.Get();
+                        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+                        barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+                        barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COMMON;
+                        commands.ResourceBarrier(1, &barrier);
+                    });
             }
             return;
         }
@@ -240,6 +164,7 @@ namespace Ant::D3D12
                 nullptr,
                 IID_PPV_ARGS(&m_Resource)),
             "Create D3D12 buffer");
+        SetD3D12DebugName(*m_Resource.Get(), m_Desc.m_DebugName);
 
         if (initialData != nullptr && initialData->m_SizeInBytes > 0)
         {
@@ -260,6 +185,31 @@ namespace Ant::D3D12
     const Ant::RHI::BufferDesc& D3D12Buffer::GetDesc() const noexcept
     {
         return m_Desc;
+    }
+
+    Ant::RHI::ResourceAccess D3D12Buffer::GetCurrentAccess() const noexcept
+    {
+        return m_State->m_Access;
+    }
+
+    void D3D12Buffer::SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept
+    {
+        m_State->m_Access = access;
+    }
+
+    Ant::RHI::UploadDependency D3D12Buffer::GetUploadDependency() const noexcept
+    {
+        return {m_OwnerQueue.get(), m_UploadFence};
+    }
+
+    std::shared_ptr<D3D12ResourceAccessState> D3D12Buffer::GetAccessState() const noexcept
+    {
+        return m_State;
+    }
+
+    const D3D12CommandQueue* D3D12Buffer::GetOwnerQueue() const noexcept
+    {
+        return m_OwnerQueue.get();
     }
 
     ID3D12Resource* D3D12Buffer::GetNativeResource() const noexcept

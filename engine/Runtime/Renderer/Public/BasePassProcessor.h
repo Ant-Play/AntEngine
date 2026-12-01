@@ -12,7 +12,7 @@ namespace Ant::Render
     {
     public:
         bool Submit(
-            Ant::RHI::IRHICommandList& commandList,
+            Ant::RHI::IRHIGraphicsEncoder& commandList,
             const ViewUniformData& viewUniformData,
             const ForwardLightUniformData& forwardLightUniformData,
             const MeshBatch& batch) const;

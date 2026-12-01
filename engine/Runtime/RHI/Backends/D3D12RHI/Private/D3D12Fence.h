@@ -17,6 +17,7 @@ namespace Ant::D3D12
         std::uint64_t GetCompletedValue() const override;
         void WaitForValue(std::uint64_t value) override;
 
+        void ValidateCanSignal() const;
         std::uint64_t Signal(ID3D12CommandQueue* commandQueue);
         std::uint64_t GetLastSignaledValue() const noexcept;
 

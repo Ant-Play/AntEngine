@@ -2,6 +2,7 @@
 
 #include "AntEditorDemoScene.h"
 #include "AntEditorRunMode.h"
+#include "AntEditorScenePlayback.h"
 #include "DebugUISystem.h"
 #include "EditorContext.h"
 #include "EditorPanelRegistry.h"
@@ -16,7 +17,9 @@
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
+#include <iostream>
 #include <mutex>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -112,11 +115,31 @@ namespace Ant::Editor
                     path.empty() ? "Untitled" : path.filename().string(), m_Context.GetWorld().GetActorCount());
             }
 
-            if (m_RunMode.m_bEnableDebugUI)
+            if (m_RunMode.m_PlaySmokeScene)
+            {
+                const auto open = m_Context.GetDocument().Open(*m_RunMode.m_PlaySmokeScene);
+                if (!open)
+                {
+                    return open;
+                }
+            }
+
+            if (m_RunMode.m_bEnableDebugUI || m_RunMode.m_PlaySmokeScene)
             {
                 m_PanelRegistry = Ant::MakeUnique<EditorPanelRegistry>(m_Context);
+            }
+            if (m_RunMode.m_bEnableDebugUI)
+            {
                 m_PanelRegistry->Register(m_DebugUI);
                 ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
+            }
+            if (m_RunMode.m_PlaySmokeScene)
+            {
+                if (!m_PanelRegistry->RequestScenePlay(EditorScenePlayAction::PlaySaved))
+                {
+                    return Ant::Status::Failure("Could not request playback of the active scene");
+                }
+                m_PlaySmokeDeadline = std::chrono::steady_clock::now() + std::chrono::seconds(25);
             }
 
             if (m_RunMode.m_bEnableRenderer)
@@ -134,6 +157,7 @@ namespace Ant::Editor
                 const bool bSelectionCleared =
                     m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
                 (void)bSelectionCleared;
+                m_Renderer->SetScenePreview(m_Context.GetLightingView(), m_Context.GetSelection().GetSelectedActor());
                 if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 0)
                 {
                     m_Renderer->Resize(960, 540);
@@ -179,6 +203,7 @@ namespace Ant::Editor
                         return Ant::Status::Failure("Could not resolve the pending editor close request");
                 }
             }
+            TickScenePlayback(loop);
             UpdateRecoverySnapshot();
             return Ant::Status::Success();
         }
@@ -204,6 +229,8 @@ namespace Ant::Editor
             const bool bRendererWasInitialized = m_bRendererInitialized;
             if (m_Renderer != nullptr)
             {
+                if (m_RunMode.m_bCaptureFrameReport && !m_Renderer->GetLastFrameReport().empty())
+                    ANT_LOG(LogAntEditor, Display, "AntRenderFrameReport {}", m_Renderer->GetLastFrameReport());
                 const Ant::Status shutdownStatus = m_Renderer->Shutdown();
                 if (!shutdownStatus)
                 {
@@ -219,7 +246,10 @@ namespace Ant::Editor
             }
 
             ANT_LOG(LogAntEditor, Display, "AntEditor shutdown complete");
-            FinalizeRenderSmoke(bRendererWasInitialized);
+            if (!m_RunMode.m_PlaySmokeScene)
+            {
+                FinalizeRenderSmoke(bRendererWasInitialized);
+            }
             UninstallDiagnosticsReportHandler();
         }
 
@@ -312,6 +342,79 @@ namespace Ant::Editor
                 appliedResizes,
                 presentedFrames);
             return Ant::Status::Success();
+        }
+
+        void TickScenePlayback(Ant::Application::EngineLoop& loop)
+        {
+            if (!m_PanelRegistry)
+            {
+                return;
+            }
+
+            const auto report = [this]
+            {
+                const auto& status = m_PanelRegistry->GetScenePlayStatus();
+                if (m_LastPlayPhase == status.m_Phase)
+                {
+                    return;
+                }
+                m_LastPlayPhase = status.m_Phase;
+                if (status.m_Phase == EditorScenePlayPhase::Failed)
+                {
+                    ANT_LOG(LogAntEditor, Error, "Scene play phase={}: {}",
+                        ScenePlayPhaseName(status.m_Phase), status.m_Message);
+                }
+                else
+                {
+                    ANT_LOG(LogAntEditor, Display, "Scene play phase={}: {}",
+                        ScenePlayPhaseName(status.m_Phase), status.m_Message);
+                }
+            };
+
+            report();
+            if (const auto request = m_PanelRegistry->TakeScenePlayRequest())
+            {
+                const bool smoke = m_RunMode.m_PlaySmokeScene.has_value();
+                m_ScenePlayback.Start(*request,
+                    smoke ? Ant::RHI::RHIBackendType::Null : m_RunMode.m_RHIBackend,
+                    smoke ? 2u : 0u, !smoke && m_RunMode.m_bRequireRHIValidation);
+                m_PanelRegistry->SetScenePlayStatus(m_ScenePlayback.GetStatus());
+                report();
+            }
+            m_ScenePlayback.Poll();
+            if (m_PanelRegistry->GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Cooking ||
+                m_PanelRegistry->GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Running)
+            {
+                const auto phase = m_ScenePlayback.GetStatus().m_Phase;
+                if (m_RunMode.m_PlaySmokeScene && std::chrono::steady_clock::now() >= m_PlaySmokeDeadline &&
+                    (phase == EditorScenePlayPhase::Cooking || phase == EditorScenePlayPhase::Running))
+                {
+                    m_ScenePlayback.AbortSmoke();
+                }
+                if (m_PanelRegistry->GetScenePlayStatus().m_Phase != m_ScenePlayback.GetStatus().m_Phase)
+                {
+                    m_PanelRegistry->SetScenePlayStatus(m_ScenePlayback.GetStatus());
+                    report();
+                }
+            }
+
+            if (m_RunMode.m_PlaySmokeScene)
+            {
+                const auto& status = m_PanelRegistry->GetScenePlayStatus();
+                if (status.m_Phase == EditorScenePlayPhase::Completed || status.m_Phase == EditorScenePlayPhase::Failed)
+                {
+                    std::cout << "AntEditorPlayResult " << m_ScenePlayback.DescribeResult(status) << '\n';
+                    if (status.m_Phase == EditorScenePlayPhase::Failed)
+                    {
+                        m_FinalStatus = Ant::Status::Failure(status.m_Message);
+                    }
+                    loop.RequestExit();
+                }
+                else
+                {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+                }
+            }
         }
 
         [[nodiscard]] bool IsRenderSmoke() const noexcept
@@ -433,6 +536,7 @@ namespace Ant::Editor
             rendererDesc.m_bRequireRHIValidation = m_RunMode.m_bRequireRHIValidation;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
+            rendererDesc.m_bCaptureFrameReport = m_RunMode.m_bCaptureFrameReport;
             rendererDesc.m_AssetManager = &m_Context.GetAssetManager();
             rendererDesc.m_DebugUIIniFilename = "AntEditorDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
@@ -467,6 +571,9 @@ namespace Ant::Editor
         }
 
         AntEditorRunMode m_RunMode;
+        EditorScenePlayback m_ScenePlayback;
+        EditorScenePlayPhase m_LastPlayPhase = EditorScenePlayPhase::Idle;
+        std::chrono::steady_clock::time_point m_PlaySmokeDeadline;
         Ant::Application::CloseRequestId m_PendingClose;
         std::chrono::steady_clock::time_point m_NextRecoveryCheck = std::chrono::steady_clock::now() + std::chrono::minutes(2);
         Ant::Guid m_RecoveryScene;

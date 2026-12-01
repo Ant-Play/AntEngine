@@ -1056,6 +1056,52 @@ TEST_CASE("AssetSerializer saves and reopens untextured materials", "[Serializat
     CHECK(reopenSave.m_Text == saveResult.m_Text);
 }
 
+TEST_CASE("Material v2 preserves PBR parameters and all authored texture references", "[Serialization][Asset][M13]")
+{
+    using Ant::Asset::AssetReference;
+    using Ant::Asset::MaterialAsset;
+    using Ant::Asset::MaterialTextureSlot;
+    using Ant::Serialization::AssetSerializer;
+
+    Ant::Serialization::MaterialAssetDocument document;
+    document.m_DebugName = "PaintedSteel";
+    document.m_AlbedoTexture = AssetReference("asset://Textures/Paint.anttex");
+    document.m_NormalTexture = AssetReference("asset://Textures/Normal.anttex");
+    document.m_OrmTexture = AssetReference("asset://Textures/Orm.anttex");
+    document.m_Surface.m_Metallic = 0.75f;
+    document.m_Surface.m_Roughness = 0.65f;
+    document.m_Surface.m_NormalScale = 1.2f;
+    document.m_Surface.m_Emissive = Ant::Math::LinearColor(0.0f, 2.5f, 0.0f, 1.0f);
+
+    const auto saved = AssetSerializer::SaveMaterial(document);
+    REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+    CHECK(saved.m_Text.starts_with("AntMaterial 2\n"));
+    const auto loaded = AssetSerializer::LoadMaterial(saved.m_Text);
+    REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+    CHECK(loaded.m_Document.m_AlbedoTexture == document.m_AlbedoTexture);
+    CHECK(loaded.m_Document.m_NormalTexture == document.m_NormalTexture);
+    CHECK(loaded.m_Document.m_OrmTexture == document.m_OrmTexture);
+    CHECK(loaded.m_Document.m_Surface.m_Metallic == Catch::Approx(0.75f));
+    CHECK(loaded.m_Document.m_Surface.m_Roughness == Catch::Approx(0.65f));
+    CHECK(loaded.m_Document.m_Surface.m_NormalScale == Catch::Approx(1.2f));
+    CHECK(loaded.m_Document.m_Surface.m_Emissive.G() == Catch::Approx(2.5f));
+    CHECK(AssetSerializer::SaveMaterial(loaded.m_Document).m_Text == saved.m_Text);
+
+    const auto invalid = AssetSerializer::LoadMaterial(
+        "AntMaterial 2\nRoughness = 1.1\nNormalScale = nan\nEmissive = Color(0, -1, 0, 1)\n");
+    REQUIRE(invalid.m_Diagnostics.GetRecords().size() == 3);
+    CHECK(invalid.m_Diagnostics.GetRecords()[0].m_PropertyPath.ToString() == "MaterialAsset.Roughness");
+    CHECK(invalid.m_Diagnostics.GetRecords()[1].m_PropertyPath.ToString() == "MaterialAsset.NormalScale");
+    CHECK(invalid.m_Diagnostics.GetRecords()[2].m_PropertyPath.ToString() == "MaterialAsset.Emissive");
+
+    const MaterialAsset defaults;
+    CHECK(defaults.GetSurfaceParameters().m_Metallic == 0.0f);
+    CHECK(defaults.GetSurfaceParameters().m_Roughness == 0.5f);
+    CHECK(defaults.GetSurfaceParameters().m_NormalScale == 1.0f);
+    CHECK_FALSE(defaults.GetTextureReference(MaterialTextureSlot::Normal).IsValid());
+    CHECK_FALSE(defaults.GetTextureReference(MaterialTextureSlot::Orm).IsValid());
+}
+
 TEST_CASE("SceneSerializer saves and reopens empty static mesh components", "[Serialization][M9]")
 {
     Ant::Reflection::TypeRegistry registry = BuildM8Registry();

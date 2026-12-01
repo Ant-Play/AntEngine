@@ -1,4 +1,5 @@
 #include "SceneSerializer.h"
+#include "PrefabDocument.h"
 
 #include "ActorTypeCatalog.h"
 #include "AssetReference.h"
@@ -947,10 +948,11 @@ namespace Ant::Serialization
             const Ant::Json::Value& rootValue = *state.m_V2Root;
             const Ant::Json::Value::Object& root = rootValue.GetObject();
             std::string unexpected;
-            if (!HasExactFields(
-                    root,
-                    {"Actors", "ComponentOrder", "FileVersion", "SceneId"},
-                    unexpected))
+            const auto* instances = FindField(root, "PrefabInstances");
+            const bool fieldsValid = instances
+                ? HasExactFields(root, {"Actors", "ComponentOrder", "FileVersion", "PrefabInstances", "SceneId"}, unexpected)
+                : HasExactFields(root, {"Actors", "ComponentOrder", "FileVersion", "SceneId"}, unexpected);
+            if (!fieldsValid)
             {
                 return Failure<SceneMigrationResult>(
                     SceneOperationStatus::ValidationFailed,
@@ -1053,6 +1055,19 @@ namespace Ant::Serialization
                         "ComponentOrder contains an invalid or duplicate id");
                 }
                 document.m_ComponentOrder.push_back(id.GetValue());
+            }
+
+            if (instances)
+            {
+                const auto prefabs = ParsePrefabInstances(*instances, document);
+                if (!prefabs)
+                {
+                    const auto& position = instances->GetSourceSpan().m_Begin;
+                    return Failure<SceneMigrationResult>(SceneOperationStatus::ValidationFailed,
+                        prefabs.GetError(), position.m_Line, position.m_Column,
+                        SerializationDiagnosticCode::InvalidValue, SerializationDiagnosticPhase::Validate,
+                        document.m_SourceName, "$.PrefabInstances");
+                }
             }
 
             try
@@ -1206,7 +1221,8 @@ namespace Ant::Serialization
             std::string& error,
             SceneValidationIssue* issue = nullptr,
             Ant::Scene::SceneObjectId ownerId = {},
-            std::string_view ownerPath = {})
+            std::string_view ownerPath = {},
+            bool useComponentDefaults = false)
         {
             std::vector<const Ant::Reflection::PropertyInfo*> descriptors(
                 std::size_t{0});
@@ -1217,6 +1233,21 @@ namespace Ant::Serialization
                     error))
             {
                 return false;
+            }
+            if (useComponentDefaults && records.size() < descriptors.size())
+            {
+                Ant::UniquePtr<Ant::Scene::ActorComponent> defaults;
+                for (const auto* field : descriptors)
+                {
+                    if (!field->HasFlag(Ant::Reflection::PropertyFlags::DefaultIfMissing) ||
+                        std::ranges::any_of(records, [&](const auto& row) { return row.m_Name == field->GetName(); }))
+                        continue;
+                    if (!defaults) defaults = Ant::Scene::CreateDetachedComponentForSceneLoad(registry, type.GetName());
+                    if (!defaults) { error = "missing default factory for " + type.GetName(); return false; }
+                    auto initial = field->GetValue(defaults.Get());
+                    if (!initial.m_bSuccess) { error = initial.m_Message; return false; }
+                    records.push_back({field->GetName(), field->GetValueType(), std::move(initial.m_Value), {}});
+                }
             }
             if (records.size() != descriptors.size())
             {
@@ -1492,13 +1523,16 @@ namespace Ant::Serialization
                 error,
                 issue,
                 component.m_Id,
-                componentPath);
+                componentPath,
+                true);
         }
 
         struct ComponentValidationEntry final
         {
             SceneComponentRecord* m_Record = nullptr;
             SceneActorRecord* m_Owner = nullptr;
+            std::size_t m_OwnerIndex = 0;
+            std::size_t m_ComponentIndex = 0;
             bool m_bSceneComponent = false;
         };
 
@@ -1820,6 +1854,8 @@ namespace Ant::Serialization
                         ComponentValidationEntry{
                             .m_Record = &component,
                             .m_Owner = &actor,
+                            .m_OwnerIndex = actorIndex,
+                            .m_ComponentIndex = componentIndex,
                             .m_bSceneComponent = bSceneComponent,
                         });
                 }
@@ -1836,9 +1872,13 @@ namespace Ant::Serialization
                 return false;
             }
             std::set<Ant::Scene::SceneObjectId> orderedComponents;
+            // Each Actor's projection of the global order must match its nested component order.
+            std::vector<std::size_t> projectedCounts(document.m_Actors.size());
+            std::vector<bool> badProjection(document.m_Actors.size());
             for (const Ant::Scene::SceneObjectId id : document.m_ComponentOrder)
             {
-                if (components.find(id) == components.end() ||
+                const auto component = components.find(id);
+                if (component == components.end() ||
                     !orderedComponents.insert(id).second)
                 {
                     error = "ComponentOrder contains an unknown, Actor, or duplicate ID";
@@ -1849,31 +1889,15 @@ namespace Ant::Serialization
                         id);
                     return false;
                 }
+                const auto& entry = component->second;
+                if (entry.m_ComponentIndex != projectedCounts[entry.m_OwnerIndex]++)
+                    badProjection[entry.m_OwnerIndex] = true;
             }
-            for (const SceneActorRecord& actor : document.m_Actors)
+            for (std::size_t actorIndex = 0; actorIndex < document.m_Actors.size(); ++actorIndex)
             {
-                std::vector<Ant::Scene::SceneObjectId> projected;
-                projected.reserve(actor.m_Components.size());
-                for (const Ant::Scene::SceneObjectId id : document.m_ComponentOrder)
+                if (badProjection[actorIndex])
                 {
-                    const auto component = components.find(id);
-                    if (component->second.m_Owner->m_Id == actor.m_Id)
-                    {
-                        projected.push_back(id);
-                    }
-                }
-                if (projected.size() != actor.m_Components.size() ||
-                    !std::equal(
-                        projected.begin(),
-                        projected.end(),
-                        actor.m_Components.begin(),
-                        actor.m_Components.end(),
-                        [](Ant::Scene::SceneObjectId id,
-                           const SceneComponentRecord& component)
-                        {
-                            return id == component.m_Id;
-                        }))
-                {
+                    const auto& actor = document.m_Actors[actorIndex];
                     error = "ComponentOrder per-Actor projection does not match nested Component order";
                     SetValidationIssue(
                         issue,
@@ -2440,27 +2464,6 @@ namespace Ant::Serialization
                 type,
                 output,
                 error);
-        }
-
-        [[nodiscard]] const SceneComponentRecord* FindComponentRecord(
-            const SceneDocument& document,
-            Ant::Scene::SceneObjectId id) noexcept
-        {
-            for (const SceneActorRecord& actor : document.m_Actors)
-            {
-                const auto found = std::find_if(
-                    actor.m_Components.begin(),
-                    actor.m_Components.end(),
-                    [id](const SceneComponentRecord& component)
-                    {
-                        return component.m_Id == id;
-                    });
-                if (found != actor.m_Components.end())
-                {
-                    return &*found;
-                }
-            }
-            return nullptr;
         }
 
         [[nodiscard]] bool ServicesAreValid(
@@ -3188,6 +3191,13 @@ namespace Ant::Serialization
                     std::move(validationIssue.m_TypeName),
                     std::move(validationIssue.m_PropertyName));
             }
+            auto prefabs = ValidatePrefabInstances(draft, services);
+            if (!prefabs)
+            {
+                return Failure<SceneValidationResult>(SceneOperationStatus::ValidationFailed,
+                    prefabs.GetError(), 0, 0, SerializationDiagnosticCode::InvalidValue,
+                    SerializationDiagnosticPhase::Validate, draft.m_SourceName, "$.PrefabInstances");
+            }
             Ant::UniquePtr<ValidatedSceneDocument::State> state =
                 Ant::MakeUnique<ValidatedSceneDocument::State>(std::move(draft), services);
             return SceneValidationResult::Success(
@@ -3254,6 +3264,7 @@ namespace Ant::Serialization
 
             const SceneDocument& source = *documentState->m_Document;
             std::map<Ant::Scene::SceneObjectId, Ant::Scene::Actor*> actors;
+            std::map<Ant::Scene::SceneObjectId, const SceneComponentRecord*> componentRecords;
             std::map<
                 Ant::Scene::SceneObjectId,
                 Ant::Scene::ActorComponent*> components;
@@ -3274,19 +3285,21 @@ namespace Ant::Serialization
                         SceneOperationStatus::InstantiationFailed,
                         "Actor load factory returned an invalid detached shell");
                 }
+                for (const auto& component : actorRecord.m_Components)
+                    componentRecords.emplace(component.m_Id, &component);
             }
 
             for (const Ant::Scene::SceneObjectId componentId :
                  source.m_ComponentOrder)
             {
-                const SceneComponentRecord* componentRecord =
-                    FindComponentRecord(source, componentId);
-                if (componentRecord == nullptr)
+                const auto record = componentRecords.find(componentId);
+                if (record == componentRecords.end())
                 {
                     return Failure<SceneInstantiationResult>(
                         SceneOperationStatus::InstantiationFailed,
                         "validated ComponentOrder record disappeared");
                 }
+                const auto* componentRecord = record->second;
                 const auto owner = actors.find(componentRecord->m_OwnerId);
                 if (owner == actors.end())
                 {
@@ -3927,6 +3940,8 @@ namespace Ant::Serialization
                 "ComponentOrder",
                 Ant::Json::Value::FromArray(std::move(componentOrder)));
             root.emplace("FileVersion", Ant::Json::Value::FromInt64(2));
+            if (!document.m_PrefabInstances.empty())
+                root.emplace("PrefabInstances", WritePrefabInstances(document));
             root.emplace(
                 "SceneId",
                 Ant::Json::Value::FromString(document.m_SceneId.ToString()));

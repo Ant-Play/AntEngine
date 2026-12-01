@@ -622,7 +622,7 @@ namespace Ant::Scene
     {
         if (m_World != nullptr && m_bSceneObjectRegistered)
         {
-            m_World->NotifySerializedAuthoredPropertyChanged();
+            m_World->NotifySerializedAuthoredPropertyChanged(m_Handle);
         }
     }
 
@@ -630,7 +630,7 @@ namespace Ant::Scene
     {
         if (m_World != nullptr && m_bSceneObjectRegistered)
         {
-            m_World->AdvanceMutationRevision();
+            m_World->AdvanceMutationRevision(m_Handle);
         }
     }
 

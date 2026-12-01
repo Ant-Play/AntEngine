@@ -4,6 +4,7 @@
 #include "AssetPath.h"
 #include "AssetReference.h"
 #include "AssetType.h"
+#include "Templates/SharedPtr.h"
 
 #include <filesystem>
 #include <map>
@@ -23,5 +24,7 @@ namespace Ant::Asset
         std::vector<AssetReference> m_Dependencies;
         bool m_bHasPersistentMetadata = false;
         std::string m_SourceContentError;
+        // Verified package bytes, absent for authoring entries.
+        Ant::SharedPtr<const std::string> m_StagedContent;
     };
 }

@@ -8,6 +8,7 @@
 #include "EditorDiagnosticsModel.h"
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
+#include "ForwardLightUniformData.h"
 #include "EditorSceneDocument.h"
 #include "ProjectContext.h"
 #include "TypeRegistry.h"
@@ -48,6 +49,8 @@ namespace Ant::Editor
         [[nodiscard]] const Ant::Scene::ActorTypeCatalog& GetActorTypeCatalog() const noexcept;
         [[nodiscard]] EditorSelection& GetSelection() noexcept;
         [[nodiscard]] const EditorSelection& GetSelection() const noexcept;
+        [[nodiscard]] Ant::Render::LightingDebugView GetLightingView() const noexcept { return m_LightingView; }
+        void SetLightingView(Ant::Render::LightingDebugView view) noexcept { m_LightingView = view; }
         [[nodiscard]] EditorSceneDocument& GetDocument() noexcept { return m_Document; }
         [[nodiscard]] const EditorSceneDocument& GetDocument() const noexcept { return m_Document; }
         [[nodiscard]] EditorAssetBrowserModel& GetAssetBrowserModel() noexcept;
@@ -79,6 +82,7 @@ namespace Ant::Editor
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::UniquePtr<Ant::Asset::AssetManager> m_AssetManager;
         EditorSelection m_Selection;
+        Ant::Render::LightingDebugView m_LightingView = Ant::Render::LightingDebugView::Lit;
         EditorAssetBrowserModel m_AssetBrowserModel;
         Ant::SharedPtr<EditorLogBuffer> m_LogBuffer;
         EditorDiagnosticsModel m_DiagnosticsModel;

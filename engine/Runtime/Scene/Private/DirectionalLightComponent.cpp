@@ -123,6 +123,17 @@ namespace Ant::Scene
         return m_LightRevision;
     }
 
+    bool DirectionalLightComponent::ApplyLightingSettings(const DirectionalShadowSettings& settings, bool prepared) noexcept
+    {
+        if (!settings.IsValid() || (prepared ? !IsPreparedAuthoredPropertyClaimed() : !CanMutateAuthoredProperty()))
+            return false;
+        if (!prepared && m_Shadow == settings) return true;
+        m_Shadow = settings;
+        AdvanceLightRevision();
+        NotifySerializedAuthoredPropertyChanged();
+        return true;
+    }
+
     void DirectionalLightComponent::AdvanceLightRevision() noexcept
     {
         ++m_LightRevision;

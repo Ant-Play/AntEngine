@@ -2,6 +2,7 @@
 
 #include "RHIFrame.h"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -25,9 +26,19 @@ namespace Ant::RHI
         VertexOrIndexBuffer,
         CopySource,
         CopyDest,
+        UnorderedAccess,
     };
 
+    class IRHICommandQueue;
     class IRHIResource;
+
+    struct UploadDependency
+    {
+        const IRHICommandQueue* m_Queue = nullptr;
+        std::uint64_t m_FenceValue = 0;
+
+        friend constexpr bool operator==(UploadDependency, UploadDependency) noexcept = default;
+    };
     class IRHITexture;
     class IRHISampler;
 
@@ -44,6 +55,8 @@ namespace Ant::RHI
         Vertex,
         Index,
         Uniform,
+        Copy,
+        Storage,
     };
 
     enum class TextureUsage : std::uint32_t
@@ -83,6 +96,54 @@ namespace Ant::RHI
         BufferUsage m_Usage = BufferUsage::Unknown;
         std::string m_DebugName;
     };
+
+    enum class ComputePipeline
+    {
+        FillUint32,
+    };
+
+    inline constexpr std::uint32_t MaxComputeGroupsPerDimension = 65535;
+    inline constexpr std::uint32_t FillUint32ThreadGroupSize = 64;
+    inline constexpr std::uint32_t MaxFillUint32DispatchElements =
+        MaxComputeGroupsPerDimension * FillUint32ThreadGroupSize;
+
+    // FillUint32 uses u0 and a uint4 at b0 in value, element offset, count, reserved order.
+    using FillUint32Constants = std::array<std::uint32_t, 4>;
+
+    struct ComputeDispatchDesc
+    {
+        ComputePipeline m_Pipeline = ComputePipeline::FillUint32;
+        IRHIBuffer* m_StorageBuffer = nullptr;
+        FillUint32Constants m_Constants{};
+        std::uint32_t m_GroupCountX = 0;
+        std::uint32_t m_GroupCountY = 1;
+        std::uint32_t m_GroupCountZ = 1;
+    };
+
+    [[nodiscard]] constexpr std::uint32_t GetFillUint32GroupCount(std::uint32_t elementCount) noexcept
+    {
+        return elementCount / FillUint32ThreadGroupSize +
+            static_cast<std::uint32_t>(elementCount % FillUint32ThreadGroupSize != 0);
+    }
+
+    [[nodiscard]] inline ComputeDispatchDesc MakeFillUint32Dispatch(
+        IRHIBuffer& buffer, std::uint32_t value, std::uint32_t elementCount, std::uint32_t elementOffset) noexcept
+    {
+        return ComputeDispatchDesc{
+            .m_StorageBuffer = &buffer,
+            .m_Constants = {value, elementOffset, elementCount, 0},
+            .m_GroupCountX = GetFillUint32GroupCount(elementCount),
+        };
+    }
+
+    [[nodiscard]] constexpr bool IsFillUint32RangeValid(
+        const BufferDesc& buffer, std::uint32_t elementOffset, std::uint32_t elementCount) noexcept
+    {
+        const auto end = static_cast<std::uint64_t>(elementOffset) + elementCount;
+        return buffer.m_Usage == BufferUsage::Storage && elementCount != 0 &&
+            elementCount <= MaxFillUint32DispatchElements &&
+            end <= (std::uint64_t{1} << 30) && end * sizeof(std::uint32_t) <= buffer.m_SizeInBytes;
+    }
 
     struct BufferInitialData
     {
@@ -131,6 +192,9 @@ namespace Ant::RHI
     {
         None = 0,
         HasAlbedoTexture = 1u << 0,
+        HasNormalTexture = 1u << 1,
+        HasOrmTexture = 1u << 2,
+        AnyMaterialTextures = HasAlbedoTexture | HasNormalTexture | HasOrmTexture,
     };
 
     constexpr MaterialBindingFlags operator|(
@@ -173,7 +237,13 @@ namespace Ant::RHI
     struct MaterialBinding
     {
         SampledTextureBinding m_BaseColor;
+        SampledTextureBinding m_Normal;
+        SampledTextureBinding m_Orm;
         MaterialBindingFlags m_Flags = MaterialBindingFlags::None;
+        float m_Metallic = 0.0f;
+        float m_Roughness = 0.5f;
+        float m_NormalScale = 1.0f;
+        float m_Emissive[3] = {};
     };
 
     constexpr ResourceAccess GetDefaultBufferAccess(BufferUsage usage) noexcept
@@ -198,6 +268,7 @@ namespace Ant::RHI
         virtual std::string_view GetDebugName() const noexcept = 0;
         virtual ResourceAccess GetCurrentAccess() const noexcept = 0;
         virtual void SetCurrentAccess(ResourceAccess access) noexcept = 0;
+        virtual UploadDependency GetUploadDependency() const noexcept { return {}; }
     };
 
     class IRHIBuffer : public IRHIResource
@@ -214,6 +285,18 @@ namespace Ant::RHI
 
         virtual const BufferDesc& GetDesc() const noexcept = 0;
     };
+
+    [[nodiscard]] inline bool IsComputeDispatchValid(const ComputeDispatchDesc& desc) noexcept
+    {
+        return desc.m_Pipeline == ComputePipeline::FillUint32 &&
+            desc.m_StorageBuffer != nullptr &&
+            desc.m_StorageBuffer->GetCurrentAccess() == ResourceAccess::UnorderedAccess &&
+            desc.m_Constants[3] == 0 &&
+            IsFillUint32RangeValid(desc.m_StorageBuffer->GetDesc(), desc.m_Constants[1], desc.m_Constants[2]) &&
+            desc.m_GroupCountX >= GetFillUint32GroupCount(desc.m_Constants[2]) &&
+            desc.m_GroupCountX <= MaxComputeGroupsPerDimension &&
+            desc.m_GroupCountY == 1 && desc.m_GroupCountZ == 1;
+    }
 
     class IRHITexture : public IRHIResource
     {

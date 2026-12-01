@@ -9,6 +9,7 @@ namespace Ant::D3D12
     namespace
     {
         constexpr std::uint64_t DefaultUploadPageSizeInBytes = 64u * 1024u;
+        constexpr std::size_t MaxUniformUploadPages = 256;
 
         D3D12_HEAP_PROPERTIES MakeUploadHeapProperties() noexcept
         {
@@ -136,30 +137,21 @@ namespace Ant::D3D12
         constants.m_PrimitiveIds[0] = uniformData.m_PrimitiveIndex;
         constants.m_PrimitiveIds[1] = uniformData.m_PrimitiveGeneration;
         constants.m_PrimitiveIds[2] = uniformData.m_Flags;
+        CopyFloat4(constants.m_MaterialParameters, uniformData.m_MaterialParameters);
+        CopyFloat4(constants.m_MaterialEmissive, uniformData.m_MaterialEmissive);
         return constants;
     }
 
     D3D12MeshViewUniformConstants MakeD3D12MeshViewUniformConstants(
         const Ant::RHI::MeshViewUniformData& uniformData)
     {
-        D3D12MeshViewUniformConstants constants;
-        CopyFloat4x4(constants.m_View, uniformData.m_View);
-        CopyFloat4x4(constants.m_Projection, uniformData.m_Projection);
-        CopyFloat4x4(constants.m_ViewProjection, uniformData.m_ViewProjection);
-        CopyFloat4x4(constants.m_PreviousViewProjection, uniformData.m_PreviousViewProjection);
-        CopyFloat4(constants.m_CameraWorldPosition, uniformData.m_CameraWorldPosition);
-        CopyFloat4(constants.m_ViewportSize, uniformData.m_ViewportSize);
-        CopyFloat4(constants.m_TemporalJitter, uniformData.m_TemporalJitter);
-        return constants;
+        return uniformData;
     }
 
     D3D12ForwardLightUniformConstants MakeD3D12ForwardLightUniformConstants(
         const Ant::RHI::MeshForwardLightUniformData& uniformData)
     {
-        D3D12ForwardLightUniformConstants constants;
-        CopyFloat4(constants.m_DirectionAndEnabled, uniformData.m_DirectionAndEnabled);
-        CopyFloat4(constants.m_ColorAndIntensity, uniformData.m_ColorAndIntensity);
-        return constants;
+        return uniformData;
     }
 
     D3D12TransientUniformAllocator::D3D12TransientUniformAllocator() = default;
@@ -190,6 +182,10 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 transient uniform upload received a null data pointer");
         }
 
+        if (sizeInBytes > DefaultUploadPageSizeInBytes)
+        {
+            throw std::invalid_argument("D3D12 constant buffer upload exceeds 64 KiB");
+        }
         const std::uint64_t alignedSizeInBytes = AlignConstantBufferSize(sizeInBytes);
         if (m_Pages.empty())
         {
@@ -207,6 +203,10 @@ namespace Ant::D3D12
 
         if (m_CurrentPage == m_Pages.size())
         {
+            if (m_Pages.size() >= MaxUniformUploadPages)
+            {
+                throw std::overflow_error("D3D12 frame constant buffer upload pages exhausted");
+            }
             m_Pages.push_back(std::make_unique<UploadPage>(
                 device,
                 std::max(DefaultUploadPageSizeInBytes, alignedSizeInBytes)));
@@ -218,10 +218,19 @@ namespace Ant::D3D12
     D3D12MeshUniformGpuBindings UploadMeshUniformData(
         ID3D12Device* device,
         D3D12TransientUniformAllocator& allocator,
-        const Ant::RHI::MeshUniformData& uniformData)
+        const Ant::RHI::MeshUniformData& uniformData,
+        const Ant::RHI::MaterialBinding* material)
     {
-        const D3D12MeshPrimitiveUniformConstants primitiveConstants =
+        D3D12MeshPrimitiveUniformConstants primitiveConstants =
             MakeD3D12MeshPrimitiveUniformConstants(uniformData.m_Primitive);
+        if (material != nullptr)
+        {
+            primitiveConstants.m_PrimitiveIds[3] = static_cast<std::uint32_t>(material->m_Flags);
+            primitiveConstants.m_MaterialParameters[0] = material->m_Metallic;
+            primitiveConstants.m_MaterialParameters[1] = material->m_Roughness;
+            primitiveConstants.m_MaterialParameters[2] = material->m_NormalScale;
+            std::copy_n(material->m_Emissive, 3, primitiveConstants.m_MaterialEmissive);
+        }
         const D3D12MeshViewUniformConstants viewConstants =
             MakeD3D12MeshViewUniformConstants(uniformData.m_View);
         const D3D12ForwardLightUniformConstants lightConstants =

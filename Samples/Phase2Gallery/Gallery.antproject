@@ -1,0 +1,13 @@
+{
+  "FileVersion": 1,
+  "Name": "Phase2Gallery",
+  "EngineVersion": "0.1.0",
+  "ContentRoots": [
+    {
+      "Name": "Game",
+      "Path": "Content"
+    }
+  ],
+  "StartupScene": "asset://Game/Scenes/Gallery.antscene",
+  "Modules": []
+}

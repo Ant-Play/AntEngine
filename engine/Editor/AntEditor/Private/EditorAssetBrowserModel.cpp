@@ -23,6 +23,8 @@ namespace Ant::Editor
                 return EditorAssetKind::SceneDocument;
             case Ant::Asset::AssetType::Texture:
                 return EditorAssetKind::TextureDocument;
+            case Ant::Asset::AssetType::Prefab:
+                return EditorAssetKind::PrefabDocument;
             case Ant::Asset::AssetType::Unknown:
             default:
                 return EditorAssetKind::Unknown;

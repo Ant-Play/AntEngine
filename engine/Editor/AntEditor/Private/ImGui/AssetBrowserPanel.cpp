@@ -79,8 +79,10 @@ namespace Ant::Editor
                         using Ant::Asset::AssetType;
                         const bool mesh = entry.m_Type == AssetType::StaticMesh;
                         const bool scene = entry.m_Type == AssetType::Scene;
-                        ImGui::BeginDisabled(!mesh && !scene && entry.m_bLoaded);
-                        if (ImGui::Button(mesh ? "Create mesh actor" : scene ? "Open scene" : "Load asset"))
+                        const bool prefab = entry.m_Type == AssetType::Prefab;
+                        ImGui::BeginDisabled(!mesh && !scene && !prefab && entry.m_bLoaded);
+                        if (ImGui::Button(mesh ? "Create mesh actor" : scene ? "Open scene" :
+                                          prefab ? "Place prefab" : "Load asset"))
                             chosen = entry;
                         ImGui::EndDisabled();
                         if (selected && (mesh || entry.m_Type == AssetType::Material) &&
@@ -127,6 +129,10 @@ namespace Ant::Editor
                 else if (entry.m_Type == Ant::Asset::AssetType::StaticMesh)
                 {
                     m_Dialogs.Report(m_Context.GetDocument().CreateMeshActor(reference));
+                }
+                else if (entry.m_Type == Ant::Asset::AssetType::Prefab)
+                {
+                    m_Dialogs.Report(m_Context.GetDocument().PlacePrefab(reference));
                 }
                 else
                 {

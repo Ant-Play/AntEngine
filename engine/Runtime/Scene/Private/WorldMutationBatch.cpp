@@ -7288,6 +7288,7 @@ namespace Ant::Scene
                 });
             if (bRecoveryRequired)
             {
+                RecordSceneChange();
                 ++m_MutationRevision;
                 if (m_MutationRevision == 0)
                 {
@@ -7339,6 +7340,7 @@ namespace Ant::Scene
         state.reset();
         --m_CandidateDiscardDepth;
 
+        RecordSceneChange();
         ++m_MutationRevision;
         if (m_MutationRevision == 0)
         {

@@ -1,13 +1,12 @@
-#ifndef _CRT_SECURE_NO_WARNINGS
-#define _CRT_SECURE_NO_WARNINGS
-#endif
-
 #include "AssetSerializer.h"
 
 #include <array>
 #include <cctype>
-#include <cstdio>
+#include <charconv>
+#include <cmath>
 #include <iomanip>
+#include <limits>
+#include <locale>
 #include <optional>
 #include <sstream>
 #include <string_view>
@@ -79,6 +78,7 @@ namespace Ant::Serialization
         std::string FormatNumber(float value)
         {
             std::ostringstream output;
+            output.imbue(std::locale::classic());
             output << std::setprecision(9) << value;
             return output.str();
         }
@@ -89,17 +89,39 @@ namespace Ant::Serialization
                 + FormatNumber(color.B()) + ", " + FormatNumber(color.A()) + ")";
         }
 
-        bool ParseColor(const std::string& text, Ant::Math::LinearColor& color)
+        bool IsFiniteColor(const Ant::Math::LinearColor& color) noexcept
         {
+            return std::isfinite(color.R()) && std::isfinite(color.G()) &&
+                std::isfinite(color.B()) && std::isfinite(color.A());
+        }
+
+        bool ParseColor(std::string_view text, Ant::Math::LinearColor& color)
+        {
+            if (!text.starts_with("Color(") || !text.ends_with(')'))
+            {
+                return false;
+            }
+            std::istringstream input(std::string(text.substr(6, text.size() - 7)));
+            input.imbue(std::locale::classic());
             float r = 0.0f;
             float g = 0.0f;
             float b = 0.0f;
             float a = 1.0f;
-            if (std::sscanf(text.c_str(), "Color(%f, %f, %f, %f)", &r, &g, &b, &a) != 4)
+            char rSeparator = 0;
+            char gSeparator = 0;
+            char bSeparator = 0;
+            if (!(input >> r >> rSeparator >> g >> gSeparator >> b >> bSeparator >> a) ||
+                rSeparator != ',' || gSeparator != ',' || bSeparator != ',')
             {
                 return false;
             }
-            color = Ant::Math::LinearColor(r, g, b, a);
+            input >> std::ws;
+            const Ant::Math::LinearColor parsed(r, g, b, a);
+            if (!input.eof() || !IsFiniteColor(parsed))
+            {
+                return false;
+            }
+            color = parsed;
             return true;
         }
 
@@ -121,6 +143,7 @@ namespace Ant::Serialization
             diagnostics.Add(SerializationDiagnostic{
                 .m_Severity = SerializationDiagnosticSeverity::Error,
                 .m_FilePath = sourceName,
+                .m_FieldPath = propertyName,
                 .m_Line = line,
                 .m_Column = column,
                 .m_TypeName = "MaterialAsset",
@@ -149,7 +172,7 @@ namespace Ant::Serialization
                 AddMaterialError(diagnostics, sourceName, "material document must start with 'AntMaterial <version>'", 1, 1);
                 return std::nullopt;
             }
-            if (version > 1)
+            if (version > 2)
             {
                 AddMaterialError(diagnostics, sourceName, "unsupported material document version: " + std::to_string(version), 1, 1);
                 return std::nullopt;
@@ -176,18 +199,61 @@ namespace Ant::Serialization
     {
         AssetSaveResult result;
         std::ostringstream output;
-        output << "AntMaterial 1\n";
+        const auto& surface = document.m_Surface;
+        const auto checkScalar = [&](const char* name, float value, float maximum)
+        {
+            if (!std::isfinite(value) || value < 0.0f || value > maximum)
+            {
+                AddMaterialError(result.m_Diagnostics, {}, std::string("invalid ") + name, 0, 0, name);
+            }
+        };
+        checkScalar("Metallic", surface.m_Metallic, 1.0f);
+        checkScalar("Roughness", surface.m_Roughness, 1.0f);
+        checkScalar("NormalScale", surface.m_NormalScale, std::numeric_limits<float>::max());
+        if (!IsFiniteColor(document.m_BaseColor))
+        {
+            AddMaterialError(result.m_Diagnostics, {}, "invalid BaseColor", 0, 0, "BaseColor");
+        }
+        if (!IsFiniteColor(surface.m_Emissive) ||
+            surface.m_Emissive.R() < 0.0f || surface.m_Emissive.G() < 0.0f || surface.m_Emissive.B() < 0.0f)
+        {
+            AddMaterialError(result.m_Diagnostics, {}, "invalid Emissive", 0, 0, "Emissive");
+        }
+        if (result.m_Diagnostics.HasErrors())
+        {
+            return result;
+        }
+        const Ant::Asset::MaterialSurfaceParameters defaults;
+        const bool hasSurface = document.m_NormalTexture.IsValid() || document.m_OrmTexture.IsValid() ||
+            surface.m_Metallic != defaults.m_Metallic || surface.m_Roughness != defaults.m_Roughness ||
+            surface.m_NormalScale != defaults.m_NormalScale ||
+            surface.m_Emissive.R() != defaults.m_Emissive.R() || surface.m_Emissive.G() != defaults.m_Emissive.G() ||
+            surface.m_Emissive.B() != defaults.m_Emissive.B() || surface.m_Emissive.A() != defaults.m_Emissive.A();
+        output << "AntMaterial " << (hasSurface ? 2 : 1) << "\n";
         output << "DebugName = \"" << EscapeString(document.m_DebugName) << "\"\n";
         output << "BaseColor = " << FormatColor(document.m_BaseColor) << "\n";
-        output << "AlbedoTexture = " << document.m_AlbedoTexture.ToSerializedString() << "\n";
-        if (document.m_AlbedoTexture.IsValid() && !document.m_AlbedoTexture.IsPersistent())
+        const auto writeTexture = [&](const char* name, const Ant::Asset::AssetReference& reference)
         {
-            result.m_Diagnostics.Add(SerializationDiagnostic{
-                .m_Severity = SerializationDiagnosticSeverity::Warning,
-                .m_TypeName = "MaterialAsset",
-                .m_PropertyPath = BuildMaterialPath("AlbedoTexture"),
-                .m_Message = "saving non-persistent AlbedoTexture reference as path-only",
-            });
+            output << name << " = " << reference.ToSerializedString() << "\n";
+            if (reference.IsValid() && !reference.IsPersistent())
+            {
+                result.m_Diagnostics.Add(SerializationDiagnostic{
+                    .m_Severity = SerializationDiagnosticSeverity::Warning,
+                    .m_TypeName = "MaterialAsset",
+                    .m_PropertyPath = BuildMaterialPath(name),
+                    .m_Message = std::string("saving non-persistent ") + name + " reference as path-only",
+                });
+            }
+        };
+        writeTexture("AlbedoTexture", document.m_AlbedoTexture);
+        if (hasSurface)
+        {
+            writeTexture("NormalTexture", document.m_NormalTexture);
+            writeTexture("OrmTexture", document.m_OrmTexture);
+            output << "Metallic = " << FormatNumber(surface.m_Metallic) << "\n";
+            output << "Roughness = " << FormatNumber(surface.m_Roughness) << "\n";
+            output << "NormalScale = " << FormatNumber(surface.m_NormalScale) << "\n";
+            output << "Emissive = " << FormatColor(surface.m_Emissive) << "\n";
         }
         result.m_Text = output.str();
         return result;
@@ -203,8 +269,18 @@ namespace Ant::Serialization
         MaterialAssetLoadResult result;
         std::istringstream input(text);
         std::string rawLine;
-        std::size_t lineNumber = 0;
-        int documentVersion = 1;
+        if (!std::getline(input, rawLine))
+        {
+            AddMaterialError(result.m_Diagnostics, sourceName, "missing material header", 1, 1);
+            return result;
+        }
+        const auto version = ParseMaterialHeader(Trim(rawLine), result.m_Diagnostics, sourceName);
+        if (!version)
+        {
+            return result;
+        }
+        const int documentVersion = *version;
+        std::size_t lineNumber = 1;
 
         while (std::getline(input, rawLine))
         {
@@ -212,19 +288,6 @@ namespace Ant::Serialization
             const std::string line = Trim(rawLine);
             if (line.empty())
             {
-                continue;
-            }
-
-            if (lineNumber == 1)
-            {
-                if (std::optional<int> parsedVersion = ParseMaterialHeader(line, result.m_Diagnostics, sourceName))
-                {
-                    documentVersion = *parsedVersion;
-                }
-                else
-                {
-                    return result;
-                }
                 continue;
             }
 
@@ -242,23 +305,32 @@ namespace Ant::Serialization
             {
                 result.m_Document.m_DebugName = Unquote(value);
             }
-            else if (name == "BaseColor")
+            else if (name == "BaseColor" || (documentVersion == 2 && name == "Emissive"))
             {
                 Ant::Math::LinearColor color;
-                if (!ParseColor(value, color))
+                if (!ParseColor(value, color) ||
+                    (name == "Emissive" && (color.R() < 0.0f || color.G() < 0.0f || color.B() < 0.0f)))
                 {
                     AddMaterialError(
                         result.m_Diagnostics,
                         sourceName,
-                        "invalid BaseColor",
+                        "invalid " + name,
                         lineNumber,
                         FindColumn(rawLine, rawName),
-                        "BaseColor");
+                        name);
                     continue;
                 }
-                result.m_Document.m_BaseColor = color;
+                if (name == "BaseColor")
+                {
+                    result.m_Document.m_BaseColor = color;
+                }
+                else
+                {
+                    result.m_Document.m_Surface.m_Emissive = color;
+                }
             }
-            else if (name == "AlbedoTexture")
+            else if (name == "AlbedoTexture" ||
+                (documentVersion == 2 && (name == "NormalTexture" || name == "OrmTexture")))
             {
                 Ant::Result<Ant::Asset::AssetReference, std::string> reference =
                     Ant::Asset::AssetReference::Parse(value);
@@ -267,13 +339,32 @@ namespace Ant::Serialization
                     AddMaterialError(
                         result.m_Diagnostics,
                         sourceName,
-                        "invalid AlbedoTexture: " + reference.GetError(),
+                        "invalid " + name + ": " + reference.GetError(),
                         lineNumber,
                         FindColumn(rawLine, rawName),
-                        "AlbedoTexture");
+                        name);
                     continue;
                 }
-                result.m_Document.m_AlbedoTexture = reference.GetValue();
+                auto& slot = name == "AlbedoTexture" ? result.m_Document.m_AlbedoTexture :
+                    name == "NormalTexture" ? result.m_Document.m_NormalTexture : result.m_Document.m_OrmTexture;
+                slot = std::move(reference.GetValue());
+            }
+            else if (documentVersion == 2 && (name == "Metallic" || name == "Roughness" || name == "NormalScale"))
+            {
+                float scalar = 0.0f;
+                const char* end = value.data() + value.size();
+                const auto parsed = std::from_chars(value.data(), end, scalar);
+                if (parsed.ec != std::errc{} || parsed.ptr != end || !std::isfinite(scalar) ||
+                    scalar < 0.0f || (name != "NormalScale" && scalar > 1.0f))
+                {
+                    AddMaterialError(result.m_Diagnostics, sourceName, "invalid " + name, lineNumber,
+                        FindColumn(rawLine, rawName), name);
+                    continue;
+                }
+                auto& surface = result.m_Document.m_Surface;
+                auto& field = name == "Metallic" ? surface.m_Metallic :
+                    name == "Roughness" ? surface.m_Roughness : surface.m_NormalScale;
+                field = scalar;
             }
             else
             {

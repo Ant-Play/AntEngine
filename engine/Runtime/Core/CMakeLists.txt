@@ -10,6 +10,7 @@ add_library(AntCore STATIC
   Public/Handles/ReferenceCollector.h
   Public/Identifiers/SceneObjectId.h
   Public/IO/AtomicFileWriter.h
+  Public/IO/NativeIoPath.h
   Public/Misc/Guid.h
   Public/Misc/Name.h
   Public/Misc/Result.h
@@ -114,6 +115,9 @@ add_library(AntCore STATIC
 )
 
 add_library(Ant::Core ALIAS AntCore)
+if(WIN32)
+  target_link_libraries(AntCore PRIVATE bcrypt)
+endif()
 
 target_include_directories(AntCore
   PUBLIC

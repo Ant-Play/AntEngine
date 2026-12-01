@@ -371,13 +371,15 @@ TEST_CASE("D3D12 material and light path produces deterministic readback pixels"
     const std::uint8_t alpha = readback.m_Pixels[centerOffset + 3u];
 
     CHECK(blue <= 8u);
-    CHECK(green >= 118u);
-    CHECK(green <= 138u);
+    // White directional light at strength 0.5 produces about 0.154 linear
+    // green radiance from the diffuse plus GGX terms at the sampled pixel.
+    CHECK(green >= 98u);
+    CHECK(green <= 106u);
     CHECK(red <= 8u);
     CHECK(alpha >= 250u);
 }
 
-TEST_CASE("D3D12 textured material binding rejects samplers outside the static base-pass contract", "[RHI][D3D12][Material]")
+TEST_CASE("D3D12 material texture slots accept point filtering and require shared sampler settings", "[RHI][D3D12][Material]")
 {
     Ant::RHI::DeviceDesc desc;
     desc.m_bEnableDebugLayer = false;
@@ -424,15 +426,26 @@ TEST_CASE("D3D12 textured material binding rejects samplers outside the static b
         },
         .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
     }));
-    CHECK_THROWS_AS(
-        commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
-            .m_BaseColor = Ant::RHI::SampledTextureBinding{
-                .m_View = sampledTexture->GetDefaultShaderResourceView(),
-                .m_Sampler = pointSampler.get(),
-            },
-            .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
-        }),
-        std::runtime_error);
+    const Ant::RHI::SampledTextureBinding point{
+        sampledTexture->GetDefaultShaderResourceView(), pointSampler.get()};
+    const Ant::RHI::SampledTextureBinding linear{
+        sampledTexture->GetDefaultShaderResourceView(), defaultSampler.get()};
+    CHECK_NOTHROW(commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+        .m_BaseColor = point,
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+    }));
+    CHECK_THROWS_AS(commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+        .m_BaseColor = point,
+        .m_Normal = linear,
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture |
+            Ant::RHI::MaterialBindingFlags::HasNormalTexture,
+    }), std::runtime_error);
+    CHECK_NOTHROW(commandList->SetMaterialBinding(Ant::RHI::MaterialBinding{
+        .m_BaseColor = point,
+        .m_Normal = point,
+        .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture |
+            Ant::RHI::MaterialBindingFlags::HasNormalTexture,
+    }));
 
     commandList->EndTextureRenderPass();
     commandList->End();

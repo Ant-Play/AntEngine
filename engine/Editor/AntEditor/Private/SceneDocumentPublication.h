@@ -26,7 +26,8 @@ namespace Ant::Editor
         static Result Prepare(EditorContext& context, Ant::Asset::AssetAcquisitionLedger& ledger,
                               Ant::Serialization::ValidatedSceneDocument&& document,
                               std::string_view bytes, SceneAssetPublication mode,
-                              const Ant::Asset::AssetData* asset, bool replaceWorld);
+                              const Ant::Asset::AssetData* asset, bool replaceWorld,
+                              const Ant::Asset::PrefabContentUpdateRequest* prefabUpdate = nullptr);
         [[nodiscard]] Ant::Status Publish();
         [[nodiscard]] std::uint64_t GetAuthoredRevision() const noexcept
         {

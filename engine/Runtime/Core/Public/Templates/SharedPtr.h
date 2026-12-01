@@ -185,6 +185,13 @@ namespace Ant
             return m_ControlBlock != nullptr ? m_ControlBlock->GetStrongCount() : 0;
         }
 
+        // A count snapshot. Reusing storage requires external synchronization
+        // against new owners or concurrent weak-pointer promotion.
+        [[nodiscard]] bool IsUnique() const noexcept
+        {
+            return m_ControlBlock != nullptr && m_ControlBlock->GetStrongCount() == 1;
+        }
+
     private:
         SharedPtr(T* pointer, ControlBlock* controlBlock, bool bAddStrong) noexcept
             : m_Pointer(pointer)

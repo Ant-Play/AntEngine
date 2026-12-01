@@ -1,0 +1,71 @@
+if(NOT DEFINED EDITOR OR NOT DEFINED SAMPLE_PROJECT OR NOT DEFINED SCRATCH)
+  message(FATAL_ERROR "Play smoke needs the editor, project fixture, and scratch directory")
+endif()
+string(RANDOM LENGTH 12 ALPHABET 0123456789abcdef nonce)
+set(scope "${SCRATCH}/play-smoke-${nonce}")
+set(project "${scope}/Source Project")
+set(cwd "${scope}/Working Directory")
+file(MAKE_DIRECTORY "${project}" "${cwd}")
+file(COPY "${SAMPLE_PROJECT}/" DESTINATION "${project}")
+set(scene "Content/Scenes/Play.antscene")
+set(scene_asset "asset://Game/Scenes/Play.antscene")
+file(COPY_FILE "${project}/Content/Scenes/Startup.antscene" "${project}/${scene}")
+file(APPEND "${project}/${scene}" [=[
+
+  Component 3 type=ScriptComponent
+    ScriptName = "asset://Game/Scripts/Probe.antscript"
+Actor 4 type=Actor label="ActiveSceneOnly"
+]=])
+file(READ "${project}/Content/Scenes/Startup.antmeta" metadata)
+string(JSON metadata SET "${metadata}" Id "\"9e17655f-fe51-4e11-84c2-bd99aac8394d\"")
+file(WRITE "${project}/Content/Scenes/Play.antmeta" "${metadata}")
+file(MAKE_DIRECTORY "${project}/Content/Scripts")
+set(script "${project}/Content/Scripts/Probe.antscript")
+
+function(play)
+  execute_process(COMMAND "${EDITOR}" "--project=${project}/Sample.antproject" "--smoke-play-saved=${scene}"
+    WORKING_DIRECTORY "${cwd}" RESULT_VARIABLE exit_code OUTPUT_VARIABLE output ERROR_VARIABLE error TIMEOUT 29)
+  string(REGEX MATCH "AntEditorPlayResult ([^\r\n]+)" matched "${output}")
+  if(NOT matched)
+    message(FATAL_ERROR "Play result missing, editor exit ${exit_code}\n${output}\n${error}")
+  endif()
+  set(record "${CMAKE_MATCH_1}" PARENT_SCOPE)
+  set(log "${output}\n${error}" PARENT_SCOPE)
+  set(exit_code "${exit_code}" PARENT_SCOPE)
+endfunction()
+
+file(WRITE "${script}" "AntScript 1\nBeginPlay TranslateRoot 0.125 0 0\n")
+play()
+string(FIND "${log}" "phase=Queued" queued)
+string(FIND "${log}" "phase=Cooking" cooking)
+string(FIND "${log}" "phase=Running" running)
+string(FIND "${log}" "phase=Completed" completed)
+if(NOT exit_code STREQUAL "0" OR queued LESS 0 OR cooking LESS queued OR running LESS cooking OR completed LESS running)
+  message(FATAL_ERROR "Expected Queued → Cooking → Running → Completed\n${log}")
+endif()
+string(JSON path GET "${record}" scene)
+string(JSON stage GET "${record}" stage)
+string(JSON success GET "${record}" success)
+string(JSON frames GET "${record}" runtime frames)
+string(JSON actors GET "${record}" runtime actors)
+string(JSON draws GET "${record}" runtime draws)
+if(NOT success OR NOT path STREQUAL "${scene_asset}" OR NOT frames EQUAL 2 OR
+   NOT actors EQUAL 2 OR draws LESS 2 OR NOT EXISTS "${stage}/Manifest.json")
+  message(FATAL_ERROR "Play did not run the active saved scene for two NullRHI frames\n${record}")
+endif()
+
+file(WRITE "${script}" "AntScript 1\nTick BadBinding 1 2 3\n")
+play()
+string(JSON success GET "${record}" success)
+string(JSON phase GET "${record}" phase)
+string(JSON detail GET "${record}" message)
+string(JSON invalid_stage GET "${record}" stage)
+string(FIND "${log}" "phase=Cooking" cooking)
+string(FIND "${log}" "phase=Failed" failed)
+if(exit_code STREQUAL "0" OR success OR NOT phase STREQUAL "Failed" OR
+   NOT detail MATCHES "unknown native binding 'BadBinding'" OR
+   cooking LESS 0 OR failed LESS cooking OR EXISTS "${invalid_stage}/Manifest.json")
+  message(FATAL_ERROR "Cook failure was not surfaced through the play action\n${log}")
+endif()
+
+file(REMOVE_RECURSE "${scope}")

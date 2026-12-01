@@ -1,10 +1,10 @@
 #include "SandboxNormalProof.h"
 
+#include "ForwardLightUniformData.h"
 #include "Logging/Log.h"
 #include "NormalTransform.h"
 #include "PrimitiveUniformData.h"
 
-#include "Math/Color.h"
 #include "Math/Matrix.h"
 #include "Math/Vector.h"
 #include "Templates/UniquePtr.h"
@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iomanip>
+#include <numbers>
 #include <string>
 #include <system_error>
 
@@ -31,7 +32,6 @@ namespace Ant::Sandbox
     {
         constexpr std::uint32_t ProofWidth = 64;
         constexpr std::uint32_t ProofHeight = 64;
-        constexpr float ExpectedLinearLight = 0.5f;
         constexpr float PixelTolerance = 0.02f;
 
 #if defined(_WIN32)
@@ -165,9 +165,11 @@ namespace Ant::Sandbox
                 },
                 &indexInitialData);
 
+            constexpr std::array scale{2.0, 1.0, 0.5};
+            constexpr double yawDegrees = 25.0;
             const Ant::Math::Matrix4x4 localToWorld =
-                Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(2.0, 1.0, 0.5)) *
-                Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(25.0, 0.0, 0.0);
+                Ant::Math::Matrix4x4::Scale(Ant::Math::Vector3(scale[0], scale[1], scale[2])) *
+                Ant::Math::Matrix4x4::RotationYawPitchRollDegrees(yawDegrees, 0.0, 0.0);
             const Ant::Render::NormalToWorldResult normalResult =
                 Ant::Render::BuildNormalToWorld(localToWorld);
             if (normalResult.m_bUsedSingularFallback || normalResult.m_NormalToWorld.ContainsNaN())
@@ -179,29 +181,27 @@ namespace Ant::Sandbox
             primitiveUniform.m_LocalToWorld = localToWorld;
             primitiveUniform.m_NormalToWorld = normalResult.m_NormalToWorld;
             primitiveUniform.m_PreviousLocalToWorld = localToWorld;
-            primitiveUniform.m_MaterialBaseColor =
-                Ant::Math::LinearColor(1.0f, 1.0f, 1.0f, 1.0f);
             Ant::RHI::MeshUniformData uniformData;
             uniformData.m_Primitive = primitiveUniform.ToRHI();
+            Ant::Render::ForwardLightUniformData lighting;
+            lighting.m_DebugView = Ant::Render::LightingDebugView::Normals;
+            uniformData.m_ForwardLight = lighting.ToRHI();
 
-            // Analytic inverse-transpose result for local normal (1,1,1),
-            // scale (2,1,0.5), then a 25-degree yaw. Keep this independent
-            // from BuildNormalToWorld so a self-consistent CPU error fails pixels.
-            const Ant::Math::Vector3 expectedWorldNormal(
-                0.013326842287073136,
-                0.48776801183543556,
-                0.8728715609439696);
-            uniformData.m_ForwardLight.m_DirectionAndEnabled[0] =
-                static_cast<float>(expectedWorldNormal.X());
-            uniformData.m_ForwardLight.m_DirectionAndEnabled[1] =
-                static_cast<float>(expectedWorldNormal.Y());
-            uniformData.m_ForwardLight.m_DirectionAndEnabled[2] =
-                static_cast<float>(expectedWorldNormal.Z());
-            uniformData.m_ForwardLight.m_DirectionAndEnabled[3] = 1.0f;
-            uniformData.m_ForwardLight.m_ColorAndIntensity[0] = 1.0f;
-            uniformData.m_ForwardLight.m_ColorAndIntensity[1] = 1.0f;
-            uniformData.m_ForwardLight.m_ColorAndIntensity[2] = 1.0f;
-            uniformData.m_ForwardLight.m_ColorAndIntensity[3] = ExpectedLinearLight;
+            // Apply reciprocal scale and yaw directly to (1, 1, 1).
+            // The reference shares no matrix operations with BuildNormalToWorld.
+            const double inverseX = 1.0 / scale[0];
+            const double inverseY = 1.0 / scale[1];
+            const double inverseZ = 1.0 / scale[2];
+            const double inverseLength = 1.0 / std::sqrt(
+                inverseX * inverseX + inverseY * inverseY + inverseZ * inverseZ);
+            const double yawRadians = yawDegrees * std::numbers::pi / 180.0;
+            const double cosine = std::cos(yawRadians);
+            const double sine = std::sin(yawRadians);
+            const std::array expectedWorldNormal{
+                (inverseX * cosine - inverseY * sine) * inverseLength,
+                (inverseX * sine + inverseY * cosine) * inverseLength,
+                inverseZ * inverseLength,
+            };
 
             Ant::UniquePtr<Ant::RHI::IRHICommandList> commandList = device->CreateCommandList();
             commandList->Begin();
@@ -253,9 +253,11 @@ namespace Ant::Sandbox
                 return Ant::Status::Failure("failed to write normal proof metrics");
             }
             metrics << std::fixed << std::setprecision(6);
-            metrics << "scale=(2.000000,1.000000,0.500000)\n";
-            metrics << "yaw_degrees=25.000000\n";
-            metrics << "expected_linear_light=(0.500000,0.500000,0.500000)\n";
+            metrics << "encoding=world-normal-rgb-snorm\n";
+            metrics << "scale=(" << scale[0] << ',' << scale[1] << ',' << scale[2] << ")\n";
+            metrics << "yaw_degrees=" << yawDegrees << '\n';
+            metrics << "expected_world_normal=(" << expectedWorldNormal[0] << ','
+                    << expectedWorldNormal[1] << ',' << expectedWorldNormal[2] << ")\n";
             metrics << "tolerance=" << PixelTolerance << '\n';
 
             bool bAllSamplesPassed = true;
@@ -264,21 +266,24 @@ namespace Ant::Sandbox
                 const std::size_t offset =
                     (static_cast<std::size_t>(sample.m_Y) * readback.m_RowPitchInBytes) +
                     (static_cast<std::size_t>(sample.m_X) * 4u);
-                const std::array<float, 3> actual = {
-                    static_cast<float>(readback.m_Pixels[offset + 2u]) / 255.0f,
-                    static_cast<float>(readback.m_Pixels[offset + 1u]) / 255.0f,
-                    static_cast<float>(readback.m_Pixels[offset + 0u]) / 255.0f,
+                const std::array actualWorldNormal{
+                    static_cast<double>(readback.m_Pixels[offset + 2u]) * (2.0 / 255.0) - 1.0,
+                    static_cast<double>(readback.m_Pixels[offset + 1u]) * (2.0 / 255.0) - 1.0,
+                    static_cast<double>(readback.m_Pixels[offset + 0u]) * (2.0 / 255.0) - 1.0,
+                };
+                const std::array error{
+                    std::abs(actualWorldNormal[0] - expectedWorldNormal[0]),
+                    std::abs(actualWorldNormal[1] - expectedWorldNormal[1]),
+                    std::abs(actualWorldNormal[2] - expectedWorldNormal[2]),
                 };
                 const bool bSamplePassed =
-                    std::abs(actual[0] - ExpectedLinearLight) <= PixelTolerance &&
-                    std::abs(actual[1] - ExpectedLinearLight) <= PixelTolerance &&
-                    std::abs(actual[2] - ExpectedLinearLight) <= PixelTolerance;
+                    error[0] <= PixelTolerance && error[1] <= PixelTolerance && error[2] <= PixelTolerance;
                 bAllSamplesPassed = bAllSamplesPassed && bSamplePassed;
                 metrics << "sample x=" << sample.m_X
                         << " y=" << sample.m_Y
-                        << " expected=(" << ExpectedLinearLight << ','
-                        << ExpectedLinearLight << ',' << ExpectedLinearLight << ')'
-                        << " actual=(" << actual[0] << ',' << actual[1] << ',' << actual[2] << ')'
+                        << " actual_world_normal=(" << actualWorldNormal[0] << ','
+                        << actualWorldNormal[1] << ',' << actualWorldNormal[2] << ')'
+                        << " absolute_error=(" << error[0] << ',' << error[1] << ',' << error[2] << ')'
                         << " pass=" << (bSamplePassed ? "true" : "false") << '\n';
             }
             metrics << "success=" << (bAllSamplesPassed ? "true" : "false") << '\n';

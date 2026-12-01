@@ -655,7 +655,7 @@ namespace Ant::Scene
         {
             return false;
         }
-        AdvanceMutationRevision();
+        AdvanceMutationRevision(handle);
         return true;
     }
 
@@ -997,7 +997,7 @@ namespace Ant::Scene
             throw;
         }
 
-        AdvanceMutationRevision();
+        AdvanceMutationRevision(handle);
         return handle;
     }
 
@@ -1058,13 +1058,25 @@ namespace Ant::Scene
         return CanMutateActorStructure();
     }
 
-    void World::NotifySerializedAuthoredPropertyChanged() noexcept
+    const WorldChangeJournal& World::GetChangeJournal() const
+    {
+        if (!m_ChangeJournal)
+            m_ChangeJournal = Ant::MakeUnique<WorldChangeJournal>(m_AuthoringSnapshotIdentity);
+        return *m_ChangeJournal;
+    }
+
+    void World::RecordSceneChange(ActorHandle actor) noexcept
+    {
+        if (m_ChangeJournal) m_ChangeJournal->Record(actor);
+    }
+
+    void World::NotifySerializedAuthoredPropertyChanged(ActorHandle actor) noexcept
     {
         if (m_LifecycleMode == WorldLifecycleMode::Deferred)
         {
             return;
         }
-        AdvanceMutationRevision();
+        AdvanceMutationRevision(actor);
     }
 
     bool World::CanRunPublicLifecycle() const noexcept
@@ -1097,7 +1109,7 @@ namespace Ant::Scene
             && m_LifecycleCallbackDepth != 0;
     }
 
-    void World::AdvanceMutationRevision() noexcept
+    void World::AdvanceMutationRevision(ActorHandle actor) noexcept
     {
         ANT_CHECKF(
             m_ActiveReplacementPermitId == 0
@@ -1107,6 +1119,7 @@ namespace Ant::Scene
         {
             m_bAuthoredMutationDuringActivation = true;
         }
+        RecordSceneChange(actor);
         ++m_MutationRevision;
         if (m_MutationRevision == 0)
         {

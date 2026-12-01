@@ -1,4 +1,6 @@
 #pragma once
+#include "ActorHandle.h"
+#include "ForwardLightUniformData.h"
 
 #include "Window.h"
 #include "Misc/Result.h"
@@ -15,6 +17,8 @@
 namespace Ant::Render
 {
     class SceneRenderer;
+    class RenderGraphBuilder;
+    struct RenderGraphRasterPassDesc;
     class StaticMeshRenderResource;
 }
 
@@ -25,7 +29,7 @@ namespace Ant::Scene
 
 namespace Ant::Asset
 {
-    class AssetManager;
+    class IRenderAssetResolver;
 }
 
 namespace Ant::DebugUI
@@ -115,9 +119,10 @@ namespace Ant::Render
         bool m_bEnableDebugLayer = true;
         bool m_bRequireRHIValidation = false;
         bool m_bEnableVSync = true;
+        bool m_bCaptureFrameReport = false;
         Ant::RHI::RHIBackendType m_Backend = Ant::RHI::RHIBackendType::Default;
         const Ant::Scene::World* m_World = nullptr;
-        const Ant::Asset::AssetManager* m_AssetManager = nullptr;
+        const Ant::Asset::IRenderAssetResolver* m_AssetManager = nullptr;
         Ant::DebugUI::DebugUISystem* m_DebugUI = nullptr;
         std::string m_DebugUIIniFilename;
         Ant::RHI::ClearColor m_ClearColor = Ant::RHI::ClearColor(0.02f, 0.04f, 0.08f, 1.0f);
@@ -133,6 +138,7 @@ namespace Ant::Render
         bool Init(Ant::Application::IWindow& window, const FirstLightRendererDesc& desc);
         [[nodiscard]] RenderFrameResult RenderFrame() override;
         void Resize(std::uint32_t width, std::uint32_t height);
+        void SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected) noexcept;
         [[nodiscard]] bool HandleRawWindowMessage(
             void* nativeWindowHandle,
             std::uint32_t message,
@@ -142,6 +148,7 @@ namespace Ant::Render
         [[nodiscard]] Ant::Status Shutdown();
 
         [[nodiscard]] const std::string& GetAdapterName() const noexcept;
+        [[nodiscard]] const std::string& GetLastFrameReport() const noexcept { return m_LastFrameReport; }
         [[nodiscard]] std::uint64_t GetCompletedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
@@ -152,7 +159,8 @@ namespace Ant::Render
         void PopulateEditorViewportImage(Ant::DebugUI::DebugUIFrameContext& context) const;
         bool EnsureEditorViewportTexture(std::uint32_t width, std::uint32_t height);
         void ResetEditorViewportTexture();
-        void DrawSceneContentForCurrentPass();
+        void DeclareDemoMeshInputs(Ant::Render::RenderGraphBuilder& graph, Ant::Render::RenderGraphRasterPassDesc& pass) const;
+        void DrawSceneContentForCurrentPass(Ant::RHI::IRHIGraphicsEncoder& encoder);
 
         FirstLightRendererDesc m_Desc;
         Ant::UniquePtr<Ant::RHI::IRHIDevice> m_Device;
@@ -164,6 +172,7 @@ namespace Ant::Render
         Ant::Render::RenderFrame m_RenderFrame;
         FirstLightRenderSurfaceState m_RenderSurface;
         std::string m_AdapterName;
+        std::string m_LastFrameReport;
         std::uint32_t m_EditorViewportTextureWidth = 0;
         std::uint32_t m_EditorViewportTextureHeight = 0;
         bool m_bInitialized = false;

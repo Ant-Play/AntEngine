@@ -794,6 +794,29 @@ namespace Ant::Asset
         return m_bMutationActive;
     }
 
+    Ant::Result<AssetRegistry, std::string> AssetRegistry::FromRuntimeEntries(
+        std::vector<AssetData> entries)
+    {
+        using Result = Ant::Result<AssetRegistry, std::string>;
+        AssetRegistry registry;
+        for (const AssetData& entry : entries)
+        {
+            if (!entry.m_Id.IsPersistent() || !entry.m_Path.IsValid() ||
+                entry.m_Type == AssetType::Unknown || !entry.m_SourceFile.is_absolute() ||
+                !entry.m_StagedContent)
+            {
+                return Result::Failure("invalid staged asset entry " + entry.m_Path.ToString());
+            }
+        }
+        registry.m_Assets = std::move(entries);
+        registry.RebuildIndexes();
+        if (!registry.m_Diagnostics.empty())
+        {
+            return Result::Failure(registry.m_Diagnostics.front().m_Message);
+        }
+        return Result::Success(std::move(registry));
+    }
+
     void AssetRegistry::RebuildIndexes()
     {
         m_ByPath.clear();

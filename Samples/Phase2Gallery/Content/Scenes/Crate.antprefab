@@ -1,0 +1,107 @@
+{
+  "FileVersion": 1,
+  "Format": "AntPrefab",
+  "Revision": 1,
+  "Template": {
+    "Actors": [
+      {
+        "Components": [
+          {
+            "Id": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+            "Owner": "0f2da53e-d539-4d82-9f90-a6f4fae705fb",
+            "Parent": null,
+            "Properties": [
+              {
+                "Name": "Active",
+                "Type": "Bool",
+                "Value": true
+              },
+              {
+                "Name": "RelativeTransform",
+                "Type": "Transform",
+                "Value": {
+                  "Matrix": [
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    0.0,
+                    1.0
+                  ]
+                }
+              },
+              {
+                "Name": "StaticMesh",
+                "Type": "AssetReference",
+                "Value": "asset://Game/Meshes/Crate.antmesh"
+              },
+              {
+                "Name": "Material",
+                "Type": "AssetReference",
+                "Value": "asset://Game/Materials/Ceramic.antmat"
+              },
+              {
+                "Name": "MaterialBaseColor",
+                "Type": "LinearColor",
+                "Value": [
+                  1.0,
+                  0.85000002399999997,
+                  0.25,
+                  1.0
+                ]
+              }
+            ],
+            "SiblingOrder": 0,
+            "Type": "StaticMeshComponent"
+          },
+          {
+            "Id": "bb7b109f-4b75-4c5f-a605-c5950edb74c3",
+            "Owner": "0f2da53e-d539-4d82-9f90-a6f4fae705fb",
+            "Parent": null,
+            "Properties": [
+              {
+                "Name": "Active",
+                "Type": "Bool",
+                "Value": true
+              },
+              {
+                "Name": "ScriptName",
+                "Type": "String",
+                "Value": "asset://Game/Scripts/Pulse.antscript"
+              }
+            ],
+            "SiblingOrder": 0,
+            "Type": "ScriptComponent"
+          }
+        ],
+        "Id": "0f2da53e-d539-4d82-9f90-a6f4fae705fb",
+        "Label": "Crate",
+        "Properties": [
+          {
+            "Name": "DebugLabel",
+            "Type": "String",
+            "Value": "Crate"
+          }
+        ],
+        "RootComponent": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+        "Type": "Actor"
+      }
+    ],
+    "ComponentOrder": [
+      "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+      "bb7b109f-4b75-4c5f-a605-c5950edb74c3"
+    ],
+    "FileVersion": 2,
+    "SceneId": "68fbfc84-9703-4ebe-9fe5-c1dfe2135af8"
+  }
+}

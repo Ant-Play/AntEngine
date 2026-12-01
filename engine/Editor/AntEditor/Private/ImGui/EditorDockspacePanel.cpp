@@ -253,6 +253,14 @@ namespace Ant::Editor
                     ImGui::TextDisabled("%s%s",
                         name.empty() ? "Untitled" : reinterpret_cast<const char*>(name.c_str()),
                         m_Context.GetDocument().IsDirty() ? " *" : "");
+                    const auto& play = m_Dialogs.GetScenePlayStatus();
+                    if (play.m_Phase != EditorScenePlayPhase::Idle)
+                    {
+                        ImGui::TextUnformatted(play.m_Phase == EditorScenePlayPhase::Failed ? "Play failed" :
+                            play.m_Phase == EditorScenePlayPhase::Completed ? "Play finished" :
+                            play.m_Phase == EditorScenePlayPhase::Running ? "Playing" : "Cooking");
+                        if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", play.m_Message.c_str());
+                    }
                     ImGui::EndMainMenuBar();
                 }
 
@@ -301,6 +309,7 @@ namespace Ant::Editor
                 }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
                 DrawDocumentPrompt();
+                DrawPrefabPrompt();
                 TraceDockspaceGeometry(
                     *viewport,
                     dockspacePos,
@@ -350,6 +359,63 @@ namespace Ant::Editor
                     if (ImGui::MenuItem("Redo", "Ctrl+Y", false, doc.CanRedo())) m_Dialogs.Report(doc.Redo());
                     ImGui::EndMenu();
                 }
+                if (ImGui::BeginMenu("Play", idle))
+                {
+                    const bool canPlay = m_Dialogs.CanRequestScenePlay();
+                    if (ImGui::MenuItem("Play Saved Scene", nullptr, false, canPlay && !doc.GetPath().empty()))
+                        (void)m_Dialogs.RequestScenePlay(EditorScenePlayAction::PlaySaved);
+                    if (ImGui::MenuItem("Save and Play", nullptr, false, canPlay))
+                        (void)m_Dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay);
+                    const auto& status = m_Dialogs.GetScenePlayStatus();
+                    if (!status.m_Message.empty())
+                    {
+                        ImGui::Separator();
+                        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + 440.0f);
+                        ImGui::TextUnformatted(status.m_Message.c_str());
+                        ImGui::PopTextWrapPos();
+                    }
+                    ImGui::EndMenu();
+                }
+                const auto actor = doc.GetSelectedActorId();
+                if (ImGui::BeginMenu("Prefab", idle && actor.IsValid()))
+                {
+                    if (ImGui::MenuItem("Create from Selection..."))
+                    {
+                        m_PrefabActor = actor;
+                        m_PathBuffer.fill('\0');
+                    }
+                    if (ImGui::MenuItem("Refresh Instance", nullptr, false, doc.GetPrefabInstance(actor).has_value()))
+                        m_Dialogs.Report(doc.RefreshPrefab(actor));
+                    ImGui::EndMenu();
+                }
+            }
+
+            void DrawPrefabPrompt()
+            {
+                constexpr const char* title = "Create prefab";
+                if (m_PrefabActor.IsValid() && !ImGui::IsPopupOpen(title))
+                    ImGui::OpenPopup(title);
+                if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize))
+                    return;
+                ImGui::TextDisabled("Enter a .antprefab path inside a project content root.");
+                ImGui::SetNextItemWidth(480.0f);
+                const bool enter = ImGui::InputText("##prefab-path", m_PathBuffer.data(),
+                    m_PathBuffer.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+                ImGui::BeginDisabled(m_PathBuffer.front() == '\0');
+                if ((ImGui::Button("Create") || enter) && m_PathBuffer.front() != '\0')
+                {
+                    const std::filesystem::path path(std::u8string(
+                        reinterpret_cast<const char8_t*>(m_PathBuffer.data())));
+                    m_Dialogs.Report(m_Context.GetDocument().CreatePrefab(path, m_PrefabActor));
+                    m_PrefabActor = {};
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape))
+                    m_PrefabActor = {};
+                if (!m_PrefabActor.IsValid())
+                    ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
             }
 
             void DrawDocumentPrompt()
@@ -414,6 +480,7 @@ namespace Ant::Editor
             }
 
             EditorSceneDialogs::Prompt m_LastPrompt = EditorSceneDialogs::Prompt::None;
+            Ant::Scene::SceneObjectId m_PrefabActor;
             std::array<char, 4096> m_PathBuffer{};
 #endif
             EditorContext& m_Context;

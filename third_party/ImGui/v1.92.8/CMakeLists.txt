@@ -21,8 +21,8 @@ target_compile_definitions(AntImGui PRIVATE
 )
 
 target_link_libraries(AntImGui PRIVATE
+  Ant::RenderCore
   d3d12
-  d3dcompiler
   dwmapi
   dxgi
   gdi32

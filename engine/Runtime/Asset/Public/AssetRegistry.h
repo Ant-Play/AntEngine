@@ -64,6 +64,10 @@ namespace Ant::Asset
         AssetRegistry(AssetRegistry&& other);
         AssetRegistry& operator=(AssetRegistry&& other);
 
+        // Builds an index from an already validated runtime manifest without scanning content roots.
+        [[nodiscard]] static Ant::Result<AssetRegistry, std::string> FromRuntimeEntries(
+            std::vector<AssetData> entries);
+
         void Clear();
 
         template <typename TProjectContext>

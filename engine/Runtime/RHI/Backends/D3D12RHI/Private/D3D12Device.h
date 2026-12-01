@@ -48,10 +48,11 @@ namespace Ant::D3D12
         [[nodiscard]] Ant::Status CheckValidationErrors() override;
         ID3D12Device* GetNativeDevice() const noexcept;
         D3D12ShaderVisibleDescriptor AllocateShaderResourceDescriptor();
+        std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> GetRendererDescriptorAllocator() const noexcept
+        {
+            return m_RendererSrvAllocator;
+        }
         void FreeShaderResourceDescriptor(D3D12ShaderVisibleDescriptor descriptor);
-        void DeferredFreeShaderResourceDescriptor(
-            D3D12ShaderVisibleDescriptor descriptor,
-            std::uint64_t fenceValue);
         [[nodiscard]] bool InitializeImGui(
             void* nativeWindowHandle,
             Ant::RHI::IRHISwapChain& swapChain,
@@ -72,7 +73,7 @@ namespace Ant::D3D12
         void ShutdownImGui() override;
 
     private:
-        static constexpr std::uint32_t RendererSrvDescriptorCount = 256;
+        static constexpr std::uint32_t RendererSrvDescriptorCount = 4096;
         static constexpr std::uint32_t ImGuiSrvDescriptorCount = 64;
 
         void EnableDebugLayer(const Ant::RHI::DeviceDesc& desc);
@@ -80,7 +81,6 @@ namespace Ant::D3D12
         void CreateFactory();
         void CreateDevice();
         void CreateShaderResourceDescriptorAllocators();
-        void RetireShaderResourceDescriptors();
         void AllocateImGuiShaderResourceDescriptor(
             D3D12_CPU_DESCRIPTOR_HANDLE* outCpuDescriptor,
             D3D12_GPU_DESCRIPTOR_HANDLE* outGpuDescriptor);
@@ -100,7 +100,8 @@ namespace Ant::D3D12
         ComPtr<ID3D12Device> m_Device;
         ComPtr<ID3D12InfoQueue> m_InfoQueue;
         std::shared_ptr<D3D12CommandQueue> m_GraphicsQueue;
-        D3D12ShaderVisibleDescriptorAllocator m_RendererSrvAllocator;
+        std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> m_RendererSrvAllocator =
+            std::make_shared<D3D12ShaderVisibleDescriptorAllocator>();
         D3D12ShaderVisibleDescriptorAllocator m_ImGuiSrvAllocator;
         std::unordered_map<std::uint64_t, D3D12ShaderVisibleDescriptor> m_ImGuiAllocatedDescriptors;
         std::vector<D3D12ShaderVisibleDescriptor> m_PendingImGuiImageDescriptors;

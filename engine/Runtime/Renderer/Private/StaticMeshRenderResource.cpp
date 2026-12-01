@@ -1,6 +1,7 @@
 #include "StaticMeshRenderResource.h"
 
 #include "StaticMeshAsset.h"
+#include "MeshShaderLayout.h"
 
 #include "Math/Bounds.h"
 
@@ -14,13 +15,6 @@ namespace Ant::Render
 {
     namespace
     {
-        struct PackedStaticMeshVertex
-        {
-            float m_Position[3];
-            float m_UV[2];
-            float m_Normal[3];
-        };
-
         bool BuildPackedVertices(
             const Ant::Asset::StaticMeshAsset& asset,
             std::vector<PackedStaticMeshVertex>& outVertices)

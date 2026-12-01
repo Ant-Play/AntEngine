@@ -760,9 +760,10 @@ TEST_CASE("SceneRenderer SyncWorld updates transforms without rebuilding mesh bu
     sceneRenderer.Draw(commandList);
 
     REQUIRE(commandList.m_MeshUniformData.size() == 1);
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[12] == Catch::Approx(8.0f));
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[13] == Catch::Approx(9.0f));
-    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[14] == Catch::Approx(10.0f));
+    const auto cameraOrigin = camera.GetWorldLocation();
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[12] + cameraOrigin.X() == Catch::Approx(8.0));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[13] + cameraOrigin.Y() == Catch::Approx(9.0));
+    CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_LocalToWorld[14] + cameraOrigin.Z() == Catch::Approx(10.0));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_PreviousLocalToWorld[12] == Catch::Approx(1.0f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[0] == Catch::Approx(0.9f));
     CHECK(commandList.m_MeshUniformData[0].m_Primitive.m_MaterialBaseColor[1] == Catch::Approx(0.2f));
@@ -1077,13 +1078,16 @@ TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset cha
     sceneRenderer.SetAssetManager(&assets.GetManager());
     REQUIRE(sceneRenderer.Build(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
-    CHECK(device.m_CreateBufferCount == 4);
+    CHECK(device.m_CreateBufferCount == 2);
+    CHECK(sceneRenderer.GetLastSyncStats().m_MeshUploads == 1);
 
     firstStaticMesh.SetLoadedStaticMeshHandle(replacementMeshHandle);
 
     REQUIRE(sceneRenderer.SyncWorld(device, world));
     CHECK(sceneRenderer.GetStaticMeshDrawCount() == 2);
-    CHECK(device.m_CreateBufferCount == 6);
+    CHECK(device.m_CreateBufferCount == 4);
+    CHECK(sceneRenderer.GetLastSyncStats().m_ActorsVisited == 1);
+    CHECK(sceneRenderer.GetLastSyncStats().m_MeshUploads == 1);
 }
 
 TEST_CASE("SceneRenderer SyncWorld removes inactive and destroyed mesh primitives", "[Renderer]")

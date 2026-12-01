@@ -4,12 +4,16 @@ add_library(AntRenderer STATIC
   Public/MaterialRenderResource.h
   Public/RenderScene.h
   Public/SceneRenderer.h
+  Public/SceneVisibility.h
   Public/StaticMeshRenderResource.h
   Private/BasePassProcessor.cpp
   Private/FirstLightRenderer.cpp
   Private/MaterialRenderResource.cpp
   Private/RenderScene.cpp
   Private/SceneRenderer.cpp
+  Private/SceneDrawSubmission.cpp
+  Private/SceneDrawSubmission.h
+  Private/SceneVisibility.cpp
   Private/StaticMeshRenderResource.cpp
 )
 

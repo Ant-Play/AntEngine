@@ -2,6 +2,25 @@
 
 #include <catch_amalgamated.hpp>
 
+TEST_CASE("Primitive identity belongs to its scene across reset and move", "[Renderer][Visibility]")
+{
+    using namespace Ant::Render;
+    const RenderPrimitiveKey key{{1,1},{1,1}};
+    RenderScene first, second;
+    const auto a=first.AddPrimitive(key).m_Id;
+    const auto b=second.AddPrimitive(key).m_Id;
+    CHECK(first.FindPrimitive(b)==nullptr);
+    CHECK(second.FindPrimitive(a)==nullptr);
+    second=std::move(first);
+    CHECK(second.FindPrimitive(a)!=nullptr);
+    CHECK(second.FindPrimitive(b)==nullptr);
+    const auto fresh=first.AddPrimitive(key).m_Id;
+    CHECK(second.FindPrimitive(fresh)==nullptr);
+    second.Reset();
+    (void)second.AddPrimitive(key);
+    CHECK(second.FindPrimitive(a)==nullptr);
+}
+
 TEST_CASE("RenderScene allocates stable primitive ids and reuses slots with new generations", "[Renderer]")
 {
     Ant::Render::RenderScene scene;

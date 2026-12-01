@@ -130,6 +130,10 @@ namespace Ant::Editor
                 const bool isViewportVisible = ImGui::Begin("Viewport", nullptr, viewportFlags);
                 if (isViewportVisible)
                 {
+                    int lighting = static_cast<int>(m_Context.GetLightingView());
+                    ImGui::SetNextItemWidth(120);
+                    if (ImGui::Combo("Lighting view", &lighting, "Lit\0Lighting only\0Shadow map\0Normals\0Shadow factor\0Selection\0"))
+                        m_Context.SetLightingView(static_cast<Ant::Render::LightingDebugView>(lighting));
                     const auto selected = m_Context.GetDocument().GetSelectedActorId();
                     if (selected.IsValid())
                     {

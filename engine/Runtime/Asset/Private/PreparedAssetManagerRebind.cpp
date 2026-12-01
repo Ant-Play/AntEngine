@@ -241,6 +241,18 @@ namespace Ant::Asset
             registry->m_Revision = acquisition.m_UpdatedRegistryRevision;
             manager->m_RegistryRevision = registry->m_Revision;
         }
+        if (AssetRegistry* registry = acquisition.m_PrefabUpdateRegistry)
+        {
+            LoadedAsset* prefab = manager->m_LoadedAssets.Resolve(acquisition.m_RefreshedPrefabHandle);
+            if (!prefab || prefab->m_Type != AssetType::Prefab || !acquisition.m_RefreshedPrefabDocument)
+                std::terminate();
+            std::swap(prefab->m_PrefabDocument, acquisition.m_RefreshedPrefabDocument);
+            prefab->m_Data.m_Dependencies.swap(acquisition.m_LoadedPrefabDependencies);
+            registry->m_Assets[acquisition.m_PrefabUpdateIndex].m_Dependencies.swap(
+                acquisition.m_RegistryPrefabDependencies);
+            registry->m_Revision = acquisition.m_UpdatedRegistryRevision;
+            manager->m_RegistryRevision = registry->m_Revision;
+        }
         m_State->m_RetiredLedgerState = std::move(liveLedger.m_State);
         liveLedger.m_State = std::move(acquisition.m_PreparedLedger);
         acquisition.m_LockedCurrentLedgerState.Reset();

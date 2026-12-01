@@ -3,6 +3,7 @@
 #include "Identifiers/SceneObjectId.h"
 #include "Misc/Guid.h"
 #include "PropertyValue.h"
+#include "PrefabInstance.h"
 #include "Serialization/Json.h"
 #include "SerializationDiagnostics.h"
 
@@ -64,6 +65,7 @@ namespace Ant::Serialization
         Ant::Guid m_SceneId;
         std::vector<SceneActorRecord> m_Actors;
         std::vector<Ant::Scene::SceneObjectId> m_ComponentOrder;
+        std::vector<PrefabInstance> m_PrefabInstances;
         std::string m_SourceName;
         bool m_bMigratedFromLegacy = false;
         bool m_bNormalized = false;

@@ -1,1 +1,9 @@
 *.antscene text eol=lf
+*.antprefab text eol=lf
+*.antscript text eol=lf
+*.ash text eol=lf
+Samples/Phase2Gallery/*.antproject text eol=lf
+Samples/Phase2Gallery/**/*.antmat text eol=lf
+Samples/Phase2Gallery/**/*.antmesh text eol=lf
+Samples/Phase2Gallery/**/*.antmeta text eol=lf
+Samples/Phase2Gallery/**/*.anttex text eol=lf

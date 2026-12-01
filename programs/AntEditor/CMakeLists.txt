@@ -4,14 +4,12 @@ add_executable(AntEditor
   src/AntEditorRunMode.h
   src/AntEditorSceneCommands.cpp
   src/AntEditorSceneCommands.h
+  src/AntEditorScenePlayback.h
+  src/AntEditorStageCommands.h
   src/AntEditorCommandValues.cpp
   src/AntEditorCommandValues.h
   src/Main.cpp
 )
-
-if(MSVC)
-  target_sources(AntEditor PRIVATE AntEditor.manifest)
-endif()
 
 target_compile_definitions(AntEditor PRIVATE
   ANT_DEFAULT_PROJECT_FILE="${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject/Sample.antproject"
@@ -23,6 +21,7 @@ target_link_libraries(AntEditor PRIVATE
   Ant::Core
   Ant::DebugUI
   Ant::EditorCore
+  Ant::GameFramework
   Ant::NullRHI
   Ant::Project
   Ant::Renderer
@@ -30,13 +29,25 @@ target_link_libraries(AntEditor PRIVATE
   Ant::Script
 )
 
+add_custom_target(AntEditorRuntimeTools
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:AntEditor>"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+    "$<TARGET_FILE:AntCook>" "$<TARGET_FILE:AntRuntime>" "$<TARGET_FILE_DIR:AntEditor>"
+  DEPENDS AntCook AntRuntime
+  VERBATIM
+)
+add_dependencies(AntEditor AntEditorRuntimeTools)
+
 if(WIN32)
   target_link_libraries(AntEditor PRIVATE
     Ant::D3D12RHI
   )
 endif()
 
-ant_configure_target(AntEditor)
+ant_configure_program(AntEditor)
+if(WIN32)
+  ant_stage_builtin_shaders(AntEditor)
+endif()
 
 if(ANT_BUILD_TESTS)
   set(ANT_MEMORY_SUMMARY_OUTPUT_REGEX
@@ -113,7 +124,21 @@ endif()
       "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
       -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifySceneCommands.cmake")
 
+  add_test(NAME AntEditorPrefabCommands
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEDITOR=$<TARGET_FILE:AntEditor>"
+      "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyPrefabCommands.cmake")
+
   if(WIN32)
+    add_test(NAME AntEditorSavedScenePlay
+      COMMAND "${CMAKE_COMMAND}"
+        "-DEDITOR=$<TARGET_FILE:AntEditor>"
+        "-DSAMPLE_PROJECT=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
+        "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyScenePlayback.cmake")
+    set_tests_properties(AntEditorSavedScenePlay PROPERTIES TIMEOUT 60)
+
     foreach(backend IN ITEMS d3d12 null)
       add_test(NAME AntEditorAuthoredSceneRender_${backend}
         COMMAND "${CMAKE_COMMAND}"

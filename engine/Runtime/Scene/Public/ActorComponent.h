@@ -51,6 +51,7 @@ namespace Ant::Scene
         virtual void OnOwnerEndPlay() {}
         [[nodiscard]] bool CanMutateAuthoredProperty() const noexcept;
         void NotifySerializedAuthoredPropertyChanged() noexcept;
+        void NotifyDerivedComponentChanged() noexcept;
         static bool CapturePreparedAuthoredPropertyAuthorization(
             const void* target,
             const Ant::Reflection::FrozenPropertyIdentity& property,

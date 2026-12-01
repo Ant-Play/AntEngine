@@ -12,7 +12,8 @@ namespace Ant::RHI
         Unknown,
         B8G8R8A8Unorm,
         R8G8B8A8Unorm,
-        D24UnormS8Uint
+        D24UnormS8Uint,
+        D32Float,
     };
 
     struct FormatInfo
@@ -29,6 +30,7 @@ namespace Ant::RHI
         case Format::R8G8B8A8Unorm:
             return FormatInfo{4, false};
         case Format::D24UnormS8Uint:
+        case Format::D32Float:
             return FormatInfo{4, true};
         default:
             return FormatInfo{};
@@ -89,11 +91,26 @@ namespace Ant::RHI
         float m_MaxDepth = 1.0f;
     };
 
+    enum class AttachmentLoadOp
+    {
+        Clear,
+        Load,
+    };
+
+    enum class AttachmentStoreOp
+    {
+        Store,
+        Discard,
+    };
+
     struct SwapChainRenderPassDesc
     {
         ClearColor m_ColorClear;
         DepthAttachmentDesc m_DepthAttachment;
         ViewportDesc m_Viewport;
+        AttachmentLoadOp m_ColorLoad = AttachmentLoadOp::Clear;
+        AttachmentStoreOp m_ColorStore = AttachmentStoreOp::Store;
+        bool m_bGraphManaged = false;
     };
 
     struct TextureRenderPassDesc
@@ -102,12 +119,24 @@ namespace Ant::RHI
         ClearColor m_ColorClear;
         DepthAttachmentDesc m_DepthAttachment;
         ViewportDesc m_Viewport;
+        IRHITexture* m_DepthTarget = nullptr;
+        AttachmentLoadOp m_ColorLoad = AttachmentLoadOp::Clear;
+        AttachmentStoreOp m_ColorStore = AttachmentStoreOp::Store;
+        AttachmentLoadOp m_DepthLoad = AttachmentLoadOp::Clear;
+        AttachmentStoreOp m_DepthStore = AttachmentStoreOp::Store;
+        bool m_bGraphManaged = false;
     };
 
     struct FrameStatistics
     {
         std::uint64_t m_FrameIndex = 0;
         std::uint32_t m_BackBufferIndex = 0;
+    };
+
+    enum class GraphicsPipeline
+    {
+        Surface,
+        DepthOnly,
     };
 
     enum class IndexFormat
@@ -195,12 +224,24 @@ namespace Ant::RHI
         std::uint32_t m_PrimitiveIndex = 0;
         std::uint32_t m_PrimitiveGeneration = 0;
         std::uint32_t m_Flags = 0;
+        float m_MaterialParameters[4] = {0.0f, 0.5f, 1.0f, 0.0f};
+        float m_MaterialEmissive[4] = {};
     };
 
     struct MeshForwardLightUniformData
     {
         float m_DirectionAndEnabled[4] = {1.0f, 0.0f, 0.0f, 0.0f};
         float m_ColorAndIntensity[4] = {1.0f, 1.0f, 1.0f, 0.0f};
+        float m_WorldToShadowClip[16] = {
+            1.0f, 0.0f, 0.0f, 0.0f,
+            0.0f, 1.0f, 0.0f, 0.0f,
+            0.0f, 0.0f, 1.0f, 0.0f,
+            0.0f, 0.0f, 0.0f, 1.0f,
+        };
+        float m_SkyColorAndIntensity[4] = {};
+        float m_GroundColor[4] = {};
+        float m_ShadowBiasAndEnabled[4] = {};
+        std::uint32_t m_LightingOptions[4] = {};
     };
 
     struct MeshUniformData

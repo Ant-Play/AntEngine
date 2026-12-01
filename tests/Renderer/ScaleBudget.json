@@ -1,0 +1,25 @@
+{
+  "fixture": "AntRendererScale",
+  "cpu": "Intel Core Ultra 7 265K",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "driver": "581.29",
+  "backend": "NullRHI for CPU measurements; D3D12 for separate GPU receipts",
+  "configuration": "Windows x64 optimized MSVC",
+  "seed": 42915,
+  "primitives": 10000,
+  "lights": 256,
+  "views": 2,
+  "dirty_per_frame": 100,
+  "warmup_frames": 12,
+  "measured_frames": 64,
+  "p95_microseconds": {
+    "idle_sync": 5,
+    "dirty_sync": 450,
+    "two_view_cull": 1200,
+    "visible_resolve": 120
+  },
+  "unchanged_heap_allocations": 0,
+  "proxy_payload_bytes": 8388608,
+  "expected_visible_hash": "15018886907394409145",
+  "measurement": "ctest -C RelWithDebInfo -R ^AntRendererScale$ -V"
+}

@@ -47,6 +47,16 @@ namespace Ant::Editor
         m_Cursor = 0;
     }
 
+    SceneCaptureResult EditorSceneDocument::Impl::CaptureWithPrefabInstances() const
+    {
+        auto captured = CaptureSceneDocument(m_Context.GetWorld(), m_SceneId, Services());
+        if (!captured || !m_Snapshot || m_Snapshot->m_PrefabInstances.empty())
+            return captured;
+        Document draft = captured.GetValue().GetDocument();
+        draft.m_PrefabInstances = m_Snapshot->m_PrefabInstances;
+        return ValidateSceneDocument(std::move(draft), Services());
+    }
+
     bool EditorSceneDocument::Impl::Dirty() const
     {
         if (m_SceneId.IsZero())
@@ -56,9 +66,11 @@ namespace Ant::Editor
         const auto& world = m_Context.GetWorld();
         if (m_WorldRevision == world.GetMutationRevision())
             return m_ImageDigest != *m_CleanDigest;
-        const auto actual = Ant::Serialization::SaveWorld(world, m_SceneId, Services());
-        return !actual.HasValue() ||
-               Ant::IO::AtomicFileWriter::ComputeFingerprint(actual.m_Text) != *m_CleanDigest;
+        auto captured = CaptureWithPrefabInstances();
+        if (!captured)
+            return true;
+        auto bytes = WriteSceneDocument(captured.GetValue());
+        return !bytes || Ant::IO::AtomicFileWriter::ComputeFingerprint(bytes.GetValue()) != *m_CleanDigest;
     }
 
     Ant::Status EditorSceneDocument::Impl::SyncExternalChanges()
@@ -68,7 +80,7 @@ namespace Ant::Editor
         auto& world = m_Context.GetWorld();
         if (m_WorldRevision == world.GetMutationRevision())
             return Ant::Status::Success();
-        auto captured = CaptureSceneDocument(world, m_SceneId, Services());
+        auto captured = CaptureWithPrefabInstances();
         if (!captured)
             return Ant::Status::Failure(DescribeSceneFailure(captured.GetError()));
         auto encoded = WriteSceneDocument(captured.GetValue());
@@ -78,6 +90,9 @@ namespace Ant::Editor
         {
             if (m_Group)
                 return Ant::Status::Failure("the World changed outside the active transaction");
+            const auto valid = ValidatePrefabAssets(captured.GetValue().GetDocument());
+            if (!valid)
+                return valid;
             ClearHistory();
             AcceptImage(encoded.GetValue(), captured.GetValue().GetDocumentSnapshot());
         }
@@ -95,17 +110,26 @@ namespace Ant::Editor
 
     std::size_t EditorSceneDocument::Impl::Change::Cost() const noexcept
     {
+        std::size_t asset = 0;
+        if (m_Prefab)
+            asset = m_Prefab->m_Before->capacity() + m_Prefab->m_After.capacity() +
+                    m_Prefab->m_Asset.GetPath().capacity() +
+                    m_Prefab->m_Path.native().capacity() * sizeof(std::filesystem::path::value_type);
         return sizeof(Change) + m_Removed.capacity() + m_Inserted.capacity() +
-               m_Property.m_Name.capacity();
+               m_Property.m_Name.capacity() + asset;
     }
 
     Ant::Status EditorSceneDocument::Impl::ApplyToWorld(Validated&& validated,
                                                         std::string_view bytes,
-                                                        const PropertyTarget& field)
+                                                        const PropertyTarget& field,
+                                                        const PrefabChange* prefab, bool undo)
     {
         // Common scalar/transform edits preserve unrelated objects, component instances and GPU
         // bindings. References and structural edits stage a complete dependency-resolved World
         // before publication.
+        const auto prefabs = ValidatePrefabAssets(validated.GetDocument(), prefab, undo);
+        if (!prefabs)
+            return prefabs;
         if (field.m_Id.IsValid())
         {
             auto& world = m_Context.GetWorld();
@@ -172,11 +196,23 @@ namespace Ant::Editor
                 return Ant::Status::Failure("property disappeared from the authored object");
             }
         }
+        Ant::Asset::PrefabContentUpdateRequest update;
+        if (prefab)
+            update = {&m_Context.GetAssetRegistry(), prefab->m_Asset,
+                      SceneBytes(undo ? *prefab->m_Before : prefab->m_After)};
         auto pending =
             SceneDocumentPublication::Prepare(m_Context, m_Ledger, std::move(validated), bytes,
-                                              SceneAssetPublication::InMemory, nullptr, true);
+                SceneAssetPublication::InMemory, nullptr, true, prefab ? &update : nullptr);
         if (!pending)
             return Ant::Status::Failure(pending.GetError());
+        // Both publication permits now belong to this command. A failed disk commit
+        // disposes them and leaves the active World, Registry and undo cursor intact.
+        if (prefab)
+        {
+            const auto written = WritePrefabChange(*prefab, undo);
+            if (!written)
+                return written;
+        }
         auto published = pending.GetValue().Publish();
         if (published)
             m_WorldRevision = pending.GetValue().GetAuthoredRevision();
@@ -215,8 +251,11 @@ namespace Ant::Editor
         m_Cursor = m_History.size();
     }
 
-    Ant::Status EditorSceneDocument::Impl::Apply(const Edit& edit, PropertyTarget property)
+    Ant::Status EditorSceneDocument::Impl::Apply(const Edit& edit, PropertyTarget property,
+                                                std::optional<PrefabChange> prefab)
     {
+        if (prefab && prefab->m_Before && m_Group)
+            return Ant::Status::Failure("finish the scene transaction before changing a prefab asset");
         const auto synced = SyncExternalChanges();
         if (!synced)
             return synced;
@@ -234,7 +273,7 @@ namespace Ant::Editor
             return Ant::Status::Failure(DescribeSceneFailure(written.GetError()));
         auto& next = written.GetValue();
         auto nextSnapshot = validated.GetValue().GetDocumentSnapshot();
-        if (next == m_Image)
+        if (next == m_Image && !prefab)
         {
             RestoreSelection(after);
             return Ant::Status::Success();
@@ -245,13 +284,17 @@ namespace Ant::Editor
         change->m_SelectionBefore = before;
         change->m_SelectionAfter = after;
         change->m_Property = std::move(property);
+        const bool writesAsset = prefab && prefab->m_Before.has_value();
+        if (writesAsset)
+            change->m_Prefab = std::move(prefab);
         if (change->Cost() > MaxHistoryBytes)
             return Ant::Status::Failure("the change exceeds the document undo memory budget");
-        const auto result = ApplyToWorld(std::move(validated.GetValue()), next, change->m_Property);
+        const auto result = ApplyToWorld(std::move(validated.GetValue()), next, change->m_Property,
+            writesAsset ? &*change->m_Prefab : prefab ? &*prefab : nullptr);
         if (!result)
             return result;
 
-        if (!m_Group)
+        if (!m_Group && (writesAsset || next != m_Image))
             AppendHistory(std::move(change));
         AcceptImage(next, std::move(nextSnapshot));
         RestoreSelection(after);
@@ -279,7 +322,8 @@ namespace Ant::Editor
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto snapshot = validated.GetValue().GetDocumentSnapshot();
-        auto result = ApplyToWorld(std::move(validated.GetValue()), candidate, change.m_Property);
+        auto result = ApplyToWorld(std::move(validated.GetValue()), candidate, change.m_Property,
+            change.m_Prefab ? &*change.m_Prefab : nullptr, !redo);
         if (!result)
             return result;
         m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;

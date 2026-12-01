@@ -7,6 +7,19 @@
   },
   "configurePresets": [
     {
+      "name": "windows-msvc-stage",
+      "displayName": "Windows x64 standalone runtime",
+      "description": "Release cook and game runtime with the static MSVC runtime from a Visual Studio developer shell.",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded",
+        "ANT_BUILD_TESTS": "OFF",
+        "ANT_MEMORY_TRACKING_MODE": "0"
+      }
+    },
+    {
       "name": "windows-msvc-debug",
       "displayName": "Windows MSVC Debug",
       "description": "Debug build using MSVC from the active Visual Studio developer shell.",
@@ -50,6 +63,11 @@
     }
   ],
   "buildPresets": [
+    {
+      "name": "windows-msvc-stage",
+      "configurePreset": "windows-msvc-stage",
+      "targets": ["AntCook", "AntRuntime"]
+    },
     {
       "name": "windows-msvc-debug",
       "configurePreset": "windows-msvc-debug"

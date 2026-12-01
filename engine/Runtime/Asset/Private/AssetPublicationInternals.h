@@ -86,6 +86,12 @@ namespace Ant::Asset
         std::size_t m_SceneUpdateIndex = 0;
         std::vector<AssetReference> m_RegistrySceneDependencies;
         std::optional<std::vector<AssetDiagnostic>> m_RepairedSceneDiagnostics;
+        AssetRegistry* m_PrefabUpdateRegistry = nullptr;
+        std::size_t m_PrefabUpdateIndex = 0;
+        AssetHandle m_RefreshedPrefabHandle;
+        Ant::SharedPtr<const Ant::Serialization::PrefabDocument> m_RefreshedPrefabDocument;
+        std::vector<AssetReference> m_LoadedPrefabDependencies;
+        std::vector<AssetReference> m_RegistryPrefabDependencies;
         std::uint64_t m_UpdatedRegistryRevision = 0;
         std::vector<AssetHandle> m_DeferredRetiredReleases;
         Ant::UniquePtr<AssetStateCommitPermit::State> m_PreallocatedPermit;

@@ -3,6 +3,7 @@ add_library(AntRenderCore STATIC
   Public/FrameRenderContext.h
   Public/ForwardLightUniformData.h
   Public/MeshBatch.h
+  Public/MeshShaderLayout.h
   Public/NormalTransform.h
   Public/PrimitiveUniformData.h
   Public/RenderCamera.h
@@ -14,11 +15,13 @@ add_library(AntRenderCore STATIC
   Public/RenderMesh.h
   Public/RenderResource.h
   Public/RenderRelativeMatrix.h
+  Public/ShaderArtifact.h
   Public/ViewUniformData.h
   Private/NormalTransform.cpp
   Private/RenderFrame.cpp
   Private/RenderGraphBuilder.cpp
   Private/RenderResource.cpp
+  Private/ShaderArtifact.cpp
 )
 
 add_library(Ant::RenderCore ALIAS AntRenderCore)

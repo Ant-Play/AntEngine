@@ -104,6 +104,12 @@ namespace Ant::Scene
         }
     }
 
+    void ActorComponent::NotifyDerivedComponentChanged() noexcept
+    {
+        if (m_Owner && m_Owner->m_World && m_Owner->m_bSceneObjectRegistered)
+            m_Owner->m_World->RecordSceneChange(m_Owner->GetHandle());
+    }
+
     bool ActorComponent::CapturePreparedAuthoredPropertyAuthorization(
         const void* target,
         const Ant::Reflection::FrozenPropertyIdentity& property,

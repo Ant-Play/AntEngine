@@ -26,6 +26,6 @@ namespace Ant::Editor::SceneEdits
     Ant::Status Reparent(SceneDocument& document, SceneObjectId id, SceneObjectId parent);
     Ant::Status WriteProperty(SceneDocument& document, SceneValidationServices services,
                               SceneObjectId target, std::string_view name,
-                              const Ant::Reflection::PropertyValue& value);
+                              const Ant::Reflection::PropertyValue& value, bool* changed = nullptr);
     void Fork(SceneDocument& document, SceneObjectId& selection);
 } // namespace Ant::Editor::SceneEdits

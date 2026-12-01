@@ -2,9 +2,11 @@ add_library(AntScript STATIC
   Public/ScriptBackend.h
   Public/ScriptComponent.h
   Public/ScriptContext.h
+  Public/ScriptProgram.h
   Public/ScriptReflection.h
   Private/ScriptComponent.cpp
   Private/ScriptContext.cpp
+  Private/ScriptProgram.cpp
   Private/ScriptReflection.cpp
   Private/TestSupport/ScriptComponentTestAccess.h
 )

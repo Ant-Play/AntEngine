@@ -33,6 +33,7 @@ Use an authored object GUID for a target, or use `$selected` for the currently s
 | --- | --- |
 | `status` | Returns the document `state`. |
 | `list` | Returns ordered `actors` with labels, IDs, root IDs, component types and attachment parents. |
+| `root-component` | Returns the root component ID of actor `target`; optional `as` makes the component addressable by later commands. |
 | `assets` | Returns registered asset paths and types. |
 | `inspect` | `target`. Returns the reflected type and a `properties` object keyed by canonical property name. |
 | `new`, `open-startup`, `reopen`, `recover` | Replace the current document. Add `"discard":true` to discard pending edits. Recovery opens an untitled, dirty document. |

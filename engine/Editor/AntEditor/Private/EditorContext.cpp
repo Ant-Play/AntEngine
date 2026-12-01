@@ -121,6 +121,11 @@ namespace Ant::Editor
             throw std::runtime_error(registered.m_Message);
         }
         m_AssetImporter = Ant::Serialization::CreateRuntimeAssetImporter(services);
+        const auto registeredMaterial = Ant::Serialization::RegisterMaterialDependencyExtractor(m_AssetRegistry);
+        if (!registeredMaterial.IsRegistered())
+        {
+            throw std::runtime_error(registeredMaterial.m_Message);
+        }
         m_AssetManager = Ant::MakeUnique<Ant::Asset::AssetManager>(
             m_AssetRegistry,
             m_AssetImporter);
@@ -260,6 +265,11 @@ namespace Ant::Editor
         if (!registered.IsRegistered())
         {
             return EditorProjectOpenResult{ .m_ErrorMessage = registered.m_Message };
+        }
+        const auto registeredMaterial = Ant::Serialization::RegisterMaterialDependencyExtractor(candidateRegistry);
+        if (!registeredMaterial.IsRegistered())
+        {
+            return EditorProjectOpenResult{ .m_ErrorMessage = registeredMaterial.m_Message };
         }
         const Ant::Asset::AssetRegistryScanResult scanResult =
             candidateRegistry.ScanContentRoots(candidateContext);

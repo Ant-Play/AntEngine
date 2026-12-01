@@ -4,10 +4,12 @@
 #include "Identifiers/SceneObjectId.h"
 #include "Math/Transform.h"
 #include "Misc/Result.h"
+#include "PrefabInstance.h"
 #include "PropertyValue.h"
 #include "Templates/UniquePtr.h"
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -65,6 +67,15 @@ namespace Ant::Editor
         [[nodiscard]] Ant::Status RemoveComponent(Ant::Scene::SceneObjectId id);
         [[nodiscard]] Ant::Status ReparentComponent(Ant::Scene::SceneObjectId id,
                                                     Ant::Scene::SceneObjectId parent);
+
+        [[nodiscard]] Ant::Status CreatePrefab(const std::filesystem::path& path,
+                                               Ant::Scene::SceneObjectId actor);
+        [[nodiscard]] Ant::Status PlacePrefab(const Ant::Asset::AssetReference& asset);
+        [[nodiscard]] std::optional<Ant::Serialization::PrefabInstance> GetPrefabInstance(
+            Ant::Scene::SceneObjectId target) const;
+        [[nodiscard]] Ant::Status RefreshPrefab(Ant::Scene::SceneObjectId target);
+        [[nodiscard]] Ant::Status ApplyPrefabOverride(Ant::Scene::SceneObjectId target, std::string_view name);
+        [[nodiscard]] Ant::Status RevertPrefabOverride(Ant::Scene::SceneObjectId target, std::string_view name);
 
       private:
         friend class EditorContext;

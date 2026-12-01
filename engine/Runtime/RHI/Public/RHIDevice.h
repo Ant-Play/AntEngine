@@ -6,6 +6,7 @@
 #include "Misc/Result.h"
 #include "Templates/UniquePtr.h"
 
+#include <stdexcept>
 #include <string>
 
 namespace Ant::RHI
@@ -25,12 +26,46 @@ namespace Ant::RHI
         bool m_bRequireValidation = false;
     };
 
-    class IRHICommandList
+    class IRHIGraphicsEncoder
+    {
+    public:
+        virtual ~IRHIGraphicsEncoder() = default;
+
+        void SetGraphicsPipeline(GraphicsPipeline pipeline);
+        void BindVertexBuffer(IRHIBuffer& buffer, std::uint32_t strideInBytes, std::uint32_t vertexCount);
+        void BindIndexBuffer(IRHIBuffer& buffer, IndexFormat format);
+        void DrawIndexed(std::uint32_t indexCount, std::uint32_t startIndex = 0, std::int32_t baseVertex = 0);
+
+        virtual void SetMeshTransformConstants(const MeshTransformConstants& constants) = 0;
+        virtual void SetMeshUniformData(const MeshUniformData& uniformData) = 0;
+        virtual void SetMaterialBinding(const MaterialBinding& binding) = 0;
+        virtual void SetShadowMap(const IRHIShaderResourceView* view)
+        {
+            if (view != nullptr)
+            {
+                throw std::logic_error("Graphics encoder does not support shadow maps");
+            }
+        }
+        virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
+
+    protected:
+        virtual void ValidateGraphicsPipeline(GraphicsPipeline) const {}
+        virtual void ValidateGraphicsInput(const IRHIBuffer&) const {}
+        void ResetGraphicsBindings() noexcept;
+
+    private:
+        GraphicsPipeline m_BoundGraphicsPipeline = GraphicsPipeline::Surface;
+        DrawMeshDesc m_GraphicsInputs;
+        bool m_bHasGraphicsPipeline = false;
+    };
+
+    class IRHICommandList : public IRHIGraphicsEncoder
     {
     public:
         virtual ~IRHICommandList() = default;
         virtual void Begin() = 0;
         virtual void Transition(const ResourceTransitionDesc& desc) = 0;
+        virtual void TransitionSwapChain(IRHISwapChain&, ResourceAccess, ResourceAccess) {}
         virtual void BeginSwapChainRenderPass(
             IRHISwapChain& swapChain,
             const SwapChainRenderPassDesc& desc) = 0;
@@ -45,11 +80,28 @@ namespace Ant::RHI
         virtual void EndSwapChainRenderPass(IRHISwapChain& swapChain) = 0;
         virtual void BeginTextureRenderPass(const TextureRenderPassDesc& desc) = 0;
         virtual void EndTextureRenderPass() = 0;
-        virtual void SetMeshTransformConstants(const MeshTransformConstants& constants) = 0;
-        virtual void SetMeshUniformData(const MeshUniformData& uniformData) = 0;
-        virtual void SetMaterialBinding(const MaterialBinding& binding) = 0;
-        virtual void DrawMesh(const DrawMeshDesc& desc) = 0;
+        virtual void CopyBuffer(
+            IRHIBuffer&, std::uint64_t, IRHIBuffer&, std::uint64_t, std::uint64_t)
+        {
+            throw std::logic_error("Command list does not support buffer copies");
+        }
+        virtual void FillBufferUint32(IRHIBuffer&, std::uint32_t, std::uint32_t, std::uint32_t)
+        {
+            throw std::logic_error("Command list does not support uint32 compute fills");
+        }
+        virtual void DispatchCompute(const ComputeDispatchDesc& desc);
+        virtual void UnorderedAccessBarrier(IRHIBuffer&)
+        {
+            throw std::logic_error("Command list does not support unordered access barriers");
+        }
+        virtual void BeginDebugLabel(std::string_view) {}
+        virtual void EndDebugLabel() noexcept {}
+        [[nodiscard]] virtual bool CanConsumeUpload(UploadDependency dependency) const
+        {
+            return dependency.m_FenceValue == 0;
+        }
         virtual void End() = 0;
+        virtual void Abandon() noexcept {}
     };
 
     class IRHICommandQueue

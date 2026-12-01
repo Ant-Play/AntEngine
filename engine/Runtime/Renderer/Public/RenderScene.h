@@ -3,11 +3,14 @@
 #include "ActorHandle.h"
 
 #include "Math/Color.h"
+#include "Math/Bounds.h"
 #include "Math/Matrix.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
+#include <map>
+#include <tuple>
 #include <vector>
 
 namespace Ant::Asset
@@ -28,12 +31,18 @@ namespace Ant::Render
         Ant::Scene::ComponentHandle m_Component;
 
         friend constexpr bool operator==(const RenderPrimitiveKey&, const RenderPrimitiveKey&) noexcept = default;
+        friend constexpr bool operator<(const RenderPrimitiveKey& a, const RenderPrimitiveKey& b) noexcept
+        {
+            return std::tie(a.m_Actor.m_Index, a.m_Actor.m_Generation, a.m_Component.m_Index, a.m_Component.m_Generation) <
+                   std::tie(b.m_Actor.m_Index, b.m_Actor.m_Generation, b.m_Component.m_Index, b.m_Component.m_Generation);
+        }
     };
 
     struct RenderPrimitiveId
     {
         std::uint32_t m_Index = 0;
         std::uint32_t m_Generation = 0;
+        std::uint64_t m_Epoch = 0;
 
         constexpr bool IsValid() const noexcept
         {
@@ -97,8 +106,12 @@ namespace Ant::Render
         Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> m_StaticMesh;
         Ant::SharedPtr<const Ant::Asset::MaterialAsset> m_Material;
         Ant::SharedPtr<const Ant::Asset::TextureAsset> m_AlbedoTexture;
-        Ant::UniquePtr<StaticMeshRenderResource> m_Resource;
-        Ant::UniquePtr<MaterialRenderResource> m_MaterialResource;
+        Ant::SharedPtr<const Ant::Asset::TextureAsset> m_NormalTexture;
+        Ant::SharedPtr<const Ant::Asset::TextureAsset> m_OrmTexture;
+        Ant::SharedPtr<StaticMeshRenderResource> m_Resource;
+        Ant::SharedPtr<MaterialRenderResource> m_MaterialResource;
+        Ant::Math::Bounds m_WorldBounds;
+        std::uint64_t m_LastMovedSerial = 0;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_NormalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
@@ -132,6 +145,8 @@ namespace Ant::Render
         std::uint64_t BeginSync() noexcept;
         void MarkSeen(RenderPrimitive& primitive, std::uint64_t syncSerial) noexcept;
         std::size_t RemoveUnseen(std::uint64_t syncSerial);
+        std::size_t RemoveUnseenForActor(Ant::Scene::ActorHandle actor, std::uint64_t syncSerial);
+        std::uint64_t GetSyncSerial() const noexcept { return m_SyncSerial; }
         void Reset() noexcept;
         std::size_t GetPrimitiveCount() const noexcept;
 
@@ -169,6 +184,8 @@ namespace Ant::Render
         static void AdvanceGeneration(std::uint32_t& generation) noexcept;
 
         std::vector<PrimitiveSlot> m_Slots;
+        std::map<RenderPrimitiveKey, RenderPrimitiveId> m_ByKey;
+        std::uint64_t m_Epoch;
         std::vector<std::uint32_t> m_FreeSlots;
         std::size_t m_PrimitiveCount = 0;
         std::uint64_t m_SyncSerial = 0;

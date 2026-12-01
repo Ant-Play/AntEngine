@@ -85,7 +85,10 @@ namespace Ant::Editor
                         if (ImGui::Button("Edit transform..."))
                             BeginEdit(actor, "Transform", Kind::Transform, Value::FromTransform(snapshot.m_WorldTransform));
                         DrawRows(snapshot, actor);
-                        if (ImGui::BeginCombo("Add component", "Choose type"))
+                        const auto prefab = m_Context.GetDocument().GetPrefabInstance(actor);
+                        if (prefab)
+                            DrawPrefabOverrides(*prefab);
+                        if (!prefab && ImGui::BeginCombo("Add component", "Choose type"))
                         {
                             for (const auto* type : m_Context.GetTypeRegistry().GetTypes())
                             {
@@ -96,7 +99,7 @@ namespace Ant::Editor
                             ImGui::EndCombo();
                         }
                         for (const EditorInspectorComponentRow& component : snapshot.m_Components)
-                            DrawComponent(snapshot, component);
+                            DrawComponent(snapshot, component, prefab.has_value());
                         ImGui::EndDisabled();
                     }
                     DrawEdit();
@@ -137,7 +140,30 @@ namespace Ant::Editor
                 }
             }
 
-            void DrawComponent(const EditorInspectorSnapshot& snapshot, const EditorInspectorComponentRow& component)
+            void DrawPrefabOverrides(const Ant::Serialization::PrefabInstance& instance)
+            {
+                if (!ImGui::TreeNode("Prefab overrides"))
+                    return;
+                ImGui::TextUnformatted(instance.m_Asset.GetPath().c_str());
+                ImGui::Text("Revision %llu", static_cast<unsigned long long>(instance.m_Revision));
+                for (const auto& key : instance.m_Overrides)
+                {
+                    const auto id = instance.m_Mapping.at(key.m_TemplateObject);
+                    const auto description = key.m_Property + " / " + id.ToString();
+                    ImGui::PushID(description.c_str());
+                    ImGui::TextWrapped("%s", description.c_str());
+                    if (ImGui::SmallButton("Apply to prefab"))
+                        m_Dialogs.Report(m_Context.GetDocument().ApplyPrefabOverride(id, key.m_Property));
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Revert override"))
+                        m_Dialogs.Report(m_Context.GetDocument().RevertPrefabOverride(id, key.m_Property));
+                    ImGui::PopID();
+                }
+                ImGui::TreePop();
+            }
+
+            void DrawComponent(const EditorInspectorSnapshot& snapshot,
+                               const EditorInspectorComponentRow& component, bool fromPrefab)
             {
                 ImGui::PushID(component.m_Id.ToString().c_str());
                 if (ImGui::TreeNodeEx("component", ImGuiTreeNodeFlags_DefaultOpen, "%s%s",
@@ -145,7 +171,7 @@ namespace Ant::Editor
                 {
                     if (!component.m_Diagnostics.empty()) ImGui::TextDisabled("%s", component.m_Diagnostics.c_str());
                     DrawRows(snapshot, component.m_Id);
-                    if (component.m_bSpatial && !component.m_bRoot &&
+                    if (!fromPrefab && component.m_bSpatial && !component.m_bRoot &&
                         ImGui::BeginCombo("Parent", component.m_ParentId.IsValid() ? component.m_ParentId.ToString().c_str() : "None"))
                     {
                         if (ImGui::Selectable("None", !component.m_ParentId.IsValid()))
@@ -159,7 +185,8 @@ namespace Ant::Editor
                         }
                         ImGui::EndCombo();
                     }
-                    if (ImGui::SmallButton("Remove component")) m_Dialogs.Report(m_Context.GetDocument().RemoveComponent(component.m_Id));
+                    if (!fromPrefab && ImGui::SmallButton("Remove component"))
+                        m_Dialogs.Report(m_Context.GetDocument().RemoveComponent(component.m_Id));
                     ImGui::TreePop();
                 }
                 ImGui::PopID();

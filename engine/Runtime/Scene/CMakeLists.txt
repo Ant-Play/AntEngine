@@ -5,6 +5,9 @@ add_library(AntScene STATIC
   Public/ActorHandle.h
   Public/CameraComponent.h
   Public/DirectionalLightComponent.h
+  Public/LightingSettings.h
+  Public/SkyLightComponent.h
+  Private/LightingPropertyAccess.h
   Public/Level.h
   Public/PreparedWorldReplacement.h
   Public/SceneLifecycle.h
@@ -13,6 +16,7 @@ add_library(AntScene STATIC
   Public/SceneComponent.h
   Public/StaticMeshComponent.h
   Public/World.h
+  Public/WorldChangeJournal.h
   Public/WorldAuthoringSnapshot.h
   Public/WorldMutationBatch.h
   Private/Actor.cpp

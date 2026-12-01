@@ -152,6 +152,9 @@ namespace Ant::Editor
                                                    std::string_view source, fs::path path,
                                                    bool recovery)
     {
+        const auto prefabs = ValidatePrefabAssets(document.GetDocument());
+        if (!prefabs)
+            return prefabs;
         const auto sceneId = document.GetDocument().m_SceneId;
         auto selection = sceneId == m_SceneId ? Selection() : Id{};
         const auto& actors = document.GetDocument().m_Actors;
@@ -310,6 +313,9 @@ namespace Ant::Editor
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto snapshot = validated.GetValue().GetDocumentSnapshot();
+        const auto prefabs = ValidatePrefabAssets(*snapshot);
+        if (!prefabs)
+            return prefabs;
         const auto sceneId = validated.GetValue().GetDocument().m_SceneId;
         if (install)
             asset.m_Id = Ant::Asset::AssetId::Persistent(sceneId).GetValue();
@@ -656,7 +662,9 @@ namespace Ant::Editor
     {
         return m_Impl->Apply(
             [&](auto& doc, auto&) {
-                return SceneEdits::WriteProperty(doc, m_Impl->Services(), id, name, value);
+                bool changed = false;
+                const auto written = SceneEdits::WriteProperty(doc, m_Impl->Services(), id, name, value, &changed);
+                return written && changed ? m_Impl->TrackPrefabProperty(doc, id, name) : written;
             },
             {id, std::string(name)});
     }

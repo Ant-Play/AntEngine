@@ -1,6 +1,7 @@
 #pragma once
 
 #include "EditorContext.h"
+#include "EditorPanelRegistry.h"
 #include "EditorSceneDocument.h"
 
 #include <filesystem>
@@ -13,7 +14,7 @@ namespace Ant::Editor
     class EditorSceneDialogs final
     {
     public:
-        enum class Intent { None, New, Open, Reopen, Recover, Close };
+        enum class Intent { None, New, Open, Reopen, Recover, Close, PlayAfterSave };
         enum class Prompt { None, OpenPath, SavePath, Changes, OfferRecovery, Error };
 
         explicit EditorSceneDialogs(EditorContext& context) : m_Context(context) {}
@@ -32,6 +33,49 @@ namespace Ant::Editor
         [[nodiscard]] std::optional<bool> TakeCloseDecision() noexcept
         {
             return std::exchange(m_CloseDecision, std::nullopt);
+        }
+
+        [[nodiscard]] const EditorScenePlayStatus& GetScenePlayStatus() const noexcept
+        {
+            return m_PlayStatus;
+        }
+
+        [[nodiscard]] bool CanRequestScenePlay() const
+        {
+            using enum EditorScenePlayPhase;
+            return !IsBusy() && m_Context.GetDocument().IsOpen() &&
+                !m_Context.GetDocument().IsTransactionActive() &&
+                m_PlayStatus.m_Phase != Queued && m_PlayStatus.m_Phase != Cooking &&
+                m_PlayStatus.m_Phase != Running;
+        }
+
+        [[nodiscard]] bool RequestScenePlay(EditorScenePlayAction action)
+        {
+            if (!CanRequestScenePlay())
+            {
+                return false;
+            }
+            m_PlayStatus = {};
+            if (action == EditorScenePlayAction::SaveAndPlay)
+            {
+                m_Intent = Intent::PlayAfterSave;
+                Save();
+            }
+            else
+            {
+                QueueScenePlay();
+            }
+            return true;
+        }
+
+        [[nodiscard]] std::optional<EditorScenePlayRequest> TakeScenePlayRequest() noexcept
+        {
+            return std::exchange(m_PlayRequest, std::nullopt);
+        }
+
+        void SetScenePlayStatus(EditorScenePlayStatus status)
+        {
+            m_PlayStatus = std::move(status);
         }
 
         void Report(const Ant::Status& status)
@@ -118,6 +162,10 @@ namespace Ant::Editor
             }
             else
             {
+                if (m_Intent == Intent::PlayAfterSave)
+                {
+                    m_PlayStatus = { EditorScenePlayPhase::Failed, status.GetError() };
+                }
                 Report(status);
             }
         }
@@ -137,9 +185,29 @@ namespace Ant::Editor
                 if (discard) doc.DiscardOwnRecovery();
                 m_CloseDecision = true;
                 break;
+            case Intent::PlayAfterSave: QueueScenePlay(); break;
             case Intent::None: break;
             }
             m_OpenPath.clear();
+        }
+
+        void QueueScenePlay()
+        {
+            const auto& path = m_Context.GetDocument().GetPath();
+            if (path.empty())
+            {
+                m_PlayStatus = { EditorScenePlayPhase::Failed, "Use Save and Play to choose a scene path." };
+                return;
+            }
+            const auto& project = m_Context.GetProjectContext();
+            const auto scene = project.MakeAssetPath(path);
+            if (!scene.IsValid())
+            {
+                m_PlayStatus = { EditorScenePlayPhase::Failed, scene.GetErrorMessage() };
+                return;
+            }
+            m_PlayRequest.emplace(EditorScenePlayRequest{ project.GetProjectFile(), scene.m_Path });
+            m_PlayStatus = { EditorScenePlayPhase::Queued, "Scene queued for cooking" };
         }
 
         EditorContext& m_Context;
@@ -148,5 +216,7 @@ namespace Ant::Editor
         std::filesystem::path m_OpenPath;
         std::string m_Error;
         std::optional<bool> m_CloseDecision;
+        std::optional<EditorScenePlayRequest> m_PlayRequest;
+        EditorScenePlayStatus m_PlayStatus;
     };
 }

@@ -15,6 +15,8 @@ namespace Ant::Asset
         Material,
         Texture,
         Scene,
+        Script,
+        Prefab,
     };
 
     [[nodiscard]] const char* AssetTypeToString(AssetType type) noexcept;

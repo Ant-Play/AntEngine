@@ -1,6 +1,10 @@
 #include "EditorContext.h"
+#include "EditorSceneDialogs.h"
 
 #include "Actor.h"
+#include "PrefabDocument.h"
+#include "DirectionalLightComponent.h"
+#include "SkyLightComponent.h"
 #include "SceneComponent.h"
 #include "SceneDocument.h"
 #include "StaticMeshComponent.h"
@@ -51,6 +55,123 @@ namespace
         return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     }
 } // namespace
+
+TEST_CASE("Saved scene play uses the active savepoint and Save and Play saves first", "[Editor][Play]")
+{
+    using namespace Ant::Editor;
+    DocumentProject fixture;
+    auto& doc = fixture.context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto original = ReadFile(fixture.startup);
+    Succeeds(doc.RenameActor(doc.GetSelectedActorId(), "Edited before play"));
+    REQUIRE(doc.IsDirty());
+
+    EditorSceneDialogs dialogs(fixture.context);
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::PlaySaved));
+    CHECK(dialogs.GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Queued);
+    CHECK_FALSE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
+    const auto savedPlay = dialogs.TakeScenePlayRequest();
+    REQUIRE(savedPlay);
+    CHECK(fs::equivalent(savedPlay->m_ProjectFile, fixture.file));
+    CHECK(savedPlay->m_Scene.ToString() == "asset://Game/Scenes/Startup.antscene");
+    CHECK(doc.IsDirty());
+    CHECK(ReadFile(fixture.startup) == original);
+    CHECK_FALSE(dialogs.TakeScenePlayRequest());
+
+    dialogs.SetScenePlayStatus({ EditorScenePlayPhase::Cooking, "Cooking" });
+    CHECK_FALSE(dialogs.CanRequestScenePlay());
+    dialogs.SetScenePlayStatus({ EditorScenePlayPhase::Running, "Playing" });
+    CHECK_FALSE(dialogs.CanRequestScenePlay());
+    dialogs.SetScenePlayStatus({ EditorScenePlayPhase::Completed, "Finished" });
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
+    CHECK_FALSE(doc.IsDirty());
+    CHECK(ReadFile(fixture.startup).find("Edited before play") != std::string::npos);
+    CHECK(dialogs.TakeScenePlayRequest().has_value());
+}
+
+TEST_CASE("Save and Play waits for a successful Save As and respects cancellation", "[Editor][Play]")
+{
+    using namespace Ant::Editor;
+    DocumentProject fixture;
+    auto& doc = fixture.context.GetDocument();
+    Succeeds(doc.New());
+    Succeeds(doc.CreateActor("Untitled test"));
+    EditorSceneDialogs dialogs(fixture.context);
+
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
+    CHECK(dialogs.GetPrompt() == EditorSceneDialogs::Prompt::SavePath);
+    CHECK_FALSE(dialogs.TakeScenePlayRequest());
+    dialogs.Cancel();
+    CHECK(dialogs.GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Idle);
+    CHECK(doc.GetPath().empty());
+    CHECK_FALSE(dialogs.TakeScenePlayRequest());
+
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
+    dialogs.SaveAs(fixture.root / "OutsideContent.antscene");
+    CHECK(dialogs.GetPrompt() == EditorSceneDialogs::Prompt::Error);
+    CHECK(dialogs.GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Failed);
+    CHECK_FALSE(dialogs.TakeScenePlayRequest());
+    dialogs.Cancel();
+
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
+    dialogs.SaveAs(fixture.root / "Content/Scenes/SavedForPlay.antscene");
+    CHECK(dialogs.GetPrompt() == EditorSceneDialogs::Prompt::None);
+    const auto request = dialogs.TakeScenePlayRequest();
+    REQUIRE(request);
+    CHECK(request->m_Scene.ToString() == "asset://Game/Scenes/SavedForPlay.antscene");
+    CHECK(fs::is_regular_file(doc.GetPath()));
+    CHECK_FALSE(doc.IsDirty());
+}
+
+TEST_CASE("Lighting controls round-trip and older scene-v2 lights get opt-in defaults", "[Editor][Lighting][M15]")
+{
+    using namespace Ant;
+    using namespace Ant::Serialization;
+    DocumentProject fixture;
+    auto& context=fixture.context;
+    auto& doc=context.GetDocument();
+    Succeeds(doc.New());
+    Succeeds(doc.CreateActor("Environment"));
+    const auto actorId=doc.GetSelectedActorId();
+    Succeeds(doc.AddComponent(actorId,"DirectionalLightComponent"));
+    Succeeds(doc.AddComponent(actorId,"SkyLightComponent"));
+    const auto& objects=context.GetWorld().GetSceneObjectRegistry();
+    auto* actor=objects.ResolveActor(actorId).m_Actor;
+    REQUIRE(actor);
+    const auto sunId=actor->GetComponent<Scene::DirectionalLightComponent>()->GetSceneObjectId();
+    const auto skyId=actor->GetComponent<Scene::SkyLightComponent>()->GetSceneObjectId();
+    Succeeds(doc.SetProperty(sunId,"CastShadows",Reflection::PropertyValue::FromBool(true)));
+    Succeeds(doc.SetProperty(sunId,"ShadowResolution",Reflection::PropertyValue::FromUInt64(1024)));
+    CHECK_FALSE(doc.SetProperty(sunId,"ShadowResolution",Reflection::PropertyValue::FromUInt64(117)));
+    Succeeds(doc.SetProperty(skyId,"Intensity",Reflection::PropertyValue::FromFloat(.75f)));
+    Succeeds(doc.Undo());
+    Succeeds(doc.Redo());
+    Succeeds(doc.SaveAs(fixture.root/"Content/Scenes/Lighting.antscene"));
+    Succeeds(doc.Reopen());
+    actor=objects.ResolveActor(actorId).m_Actor;
+    REQUIRE(actor);
+    REQUIRE(actor->GetComponent<Scene::DirectionalLightComponent>()->GetLightingSettings().m_Resolution==1024);
+    CHECK(actor->GetComponent<Scene::SkyLightComponent>()->GetLightingSettings().m_Intensity==.75f);
+    SceneValidationServices services{&context.GetTypeRegistry(),&context.GetActorTypeCatalog()};
+    auto snapshot=CaptureSceneDocument(context.GetWorld(),doc.GetSceneId(),services);
+    REQUIRE(snapshot.HasValue());
+    auto old=snapshot.GetValue().GetDocument();
+    for(auto& component:old.m_Actors.front().m_Components)
+        if(component.m_TypeName=="DirectionalLightComponent")
+            std::erase_if(component.m_Properties,[](const auto& p){return p.m_Name=="CastShadows" || p.m_Name.starts_with("Shadow");});
+    auto upgraded=ValidateSceneDocument(std::move(old),services);
+    REQUIRE(upgraded.HasValue());
+    for(const auto& component:upgraded.GetValue().GetDocument().m_Actors.front().m_Components)
+        if(component.m_TypeName=="DirectionalLightComponent")
+        {
+            auto field=std::ranges::find(component.m_Properties,std::string("CastShadows"),&ScenePropertyRecord::m_Name);
+            REQUIRE(field!=component.m_Properties.end());
+            CHECK_FALSE(field->m_Value.AsBool());
+            auto resolution=std::ranges::find(component.m_Properties,std::string("ShadowResolution"),&ScenePropertyRecord::m_Name);
+            REQUIRE(resolution!=component.m_Properties.end());
+            CHECK(resolution->m_Value.AsUInt64()==512);
+        }
+}
 
 TEST_CASE("Editor document preserves authored identity, selection, history and disk savepoints",
           "[Editor][Document]")
@@ -287,4 +408,71 @@ TEST_CASE("Two editor sessions cannot overwrite a newer scene save", "[Editor][D
                 .GetSceneObjectRegistry()
                 .ResolveActor(first.GetSelectedActorId())
                 .m_Actor->GetDebugLabel() == "First writer");
+}
+
+TEST_CASE("Prefab apply and history publish disk, registry, and cached asset together",
+          "[Editor][Document][Prefab]")
+{
+    using namespace Ant::Asset;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto path = fixture.root / "Content/Prefab.antprefab";
+    Succeeds(doc.CreatePrefab(path, doc.GetSelectedActorId()));
+    const auto logical = AssetPath::Parse("asset://Game/Prefab.antprefab").GetValue();
+    const auto& registry = context.GetAssetRegistry();
+    const auto* data = registry.FindByPath(logical);
+    REQUIRE(data);
+    const auto prefab = AssetReference::FromIdAndPath(data->m_Id, logical, AssetType::Prefab);
+    const auto before = ReadFile(path);
+    REQUIRE(registry.GetDependencies(logical).size() == 2);
+
+    Succeeds(doc.PlacePrefab(prefab));
+    const auto actor = doc.GetSelectedActorId();
+    auto& objects = context.GetWorld().GetSceneObjectRegistry();
+    const auto component = objects.ResolveActor(actor).m_Actor->GetRootComponent()->GetSceneObjectId();
+    Succeeds(doc.SetProperty(component, "Material",
+        Ant::Reflection::PropertyValue::FromAssetReference("")));
+    REQUIRE(doc.GetPrefabInstance(actor)->m_Overrides.size() == 1);
+    auto& manager = context.GetAssetManager();
+    const auto handle = manager.FindLoadedHandle(logical);
+    REQUIRE(handle.IsValid());
+    const auto loaded = manager.GetLoadedCount();
+    Succeeds(doc.ApplyPrefabOverride(component, "Material"));
+    CHECK(registry.GetDependencies(logical).size() == 1);
+    REQUIRE(manager.ResolvePrefabDocument(handle));
+    CHECK(manager.ResolvePrefabDocument(handle)->m_Revision == 2);
+    CHECK(manager.GetLoadedCount() == loaded);
+    CHECK(doc.GetPrefabInstance(actor)->m_Overrides.empty());
+    const auto after = ReadFile(path);
+    REQUIRE(before != after);
+
+    const auto active = objects.ResolveActor(actor).m_Actor;
+    const auto revision = registry.GetRevision();
+    {
+        std::ofstream changed(path, std::ios::binary | std::ios::app);
+        changed << ' ';
+    }
+    REQUIRE_FALSE(doc.Undo());
+    CHECK(ReadFile(path) == after + ' ');
+    CHECK(objects.ResolveActor(actor).m_Actor == active);
+    CHECK(doc.GetSelectedActorId() == actor);
+    CHECK(doc.CanUndo());
+    CHECK_FALSE(doc.CanRedo());
+    CHECK(registry.GetRevision() == revision);
+    CHECK(manager.GetLoadedCount() == loaded);
+    {
+        std::ofstream restored(path, std::ios::binary | std::ios::trunc);
+        restored << after;
+    }
+    Succeeds(doc.Undo());
+    CHECK(ReadFile(path) == before);
+    CHECK(registry.GetDependencies(logical).size() == 2);
+    CHECK(manager.ResolvePrefabDocument(handle)->m_Revision == 1);
+    CHECK(doc.GetPrefabInstance(actor)->m_Overrides.size() == 1);
+    Succeeds(doc.Redo());
+    CHECK(ReadFile(path) == after);
+    CHECK(registry.GetDependencies(logical).size() == 1);
+    CHECK(manager.ResolvePrefabDocument(handle)->m_Revision == 2);
 }

@@ -2,6 +2,7 @@
 
 #include <Windows.h>
 
+#include <limits>
 #include <stdexcept>
 
 namespace Ant::D3D12
@@ -39,13 +40,26 @@ namespace Ant::D3D12
         }
 
         ThrowIfFailed(m_Fence->SetEventOnCompletion(value, m_EventHandle), "SetEventOnCompletion");
-        WaitForSingleObject(m_EventHandle, INFINITE);
+        if (WaitForSingleObject(m_EventHandle, INFINITE) != WAIT_OBJECT_0)
+        {
+            throw std::runtime_error("WaitForSingleObject failed for D3D12 fence");
+        }
+    }
+
+    void D3D12Fence::ValidateCanSignal() const
+    {
+        if (m_NextValue == std::numeric_limits<std::uint64_t>::max())
+        {
+            throw std::overflow_error("D3D12 fence values exhausted");
+        }
     }
 
     std::uint64_t D3D12Fence::Signal(ID3D12CommandQueue* commandQueue)
     {
-        const std::uint64_t value = m_NextValue++;
+        ValidateCanSignal();
+        const std::uint64_t value = m_NextValue;
         ThrowIfFailed(commandQueue->Signal(m_Fence.Get(), value), "Signal D3D12 fence");
+        ++m_NextValue;
         m_LastSignaledValue = value;
         return value;
     }

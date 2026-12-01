@@ -21,6 +21,7 @@ namespace Ant::Editor
         MaterialDocument,
         SceneDocument,
         TextureDocument,
+        PrefabDocument,
     };
 
     struct EditorAssetEntry

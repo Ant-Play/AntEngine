@@ -1,0 +1,790 @@
+{
+  "Actors": [
+    {
+      "Components": [
+        {
+          "Id": "2804b5d4-ad5b-4ad4-a143-7ede1551f3ed",
+          "Owner": "99fe0679-2a2c-463e-9cdf-16b67956dcec",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  0.89399312531744424,
+                  0.29047597471245057,
+                  0.0,
+                  0.0,
+                  -0.29047597471245057,
+                  0.89399312531744424,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.93999999999999995,
+                  0.0,
+                  -0.64000000000000001,
+                  0.0,
+                  0.46999999999999997,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Meshes/Crate.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Materials/Ceramic.antmat"
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "bf1c443b-2ca0-41a5-98cd-2b0e752909fb",
+          "Owner": "99fe0679-2a2c-463e-9cdf-16b67956dcec",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "ScriptName",
+              "Type": "String",
+              "Value": "asset://Game/Scripts/Pulse.antscript"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ScriptComponent"
+        }
+      ],
+      "Id": "99fe0679-2a2c-463e-9cdf-16b67956dcec",
+      "Label": "Crate",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Crate"
+        }
+      ],
+      "RootComponent": "2804b5d4-ad5b-4ad4-a143-7ede1551f3ed",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "0747d075-ef30-4df5-804c-7da261c667da",
+          "Owner": "9251f983-12b5-48c0-9874-c384da2e6bee",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  0.67217790707798519,
+                  -0.2580249236726162,
+                  0.0,
+                  0.0,
+                  0.2580249236726162,
+                  0.67217790707798519,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.71999999999999997,
+                  0.0,
+                  0.64000000000000001,
+                  -0.12,
+                  0.35999999999999999,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Meshes/Crate.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Materials/Metal.antmat"
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "f06d5c63-270e-49ec-bf5b-711cea52fe2e",
+          "Owner": "9251f983-12b5-48c0-9874-c384da2e6bee",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "ScriptName",
+              "Type": "String",
+              "Value": "asset://Game/Scripts/Pulse.antscript"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ScriptComponent"
+        }
+      ],
+      "Id": "9251f983-12b5-48c0-9874-c384da2e6bee",
+      "Label": "Crate",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Crate"
+        }
+      ],
+      "RootComponent": "0747d075-ef30-4df5-804c-7da261c667da",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "b33d6a1c-74bc-4eb4-b950-b97229afeb14",
+          "Owner": "7afac12f-b2c4-4d53-9cc9-cbbac2ebbd09",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  0.90000000000000002,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.90000000000000002,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.90000000000000002,
+                  0.0,
+                  17.0,
+                  0.0,
+                  0.45000000000000001,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Meshes/Crate.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Materials/Ceramic.antmat"
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "cc50557b-1d4e-4381-b230-492681bbb087",
+          "Owner": "7afac12f-b2c4-4d53-9cc9-cbbac2ebbd09",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "ScriptName",
+              "Type": "String",
+              "Value": "asset://Game/Scripts/Pulse.antscript"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ScriptComponent"
+        }
+      ],
+      "Id": "7afac12f-b2c4-4d53-9cc9-cbbac2ebbd09",
+      "Label": "Crate",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Crate"
+        }
+      ],
+      "RootComponent": "b33d6a1c-74bc-4eb4-b950-b97229afeb14",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "7c52b446-6d8b-46c9-83be-4940749c3a8a",
+          "Owner": "dbac0c24-88e7-45b9-89c1-65cc6bdee1e6",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  3.7000000000000002,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  2.2000000000000002,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.14999999999999999,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -0.074999999999999997,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Meshes/Crate.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                0.200000003,
+                0.239999995,
+                0.280000001,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        }
+      ],
+      "Id": "dbac0c24-88e7-45b9-89c1-65cc6bdee1e6",
+      "Label": "Crate",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Display plinth"
+        }
+      ],
+      "RootComponent": "7c52b446-6d8b-46c9-83be-4940749c3a8a",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "36d6d604-57a5-4af3-b1ce-0032dcc238d6",
+          "Owner": "86d095bb-3d33-48e1-973c-ce42df950c07",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -0.4383711467890774,
+                  0.89879404629916693,
+                  0.0,
+                  0.0,
+                  -0.89879404629916693,
+                  -0.4383711467890774,
+                  0.0,
+                  0.0,
+                  3.6000000000000001,
+                  2.1499999999999999,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "f12699e7-ca15-432d-b36a-8d96d984405c",
+          "Owner": "86d095bb-3d33-48e1-973c-ce42df950c07",
+          "Parent": "36d6d604-57a5-4af3-b1ce-0032dcc238d6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "FieldOfViewYDegrees",
+              "Type": "Double",
+              "Value": 48.0
+            },
+            {
+              "Name": "AspectRatio",
+              "Type": "Double",
+              "Value": 1.7777777777777777
+            },
+            {
+              "Name": "NearClipPlane",
+              "Type": "Double",
+              "Value": 0.10000000000000001
+            },
+            {
+              "Name": "FarClipPlane",
+              "Type": "Double",
+              "Value": 1000.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "CameraComponent"
+        }
+      ],
+      "Id": "86d095bb-3d33-48e1-973c-ce42df950c07",
+      "Label": "Camera",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Camera"
+        }
+      ],
+      "RootComponent": "36d6d604-57a5-4af3-b1ce-0032dcc238d6",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "90270dcd-a7a6-484d-8595-dc4e60ce9eb9",
+          "Owner": "04641aa7-5e04-4c9a-8419-051af9ae6cd8",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -0.49997500187484389,
+                  0.44997750168735934,
+                  0.73996300277476856,
+                  0.0,
+                  -0.44997750168735934,
+                  0.59506074139493936,
+                  -0.66590011415054395,
+                  0.0,
+                  -0.73996300277476856,
+                  -0.66590011415054395,
+                  -0.095035743269783257,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "bc003ff3-b09d-4b4b-a32c-31015779a6cd",
+          "Owner": "04641aa7-5e04-4c9a-8419-051af9ae6cd8",
+          "Parent": "90270dcd-a7a6-484d-8595-dc4e60ce9eb9",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "CastShadows",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "ShadowResolution",
+              "Type": "UInt64",
+              "Value": 1024
+            },
+            {
+              "Name": "ShadowBias",
+              "Type": "Float",
+              "Value": 0.00100000005
+            },
+            {
+              "Name": "ShadowSlopeBias",
+              "Type": "Float",
+              "Value": 0.00200000009
+            },
+            {
+              "Name": "ShadowNormalBias",
+              "Type": "Float",
+              "Value": 0.0
+            },
+            {
+              "Name": "Enabled",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "Color",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                1.0,
+                1.0,
+                1.0
+              ]
+            },
+            {
+              "Name": "Intensity",
+              "Type": "Float",
+              "Value": 3.4000001
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "DirectionalLightComponent"
+        }
+      ],
+      "Id": "04641aa7-5e04-4c9a-8419-051af9ae6cd8",
+      "Label": "Sun",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Sun"
+        }
+      ],
+      "RootComponent": "90270dcd-a7a6-484d-8595-dc4e60ce9eb9",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "9ef62407-2d0b-4eb7-87fe-a841ed324fc8",
+          "Owner": "4618172b-b6dd-41a7-8fa9-b269207be349",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "a053bfe9-0057-44c0-bc9f-7bbe061ec1e9",
+          "Owner": "4618172b-b6dd-41a7-8fa9-b269207be349",
+          "Parent": "9ef62407-2d0b-4eb7-87fe-a841ed324fc8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "SkyColor",
+              "Type": "LinearColor",
+              "Value": [
+                0.602999985,
+                0.602999985,
+                0.602999985,
+                1.0
+              ]
+            },
+            {
+              "Name": "GroundColor",
+              "Type": "LinearColor",
+              "Value": [
+                0.115000002,
+                0.115000002,
+                0.115000002,
+                1.0
+              ]
+            },
+            {
+              "Name": "Intensity",
+              "Type": "Float",
+              "Value": 0.449999988
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SkyLightComponent"
+        }
+      ],
+      "Id": "4618172b-b6dd-41a7-8fa9-b269207be349",
+      "Label": "Environment",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Environment"
+        }
+      ],
+      "RootComponent": "9ef62407-2d0b-4eb7-87fe-a841ed324fc8",
+      "Type": "Actor"
+    }
+  ],
+  "ComponentOrder": [
+    "2804b5d4-ad5b-4ad4-a143-7ede1551f3ed",
+    "bf1c443b-2ca0-41a5-98cd-2b0e752909fb",
+    "0747d075-ef30-4df5-804c-7da261c667da",
+    "f06d5c63-270e-49ec-bf5b-711cea52fe2e",
+    "b33d6a1c-74bc-4eb4-b950-b97229afeb14",
+    "cc50557b-1d4e-4381-b230-492681bbb087",
+    "7c52b446-6d8b-46c9-83be-4940749c3a8a",
+    "36d6d604-57a5-4af3-b1ce-0032dcc238d6",
+    "f12699e7-ca15-432d-b36a-8d96d984405c",
+    "90270dcd-a7a6-484d-8595-dc4e60ce9eb9",
+    "bc003ff3-b09d-4b4b-a32c-31015779a6cd",
+    "9ef62407-2d0b-4eb7-87fe-a841ed324fc8",
+    "a053bfe9-0057-44c0-bc9f-7bbe061ec1e9"
+  ],
+  "FileVersion": 2,
+  "PrefabInstances": [
+    {
+      "Actor": "99fe0679-2a2c-463e-9cdf-16b67956dcec",
+      "Asset": "AssetRef(Id=68fbfc84-9703-4ebe-9fe5-c1dfe2135af8, Path=asset://Game/Scenes/Crate.antprefab, Type=Prefab)",
+      "FileVersion": 1,
+      "Mapping": {
+        "0f2da53e-d539-4d82-9f90-a6f4fae705fb": "99fe0679-2a2c-463e-9cdf-16b67956dcec",
+        "b82ca5fc-0b2e-4914-9ddc-2a67402441b5": "2804b5d4-ad5b-4ad4-a143-7ede1551f3ed",
+        "bb7b109f-4b75-4c5f-a605-c5950edb74c3": "bf1c443b-2ca0-41a5-98cd-2b0e752909fb"
+      },
+      "Overrides": [
+        {
+          "Object": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+          "Property": "RelativeTransform"
+        }
+      ],
+      "Revision": 1
+    },
+    {
+      "Actor": "9251f983-12b5-48c0-9874-c384da2e6bee",
+      "Asset": "AssetRef(Id=68fbfc84-9703-4ebe-9fe5-c1dfe2135af8, Path=asset://Game/Scenes/Crate.antprefab, Type=Prefab)",
+      "FileVersion": 1,
+      "Mapping": {
+        "0f2da53e-d539-4d82-9f90-a6f4fae705fb": "9251f983-12b5-48c0-9874-c384da2e6bee",
+        "b82ca5fc-0b2e-4914-9ddc-2a67402441b5": "0747d075-ef30-4df5-804c-7da261c667da",
+        "bb7b109f-4b75-4c5f-a605-c5950edb74c3": "f06d5c63-270e-49ec-bf5b-711cea52fe2e"
+      },
+      "Overrides": [
+        {
+          "Object": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+          "Property": "Material"
+        },
+        {
+          "Object": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+          "Property": "RelativeTransform"
+        }
+      ],
+      "Revision": 1
+    },
+    {
+      "Actor": "7afac12f-b2c4-4d53-9cc9-cbbac2ebbd09",
+      "Asset": "AssetRef(Id=68fbfc84-9703-4ebe-9fe5-c1dfe2135af8, Path=asset://Game/Scenes/Crate.antprefab, Type=Prefab)",
+      "FileVersion": 1,
+      "Mapping": {
+        "0f2da53e-d539-4d82-9f90-a6f4fae705fb": "7afac12f-b2c4-4d53-9cc9-cbbac2ebbd09",
+        "b82ca5fc-0b2e-4914-9ddc-2a67402441b5": "b33d6a1c-74bc-4eb4-b950-b97229afeb14",
+        "bb7b109f-4b75-4c5f-a605-c5950edb74c3": "cc50557b-1d4e-4381-b230-492681bbb087"
+      },
+      "Overrides": [
+        {
+          "Object": "b82ca5fc-0b2e-4914-9ddc-2a67402441b5",
+          "Property": "RelativeTransform"
+        }
+      ],
+      "Revision": 1
+    }
+  ],
+  "SceneId": "3003aa35-14b6-4307-83a2-02c8bf3d6690"
+}

@@ -1,5 +1,6 @@
 #include "MaterialRenderResource.h"
 
+#include "Logging/Log.h"
 #include "MaterialAsset.h"
 #include "TextureAsset.h"
 
@@ -7,17 +8,22 @@
 
 namespace Ant::Render
 {
+    ANT_DEFINE_LOG_CATEGORY_STATIC(LogMaterialResource, Log, VeryVerbose);
+
     namespace
     {
+        constexpr std::array SlotNames{"Albedo", "Normal", "ORM"};
+        constexpr std::array SlotFlags{Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
+            Ant::RHI::MaterialBindingFlags::HasNormalTexture, Ant::RHI::MaterialBindingFlags::HasOrmTexture};
+        constexpr std::array BindingSlots{&Ant::RHI::MaterialBinding::m_BaseColor,
+            &Ant::RHI::MaterialBinding::m_Normal, &Ant::RHI::MaterialBinding::m_Orm};
+        static_assert(SlotNames.size() == Ant::Asset::MaterialTextureSlots.size());
+
         Ant::RHI::Format ToRHIFormat(Ant::Asset::TexturePixelFormat format) noexcept
         {
-            switch (format)
-            {
-            case Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm:
-                return Ant::RHI::Format::R8G8B8A8Unorm;
-            default:
-                return Ant::RHI::Format::Unknown;
-            }
+            return format == Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm
+                ? Ant::RHI::Format::R8G8B8A8Unorm
+                : Ant::RHI::Format::Unknown;
         }
     }
 
@@ -27,7 +33,7 @@ namespace Ant::Render
         std::uint64_t revision,
         std::string debugName)
     {
-        return Init(device, material, nullptr, revision, std::move(debugName));
+        return Init(device, material, MaterialTextureSet{}, revision, std::move(debugName));
     }
 
     bool MaterialRenderResource::Init(
@@ -37,12 +43,93 @@ namespace Ant::Render
         std::uint64_t revision,
         std::string debugName)
     {
-        return InitFromData(
-            device,
-            material.GetBaseColor(),
-            albedoTexture,
-            revision,
-            std::move(debugName));
+        return Init(device, material, MaterialTextureSet{.m_Albedo = albedoTexture}, revision, std::move(debugName));
+    }
+
+    bool MaterialRenderResource::Init(
+        Ant::RHI::IRHIDevice& device,
+        const Ant::Asset::MaterialAsset& material,
+        const MaterialTextureSet& textures,
+        std::uint64_t revision,
+        std::string debugName)
+    {
+        const std::array sources{textures.m_Albedo, textures.m_Normal, textures.m_Orm};
+        const auto& surface = material.GetSurfaceParameters();
+        ResourceData data;
+        data.m_BaseColor = material.GetBaseColor();
+        data.m_Revision = revision;
+        data.m_Binding.m_Metallic = surface.m_Metallic;
+        data.m_Binding.m_Roughness = surface.m_Roughness;
+        data.m_Binding.m_NormalScale = surface.m_NormalScale;
+        data.m_Binding.m_Emissive[0] = surface.m_Emissive.R();
+        data.m_Binding.m_Emissive[1] = surface.m_Emissive.G();
+        data.m_Binding.m_Emissive[2] = surface.m_Emissive.B();
+
+        for (const auto slot : Ant::Asset::MaterialTextureSlots)
+        {
+            const auto index = static_cast<std::size_t>(slot);
+            const auto* texture = sources[index];
+            if (texture == nullptr)
+            {
+                const auto& reference = material.GetTextureReference(slot);
+                if (reference.IsValid())
+                {
+                    ANT_LOG(LogMaterialResource, Warning, "{}: missing {} texture {}",
+                        debugName, SlotNames[index], reference.ToSerializedString());
+                    data.m_BaseColor = Ant::Math::LinearColor(1.0f, 0.0f, 1.0f, 1.0f);
+                    data.m_Binding.m_Emissive[0] = 1.0f;
+                    data.m_Binding.m_Emissive[1] = 0.0f;
+                    data.m_Binding.m_Emissive[2] = 1.0f;
+                }
+                continue;
+            }
+
+            const Ant::RHI::TextureDesc textureDesc{
+                .m_Width = texture->GetWidth(),
+                .m_Height = texture->GetHeight(),
+                .m_Format = ToRHIFormat(texture->GetFormat()),
+                .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+                .m_DebugName = texture->GetDebugName().empty()
+                    ? debugName + "." + SlotNames[index] : texture->GetDebugName(),
+            };
+            const Ant::RHI::TextureInitialData initialData{
+                .m_Data = texture->GetPixels().data(),
+                .m_SizeInBytes = static_cast<std::uint64_t>(texture->GetPixels().size()),
+                .m_RowPitchInBytes = texture->GetRowPitchInBytes(),
+            };
+            auto& resource = data.m_Textures[index];
+            resource = device.CreateTexture(textureDesc, &initialData);
+            if (resource == nullptr || resource->GetDefaultShaderResourceView() == nullptr)
+            {
+                return false;
+            }
+            (data.m_Binding.*BindingSlots[index]).m_View = resource->GetDefaultShaderResourceView();
+            data.m_Binding.m_Flags = data.m_Binding.m_Flags | SlotFlags[index];
+        }
+
+        if (data.m_Binding.m_Flags != Ant::RHI::MaterialBindingFlags::None)
+        {
+            data.m_Sampler = device.CreateSampler(Ant::RHI::SamplerDesc{
+                .m_Filter = Ant::RHI::SamplerFilter::Linear,
+                .m_AddressU = Ant::RHI::SamplerAddressMode::Wrap,
+                .m_AddressV = Ant::RHI::SamplerAddressMode::Wrap,
+                .m_DebugName = debugName + ".Sampler",
+            });
+            if (data.m_Sampler == nullptr)
+            {
+                return false;
+            }
+            for (const auto member : BindingSlots)
+            {
+                auto& binding = data.m_Binding.*member;
+                if (binding.m_View != nullptr)
+                {
+                    binding.m_Sampler = data.m_Sampler.get();
+                }
+            }
+        }
+
+        return Publish(device, std::move(data), std::move(debugName));
     }
 
     bool MaterialRenderResource::InitFallback(
@@ -51,78 +138,24 @@ namespace Ant::Render
         std::uint64_t revision,
         std::string debugName)
     {
-        return InitFromData(
-            device,
-            baseColor,
-            nullptr,
-            revision,
-            std::move(debugName));
+        ResourceData data;
+        data.m_BaseColor = baseColor;
+        data.m_Revision = revision;
+        return Publish(device, std::move(data), std::move(debugName));
     }
 
-    bool MaterialRenderResource::InitFromData(
-        Ant::RHI::IRHIDevice& device,
-        Ant::Math::LinearColor baseColor,
-        const Ant::Asset::TextureAsset* albedoTexture,
-        std::uint64_t revision,
-        std::string debugName)
+    bool MaterialRenderResource::Publish(
+        Ant::RHI::IRHIDevice& device, ResourceData data, std::string debugName)
     {
-        Ant::UniquePtr<Ant::RHI::IRHITexture> stagedTexture;
-        Ant::UniquePtr<Ant::RHI::IRHISampler> stagedSampler;
-        if (albedoTexture != nullptr)
-        {
-            const Ant::RHI::TextureDesc textureDesc{
-                .m_Width = albedoTexture->GetWidth(),
-                .m_Height = albedoTexture->GetHeight(),
-                .m_Format = ToRHIFormat(albedoTexture->GetFormat()),
-                .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
-                .m_DebugName = albedoTexture->GetDebugName().empty()
-                    ? debugName + ".Albedo"
-                    : albedoTexture->GetDebugName(),
-            };
-            const Ant::RHI::TextureInitialData initialData{
-                .m_Data = albedoTexture->GetPixels().data(),
-                .m_SizeInBytes = static_cast<std::uint64_t>(albedoTexture->GetPixels().size()),
-                .m_RowPitchInBytes = albedoTexture->GetRowPitchInBytes(),
-            };
-            stagedTexture = device.CreateTexture(textureDesc, &initialData);
-            if (stagedTexture == nullptr)
-            {
-                return false;
-            }
-
-            stagedSampler = device.CreateSampler(Ant::RHI::SamplerDesc{
-                .m_Filter = Ant::RHI::SamplerFilter::Linear,
-                .m_AddressU = Ant::RHI::SamplerAddressMode::Wrap,
-                .m_AddressV = Ant::RHI::SamplerAddressMode::Wrap,
-                .m_DebugName = debugName + ".AlbedoSampler",
-            });
-            if (stagedSampler == nullptr)
-            {
-                return false;
-            }
-        }
-
         SetDebugName(std::move(debugName));
         ReleaseResource();
-        m_StagedBaseColor = baseColor;
-        m_StagedRevision = revision;
-        m_StagedAlbedoTexture = std::move(stagedTexture);
-        m_StagedAlbedoSampler = std::move(stagedSampler);
-        if (!InitResource(device))
-        {
-            m_StagedAlbedoSampler.reset();
-            m_StagedAlbedoTexture.reset();
-            m_StagedRevision = 0;
-            return false;
-        }
-
-        return true;
+        m_Staged = std::move(data);
+        return InitResource(device);
     }
 
     void MaterialRenderResource::Reset() noexcept
     {
         ReleaseResource();
-        ReleaseRHI();
     }
 
     bool MaterialRenderResource::IsValid() const noexcept
@@ -132,54 +165,35 @@ namespace Ant::Render
 
     const Ant::Math::LinearColor& MaterialRenderResource::GetBaseColor() const noexcept
     {
-        return m_BaseColor;
+        return m_Data.m_BaseColor;
     }
 
     const Ant::RHI::MaterialBinding& MaterialRenderResource::GetBinding() const noexcept
     {
-        return m_Binding;
+        return m_Data.m_Binding;
     }
 
     std::uint64_t MaterialRenderResource::GetRevision() const noexcept
     {
-        return m_Revision;
+        return m_Data.m_Revision;
     }
 
     bool MaterialRenderResource::HasAlbedoTexture() const noexcept
     {
         return Ant::RHI::HasMaterialBindingFlag(
-            m_Binding.m_Flags,
-            Ant::RHI::MaterialBindingFlags::HasAlbedoTexture);
+            m_Data.m_Binding.m_Flags, Ant::RHI::MaterialBindingFlags::HasAlbedoTexture);
     }
 
     bool MaterialRenderResource::InitRHI(Ant::RHI::IRHIDevice&)
     {
-        m_BaseColor = m_StagedBaseColor;
-        m_Revision = m_StagedRevision;
-        m_AlbedoTexture = std::move(m_StagedAlbedoTexture);
-        m_AlbedoSampler = std::move(m_StagedAlbedoSampler);
-        m_Binding = {};
-        if (m_AlbedoTexture != nullptr)
-        {
-            m_Binding = Ant::RHI::MaterialBinding{
-                .m_BaseColor = Ant::RHI::SampledTextureBinding{
-                    .m_View = m_AlbedoTexture->GetDefaultShaderResourceView(),
-                    .m_Sampler = m_AlbedoSampler.get(),
-                },
-                .m_Flags = Ant::RHI::MaterialBindingFlags::HasAlbedoTexture,
-            };
-        }
+        m_Data = std::move(m_Staged);
+        m_Staged = {};
         return true;
     }
 
     void MaterialRenderResource::ReleaseRHI() noexcept
     {
-        m_Binding = {};
-        m_Revision = 0;
-        m_AlbedoSampler.reset();
-        m_AlbedoTexture.reset();
-        m_StagedAlbedoSampler.reset();
-        m_StagedAlbedoTexture.reset();
-        m_StagedRevision = 0;
+        m_Data = {};
+        m_Staged = {};
     }
 }

@@ -3,8 +3,18 @@
 #include <array>
 #include <charconv>
 #include <iomanip>
-#include <random>
 #include <sstream>
+#include <stdexcept>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#else
+#include <random>
+#endif
 
 namespace Ant
 {
@@ -49,20 +59,19 @@ namespace Ant
 
     Guid Guid::NewGuid()
     {
-        std::random_device randomDevice;
-        std::mt19937_64 generator(randomDevice());
-        std::uniform_int_distribution<std::uint32_t> distribution;
-
-        Guid guid;
-        do
-        {
-            guid.m_A = distribution(generator);
-            guid.m_B = distribution(generator);
-            guid.m_C = distribution(generator);
-            guid.m_D = distribution(generator);
-        } while (guid.IsZero());
-
-        return guid;
+        std::array<std::uint32_t, 4> words{};
+#if defined(_WIN32)
+        const NTSTATUS status = BCryptGenRandom(nullptr, reinterpret_cast<PUCHAR>(words.data()),
+            static_cast<ULONG>(sizeof(words)), BCRYPT_USE_SYSTEM_PREFERRED_RNG);
+        if (!BCRYPT_SUCCESS(status)) throw std::runtime_error("system random source failed to generate a GUID");
+#else
+        thread_local std::random_device entropy;
+        std::uniform_int_distribution<std::uint32_t> sample;
+        for (auto& word : words) word = sample(entropy);
+#endif
+        // Preserve all 122 random bits outside the UUID version and variant fields.
+        return {words[0], (words[1] & 0xffff0fffu) | 0x00004000u,
+            (words[2] & 0x3fffffffu) | 0x80000000u, words[3]};
     }
 
     Result<Guid, std::string> Guid::Parse(std::string_view text)

@@ -3,7 +3,7 @@
 namespace Ant::Render
 {
     bool BasePassProcessor::Submit(
-        Ant::RHI::IRHICommandList& commandList,
+        Ant::RHI::IRHIGraphicsEncoder& commandList,
         const ViewUniformData& viewUniformData,
         const ForwardLightUniformData& forwardLightUniformData,
         const MeshBatch& batch) const
@@ -21,13 +21,17 @@ namespace Ant::Render
         if (batch.m_Material != nullptr)
         {
             primitiveUniformData.m_MaterialBaseColor = batch.m_Material->m_BaseColor;
-            primitiveUniformData.m_Flags = batch.m_Material->m_Flags;
+            primitiveUniformData.m_Flags |= batch.m_Material->m_Flags;
             materialBinding = batch.m_Material->m_Binding;
         }
         uniformData.m_Primitive = primitiveUniformData.ToRHI();
+        const auto draw = batch.m_Mesh->ToDrawMeshDesc();
+        commandList.SetGraphicsPipeline(Ant::RHI::GraphicsPipeline::Surface);
         commandList.SetMeshUniformData(uniformData);
         commandList.SetMaterialBinding(materialBinding);
-        commandList.DrawMesh(batch.m_Mesh->ToDrawMeshDesc());
+        commandList.BindVertexBuffer(*draw.m_VertexBuffer, draw.m_VertexStrideInBytes, draw.m_VertexCount);
+        commandList.BindIndexBuffer(*draw.m_IndexBuffer, draw.m_IndexFormat);
+        commandList.DrawIndexed(draw.m_IndexCount, draw.m_StartIndex, draw.m_BaseVertex);
         return true;
     }
 }

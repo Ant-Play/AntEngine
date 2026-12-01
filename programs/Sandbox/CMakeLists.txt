@@ -31,7 +31,10 @@ if(WIN32)
   )
 endif()
 
-ant_configure_target(AntSandbox)
+ant_configure_program(AntSandbox)
+if(WIN32)
+  ant_stage_builtin_shaders(AntSandbox)
+endif()
 
 if(ANT_BUILD_TESTS)
   set(ANT_MEMORY_SUMMARY_OUTPUT_REGEX
@@ -170,7 +173,7 @@ endif()
         "-DANT_SMOKE_EXPECTED_FRAMES=3"
         "-DANT_SMOKE_EXPECTED_PRESENTED=3"
         "-DANT_SMOKE_EXPECTED_DRAWS=6"
-        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        "-DANT_SMOKE_EXPECTED_PASSES=6"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 
@@ -207,7 +210,7 @@ if(NOT EXISTS "${metrics_path}")
   message(FATAL_ERROR "Normal proof metrics were not written\n${output}")
 endif()
 file(READ "${metrics_path}" metrics)
-if(NOT metrics MATCHES "success=true")
+if(NOT metrics MATCHES "encoding=world-normal-rgb-snorm" OR NOT metrics MATCHES "success=true")
   message(FATAL_ERROR "Normal proof metrics did not pass\n${metrics}\n${output}")
 endif()
 message(STATUS "${output}")
@@ -217,7 +220,7 @@ message(STATUS "${output}")
       NAME AntSandboxD3D12NormalProof
       COMMAND "${CMAKE_COMMAND}"
         "-DANT_NORMAL_PROOF_EXECUTABLE=$<TARGET_FILE:AntSandbox>"
-        "-DANT_NORMAL_PROOF_CAPTURE=${PROJECT_SOURCE_DIR}/out/validation/foundation-closure/nonuniform-normal.ppm"
+        "-DANT_NORMAL_PROOF_CAPTURE=${CMAKE_CURRENT_BINARY_DIR}/normal-proof/$<CONFIG>/nonuniform-normal.ppm"
         -P "${CMAKE_CURRENT_BINARY_DIR}/VerifyNormalProof.cmake"
     )
 

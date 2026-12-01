@@ -12,6 +12,8 @@ namespace Ant::Serialization
     [[nodiscard]] Ant::Asset::AssetDependencyExtractorRegistrationResult RegisterSceneDependencyExtractor(
         Ant::Asset::AssetRegistry& registry,
         SceneValidationServices services);
+    [[nodiscard]] Ant::Asset::AssetDependencyExtractorRegistrationResult RegisterMaterialDependencyExtractor(
+        Ant::Asset::AssetRegistry& registry);
 
     [[nodiscard]] SceneDocumentPreparationResult PrepareSceneAssetDocument(
         std::span<const std::byte> bytes,

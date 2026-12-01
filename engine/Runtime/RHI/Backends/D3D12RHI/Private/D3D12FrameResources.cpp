@@ -98,10 +98,27 @@ namespace Ant::D3D12
         return m_TransientUniformAllocator;
     }
 
+    void D3D12FrameContext::RetainSubmittedResources(
+        std::vector<ComPtr<ID3D12Resource>>& resources,
+        std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps) noexcept
+    {
+        m_SubmittedResources.swap(resources);
+        m_SubmittedAttachmentHeaps.swap(attachmentHeaps);
+    }
+
+    void D3D12FrameContext::ReleaseSubmittedResources() noexcept
+    {
+        m_SubmittedResources.clear();
+        m_SubmittedAttachmentHeaps.clear();
+    }
+
     void D3D12FrameContext::ResetForRecording()
     {
         ThrowIfFailed(m_CommandAllocator->Reset(), "Reset D3D12 frame command allocator");
+        ReleaseSubmittedResources();
         m_TransientUniformAllocator.Reset();
+        m_ShaderResourceDescriptors.Reset();
+        m_SamplerDescriptors.Reset();
     }
 
     D3D12FrameResourceRing::D3D12FrameResourceRing(
@@ -112,7 +129,7 @@ namespace Ant::D3D12
         m_FrameContexts.reserve(frameCount);
         for (std::size_t frameIndex = 0; frameIndex < frameCount; ++frameIndex)
         {
-            m_FrameContexts.push_back(std::make_unique<D3D12FrameContext>(device));
+            m_FrameContexts.push_back(std::make_shared<D3D12FrameContext>(device));
         }
     }
 
@@ -127,11 +144,11 @@ namespace Ant::D3D12
         return m_State.GetLastSubmittedFenceValue();
     }
 
-    D3D12FrameContext& D3D12FrameResourceRing::Acquire(std::uint64_t completedFenceValue)
+    std::shared_ptr<D3D12FrameContext> D3D12FrameResourceRing::Acquire(std::uint64_t completedFenceValue)
     {
         const std::size_t frameIndex = m_State.Acquire(completedFenceValue);
-        D3D12FrameContext& frameContext = *m_FrameContexts[frameIndex];
-        frameContext.ResetForRecording();
+        auto frameContext = m_FrameContexts[frameIndex];
+        frameContext->ResetForRecording();
         return frameContext;
     }
 

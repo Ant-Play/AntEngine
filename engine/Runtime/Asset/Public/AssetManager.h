@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssetHandle.h"
+#include "RenderAssetResolver.h"
 #include "AssetImporter.h"
 #include "AssetRegistry.h"
 #include "Handles/HandleTable.h"
@@ -28,7 +29,7 @@ namespace Ant::Asset
         [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }
     };
 
-    class AssetManager final
+    class AssetManager final : public IRenderAssetResolver
     {
     public:
         AssetManager(
@@ -49,10 +50,12 @@ namespace Ant::Asset
 
         // Resolve returns an owning reference that may outlive this manager. Asset payloads
         // must not retain or dereference a non-owning AssetManager pointer after its lifetime.
-        [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept;
-        [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept;
-        [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept override;
+        [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept override;
+        [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept override;
         [[nodiscard]] Ant::SharedPtr<const Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<const Ant::Serialization::PrefabDocument> ResolvePrefabDocument(AssetHandle handle) const noexcept;
+        [[nodiscard]] Ant::SharedPtr<const Ant::Script::ScriptProgram> ResolveScriptProgram(AssetHandle handle) const noexcept;
         [[nodiscard]] AssetHandle FindLoadedHandle(const AssetPath& path) const noexcept;
         [[nodiscard]] AssetReference GetAssetReference(AssetHandle handle) const;
 
@@ -84,7 +87,7 @@ namespace Ant::Asset
         void RetireLedgerForTeardown(AssetAcquisitionLedger&& ledger) noexcept;
         [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
-        [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept;
+        [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept override;
         // Test-only state inspection; production ownership behavior remains unchanged.
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
         [[nodiscard]] bool SetReferenceCountForTesting(

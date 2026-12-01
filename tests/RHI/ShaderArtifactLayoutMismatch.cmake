@@ -1,0 +1,52 @@
+if(NOT DEFINED CASE_DIR OR NOT DEFINED SHADER_SOURCE_DIR OR NOT DEFINED SHADER_TOOL OR NOT DEFINED CASE)
+  message(FATAL_ERROR "shader artifact mismatch test is missing a required parameter")
+endif()
+
+file(MAKE_DIRECTORY "${CASE_DIR}")
+file(COPY "${SHADER_SOURCE_DIR}/" DESTINATION "${CASE_DIR}")
+
+set(shader "${CASE_DIR}/BasePass.ash")
+if(CASE STREQUAL "constant")
+  set(shader "${CASE_DIR}/MeshUniforms.ash")
+  set(original "float4 BoundsExtent;")
+  set(changed "uint4 BoundsExtent;")
+  set(field "MeshPrimitiveUniformData.BoundsExtent")
+elseif(CASE STREQUAL "resource")
+  set(original "OrmTexture : register(t2)")
+  set(changed "OrmTexture : register(t4)")
+  set(field "resource.OrmTexture")
+elseif(CASE STREQUAL "vertex")
+  set(original "float2 UV : TEXCOORD0")
+  set(changed "float2 UV : TEXCOORD2")
+  set(field "input.TEXCOORD.0")
+elseif(CASE STREQUAL "permutation")
+  set(original "#if ANT_TEXTURED_BASE_COLOR")
+  set(changed "#if !ANT_TEXTURED_BASE_COLOR")
+  set(field "resource.AlbedoTexture")
+elseif(CASE STREQUAL "compute")
+  set(shader "${CASE_DIR}/BufferFill.ash")
+  set(original "numthreads(64, 1, 1)")
+  set(changed "numthreads(32, 1, 1)")
+  set(field "threads")
+else()
+  message(FATAL_ERROR "unknown shader artifact mismatch case ${CASE}")
+endif()
+
+file(READ "${shader}" source)
+string(REPLACE "${original}" "${changed}" modified "${source}")
+if(source STREQUAL modified)
+  message(FATAL_ERROR "test mutation did not change ${shader}")
+endif()
+file(WRITE "${shader}" "${modified}")
+
+execute_process(
+  COMMAND "${SHADER_TOOL}" "${CASE_DIR}" "${CASE_DIR}/Invalid.ashlib"
+  RESULT_VARIABLE result
+  OUTPUT_VARIABLE output
+  ERROR_VARIABLE error
+)
+string(FIND "${error}" "shader artifact layout mismatch" failure)
+string(FIND "${error}" "${field}" diagnostic)
+if(result EQUAL 0 OR failure EQUAL -1 OR diagnostic EQUAL -1)
+  message(FATAL_ERROR "expected ${field} layout rejection. Exit ${result}\n${output}\n${error}")
+endif()

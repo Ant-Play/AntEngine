@@ -4,6 +4,7 @@
 #include "PropertyInfo.h"
 #include "PropertyFlags.h"
 #include "SceneReflection.h"
+#include "SceneComponent.h"
 #include "TypeInfo.h"
 #include "TypeRegistry.h"
 
@@ -74,6 +75,11 @@ namespace Ant::Script
         return m_Registry;
     }
 
+    void ScriptContext::ReportError(std::string message) const
+    {
+        m_Diagnostics.AddError(std::move(message));
+    }
+
     Ant::Scene::Actor* ScriptContext::GetOwner() const noexcept
     {
         return m_Component.GetOwner();
@@ -91,6 +97,16 @@ namespace Ant::Script
         {
             typeName = "Actor";
             return owner;
+        }
+
+        if (targetName == "Root")
+        {
+            if (auto* root = owner->GetRootComponent())
+            {
+                typeName = Ant::Scene::GetComponentReflectionTypeName(*root);
+                return root;
+            }
+            return nullptr;
         }
 
         void* target = nullptr;

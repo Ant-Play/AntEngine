@@ -31,6 +31,7 @@ namespace Ant::Asset
             case AssetType::Material:
             case AssetType::Texture:
             case AssetType::Scene:
+            case AssetType::Prefab:
                 return true;
             case AssetType::Unknown:
             default:

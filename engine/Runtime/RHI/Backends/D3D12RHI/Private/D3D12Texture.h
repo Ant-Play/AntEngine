@@ -23,7 +23,7 @@ namespace Ant::D3D12
     {
     public:
         D3D12ShaderVisibleDescriptorLease(
-            D3D12Device& owner,
+            std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> owner,
             D3D12ShaderVisibleDescriptor descriptor);
         ~D3D12ShaderVisibleDescriptorLease();
 
@@ -33,12 +33,10 @@ namespace Ant::D3D12
         D3D12ShaderVisibleDescriptorLease& operator=(D3D12ShaderVisibleDescriptorLease&&) = delete;
 
         D3D12ShaderVisibleDescriptor GetDescriptor() const noexcept;
-        void MarkUsedByFence(std::uint64_t fenceValue) noexcept;
 
     private:
-        D3D12Device* m_Owner = nullptr;
+        std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> m_Owner;
         D3D12ShaderVisibleDescriptor m_Descriptor{};
-        std::uint64_t m_LastUseFenceValue = 0;
     };
 
     class D3D12Sampler final : public Ant::RHI::IRHISampler
@@ -63,13 +61,10 @@ namespace Ant::D3D12
 
         const Ant::RHI::IRHITexture& GetTexture() const noexcept override;
         std::string_view GetDebugName() const noexcept override;
-        D3D12_GPU_DESCRIPTOR_HANDLE GetGpuDescriptor() const noexcept;
         D3D12_CPU_DESCRIPTOR_HANDLE GetCpuDescriptor() const noexcept;
         void WriteDescriptor(
             ID3D12Device* device,
             D3D12_CPU_DESCRIPTOR_HANDLE destination) const;
-        D3D12ShaderVisibleDescriptor GetDescriptor() const noexcept;
-        std::shared_ptr<D3D12ShaderVisibleDescriptorLease> GetDescriptorLease() const noexcept;
 
     private:
         const D3D12Texture& m_Texture;
@@ -100,8 +95,13 @@ namespace Ant::D3D12
         void SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept override;
 
         ID3D12Resource* GetResource() const noexcept;
+        std::shared_ptr<D3D12ResourceAccessState> GetAccessState() const noexcept;
+        const D3D12CommandQueue* GetOwnerQueue() const noexcept;
         ComPtr<ID3D12Resource> GetResourceRef() const;
         D3D12_CPU_DESCRIPTOR_HANDLE GetRenderTargetView() const;
+        D3D12_CPU_DESCRIPTOR_HANDLE GetDepthStencilView() const;
+        ID3D12DescriptorHeap* GetAttachmentDescriptorHeap() const noexcept;
+        Ant::RHI::UploadDependency GetUploadDependency() const noexcept override;
         D3D12DepthBuffer& GetOrCreateDepthBuffer(const Ant::RHI::DepthAttachmentDesc& desc);
         DXGI_FORMAT GetFormat() const noexcept;
         std::uint32_t GetWidth() const noexcept;
@@ -117,6 +117,7 @@ namespace Ant::D3D12
         void CreateResource(bool bNeedsInitialUpload);
         void UploadInitialData(const Ant::RHI::TextureInitialData& initialData);
         void CreateRenderTargetView();
+        void CreateDepthStencilView();
         void CreateShaderResourceView();
         void FreeShaderResourceView() noexcept;
 
@@ -125,13 +126,14 @@ namespace Ant::D3D12
         D3D12Device* m_DescriptorOwner = nullptr;
         ComPtr<ID3D12Resource> m_Resource;
         ComPtr<ID3D12DescriptorHeap> m_RtvHeap;
+        ComPtr<ID3D12DescriptorHeap> m_DsvHeap;
         D3D12DepthBuffer m_DepthBuffer;
         Ant::RHI::TextureDesc m_Desc;
         std::unique_ptr<D3D12ShaderResourceView> m_DefaultShaderResourceView;
         std::uint32_t m_RtvDescriptorSize = 0;
         DXGI_FORMAT m_Format = DXGI_FORMAT_UNKNOWN;
-        D3D12_RESOURCE_STATES m_CurrentState = D3D12_RESOURCE_STATE_COMMON;
-        Ant::RHI::ResourceAccess m_CurrentAccess = Ant::RHI::ResourceAccess::Unknown;
+        std::shared_ptr<D3D12ResourceAccessState> m_State = std::make_shared<D3D12ResourceAccessState>();
+        std::uint64_t m_UploadFence = 0;
         bool m_bHasRenderTargetView = false;
     };
 }

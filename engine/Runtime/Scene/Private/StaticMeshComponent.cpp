@@ -63,6 +63,7 @@ namespace Ant::Scene
 
         m_StaticMeshHandle = staticMeshHandle;
         AdvanceRevision(m_StaticMeshRevision);
+        NotifyDerivedComponentChanged();
     }
 
     std::uint64_t StaticMeshComponent::GetStaticMeshRevision() const noexcept
@@ -116,6 +117,7 @@ namespace Ant::Scene
 
         m_MaterialHandle = materialHandle;
         AdvanceRevision(m_MaterialRevision);
+        NotifyDerivedComponentChanged();
     }
 
     const Ant::Math::LinearColor& StaticMeshComponent::GetMaterialBaseColor() const noexcept
