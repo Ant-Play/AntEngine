@@ -54,6 +54,15 @@ M16   Script/Game Runtime And Cook/Stage
 
 The order matters. Project and asset identity must exist before editor documents can reliably save references. M10 editor documents, transactions, and Scene v2 persistence must exist before Prefab-lite grows. RenderGraph/RHI cleanup should happen before PBR, shadows, and renderer-scene scale-up. Script/game runtime should come after assets, scenes, and basic rendering have stable contracts.
 
+Two audit gates refine this sequence without creating new milestones:
+
+- **M9 Pre-Merge Gate:** project/process failure propagation, strict project and metadata JSON, lossless metadata, staged registry refresh, transactional asset loads, and optional asset-reference round trips must close before the M9 branch merges.
+- **Post-M9 Foundation Closure Gate:** after M9 merges and before M10 starts, close transactional scene loading, bounded Memory/Log/TypeRegistry behavior, the existing inspector-undo identity bug, zero-extent resize, normal transforms, and authoritative smoke results.
+
+The executable task sequence and exact proof commands live in [Milestone 9 Audit Hardening And Foundation Closure](../superpowers/plans/2026-07-10-m9-audit-hardening-and-foundation-closure.md).
+
+These gates repair contracts already exposed by the current engine. They do not implement M10 EditorDocument transactions, M11 stable authored identity/prefabs, M12 graph/RHI expansion, or M13 shader/PBR infrastructure ahead of their milestones.
+
 ## Milestone 9.0: Core Foundation
 
 ### Goal
@@ -70,6 +79,13 @@ categories, startup log commands, a log redirector, structured log fields,
 local diagnostics reports, and AntEditor diagnostics panels. This is a deeper
 follow-up to the Core foundation. It does not replace Milestone 9 Project And
 AssetRegistry-lite.
+
+Audit status on 2026-07-10: M9.0 remains historically closed, but its implemented
+surface has bounded-overhead and lifetime follow-ups. The Post-M9 Foundation
+Closure Gate must prove release/counters-only memory behavior, exception-safe
+tracking recursion, bounded log storage, and stable/frozen TypeRegistry nodes
+before M10 builds more systems on those contracts. This is closure debt, not a
+new foundation milestone.
 
 ### UE Reference
 
@@ -446,6 +462,9 @@ Copy the separation between asset metadata, loaded asset objects, and soft refer
 - Loaded cache: `AssetManager` owns loaded runtime assets and returns handles or references, not raw shared pointer conventions.
 - Editor asset browser: show registry results, type, path, id, load state, and simple rescan.
 - Serialization hook: scene/material references should serialize asset identity, not process-local pointers.
+- Descriptor and metadata schemas: parse one strict JSON representation with explicit versions, typed required fields, duplicate-field rejection, forward-compatible unknown fields, and file/JSON-path diagnostics.
+- Metadata persistence: load and save asset id, type, tags, and dependencies without semantic loss; the registry snapshot also preserves the normalized source path inferred from the content root; file replacement publishes only a completely written and validated sidecar.
+- Registry and load transactions: build refreshes and dependency loads in staging state, publish only valid snapshots, and roll back every cache/reference acquisition made by a failed request.
 
 ### Boundaries
 
@@ -453,6 +472,7 @@ Copy the separation between asset metadata, loaded asset objects, and soft refer
 - `Asset` may depend on Core, Project, Reflection/Serialization where needed.
 - Scene may store asset references, but Asset should not depend on Scene.
 - Renderer consumes loaded renderable assets through Asset/Scene boundaries, not by scanning project folders.
+- Project, registry, and asset-load validation must complete before mutating ProjectContext, the published AssetRegistry snapshot, or the loaded-asset cache.
 
 ### Non-Goals
 
@@ -468,6 +488,10 @@ Copy the separation between asset metadata, loaded asset objects, and soft refer
 - Unit tests for asset id/path parse, compare, and serialization.
 - Asset registry tests with a fake content tree.
 - Asset manager tests for load, cache hit, release/unload, missing asset, and wrong type.
+- Schema tests for malformed, duplicate, missing, wrong-typed, overflowed, escaped, unsupported-version, and unknown JSON fields with path-qualified diagnostics.
+- Metadata load-save-load tests preserve ids, types, tags, and dependencies; registry rescans preserve normalized source paths; fatal rescans preserve the previous registry snapshot.
+- Scene and material load-save-load tests cover both `None` and persistent asset references and prove resolved runtime handles never replace serialized identity.
+- Dependency-load fault injection proves failed and cyclic loads restore loaded count, cache keys, handles, and reference counts to their pre-load state.
 - AntEditor smoke opens a sample project and lists assets.
 - Sandbox can load a mesh/material/texture by asset reference rather than hard-coded demo construction.
 
@@ -477,6 +501,14 @@ Copy the separation between asset metadata, loaded asset objects, and soft refer
 - Asset browser data comes from the registry, not hard-coded demo lists.
 - Runtime scene/material references can point at assets by persistent identity.
 - Missing or invalid assets produce useful diagnostics through `AntLog 2.0`.
+- Invalid project or metadata input never publishes partial project, registry, or loaded-cache state and produces a non-zero program exit where startup cannot continue.
+- Supported metadata and optional asset references survive load-save-load without semantic loss.
+
+### Integration Gate Before Milestone 10
+
+- Complete the M9 Pre-Merge Gate in the M9 feature worktree and prove valid plus invalid project process behavior before merging.
+- After fast-forwarding M9, complete the Post-M9 Foundation Closure Gate on the resulting `master` before beginning M10 document/transaction implementation.
+- Do not use this gate to pull full M10 transactions, M11 persistence, M12 RHI 2.0, or M13 shader infrastructure forward.
 
 ## Milestone 10: Editor Document And Transaction
 
@@ -527,12 +559,16 @@ Copy the idea that editor operations should be commands/transactions over a docu
 - Lifecycle gate: Open, New, Reopen, project switch, and OS close share one Allow/Cancel/Defer continuation protocol.
 - Panel integration: hierarchy, inspector, asset browser, and viewport manipulator mutate the model through commands/transactions.
 - Save prompts and failure paths: keep document dirty on failed save, log useful errors, and avoid losing user changes.
+- Transaction binding: every record captures one owning document id/revision, stable actor/component generations, property identity, and explicit before/after values.
+- Transaction invalidation: reject or clear history after document close/reload, world replacement, object-generation reuse, or incompatible reflected-property schema changes.
+- Structural transactions: create/delete/attach/detach records own serializable snapshots and deterministic reference remapping rather than captured UI or object pointers.
 
 ### Boundaries
 
 - Editor transactions operate on reflected properties and document object handles, not raw UI pointers.
 - Runtime Scene should not depend on AntEditor transaction types.
 - DebugUI/ImGui panels are views/adapters. They should not own authoritative editor state.
+- Each TransactionStack belongs to exactly one EditorDocument; cross-document undo and runtime-global editor transaction state are invalid.
 
 ### Non-Goals
 
@@ -548,6 +584,8 @@ Copy the idea that editor operations should be commands/transactions over a docu
 - Unit tests for selection identity after hierarchy mutation.
 - Unit tests for transaction push, undo, redo, squash/grouping, and redo invalidation after a new edit.
 - Unit and process tests for deterministic Scene v2 migration/round-trip, object lifetime, storage fault injection, cooperative writers, recovery, and Save As publication.
+- Tests reject transactions targeting another document, a reloaded world, a reused object generation, or an incompatible property schema; failed commands leave document state and both stacks unchanged.
+- Delete-undo-redo restores hierarchy, references, selection, dirty state, and asset assignments without dangling targets.
 - AntEditor smoke can open a sample project scene, change a transform/property, undo, redo, save, and reopen.
 - The same temporary-project smoke covers structural and asset edits on NullRHI and D3D12 with exact render counters and validation enabled.
 - Logging captures failed document operations with file path and reason.
@@ -559,6 +597,7 @@ Copy the idea that editor operations should be commands/transactions over a docu
 - Dirty state is trustworthy.
 - Save/reopen uses deterministic Scene v2, supported-backend atomic storage, and project paths rather than demo-only construction.
 - Failed open, replay, save, recovery, or close decisions preserve authoritative in-memory/disk state or enter an explicit recovery-required state.
+- Every undo record is bound to one live document and stable object/property identity, and stale records fail without mutation.
 
 ## Milestone 11: Prefab-lite
 
@@ -595,6 +634,10 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 - Apply and revert: validate and transactionally apply selected instance overrides without weakening M10 document guarantees.
 - Prefab-specific migration: version template/override data without changing the Scene v2 baseline.
 - Editor commands: create prefab from selection, place prefab, apply selected override, revert selected override.
+- Transactional scene load: parse, validate, instantiate, attach, and resolve references in a staging world; replace the active document world only after every phase succeeds.
+- Load diagnostics: report duplicate ids, attachment cycles, unknown types, invalid domain values, unresolved required references, and unsupported versions with file/object/component/property context.
+- Atomic save: validate the complete serialized snapshot, write through a sibling temporary file, and replace the target only after the full write succeeds.
+- M11 generalization: carry the Foundation Closure's atomic current-schema load forward to stable authored ids, attachments, version migration, unknown-field policy, and prefab data instead of replacing it with a second load path.
 
 ### Boundaries
 
@@ -602,6 +645,8 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 - Scene owns runtime object/component lifetime.
 - Editor owns authoring commands and presentation.
 - Prefab runtime should not require editor modules.
+- WorldSerializer produces either a complete staged world or diagnostics; SceneDocument owns the final swap and the resulting selection, dirty-state, and transaction-history changes.
+- Failed asset resolution releases staged acquisitions and cannot publish the staging world.
 
 ### Non-Goals
 
@@ -616,6 +661,8 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 
 - Unit tests for prefab template identity, create, instantiate, override diff, apply, revert, and prefab-version migration.
 - Unit tests for missing template assets, stale template-object mappings, invalid overrides, and transactional rollback.
+- Fault-injection tests fail during parse, object creation, attachment, property decode, reference resolution, and asset load while the active world and loaded-asset counts remain unchanged.
+- Save-load-save covers duplicate ids, cycles, unknown fields/types, required versus optional references, and deterministic semantic output.
 - AntEditor smoke creates a scene, saves it, reopens it, creates a prefab, places it, edits an override, and reopens again.
 
 ### Done When
@@ -623,6 +670,7 @@ Copy the distinction between authored templates and placed instances. Avoid impl
 - Prefab instances retain stable template relationships and explicit overrides across save/reopen.
 - Apply/revert and prefab migration preserve the M10 document, transaction, identity, and storage guarantees.
 - Prefab-lite supports practical reuse without dragging in a full Blueprint system.
+- Scene load is all-or-nothing: success publishes one fully resolved world; failure leaves the current document unchanged and leak-free.
 
 ## Milestone 12: RenderGraph And RHI 2.0
 
@@ -662,6 +710,12 @@ Copy explicit pass dependencies, imported/exported resources, and validation. Av
 - Graph debugging: dump pass/resource list, states, dependencies, and final imported/exported resources.
 - NullRHI coverage: validate contracts without requiring GPU output.
 - Editor viewport integration: graph handles offscreen viewport, UI composition, and swap-chain presentation without special-case ordering hacks.
+- Command contract: replace renderer-specific RHI calls with capability-limited graphics/compute/copy encoders for pass scope, pipeline/resource binding, vertex/index input, draw/dispatch/copy, and debug labels. Graph execution and RHI queues, not pass callbacks, own submission and fences.
+- Graph handle identity: opaque handles carry resource kind, slot, generation, and graph execution epoch so stale, wrong-kind, and cross-graph use fails before command recording.
+- State authority: imported resources declare initial access and exports declare final access; while registered, RenderGraph is the sole transition authority.
+- Persistent resource sharing: define Asset/Renderer/RHI ownership through graph import, command submission, last-consuming fence, and deferred deletion.
+- Descriptor paging and upload: separate persistent descriptors from per-frame shader-visible pages and use bounded, fence-tracked upload pages rather than per-resource blocking submissions.
+- Upload visibility: a resource may enter graph read/write declarations only after its upload completion fence is declared satisfied or imported as an explicit dependency.
 
 ### Boundaries
 
@@ -670,6 +724,8 @@ Copy explicit pass dependencies, imported/exported resources, and validation. Av
 - D3D12RHI implements native translation and deferred deletion.
 - Renderer builds graph passes but should not know D3D12 native details.
 - DebugUI consumes final texture handles through an adapter, not through graph internals.
+- Renderer and RenderCore record only common RHI commands; D3D12 handles, ImGui backend ownership, and native downcasts remain below dedicated backend/adaptor boundaries.
+- A graph-local handle is borrowed for one execution and cannot be cached as a persistent RHI resource handle.
 
 ### Non-Goals
 
@@ -683,6 +739,9 @@ Copy explicit pass dependencies, imported/exported resources, and validation. Av
 
 - RenderCore tests for pass ordering, missing dependency errors, resource lifetime validation, import/export, and graph dump.
 - RHI tests for resource transition descriptions and descriptor rules.
+- NullRHI rejects commands outside declared pass/encoder scope and rejects stale, wrong-kind, cross-builder, and undeclared resource access.
+- D3D12 tests force descriptor-page rollover, exhaustion, delayed-fence reuse, multi-page uploads, and producer destruction before GPU completion.
+- Backend conformance keeps zero-extent suspension and restore semantics identical while preserving the Post-M9 closure contract.
 - NullRHI render smoke proves graph contracts.
 - D3D12 render smoke proves barriers and resource lifetime under real backend.
 - AntEditor render smoke proves viewport composition still works.
@@ -692,6 +751,8 @@ Copy explicit pass dependencies, imported/exported resources, and validation. Av
 - Renderer frames are graph-driven with explicit resources and pass dependencies.
 - RHI transitions are not scattered as ad hoc backend-only logic.
 - Graph validation catches common misuse before backend crashes.
+- Graph handles cannot alias across executions, and one documented owner is authoritative for every resource transition.
+- Shared-resource, descriptor-page, and queued-upload lifetime survives rollover and delayed fences without corruption or unbounded growth.
 
 ## Milestone 13: Shader Binding And PBR-lite
 
@@ -731,6 +792,9 @@ Copy the shader-parameter discipline and material-resource separation. Avoid cop
 - Permutation hygiene: keep initial permutations small and explicit.
 - Pipeline state cache: basic keying for shader, vertex layout, render target format, depth state, blend/raster state.
 - Error/fallback path: missing shader or texture produces visible fallback material and a useful log.
+- Shader artifacts: compile declared entry points/permutations before runtime into versioned bytecode plus source/include/define/compiler hashes and reflected binding metadata.
+- Layout contract: compare constant-buffer, resource-slot, and vertex-input layout hashes with C++ parameter schemas during artifact generation; mismatches are build errors.
+- Runtime loading: accept only compatible artifact keys/versions; implicit runtime compilation is disabled outside an explicit developer mode.
 
 ### Boundaries
 
@@ -738,6 +802,7 @@ Copy the shader-parameter discipline and material-resource separation. Avoid cop
 - RenderCore owns shader abstractions and parameter binding contracts.
 - Renderer owns runtime render resources and draw policy.
 - RHI owns descriptor and pipeline state creation.
+- RenderCore owns artifact format, reflection, keys, and layout validation; build tooling produces artifacts, M16 stages them, and RHI consumes validated bytecode/layouts.
 
 ### Non-Goals
 
@@ -752,8 +817,11 @@ Copy the shader-parameter discipline and material-resource separation. Avoid cop
 
 - Unit tests for material parameter defaults, serialization, and asset references.
 - Shader binding tests for parameter layout and missing binding validation.
+- Build tests intentionally introduce constant-buffer, resource-slot, vertex-layout, and permutation-key mismatches and require artifact generation to fail with field-qualified diagnostics.
+- Runtime smoke renders with shader source and compiler unavailable and rejects missing, corrupt, or incompatible artifacts according to the fallback policy.
 - NullRHI tests for descriptor/pipeline contracts where possible.
 - D3D12 smoke renders textured and normal-mapped geometry.
+- D3D12 visual proof includes a non-uniformly scaled lit mesh whose normal transform is validated independently of its position transform.
 - AntEditor displays material assignment and visible fallback material for missing assets.
 
 ### Done When
@@ -761,6 +829,7 @@ Copy the shader-parameter discipline and material-resource separation. Avoid cop
 - A scene can use authored material assets with textures.
 - Shader bindings are explicit and validated.
 - The renderer produces a stable PBR-lite result rather than demo-only color output.
+- Every supported shader permutation is generated and layout-validated before application launch; runtime cannot silently bind stale bytecode to an incompatible C++ layout.
 
 ## Milestone 14: Visibility And Renderer Scene
 
@@ -797,6 +866,8 @@ Copy the separation between game/editor world data and renderer scene data. Avoi
 - Dirty update flow: transform changes, mesh/material changes, visibility/enabled changes, and destruction.
 - Editor integration: selection outline or selected-object debug pass should use renderer ids, not scene traversal hacks.
 - Diagnostics: counters for primitive count, visible count, culled count, update count, and stale proxy checks.
+- Scale budget: check in a fixed-seed Release fixture with 10,000 primitives, 256 lights, two views, and a 1% dirty set; record p50/p95 sync, culling, visible-list time, steady-state allocations, and proxy bytes on a documented reference machine.
+- Budget artifact: check in the configuration, hardware/driver identity, warm-up count, sample count, p95 thresholds, allocation ceiling, proxy-byte ceiling, and measurement command used to freeze the M14 budget.
 
 ### Boundaries
 
@@ -804,6 +875,7 @@ Copy the separation between game/editor world data and renderer scene data. Avoi
 - Renderer scene owns render-facing proxy data.
 - Renderer scene may hold asset/render-resource handles, not editor panel pointers.
 - RHI and D3D12 stay below Renderer/RenderCore.
+- Unchanged frames must not rebuild all proxies or allocate per primitive; update cost scales with the dirty set and visibility work with primitive/view counts.
 
 ### Non-Goals
 
@@ -818,6 +890,7 @@ Copy the separation between game/editor world data and renderer scene data. Avoi
 - Unit tests for proxy add/update/remove and stale id handling.
 - Unit tests for bounds updates and frustum culling.
 - Renderer tests for stable visible list generation.
+- The fixed-seed scale test verifies identical visible ids/counters, zero stale proxies, zero steady-state allocations on unchanged frames, and no regression beyond the checked-in M14 budget artifact.
 - Sandbox and AntEditor smoke with multiple objects, camera movement, and object hide/show.
 - Debug counters visible in logs or editor diagnostics.
 
@@ -826,6 +899,7 @@ Copy the separation between game/editor world data and renderer scene data. Avoi
 - Renderer draws from `RendererScene` data, not direct ad hoc Scene traversal.
 - Visibility lists are stable and testable.
 - Editor and runtime views share the same renderer-scene path.
+- The 10k-primitive, 256-light, two-view, 1%-dirty fixture meets its checked-in Release p95 and memory ceilings, and 1% edits do not trigger full-scene rebuilds.
 
 ## Milestone 15: Shadows And Ambient Baseline
 
@@ -934,9 +1008,12 @@ Copy the lifecycle clarity and staged-content concept. Avoid copying UE's full B
 - Native binding registry: expose selected engine functions to script through explicit registration, not broad reflection access.
 - Runtime asset references: load scene, prefab, material, texture, mesh, and script references through AssetManager.
 - Play mode: AntEditor can launch a simple play session or hand off to Sandbox/AntRuntime using the current project scene.
-- Cook/stage manifest: copy or transform necessary project files into a staged directory with a manifest of asset ids, types, source paths, and staged paths.
+- Cook provenance: record source paths, import settings, and source hashes in a cook-only report that is not consumed or shipped by AntRuntime.
+- Runtime stage manifest: copy or transform necessary project files into a staged directory with asset ids, types, stage-relative paths, content hashes, and runtime dependencies; it contains no source paths.
 - Runtime content lookup: load staged assets through the manifest instead of editor content-root scanning.
 - Diagnostics: missing staged asset, script failure, startup scene missing, and lifecycle exception/error paths log clearly.
+- Hermetic stage layout: emit executable, runtime descriptor/configuration, manifest, assets, script binaries, and M13 shader artifacts under one stage root with relative, validated paths.
+- Runtime-only dependency gate: AntRuntime links no Editor/importer modules, performs no source-tree scan, and never falls back to absolute build/source paths.
 
 ### Boundaries
 
@@ -944,6 +1021,7 @@ Copy the lifecycle clarity and staged-content concept. Avoid copying UE's full B
 - Script must not depend on Renderer/RHI/Editor.
 - Cook/stage tooling can depend on editor/importer utilities if kept out of Runtime.
 - Runtime launch should not require AntEditor.
+- AntCook may read source assets and importer utilities; staged runtime may read only stage-root files and Runtime modules.
 
 ### Non-Goals
 
@@ -959,6 +1037,8 @@ Copy the lifecycle clarity and staged-content concept. Avoid copying UE's full B
 - Unit tests for lifecycle ordering and teardown.
 - Script tests for begin play/tick/end play through fake backend and real backend if present.
 - Cook/stage tests for manifest generation, missing asset detection, and staged path lookup.
+- Copy the stage outside the checkout, make repository/project source unavailable, launch from an arbitrary working directory, and verify scene/prefab/material/texture/mesh/script/shader loading.
+- Static and runtime checks fail on absolute source paths, Editor DLL dependencies, loose source reads, or manifest entries escaping the stage root.
 - Runtime smoke launches a staged sample scene and exits cleanly.
 - AntEditor can trigger or validate the staged runtime path.
 
@@ -968,6 +1048,7 @@ Copy the lifecycle clarity and staged-content concept. Avoid copying UE's full B
 - Script components participate in lifecycle through the backend boundary.
 - Staged content can be loaded without editor-only path assumptions.
 - Phase 2 has a credible bridge from editor-authored data to runtime execution.
+- The staged sample runs while the repository, project source tree, AntEditor, importers, shader sources, and shader compiler are unavailable.
 
 ## Cross-Milestone Gates
 
@@ -980,6 +1061,15 @@ git diff --check
 ```
 
 Milestone-specific gates should add focused grep checks, smoke commands, and module-boundary checks. AntEditor matters as much as Sandbox once project/editor workflows are in scope.
+
+Every milestone gate must also state which of these lanes it owns:
+
+- clean configure/build/test in Debug and at least one non-Debug configuration once the preset is introduced;
+- valid and invalid CLI/process tests with stable exit codes;
+- NullRHI contract tests plus D3D12 smoke with the debug layer enabled, where D3D12 error/corruption messages fail the lane instead of silently disabling validation;
+- explicit failure on unexpected `Fatal`/`Error` smoke records and one structured final smoke result proving completed frames/passes/draws;
+- behavioral tests through fake Application/RHI/DebugUI seams for runtime behavior; source-token guards are reserved for architectural dependency rules;
+- `git diff --check`, module-boundary checks, and retained diagnostic logs for failures.
 
 ## Phase 2 Exit Criteria
 
