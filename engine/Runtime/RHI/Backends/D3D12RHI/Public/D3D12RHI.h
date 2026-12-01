@@ -12,6 +12,7 @@ namespace Ant::D3D12
     {
         std::vector<std::uint8_t> m_Pixels;
         std::uint32_t m_RowPitchInBytes = 0;
+        std::uint32_t m_Width = 0, m_Height = 0;
     };
 
     class IImGuiD3D12Bridge
@@ -42,6 +43,7 @@ namespace Ant::D3D12
         const Ant::RHI::DeviceDesc& desc);
     [[nodiscard]] D3D12TextureReadback ReadbackTexturePixels(
         Ant::RHI::IRHITexture& texture);
+    [[nodiscard]] D3D12TextureReadback ReadbackBackBufferPixels(Ant::RHI::IRHISwapChain& swapChain);
     void RegisterD3D12Backend();
 
     inline IImGuiD3D12Bridge* GetImGuiD3D12Bridge(

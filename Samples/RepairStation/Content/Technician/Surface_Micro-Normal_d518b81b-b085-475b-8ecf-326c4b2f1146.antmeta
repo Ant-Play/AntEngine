@@ -1,0 +1,13 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+  "Tags": {
+    "AntImportKey": "texture:linear:station_normal",
+    "AntImportPayloadSHA256": "80a8367fe8c66f18f383e988c7401078ca8e44e4176d1e334e57df6dc2971a0a",
+    "AntImportSettings": "Linear",
+    "AntImportVersion": "1",
+    "DisplayName": "Surface Micro-Normal"
+  },
+  "Type": "Texture"
+}

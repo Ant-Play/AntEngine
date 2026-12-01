@@ -17,6 +17,7 @@ add_library(AntAsset STATIC
   Public/PreparedAssetRegistryUpdate.h
   Public/AntMeshLoader.h
   Public/MaterialAsset.h
+  Public/MeshSkin.h
   Public/StaticMeshAsset.h
   Public/TextureAsset.h
   Private/AssetId.cpp

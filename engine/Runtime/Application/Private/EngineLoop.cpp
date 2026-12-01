@@ -278,6 +278,12 @@ namespace Ant::Application
         return status;
     }
 
+    bool EngineLoop::OnWindowInput(IWindow& window, const InputEvent& event)
+    {
+        return m_Desc.m_Listener != nullptr && m_MainWindow.Get() == &window &&
+            m_Desc.m_Listener->OnInput(*this, window, event);
+    }
+
     NativeWindowMessageResult EngineLoop::OnRawWindowMessage(
         IWindow& window,
         void* nativeWindowHandle,

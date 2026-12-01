@@ -71,7 +71,7 @@ namespace Ant::Editor
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
 
             EditorProjectOpenResult projectOpenResult =
-                m_Context.OpenProject(m_RunMode.m_ProjectFile);
+                m_Context.OpenProject(std::filesystem::u8path(m_RunMode.m_ProjectFile));
             if (!projectOpenResult.IsValid())
             {
                 ANT_LOG(
@@ -150,14 +150,22 @@ namespace Ant::Editor
             return Ant::Status::Success();
         }
 
-        Ant::Status Tick(Ant::Application::EngineLoop& loop, double) override
+        Ant::Status Tick(Ant::Application::EngineLoop& loop, double seconds) override
         {
+            if (const auto play = m_Context.TickPlay(seconds); !play)
+            {
+                if (m_PanelRegistry) m_PanelRegistry->SetScenePlayStatus({EditorScenePlayPhase::Failed, play.GetError()});
+                ANT_LOG(LogAntEditor, Warning, "Viewport Play stopped: {}", play.GetError());
+            }
             if (m_Renderer != nullptr)
             {
                 const bool bSelectionCleared =
                     m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
                 (void)bSelectionCleared;
-                m_Renderer->SetScenePreview(m_Context.GetLightingView(), m_Context.GetSelection().GetSelectedActor());
+                m_Renderer->SetSceneWorld(&m_Context.GetViewportWorld());
+                m_Renderer->SetEditorView(m_Context.GetEditorView());
+                m_Renderer->SetScenePreview(m_Context.GetLightingView(), m_Context.IsPlaying()
+                    ? Ant::Scene::ActorHandle{} : m_Context.GetSelection().GetSelectedActor());
                 if (m_RunMode.m_bSmokeResize && m_ResizeSmokeFrame == 0)
                 {
                     m_Renderer->Resize(960, 540);
@@ -212,6 +220,7 @@ namespace Ant::Editor
             Ant::Application::IWindow&, Ant::Application::CloseRequestId request, Ant::Application::CloseReason reason) override
         {
             using Ant::Application::CloseDecision;
+            m_Context.StopPlay();
             if (!m_Context.GetDocument().IsDirty()) return CloseDecision::Allow;
             if (reason == Ant::Application::CloseReason::FatalShutdown)
             {
@@ -224,9 +233,16 @@ namespace Ant::Editor
             return CloseDecision::Defer;
         }
 
+        bool OnInput(Ant::Application::EngineLoop&, Ant::Application::IWindow&,
+                     const Ant::Application::InputEvent& event) override
+        {
+            return m_Context.HandlePlayInput(event);
+        }
+
         void OnExit(Ant::Application::EngineLoop&) override
         {
             const bool bRendererWasInitialized = m_bRendererInitialized;
+            const bool bTonemapSupported = m_Renderer && m_Renderer->SupportsHdrPostProcess();
             if (m_Renderer != nullptr)
             {
                 if (m_RunMode.m_bCaptureFrameReport && !m_Renderer->GetLastFrameReport().empty())
@@ -248,7 +264,7 @@ namespace Ant::Editor
             ANT_LOG(LogAntEditor, Display, "AntEditor shutdown complete");
             if (!m_RunMode.m_PlaySmokeScene)
             {
-                FinalizeRenderSmoke(bRendererWasInitialized);
+                FinalizeRenderSmoke(bRendererWasInitialized, bTonemapSupported);
             }
             UninstallDiagnosticsReportHandler();
         }
@@ -369,9 +385,19 @@ namespace Ant::Editor
                     ANT_LOG(LogAntEditor, Display, "Scene play phase={}: {}",
                         ScenePlayPhaseName(status.m_Phase), status.m_Message);
                 }
+                if (!m_RunMode.m_PlaySmokeScene && !status.m_TaskId.IsZero() &&
+                    (status.m_Phase == EditorScenePlayPhase::Completed || status.m_Phase == EditorScenePlayPhase::Failed ||
+                     status.m_Phase == EditorScenePlayPhase::Canceled))
+                    std::cout << "AntEditorPlayResult " << m_ScenePlayback.DescribeResult(status) << '\n';
             };
 
             report();
+            if (m_PanelRegistry->TakeScenePlayCancel())
+            {
+                m_ScenePlayback.Cancel();
+                m_PanelRegistry->SetScenePlayStatus(m_ScenePlayback.GetStatus());
+                report();
+            }
             if (const auto request = m_PanelRegistry->TakeScenePlayRequest())
             {
                 const bool smoke = m_RunMode.m_PlaySmokeScene.has_value();
@@ -422,7 +448,7 @@ namespace Ant::Editor
             return m_RunMode.m_bSmokeRender || m_RunMode.m_bSmokeResize;
         }
 
-        void FinalizeRenderSmoke(bool bRendererWasInitialized)
+        void FinalizeRenderSmoke(bool bRendererWasInitialized, bool bTonemapSupported)
         {
             if (!IsRenderSmoke() && bRendererWasInitialized && m_RunMode.m_MaxFrames > 0)
             {
@@ -446,14 +472,19 @@ namespace Ant::Editor
             const std::uint64_t expectedFrames = m_RunMode.m_bSmokeResize
                 ? (m_RunMode.m_MaxFrames >= 2 ? m_RunMode.m_MaxFrames - 2 : 0)
                 : m_RunMode.m_MaxFrames;
-            const std::uint64_t expectedDraws = expectedFrames * 2;
+            const Ant::Render::RenderDrawCounts expectedDrawCounts{
+                .m_Surface = expectedFrames * 2,
+                .m_Shadow = 0,
+                .m_Composite = bTonemapSupported ? expectedFrames : 0,
+            };
             const std::uint64_t expectedPasses = expectedFrames *
-                (m_RunMode.m_bEnableDebugUI ? 2u : 1u);
+                (1u + (m_RunMode.m_bEnableDebugUI ? 1u : 0u) + (bTonemapSupported ? 1u : 0u));
             (void)m_RenderSmokeTracker.Validate(
                 expectedFrames,
                 expectedFrames,
-                expectedDraws,
-                expectedPasses);
+                expectedDrawCounts.m_Surface + expectedDrawCounts.m_Composite,
+                expectedPasses,
+                expectedDrawCounts);
 
             m_FinalStatus = m_RenderSmokeTracker.GetStatus();
             const Ant::Render::RenderSmokeSummary& summary =

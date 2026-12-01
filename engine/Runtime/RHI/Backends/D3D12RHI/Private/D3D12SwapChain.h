@@ -1,6 +1,7 @@
 #pragma once
 
 #include "D3D12DepthBuffer.h"
+#include "D3D12RHI.h"
 #include "D3D12Helpers.h"
 
 #include "RHISwapChain.h"
@@ -27,6 +28,7 @@ namespace Ant::D3D12
         void Present(bool bEnableVSync) override;
 
         ID3D12Resource* GetCurrentBackBuffer() const;
+        [[nodiscard]] D3D12TextureReadback ReadbackBackBuffer() const;
         D3D12_CPU_DESCRIPTOR_HANDLE GetCurrentRenderTargetView() const;
         D3D12DepthBuffer& GetOrCreateDepthBuffer(const Ant::RHI::DepthAttachmentDesc& desc);
         DXGI_FORMAT GetFormat() const noexcept;

@@ -133,6 +133,9 @@ TEST_CASE("AntEditor resize smoke suspends and restores across bounded frames", 
     CHECK(listener.find("appliedResizes == 2") != std::string::npos);
     CHECK(listener.find("presentedFrames == 4") != std::string::npos);
     CHECK(listener.find("ResizeRecoveryResult program=AntEditor") != std::string::npos);
+    CHECK(listener.find(".m_Surface = expectedFrames * 2") != std::string::npos);
+    CHECK(listener.find(".m_Shadow = 0") != std::string::npos);
+    CHECK(listener.find(".m_Composite = bTonemapSupported ? expectedFrames : 0") != std::string::npos);
 
     const std::size_t resizeSmokeTest = cmake.find("NAME AntEditorD3D12ResizeSmoke");
     REQUIRE(resizeSmokeTest != std::string::npos);
@@ -140,7 +143,8 @@ TEST_CASE("AntEditor resize smoke suspends and restores across bounded frames", 
     CHECK(resizeSmokeContract.find("-DANT_SMOKE_MAX_FRAMES=6") != std::string::npos);
     CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_FRAMES=4") != std::string::npos);
     CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_PRESENTED=4") != std::string::npos);
-    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_DRAWS=8") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_DRAWS=12") != std::string::npos);
+    CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_PASSES=12") != std::string::npos);
     CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_SUSPENDED=2") != std::string::npos);
     CHECK(resizeSmokeContract.find("-DANT_SMOKE_EXPECTED_APPLIED=2") != std::string::npos);
 }

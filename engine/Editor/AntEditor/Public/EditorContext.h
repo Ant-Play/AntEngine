@@ -11,14 +11,20 @@
 #include "ForwardLightUniformData.h"
 #include "EditorSceneDocument.h"
 #include "ProjectContext.h"
+#include "RenderCamera.h"
 #include "TypeRegistry.h"
 #include "World.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
 
 #include <filesystem>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
+
+namespace Ant::Application { struct InputEvent; }
+namespace Ant::Game { class GameplaySession; }
 
 namespace Ant::Editor
 {
@@ -30,6 +36,14 @@ namespace Ant::Editor
 
         [[nodiscard]] bool IsValid() const noexcept { return m_bSuccess; }
         [[nodiscard]] const std::string& GetErrorMessage() const noexcept { return m_ErrorMessage; }
+    };
+
+    struct EditorPlayManagedState final
+    {
+        std::filesystem::path m_Assembly;
+        std::uint64_t m_Steps = 0;
+        std::size_t m_ComponentCount = 0;
+        bool m_bCacheHit = false;
     };
 
     class EditorContext final
@@ -45,6 +59,21 @@ namespace Ant::Editor
 
         [[nodiscard]] Ant::Scene::World& GetWorld() noexcept;
         [[nodiscard]] const Ant::Scene::World& GetWorld() const noexcept;
+        [[nodiscard]] const Ant::Scene::World& GetViewportWorld() const noexcept;
+        [[nodiscard]] bool IsPlaying() const noexcept { return m_Playing; }
+        [[nodiscard]] bool IsPlayPaused() const noexcept { return m_PlayPaused; }
+        [[nodiscard]] Ant::Status Play();
+        void PausePlay(bool pause) noexcept;
+        void StepPlay() noexcept;
+        void StopPlay();
+        [[nodiscard]] Ant::Status TickPlay(double seconds);
+        [[nodiscard]] bool HandlePlayInput(const Ant::Application::InputEvent& input);
+        void SetPlayInputCapture(bool captured);
+        [[nodiscard]] std::string_view GetPlayPrompt() const noexcept;
+        [[nodiscard]] std::optional<EditorPlayManagedState> GetPlayManagedState() const;
+        void SetEditorView(Ant::Render::RenderCamera camera) noexcept { m_EditorView = camera; }
+        [[nodiscard]] const Ant::Render::RenderCamera* GetEditorView() const noexcept
+        { return !m_Playing && m_EditorView ? &*m_EditorView : nullptr; }
         [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
         [[nodiscard]] const Ant::Scene::ActorTypeCatalog& GetActorTypeCatalog() const noexcept;
         [[nodiscard]] EditorSelection& GetSelection() noexcept;
@@ -61,6 +90,7 @@ namespace Ant::Editor
         [[nodiscard]] EditorDiagnosticsModel& GetDiagnosticsModel() noexcept;
         [[nodiscard]] const EditorDiagnosticsModel& GetDiagnosticsModel() const noexcept;
         [[nodiscard]] EditorProjectOpenResult OpenProject(const std::filesystem::path& projectFile, bool discard = false);
+        [[nodiscard]] Ant::Status CreateProject(const std::filesystem::path& projectFile, bool discard = false);
         [[nodiscard]] EditorProjectOpenResult RescanProject();
         [[nodiscard]] EditorAssetLoadResult LoadSceneAsset(const EditorAssetEntry& entry, bool discard = false);
         [[nodiscard]] const Ant::Project::ProjectContext& GetProjectContext() const noexcept;
@@ -74,10 +104,24 @@ namespace Ant::Editor
     private:
         friend class EditorSceneDocument;
         void ReleaseWorldAssetAcquisitions() noexcept;
+        void ReleasePlayAssets() noexcept;
+        Ant::Status BindPlayScripts();
+        Ant::Status SwitchPlayScene();
 
         Ant::Reflection::TypeRegistry m_TypeRegistry;
         Ant::Scene::ActorTypeCatalog m_ActorTypeCatalog;
         Ant::Scene::World m_World;
+        Ant::UniquePtr<Ant::Scene::World> m_PlayWorld;
+        Ant::UniquePtr<Ant::Game::GameplaySession> m_PlayGameplay;
+        std::filesystem::path m_PlayAssembly;
+        bool m_PlayBuildCacheHit = false;
+        Ant::Asset::AssetAcquisitionLedger m_PlayLedger;
+        std::optional<Ant::Asset::AssetId> m_RequestedPlayScene;
+        std::optional<Ant::Render::RenderCamera> m_EditorView;
+        double m_PlayRemainder = 0;
+        bool m_Playing = false;
+        bool m_PlayPaused = false;
+        bool m_PlayStep = false;
         Ant::Asset::AssetImporter m_AssetImporter;
         Ant::Asset::AssetRegistry m_AssetRegistry;
         Ant::UniquePtr<Ant::Asset::AssetManager> m_AssetManager;

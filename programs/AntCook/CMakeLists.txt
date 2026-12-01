@@ -1,8 +1,9 @@
-add_executable(AntCook src/Main.cpp src/CookReportRollback.h src/ScriptCompiler.cpp src/ScriptCompiler.h)
-target_link_libraries(AntCook PRIVATE Ant::GameFramework Ant::Project Ant::RenderCore)
+add_executable(AntCook src/Main.cpp src/CookReportRollback.h)
+target_link_libraries(AntCook PRIVATE Ant::GameBuild Ant::Project Ant::RenderCore)
 set_target_properties(AntCook PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/RuntimeTools")
 add_dependencies(AntCook AntRuntime)
 ant_configure_program(AntCook)
+ant_stage_managed_authoring_sdk(AntCook)
 
 if(ANT_BUILD_TESTS)
   if(WIN32)

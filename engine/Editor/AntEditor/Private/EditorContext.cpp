@@ -2,13 +2,23 @@
 
 #include "Actor.h"
 #include "ActorComponent.h"
+#include "CameraComponent.h"
+#include "GameBuild.h"
+#include "GameplaySession.h"
+#include "RuntimePackage.h"
 #include "SceneAssetServices.h"
+#include "SceneDocumentPublication.h"
+#include "ScriptComponent.h"
+#include "ScriptCompiler.h"
+#include "ScriptProgram.h"
 #include "ScriptReflection.h"
 #include "StaticMeshComponent.h"
 #include "TypeRegistry.h"
 #include "World.h"
 
 #include <stdexcept>
+#include <algorithm>
+#include <cmath>
 #include <vector>
 #include <utility>
 
@@ -133,8 +143,253 @@ namespace Ant::Editor
         m_AssetBrowserModel.SetAssetManager(m_AssetManager.Get());
     }
 
+    const Ant::Scene::World& EditorContext::GetViewportWorld() const noexcept
+    {
+        return m_Playing ? *m_PlayWorld : m_World;
+    }
+
+    Ant::Status EditorContext::BindPlayScripts()
+    {
+        using Ant::Script::ScriptComponent;
+        std::vector<ScriptComponent*> scripts;
+        m_PlayWorld->ForEachActor([&](const Ant::Scene::Actor& view) {
+            m_PlayWorld->ResolveActor(view.GetHandle())->ForEachComponent([&](Ant::Scene::ActorComponent& component) {
+                auto* script = dynamic_cast<ScriptComponent*>(&component);
+                if (script && !script->GetScriptName().empty()) scripts.push_back(script);
+            });
+        });
+        for (auto* script : scripts)
+        {
+            const auto reference = Ant::Asset::AssetReference::Parse(script->GetScriptName());
+            if (!reference || !reference.GetValue().IsValid())
+                return Ant::Status::Failure("invalid script asset reference in Play: " + script->GetScriptName());
+            const auto& ref = reference.GetValue();
+            const auto* asset = ref.IsPersistent() ? m_AssetRegistry.FindById(ref.GetId()) : m_AssetRegistry.FindByPath(ref.GetAssetPath());
+            if (!asset || asset->m_Type != Ant::Asset::AssetType::Script)
+                return Ant::Status::Failure("the Play script asset could not be resolved: " + script->GetScriptName());
+            const auto source = Ant::Asset::ReadAssetSourceFile(asset->m_SourceFile);
+            if (!source) return Ant::Status::Failure(source.GetError());
+            auto bytes = asset->m_SourceFile.extension() == ".antbc" ? source.GetValue() :
+                Ant::GameBuild::CompileScript(source.GetValue(), asset->m_Path.ToString());
+            auto program = Ant::Script::DecodeScriptProgram(bytes);
+            if (!program) return Ant::Status::Failure(program.GetError());
+            script->SetBackend(Ant::MakeShared<Ant::Script::BytecodeScriptBackend>(
+                Ant::MakeShared<Ant::Script::ScriptProgram>(std::move(program.GetValue()))));
+        }
+        return Ant::Status::Success();
+    }
+
+    void EditorContext::ReleasePlayAssets() noexcept
+    {
+        m_AssetManager->RetireLedgerForTeardown(std::move(m_PlayLedger));
+        m_AssetManager->DrainDeferredRetiredReleases();
+    }
+
+    Ant::Status EditorContext::Play()
+    {
+        if (m_Playing)
+            return Ant::Status::Failure("Play is already active");
+        auto candidate = m_Document.CreatePlayWorld();
+        if (!candidate)
+            return Ant::Status::Failure(candidate.GetError());
+        m_PlayWorld = std::move(candidate.GetValue());
+        const auto fail = [&](std::string error) {
+            m_PlayGameplay.Reset();
+            m_PlayAssembly.clear();
+            m_PlayBuildCacheHit = false;
+            m_PlayWorld.Reset();
+            ReleasePlayAssets();
+            return Ant::Status::Failure(std::move(error));
+        };
+        try
+        {
+            const auto scripts = BindPlayScripts();
+            if (!scripts) return fail(scripts.GetError());
+            const auto root = m_ProjectContext.GetProjectRoot();
+            if (!root.empty() && std::filesystem::is_regular_file(root / Ant::Game::GameplayConfigPath))
+            {
+                Ant::Game::GameplayOptions options{.m_bTransient = true};
+                const auto profile = Ant::GameBuild::CookProfile::Load(m_ProjectContext.GetProjectFile());
+                if (profile.m_Managed)
+                {
+                    const auto cache = Ant::Project::NormalizeProjectPath(Ant::GameBuild::DefaultCacheDirectory(root));
+                    const auto managed = Ant::Project::NormalizeProjectPath(cache / "Managed");
+                    if (!Ant::Project::IsPathInsideDirectory(cache, root) ||
+                        !Ant::Project::IsPathInsideDirectory(managed, cache) ||
+                        Ant::Project::IsPathInsideDirectory(managed, root / "Game"))
+                        return fail("the managed build cache must stay in the project's Saved directory");
+                    const auto built = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache);
+                    options.m_TransientModule = Ant::Game::GameplayOptions::TransientModule{
+                        built.m_Assembly, built.m_RuntimeConfig};
+                    m_PlayAssembly = built.m_Assembly;
+                    m_PlayBuildCacheHit = built.m_bCacheHit;
+                }
+                m_PlayGameplay = Ant::MakeUnique<Ant::Game::GameplaySession>(*m_PlayWorld, root, options,
+                    [this](std::string_view id) {
+                        const auto asset = Ant::Asset::AssetId::Parse(id);
+                        if (!asset || !m_AssetRegistry.FindById(asset.GetValue()))
+                            return Ant::Status::Failure("requested Play scene is not a registered project asset");
+                        m_RequestedPlayScene = asset.GetValue();
+                        return Ant::Status::Success();
+                    });
+                auto id = m_Document.GetSceneId().ToString();
+                if (const auto path = m_ProjectContext.MakeAssetPath(m_Document.GetPath()); path.IsValid())
+                    if (const auto* asset = m_AssetRegistry.FindByPath(path.m_Path); asset && asset->m_Id.IsPersistent())
+                        id = asset->m_Id.ToString();
+                const auto activated = m_PlayGameplay->ActivateScene(id);
+                if (!activated) return fail(activated.GetError());
+                m_PlayGameplay->SetUiInputCapture(true);
+            }
+            m_PlayWorld->BeginPlay();
+        }
+        catch (const std::exception& error)
+        {
+            return fail(error.what());
+        }
+        m_PlayRemainder = 0;
+        m_PlayPaused = m_PlayStep = false;
+        m_Playing = true;
+        return Ant::Status::Success();
+    }
+
+    void EditorContext::PausePlay(bool pause) noexcept
+    {
+        m_PlayPaused = m_Playing && pause;
+        m_PlayRemainder = 0;
+        m_PlayStep = false;
+        if (m_PlayGameplay) m_PlayGameplay->SetPaused(pause);
+    }
+
+    void EditorContext::StepPlay() noexcept
+    {
+        m_PlayStep = m_Playing && m_PlayPaused;
+        if (m_PlayStep && m_PlayGameplay) m_PlayGameplay->RequestSingleStep();
+    }
+
+    void EditorContext::StopPlay()
+    {
+        if (!m_Playing)
+            return;
+        if (m_PlayGameplay) m_PlayGameplay->DeactivateScene();
+        m_PlayWorld->EndPlay();
+        m_PlayGameplay.Reset();
+        m_PlayAssembly.clear();
+        m_PlayBuildCacheHit = false;
+        m_RequestedPlayScene.reset();
+        m_Playing = m_PlayPaused = m_PlayStep = false;
+        // The renderer can still hold this world's address for the current frame.
+    }
+
+    Ant::Status EditorContext::SwitchPlayScene()
+    {
+        using namespace Ant::Serialization;
+        const auto request = std::exchange(m_RequestedPlayScene, std::nullopt);
+        const auto* asset = request ? m_AssetRegistry.FindById(*request) : nullptr;
+        if (!asset || asset->m_Type != Ant::Asset::AssetType::Scene)
+            return Ant::Status::Failure("the requested Play scene was not found");
+        const auto bytes = Ant::Asset::ReadAssetSourceFile(asset->m_SourceFile);
+        if (!bytes) return Ant::Status::Failure(bytes.GetError());
+        const SceneValidationServices services{&m_TypeRegistry, &m_ActorTypeCatalog};
+        auto scene = PrepareSceneAssetDocument(SceneBytes(bytes.GetValue()), asset->m_Id, services, asset->m_SourceFile.string());
+        if (!scene) return Ant::Status::Failure(DescribeSceneFailure(scene.GetError()));
+        auto pending = m_AssetManager->PreparePathlessSceneDependencyAcquisitionReplacement(
+            {SceneBytes(bytes.GetValue()), &m_PlayLedger});
+        if (!pending) return Ant::Status::Failure(pending.GetError().m_Message);
+        m_PlayGameplay->DeactivateScene();
+        m_PlayWorld->EndPlay();
+        auto world = PrepareSceneInWorld(std::move(scene.GetValue()), services,
+            pending.GetValue().GetPreparedDependencies(), *m_PlayWorld);
+        if (!world) return Ant::Status::Failure(world.GetError());
+        auto worldPermit = m_PlayWorld->PreflightPreparedReplacement(std::move(world.GetValue()));
+        if (!worldPermit) return Ant::Status::Failure("could not prepare the requested Play world");
+        auto assetPermit = m_AssetManager->AcquirePreparedAcquisitionCommitPermit(std::move(pending.GetValue()));
+        if (!assetPermit.IsValid()) return Ant::Status::Failure("Play asset publication changed while preparing");
+        struct Commit { Ant::Asset::AssetStateCommitPermit& m_Permit; Ant::Asset::AssetAcquisitionLedger& m_Ledger; };
+        Commit commit{assetPermit.m_Permit, m_PlayLedger};
+        const auto replaced = m_PlayWorld->CommitPreparedReplacement(std::move(worldPermit.GetValue()),
+            {&commit, [](void* context) noexcept {
+                auto& publication = *static_cast<Commit*>(context);
+                publication.m_Permit.PublishLedgerReplacementAtCommitHook(publication.m_Ledger);
+            }});
+        if (!replaced.m_bPublished)
+            return Ant::Status::Failure("could not activate the requested Play world");
+        assetPermit.m_Permit.CompleteAfterActivation();
+        m_AssetManager->DrainDeferredRetiredReleases();
+        const auto scripts = BindPlayScripts();
+        if (!scripts) return scripts;
+        const auto activated = m_PlayGameplay->ActivateScene(asset->m_Id.ToString());
+        if (!activated) return activated;
+        m_PlayWorld->BeginPlay();
+        return Ant::Status::Success();
+    }
+
+    Ant::Status EditorContext::TickPlay(double seconds)
+    try
+    {
+        if (!m_Playing)
+        {
+            m_PlayWorld.Reset();
+            if (!m_PlayLedger.IsEmpty()) ReleasePlayAssets();
+            return Ant::Status::Success();
+        }
+        if (m_PlayGameplay)
+        {
+            auto result = m_PlayGameplay->Tick(seconds);
+            if (result && m_RequestedPlayScene) result = SwitchPlayScene();
+            m_PlayPaused = m_PlayGameplay->IsPaused();
+            m_PlayStep = false;
+            if (!result) StopPlay();
+            return result;
+        }
+        if (!std::isfinite(seconds) || seconds < 0)
+            return Ant::Status::Failure("invalid Play frame time");
+        constexpr double Step = 1.0 / 60.0;
+        m_PlayRemainder += m_PlayPaused ? (m_PlayStep ? Step : 0.0) : std::clamp(seconds, 0.0, 0.25);
+        m_PlayStep = false;
+        while (m_PlayRemainder >= Step)
+        {
+            m_PlayWorld->Tick(Step);
+            m_PlayWorld->EndFrame();
+            m_PlayRemainder -= Step;
+        }
+        return Ant::Status::Success();
+    }
+    catch (const std::exception& error)
+    {
+        StopPlay();
+        return Ant::Status::Failure(error.what());
+    }
+
+    bool EditorContext::HandlePlayInput(const Ant::Application::InputEvent& input)
+    {
+        return m_Playing && m_PlayGameplay && m_PlayGameplay->HandleInput(input);
+    }
+
+    void EditorContext::SetPlayInputCapture(bool captured)
+    {
+        if (m_PlayGameplay) m_PlayGameplay->SetUiInputCapture(captured);
+    }
+
+    std::string_view EditorContext::GetPlayPrompt() const noexcept
+    {
+        return m_PlayGameplay ? m_PlayGameplay->GetPrompt() : std::string_view{};
+    }
+
+    std::optional<EditorPlayManagedState> EditorContext::GetPlayManagedState() const
+    {
+        if (!m_Playing || !m_PlayGameplay)
+            return std::nullopt;
+        const auto state = m_PlayGameplay->GetSnapshot();
+        return EditorPlayManagedState{m_PlayAssembly, state.m_Steps, state.m_ManagedComponents, m_PlayBuildCacheHit};
+    }
+
     EditorContext::~EditorContext()
     {
+        try { StopPlay(); }
+        catch (const std::exception&) {}
+        m_PlayGameplay.Reset();
+        m_PlayWorld.Reset();
+        ReleasePlayAssets();
         m_Document.ResetForProject();
         ReleaseWorldAssetAcquisitions();
     }
@@ -241,8 +496,42 @@ namespace Ant::Editor
         m_WorldAssetAcquisitions.clear();
     }
 
+    Ant::Status EditorContext::CreateProject(const std::filesystem::path& projectFile, bool discard)
+    {
+        if (IsPlaying())
+            return Ant::Status::Failure("stop Play before creating a project");
+        if (m_Document.IsTransactionActive())
+            return Ant::Status::Failure("finish the active document transaction first");
+        if (!discard && m_Document.IsDirty())
+            return Ant::Status::Failure("the current scene has unsaved changes");
+
+        Ant::Scene::World startup;
+        startup.SetTypeRegistry(&m_TypeRegistry);
+        if (!startup.SetActorTypeCatalog(&m_ActorTypeCatalog))
+            return Ant::Status::Failure("could not configure authoring services for the starter scene");
+        auto* actor = startup.ResolveActor(startup.SpawnActor("Camera"));
+        if (!actor)
+            return Ant::Status::Failure("could not create the starter camera actor");
+        auto& camera = actor->AddComponent<Ant::Scene::CameraComponent>();
+        actor->SetRootComponent(&camera);
+        auto scene = Ant::Serialization::CaptureSceneDocument(
+            startup, Ant::Guid::NewGuid(), {&m_TypeRegistry, &m_ActorTypeCatalog});
+        if (!scene)
+            return Ant::Status::Failure(DescribeSceneFailure(scene.GetError()));
+        auto bytes = Ant::Serialization::WriteSceneDocument(scene.GetValue());
+        if (!bytes)
+            return Ant::Status::Failure(DescribeSceneFailure(bytes.GetError()));
+        const auto created = Ant::Project::ProjectContext::Create(projectFile, bytes.GetValue());
+        if (!created.IsValid())
+            return Ant::Status::Failure(created.GetErrorMessage());
+        const auto opened = OpenProject(created.m_Context.GetProjectFile(), discard);
+        return opened.IsValid() ? m_Document.OpenStartup() : Ant::Status::Failure(opened.GetErrorMessage());
+    }
+
     EditorProjectOpenResult EditorContext::OpenProject(const std::filesystem::path& projectFile, bool discard)
     {
+        if (IsPlaying())
+            return EditorProjectOpenResult{ .m_ErrorMessage = "stop Play before opening a project" };
         if (m_Document.IsTransactionActive())
             return EditorProjectOpenResult{ .m_ErrorMessage = "finish the active document transaction first" };
         if (!discard && m_Document.IsDirty())
@@ -306,6 +595,8 @@ namespace Ant::Editor
 
     EditorProjectOpenResult EditorContext::RescanProject()
     {
+        if (IsPlaying())
+            return EditorProjectOpenResult{ .m_ErrorMessage = "stop Play before rescanning content" };
         if (m_ProjectContext.GetProjectFile().empty())
         {
             return EditorProjectOpenResult{ .m_ErrorMessage = "no project is open" };
@@ -324,7 +615,7 @@ namespace Ant::Editor
             };
         }
         auto diagnostics = candidate.GetValue().GetDiagnostics();
-        auto rebind = m_AssetManager->PrepareCompatibleRebind(candidate.GetValue());
+        auto rebind = m_AssetManager->PrepareCompatibleRebind(candidate.GetValue(), {.m_bRefreshImportedAssets = true});
         if (!rebind) return EditorProjectOpenResult{ .m_ErrorMessage = rebind.GetError().m_Message };
         auto permit = m_AssetManager->AcquirePreparedRebindCommitPermit(
             m_AssetRegistry, std::move(candidate.GetValue()), std::move(rebind.GetValue()));

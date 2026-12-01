@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssetManager.h"
+#include "MaterialAsset.h"
 #include "PreparedAssetRegistryInternals.h"
 
 #include <array>
@@ -45,6 +46,16 @@ namespace Ant::Asset
     {
         AssetHandle m_Handle;
         AssetData m_CandidateData;
+        std::optional<LoadedAsset> m_Replacement;
+    };
+
+    struct PreparedDependencyAcquisitions final
+    {
+        Ant::Core::HandleTable<LoadedAsset, AssetHandleTag>::DetachedInsertionBatch
+            m_DetachedInsertions;
+        std::map<AssetPath, AssetHandle> m_CandidateByPath;
+        std::map<AssetId, AssetHandle> m_CandidateById;
+        std::vector<ExistingAssetReferenceIncrement> m_ExistingIncrements;
     };
 
     struct AssetAcquisitionLedger::State final
@@ -62,7 +73,7 @@ namespace Ant::Asset
         AssetManager* m_Manager = nullptr;
         const AssetRegistry* m_Registry = nullptr;
         AssetRegistry::PreparationLease m_RegistryLease;
-        const AssetImporter* m_Importer = nullptr;
+        const IAssetDecoder* m_Importer = nullptr;
         std::uint64_t m_CapturedRegistryRevision = 0;
         std::uint64_t m_CapturedExtractorConfigurationRevision = 0;
         std::uint64_t m_CapturedManagerRevision = 0;
@@ -74,11 +85,7 @@ namespace Ant::Asset
         Ant::SharedPtr<AssetAcquisitionLedger::State> m_PreparedLedger;
         std::vector<std::byte> m_AuthoritativeContent;
         std::array<std::byte, 32> m_ContentDigest{};
-        Ant::Core::HandleTable<LoadedAsset, AssetHandleTag>::DetachedInsertionBatch
-            m_DetachedInsertions;
-        std::map<AssetPath, AssetHandle> m_CandidateByPath;
-        std::map<AssetId, AssetHandle> m_CandidateById;
-        std::vector<ExistingAssetReferenceIncrement> m_ExistingIncrements;
+        PreparedDependencyAcquisitions m_DependencyPlan;
         Ant::SharedPtr<const Ant::Serialization::SceneDocument> m_RefreshedSceneDocument;
         AssetHandle m_RefreshedSceneHandle;
         std::vector<AssetReference> m_LoadedSceneDependencies;
@@ -120,8 +127,8 @@ namespace Ant::Asset
         std::uint64_t m_CapturedManagerRevision = 0;
         std::uint64_t m_PublishedManagerRevision = 0;
         std::vector<LoadedAssetMetadataRebind> m_LoadedAssetUpdates;
-        std::map<AssetPath, AssetHandle> m_CandidateByPath;
-        std::map<AssetId, AssetHandle> m_CandidateById;
+        PreparedDependencyAcquisitions m_DependencyPlan;
+        std::vector<AssetHandle> m_DeferredRetiredReleases;
         std::optional<PreparedAssetAcquisitionPublication> m_Acquisition;
         Ant::UniquePtr<AssetStateCommitPermit::State> m_PreallocatedPermit;
         PreparedManagerRebindPhase m_Phase = PreparedManagerRebindPhase::Prepared;

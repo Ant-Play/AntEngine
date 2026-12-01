@@ -3,6 +3,7 @@
 #include "AntEditorSceneCommands.h"
 #include "AntEditorStageCommands.h"
 #include "EngineLoop.h"
+#include "EditorContext.h"
 #include "Logging/Log.h"
 #include "Logging/LogCommand.h"
 #include "Memory/Memory.h"
@@ -17,6 +18,7 @@
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #if defined(_WIN32)
 #include "D3D12RHI.h"
@@ -72,11 +74,39 @@ namespace
     }
 }
 
-int main(int argc, char** argv)
+static int RunEditor(int argc, char** argv)
 {
     try
     {
+        if (argc == 2 && std::string_view(argv[1]) == "--scene-command-schema")
+            return Ant::Editor::PrintSceneCommandSchema();
+        const std::string_view first = argc > 1 ? std::string_view(argv[1]) : std::string_view{};
+        if (first == "--new-project" || first.starts_with("--new-project="))
+        {
+            const bool inlineValue = first.starts_with("--new-project=");
+            const std::string_view filename = inlineValue ? first.substr(std::string_view("--new-project=").size())
+                : argc == 3 ? std::string_view(argv[2]) : std::string_view{};
+            if (filename.empty() || argc != (inlineValue ? 2 : 3))
+            {
+                std::cerr << "Usage: AntEditor --new-project <directory/Name.antproject>\n";
+                return 1;
+            }
+            Ant::Editor::EditorContext context;
+            const std::filesystem::path path(std::u8string(
+                reinterpret_cast<const char8_t*>(filename.data()), filename.size()));
+            const auto result = context.CreateProject(path);
+            if (!result)
+            {
+                std::cerr << result.GetError() << '\n';
+                return 1;
+            }
+            const auto created = context.GetProjectContext().GetProjectFile().u8string();
+            std::cout << "Created " << std::string(created.begin(), created.end()) << '\n';
+            return 0;
+        }
         const Ant::Editor::AntEditorRunMode runMode = Ant::Editor::ResolveAntEditorRunMode(argc, argv);
+        if (Ant::Editor::HasArgument(argc, argv, "--smoke-play-viewport"))
+            return Ant::Editor::RunViewportPlaySmoke(runMode);
         if (const auto result = Ant::Editor::TryRunStageCommand(runMode, argc, argv))
         {
             return *result;
@@ -137,3 +167,22 @@ int main(int argc, char** argv)
         return 1;
     }
 }
+
+#if defined(_WIN32)
+int wmain(int argc, wchar_t** argv)
+{
+    std::vector<std::string> arguments;
+    arguments.reserve(static_cast<std::size_t>(argc));
+    for (int index = 0; index < argc; ++index)
+    {
+        const auto value = std::filesystem::path(argv[index]).u8string();
+        arguments.emplace_back(value.begin(), value.end());
+    }
+    std::vector<char*> pointers;
+    pointers.reserve(arguments.size());
+    for (auto& value : arguments) pointers.push_back(value.data());
+    return RunEditor(argc, pointers.data());
+}
+#else
+int main(int argc, char** argv) { return RunEditor(argc, argv); }
+#endif

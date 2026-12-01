@@ -1,6 +1,7 @@
 #include "D3D12SwapChain.h"
 
 #include "D3D12CommandQueue.h"
+#include "D3D12Texture.h"
 
 #include <Windows.h>
 
@@ -13,6 +14,21 @@ namespace Ant::D3D12
     namespace
     {
         constexpr std::uint32_t MinBackBufferCount = 2;
+    }
+
+    D3D12TextureReadback D3D12SwapChain::ReadbackBackBuffer() const
+    {
+        if (m_Format != DXGI_FORMAT_B8G8R8A8_UNORM)
+            throw std::runtime_error("capture requires a BGRA8 swap chain");
+        return ReadbackColorResource(m_Device.Get(), m_CommandQueue->GetNativeQueue(),
+            GetCurrentBackBuffer(), D3D12_RESOURCE_STATE_PRESENT);
+    }
+
+    D3D12TextureReadback ReadbackBackBufferPixels(Ant::RHI::IRHISwapChain& swapChain)
+    {
+        auto* native = dynamic_cast<D3D12SwapChain*>(&swapChain);
+        if (!native) throw std::runtime_error("capture requested for a non-D3D12 swap chain");
+        return native->ReadbackBackBuffer();
     }
 
     D3D12SwapChain::D3D12SwapChain(

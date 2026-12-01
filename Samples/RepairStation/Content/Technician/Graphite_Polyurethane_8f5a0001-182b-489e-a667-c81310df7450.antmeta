@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "4d8155c8-cdaf-469d-a30f-a45ccc7b410a",
+      "Path": "asset://Game/Technician/Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "8f5a0001-182b-489e-a667-c81310df7450",
+  "Tags": {
+    "AntImportKey": "material:graphite",
+    "AntImportPayloadSHA256": "6790fdaced1f72c397da6a88dc0d8a25b135633eeaf9b71d5d2d631b012e7569",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Graphite Polyurethane"
+  },
+  "Type": "Material"
+}

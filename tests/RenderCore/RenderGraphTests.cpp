@@ -8,9 +8,14 @@
 #include <array>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
+
+#if defined(_MSC_VER) && defined(_DEBUG)
+#include <crtdbg.h>
+#endif
 
 namespace
 {
@@ -120,6 +125,47 @@ namespace
         Ant::RHI::IRHITexture* m_Target = nullptr;
     };
 }
+
+#if defined(_MSC_VER) && defined(_DEBUG)
+TEST_CASE("RenderGraph imports release fallback and explicit resource names",
+          "[RenderCore][RenderGraph][Memory]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    Ant::NullRHI::RegisterNullBackend();
+    auto device = CreateDevice(DeviceDesc{.m_Backend = RHIBackendType::Null});
+    constexpr std::array fallbackNames{std::string_view("Short"),
+                                      std::string_view("Persistent fallback resource name longer than SSO")};
+    constexpr std::array importNames{std::string_view{}, std::string_view("Alias"),
+                                    std::string_view("Explicit import resource name longer than SSO")};
+
+    for (const auto fallback : fallbackNames)
+    {
+        TestTexture texture({.m_Usage = TextureUsage::RenderTarget, .m_DebugName = std::string(fallback)});
+        auto buffer = device->CreateBuffer({.m_SizeInBytes = 64, .m_Usage = BufferUsage::Vertex,
+                                            .m_DebugName = std::string(fallback)});
+        TestSwapChain swapChain;
+        for (const auto name : importNames)
+        {
+            CAPTURE(fallback, name);
+            const auto import = [&]() {
+                RenderGraphBuilder graph("NameOwnership");
+                (void)graph.ImportTexture({.m_Name = std::string(name), .m_Texture = &texture});
+                (void)graph.ImportBuffer({.m_Name = std::string(name), .m_Buffer = buffer.Get()});
+                (void)graph.ImportSwapChain({.m_Name = std::string(name), .m_SwapChain = &swapChain});
+            };
+            import();
+            _CrtMemState before{}, after{};
+            _CrtMemCheckpoint(&before);
+            for (unsigned iteration = 0; iteration < 32; ++iteration)
+                import();
+            _CrtMemCheckpoint(&after);
+            CHECK(after.lCounts[_NORMAL_BLOCK] == before.lCounts[_NORMAL_BLOCK]);
+            CHECK(after.lSizes[_NORMAL_BLOCK] == before.lSizes[_NORMAL_BLOCK]);
+        }
+    }
+}
+#endif
 
 TEST_CASE("RenderGraph executes linear raster passes with explicit texture transitions", "[RenderCore][RenderGraph]")
 {

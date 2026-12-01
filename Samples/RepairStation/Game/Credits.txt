@@ -1,0 +1,5 @@
+Repair Station | 检修站
+An AntEngine sample. The geometry, textures, animation and synthesized recordings in this game were created for this repository.
+Engine, sample source and original assets are distributed under the MIT license in the source repository.
+The Windows edition uses Direct3D 12, DirectWrite and XAudio2. A Windows x64 .NET 10 runtime hosts the project's managed components.
+A build with a private .NET distribution includes its license and third-party notices under dotnet/.

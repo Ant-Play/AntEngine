@@ -5,6 +5,7 @@
 
 #include "Math/Bounds.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -32,9 +33,13 @@ namespace Ant::Render
                 const float nx = static_cast<float>(sourceVertex.m_Normal.X());
                 const float ny = static_cast<float>(sourceVertex.m_Normal.Y());
                 const float nz = static_cast<float>(sourceVertex.m_Normal.Z());
+                const float tx = static_cast<float>(sourceVertex.m_Tangent.X());
+                const float ty = static_cast<float>(sourceVertex.m_Tangent.Y());
+                const float tz = static_cast<float>(sourceVertex.m_Tangent.Z());
                 if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z) ||
                     !std::isfinite(u) || !std::isfinite(v) ||
-                    !std::isfinite(nx) || !std::isfinite(ny) || !std::isfinite(nz))
+                    !std::isfinite(nx) || !std::isfinite(ny) || !std::isfinite(nz) ||
+                    !std::isfinite(tx) || !std::isfinite(ty) || !std::isfinite(tz))
                 {
                     return false;
                 }
@@ -43,6 +48,7 @@ namespace Ant::Render
                     .m_Position = { x, y, z },
                     .m_UV = { u, v },
                     .m_Normal = { nx, ny, nz },
+                    .m_Tangent = {tx, ty, tz, static_cast<float>(sourceVertex.m_Tangent.W())},
                 });
             }
 
@@ -103,9 +109,26 @@ namespace Ant::Render
         }
 
         const Ant::Math::Bounds localBounds = ComputeLocalBounds(asset);
+        const auto& skin = asset.GetSkinVertices();
+        std::vector<PackedSkinnedMeshVertex> skinnedVertices;
+        std::uint32_t stride = sizeof(PackedStaticMeshVertex);
+        const void* vertexData = vertices.data();
+        if (!skin.empty())
+        {
+            skinnedVertices.resize(vertices.size());
+            for (std::size_t i = 0; i < vertices.size(); ++i)
+            {
+                auto& vertex = skinnedVertices[i];
+                vertex.m_Surface = vertices[i];
+                std::copy(skin[i].m_Joints.begin(), skin[i].m_Joints.end(), vertex.m_Joints);
+                std::copy(skin[i].m_Weights.begin(), skin[i].m_Weights.end(), vertex.m_Weights);
+            }
+            stride = sizeof(PackedSkinnedMeshVertex);
+            vertexData = skinnedVertices.data();
+        }
         const Ant::RHI::BufferInitialData vertexInitialData{
-            .m_Data = vertices.data(),
-            .m_SizeInBytes = sizeof(PackedStaticMeshVertex) * vertices.size(),
+            .m_Data = vertexData,
+            .m_SizeInBytes = static_cast<std::uint64_t>(stride) * vertices.size(),
         };
         Ant::UniquePtr<Ant::RHI::IRHIBuffer> vertexBuffer = device.CreateBuffer(
             Ant::RHI::BufferDesc{
@@ -130,7 +153,7 @@ namespace Ant::Render
         RenderMesh renderMesh{
             .m_VertexBuffer = vertexBuffer.get(),
             .m_IndexBuffer = indexBuffer.get(),
-            .m_VertexStrideInBytes = sizeof(PackedStaticMeshVertex),
+            .m_VertexStrideInBytes = stride,
             .m_VertexCount = static_cast<std::uint32_t>(vertices.size()),
             .m_IndexFormat = Ant::RHI::IndexFormat::Uint32,
             .m_IndexCount = static_cast<std::uint32_t>(indexCount),

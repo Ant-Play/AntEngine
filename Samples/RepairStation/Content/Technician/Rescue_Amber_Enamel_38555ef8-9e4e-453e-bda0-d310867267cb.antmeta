@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "4d8155c8-cdaf-469d-a30f-a45ccc7b410a",
+      "Path": "asset://Game/Technician/Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "38555ef8-9e4e-453e-bda0-d310867267cb",
+  "Tags": {
+    "AntImportKey": "material:orange",
+    "AntImportPayloadSHA256": "586b11c22a8a90f15676907775be222bfdf886e29ead6a10113d026e004abfec",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Rescue Amber Enamel"
+  },
+  "Type": "Material"
+}

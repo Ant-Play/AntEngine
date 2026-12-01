@@ -87,6 +87,7 @@ namespace Ant::Application
         std::unordered_map<WindowsWindow*, PendingCloseRequest> m_PendingCloseRequests;
         std::uint64_t m_NextCloseRequestValue = 1;
         bool m_bShouldQuit = false;
+        bool m_bRawMouseRegistered = false;
         bool m_bInSizeMove = false;
         bool m_bResizedDuringSizeMove = false;
         std::uint32_t m_SizeMoveTraceFrames = 0;

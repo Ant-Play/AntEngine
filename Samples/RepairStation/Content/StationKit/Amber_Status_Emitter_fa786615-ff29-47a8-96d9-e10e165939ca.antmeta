@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "fa786615-ff29-47a8-96d9-e10e165939ca",
+  "Tags": {
+    "AntImportKey": "material:orange_lamp",
+    "AntImportPayloadSHA256": "bb13d80c8d7cf3c05676be9834fca2c0d928f1499cdf3576916a695aa6628564",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Amber Status Emitter"
+  },
+  "Type": "Material"
+}

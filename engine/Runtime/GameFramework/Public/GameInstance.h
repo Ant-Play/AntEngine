@@ -2,14 +2,17 @@
 
 #include "ActorTypeCatalog.h"
 #include "AssetManager.h"
-#include "RuntimePackage.h"
+#include "GameplaySession.h"
+#include "PackageAssetStream.h"
 #include "SceneSerializer.h"
 #include "ScriptProgram.h"
+#include "Templates/UniquePtr.h"
 #include "TypeRegistry.h"
 #include "World.h"
 
 #include <filesystem>
 #include <map>
+#include <set>
 
 namespace Ant::Script
 {
@@ -18,6 +21,8 @@ namespace Ant::Script
 
 namespace Ant::Game
 {
+    namespace Private { struct GameplayConfiguration; }
+
     class RuntimeSceneServices final
     {
     public:
@@ -41,13 +46,26 @@ namespace Ant::Game
     class GameInstance final
     {
     public:
-        GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest);
+        GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest, bool validateAll = false);
         ~GameInstance() noexcept;
 
         [[nodiscard]] Ant::Status BeginPlay();
         [[nodiscard]] Ant::Status Tick(double deltaSeconds);
         [[nodiscard]] Ant::Status EndPlay();
+        [[nodiscard]] Ant::Status EnableGameplay(const std::filesystem::path& root, const GameplayOptions& options);
+        [[nodiscard]] Ant::Status ActivateGameplayScene(std::string_view sceneId);
+        void DeactivateGameplayScene();
+        [[nodiscard]] GameplaySession* GetGameplay() noexcept { return m_Gameplay.Get(); }
+        [[nodiscard]] const GameplaySession* GetGameplay() const noexcept { return m_Gameplay.Get(); }
 
+        [[nodiscard]] Ant::Status PrefetchScene(Ant::Asset::AssetId scene);
+        void CancelPrefetch() noexcept;
+        [[nodiscard]] Ant::Status RequestScene(Ant::Asset::AssetId scene);
+        [[nodiscard]] Ant::Status PumpStreaming();
+        [[nodiscard]] Ant::Asset::AssetId GetActiveScene() const noexcept { return m_ActiveScene; }
+        [[nodiscard]] bool HasPendingScene() const noexcept { return m_PendingTicket != 0; }
+        [[nodiscard]] PackageStreamStats GetStreamStats() const noexcept { return m_Stream.GetStats(); }
+        [[nodiscard]] std::uint64_t GetPayloadReadCount(Ant::Asset::AssetId id) const noexcept { return m_Stream.ReadsFor(id); }
         [[nodiscard]] const Ant::Scene::World& GetWorld() const noexcept { return m_World; }
         [[nodiscard]] const Ant::Asset::AssetManager& GetAssets() const noexcept { return m_Assets; }
         [[nodiscard]] std::vector<GameScriptSummary> GetScriptSummaries() const;
@@ -55,12 +73,13 @@ namespace Ant::Game
     private:
         struct ScriptBinding final
         {
-            Ant::Script::ScriptComponent* m_Component;
+            Ant::Scene::ActorHandle m_Actor;
+            Ant::Scene::ComponentHandle m_Component;
             Ant::SharedPtr<Ant::Script::BytecodeScriptBackend> m_Backend;
         };
 
-        void LoadAssets(const RuntimeManifest& manifest);
-        void LoadWorld(const RuntimeManifest& manifest);
+        void InstallScene(StreamRequestId ticket, Ant::Asset::AssetId scene);
+        void ValidateGameplayReferences(Ant::Asset::AssetId id, const Ant::Serialization::SceneDocument& scene) const;
         void BindComponents();
         [[nodiscard]] Ant::Status CheckScripts(std::string_view event) const;
         [[nodiscard]] Ant::Asset::AssetHandle FindAsset(
@@ -69,10 +88,17 @@ namespace Ant::Game
 
         RuntimeSceneServices m_Services;
         Ant::Asset::AssetRegistry m_Registry;
-        Ant::Asset::AssetImporter m_Loader;
+        Ant::UniquePtr<Private::GameplayConfiguration> m_VerifiedGameplay;
+        PackageAssetStream m_Stream;
         Ant::Asset::AssetManager m_Assets;
+        std::set<Ant::Asset::AssetId> m_Scenes;
+        Ant::Asset::AssetId m_ActiveScene, m_PendingScene;
+        StreamRequestId m_ActiveTicket = 0, m_PendingTicket = 0;
+        StreamRequestId m_PrefetchTicket = 0;
+        Ant::Asset::AssetId m_PrefetchScene;
         std::map<Ant::Asset::AssetId, Ant::Asset::AssetHandle> m_Handles;
         Ant::Scene::World m_World;
+        Ant::UniquePtr<GameplaySession> m_Gameplay;
         std::vector<ScriptBinding> m_Scripts;
         bool m_bPlaying = false;
     };

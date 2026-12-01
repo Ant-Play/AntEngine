@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "4d8155c8-cdaf-469d-a30f-a45ccc7b410a",
+      "Path": "asset://Game/Technician/Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "97b0b572-809c-42c4-8647-3d35033c8697",
+  "Tags": {
+    "AntImportKey": "material:steel",
+    "AntImportPayloadSHA256": "2f9b45d09866417c8b3f5c0332275346242152844d103b73c8de8ddcb6af6938",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Brushed Chromium Steel"
+  },
+  "Type": "Material"
+}

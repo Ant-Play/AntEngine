@@ -803,7 +803,7 @@ namespace Ant::Asset
         {
             if (!entry.m_Id.IsPersistent() || !entry.m_Path.IsValid() ||
                 entry.m_Type == AssetType::Unknown || !entry.m_SourceFile.is_absolute() ||
-                !entry.m_StagedContent)
+                (!entry.m_StagedContent && !entry.m_bPackageEntry))
             {
                 return Result::Failure("invalid staged asset entry " + entry.m_Path.ToString());
             }

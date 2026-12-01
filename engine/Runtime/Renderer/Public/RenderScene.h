@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ActorHandle.h"
+#include "RHIFrame.h"
 
 #include "Math/Color.h"
 #include "Math/Bounds.h"
@@ -110,6 +111,10 @@ namespace Ant::Render
         Ant::SharedPtr<const Ant::Asset::TextureAsset> m_OrmTexture;
         Ant::SharedPtr<StaticMeshRenderResource> m_Resource;
         Ant::SharedPtr<MaterialRenderResource> m_MaterialResource;
+        std::vector<Ant::SharedPtr<MaterialRenderResource>> m_SectionMaterials;
+        Ant::SharedPtr<const Ant::RHI::MeshSkinPalette> m_SkinPalette;
+        Ant::Math::Bounds m_PosedLocalBounds;
+        std::uint64_t m_SkinPoseRevision = 0;
         Ant::Math::Bounds m_WorldBounds;
         std::uint64_t m_LastMovedSerial = 0;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();

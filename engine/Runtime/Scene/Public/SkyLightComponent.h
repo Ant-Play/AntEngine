@@ -1,6 +1,9 @@
 #pragma once
 #include "LightingSettings.h"
 #include "SceneComponent.h"
+#include "AssetHandle.h"
+#include "AssetReference.h"
+#include <utility>
 
 namespace Ant::Scene
 {
@@ -15,9 +18,40 @@ namespace Ant::Scene
         {
             return ApplyLightingSettings(settings, false);
         }
+        const Ant::Asset::AssetReference& GetEnvironmentReference() const noexcept
+        {
+            return m_Environment;
+        }
+        void SetEnvironmentReference(Ant::Asset::AssetReference reference) noexcept
+        {
+            (void)ApplyEnvironmentReference(std::move(reference), false);
+        }
+        Ant::Asset::AssetHandle GetLoadedEnvironmentHandle() const noexcept
+        {
+            return m_EnvironmentHandle;
+        }
+        void SetLoadedEnvironmentHandle(Ant::Asset::AssetHandle handle) noexcept
+        {
+            if (m_EnvironmentHandle == handle)
+                return;
+            m_EnvironmentHandle = handle;
+            NotifyDerivedComponentChanged();
+        }
 
       private:
         friend class LightingPropertyAccess;
+        bool ApplyEnvironmentReference(Ant::Asset::AssetReference reference, bool prepared) noexcept
+        {
+            if (prepared ? !IsPreparedAuthoredPropertyClaimed() : !CanMutateAuthoredProperty())
+                return false;
+            if (m_Environment != reference)
+            {
+                m_Environment = std::move(reference);
+                m_EnvironmentHandle = {};
+                NotifySerializedAuthoredPropertyChanged();
+            }
+            return true;
+        }
         bool ApplyLightingSettings(const HemisphereLightSettings& settings, bool prepared) noexcept
         {
             if (!settings.IsValid() ||
@@ -32,5 +66,7 @@ namespace Ant::Scene
             return true;
         }
         HemisphereLightSettings m_Settings;
+        Ant::Asset::AssetReference m_Environment;
+        Ant::Asset::AssetHandle m_EnvironmentHandle;
     };
 } // namespace Ant::Scene

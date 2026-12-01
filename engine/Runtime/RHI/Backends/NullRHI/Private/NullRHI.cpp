@@ -410,6 +410,18 @@ namespace Ant::NullRHI
                 }
             }
 
+            void SetEnvironmentMap(const Ant::RHI::IRHIShaderResourceView* view) override
+            {
+                ValidateGraphicsPipeline(Ant::RHI::GraphicsPipeline::Surface);
+                if (view)
+                {
+                    const auto& texture = ValidateTexture(ValidateShaderResourceView(*view).GetTexture());
+                    if (Ant::RHI::GetFormatInfo(texture.GetDesc().m_Format).m_bIsDepthStencil ||
+                        texture.GetCurrentAccess() != Ant::RHI::ResourceAccess::ShaderResource)
+                        throw std::invalid_argument("NullRHI environment map requires shader-readable color");
+                }
+            }
+
             void CopyBuffer(Ant::RHI::IRHIBuffer& source, std::uint64_t sourceOffset,
                             Ant::RHI::IRHIBuffer& destination, std::uint64_t destinationOffset,
                             std::uint64_t size) override
@@ -963,27 +975,10 @@ namespace Ant::NullRHI
                 {
                     throw std::invalid_argument("NullRHI depth format and usage must agree");
                 }
-                if (initialData == nullptr)
-                {
-                    return;
-                }
-                if (formatInfo.m_BytesPerPixel == 0 || formatInfo.m_bIsDepthStencil)
-                {
-                    throw std::invalid_argument("NullRHI texture initial data requires a color format");
-                }
-                const std::uint64_t minimumRowPitch =
-                    static_cast<std::uint64_t>(desc.m_Width) * formatInfo.m_BytesPerPixel;
-                if (initialData->m_Data == nullptr ||
-                    initialData->m_RowPitchInBytes < minimumRowPitch)
-                {
-                    throw std::invalid_argument("NullRHI texture initial data has an invalid row pitch");
-                }
-                const std::uint64_t requiredBytes =
-                    static_cast<std::uint64_t>(initialData->m_RowPitchInBytes) * desc.m_Height;
-                if (initialData->m_SizeInBytes < requiredBytes)
-                {
-                    throw std::invalid_argument("NullRHI texture initial data is smaller than the texture rows");
-                }
+                if (!Ant::RHI::IsTextureMipCountValid(desc))
+                    throw std::invalid_argument("NullRHI texture mip count does not match its dimensions or usage");
+                if (initialData && !Ant::RHI::IsTextureInitialDataValid(desc, *initialData))
+                    throw std::invalid_argument("NullRHI texture initial data does not cover its mip subresources");
             }
 
             NullCommandQueue m_GraphicsQueue;

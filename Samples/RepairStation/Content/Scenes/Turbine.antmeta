@@ -1,0 +1,100 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e53110e3-65c7-434c-b5a5-0c5960f26551",
+      "Path": "asset://Game/StationKit/Lumen_Cell_Battery_e53110e3-65c7-434c-b5a5-0c5960f26551.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "3c401ecc-9224-48cd-9ed4-157ac387b392",
+      "Path": "asset://Game/StationKit/Ribbed_Service_Deck_3c401ecc-9224-48cd-9ed4-157ac387b392.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "fa786615-ff29-47a8-96d9-e10e165939ca",
+      "Path": "asset://Game/StationKit/Amber_Status_Emitter_fa786615-ff29-47a8-96d9-e10e165939ca.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "0552cd6e-e0d2-4758-9e31-40bede6e8a5f",
+      "Path": "asset://Game/StationKit/H-12_Pressure_Door_0552cd6e-e0d2-4758-9e31-40bede6e8a5f.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "f666543e-bace-471a-abd7-33fc10cb492a",
+      "Path": "asset://Game/StationKit/Floor-mounted_Status_Beacon_f666543e-bace-471a-abd7-33fc10cb492a.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "1eba40f5-4dbe-455d-8c38-23f6a26c91b8",
+      "Path": "asset://Game/StationKit/Pressure_Door_Frame_1eba40f5-4dbe-455d-8c38-23f6a26c91b8.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "ff0c364d-94b9-41c6-bcde-a6f0165c135b",
+      "Path": "asset://Game/StationKit/Modular_Passage_Wall_ff0c364d-94b9-41c6-bcde-a6f0165c135b.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "f52985ea-acea-44c6-96d5-e798064ca53d",
+      "Path": "asset://Game/StationKit/Passage_Reinforcement_Rib_f52985ea-acea-44c6-96d5-e798064ca53d.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "1540478f-f701-4b6f-a4c0-e0c57108bbca",
+      "Path": "asset://Game/StationKit/Flanged_Coolant_Pipe_Segment_1540478f-f701-4b6f-a4c0-e0c57108bbca.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "3fd5c03b-a56d-4060-90f2-c19a59177d2d",
+      "Path": "asset://Game/Environmental/StationEnvironment_3fd5c03b-a56d-4060-90f2-c19a59177d2d.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "3a1d2a25-b847-4536-855d-bd4abb0e7c68",
+      "Path": "asset://Game/StationKit/Cyan_Status_Emitter_3a1d2a25-b847-4536-855d-bd4abb0e7c68.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "57add406-2195-4421-a96b-b14f0833f78d",
+      "Path": "asset://Game/Technician/T-07_Mobile_Repair_Technician_57add406-2195-4421-a96b-b14f0833f78d.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "6cb7b73b-4fd3-4dc2-9a8d-8f776619377d",
+      "Path": "asset://Game/StationKit/Coolant_Control_Cabinet_6cb7b73b-4fd3-4dc2-9a8d-8f776619377d.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "7012d292-6b22-40c8-8f80-e2a32bc2d095",
+      "Path": "asset://Game/StationKit/Instrument_Workbench_7012d292-6b22-40c8-8f80-e2a32bc2d095.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "18401182-ef04-48a8-b9a2-a5718221a7d9",
+      "Path": "asset://Game/StationKit/Triangular_Machinery_Brace_18401182-ef04-48a8-b9a2-a5718221a7d9.antmesh",
+      "Type": "StaticMesh"
+    },
+    {
+      "Id": "243e38e7-c70e-4e70-b9ff-dcfc7108dd6d",
+      "Path": "asset://Game/StationKit/Axial_Extraction_Turbine_243e38e7-c70e-4e70-b9ff-dcfc7108dd6d.antmesh",
+      "Type": "StaticMesh"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "c171c481-8506-5208-a7d7-14961fce716d",
+  "Tags": {
+    "Sample": "Repair Station"
+  },
+  "Type": "Scene"
+}

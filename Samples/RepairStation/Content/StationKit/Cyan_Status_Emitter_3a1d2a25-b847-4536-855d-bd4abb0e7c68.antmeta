@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "3a1d2a25-b847-4536-855d-bd4abb0e7c68",
+  "Tags": {
+    "AntImportKey": "material:cyan_lamp",
+    "AntImportPayloadSHA256": "4a5cb57a799200106ef95c426fc38430088b242ed8ae156689542fe1b998f3cd",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Cyan Status Emitter"
+  },
+  "Type": "Material"
+}

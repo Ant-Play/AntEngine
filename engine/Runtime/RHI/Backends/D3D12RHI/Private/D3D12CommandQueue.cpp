@@ -1,4 +1,5 @@
 #include "D3D12CommandQueue.h"
+#include <chrono>
 
 #include "D3D12Buffer.h"
 #include "D3D12Pipeline.h"
@@ -400,11 +401,16 @@ namespace Ant::D3D12
         std::uint64_t completedFenceValue = m_CommandQueue->GetCompletedFenceValue();
         const std::uint64_t fenceToWait =
             m_FrameResources.GetFenceToWaitBeforeAcquire(completedFenceValue);
+        m_RecordingWaitMilliseconds = 0;
         if (fenceToWait != 0)
         {
+            const auto start = std::chrono::steady_clock::now();
             m_CommandQueue->WaitForFenceValue(fenceToWait);
+            m_RecordingWaitMilliseconds = std::chrono::duration<double, std::milli>(
+                std::chrono::steady_clock::now() - start).count();
             completedFenceValue = m_CommandQueue->GetCompletedFenceValue();
         }
+        CollectTimings(completedFenceValue);
         m_CommandQueue->RetireCompletedResources();
 
         auto frame = m_FrameResources.Acquire(completedFenceValue);
@@ -419,6 +425,7 @@ namespace Ant::D3D12
         m_CurrentTextureRenderTarget = nullptr;
         m_CurrentDepthTarget = nullptr;
         m_CurrentShadowMap = nullptr;
+        m_CurrentEnvironmentMap = nullptr;
         m_CurrentSwapChain = nullptr;
         m_SwapChainStates.clear();
         m_BufferStates.clear();
@@ -628,6 +635,7 @@ namespace Ant::D3D12
         m_ColorStore = desc.m_ColorStore;
         m_CurrentMaterialBinding = {};
         m_CurrentShadowMap = nullptr;
+        m_CurrentEnvironmentMap = nullptr;
         m_bRenderPassActive = true;
         m_CurrentSwapChain = &swapChain;
 
@@ -799,6 +807,7 @@ namespace Ant::D3D12
         m_CurrentRenderViewport = ResolveTextureRenderViewport(target, desc.m_Viewport);
         m_CurrentMaterialBinding = {};
         m_CurrentShadowMap = nullptr;
+        m_CurrentEnvironmentMap = nullptr;
         m_ColorStore = desc.m_ColorStore;
         m_DepthStore = desc.m_DepthStore;
         ResetGraphicsBindings();
@@ -840,6 +849,7 @@ namespace Ant::D3D12
         m_CurrentTextureRenderTarget = nullptr;
         m_CurrentDepthTarget = nullptr;
         m_CurrentShadowMap = nullptr;
+        m_CurrentEnvironmentMap = nullptr;
         m_CurrentMaterialBinding = {};
         m_bRenderPassActive = false;
         if (!m_bGraphManaged && color != nullptr && color->HasShaderResourceView())
@@ -940,6 +950,47 @@ namespace Ant::D3D12
              dependency.m_FenceValue <= m_CommandQueue->GetLastSubmittedFenceValue());
     }
 
+    void D3D12CommandList::SetEnvironmentMap(const Ant::RHI::IRHIShaderResourceView* view)
+    {
+        ValidateGraphicsPipeline(Ant::RHI::GraphicsPipeline::Surface);
+        m_CurrentEnvironmentMap = nullptr;
+        if (!view)
+            return;
+        const auto& native = CastShaderResourceView(*view);
+        const auto& texture = CastTexture(native.GetTexture());
+        if (texture.GetOwnerQueue() != m_CommandQueue.get() ||
+            Ant::RHI::GetFormatInfo(texture.GetDesc().m_Format).m_bIsDepthStencil ||
+            texture.GetCurrentAccess() != Ant::RHI::ResourceAccess::ShaderResource)
+            throw std::runtime_error("D3D12 environment requires shader-readable color on this queue");
+        m_CurrentEnvironmentMap = &native;
+    }
+
+    void D3D12CommandList::DrawTonemap(const Ant::RHI::IRHIShaderResourceView& view,
+                                       const std::array<float, 4>& constants)
+    {
+        ValidateGraphicsPipeline(Ant::RHI::GraphicsPipeline::Surface);
+        if (m_bCurrentDepthEnabled || !m_CurrentFrameContext || !IsFiniteFloatArray(constants.data(), constants.size()))
+            throw std::logic_error("D3D12 tonemap requires an active color-only pass and finite exposure");
+        const auto& native = CastShaderResourceView(view);
+        const auto& texture = CastTexture(native.GetTexture());
+        if (texture.GetOwnerQueue() != m_CommandQueue.get() ||
+            texture.GetDesc().m_Format != Ant::RHI::Format::R16G16B16A16Float ||
+            texture.GetCurrentAccess() != Ant::RHI::ResourceAccess::ShaderResource ||
+            texture.GetDesc().m_Width < static_cast<std::uint32_t>(m_CurrentRenderViewport.m_Width) ||
+            texture.GetDesc().m_Height < static_cast<std::uint32_t>(m_CurrentRenderViewport.m_Height))
+            throw std::logic_error("D3D12 tonemap requires scene HDR color covering the destination viewport");
+        TrackSampledTexture(native);
+        const auto descriptors = m_CurrentFrameContext->GetShaderResourceDescriptors().Allocate(m_Device, 1);
+        m_Device->CopyDescriptorsSimple(1, descriptors.m_Cpu, native.GetCpuDescriptor(),
+            D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        ID3D12DescriptorHeap* heaps[]{descriptors.m_Heap};
+        m_CommandList->SetDescriptorHeaps(1, heaps);
+        auto& pipeline = m_TonemapPipelineCache[m_CurrentRenderTargetFormat];
+        if (!pipeline)
+            pipeline = std::make_unique<D3D12TonemapPipeline>(m_Device, m_CurrentRenderTargetFormat);
+        pipeline->Draw(*m_CommandList.Get(), m_CurrentRenderViewport, descriptors.m_Gpu, constants);
+    }
+
     void D3D12CommandList::CopyBuffer(
         Ant::RHI::IRHIBuffer& source, std::uint64_t sourceOffset,
         Ant::RHI::IRHIBuffer& destination, std::uint64_t destinationOffset, std::uint64_t size)
@@ -980,7 +1031,8 @@ namespace Ant::D3D12
                           0, serialized->GetBufferPointer(), serialized->GetBufferSize(), IID_PPV_ARGS(&signature)),
                       "Create D3D12 buffer fill root signature");
 
-        const auto shader = Ant::Render::LoadBuiltinShaderBytecode(Ant::Render::BuiltinShader::FillUint32Compute);
+        const auto shader = Ant::Render::LoadBuiltinShaderBytecode(
+            Ant::Render::BuiltinShader::FillUint32Compute, SupportsShaderModel6(m_Device));
         D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
         pipeline.pRootSignature = signature.Get();
         pipeline.CS = {shader.data(), shader.size()};
@@ -1039,6 +1091,27 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 debug label requires an active recording");
         }
 
+        if (m_bCaptureTimings)
+        {
+            auto& slot = m_TimingSlots[m_TimingSlotIndex];
+            if (m_TimingLabelDepth < m_TimingLabelStack.size() &&
+                slot.m_Ranges.size() < TimestampCapacity / 2)
+            {
+                const auto range = slot.m_Ranges.size();
+                slot.m_Ranges.push_back({std::string(name), slot.m_Count++});
+                m_TimingLabelStack[m_TimingLabelDepth] = range;
+                m_CommandList->EndQuery(m_TimestampHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+                    static_cast<UINT>(m_TimingSlotIndex) * TimestampCapacity + slot.m_Ranges.back().m_Begin);
+            }
+            else
+            {
+                slot.m_bTruncated = true;
+                if (m_TimingLabelDepth < m_TimingLabelStack.size())
+                    m_TimingLabelStack[m_TimingLabelDepth] = TimestampCapacity;
+            }
+            ++m_TimingLabelDepth;
+        }
+
 #if defined(ANT_WITH_WINPIX_EVENT_RUNTIME)
         if (IsPixEventRuntimeAvailable())
         {
@@ -1053,12 +1126,115 @@ namespace Ant::D3D12
 
     void D3D12CommandList::EndDebugLabel() noexcept
     {
+        if (m_bCaptureTimings && m_TimingLabelDepth)
+        {
+            --m_TimingLabelDepth;
+            if (m_TimingLabelDepth < m_TimingLabelStack.size() &&
+                m_TimingLabelStack[m_TimingLabelDepth] != TimestampCapacity)
+            {
+                auto& slot = m_TimingSlots[m_TimingSlotIndex];
+                auto& range = slot.m_Ranges[m_TimingLabelStack[m_TimingLabelDepth]];
+                range.m_End = slot.m_Count++;
+                m_CommandList->EndQuery(m_TimestampHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+                    static_cast<UINT>(m_TimingSlotIndex) * TimestampCapacity + range.m_End);
+            }
+        }
 #if defined(ANT_WITH_WINPIX_EVENT_RUNTIME)
         if (m_bOpen && IsPixEventRuntimeAvailable())
         {
             PIXEndEvent(m_CommandList.Get());
         }
 #endif
+    }
+
+    void D3D12CommandList::CaptureGpuTiming(std::uint64_t frameNumber)
+    {
+        if (!m_bOpen || m_bRenderPassActive || m_bCaptureTimings)
+            throw std::logic_error("GPU timings must begin once before recording passes");
+        if (!m_TimestampReadback)
+        {
+            auto* queue = m_CommandQueue->GetNativeQueue();
+            ThrowIfFailed(queue->GetTimestampFrequency(&m_TimestampFrequency), "Read graphics timestamp frequency");
+            if (!m_TimestampFrequency)
+                throw std::runtime_error("Graphics queue has no usable timestamp frequency");
+            D3D12_QUERY_HEAP_DESC queries{};
+            queries.Type = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
+            queries.Count = TimestampCapacity * FrameResourceCount;
+            ThrowIfFailed(m_Device->CreateQueryHeap(&queries, IID_PPV_ARGS(&m_TimestampHeap)),
+                "Allocate graphics timestamp queries");
+
+            D3D12_HEAP_PROPERTIES heap{};
+            heap.Type = D3D12_HEAP_TYPE_READBACK;
+            heap.CreationNodeMask = 1;
+            heap.VisibleNodeMask = 1;
+            D3D12_RESOURCE_DESC desc{};
+            desc.Dimension = D3D12_RESOURCE_DIMENSION_BUFFER;
+            desc.Width = static_cast<UINT64>(queries.Count) * sizeof(std::uint64_t);
+            desc.Height = 1;
+            desc.DepthOrArraySize = 1;
+            desc.MipLevels = 1;
+            desc.SampleDesc.Count = 1;
+            desc.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            ThrowIfFailed(m_Device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &desc,
+                D3D12_RESOURCE_STATE_COPY_DEST, nullptr, IID_PPV_ARGS(&m_TimestampReadback)),
+                "Allocate graphics timestamp readback");
+        }
+        auto& slot = m_TimingSlots[m_TimingSlotIndex];
+        if (slot.m_Fence)
+            throw std::logic_error("Graphics timing slot reused before its fence completed");
+        slot.m_FrameNumber = frameNumber;
+        slot.m_Count = 1;
+        slot.m_bTruncated = false;
+        slot.m_Ranges.clear();
+        slot.m_Ranges.push_back({"Frame", 0});
+        m_TimingLabelDepth = 0;
+        m_bCaptureTimings = true;
+        m_CommandList->EndQuery(m_TimestampHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+            static_cast<UINT>(m_TimingSlotIndex) * TimestampCapacity);
+    }
+
+    void D3D12CommandList::CollectTimings(std::uint64_t completedFence)
+    {
+        for (auto index = 0u; index < m_TimingSlots.size(); ++index)
+        {
+            auto& slot = m_TimingSlots[index];
+            if (!slot.m_Fence || slot.m_Fence > completedFence)
+                continue;
+            Ant::RHI::GpuFrameTiming frame;
+            frame.m_FrameNumber = slot.m_FrameNumber;
+            frame.m_FenceValue = slot.m_Fence;
+            frame.m_bTruncated = slot.m_bTruncated;
+            frame.m_Ranges.reserve(slot.m_Ranges.size());
+            const std::size_t offset = index * TimestampCapacity;
+            const D3D12_RANGE used{offset * sizeof(std::uint64_t), (offset + slot.m_Count) * sizeof(std::uint64_t)};
+            void* mapped = nullptr;
+            ThrowIfFailed(m_TimestampReadback->Map(0, &used, &mapped), "Read graphics timestamps");
+            const auto* ticks = static_cast<const std::uint64_t*>(mapped) + offset;
+            const auto scale = 1000.0 / static_cast<double>(m_TimestampFrequency);
+            frame.m_FirstTimestamp = ticks[0];
+            frame.m_TimestampFrequency = m_TimestampFrequency;
+            for (auto& range : slot.m_Ranges)
+            {
+                const double duration = static_cast<double>(ticks[range.m_End] - ticks[range.m_Begin]) * scale;
+                const double start = static_cast<double>(ticks[range.m_Begin] - ticks[0]) * scale;
+                frame.m_Ranges.push_back({std::move(range.m_Name), duration, start});
+            }
+            const D3D12_RANGE written{};
+            m_TimestampReadback->Unmap(0, &written);
+            m_CompletedTimings.push_back(std::move(frame));
+            slot.m_Fence = 0;
+        }
+    }
+
+    std::vector<Ant::RHI::GpuFrameTiming> D3D12CommandList::TakeCompletedGpuTimings()
+    {
+        CollectTimings(m_CommandQueue->GetCompletedFenceValue());
+        std::vector<Ant::RHI::GpuFrameTiming> result;
+        result.swap(m_CompletedTimings);
+        std::sort(result.begin(), result.end(), [](const auto& a, const auto& b) {
+            return a.m_FenceValue < b.m_FenceValue;
+        });
+        return result;
     }
 
     void D3D12CommandList::ValidateGraphicsPipeline(Ant::RHI::GraphicsPipeline pipeline) const
@@ -1166,24 +1342,32 @@ namespace Ant::D3D12
         {
             throw std::runtime_error("D3D12 DrawMesh called without an active frame context");
         }
+        const bool skinned = desc.m_SkinPalette != nullptr;
+        if (skinned && desc.m_VertexStrideInBytes != sizeof(Ant::Render::PackedSkinnedMeshVertex))
+            throw std::runtime_error("D3D12 skin palette requires the skinned vertex layout");
+        auto& allocator = m_CurrentFrameContext->GetTransientUniformAllocator();
+        const auto skinAddress = skinned
+            ? allocator.Upload(m_Device, desc.m_SkinPalette, sizeof(*desc.m_SkinPalette)) : 0;
 
         if (m_CurrentRenderTargetFormat == DXGI_FORMAT_UNKNOWN)
         {
-            auto& pipeline = m_ShadowPipelineCache[m_CurrentDepthStencilFormat];
+            const auto key = (static_cast<std::uint64_t>(m_CurrentDepthStencilFormat) << 1u) |
+                static_cast<std::uint64_t>(skinned);
+            auto& pipeline = m_ShadowPipelineCache[key];
             if (pipeline == nullptr)
             {
-                pipeline = std::make_unique<D3D12ShadowPipeline>(m_Device, m_CurrentDepthStencilFormat);
+                pipeline = std::make_unique<D3D12ShadowPipeline>(m_Device, m_CurrentDepthStencilFormat, skinned);
             }
-            const auto uniformBindings = UploadMeshUniformData(
-                m_Device, m_CurrentFrameContext->GetTransientUniformAllocator(), uniformData);
+            auto uniformBindings = UploadMeshUniformData(m_Device, allocator, uniformData);
+            uniformBindings.m_SkinConstantBuffer = skinAddress;
             pipeline->Draw(*m_CommandList.Get(), m_CurrentRenderViewport, desc,
                            uniformBindings, *vertexBuffer, *indexBuffer);
             return;
         }
 
-        const auto uniformBindings = UploadMeshUniformData(
-            m_Device, m_CurrentFrameContext->GetTransientUniformAllocator(), uniformData, &m_CurrentMaterialBinding);
-        const auto textures = m_CurrentFrameContext->GetShaderResourceDescriptors().Allocate(m_Device, 4);
+        auto uniformBindings = UploadMeshUniformData(m_Device, allocator, uniformData, &m_CurrentMaterialBinding);
+        uniformBindings.m_SkinConstantBuffer = skinAddress;
+        const auto textures = m_CurrentFrameContext->GetShaderResourceDescriptors().Allocate(m_Device, 5);
         const std::array materialSlots{
             m_CurrentMaterialBinding.m_BaseColor, m_CurrentMaterialBinding.m_Normal, m_CurrentMaterialBinding.m_Orm};
         const Ant::RHI::SamplerDesc* sampler = nullptr;
@@ -1211,6 +1395,16 @@ namespace Ant::D3D12
         {
             WriteNullTexture(*m_Device, DXGI_FORMAT_R32_FLOAT, textures.CpuAt(3));
         }
+        if (m_CurrentEnvironmentMap)
+        {
+            TrackSampledTexture(*m_CurrentEnvironmentMap);
+            m_Device->CopyDescriptorsSimple(1, textures.CpuAt(4), m_CurrentEnvironmentMap->GetCpuDescriptor(),
+                D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        }
+        else
+        {
+            WriteNullTexture(*m_Device, DXGI_FORMAT_R8G8B8A8_UNORM, textures.CpuAt(4));
+        }
         const bool bTextured = sampler != nullptr;
         D3D12FrameDescriptorRange samplerRange;
         if (bTextured)
@@ -1237,6 +1431,7 @@ namespace Ant::D3D12
             .m_bDepthWriteEnabled = m_bCurrentDepthEnabled,
             .m_bTextured = bTextured,
             .m_DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL,
+            .m_VertexLayout = skinned ? D3D12MeshVertexLayout::PackedSkinnedMesh : D3D12MeshVertexLayout::PackedStaticMesh,
         };
         auto pipelineIt = m_MeshPipelineCache.find(pipelineKey);
         if (pipelineIt == m_MeshPipelineCache.end())
@@ -1273,6 +1468,19 @@ namespace Ant::D3D12
             throw std::runtime_error("Command list End called with an active render pass");
         }
 
+        if (m_bCaptureTimings)
+        {
+            if (m_TimingLabelDepth)
+                throw std::logic_error("Cannot resolve timestamps with open GPU timing labels");
+            auto& slot = m_TimingSlots[m_TimingSlotIndex];
+            slot.m_Ranges.front().m_End = slot.m_Count++;
+            const auto first = static_cast<UINT>(m_TimingSlotIndex) * TimestampCapacity;
+            m_CommandList->EndQuery(m_TimestampHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+                first + slot.m_Ranges.front().m_End);
+            m_CommandList->ResolveQueryData(m_TimestampHeap.Get(), D3D12_QUERY_TYPE_TIMESTAMP,
+                first, slot.m_Count, m_TimestampReadback.Get(), first * sizeof(std::uint64_t));
+            m_ReferencedResources.push_back(m_TimestampReadback);
+        }
         ThrowIfFailed(m_CommandList->Close(), "Close command list");
         m_bOpen = false;
         m_SubmissionState.MarkReadyForSubmit();
@@ -1285,6 +1493,7 @@ namespace Ant::D3D12
             (void)m_CommandList->Close();
         }
         m_bOpen = false;
+        m_bCaptureTimings = false;
         m_bRenderPassActive = false;
         m_CurrentFrameContext = nullptr;
         ResetGraphicsBindings();
@@ -1321,7 +1530,8 @@ namespace Ant::D3D12
 
     std::shared_ptr<D3D12FrameContext> D3D12CommandList::StageSubmission() noexcept
     {
-        m_CurrentFrameContext->RetainSubmittedResources(m_ReferencedResources, m_ReferencedAttachmentHeaps);
+        m_CurrentFrameContext->RetainSubmittedResources(m_ReferencedResources, m_ReferencedAttachmentHeaps,
+            m_bCaptureTimings ? m_TimestampHeap.Get() : nullptr);
         return m_CurrentFrameContext;
     }
 
@@ -1330,6 +1540,12 @@ namespace Ant::D3D12
         ValidateReadyForSubmit();
 
         m_FrameResources.MarkSubmitted(*m_CurrentFrameContext, fenceValue);
+        if (m_bCaptureTimings)
+        {
+            m_TimingSlots[m_TimingSlotIndex].m_Fence = fenceValue;
+            m_TimingSlotIndex = (m_TimingSlotIndex + 1) % m_TimingSlots.size();
+            m_bCaptureTimings = false;
+        }
         m_CurrentFrameContext.reset();
         ReleaseAccess(false);
         RunSubmitCallbacks(fenceValue);

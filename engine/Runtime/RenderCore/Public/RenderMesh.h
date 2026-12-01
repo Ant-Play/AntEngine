@@ -23,6 +23,7 @@ namespace Ant::Render
         std::uint32_t m_StartIndex = 0;
         std::int32_t m_BaseVertex = 0;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
+        const Ant::RHI::MeshSkinPalette* m_SkinPalette = nullptr;
 
         bool IsValid() const noexcept
         {
@@ -37,7 +38,8 @@ namespace Ant::Render
                 && m_VertexBuffer->GetDesc().m_SizeInBytes >=
                     (static_cast<std::uint64_t>(m_VertexStrideInBytes) * m_VertexCount)
                 && m_IndexBuffer->GetDesc().m_SizeInBytes >=
-                    (static_cast<std::uint64_t>(sizeof(std::uint32_t)) * m_IndexCount);
+                    (static_cast<std::uint64_t>(sizeof(std::uint32_t)) *
+                    (static_cast<std::uint64_t>(m_StartIndex) + m_IndexCount));
         }
 
         Ant::RHI::DrawMeshDesc ToDrawMeshDesc() const noexcept
@@ -51,6 +53,7 @@ namespace Ant::Render
                 .m_IndexCount = m_IndexCount,
                 .m_StartIndex = m_StartIndex,
                 .m_BaseVertex = m_BaseVertex,
+                .m_SkinPalette = m_SkinPalette,
             };
         }
 

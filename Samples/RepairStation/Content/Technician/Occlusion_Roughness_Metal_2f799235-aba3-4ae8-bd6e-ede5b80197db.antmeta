@@ -1,0 +1,13 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+  "Tags": {
+    "AntImportKey": "texture:linear:station_orm",
+    "AntImportPayloadSHA256": "1a10637b7f12e42ae6bfedd64d2554050def577336818c16bcbd9f6758abee0d",
+    "AntImportSettings": "Linear",
+    "AntImportVersion": "1",
+    "DisplayName": "Occlusion Roughness Metal"
+  },
+  "Type": "Texture"
+}

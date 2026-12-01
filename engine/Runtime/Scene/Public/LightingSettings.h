@@ -5,6 +5,27 @@
 
 namespace Ant::Scene
 {
+    struct LocalLightSettings
+    {
+        Ant::Math::LinearColor m_Color{1, 1, 1, 1};
+        float m_Intensity = 1;
+        float m_Range = 5;
+        float m_InnerConeAngle = 20;
+        float m_OuterConeAngle = 35;
+        bool m_Enabled = true;
+
+        [[nodiscard]] bool IsValid() const noexcept
+        {
+            return std::isfinite(m_Color.R()) && m_Color.R() >= 0 &&
+                   std::isfinite(m_Color.G()) && m_Color.G() >= 0 &&
+                   std::isfinite(m_Color.B()) && m_Color.B() >= 0 && std::isfinite(m_Color.A()) &&
+                   std::isfinite(m_Intensity) && m_Intensity >= 0 &&
+                   std::isfinite(m_Range) && m_Range > 0 &&
+                   std::isfinite(m_InnerConeAngle) && m_InnerConeAngle >= 0 && m_InnerConeAngle < 90 &&
+                   std::isfinite(m_OuterConeAngle) && m_OuterConeAngle > 0 && m_OuterConeAngle < 90;
+        }
+    };
+
     struct DirectionalShadowSettings
     {
         bool m_CastShadows = false;

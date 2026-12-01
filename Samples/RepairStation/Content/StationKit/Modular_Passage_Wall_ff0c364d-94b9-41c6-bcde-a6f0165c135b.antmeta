@@ -1,0 +1,34 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "b0578cd0-d94c-424c-8239-f4098e7da05f",
+      "Path": "asset://Game/StationKit/Petrol_Ceramic_Paint_b0578cd0-d94c-424c-8239-f4098e7da05f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Path": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "ff0c364d-94b9-41c6-bcde-a6f0165c135b",
+  "Tags": {
+    "AntImportKey": "mesh:wall",
+    "AntImportPayloadSHA256": "75bb739f596ebe737b2376bd85b7a102651e1cc3babb715bec855310cdf83d0d",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Modular Passage Wall"
+  },
+  "Type": "StaticMesh"
+}

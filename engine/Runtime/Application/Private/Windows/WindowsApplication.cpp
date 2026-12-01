@@ -6,6 +6,7 @@
 #include "Logging/Log.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <fstream>
 #include <sstream>
@@ -198,6 +199,11 @@ namespace Ant::Application
     WindowsApplication::~WindowsApplication()
     {
         InvalidateCloseRequests();
+        if (m_bRawMouseRegistered)
+        {
+            RAWINPUTDEVICE mouse{ 1, 2, RIDEV_REMOVE, nullptr };
+            (void)RegisterRawInputDevices(&mouse, 1, sizeof(mouse));
+        }
         UnregisterWindowClass();
         g_WindowsApplication = nullptr;
     }
@@ -232,6 +238,16 @@ namespace Ant::Application
         }
 
         m_Windows.emplace(window->GetHwnd(), window.Get());
+        if (desc.m_bEnableRawMouse && !m_bRawMouseRegistered)
+        {
+            RAWINPUTDEVICE mouse{ 1, 2, 0, nullptr };
+            if (!RegisterRawInputDevices(&mouse, 1, sizeof(mouse)))
+            {
+                ANT_LOG(LogWindow, Error, "Could not register relative mouse input");
+                return nullptr;
+            }
+            m_bRawMouseRegistered = true;
+        }
         ANT_LOG(LogWindow, Display, "Created Windows window '{}'", desc.m_Title);
         return window;
     }
@@ -542,6 +558,11 @@ namespace Ant::Application
             break;
         }
 
+        if (ShouldProcessInput(window) && (message == WM_SETFOCUS || message == WM_KILLFOCUS))
+        {
+            const auto type = message == WM_SETFOCUS ? InputEventType::FocusGained : InputEventType::FocusLost;
+            (void)m_MessageHandler->OnWindowInput(*window, InputEvent{ .m_Type = type });
+        }
         if (window != nullptr && m_MessageHandler != nullptr)
         {
             const NativeWindowMessageResult rawMessageResult =
@@ -618,10 +639,9 @@ namespace Ant::Application
         case WM_KEYDOWN:
         case WM_SYSKEYDOWN:
             if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnKeyDown(
-                    static_cast<std::uint32_t>(wParam),
-                    0,
-                    IsKeyRepeat(lParam)))
+                m_MessageHandler->OnWindowInput(*window, InputEvent{
+                    .m_Type = InputEventType::KeyDown,
+                    .m_Key = { static_cast<std::uint32_t>(wParam), 0, IsKeyRepeat(lParam) } }))
             {
                 return 0;
             }
@@ -629,7 +649,9 @@ namespace Ant::Application
 
         case WM_CHAR:
             if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnKeyDown(0, static_cast<std::uint32_t>(wParam), false))
+                m_MessageHandler->OnWindowInput(*window, InputEvent{
+                    .m_Type = InputEventType::KeyDown,
+                    .m_Key = { 0, static_cast<std::uint32_t>(wParam), false } }))
             {
                 return 0;
             }
@@ -638,7 +660,9 @@ namespace Ant::Application
         case WM_KEYUP:
         case WM_SYSKEYUP:
             if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnKeyUp(static_cast<std::uint32_t>(wParam), 0, false))
+                m_MessageHandler->OnWindowInput(*window, InputEvent{
+                    .m_Type = InputEventType::KeyUp,
+                    .m_Key = { static_cast<std::uint32_t>(wParam), 0, false } }))
             {
                 return 0;
             }
@@ -646,86 +670,62 @@ namespace Ant::Application
 
         case WM_MOUSEMOVE:
             if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseMove(GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam)))
+                m_MessageHandler->OnWindowInput(*window, InputEvent{
+                    .m_Type = InputEventType::MouseMove,
+                    .m_Mouse = { .m_X = GET_X_LPARAM(lParam), .m_Y = GET_Y_LPARAM(lParam) } }))
             {
                 return 0;
             }
+            break;
+
+        case WM_INPUT:
+            if (ShouldProcessInput(window))
+            {
+                RAWINPUT input{};
+                UINT size = sizeof(input);
+                const auto copied = GetRawInputData(reinterpret_cast<HRAWINPUT>(lParam), RID_INPUT, &input,
+                    &size, sizeof(RAWINPUTHEADER));
+                if (copied != static_cast<UINT>(-1) && copied >= offsetof(RAWINPUT, data) + sizeof(RAWMOUSE) &&
+                    input.header.dwType == RIM_TYPEMOUSE && !(input.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE))
+                {
+                    (void)m_MessageHandler->OnWindowInput(*window, InputEvent{
+                        .m_Type = InputEventType::MouseDelta,
+                        .m_Mouse = { .m_X = input.data.mouse.lLastX, .m_Y = input.data.mouse.lLastY } });
+                }
+            }
+            // The foreground Raw Input message must reach DefWindowProc for cleanup.
             break;
 
         case WM_LBUTTONDOWN:
-            if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonDown(
-                    0,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
-            {
-                return 0;
-            }
-            break;
-
         case WM_LBUTTONUP:
-            if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonUp(
-                    0,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
-            {
-                return 0;
-            }
-            break;
-
         case WM_RBUTTONDOWN:
-            if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonDown(
-                    1,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
-            {
-                return 0;
-            }
-            break;
-
         case WM_RBUTTONUP:
-            if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonUp(
-                    1,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
-            {
-                return 0;
-            }
-            break;
-
         case WM_MBUTTONDOWN:
-            if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonDown(
-                    2,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
-            {
-                return 0;
-            }
-            break;
-
         case WM_MBUTTONUP:
+        {
+            const bool pressed = message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN ||
+                message == WM_MBUTTONDOWN;
+            const std::uint32_t button = message == WM_LBUTTONDOWN || message == WM_LBUTTONUP ? 0u :
+                message == WM_RBUTTONDOWN || message == WM_RBUTTONUP ? 1u : 2u;
             if (ShouldProcessInput(window) &&
-                m_MessageHandler->OnMouseButtonUp(
-                    2,
-                    GET_X_LPARAM(lParam),
-                    GET_Y_LPARAM(lParam)))
+                m_MessageHandler->OnWindowInput(*window, InputEvent{
+                    .m_Type = pressed ? InputEventType::MouseButtonDown : InputEventType::MouseButtonUp,
+                    .m_Mouse = { .m_X = GET_X_LPARAM(lParam), .m_Y = GET_Y_LPARAM(lParam),
+                        .m_Button = button } }))
             {
                 return 0;
             }
             break;
+        }
 
         case WM_MOUSEWHEEL:
             if (ShouldProcessInput(window))
             {
                 const POINT point = ClientPointFromScreen(hwnd, lParam);
-                if (m_MessageHandler->OnMouseWheel(
-                        GET_WHEEL_DELTA_WPARAM(wParam),
-                        point.x,
-                        point.y))
+                if (m_MessageHandler->OnWindowInput(*window, InputEvent{
+                        .m_Type = InputEventType::MouseWheel,
+                        .m_Mouse = { .m_X = point.x, .m_Y = point.y,
+                            .m_WheelDelta = GET_WHEEL_DELTA_WPARAM(wParam) } }))
                 {
                     return 0;
                 }

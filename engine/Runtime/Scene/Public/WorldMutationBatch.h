@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ActorHandle.h"
+#include "AssetHandle.h"
 #include "Identifiers/SceneObjectId.h"
 #include "Misc/Result.h"
 #include "SceneLifecycle.h"
@@ -464,6 +465,8 @@ namespace Ant::Scene
             WorldMutationReparent request);
         [[nodiscard]] Ant::Result<void, WorldMutationError> StageAuthoredProperty(
             WorldMutationAuthoredProperty request);
+        [[nodiscard]] Ant::Result<void, WorldMutationError> BindProvisionalMeshAssets(
+            SceneObjectId id, Ant::Asset::AssetHandle mesh, Ant::Asset::AssetHandle material) noexcept;
         [[nodiscard]] Ant::Result<void, WorldMutationError>
         SetExternalPublicationHook(WorldMutationExternalPublicationHook hook);
 

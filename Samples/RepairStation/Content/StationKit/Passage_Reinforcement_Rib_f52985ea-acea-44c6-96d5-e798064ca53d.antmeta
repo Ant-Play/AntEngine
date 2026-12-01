@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "8a071073-5246-4dc4-bc82-f7de5369efaa",
+      "Path": "asset://Game/StationKit/Blue_Instrument_Glass_8a071073-5246-4dc4-bc82-f7de5369efaa.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "f52985ea-acea-44c6-96d5-e798064ca53d",
+  "Tags": {
+    "AntImportKey": "mesh:rib",
+    "AntImportPayloadSHA256": "5ba2ba69b29c61d91a90b5a503d7959dafa16dba998fe8e3be88bbdcc3813851",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Passage Reinforcement Rib"
+  },
+  "Type": "StaticMesh"
+}

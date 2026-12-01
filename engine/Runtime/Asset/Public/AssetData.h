@@ -26,5 +26,7 @@ namespace Ant::Asset
         std::string m_SourceContentError;
         // Verified package bytes, absent for authoring entries.
         Ant::SharedPtr<const std::string> m_StagedContent;
+        // Manifest-indexed entries are materialized by the verified package decoder.
+        bool m_bPackageEntry = false;
     };
 }

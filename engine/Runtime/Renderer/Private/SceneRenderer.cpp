@@ -13,6 +13,7 @@
 #include "PrimitiveUniformData.h"
 #include "RenderAssetResolver.h"
 #include "SkyLightComponent.h"
+#include "SpotLightComponent.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
 #include "StaticMeshRenderResource.h"
@@ -51,6 +52,12 @@ namespace Ant::Render
         struct SkyProxy
         {
             Ant::Scene::HemisphereLightSettings m_Light;
+            Ant::Asset::AssetHandle m_Environment;
+            std::uint64_t m_Seen = 0;
+        };
+        struct LocalLightProxy
+        {
+            LocalLight m_Light;
             std::uint64_t m_Seen = 0;
         };
 
@@ -97,6 +104,11 @@ namespace Ant::Render
         std::map<RenderPrimitiveKey, CameraProxy> m_Cameras;
         std::map<RenderPrimitiveKey, LightProxy> m_Lights;
         std::map<RenderPrimitiveKey, SkyProxy> m_Skies;
+        std::map<RenderPrimitiveKey, LocalLightProxy> m_LocalLights;
+        SceneLightingOptions m_LightingOptions;
+        Ant::SharedPtr<const Ant::Asset::TextureAsset> m_EnvironmentSource;
+        Ant::SharedPtr<const SceneEnvironmentTexture> m_EnvironmentTexture;
+        std::vector<LocalLight> m_ViewLightScratch;
         struct MeshCacheEntry
         {
             Ant::WeakPtr<const Ant::Asset::StaticMeshAsset> m_Source;
@@ -179,23 +191,17 @@ namespace Ant::Render
         const auto material = mesh.GetLoadedMaterialHandle().IsValid()
                                   ? m_AssetManager->ResolveMaterial(mesh.GetLoadedMaterialHandle())
                                   : nullptr;
-        auto texture =
-            [&](Ant::Asset::MaterialTextureSlot slot) -> Ant::SharedPtr<Ant::Asset::TextureAsset> {
-            if (!material)
+        const auto texture =
+            [&](const Ant::Asset::MaterialAsset* source, Ant::Asset::MaterialTextureSlot slot)
+                -> Ant::SharedPtr<Ant::Asset::TextureAsset> {
+            if (!source)
                 return {};
-            const auto handle = material->GetLoadedTextureHandle(slot);
+            const auto handle = source->GetLoadedTextureHandle(slot);
             return handle.IsValid() ? m_AssetManager->ResolveTexture(handle) : nullptr;
         };
-        const auto albedo = texture(Ant::Asset::MaterialTextureSlot::Albedo);
-        const auto normal = texture(Ant::Asset::MaterialTextureSlot::Normal);
-        const auto orm = texture(Ant::Asset::MaterialTextureSlot::Orm);
-        if (!proxy.m_MaterialResource || proxy.m_Material != material ||
-            proxy.m_AlbedoTexture != albedo || proxy.m_NormalTexture != normal ||
-            proxy.m_OrmTexture != orm || proxy.m_MaterialRevision != mesh.GetMaterialRevision())
-        {
-            const auto color = !material && mesh.GetMaterialReference().IsValid()
-                                   ? LinearColor(1, 0, 1, 1)
-                                   : mesh.GetMaterialBaseColor();
+        const auto uploadMaterial = [&](const auto& material, const auto& albedo,
+                                        const auto& normal, const auto& orm, const auto& color)
+            -> Ant::SharedPtr<MaterialRenderResource> {
             auto& cached = state.m_MaterialCache[MakeMaterialKey(material.Get(), albedo.Get(),
                                                                  normal.Get(), orm.Get(), color)];
             const bool matches = cached.m_Source.Lock().Get() == material.Get() &&
@@ -214,7 +220,7 @@ namespace Ant::Render
                              : gpu->InitFallback(device, color, mesh.GetMaterialRevision(), name);
                 if (!ok)
                 {
-                    return false;
+                    return {};
                 }
                 cached.m_Source = material;
                 cached.m_Albedo = albedo;
@@ -223,6 +229,21 @@ namespace Ant::Render
                 cached.m_Resource = gpu;
                 ++m_LastSyncStats.m_MaterialUploads;
             }
+            return gpu;
+        };
+        using Ant::Asset::MaterialTextureSlot;
+        const auto albedo = texture(material.Get(), MaterialTextureSlot::Albedo);
+        const auto normal = texture(material.Get(), MaterialTextureSlot::Normal);
+        const auto orm = texture(material.Get(), MaterialTextureSlot::Orm);
+        const auto fallbackColor = mesh.GetMaterialReference().IsValid()
+            ? LinearColor(1, 0, 1, 1) : mesh.GetMaterialBaseColor();
+        if (!proxy.m_MaterialResource || proxy.m_Material != material ||
+            proxy.m_AlbedoTexture != albedo || proxy.m_NormalTexture != normal ||
+            proxy.m_OrmTexture != orm || proxy.m_MaterialRevision != mesh.GetMaterialRevision())
+        {
+            auto gpu = uploadMaterial(material, albedo, normal, orm, fallbackColor);
+            if (!gpu)
+                return false;
             proxy.SetMaterial(material);
             proxy.m_AlbedoTexture = albedo;
             proxy.m_NormalTexture = normal;
@@ -232,7 +253,66 @@ namespace Ant::Render
             proxy.m_MaterialRevision = mesh.GetMaterialRevision();
             updated = true;
         }
-        if (geometry || proxy.m_TransformRevision != mesh.GetTransformRevision())
+        const auto& sections = meshAsset->GetSections();
+        proxy.m_SectionMaterials.resize(sections.size());
+        for (std::size_t i = 0; i < sections.size(); ++i)
+        {
+            if (mesh.GetMaterialReference().IsValid() || material || !sections[i].m_Material.IsValid())
+            {
+                proxy.m_SectionMaterials[i] = proxy.m_MaterialResource;
+                continue;
+            }
+            const auto handle = m_AssetManager->ResolveMeshSectionMaterial(mesh.GetLoadedStaticMeshHandle(), i);
+            const auto source = handle.IsValid() ? m_AssetManager->ResolveMaterial(handle) : nullptr;
+            auto resource = uploadMaterial(source,
+                texture(source.Get(), MaterialTextureSlot::Albedo),
+                texture(source.Get(), MaterialTextureSlot::Normal),
+                texture(source.Get(), MaterialTextureSlot::Orm), LinearColor(1, 0, 1, 1));
+            if (!resource)
+                return false;
+            updated |= proxy.m_SectionMaterials[i] != resource;
+            proxy.m_SectionMaterials[i] = std::move(resource);
+        }
+
+        const auto* skeleton = meshAsset->GetSkeleton();
+        const bool poseChanged = geometry || proxy.m_SkinPoseRevision != mesh.GetSkinPoseRevision();
+        if (poseChanged)
+        {
+            Ant::SharedPtr<Ant::RHI::MeshSkinPalette> palette;
+            const auto* pose = mesh.GetSkinPose();
+            std::optional<Ant::Asset::MeshSkinPose> bindPose;
+            if (skeleton && !pose)
+            {
+                bindPose = meshAsset->EvaluateSkinPose(Ant::Asset::BindPoseClip, 0, Ant::Asset::BindPoseClip, 0, 0);
+                if (bindPose)
+                    pose = &*bindPose;
+            }
+            if (skeleton && (!pose || pose->m_Matrices.size() != skeleton->m_Joints.size()))
+                return false;
+            if (skeleton)
+            {
+                static_assert(Ant::Asset::MaxMeshJoints == Ant::RHI::MaxSkinJoints);
+                palette = Ant::MakeShared<Ant::RHI::MeshSkinPalette>();
+                for (std::size_t joint = 0; joint < pose->m_Matrices.size(); ++joint)
+                {
+                    const auto& transform = pose->m_Matrices[joint];
+                    const auto jointNormal = BuildNormalToWorld(transform).m_NormalToWorld;
+                    for (int row = 0; row < 4; ++row)
+                        for (int column = 0; column < 4; ++column)
+                        {
+                            palette->m_Matrices[joint][row * 4 + column] =
+                                static_cast<float>(transform.At(row, column));
+                            palette->m_NormalMatrices[joint][row * 4 + column] =
+                                static_cast<float>(jointNormal.At(row, column));
+                        }
+                }
+                proxy.m_PosedLocalBounds = pose->m_Bounds;
+            }
+            proxy.m_SkinPalette = palette;
+            proxy.m_SkinPoseRevision = mesh.GetSkinPoseRevision();
+            updated = true;
+        }
+        if (geometry || poseChanged || proxy.m_TransformRevision != mesh.GetTransformRevision())
         {
             const auto matrix = mesh.GetWorldTransform().ToMatrixWithScale();
             if (fresh)
@@ -250,7 +330,8 @@ namespace Ant::Render
                         "Singular normal transform fallback actor={} revision={}",
                         actor.GetDebugLabel(), mesh.GetTransformRevision());
             }
-            proxy.m_WorldBounds = TransformRenderBounds(proxy.m_Resource->GetLocalBounds(), matrix);
+            proxy.m_WorldBounds = TransformRenderBounds(
+                proxy.m_SkinPalette ? proxy.m_PosedLocalBounds : proxy.m_Resource->GetLocalBounds(), matrix);
             proxy.m_TransformRevision = mesh.GetTransformRevision();
             updated = true;
         }
@@ -319,7 +400,28 @@ namespace Ant::Render
                 if (const auto* sky =
                         dynamic_cast<const Ant::Scene::SkyLightComponent*>(&component))
                 {
-                    state.m_Skies[key] = {sky->GetLightingSettings(), serial};
+                    state.m_Skies[key] = {sky->GetLightingSettings(), sky->GetLoadedEnvironmentHandle(), serial};
+                    return;
+                }
+                if (const auto* local = dynamic_cast<const Ant::Scene::PointLightComponent*>(&component))
+                {
+                    const auto& settings = local->GetLightingSettings();
+                    if (!settings.m_Enabled)
+                        return;
+                    const auto* spot = dynamic_cast<const Ant::Scene::SpotLightComponent*>(local);
+                    const float radians = 3.14159265f / 180.0f;
+                    auto& light = state.m_LocalLights[key];
+                    light.m_Seen = serial;
+                    light.m_Light = {
+                        .m_Position = local->GetWorldTransform().GetLocation(),
+                        .m_Direction = spot ? spot->GetDirection() : Vector3::ForwardVector(),
+                        .m_Color = settings.m_Color,
+                        .m_Intensity = settings.m_Intensity,
+                        .m_Range = settings.m_Range,
+                        .m_InnerConeCosine = std::cos(std::min(settings.m_InnerConeAngle, settings.m_OuterConeAngle) * radians),
+                        .m_OuterConeCosine = std::cos(settings.m_OuterConeAngle * radians),
+                        .m_bSpot = spot != nullptr,
+                    };
                     return;
                 }
                 if (const auto* mesh =
@@ -334,6 +436,7 @@ namespace Ant::Render
             RemoveObsolete(state.m_Cameras, actor, serial);
             RemoveObsolete(state.m_Lights, actor, serial);
             RemoveObsolete(state.m_Skies, actor, serial);
+            RemoveObsolete(state.m_LocalLights, actor, serial);
         };
         if (full)
         {
@@ -409,11 +512,11 @@ namespace Ant::Render
             m_ForwardLightUniformData.m_AmbientIntensity = sky.m_Intensity;
         }
         m_ForwardLightUniformData.m_DebugView = state.m_DebugView;
-        m_LastSyncStats.m_LightCount = state.m_Lights.size() + state.m_Skies.size();
+        m_LastSyncStats.m_LightCount = state.m_Lights.size() + state.m_Skies.size() + state.m_LocalLights.size();
         m_LastSyncStats.m_ProxyPayloadBytes =
             m_RenderScene.GetPrimitiveCount() * sizeof(RenderPrimitive) +
             state.m_Lights.size() * sizeof(LightProxy) + state.m_Skies.size() * sizeof(SkyProxy) +
-            state.m_Cameras.size() * sizeof(CameraProxy);
+            state.m_Cameras.size() * sizeof(CameraProxy) + state.m_LocalLights.size() * sizeof(LocalLightProxy);
         return true;
     }
 
@@ -431,6 +534,9 @@ namespace Ant::Render
         m_State->m_Cameras.clear();
         m_State->m_Lights.clear();
         m_State->m_Skies.clear();
+        m_State->m_LocalLights.clear();
+        m_State->m_EnvironmentSource.Reset();
+        m_State->m_EnvironmentTexture.Reset();
         m_State->m_MeshCache.clear();
         m_State->m_MaterialCache.clear();
         m_State->m_Visible.m_Ids.clear();
@@ -451,6 +557,10 @@ namespace Ant::Render
     {
         m_State->m_DebugView = view;
         m_ForwardLightUniformData.m_DebugView = view;
+    }
+    void SceneRenderer::SetLightingOptions(const SceneLightingOptions& options)
+    {
+        m_State->m_LightingOptions = options;
     }
     void SceneRenderer::SetSelectedActor(ActorHandle actor) noexcept
     {
@@ -481,7 +591,8 @@ namespace Ant::Render
     Ant::SharedPtr<SceneDrawSubmission> SceneRenderer::PrepareView(
         const SceneBasePassGraphDesc* desc, bool withShadow) const
     {
-        auto& last = m_State->m_LastSubmission;
+        auto& state = *m_State;
+        auto& last = state.m_LastSubmission;
         // Graph callbacks retain their own immutable packet data. Reuse its
         // storage only after every older graph has released it.
         if (!last || !last.IsUnique())
@@ -497,10 +608,77 @@ namespace Ant::Render
             overrideView
                 ? desc->m_PreviousViewOrigin.value_or(camera.m_WorldTransform.GetLocation())
                 : m_State->m_PreviousOrigin;
+        auto light = m_ForwardLightUniformData;
+        const auto& options = state.m_LightingOptions;
+        auto environment = options.m_Environment;
+        if (!environment && !state.m_Skies.empty() && m_AssetManager)
+        {
+            const auto handle = state.m_Skies.begin()->second.m_Environment;
+            if (handle.IsValid())
+                environment = m_AssetManager->ResolveTexture(handle);
+        }
+        if (state.m_EnvironmentSource != environment)
+        {
+            Ant::SharedPtr<const SceneEnvironmentTexture> uploaded;
+            if (environment && state.m_Device)
+            {
+                auto texture = UploadSampledTexture(*state.m_Device, *environment, "SceneEnvironment");
+                if (!texture)
+                    throw std::runtime_error("could not upload the scene environment texture");
+                uploaded = Ant::MakeShared<SceneEnvironmentTexture>(std::move(texture));
+            }
+            state.m_EnvironmentSource = environment;
+            state.m_EnvironmentTexture = std::move(uploaded);
+        }
+        const bool hasEnvironment = options.m_bEnableEnvironment && state.m_EnvironmentTexture;
+        if (hasEnvironment && state.m_Skies.empty())
+            light.m_AmbientIntensity = 1.0f;
+        light.m_bUseUnlitFallback = state.m_Lights.empty() && state.m_Skies.empty() &&
+            state.m_LocalLights.empty() && options.m_LocalLights.empty() && !environment;
+        if (!options.m_bEnableEnvironment)
+            light.m_AmbientIntensity = 0;
+        if (!options.m_bEnableDirect)
+            light.m_bEnabled = false;
+        else
+        {
+            auto& candidates = state.m_ViewLightScratch;
+            candidates.clear();
+            const auto origin = camera.m_WorldTransform.GetLocation();
+            auto appendLight = [&](LocalLight local) {
+                local.m_Position = local.m_Position - origin;
+                if (std::isfinite(local.m_Range) && local.m_Range > 0 &&
+                    std::isfinite(local.m_Intensity) && local.m_Intensity > 0 &&
+                    std::isfinite(local.m_Position.LengthSquared()) &&
+                    std::isfinite(local.m_Color.R()) && local.m_Color.R() >= 0 &&
+                    std::isfinite(local.m_Color.G()) && local.m_Color.G() >= 0 &&
+                    std::isfinite(local.m_Color.B()) && local.m_Color.B() >= 0 &&
+                    (!local.m_bSpot || (std::isfinite(local.m_Direction.LengthSquared()) &&
+                        !local.m_Direction.IsNearlyZero() && std::isfinite(local.m_InnerConeCosine) &&
+                        std::isfinite(local.m_OuterConeCosine))))
+                    candidates.push_back(local);
+            };
+            for (const auto& [key, proxy] : state.m_LocalLights)
+                appendLight(proxy.m_Light);
+            for (const auto& local : options.m_LocalLights)
+                appendLight(local);
+            light.m_LocalLightCount = std::min(light.m_LocalLights.size(), candidates.size());
+            std::stable_sort(candidates.begin(), candidates.end(), [](const LocalLight& a, const LocalLight& b) {
+                return a.m_Position.LengthSquared() / (static_cast<double>(a.m_Range) * a.m_Range) <
+                       b.m_Position.LengthSquared() / (static_cast<double>(b.m_Range) * b.m_Range);
+            });
+            std::copy_n(candidates.begin(), light.m_LocalLightCount, light.m_LocalLights.begin());
+        }
         last->Prepare(m_RenderScene, camera, overrideView || m_bHasCamera, previousOrigin,
-                      m_State->m_Selected, m_ForwardLightUniformData,
-                      withShadow ? m_State->m_Shadow : Ant::Scene::DirectionalShadowSettings{},
-                      m_State->m_Visible);
+                      state.m_Selected, light,
+                      withShadow ? state.m_Shadow : Ant::Scene::DirectionalShadowSettings{},
+                      state.m_Visible);
+        const float exposure = std::isfinite(options.m_ExposureEV)
+            ? std::clamp(options.m_ExposureEV, -16.0f, 16.0f) : 0.0f;
+        // Legacy unlit material values already represent the display color.
+        const bool requiresHdr = !light.m_bUseUnlitFallback || exposure != 0;
+        const bool hdr = requiresHdr && desc && desc->m_Viewport.m_Width >= 1 &&
+            desc->m_Viewport.m_Height >= 1 && state.m_Device && state.m_Device->SupportsHdrPostProcess();
+        last->SetOutput(hasEnvironment ? state.m_EnvironmentTexture : nullptr, hdr, exposure);
         if (withShadow && m_State->m_DebugView == LightingDebugView::ShadowMap)
         {
             if (!m_State->m_ShadowPreviewMesh)

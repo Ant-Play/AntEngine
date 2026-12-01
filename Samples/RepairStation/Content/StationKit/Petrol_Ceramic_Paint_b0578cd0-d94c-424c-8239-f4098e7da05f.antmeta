@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "6d421ec8-5474-46e2-8fe0-0c27ec6d2747",
+      "Path": "asset://Game/StationKit/Mill_Brushed_Paint_6d421ec8-5474-46e2-8fe0-0c27ec6d2747.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "b0578cd0-d94c-424c-8239-f4098e7da05f",
+  "Tags": {
+    "AntImportKey": "material:blue",
+    "AntImportPayloadSHA256": "314f42bef9244e1d744bfab67c3209458b1219bb588fafdf19a1b50059340e06",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Petrol Ceramic Paint"
+  },
+  "Type": "Material"
+}

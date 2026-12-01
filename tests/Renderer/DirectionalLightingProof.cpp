@@ -68,13 +68,14 @@ namespace
         std::filesystem::create_directories(receipts);
         ProofAssets assets;
         Scene::World world;
-        auto plane = [&](const char* label, Vector3 position, double scale) {
+        auto plane = [&](const char* label, Vector3 position, double scale) -> Scene::StaticMeshComponent& {
             auto& mesh = world.ResolveActor(world.SpawnActor(label))
                              ->AddComponent<Scene::StaticMeshComponent>();
             mesh.SetLoadedStaticMeshHandle({0, 1});
             mesh.SetMaterialBaseColor({0.8f, 0.8f, 0.8f, 1});
             mesh.SetRelativeTransform(
                 Transform(position, Quaternion::Identity(), Vector3(scale, scale, 1)));
+            return mesh;
         };
         plane("Receiver", {0, 0, 0.75}, 0.90);
         plane("Occluder", {-0.32, 0, 0.35}, 0.105);
@@ -104,6 +105,7 @@ namespace
         SceneRenderer renderer;
         renderer.SetAssetManager(&assets);
         Check(renderer.Build(*device, world), "renderer build failed");
+        RenderCamera proofView;
         auto capture = [&](LightingDebugView mode, const std::string& name) {
             renderer.SetLightingDebugView(mode);
             Check(renderer.SyncWorld(*device, world), "scene sync failed");
@@ -114,6 +116,7 @@ namespace
             base.m_ColorTarget = imported;
             base.m_DepthAttachment.m_bEnabled = true;
             base.m_Viewport = ViewportDesc(Size, Size);
+            base.m_ViewOverride = &proofView;
             renderer.AddBasePass(graph, base);
             auto commands = device->CreateCommandList();
             std::ofstream(receipts / (name + "-graph.json")) << graph.DumpJson();
@@ -180,6 +183,39 @@ namespace
         Check(lit > shaded + 15 && filled > shaded + 10 && litFactor > 235 && darkFactor < 22 &&
                   shadowCount == 2,
               "shadow and ambient pixels disagree with the independent receiver/occluder geometry");
+
+        auto& far = plane("Misses the receivers", {17, 0, .35}, .105);
+        auto nearMiss = capture(LightingDebugView::ShadowFactor, "off-camera-x17");
+        auto transform = far.GetRelativeTransform();
+        transform.SetLocation({1700, 0, .35});
+        far.SetRelativeTransform(transform);
+        auto farMiss = capture(LightingDebugView::ShadowFactor, "off-camera-x1700");
+        Check(renderer.GetLastRenderStats().m_VisiblePrimitiveCount == 2 &&
+              renderer.GetLastRenderStats().m_ShadowDrawCount == 2, "unrelated far caster was submitted");
+        for (unsigned y = 0; y < Size; ++y)
+        {
+            const auto* nearRow = nearMiss.m_Pixels.data() + y * nearMiss.m_RowPitchInBytes;
+            const auto* farRow = farMiss.m_Pixels.data() + y * farMiss.m_RowPitchInBytes;
+            Check(std::equal(nearRow, nearRow + Size * 4, farRow), "far caster changed a receiver pixel");
+        }
+        // It overlaps the test shadow in light-space XY but is behind every receiver.
+        plane("Behind the receivers", {1.70, 0, 3.00}, .08);
+        const auto downstream = capture(LightingDebugView::ShadowFactor, "off-camera-downstream");
+        Check(renderer.GetLastRenderStats().m_VisiblePrimitiveCount == 2 &&
+              renderer.GetLastRenderStats().m_ShadowDrawCount == 2 &&
+              red(downstream, -.55, 0) > 232, "downstream caster affected the receiver");
+        for (unsigned y = 0; y < Size; ++y)
+        {
+            const auto* reference = farMiss.m_Pixels.data() + y * farMiss.m_RowPitchInBytes;
+            const auto* row = downstream.m_Pixels.data() + y * downstream.m_RowPitchInBytes;
+            Check(std::equal(reference, reference + Size * 4, row), "downstream caster changed a receiver pixel");
+        }
+        plane("Casts into the camera", {-1.18, 0, .12}, .08);
+        const auto offCameraShadow = capture(LightingDebugView::ShadowFactor, "off-camera-caster");
+        Check(renderer.GetLastRenderStats().m_VisiblePrimitiveCount == 2 &&
+              renderer.GetLastRenderStats().m_ShadowDrawCount == 3 &&
+              red(farMiss, -.55, 0) > 232 && red(offCameraShadow, -.55, 0) < 25,
+              "conservative caster selection lost the off-camera shadow");
         return 0;
     }
 } // namespace

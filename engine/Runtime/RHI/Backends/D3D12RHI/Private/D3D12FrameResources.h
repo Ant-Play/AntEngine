@@ -39,7 +39,8 @@ namespace Ant::D3D12
         D3D12FrameDescriptors& GetSamplerDescriptors() noexcept { return m_SamplerDescriptors; }
         void RetainSubmittedResources(
             std::vector<ComPtr<ID3D12Resource>>& resources,
-            std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps) noexcept;
+            std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps,
+            ID3D12QueryHeap* timestampHeap) noexcept;
         void ReleaseSubmittedResources() noexcept;
         void ResetForRecording();
 
@@ -47,6 +48,7 @@ namespace Ant::D3D12
         ComPtr<ID3D12CommandAllocator> m_CommandAllocator;
         std::vector<ComPtr<ID3D12Resource>> m_SubmittedResources;
         std::vector<ComPtr<ID3D12DescriptorHeap>> m_SubmittedAttachmentHeaps;
+        ComPtr<ID3D12QueryHeap> m_SubmittedTimestampHeap;
         D3D12TransientUniformAllocator m_TransientUniformAllocator;
         D3D12FrameDescriptors m_ShaderResourceDescriptors{D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 256, 128};
         D3D12FrameDescriptors m_SamplerDescriptors{D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER, 64, 128};

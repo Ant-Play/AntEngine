@@ -17,6 +17,7 @@ namespace Ant::Asset
     struct AssetManagerRebindRequest final
     {
         const AssetAcquisitionBatchRequest* m_AcquisitionReplacement = nullptr;
+        bool m_bRefreshImportedAssets = false;
     };
 
     enum class AssetManagerRebindPrepareError : std::uint8_t
@@ -37,6 +38,7 @@ namespace Ant::Asset
         ReferenceCountUnderflow,
         CapacityOverflow,
         AllocationFailed,
+        ImportedPayloadRefreshFailed,
     };
 
     struct AssetManagerRebindPrepareFailure final

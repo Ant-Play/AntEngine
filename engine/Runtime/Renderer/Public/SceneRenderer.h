@@ -34,8 +34,13 @@ namespace Ant::Render
         std::size_t m_VisiblePrimitiveCount = 0;
         std::size_t m_DrawCount = 0;
         std::size_t m_ShadowDrawCount = 0;
+        std::size_t m_PostProcessDrawCount = 0;
+        std::uint64_t m_SurfaceTriangles = 0;
+        std::uint64_t m_ShadowTriangles = 0;
         std::size_t m_CulledPrimitiveCount = 0;
         std::uint64_t m_UniformUploadBytes = 0;
+        double m_CullMilliseconds = 0;
+        double m_PacketMilliseconds = 0;
     };
 
     struct SceneSyncStats
@@ -81,6 +86,7 @@ namespace Ant::Render
         void SetViewportSize(std::uint32_t width, std::uint32_t height) noexcept;
         void Draw(Ant::RHI::IRHIGraphicsEncoder& commandList) const;
         void SetLightingDebugView(LightingDebugView view) noexcept;
+        void SetLightingOptions(const SceneLightingOptions& options);
         void SetSelectedActor(Ant::Scene::ActorHandle actor) noexcept;
         void QueryVisibility(const Ant::Math::Matrix4x4& viewProjection,
                              VisiblePrimitiveList& list) const;

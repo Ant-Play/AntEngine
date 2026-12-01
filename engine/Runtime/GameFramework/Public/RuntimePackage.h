@@ -12,6 +12,7 @@
 namespace Ant::Game
 {
     inline constexpr int RuntimePackageVersion = 1;
+    inline constexpr int RuntimeStreamingManifestVersion = 2;
     inline constexpr std::string_view RuntimeDescriptorFile = "Runtime.antproject";
     inline constexpr std::string_view RuntimeManifestFile = "Manifest.json";
 #if defined(_WIN32)
@@ -42,6 +43,14 @@ namespace Ant::Game
         RuntimeFile m_Executable;
         std::optional<RuntimeFile> m_ShaderArtifact;
         std::vector<RuntimeAssetEntry> m_Assets;
+        std::vector<Ant::Asset::AssetId> m_DeferredScenes;
+        std::vector<RuntimeFile> m_Files;
+        std::uint64_t m_MetadataBytes = 0;
+        std::uint64_t m_IndexOpenMicroseconds = 0;
+        [[nodiscard]] int GetFormatVersion() const noexcept
+        {
+            return m_DeferredScenes.empty() && m_Files.empty() ? RuntimePackageVersion : RuntimeStreamingManifestVersion;
+        }
     };
 
     // Functions throw std::runtime_error with a diagnostic on invalid package data.
@@ -56,9 +65,10 @@ namespace Ant::Game
         Ant::Asset::AssetId id, Ant::Asset::AssetType type);
 
     [[nodiscard]] RuntimeManifest ReadRuntimePackage(const std::filesystem::path& root);
+    void VerifyPrivateManagedRuntime(const std::filesystem::path& root, const RuntimeManifest& manifest);
     [[nodiscard]] std::string WriteRuntimeManifest(const RuntimeManifest& manifest);
     [[nodiscard]] std::string WriteRuntimeDescriptor(
-        Ant::Asset::AssetId startupScene, std::string manifestSha256);
+        Ant::Asset::AssetId startupScene, std::string manifestSha256, int manifestVersion = RuntimePackageVersion);
 
     [[nodiscard]] const Ant::Asset::AssetData& ResolveAssetReference(
         const Ant::Asset::AssetRegistry& registry, const Ant::Asset::AssetReference& reference,

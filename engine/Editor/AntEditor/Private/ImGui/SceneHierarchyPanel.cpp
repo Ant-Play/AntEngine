@@ -63,7 +63,7 @@ namespace Ant::Editor
                 if (ImGui::Begin("Scene Hierarchy"))
                 {
                     EditorSceneDocument& doc = m_Context.GetDocument();
-                    ImGui::BeginDisabled(m_Dialogs.IsBusy());
+                    ImGui::BeginDisabled(m_Dialogs.IsBusy() || m_Context.IsPlaying());
                     if (ImGui::Button("Create actor")) m_Dialogs.Report(doc.CreateActor("Actor"));
                     const auto selected = doc.GetSelectedActorId();
                     ImGui::BeginDisabled(!selected.IsValid());

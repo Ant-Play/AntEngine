@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "6d421ec8-5474-46e2-8fe0-0c27ec6d2747",
+      "Path": "asset://Game/StationKit/Mill_Brushed_Paint_6d421ec8-5474-46e2-8fe0-0c27ec6d2747.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+  "Tags": {
+    "AntImportKey": "material:orange",
+    "AntImportPayloadSHA256": "3cf80eae5f6c63ddf3da24280b894b99b3070e0968b782694c533ac716e00fe8",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Rescue Amber Enamel"
+  },
+  "Type": "Material"
+}

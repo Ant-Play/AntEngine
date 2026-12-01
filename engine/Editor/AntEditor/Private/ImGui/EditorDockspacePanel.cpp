@@ -258,6 +258,7 @@ namespace Ant::Editor
                     {
                         ImGui::TextUnformatted(play.m_Phase == EditorScenePlayPhase::Failed ? "Play failed" :
                             play.m_Phase == EditorScenePlayPhase::Completed ? "Play finished" :
+                            play.m_Phase == EditorScenePlayPhase::Canceled ? "Play canceled" :
                             play.m_Phase == EditorScenePlayPhase::Running ? "Playing" : "Cooking");
                         if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", play.m_Message.c_str());
                     }
@@ -310,6 +311,8 @@ namespace Ant::Editor
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
                 DrawDocumentPrompt();
                 DrawPrefabPrompt();
+                DrawPrefabDiff();
+                DrawProjectPrompt();
                 TraceDockspaceGeometry(
                     *viewport,
                     dockspacePos,
@@ -326,7 +329,8 @@ namespace Ant::Editor
             {
                 using Intent = EditorSceneDialogs::Intent;
                 EditorSceneDocument& doc = m_Context.GetDocument();
-                const bool idle = !m_Dialogs.IsBusy();
+                const bool playing = m_Context.IsPlaying();
+                const bool idle = !m_Dialogs.IsBusy() && !playing;
                 const bool canShortcut = idle && !ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopup);
                 const auto shortcut = [canShortcut](ImGuiKeyChord keys)
                 {
@@ -341,6 +345,12 @@ namespace Ant::Editor
 
                 if (ImGui::BeginMenu("File", idle))
                 {
+                    if (ImGui::MenuItem("New Project..."))
+                    {
+                        m_ProjectPath.fill('\0');
+                        m_NewProject = true;
+                    }
+                    ImGui::Separator();
                     if (ImGui::MenuItem("New", "Ctrl+N")) m_Dialogs.Request(Intent::New);
                     if (ImGui::MenuItem("Open...", "Ctrl+O")) m_Dialogs.Request(Intent::Open);
                     if (ImGui::MenuItem("Reopen", nullptr, false, !doc.GetPath().empty()))
@@ -359,14 +369,27 @@ namespace Ant::Editor
                     if (ImGui::MenuItem("Redo", "Ctrl+Y", false, doc.CanRedo())) m_Dialogs.Report(doc.Redo());
                     ImGui::EndMenu();
                 }
-                if (ImGui::BeginMenu("Play", idle))
+                if (ImGui::BeginMenu("Play", !m_Dialogs.IsBusy()))
                 {
-                    const bool canPlay = m_Dialogs.CanRequestScenePlay();
+                    if (!playing && ImGui::MenuItem("Play in Viewport", nullptr, false, doc.IsOpen() && !doc.IsTransactionActive()))
+                        m_Dialogs.Report(m_Context.Play());
+                    if (playing)
+                    {
+                        const bool paused = m_Context.IsPlayPaused();
+                        if (ImGui::MenuItem(paused ? "Resume" : "Pause")) m_Context.PausePlay(!paused);
+                        if (ImGui::MenuItem("Step", nullptr, false, paused)) m_Context.StepPlay();
+                        if (ImGui::MenuItem("Stop")) m_Context.StopPlay();
+                    }
+                    ImGui::Separator();
+                    const bool canPlay = !playing && m_Dialogs.CanRequestScenePlay();
                     if (ImGui::MenuItem("Play Saved Scene", nullptr, false, canPlay && !doc.GetPath().empty()))
                         (void)m_Dialogs.RequestScenePlay(EditorScenePlayAction::PlaySaved);
                     if (ImGui::MenuItem("Save and Play", nullptr, false, canPlay))
                         (void)m_Dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay);
                     const auto& status = m_Dialogs.GetScenePlayStatus();
+                    if (status.m_Phase == EditorScenePlayPhase::Queued || status.m_Phase == EditorScenePlayPhase::Cooking ||
+                        status.m_Phase == EditorScenePlayPhase::Running)
+                        if (ImGui::MenuItem("Cancel Staged Play")) m_Dialogs.CancelScenePlay();
                     if (!status.m_Message.empty())
                     {
                         ImGui::Separator();
@@ -384,10 +407,78 @@ namespace Ant::Editor
                         m_PrefabActor = actor;
                         m_PathBuffer.fill('\0');
                     }
-                    if (ImGui::MenuItem("Refresh Instance", nullptr, false, doc.GetPrefabInstance(actor).has_value()))
-                        m_Dialogs.Report(doc.RefreshPrefab(actor));
+                    if (ImGui::MenuItem("Preview Instance Refresh...", nullptr, false, doc.GetPrefabInstance(actor).has_value()))
+                    {
+                        auto diff = doc.PreviewPrefabRefresh(actor);
+                        if (diff)
+                        {
+                            m_DiffActor = actor;
+                            m_PrefabDiff = std::move(diff.GetValue());
+                        }
+                        else m_Dialogs.Report(Ant::Status::Failure(diff.GetError()));
+                    }
                     ImGui::EndMenu();
                 }
+            }
+
+            void DrawPrefabDiff()
+            {
+                constexpr const char* title = "Prefab Instance Refresh";
+                if (m_PrefabDiff && !ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
+                if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+                if (m_PrefabDiff)
+                {
+                    ImGui::Text("Instance revision %llu   Template revision %llu",
+                        static_cast<unsigned long long>(m_PrefabDiff->m_InstanceRevision),
+                        static_cast<unsigned long long>(m_PrefabDiff->m_TemplateRevision));
+                    if (m_PrefabDiff->m_Items.empty()) ImGui::TextUnformatted("No authored differences");
+                    else
+                    {
+                        if (ImGui::BeginChild("Differences", ImVec2(500.0f, 200.0f), ImGuiChildFlags_Borders))
+                            for (const auto& item : m_PrefabDiff->m_Items)
+                            {
+                                ImGui::Text("%s  %s", item.m_Kind.c_str(), item.m_Field.c_str());
+                                if (ImGui::IsItemHovered()) ImGui::SetTooltip("%s", item.m_TemplateObject.ToString().c_str());
+                            }
+                        ImGui::EndChild();
+                    }
+                    if (!m_PrefabDiff->m_BlockingError.empty())
+                        ImGui::TextWrapped("%s", m_PrefabDiff->m_BlockingError.c_str());
+                    ImGui::BeginDisabled(!m_PrefabDiff->m_BlockingError.empty());
+                    if (ImGui::Button("Refresh"))
+                    {
+                        m_Dialogs.Report(m_Context.GetDocument().RefreshPrefab(m_DiffActor, m_PrefabDiff->m_TemplateFingerprint));
+                        m_PrefabDiff.reset();
+                    }
+                    ImGui::EndDisabled();
+                    ImGui::SameLine();
+                }
+                if (ImGui::Button("Close") || ImGui::IsKeyPressed(ImGuiKey_Escape)) m_PrefabDiff.reset();
+                if (!m_PrefabDiff) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+
+            void DrawProjectPrompt()
+            {
+                constexpr const char* title = "New Project";
+                if (m_NewProject && !ImGui::IsPopupOpen(title)) ImGui::OpenPopup(title);
+                if (!ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+                ImGui::TextUnformatted("Choose a .antproject file in an empty directory.");
+                ImGui::SetNextItemWidth(480.0f);
+                const bool enter = ImGui::InputText("Project file", m_ProjectPath.data(),
+                    m_ProjectPath.size(), ImGuiInputTextFlags_EnterReturnsTrue);
+                ImGui::BeginDisabled(m_ProjectPath.front() == '\0');
+                if ((ImGui::Button("Create") || enter) && m_ProjectPath.front() != '\0')
+                {
+                    m_Dialogs.CreateProject(std::filesystem::path(std::u8string(
+                        reinterpret_cast<const char8_t*>(m_ProjectPath.data()))));
+                    m_NewProject = false;
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel") || ImGui::IsKeyPressed(ImGuiKey_Escape)) m_NewProject = false;
+                if (!m_NewProject) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
             }
 
             void DrawPrefabPrompt()
@@ -485,6 +576,10 @@ namespace Ant::Editor
 #endif
             EditorContext& m_Context;
             EditorSceneDialogs& m_Dialogs;
+            bool m_NewProject = false;
+            Ant::Scene::SceneObjectId m_DiffActor;
+            std::optional<EditorPrefabDiff> m_PrefabDiff;
+            std::array<char, 1024> m_ProjectPath{};
             bool m_bRequestLayoutReset = false;
         };
     }

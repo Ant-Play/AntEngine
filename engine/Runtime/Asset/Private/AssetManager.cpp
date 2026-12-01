@@ -1,6 +1,7 @@
 #include "AssetManager.h"
 
 #include "AssetPublicationInternals.h"
+#include "IO/AtomicFileWriter.h"
 #include "MaterialAsset.h"
 #include "StaticMeshAsset.h"
 #include "TextureAsset.h"
@@ -310,7 +311,7 @@ namespace Ant::Asset
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with invalid payload" };
             }
-            if (!asset.m_DependentHandles.empty())
+            if (!asset.m_DependentHandles.empty() || !asset.m_MeshSectionMaterials.empty())
             {
                 return AssetLoadResult{ .m_ErrorMessage = "importer returned an asset with prepopulated dependencies" };
             }
@@ -380,7 +381,20 @@ namespace Ant::Asset
             PreparedAssetAcquisitionPublication::State& state,
             AssetRegistry::PreparationLease& registryLease) noexcept
             : m_Manager(manager)
-            , m_State(state)
+            , m_LedgerPlan(&state)
+            , m_DependencyPlan(state.m_DependencyPlan)
+            , m_RegistryLease(registryLease)
+        {
+        }
+
+        PreparedAcquisitionBuilder(
+            AssetManager& manager,
+            PreparedDependencyAcquisitions& dependencies,
+            const PreparedAssetRegistryPublication::State& candidate,
+            AssetRegistry::PreparationLease& registryLease) noexcept
+            : m_Manager(manager)
+            , m_DependencyPlan(dependencies)
+            , m_RegistryCandidate(&candidate)
             , m_RegistryLease(registryLease)
         {
         }
@@ -400,10 +414,10 @@ namespace Ant::Asset
             Ant::SharedPtr<AssetAcquisitionLedger::State> ledger =
                 Ant::MakeShared<AssetAcquisitionLedger::State>();
             ledger->m_Manager = &m_Manager;
-            ledger->m_PublicationIdentity = m_State.m_PublishedManagerRevision;
+            ledger->m_PublicationIdentity = m_LedgerPlan->m_PublishedManagerRevision;
             ledger->m_Kind = kind;
             ledger->m_Dependencies.reserve(dependencies.size());
-            m_State.m_DeferredRetiredReleases.reserve(m_OldRecords.size());
+            m_LedgerPlan->m_DeferredRetiredReleases.reserve(m_OldRecords.size());
 
             std::map<AssetId, AssetType> desiredIdentities;
             if (scene.has_value())
@@ -417,9 +431,9 @@ namespace Ant::Asset
                     {
                         return false;
                     }
-                    m_State.m_RefreshedSceneHandle = existing;
-                    m_State.m_RefreshedSceneDocument = std::move(refreshed.m_SceneDocument);
-                    m_State.m_LoadedSceneDependencies = scene->m_Dependencies;
+                    m_LedgerPlan->m_RefreshedSceneHandle = existing;
+                    m_LedgerPlan->m_RefreshedSceneDocument = std::move(refreshed.m_SceneDocument);
+                    m_LedgerPlan->m_LoadedSceneDependencies = scene->m_Dependencies;
                 }
                 const AssetHandle handle = AcquireOrTransfer(
                     *scene,
@@ -481,12 +495,12 @@ namespace Ant::Asset
                     m_OldRecords.find(identity)->second;
                 if (!m_TransferredOldIdentities.contains(identity))
                 {
-                    m_State.m_DeferredRetiredReleases.push_back(oldRecord.m_Handle);
+                    m_LedgerPlan->m_DeferredRetiredReleases.push_back(oldRecord.m_Handle);
                 }
             }
 
-            m_State.m_PreparedLedger = std::move(ledger);
-            m_State.m_PreallocatedPermit =
+            m_LedgerPlan->m_PreparedLedger = std::move(ledger);
+            m_LedgerPlan->m_PreallocatedPermit =
                 Ant::MakeUnique<AssetStateCommitPermit::State>();
             return true;
         }
@@ -512,9 +526,23 @@ namespace Ant::Asset
             LoadedAsset refreshed;
             if (!ImportForPreparation(data, bytes, refreshed))
                 return false;
-            m_State.m_RefreshedPrefabHandle = handle;
-            m_State.m_RefreshedPrefabDocument = std::move(refreshed.m_PrefabDocument);
-            m_State.m_LoadedPrefabDependencies = data.m_Dependencies;
+            m_LedgerPlan->m_RefreshedPrefabHandle = handle;
+            m_LedgerPlan->m_RefreshedPrefabDocument = std::move(refreshed.m_PrefabDocument);
+            m_LedgerPlan->m_LoadedPrefabDependencies = data.m_Dependencies;
+            return true;
+        }
+
+        [[nodiscard]] bool PrepareImportedRefresh(
+            LoadedAssetMetadataRebind& update, const LoadedAsset& loaded,
+            std::vector<AssetHandle>& retired)
+        {
+            LoadedAsset replacement;
+            if (!ImportForPreparation(update.m_CandidateData, {}, replacement) ||
+                !BindRenderDependencies(replacement, loaded.m_DependentHandles, &retired))
+            {
+                return false;
+            }
+            update.m_Replacement.emplace(std::move(replacement));
             return true;
         }
 
@@ -571,9 +599,9 @@ namespace Ant::Asset
                 return true;
             }
 
-            m_State.m_bHasCurrentLedgerBinding = true;
-            m_State.m_CurrentLedgerState = currentLedger->m_State;
-            m_State.m_CapturedCurrentLedgerPublicationIdentity =
+            m_LedgerPlan->m_bHasCurrentLedgerBinding = true;
+            m_LedgerPlan->m_CurrentLedgerState = currentLedger->m_State;
+            m_LedgerPlan->m_CapturedCurrentLedgerPublicationIdentity =
                 state->m_PublicationIdentity;
             if (state->m_Kind == AssetAcquisitionLedgerKind::Empty)
             {
@@ -634,10 +662,32 @@ namespace Ant::Asset
                     "dependency reference is malformed");
                 return nullptr;
             }
-            const AssetData* canonicalByPath =
-                m_Manager.m_Registry->FindByPath(reference.GetAssetPath());
-            const AssetData* canonical = reference.IsPersistent()
-                ? m_Manager.m_Registry->FindById(reference.GetId()) : canonicalByPath;
+            const AssetData* canonicalByPath = nullptr;
+            const AssetData* canonical = nullptr;
+            if (m_RegistryCandidate != nullptr)
+            {
+                const auto& candidate = *m_RegistryCandidate;
+                const auto path = candidate.m_ByPath.find(reference.GetAssetPath().ToString());
+                if (path != candidate.m_ByPath.end())
+                {
+                    canonicalByPath = &candidate.m_Assets[path->second];
+                }
+                if (reference.IsPersistent())
+                {
+                    const auto id = candidate.m_ById.find(reference.GetId());
+                    canonical = id == candidate.m_ById.end() ? nullptr : &candidate.m_Assets[id->second];
+                }
+                else
+                {
+                    canonical = canonicalByPath;
+                }
+            }
+            else
+            {
+                canonicalByPath = m_Manager.m_Registry->FindByPath(reference.GetAssetPath());
+                canonical = reference.IsPersistent()
+                    ? m_Manager.m_Registry->FindById(reference.GetId()) : canonicalByPath;
+            }
             if (canonical == nullptr)
             {
                 SetFailure(
@@ -682,14 +732,14 @@ namespace Ant::Asset
         [[nodiscard]] AssetHandle FindCandidateHandle(const AssetData& data)
         {
             AssetHandle byId;
-            const auto idIt = m_State.m_CandidateById.find(data.m_Id);
-            if (idIt != m_State.m_CandidateById.end())
+            const auto idIt = m_DependencyPlan.m_CandidateById.find(data.m_Id);
+            if (idIt != m_DependencyPlan.m_CandidateById.end())
             {
                 byId = idIt->second;
             }
             AssetHandle byPath;
-            const auto pathIt = m_State.m_CandidateByPath.find(data.m_Path);
-            if (pathIt != m_State.m_CandidateByPath.end())
+            const auto pathIt = m_DependencyPlan.m_CandidateByPath.find(data.m_Path);
+            if (pathIt != m_DependencyPlan.m_CandidateByPath.end())
             {
                 byPath = pathIt->second;
             }
@@ -720,7 +770,7 @@ namespace Ant::Asset
             }
             ExistingAssetReferenceIncrement* increment = nullptr;
             for (ExistingAssetReferenceIncrement& candidate :
-                 m_State.m_ExistingIncrements)
+                 m_DependencyPlan.m_ExistingIncrements)
             {
                 if (candidate.m_Handle == handle)
                 {
@@ -730,9 +780,9 @@ namespace Ant::Asset
             }
             if (increment == nullptr)
             {
-                m_State.m_ExistingIncrements.push_back(
+                m_DependencyPlan.m_ExistingIncrements.push_back(
                     ExistingAssetReferenceIncrement{ .m_Handle = handle });
-                increment = &m_State.m_ExistingIncrements.back();
+                increment = &m_DependencyPlan.m_ExistingIncrements.back();
             }
             if (loaded->m_ReferenceCount == std::numeric_limits<std::uint32_t>::max() ||
                 increment->m_Delta >=
@@ -776,7 +826,7 @@ namespace Ant::Asset
             if (candidateHandle.IsValid())
             {
                 if (LoadedAsset* prepared =
-                        m_State.m_DetachedInsertions.ResolvePrepared(candidateHandle))
+                        m_DependencyPlan.m_DetachedInsertions.ResolvePrepared(candidateHandle))
                 {
                     if (prepared->m_ReferenceCount ==
                         std::numeric_limits<std::uint32_t>::max())
@@ -818,44 +868,15 @@ namespace Ant::Asset
                 return {};
             }
             m_LoadStack.push_back(data.m_Id);
-            if (imported.m_Type == AssetType::Material && imported.m_Material != nullptr)
-            {
-                imported.m_Material = CloneMaterialForManager(*imported.m_Material);
-                for (const auto slot : MaterialTextureSlots)
-                {
-                    const AssetReference& reference = imported.m_Material->GetTextureReference(slot);
-                    if (!reference.IsValid())
-                    {
-                        continue;
-                    }
-                    const AssetData* dependencyData = ResolveCanonical(reference);
-                    if (dependencyData == nullptr)
-                    {
-                        m_LoadStack.pop_back();
-                        return {};
-                    }
-                    if (dependencyData->m_Type != AssetType::Texture)
-                    {
-                        SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, reference,
-                            "material dependency must resolve to a Texture");
-                        m_LoadStack.pop_back();
-                        return {};
-                    }
-                    const AssetHandle dependentHandle =
-                        AcquireOrTransfer(*dependencyData, {});
-                    if (!dependentHandle.IsValid())
-                    {
-                        m_LoadStack.pop_back();
-                        return {};
-                    }
-                    imported.m_Material->SetLoadedTextureHandle(slot, dependentHandle);
-                    imported.m_DependentHandles.push_back(dependentHandle);
-                }
-            }
+            const bool bound = BindRenderDependencies(imported);
             m_LoadStack.pop_back();
+            if (!bound)
+            {
+                return {};
+            }
 
             const AssetHandle handle =
-                m_State.m_DetachedInsertions.Emplace(std::move(imported));
+                m_DependencyPlan.m_DetachedInsertions.Emplace(std::move(imported));
             if (!handle.IsValid())
             {
                 SetFailure(
@@ -865,9 +886,9 @@ namespace Ant::Asset
                 return {};
             }
             const auto [pathIt, pathInserted] =
-                m_State.m_CandidateByPath.emplace(data.m_Path, handle);
+                m_DependencyPlan.m_CandidateByPath.emplace(data.m_Path, handle);
             const auto [idIt, idInserted] =
-                m_State.m_CandidateById.emplace(data.m_Id, handle);
+                m_DependencyPlan.m_CandidateById.emplace(data.m_Id, handle);
             (void)pathIt;
             (void)idIt;
             if (!pathInserted || !idInserted)
@@ -881,6 +902,87 @@ namespace Ant::Asset
             return handle;
         }
 
+        [[nodiscard]] bool BindRenderDependencies(
+            LoadedAsset& loaded, std::span<const AssetHandle> prior = {},
+            std::vector<AssetHandle>* retired = nullptr)
+        {
+            std::vector<AssetHandle> unused(prior.begin(), prior.end());
+            const auto acquire = [&](const AssetReference& reference, AssetType expected)
+            {
+                const AssetData* dependency = ResolveCanonical(reference);
+                if (dependency == nullptr)
+                {
+                    return AssetHandle{};
+                }
+                if (dependency->m_Type != expected)
+                {
+                    SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, reference,
+                        "render payload dependency has the wrong type");
+                    return AssetHandle{};
+                }
+                if (!unused.empty())
+                {
+                    const auto handle = FindCandidateHandle(*dependency);
+                    if (m_Failure.m_Code != AssetAcquisitionPrepareErrorCode::None)
+                    {
+                        return AssetHandle{};
+                    }
+                    const auto found = handle.IsValid()
+                        ? std::find(unused.begin(), unused.end(), handle) : unused.end();
+                    if (found != unused.end())
+                    {
+                        unused.erase(found);
+                        return handle;
+                    }
+                }
+                return AcquireOrTransfer(*dependency, {});
+            };
+
+            if (loaded.m_Material != nullptr)
+            {
+                loaded.m_Material = CloneMaterialForManager(*loaded.m_Material);
+                for (const auto slot : MaterialTextureSlots)
+                {
+                    const auto& reference = loaded.m_Material->GetTextureReference(slot);
+                    if (!reference.IsValid())
+                    {
+                        continue;
+                    }
+                    const auto handle = acquire(reference, AssetType::Texture);
+                    if (!handle.IsValid())
+                    {
+                        return false;
+                    }
+                    // The clone is private to this plan. Its bindings become visible
+                    // together with the payload and the manager revision at publication.
+                    loaded.m_Material->m_LoadedTextureHandles[static_cast<std::size_t>(slot)] = handle;
+                    loaded.m_DependentHandles.push_back(handle);
+                }
+            }
+            if (loaded.m_StaticMesh != nullptr)
+            {
+                for (const auto& section : loaded.m_StaticMesh->GetSections())
+                {
+                    AssetHandle handle;
+                    if (section.m_Material.IsValid())
+                    {
+                        handle = acquire(section.m_Material, AssetType::Material);
+                        if (!handle.IsValid())
+                        {
+                            return false;
+                        }
+                        loaded.m_DependentHandles.push_back(handle);
+                    }
+                    loaded.m_MeshSectionMaterials.push_back(handle);
+                }
+            }
+            if (retired != nullptr)
+            {
+                retired->insert(retired->end(), unused.begin(), unused.end());
+            }
+            return true;
+        }
+
         [[nodiscard]] bool ImportForPreparation(
             const AssetData& data, std::span<const std::byte> bytes, LoadedAsset& imported)
         {
@@ -889,6 +991,24 @@ namespace Ant::Asset
                 SetFailure(AssetAcquisitionPrepareErrorCode::MissingImporter, MakeCanonicalReference(data),
                     "no importer is registered for the requested asset");
                 return false;
+            }
+            std::string snapshot;
+            if (m_RegistryCandidate != nullptr)
+            {
+                const auto digest = data.m_Tags.find("AntImportPayloadSHA256");
+                if (digest != data.m_Tags.end())
+                {
+                    auto source = ReadAssetSourceFile(data.m_SourceFile);
+                    if (!source || Ant::IO::AtomicFileWriter::ComputeFingerprint(source.GetValue()).ToHexString() !=
+                        digest->second)
+                    {
+                        SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, MakeCanonicalReference(data),
+                            "native payload does not match the import receipt");
+                        return false;
+                    }
+                    snapshot = std::move(source.GetValue());
+                    bytes = std::as_bytes(std::span(snapshot));
+                }
             }
             m_Manager.m_bImporterOwnershipViolation = false;
             AssetImportResult result;
@@ -927,7 +1047,9 @@ namespace Ant::Asset
         }
 
         AssetManager& m_Manager;
-        PreparedAssetAcquisitionPublication::State& m_State;
+        PreparedAssetAcquisitionPublication::State* m_LedgerPlan = nullptr;
+        PreparedDependencyAcquisitions& m_DependencyPlan;
+        const PreparedAssetRegistryPublication::State* m_RegistryCandidate = nullptr;
         AssetRegistry::PreparationLease& m_RegistryLease;
         AssetAcquisitionPrepareFailure m_Failure;
         std::map<AssetId, AssetAcquisitionRecord> m_OldRecords;
@@ -1070,10 +1192,10 @@ namespace Ant::Asset
             state->m_CapturedManagerRevision = m_MutationRevision;
             state->m_PublishedManagerRevision =
                 NextManagerRevision(m_MutationRevision);
-            state->m_DetachedInsertions =
+            state->m_DependencyPlan.m_DetachedInsertions =
                 m_LoadedAssets.PrepareDetachedInsertionBatch();
-            state->m_CandidateByPath = m_ByPath;
-            state->m_CandidateById = m_ById;
+            state->m_DependencyPlan.m_CandidateByPath = m_ByPath;
+            state->m_DependencyPlan.m_CandidateById = m_ById;
 
             std::optional<AssetData> sceneData;
             std::vector<AssetReference> dependencies;
@@ -1247,10 +1369,10 @@ namespace Ant::Asset
             state->m_AuthoritativeContent.assign(
                 request.m_AuthoritativeSceneContent.begin(),
                 request.m_AuthoritativeSceneContent.end());
-            state->m_DetachedInsertions =
+            state->m_DependencyPlan.m_DetachedInsertions =
                 m_LoadedAssets.PrepareDetachedInsertionBatch();
-            state->m_CandidateByPath = m_ByPath;
-            state->m_CandidateById = m_ById;
+            state->m_DependencyPlan.m_CandidateByPath = m_ByPath;
+            state->m_DependencyPlan.m_CandidateById = m_ById;
 
             AuthoritativeAssetDependencyPreparationResult extraction =
                 m_Registry->ExtractPathlessAuthoritativeDependenciesForPreparation(
@@ -1377,7 +1499,7 @@ namespace Ant::Asset
             return reject(AssetStateCommitPermitStatus::StaleRegistry);
         }
         if (m_MutationRevision != state->m_CapturedManagerRevision ||
-            !state->m_DetachedInsertions.IsCurrent())
+            !state->m_DependencyPlan.m_DetachedInsertions.IsCurrent())
         {
             return reject(AssetStateCommitPermitStatus::StaleManager);
         }
@@ -1480,6 +1602,11 @@ namespace Ant::Asset
                 AssetManagerRebindPrepareError::AcquisitionRequiresAdditiveCandidate,
                 "paired Scene acquisition requires an additive Scene candidate");
         }
+        if (request.m_bRefreshImportedAssets && !registryState->m_bFullScan)
+        {
+            return fail(AssetManagerRebindPrepareError::InvalidRegistryPublication,
+                "imported payload refresh requires a full Registry candidate");
+        }
 
         try
         {
@@ -1502,6 +1629,15 @@ namespace Ant::Asset
                 state->m_Acquisition.emplace(std::move(acquisition.GetValue()));
             }
             OwnershipMutationGuard ownershipMutationGuard(m_bOwnershipMutationActive);
+            auto registryLease = request.m_bRefreshImportedAssets
+                ? m_Registry->AcquirePreparationLease(registryState->m_CapturedRevision,
+                    registryState->m_CapturedConfigurationRevision)
+                : AssetRegistry::PreparationLease{};
+            if (request.m_bRefreshImportedAssets && !registryLease.IsValid())
+            {
+                return fail(AssetManagerRebindPrepareError::StaleRegistry,
+                    "could not guard Registry during imported payload refresh");
+            }
             state->m_Manager = this;
             state->m_Registry = registryState->m_Destination;
             state->m_RegistryPublication = registryState;
@@ -1512,6 +1648,7 @@ namespace Ant::Asset
 
             std::vector<AssetHandle> visitedHandles;
             visitedHandles.reserve(m_ByPath.size());
+            std::vector<AssetHandle> removedImportedHandles;
             std::size_t persistentHandleCount = 0;
             for (const auto& [path, handle] : m_ByPath)
             {
@@ -1545,6 +1682,15 @@ namespace Ant::Asset
                         registryState->m_ById.find(loaded->m_Data.m_Id);
                     if (candidateId == registryState->m_ById.end())
                     {
+                        if (request.m_bRefreshImportedAssets &&
+                            (loaded->m_Type == AssetType::StaticMesh || loaded->m_Type == AssetType::Material ||
+                                loaded->m_Type == AssetType::Texture) &&
+                            loaded->m_Data.m_Tags.contains("AntImportPayloadSHA256"))
+                        {
+                            removedImportedHandles.push_back(handle);
+                            visitedHandles.push_back(handle);
+                            continue;
+                        }
                         return fail(
                             AssetManagerRebindPrepareError::MissingLoadedIdentity,
                             "candidate Registry removed a currently loaded identity");
@@ -1605,7 +1751,7 @@ namespace Ant::Asset
                                         .m_Type == dependent->m_Type;
                         }
                     }
-                    if (!dependencyPresent)
+                    if (dependent == nullptr || (!request.m_bRefreshImportedAssets && !dependencyPresent))
                     {
                         return fail(
                             AssetManagerRebindPrepareError::
@@ -1614,11 +1760,11 @@ namespace Ant::Asset
                     }
                 }
                 const auto [pathIt, pathInserted] =
-                    state->m_CandidateByPath.emplace(candidateData->m_Path, handle);
+                    state->m_DependencyPlan.m_CandidateByPath.emplace(candidateData->m_Path, handle);
                 bool idInserted = true;
                 if (candidateData->m_Id.IsPersistent())
                 {
-                    idInserted = state->m_CandidateById
+                    idInserted = state->m_DependencyPlan.m_CandidateById
                                      .emplace(candidateData->m_Id, handle)
                                      .second;
                 }
@@ -1629,19 +1775,131 @@ namespace Ant::Asset
                         AssetManagerRebindPrepareError::CorruptCacheBijection,
                         "candidate cache keys are not unique");
                 }
-                state->m_LoadedAssetUpdates.push_back(LoadedAssetMetadataRebind{
+                LoadedAssetMetadataRebind update{
                     .m_Handle = handle,
                     .m_CandidateData = *candidateData,
-                });
+                };
+                state->m_LoadedAssetUpdates.push_back(std::move(update));
                 visitedHandles.push_back(handle);
             }
             if (visitedHandles.size() != m_LoadedAssets.GetLiveCount() ||
                 m_ById.size() != persistentHandleCount ||
-                state->m_CandidateById.size() != persistentHandleCount)
+                state->m_DependencyPlan.m_CandidateById.size() != persistentHandleCount - removedImportedHandles.size())
             {
                 return fail(
                     AssetManagerRebindPrepareError::CorruptCacheBijection,
                     "AssetManager cache counts do not cover every loaded handle exactly once");
+            }
+            if (request.m_bRefreshImportedAssets)
+            {
+                state->m_DependencyPlan.m_DetachedInsertions = m_LoadedAssets.PrepareDetachedInsertionBatch();
+                PreparedAcquisitionBuilder builder(*this, state->m_DependencyPlan, *registryState, registryLease);
+                for (auto& update : state->m_LoadedAssetUpdates)
+                {
+                    const auto& loaded = *m_LoadedAssets.Resolve(update.m_Handle);
+                    const auto& data = update.m_CandidateData;
+                    const auto current = loaded.m_Data.m_Tags.find("AntImportPayloadSHA256");
+                    const auto candidate = data.m_Tags.find("AntImportPayloadSHA256");
+                    if (candidate == data.m_Tags.end() ||
+                        (current != loaded.m_Data.m_Tags.end() && current->second == candidate->second))
+                    {
+                        continue;
+                    }
+                    if (loaded.m_Type != AssetType::StaticMesh && loaded.m_Type != AssetType::Material &&
+                        loaded.m_Type != AssetType::Texture)
+                    {
+                        return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed,
+                            "unsupported imported asset type for " + data.m_Path.ToString());
+                    }
+                    if (!builder.PrepareImportedRefresh(update, loaded, state->m_DeferredRetiredReleases))
+                    {
+                        const auto& details = builder.GetFailure();
+                        return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed,
+                            "Could not refresh " + data.m_Path.ToString() + ": " +
+                                details.m_FailingReference.GetPath() + " " + details.m_Message);
+                    }
+                }
+                // The same deferred releases run after the permit commits. Probe the graph
+                // here so a removed registry entry never strands an independently owned handle.
+                struct RemainingReferences final
+                {
+                    AssetHandle m_Handle;
+                    std::uint64_t m_Count = 0;
+                    const std::vector<AssetHandle>* m_Dependencies = nullptr;
+                };
+                std::map<std::uint32_t, RemainingReferences> remaining;
+                for (const auto handle : visitedHandles)
+                {
+                    const auto& record = *m_LoadedAssets.Resolve(handle);
+                    remaining.emplace(handle.m_Index, RemainingReferences{
+                        handle, record.m_ReferenceCount, &record.m_DependentHandles });
+                }
+                for (const auto& update : state->m_LoadedAssetUpdates)
+                {
+                    if (update.m_Replacement)
+                    {
+                        remaining.at(update.m_Handle.m_Index).m_Dependencies =
+                            &update.m_Replacement->m_DependentHandles;
+                    }
+                }
+                for (const auto& increment : state->m_DependencyPlan.m_ExistingIncrements)
+                {
+                    remaining.at(increment.m_Handle.m_Index).m_Count += increment.m_Delta;
+                }
+                auto releases = state->m_DeferredRetiredReleases;
+                for (std::size_t index = 0; index < releases.size(); ++index)
+                {
+                    const auto handle = releases[index];
+                    auto found = remaining.find(handle.m_Index);
+                    if (found == remaining.end())
+                    {
+                        const auto* detached = state->m_DependencyPlan.m_DetachedInsertions.ResolvePrepared(handle);
+                        if (detached != nullptr)
+                        {
+                            found = remaining.emplace(handle.m_Index, RemainingReferences{
+                                handle, detached->m_ReferenceCount, &detached->m_DependentHandles }).first;
+                        }
+                    }
+                    if (found == remaining.end() || found->second.m_Handle != handle || found->second.m_Count == 0)
+                    {
+                        return fail(AssetManagerRebindPrepareError::BrokenLoadedDependencyClosure,
+                            "retiring imported dependencies would release an invalid or unowned handle");
+                    }
+                    if (--found->second.m_Count == 0)
+                    {
+                        const auto& dependencies = *found->second.m_Dependencies;
+                        releases.insert(releases.end(), dependencies.begin(), dependencies.end());
+                    }
+                }
+                for (const auto handle : removedImportedHandles)
+                {
+                    if (remaining.at(handle.m_Index).m_Count != 0)
+                    {
+                        return fail(AssetManagerRebindPrepareError::MissingLoadedIdentity,
+                            "reimport removed " + m_LoadedAssets.Resolve(handle)->m_Data.m_Path.ToString() +
+                            " which still has a live owner outside the retired dependency graph");
+                    }
+                }
+                for (const auto& [index, reference] : remaining)
+                {
+                    (void)index;
+                    if (reference.m_Count == 0)
+                    {
+                        continue;
+                    }
+                    for (const auto dependency : *reference.m_Dependencies)
+                    {
+                        const auto found = remaining.find(dependency.m_Index);
+                        if ((found != remaining.end() &&
+                                (found->second.m_Handle != dependency || found->second.m_Count == 0)) ||
+                            (found == remaining.end() &&
+                                state->m_DependencyPlan.m_DetachedInsertions.ResolvePrepared(dependency) == nullptr))
+                        {
+                            return fail(AssetManagerRebindPrepareError::BrokenLoadedDependencyClosure,
+                                "retiring imported dependencies would strand a live dependency reference");
+                        }
+                    }
+                }
             }
             if (!state->m_Acquisition.has_value())
             {
@@ -1735,7 +1993,9 @@ namespace Ant::Asset
         {
             return reject(AssetStateCommitPermitStatus::StaleRegistry);
         }
-        if (m_MutationRevision != rebindState->m_CapturedManagerRevision)
+        const auto& detached = rebindState->m_DependencyPlan.m_DetachedInsertions;
+        if (m_MutationRevision != rebindState->m_CapturedManagerRevision ||
+            (detached.IsPrepared() && !detached.IsCurrent()))
         {
             return reject(AssetStateCommitPermitStatus::StaleManager);
         }
@@ -1782,7 +2042,7 @@ namespace Ant::Asset
 
     AssetManager::AssetManager(
         std::reference_wrapper<const AssetRegistry> registry,
-        std::reference_wrapper<const AssetImporter> importer)
+        std::reference_wrapper<const IAssetDecoder> importer)
         : m_Registry(&registry.get())
         , m_Importer(&importer.get())
         , m_RegistryRevision(registry.get().GetRevision())
@@ -1813,7 +2073,7 @@ namespace Ant::Asset
 
     void AssetManager::Reset(
         std::reference_wrapper<const AssetRegistry> registry,
-        std::reference_wrapper<const AssetImporter> importer)
+        std::reference_wrapper<const IAssetDecoder> importer)
     {
         if (RejectImporterOwnershipOperation())
         {
@@ -2052,6 +2312,17 @@ namespace Ant::Asset
         }
         const LoadedAsset* asset = m_LoadedAssets.Resolve(handle);
         return asset != nullptr && asset->m_Type == AssetType::Material ? asset->m_Material : nullptr;
+    }
+
+    AssetHandle AssetManager::ResolveMeshSectionMaterial(AssetHandle mesh, std::size_t sectionIndex) const noexcept
+    {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive || IsTentativeHandle(mesh))
+        {
+            return {};
+        }
+        const LoadedAsset* asset = m_LoadedAssets.Resolve(mesh);
+        return asset != nullptr && sectionIndex < asset->m_MeshSectionMaterials.size() ?
+            asset->m_MeshSectionMaterials[sectionIndex] : AssetHandle{};
     }
 
     Ant::SharedPtr<TextureAsset> AssetManager::ResolveTexture(AssetHandle handle) const noexcept
@@ -2567,6 +2838,30 @@ namespace Ant::Asset
                 }
                 importedAsset.m_Material->SetLoadedTextureHandle(slot, textureLoad.m_Handle);
                 importedAsset.m_DependentHandles.push_back(textureLoad.m_Handle);
+            }
+        }
+        if (importedAsset.m_StaticMesh != nullptr)
+        {
+            for (const auto& section : importedAsset.m_StaticMesh->GetSections())
+            {
+                AssetHandle material;
+                if (section.m_Material.IsValid())
+                {
+                    const auto loaded = LoadReference(section.m_Material, context);
+                    if (!loaded.IsValid())
+                    {
+                        return AssetLoadResult{ .m_ErrorMessage = "failed to load mesh section material for " +
+                            data.m_Path.ToString() + ": " + loaded.GetErrorMessage() };
+                    }
+                    const auto* dependency = m_LoadedAssets.Resolve(loaded.m_Handle);
+                    if (dependency == nullptr || dependency->m_Type != AssetType::Material)
+                    {
+                        return AssetLoadResult{ .m_ErrorMessage = "mesh section dependency must resolve to a Material" };
+                    }
+                    material = loaded.m_Handle;
+                    importedAsset.m_DependentHandles.push_back(material);
+                }
+                importedAsset.m_MeshSectionMaterials.push_back(material);
             }
         }
 

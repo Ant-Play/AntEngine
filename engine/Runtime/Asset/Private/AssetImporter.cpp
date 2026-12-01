@@ -102,6 +102,19 @@ namespace Ant::Asset
                 return AssetImportResult{ .m_ErrorMessage = std::move(content.GetError()) };
             }
             const std::string& text = content.GetValue();
+            if (text.starts_with("ANTTEX 2\n"))
+            {
+                auto texture = LoadAntTexture(text, request.m_Data.m_DisplayName);
+                if (!texture)
+                {
+                    return AssetImportResult{ .m_ErrorMessage = std::move(texture.GetError()) };
+                }
+                LoadedAsset loaded;
+                loaded.m_Data = request.m_Data;
+                loaded.m_Type = AssetType::Texture;
+                loaded.m_Texture = Ant::MakeShared<TextureAsset>(std::move(texture.GetValue()));
+                return AssetImportResult{ .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
+            }
             if (text.find("ANTTEX 1") == std::string::npos ||
                 text.find("Format = R8G8B8A8Unorm") == std::string::npos)
             {
@@ -211,6 +224,10 @@ namespace Ant::Asset
             if (!authoritativeContent && data.m_StagedContent)
             {
                 authoritativeContent = std::as_bytes(std::span(*data.m_StagedContent));
+            }
+            if (data.m_bPackageEntry && !authoritativeContent)
+            {
+                return { .m_ErrorMessage = "package decoder requires verified payload bytes for " + data.m_Path.ToString() };
             }
             return found->second(AssetImportRequest{
                 .m_Data = data,

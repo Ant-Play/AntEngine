@@ -65,6 +65,31 @@ namespace Ant::Editor
     {
         return !m_Impl->m_SceneId.IsZero();
     }
+
+    Ant::Result<Ant::UniquePtr<Ant::Scene::World>, std::string> EditorSceneDocument::CreatePlayWorld()
+    {
+        using Result = Ant::Result<Ant::UniquePtr<Ant::Scene::World>, std::string>;
+        if (IsTransactionActive())
+            return Result::Failure("finish the active document transaction before Play");
+        const auto synced = m_Impl->SyncExternalChanges();
+        if (!synced)
+            return Result::Failure(synced.GetError());
+        auto authored = ValidateSceneDocument(Impl::Document(*m_Impl->Snapshot()), m_Impl->Services());
+        if (!authored)
+            return Result::Failure(DescribeSceneFailure(authored.GetError()));
+        auto world = Ant::MakeUnique<Ant::Scene::World>();
+        world->SetTypeRegistry(m_Impl->Services().m_TypeRegistry);
+        if (!world->SetActorTypeCatalog(m_Impl->Services().m_ActorTypeCatalog))
+            return Result::Failure("could not configure the Play world");
+        auto staged = PrepareSceneInWorld(std::move(authored.GetValue()), m_Impl->Services(),
+            m_Impl->m_Ledger.GetDependencies(), *world);
+        if (!staged)
+            return Result::Failure(staged.GetError());
+        const auto published = world->CommitPreparedReplacement(std::move(staged.GetValue()));
+        if (!published.m_bPublished)
+            return Result::Failure("could not publish the Play world");
+        return Result::Success(std::move(world));
+    }
     bool EditorSceneDocument::IsDirty() const
     {
         return m_Impl->Dirty();
@@ -84,6 +109,23 @@ namespace Ant::Editor
     Ant::Guid EditorSceneDocument::GetSceneId() const noexcept
     {
         return m_Impl->m_SceneId;
+    }
+    EditorEditTiming EditorSceneDocument::GetLastEditTiming() const noexcept { return m_Impl->m_Timing; }
+    std::size_t EditorSceneDocument::GetHistoryBytes() const noexcept { return m_Impl->m_HistoryBytes; }
+
+    Ant::Result<std::string, std::string> EditorSceneDocument::GetCanonicalScene()
+    {
+        using Result = Ant::Result<std::string, std::string>;
+        const auto synced = m_Impl->SyncExternalChanges();
+        if (!synced)
+            return Result::Failure(synced.GetError());
+        const auto image = m_Impl->EnsureImage();
+        return image ? Result::Success(m_Impl->m_Image) : Result::Failure(image.GetError());
+    }
+
+    std::string EditorSceneDocument::GetOpenedDiskFingerprint() const
+    {
+        return m_Impl->m_DiskDigest ? m_Impl->m_DiskDigest->ToHexString() : "missing";
     }
     SceneObjectId EditorSceneDocument::GetSelectedActorId() const noexcept
     {
@@ -107,8 +149,12 @@ namespace Ant::Editor
         m_Path.clear();
         m_Image.clear();
         m_Snapshot.Reset();
+        m_Working.reset();
+        m_Index.reset();
+        m_ImageInvalid = false;
         m_CleanDigest.reset();
         m_DiskDigest.reset();
+        m_DiskRegistryRevision = 0;
         m_StorageUncertain = false;
         m_RecoveryOperation = {};
         m_Group.reset();
@@ -150,7 +196,7 @@ namespace Ant::Editor
     Ant::Status EditorSceneDocument::Impl::Install(Validated&& document, SceneAssetPublication mode,
                                                    const Ant::Asset::AssetData* asset,
                                                    std::string_view source, fs::path path,
-                                                   bool recovery)
+                                                   bool recovery, bool reuseDependencies)
     {
         const auto prefabs = ValidatePrefabAssets(document.GetDocument());
         if (!prefabs)
@@ -167,22 +213,40 @@ namespace Ant::Editor
         auto& image = canonical.GetValue();
         auto snapshot = document.GetDocumentSnapshot();
         const auto bytes = source.empty() ? std::string_view(image) : source;
-        auto pending = SceneDocumentPublication::Prepare(m_Context, m_Ledger, std::move(document),
-                                                         bytes, mode, asset, true);
-        if (!pending)
-            return Ant::Status::Failure(pending.GetError());
-        const auto published = pending.GetValue().Publish();
-        if (!published)
-            return published;
+        std::uint64_t worldRevision;
+        if (reuseDependencies)
+        {
+            auto& world = m_Context.GetWorld();
+            auto prepared = PrepareSceneInWorld(std::move(document), Services(), m_Ledger.GetDependencies(), world);
+            if (!prepared)
+                return Ant::Status::Failure(prepared.GetError());
+            const auto published = world.CommitPreparedReplacement(std::move(prepared.GetValue()));
+            if (!published.m_bPublished)
+                return Ant::Status::Failure("the reopened scene could not replace the live World");
+            worldRevision = published.m_bAuthoredMutationDuringActivation ? 0 : published.m_PublishedMutationRevision;
+        }
+        else
+        {
+            auto pending = SceneDocumentPublication::Prepare(m_Context, m_Ledger, std::move(document),
+                                                             bytes, mode, asset, true);
+            if (!pending)
+                return Ant::Status::Failure(pending.GetError());
+            const auto published = pending.GetValue().Publish();
+            if (!published)
+                return published;
+            worldRevision = pending.GetValue().GetAuthoredRevision();
+        }
         m_Context.ReleaseWorldAssetAcquisitions();
         m_SceneId = sceneId;
         m_Path.swap(path);
         AcceptImage(image, std::move(snapshot));
+        m_ContentVersion = m_CleanVersion = ++m_NextContentVersion;
         m_CleanDigest = recovery ? std::nullopt : std::optional(m_ImageDigest);
         m_DiskDigest = m_Path.empty() ? std::nullopt
                                       : std::optional(AtomicFileWriter::ComputeFingerprint(source));
+        m_DiskRegistryRevision = m_Context.GetAssetRegistry().GetRevision();
         m_StorageUncertain = false;
-        m_WorldRevision = pending.GetValue().GetAuthoredRevision();
+        m_WorldRevision = worldRevision;
         ClearHistory();
         RestoreSelection(selection);
         if (!recovery)
@@ -208,6 +272,7 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::Open(const fs::path& input, bool discard)
     {
+        m_Impl->m_Timing = {};
         if (IsTransactionActive())
             return Ant::Status::Failure("finish the active transaction first");
         if (!discard && IsDirty())
@@ -239,18 +304,39 @@ namespace Ant::Editor
             if (error)
                 return Ant::Status::Failure(error.message());
         }
-        auto validated = PrepareSceneAssetDocument(SceneBytes(bytes.GetValue()), asset.m_Id,
-                                                   m_Impl->Services(), asset.m_SourceFile.string());
+        const auto& context = m_Impl->m_Context;
+        const auto* ledgerRoot = m_Impl->m_Ledger.GetScene();
+        const bool reuseDependencies = registered && asset.m_SourceFile == m_Impl->m_Path &&
+            !m_Impl->m_ImageInvalid && m_Impl->m_CleanDigest && m_Impl->m_ImageDigest == *m_Impl->m_CleanDigest &&
+            !m_Impl->m_StorageUncertain && m_Impl->m_WorldRevision == context.GetWorld().GetMutationRevision() &&
+            m_Impl->m_DiskRegistryRevision == context.GetAssetRegistry().GetRevision() && ledgerRoot &&
+            ledgerRoot->m_Reference.GetId() == asset.m_Id && context.GetAssetManager().IsLoaded(ledgerRoot->m_Handle) &&
+            m_Impl->m_DiskDigest && AtomicFileWriter::ComputeFingerprint(bytes.GetValue()) == *m_Impl->m_DiskDigest &&
+            std::ranges::all_of(m_Impl->m_Ledger.GetDependencies(), [&](const auto& dependency) {
+                return context.GetAssetManager().IsLoaded(dependency.m_Handle);
+            });
+        auto validated = [&] {
+            Impl::EditTimer timer(m_Impl->m_Timing.m_ValidationMs);
+            if (reuseDependencies)
+            {
+                // The source bytes and Registry have already been validated at the savepoint.
+                // Reopen still builds a new World and resets its selection and history.
+                return ValidateSceneDocument(Impl::Document(*m_Impl->Snapshot()), m_Impl->Services());
+            }
+            return PrepareSceneAssetDocument(SceneBytes(bytes.GetValue()), asset.m_Id,
+                m_Impl->Services(), asset.m_SourceFile.string());
+        }();
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         if (!asset.m_Id.IsPersistent())
             asset.m_Id =
                 Ant::Asset::AssetId::Persistent(validated.GetValue().GetDocument().m_SceneId)
                     .GetValue();
+        Impl::EditTimer timer(m_Impl->m_Timing.m_WorldPublicationMs);
         return m_Impl->Install(std::move(validated.GetValue()),
                                registered ? SceneAssetPublication::ExistingFile
                                           : SceneAssetPublication::NewFile,
-                               &asset, bytes.GetValue(), asset.m_SourceFile, false);
+                               &asset, bytes.GetValue(), asset.m_SourceFile, false, reuseDependencies);
     }
 
     Ant::Status EditorSceneDocument::OpenStartup(bool discard)
@@ -276,6 +362,8 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::Impl::Store(const fs::path& input, bool saveAs)
     {
+        m_Timing = {};
+        EditTimer timer(m_Timing.m_SaveMs);
         if (m_Group)
             return Ant::Status::Failure("finish the active transaction before saving");
         if (input.empty())
@@ -305,11 +393,18 @@ namespace Ant::Editor
                 return Ant::Status::Failure(error.message());
         }
 
-        Document draft = *m_Snapshot;
+        Document draft;
+        {
+            EditTimer copyTimer(m_Timing.m_DocumentCopyMs);
+            draft = *Snapshot();
+        }
         auto selection = Selection();
         if (fork)
             SceneEdits::Fork(draft, selection);
-        auto validated = ValidateSceneDocument(std::move(draft), Services());
+        auto validated = [&] {
+            EditTimer validator(m_Timing.m_ValidationMs);
+            return ValidateSceneDocument(std::move(draft), Services());
+        }();
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto snapshot = validated.GetValue().GetDocumentSnapshot();
@@ -355,6 +450,8 @@ namespace Ant::Editor
         m_Path.swap(asset.m_SourceFile);
         AcceptImage(bytes, std::move(snapshot));
         m_DiskDigest = m_CleanDigest = m_ImageDigest;
+        m_DiskRegistryRevision = m_Context.GetAssetRegistry().GetRevision();
+        m_CleanVersion = m_ContentVersion;
         m_StorageUncertain = false;
         m_WorldRevision = pending.GetValue().GetAuthoredRevision();
         if (fork)
@@ -471,6 +568,9 @@ namespace Ant::Editor
         const auto synced = m_Impl->SyncExternalChanges();
         if (!synced)
             return synced;
+        const auto image = m_Impl->EnsureImage();
+        if (!image)
+            return image;
         const auto path = m_Impl->RecoveryPath();
         if (path.empty())
             return Ant::Status::Failure("no project recovery directory is available");
@@ -556,6 +656,9 @@ namespace Ant::Editor
         const auto synced = m_Impl->SyncExternalChanges();
         if (!synced)
             return synced;
+        const auto image = m_Impl->EnsureImage();
+        if (!image)
+            return image;
         m_Impl->m_Group.emplace(Impl::Group{m_Impl->m_Image, m_Impl->Selection()});
         return Ant::Status::Success();
     }
@@ -625,6 +728,9 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::DeleteActor(SceneObjectId id)
     {
+        m_Impl->m_Timing = {};
+        if (auto fast = m_Impl->TryDeletePrefab(id))
+            return *fast;
         return m_Impl->Apply([&](auto& doc, auto& selection) {
             return SceneEdits::Remove(doc, m_Impl->Services(), id, true, selection);
         });
@@ -667,6 +773,53 @@ namespace Ant::Editor
                 return written && changed ? m_Impl->TrackPrefabProperty(doc, id, name) : written;
             },
             {id, std::string(name)});
+    }
+
+    Ant::Status EditorSceneDocument::SetTransforms(std::span<const EditorActorTransform> transforms)
+    {
+        if (transforms.empty())
+            return Ant::Status::Failure("no actors were provided for the transform edit");
+        if (transforms.size() == 1)
+            return SetTransform(transforms.front().m_Actor, transforms.front().m_Transform);
+        std::vector<SceneObjectId> selected;
+        const auto& world = m_Impl->m_Context.GetWorld();
+        for (auto handle : m_Impl->m_Context.GetSelection().GetAdditionalActors())
+            if (const auto* actor = world.ResolveActor(handle))
+                selected.push_back(actor->GetSceneObjectId());
+        const auto primary = GetSelectedActorId();
+        const auto status = m_Impl->Apply([&](auto& doc, auto&) {
+            for (const auto& edit : transforms)
+            {
+                const auto* actor = SceneEdits::FindActor(doc, edit.m_Actor);
+                if (!actor || !actor->m_RootComponentId.IsValid())
+                    return Ant::Status::Failure("Actor has no root SceneComponent");
+                bool changed = false;
+                const auto written = SceneEdits::WriteProperty(doc, m_Impl->Services(), actor->m_RootComponentId,
+                    "RelativeTransform", Ant::Reflection::PropertyValue::FromTransform(edit.m_Transform), &changed);
+                if (!written)
+                    return written;
+                if (changed)
+                {
+                    const auto tracked = m_Impl->TrackPrefabProperty(doc, actor->m_RootComponentId, "RelativeTransform");
+                    if (!tracked)
+                        return tracked;
+                }
+            }
+            return Ant::Status::Success();
+        });
+        if (status && primary.IsValid() && !selected.empty())
+        {
+            selected.push_back(primary);
+            auto& selection = m_Impl->m_Context.GetSelection();
+            selection.Clear();
+            for (auto id : selected)
+            {
+                const auto actor = world.GetSceneObjectRegistry().ResolveActor(id);
+                if (actor.IsResolved())
+                    selection.ToggleSelectedActor(actor.m_Actor->GetHandle());
+            }
+        }
+        return status;
     }
 
     Ant::Status EditorSceneDocument::AddComponent(SceneObjectId actor, std::string_view typeName)

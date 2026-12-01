@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "f32009df-282e-40df-a638-8187179a69a9",
+      "Path": "asset://Game/StationKit/Painted_Warning_Stripe_f32009df-282e-40df-a638-8187179a69a9.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "62f9ab53-dc98-4a95-91ef-9eaf787b21ca",
+  "Tags": {
+    "AntImportKey": "material:warning",
+    "AntImportPayloadSHA256": "33d2d2998c7ff65360aeebdd259dfc3c322a0cb560f92865f382f665c882c115",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Hazard Stripe"
+  },
+  "Type": "Material"
+}

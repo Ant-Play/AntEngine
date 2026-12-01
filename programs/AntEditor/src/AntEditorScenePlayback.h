@@ -20,6 +20,7 @@ namespace Ant::Editor
         case Running: return "Running";
         case Completed: return "Completed";
         case Failed: return "Failed";
+        case Canceled: return "Canceled";
         }
         return "Unknown";
     }
@@ -44,6 +45,8 @@ namespace Ant::Editor
                 return;
             }
             m_Scene = request.m_Scene.ToString();
+            m_TaskId = request.m_TaskId.IsZero() ? Ant::Guid::NewGuid() : request.m_TaskId;
+            m_CancelRequested = false;
             m_RuntimeResult.reset();
             m_Stage.clear();
             try
@@ -51,7 +54,7 @@ namespace Ant::Editor
 #if defined(_WIN32)
                 const auto sessions = request.m_ProjectFile.parent_path() / "Saved" / "PlaySessions";
                 std::filesystem::create_directories(Ant::Core::ToNativeIoPath(sessions));
-                const auto session = sessions / Ant::Guid::NewGuid().ToString();
+                const auto session = sessions / m_TaskId.ToString();
                 if (!std::filesystem::create_directory(Ant::Core::ToNativeIoPath(session)))
                 {
                     throw std::runtime_error("Could not create a new play session directory");
@@ -61,7 +64,7 @@ namespace Ant::Editor
                 m_RunLog = session / "Runtime.log";
                 m_Runtime = StageCommand::MakeRuntimeInvocation(m_Stage, true, frames, backend, requireValidation);
                 const auto cook = StageCommand::MakeCookInvocation(request.m_ProjectFile, m_Stage, m_Scene);
-                EditorScenePlayStatus status{ EditorScenePlayPhase::Cooking, "Cooking " + m_Scene };
+                EditorScenePlayStatus status{ EditorScenePlayPhase::Cooking, "Cooking " + m_Scene, m_TaskId };
                 m_Process = StageCommand::StartWin32Tool(cook, &m_CookLog);
                 m_Status = std::move(status);
 #else
@@ -90,6 +93,12 @@ namespace Ant::Editor
             {
                 return;
             }
+            if (m_CancelRequested && wait == WAIT_OBJECT_0)
+            {
+                CloseProcess();
+                m_Status = {EditorScenePlayPhase::Canceled, "Staged play canceled", m_TaskId};
+                return;
+            }
 
             const bool cooking = m_Status.m_Phase == EditorScenePlayPhase::Cooking;
             const auto& log = cooking ? m_CookLog : m_RunLog;
@@ -116,14 +125,14 @@ namespace Ant::Editor
 
                 if (cooking)
                 {
-                    EditorScenePlayStatus status{ EditorScenePlayPhase::Running, "Playing " + m_Scene };
+                    EditorScenePlayStatus status{ EditorScenePlayPhase::Running, "Playing " + m_Scene, m_TaskId };
                     m_Process = StageCommand::StartWin32Tool(m_Runtime, &m_RunLog);
                     m_Status = std::move(status);
                     return;
                 }
 
                 m_RuntimeResult = std::move(result);
-                m_Status = { EditorScenePlayPhase::Completed, "Play finished for " + m_Scene };
+                m_Status = { EditorScenePlayPhase::Completed, "Play finished for " + m_Scene, m_TaskId };
             }
             catch (const std::exception& error)
             {
@@ -145,17 +154,43 @@ namespace Ant::Editor
             Fail("Timed out waiting for the play smoke session");
         }
 
+        void Cancel()
+        {
+#if defined(_WIN32)
+            if (m_CancelRequested) return;
+            if (m_Process == nullptr) return;
+            if (WaitForSingleObject(m_Process, 0) == WAIT_OBJECT_0)
+            {
+                m_CancelRequested = true;
+                Poll();
+                return;
+            }
+            if (!TerminateProcess(m_Process, ERROR_CANCELLED))
+            {
+                if (WaitForSingleObject(m_Process, 0) == WAIT_OBJECT_0) Poll();
+                else Fail("Could not cancel the staged play process");
+                return;
+            }
+            m_CancelRequested = true;
+            m_Status.m_Message = "Canceling staged play";
+#else
+            m_Status = {EditorScenePlayPhase::Canceled, "Staged play canceled", m_TaskId};
+#endif
+        }
+
         [[nodiscard]] std::string DescribeResult(const EditorScenePlayStatus& status) const
         {
             using Json::Value;
+            const bool current = status.m_TaskId == m_TaskId;
             Value::Object fields{
                 { "success", Value::FromBool(status.m_Phase == EditorScenePlayPhase::Completed) },
                 { "phase", Value::FromString(ScenePlayPhaseName(status.m_Phase)) },
                 { "message", Value::FromString(status.m_Message) },
-                { "scene", Value::FromString(m_Scene) },
-                { "stage", Value::FromString(m_Stage.generic_string()) },
+                { "scene", Value::FromString(current ? m_Scene : std::string{}) },
+                { "stage", Value::FromString(current ? m_Stage.generic_string() : std::string{}) },
+                { "taskId", Value::FromString(status.m_TaskId.ToString()) },
             };
-            if (m_RuntimeResult)
+            if (current && m_RuntimeResult)
             {
                 fields.emplace("runtime", *m_RuntimeResult);
             }
@@ -215,7 +250,7 @@ namespace Ant::Editor
         void Fail(std::string error)
         {
             CloseProcess();
-            m_Status = { EditorScenePlayPhase::Failed, std::move(error) };
+            m_Status = { EditorScenePlayPhase::Failed, std::move(error), m_TaskId };
         }
 
 #if defined(_WIN32)
@@ -227,6 +262,8 @@ namespace Ant::Editor
         std::filesystem::path m_CookLog;
         std::filesystem::path m_RunLog;
         std::string m_Scene;
+        Ant::Guid m_TaskId;
+        bool m_CancelRequested = false;
         std::optional<Json::Value> m_RuntimeResult;
     };
 }

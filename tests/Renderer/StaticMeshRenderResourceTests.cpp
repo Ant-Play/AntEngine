@@ -251,6 +251,7 @@ namespace
         float m_Position[3] = {};
         float m_UV[2] = {};
         float m_Normal[3] = {};
+        float m_Tangent[4] = {};
     };
 
     PackedStaticMeshVertex ReadPackedVertex(const TestBuffer& buffer, std::size_t index)

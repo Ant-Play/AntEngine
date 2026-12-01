@@ -29,6 +29,7 @@ namespace Ant::D3D12
         D3D12_GPU_VIRTUAL_ADDRESS m_PrimitiveConstantBuffer = 0;
         D3D12_GPU_VIRTUAL_ADDRESS m_ViewConstantBuffer = 0;
         D3D12_GPU_VIRTUAL_ADDRESS m_ForwardLightConstantBuffer = 0;
+        D3D12_GPU_VIRTUAL_ADDRESS m_SkinConstantBuffer = 0;
     };
 
     D3D12MeshPrimitiveUniformConstants MakeD3D12MeshPrimitiveUniformConstants(

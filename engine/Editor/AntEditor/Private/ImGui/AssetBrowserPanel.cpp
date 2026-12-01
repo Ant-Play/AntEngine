@@ -1,6 +1,7 @@
 #include "EditorImGuiPanels.h"
 
 #include "Actor.h"
+#include "ContentImport.h"
 #include "DebugUIPanel.h"
 #include "EditorAssetBrowserModel.h"
 #include "EditorContext.h"
@@ -10,6 +11,7 @@
 #include "World.h"
 
 #include <memory>
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -42,13 +44,23 @@ namespace Ant::Editor
 #if defined(_WIN32)
                 if (ImGui::Begin("Asset Browser"))
                 {
-                    ImGui::BeginDisabled(m_Dialogs.IsBusy());
+                    ImGui::BeginDisabled(m_Dialogs.IsBusy() || m_Context.IsPlaying());
                     if (ImGui::Button("Rescan"))
                     {
                         const EditorProjectOpenResult rescanResult = m_Context.RescanProject();
                         if (!rescanResult.IsValid())
                             m_Dialogs.Report(Ant::Status::Failure(rescanResult.GetErrorMessage()));
                     }
+                    ImGui::SameLine();
+                    if (ImGui::Button("Import..."))
+                    {
+                        m_Source.fill('\0');
+                        m_Destination.fill('\0');
+                        m_Mapping.fill('\0');
+                        m_LinearTexture = false;
+                        ImGui::OpenPopup("Import Content");
+                    }
+                    DrawImport();
                     ImGui::SameLine();
                     ImGui::Text("Diagnostics: %zu", m_Context.GetAssetBrowserModel().GetDiagnosticsCount());
 
@@ -63,6 +75,15 @@ namespace Ant::Editor
                         ImGui::PushID(entry.m_AssetPathText.c_str());
                         ImGui::Separator();
                         ImGui::Text("%s", entry.m_DisplayName.c_str());
+                        if (entry.m_Type == Ant::Asset::AssetType::Material &&
+                            ImGui::BeginDragDropSource(ImGuiDragDropFlags_SourceAllowNullID))
+                        {
+                            const auto reference = Ant::Asset::AssetReference::FromIdAndPath(
+                                entry.m_Data.m_Id, entry.m_Data.m_Path, entry.m_Type).ToSerializedString();
+                            ImGui::SetDragDropPayload("ANT_MATERIAL", reference.c_str(), reference.size() + 1);
+                            ImGui::TextUnformatted(entry.m_DisplayName.c_str());
+                            ImGui::EndDragDropSource();
+                        }
                         ImGuiTrace::TraceLastItem(
                             "Asset Browser",
                             "AssetText",
@@ -111,6 +132,53 @@ namespace Ant::Editor
             }
 
         private:
+#if defined(_WIN32)
+            static std::filesystem::path PathFromInput(const auto& input)
+            {
+                return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(input.data())));
+            }
+
+            void DrawImport()
+            {
+                if (!ImGui::BeginPopupModal("Import Content", nullptr, ImGuiWindowFlags_AlwaysAutoResize)) return;
+                ImGui::InputText("glTF, GLB, or PNG", m_Source.data(), m_Source.size());
+                ImGui::InputText("Project content directory", m_Destination.data(), m_Destination.size());
+                ImGui::InputText("Identity mapping (optional)", m_Mapping.data(), m_Mapping.size());
+                ImGui::Checkbox("Linear PNG", &m_LinearTexture);
+                ImGui::BeginDisabled(m_Source.front() == '\0' || m_Destination.front() == '\0');
+                if (ImGui::Button("Import"))
+                {
+                    const auto status = ImportContent();
+                    ImGui::CloseCurrentPopup();
+                    m_Dialogs.Report(status);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Cancel")) ImGui::CloseCurrentPopup();
+                ImGui::EndPopup();
+            }
+
+            Ant::Status ImportContent()
+            {
+                const auto& project = m_Context.GetProjectContext();
+                auto destination = PathFromInput(m_Destination);
+                if (destination.is_relative()) destination = project.GetProjectRoot() / destination;
+                destination = Ant::Project::NormalizeProjectPath(destination);
+                const auto logical = project.MakeAssetPath(destination);
+                if (!logical.IsValid())
+                    return Ant::Status::Failure(logical.GetErrorMessage());
+                const auto imported = Ant::ContentImport::Import({PathFromInput(m_Source), std::move(destination),
+                    PathFromInput(m_Mapping), m_LinearTexture, logical.m_Path.ToString()});
+                if (!imported.m_bPublished)
+                    return Ant::Status::Failure(imported.m_ErrorMessage);
+                const auto rescanned = m_Context.RescanProject();
+                return rescanned.IsValid() ? Ant::Status::Success() :
+                    Ant::Status::Failure("content was imported; project rescan failed: " + rescanned.GetErrorMessage());
+            }
+
+            std::array<char, 1024> m_Source{}, m_Destination{}, m_Mapping{};
+            bool m_LinearTexture = false;
+#endif
             void Activate(const EditorAssetEntry& entry, Ant::Scene::SceneObjectId assignTo)
             {
                 if (entry.m_Type == Ant::Asset::AssetType::Scene)

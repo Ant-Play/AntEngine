@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Blue Instrument Glass"
+BaseColor = Color(0.0219999999, 0.230000004, 0.25999999, 1)
+AlbedoTexture = None
+NormalTexture = AssetRef(Id=d518b81b-b085-475b-8ecf-326c4b2f1146, Path=asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=2f799235-aba3-4ae8-bd6e-ede5b80197db, Path=asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex, Type=Texture)
+Metallic = 0.300000012
+Roughness = 0.319999993
+NormalScale = 0.550000012
+Emissive = Color(0.00999999978, 0.140000001, 0.159999996, 1)

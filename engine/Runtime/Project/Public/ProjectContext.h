@@ -5,6 +5,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace Ant::Project
@@ -15,6 +16,8 @@ namespace Ant::Project
     {
     public:
         [[nodiscard]] static ProjectContextOpenResult Open(const std::filesystem::path& projectFile);
+        [[nodiscard]] static ProjectContextOpenResult Create(
+            const std::filesystem::path& projectFile, std::string_view startupScene);
 
         [[nodiscard]] const ProjectDescriptor& GetDescriptor() const noexcept;
         [[nodiscard]] const std::string& GetProjectName() const noexcept;

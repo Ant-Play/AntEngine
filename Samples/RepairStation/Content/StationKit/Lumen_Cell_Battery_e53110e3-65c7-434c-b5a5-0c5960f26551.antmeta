@@ -1,0 +1,34 @@
+{
+  "Dependencies": [
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Path": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3a1d2a25-b847-4536-855d-bd4abb0e7c68",
+      "Path": "asset://Game/StationKit/Cyan_Status_Emitter_3a1d2a25-b847-4536-855d-bd4abb0e7c68.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "e53110e3-65c7-434c-b5a5-0c5960f26551",
+  "Tags": {
+    "AntImportKey": "mesh:battery",
+    "AntImportPayloadSHA256": "fde3bc3ef33b7da506cffec7e666253a79117d368be3bd70a0d4136611558055",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Lumen Cell Battery"
+  },
+  "Type": "StaticMesh"
+}

@@ -34,7 +34,7 @@ namespace Ant::Asset
     public:
         AssetManager(
             std::reference_wrapper<const AssetRegistry> registry,
-            std::reference_wrapper<const AssetImporter> importer);
+            std::reference_wrapper<const IAssetDecoder> importer);
         ~AssetManager() noexcept;
         AssetManager(const AssetManager&) = delete;
         AssetManager& operator=(const AssetManager&) = delete;
@@ -43,7 +43,7 @@ namespace Ant::Asset
 
         void Reset(
             std::reference_wrapper<const AssetRegistry> registry,
-            std::reference_wrapper<const AssetImporter> importer);
+            std::reference_wrapper<const IAssetDecoder> importer);
 
         [[nodiscard]] AssetLoadResult Load(const AssetReference& reference);
         [[nodiscard]] AssetLoadResult Load(const AssetPath& path);
@@ -88,6 +88,8 @@ namespace Ant::Asset
         [[nodiscard]] bool IsLoaded(AssetHandle handle) const noexcept;
         [[nodiscard]] std::size_t GetLoadedCount() const noexcept;
         [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept override;
+        [[nodiscard]] AssetHandle ResolveMeshSectionMaterial(
+            AssetHandle mesh, std::size_t sectionIndex) const noexcept override;
         // Test-only state inspection; production ownership behavior remains unchanged.
         [[nodiscard]] std::uint32_t GetReferenceCountForTesting(AssetHandle handle) const noexcept;
         [[nodiscard]] bool SetReferenceCountForTesting(
@@ -121,7 +123,7 @@ namespace Ant::Asset
         void RemoveCacheKeys(const LoadedAsset& asset, AssetHandle handle) noexcept;
 
         const AssetRegistry* m_Registry = nullptr;
-        const AssetImporter* m_Importer = nullptr;
+        const IAssetDecoder* m_Importer = nullptr;
         std::uint64_t m_RegistryRevision = 0;
         Ant::Core::HandleTable<LoadedAsset, AssetHandleTag> m_LoadedAssets;
         std::map<AssetPath, AssetHandle> m_ByPath;

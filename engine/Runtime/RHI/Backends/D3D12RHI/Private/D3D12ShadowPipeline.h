@@ -11,7 +11,7 @@ namespace Ant::D3D12
     class D3D12ShadowPipeline final
     {
     public:
-        D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat);
+        D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat, bool skinned);
 
         void Draw(
             ID3D12GraphicsCommandList& commands,
@@ -24,5 +24,6 @@ namespace Ant::D3D12
     private:
         ComPtr<ID3D12RootSignature> m_RootSignature;
         ComPtr<ID3D12PipelineState> m_PipelineState;
+        bool m_bSkinned = false;
     };
 }

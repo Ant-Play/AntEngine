@@ -39,6 +39,7 @@ namespace Ant::Render
         [[nodiscard]] std::string DumpJson() const;
         [[nodiscard]] const std::string& GetName() const noexcept;
         [[nodiscard]] std::size_t GetPassCount() const noexcept;
+        [[nodiscard]] double GetCompileMilliseconds() const noexcept { return m_CompileMilliseconds; }
 
     private:
         friend class RenderGraphRasterEncoder;
@@ -131,5 +132,6 @@ namespace Ant::Render
         std::uint64_t m_Epoch = 1;
         bool m_bExecuting = false;
         bool m_bExecuted = false;
+        double m_CompileMilliseconds = 0;
     };
 }

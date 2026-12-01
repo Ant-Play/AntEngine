@@ -14,5 +14,6 @@ namespace Ant::Application
         bool m_bDecorated = true;
         bool m_bAcceptsInput = true;
         bool m_bShowImmediately = true;
+        bool m_bEnableRawMouse = false;
     };
 }

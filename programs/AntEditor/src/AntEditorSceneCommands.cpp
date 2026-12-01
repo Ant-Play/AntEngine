@@ -2,14 +2,18 @@
 
 #include "AntEditorCommandValues.h"
 #include "AntEditorRunMode.h"
+#include "AssetImporter.h"
 #include "EditorContext.h"
 #include "EditorSceneDocument.h"
+#include "IO/AtomicFileWriter.h"
 #include "Logging/Log.h"
 #include "PrefabDocument.h"
 #include "SceneComponent.h"
 #include "SceneReflection.h"
 
 #include <fstream>
+#include <algorithm>
+#include <array>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -24,6 +28,138 @@ namespace Ant::Editor
         using namespace CommandJson;
         constexpr std::int64_t SceneCommandVersion = 1;
         using Id = Ant::Scene::SceneObjectId;
+
+        struct Argument
+        {
+            std::string_view m_Name;
+            std::string_view m_Type;
+            bool m_Required = true;
+        };
+        struct CommandDescription
+        {
+            std::string_view m_Op;
+            bool m_Edit;
+            std::string_view m_Output;
+            std::array<Argument, 3> m_Arguments;
+        };
+        constexpr std::array<Argument, 3> Arguments(Argument first = {}, Argument second = {}, Argument third = {})
+        {
+            return {first, second, third};
+        }
+        constexpr CommandDescription SceneCommands[] = {
+            {"status", false, "state", {}},
+            {"list", false, "actors", {}},
+            {"types", false, "types", {}},
+            {"assets", false, "assets", {}},
+            {"inspect", false, "type,properties", Arguments({"target", "object-id"})},
+            {"inspect-prefab", false, "actor,asset,revision,mapping,overrides", Arguments({"target", "object-id"})},
+            {"preview-prefab-refresh", false, "instanceRevision,templateRevision,templateFingerprint,differences,blockingError", Arguments({"target", "object-id"})},
+            {"select", false, "op", Arguments({"target", "optional-object-id"})},
+            {"root-component", false, "id", Arguments({"target", "object-id"}, {"as", "string", false})},
+            {"create-actor", true, "id", Arguments({"label", "string"}, {"as", "string", false})},
+            {"create-mesh-actor", true, "id", Arguments({"asset", "asset-reference"}, {"as", "string", false})},
+            {"duplicate-actor", true, "id", Arguments({"target", "object-id"}, {"as", "string", false})},
+            {"delete-actor", true, "op", Arguments({"target", "object-id"})},
+            {"rename-actor", true, "op", Arguments({"target", "object-id"}, {"label", "string"})},
+            {"add-component", true, "id", Arguments({"target", "object-id"}, {"type", "string"}, {"as", "string", false})},
+            {"remove-component", true, "op", Arguments({"target", "object-id"})},
+            {"reparent-component", true, "op", Arguments({"target", "object-id"}, {"parent", "optional-object-id"})},
+            {"place-prefab", true, "id", Arguments({"asset", "asset-reference"}, {"as", "string", false})},
+            {"refresh-prefab", true, "actor,asset,revision,mapping,overrides", Arguments({"target", "object-id"}, {"expectedTemplateFingerprint", "string", false})},
+            {"revert-prefab-override", true, "op", Arguments({"target", "object-id"}, {"name", "string"})},
+            {"set-transform", true, "op", Arguments({"target", "object-id"}, {"value", "object"})},
+            {"set-transforms", true, "op", Arguments({"edits", "array"})},
+            {"set-property", true, "op", Arguments({"target", "object-id"}, {"name", "string"}, {"value", "property-value"})},
+        };
+
+        Json ArgumentSchema(std::string_view type)
+        {
+            if (type == "property-value")
+                return Json::FromObject({});
+            if (type == "optional-object-id")
+                return Json::FromObject({{"type", Json::FromArray({Json::FromString("string"), Json::FromString("null")})},
+                                         {"description", Json::FromString("SceneObjectId, $alias, $selected or null")}});
+            if (type == "object-id")
+                return Json::FromObject({{"type", Json::FromString("string")},
+                                         {"description", Json::FromString("SceneObjectId, $alias, or $selected")}});
+            if (type == "asset-reference")
+                return Json::FromObject({{"type", Json::FromString("string")},
+                                         {"description", Json::FromString("asset:// path or serialized persistent AssetReference")}});
+            return Json::FromObject({{"type", Json::FromString(std::string(type))}});
+        }
+
+        Json CommandSchema()
+        {
+            Json::Array alternatives;
+            Json::Array capabilities;
+            for (const auto& command : SceneCommands)
+            {
+                const auto name = Json::FromString(std::string(command.m_Op));
+                Json::Object properties{{"op", Json::FromObject({{"const", name}})}};
+                Json::Array required{Json::FromString("op")};
+                for (const auto& argument : command.m_Arguments)
+                {
+                    if (argument.m_Name.empty()) continue;
+                    properties.emplace(argument.m_Name, ArgumentSchema(argument.m_Type));
+                    if (argument.m_Required)
+                        required.push_back(Json::FromString(std::string(argument.m_Name)));
+                }
+                alternatives.push_back(Json::FromObject({{"type", Json::FromString("object")},
+                    {"additionalProperties", Json::FromBool(false)}, {"properties", Json::FromObject(std::move(properties))},
+                    {"required", Json::FromArray(std::move(required))}}));
+                capabilities.push_back(Json::FromObject({{"op", name}, {"undoable", Json::FromBool(command.m_Edit)},
+                    {"writesDiskDirectly", Json::FromBool(false)}, {"output", Json::FromString(std::string(command.m_Output))}}));
+            }
+            const auto example = Ant::Json::Parse(R"({"version":2,"mode":"preview","commands":[{"op":"create-actor","label":"Door","as":"door"},{"op":"set-transform","target":"$door","value":{"location":[2,0,0]}}]})");
+            return Json::FromObject({
+                {"$schema", Json::FromString("https://json-schema.org/draft/2020-12/schema")},
+                {"title", Json::FromString("AntEditor scene commands version 2")},
+                {"type", Json::FromString("object")},
+                {"additionalProperties", Json::FromBool(false)},
+                {"required", Json::FromArray({Json::FromString("version"), Json::FromString("commands")})},
+                {"properties", Json::FromObject({
+                    {"version", Json::FromObject({{"const", Json::FromUInt64(2)}})},
+                    {"mode", Json::FromObject({{"enum", Json::FromArray({Json::FromString("preview"), Json::FromString("commit")})}})},
+                    {"scene", ArgumentSchema("string")},
+                    {"save", ArgumentSchema("boolean")},
+                    {"expectedDocumentVersion", ArgumentSchema("string")},
+                    {"expectedDiskFingerprint", ArgumentSchema("string")},
+                    {"commands", Json::FromObject({{"type", Json::FromString("array")},
+                        {"items", Json::FromObject({{"oneOf", Json::FromArray(std::move(alternatives))}})}})},
+                })},
+                {"examples", Json::FromArray({example.GetValue()})},
+                {"x-ant-capabilities", Json::FromArray(std::move(capabilities))},
+                {"x-ant-error-codes", Json::FromArray({Json::FromString("invalid_arguments"), Json::FromString("project_open_failed"),
+                    Json::FromString("scene_open_failed"), Json::FromString("precondition_required"), Json::FromString("version_conflict"),
+                    Json::FromString("command_failed"), Json::FromString("rollback_failed"), Json::FromString("save_failed")})},
+            });
+        }
+
+        const CommandDescription& ValidateV2Command(const Json& command)
+        {
+            const auto& op = String(Field(command, "op"));
+            const auto descriptor = std::ranges::find(SceneCommands, op, &CommandDescription::m_Op);
+            if (descriptor == std::end(SceneCommands))
+                throw std::runtime_error("Unknown atomic scene command '" + op + "'");
+            for (const auto& [key, value] : command.GetObject())
+            {
+                if (key == "op") continue;
+                const auto argument = std::ranges::find(descriptor->m_Arguments, key, &Argument::m_Name);
+                if (key.empty() || argument == descriptor->m_Arguments.end())
+                    throw std::runtime_error("Unknown field '" + key + "'");
+                const auto type = argument->m_Type;
+                const bool valid = type == "property-value" ||
+                    (type == "array" ? value.GetType() == JsonType::Array :
+                     type == "object" ? value.GetType() == JsonType::Object :
+                     (type == "optional-object-id" && value.IsNull()) || value.GetType() == JsonType::String);
+                if (!valid)
+                    throw std::runtime_error("Unexpected type for '" + key + "'");
+            }
+            for (const auto& argument : descriptor->m_Arguments)
+                if (!argument.m_Name.empty() && argument.m_Required)
+                    (void)Field(command, argument.m_Name);
+            return *descriptor;
+        }
 
         void Require(const Ant::Status& result)
         {
@@ -67,6 +203,29 @@ namespace Ant::Editor
             return Json::FromArray(std::move(actors));
         }
 
+        Json ListTypes(const EditorContext& context)
+        {
+            constexpr const char* kindNames[] = {"None", "Unsupported", "Bool", "Int64", "UInt64", "Float",
+                "Double", "String", "Vector2", "Vector3", "Quaternion", "Transform", "LinearColor",
+                "AssetReference", "SceneObjectReference"};
+            Json::Array types;
+            const auto& registry = context.GetTypeRegistry();
+            for (const auto* type : registry.GetTypes())
+            {
+                Json::Array fields;
+                for (const auto& info : type->GetProperties())
+                    fields.push_back(Json::FromObject({
+                        {"name", Json::FromString(info.GetName())},
+                        {"type", Json::FromString(kindNames[static_cast<std::size_t>(info.GetValueType())])},
+                        {"editable", Json::FromBool(info.HasFlag(Ant::Reflection::PropertyFlags::Editable) &&
+                            info.HasFlag(Ant::Reflection::PropertyFlags::Serializable))}}));
+                const auto* base = type->GetBaseType() ? registry.FindType(*type->GetBaseType()) : nullptr;
+                types.push_back(Json::FromObject({{"name", Json::FromString(type->GetName())},
+                    {"base", base ? Json::FromString(base->GetName()) : Json::Null()}, {"properties", Json::FromArray(std::move(fields))}}));
+            }
+            return Json::FromArray(std::move(types));
+        }
+
         struct Target
         {
             const void* m_Object;
@@ -92,11 +251,12 @@ namespace Ant::Editor
             {
                 const auto previousScene = m_Doc.GetSceneId();
                 Json::Object result{{"op", Json::FromString(op)}};
-                if (op == "status" || op == "list" || op == "assets")
+                if (op == "status" || op == "list" || op == "assets" || op == "types")
                 {
                     CheckFields(command, {"op"});
                     if (op == "status") result.emplace("state", State(m_Context));
                     if (op == "list") result.emplace("actors", ListActors(m_Context));
+                    if (op == "types") result.emplace("types", ListTypes(m_Context));
                     if (op == "assets")
                     {
                         Json::Array assets;
@@ -159,6 +319,22 @@ namespace Ant::Editor
                 else if (op == "create-prefab" || op == "place-prefab" || op == "inspect-prefab" ||
                          op == "refresh-prefab" || op == "apply-prefab-override" || op == "revert-prefab-override")
                     Prefab(op, command, result);
+                else if (op == "preview-prefab-refresh")
+                {
+                    CheckFields(command, {"op", "target"});
+                    auto preview = m_Doc.PreviewPrefabRefresh(ObjectId(Field(command, "target")));
+                    if (!preview) throw std::runtime_error(preview.GetError());
+                    Json::Array items;
+                    for (const auto& item : preview.GetValue().m_Items)
+                        items.push_back(Json::FromObject({{"kind", Json::FromString(item.m_Kind)},
+                            {"templateObject", IdValue(item.m_TemplateObject)}, {"instanceObject", IdValue(item.m_InstanceObject)},
+                            {"field", Json::FromString(item.m_Field)}}));
+                    result.emplace("instanceRevision", Json::FromUInt64(preview.GetValue().m_InstanceRevision));
+                    result.emplace("templateRevision", Json::FromUInt64(preview.GetValue().m_TemplateRevision));
+                    result.emplace("templateFingerprint", Json::FromString(preview.GetValue().m_TemplateFingerprint));
+                    result.emplace("differences", Json::FromArray(std::move(items)));
+                    result.emplace("blockingError", Json::FromString(preview.GetValue().m_BlockingError));
+                }
                 else if (op == "select" || op == "delete-actor" || op == "remove-component")
                 {
                     CheckFields(command, {"op", "target"});
@@ -195,6 +371,25 @@ namespace Ant::Editor
                     const auto* actor = m_Context.GetWorld().GetSceneObjectRegistry().ResolveActor(id).m_Actor;
                     if (!actor) throw std::runtime_error("Target is not a live actor");
                     Require(m_Doc.SetTransform(id, ReadTransform(Field(command, "value"), actor->GetActorTransform())));
+                }
+                else if (op == "set-transforms")
+                {
+                    CheckFields(command, {"op", "edits"});
+                    std::vector<EditorActorTransform> edits;
+                    std::set<Id> ids;
+                    const auto& group = Field(command, "edits");
+                    if (group.GetType() != JsonType::Array)
+                        throw std::runtime_error("edits must be an array");
+                    for (const auto& edit : group.GetArray())
+                    {
+                        CheckFields(edit, {"target", "value"});
+                        const auto id = ObjectId(Field(edit, "target"));
+                        const auto* actor = m_Context.GetWorld().GetSceneObjectRegistry().ResolveActor(id).m_Actor;
+                        if (!actor || !ids.insert(id).second)
+                            throw std::runtime_error("each edit must target a distinct live actor");
+                        edits.push_back({id, ReadTransform(Field(edit, "value"), actor->GetActorTransform())});
+                    }
+                    Require(m_Doc.SetTransforms(edits));
                 }
                 else if (op == "inspect" || op == "set-property") Property(op, command, result);
                 else throw std::runtime_error("Unknown scene command '" + op + "'");
@@ -271,12 +466,14 @@ namespace Ant::Editor
                     const Id target = ObjectId(Field(command, "target"));
                     if (op == "refresh-prefab" || op == "inspect-prefab")
                     {
-                        CheckFields(command, {"op", "target"});
+                        if (op == "refresh-prefab") CheckFields(command, {"op", "target", "expectedTemplateFingerprint"});
+                        else CheckFields(command, {"op", "target"});
                         auto instance = m_Doc.GetPrefabInstance(target);
                         if (!instance) throw std::runtime_error("Target is not a prefab instance");
                         if (op == "refresh-prefab")
                         {
-                            Require(m_Doc.RefreshPrefab(target));
+                            const auto* expected = OptionalField(command, "expectedTemplateFingerprint");
+                            Require(m_Doc.RefreshPrefab(target, expected ? std::string_view(String(*expected)) : std::string_view{}));
                             instance = m_Doc.GetPrefabInstance(instance->m_Actor);
                         }
                         Json::Object mapping;
@@ -406,17 +603,360 @@ namespace Ant::Editor
                 throw std::runtime_error("Line " + std::to_string(error.m_Line) + ", column " +
                     std::to_string(error.m_Column) + ": " + error.m_Message);
             }
-            CheckFields(parsed.GetValue(), {"version", "commands"});
             if (const auto* version = OptionalField(parsed.GetValue(), "version"))
             {
-                const bool supported = (version->GetType() == JsonType::Integer && version->GetInteger() == SceneCommandVersion) ||
-                    (version->IsUnsignedInteger() && version->GetUnsignedInteger() == SceneCommandVersion);
-                if (!supported) throw std::runtime_error("Unsupported scene command protocol version");
+                const auto value = version->ReadInt();
+                if (!value || (value.GetValue() != SceneCommandVersion && value.GetValue() != 2))
+                    throw std::runtime_error("Unsupported scene command protocol version");
+                if (value.GetValue() == 2)
+                    return std::move(parsed.GetValue());
             }
+            CheckFields(parsed.GetValue(), {"version", "commands"});
             if (Field(parsed.GetValue(), "commands").GetType() != JsonType::Array)
                 throw std::runtime_error("commands must be an array");
             return std::move(parsed.GetValue());
         }
+
+        std::string Fingerprint(std::string_view text)
+        {
+            return Ant::IO::AtomicFileWriter::ComputeFingerprint(text).ToHexString();
+        }
+
+        std::string ReadDiskFingerprint(const std::filesystem::path& path)
+        {
+            if (path.empty()) return "missing";
+            std::error_code error;
+            const bool exists = std::filesystem::exists(path, error);
+            if (error) throw std::runtime_error(error.message());
+            if (!exists) return "missing";
+            const auto bytes = Ant::Asset::ReadAssetSourceFile(path);
+            if (!bytes) throw std::runtime_error(bytes.GetError());
+            return Fingerprint(bytes.GetValue());
+        }
+
+        using RecordSet = std::map<std::string, std::pair<std::string, std::set<std::string>>,
+                                   std::less<>>;
+
+        RecordSet DescribeRecords(std::string_view text)
+        {
+            const auto parsed = Ant::Json::Parse(text);
+            if (!parsed) throw std::runtime_error("could not read canonical scene records");
+            const auto& doc = parsed.GetValue();
+            RecordSet records;
+            const auto insert = [&](const Json& row, bool actor) {
+                auto object = row.GetObject();
+                if (actor) object.erase("Components");
+                const auto& id = String(Field(row, "Id"));
+                auto& [bytes, assets] = records[id];
+                auto encoded = Ant::Json::TryWrite(Json::FromObject(std::move(object)), false);
+                if (!encoded) throw std::runtime_error("could not encode canonical record");
+                bytes = std::move(encoded.GetValue());
+                for (const auto& property : Field(row, "Properties").GetArray())
+                    if (String(Field(property, "Type")) == "AssetReference")
+                        if (const auto& value = Field(property, "Value"); value.GetType() == JsonType::String && !value.GetString().empty())
+                            assets.insert(value.GetString());
+            };
+            for (const auto& actor : Field(doc, "Actors").GetArray())
+            {
+                insert(actor, true);
+                for (const auto& component : Field(actor, "Components").GetArray())
+                    insert(component, false);
+            }
+            if (const auto* instances = OptionalField(doc, "PrefabInstances"))
+                for (const auto& instance : instances->GetArray())
+                {
+                    auto encoded = Ant::Json::TryWrite(instance, false);
+                    if (!encoded) throw std::runtime_error("could not encode prefab instance record");
+                    auto& [actor, assets] = records.at(String(Field(instance, "Actor")));
+                    actor += encoded.GetValue();
+                    assets.insert(String(Field(instance, "Asset")));
+                }
+            return records;
+        }
+
+        Json DescribeChanges(std::string_view before, std::string_view after,
+                             const std::filesystem::path& file, bool save)
+        {
+            const auto previous = DescribeRecords(before);
+            const auto next = DescribeRecords(after);
+            Json::Array objects;
+            std::set<std::string> assets;
+            const auto change = [&](const auto& record, std::string kind) {
+                objects.push_back(Json::FromObject({{"id", Json::FromString(record.first)},
+                    {"change", Json::FromString(std::move(kind))}}));
+                assets.insert(record.second.second.begin(), record.second.second.end());
+            };
+            for (const auto& record : previous)
+            {
+                const auto match = next.find(record.first);
+                if (match == next.end()) change(record, "removed");
+                else if (record.second != match->second)
+                {
+                    assets.insert(match->second.second.begin(), match->second.second.end());
+                    change(record, "modified");
+                }
+            }
+            for (const auto& record : next)
+                if (!previous.contains(record.first)) change(record, "added");
+            Json::Array assetChanges;
+            for (const auto& asset : assets) assetChanges.push_back(Json::FromString(asset));
+            Json::Array files;
+            if (save) files.push_back(Json::FromString(PathText(file)));
+            return Json::FromObject({{"objects", Json::FromArray(std::move(objects))},
+                {"assets", Json::FromArray(std::move(assetChanges))}, {"files", Json::FromArray(std::move(files))}});
+        }
+
+        int RunV2(const AntEditorRunMode& mode, const Json& script)
+        {
+            EditorContext context;
+            auto& doc = context.GetDocument();
+            Json::Object report{{"version", Json::FromInt64(2)}};
+            Json::Array results;
+            std::string_view code = "invalid_arguments";
+            std::size_t index = 0;
+            bool insideCommands = false;
+            int exitCode = 4;
+            try
+            {
+                CheckFields(script, {"version", "commands", "mode", "scene", "save", "expectedDocumentVersion", "expectedDiskFingerprint"});
+                const auto* modeField = OptionalField(script, "mode");
+                const auto execution = modeField ? String(*modeField) : "preview";
+                const bool preview = execution == "preview";
+                if (!preview && execution != "commit") throw std::runtime_error("mode must be preview or commit");
+                report.emplace("mode", Json::FromString(execution));
+                const auto* saveField = OptionalField(script, "save");
+                if (saveField && saveField->GetType() != JsonType::Bool)
+                    throw std::runtime_error("save must be a boolean");
+                const bool save = saveField && saveField->GetBool();
+                const auto& commands = Field(script, "commands");
+                if (commands.GetType() != JsonType::Array) throw std::runtime_error("commands must be an array");
+                bool edits = false;
+                insideCommands = true;
+                for (const auto& command : commands.GetArray())
+                {
+                    edits |= ValidateV2Command(command).m_Edit;
+                    ++index;
+                }
+                index = 0;
+                insideCommands = false;
+                const auto* documentVersion = OptionalField(script, "expectedDocumentVersion");
+                const auto* diskFingerprint = OptionalField(script, "expectedDiskFingerprint");
+                if (!preview && (edits || save) && (!documentVersion || !diskFingerprint))
+                {
+                    code = "precondition_required";
+                    throw std::runtime_error("commit requires expectedDocumentVersion and expectedDiskFingerprint from preview");
+                }
+                if (documentVersion) (void)String(*documentVersion);
+                if (diskFingerprint) (void)String(*diskFingerprint);
+                code = "project_open_failed";
+                const auto project = context.OpenProject(Path(mode.m_ProjectFile));
+                if (!project.IsValid()) throw std::runtime_error(project.GetErrorMessage());
+                code = "scene_open_failed";
+                if (const auto* scene = OptionalField(script, "scene"))
+                {
+                    const auto& name = String(*scene);
+                    auto path = Path(name);
+                    if (name.starts_with("asset://"))
+                    {
+                        const auto logical = Ant::Asset::AssetPath::Parse(name);
+                        if (!logical) throw std::runtime_error(logical.GetError());
+                        const auto resolved = context.GetProjectContext().ResolveAssetPath(logical.GetValue());
+                        if (!resolved.IsValid()) throw std::runtime_error(resolved.GetErrorMessage());
+                        path = resolved.m_Path;
+                    }
+                    Require(doc.Open(path));
+                }
+                else Require(doc.OpenStartup());
+                if (save && doc.GetPath().empty())
+                    throw std::runtime_error("atomic save requires a scene with an existing path");
+                auto original = doc.GetCanonicalScene();
+                if (!original) throw std::runtime_error(original.GetError());
+                const auto revision = Fingerprint(original.GetValue());
+                const auto disk = ReadDiskFingerprint(doc.GetPath());
+                report.emplace("documentVersion", Json::FromString(revision));
+                report.emplace("diskFingerprint", Json::FromString(disk));
+                report.emplace("state", State(context));
+                code = "version_conflict";
+                if (disk != doc.GetOpenedDiskFingerprint() || (documentVersion && String(*documentVersion) != revision) ||
+                    (diskFingerprint && String(*diskFingerprint) != disk))
+                    throw std::runtime_error("scene versions changed; preview against the current document");
+
+                code = "command_failed";
+                CommandBatch batch(context);
+                Require(doc.BeginTransaction());
+                insideCommands = true;
+                for (const auto& command : commands.GetArray())
+                {
+                    results.push_back(batch.Execute(String(Field(command, "op")), command));
+                    ++index;
+                }
+                insideCommands = false;
+                auto candidate = doc.GetCanonicalScene();
+                if (!candidate) throw std::runtime_error(candidate.GetError());
+                auto changes = DescribeChanges(original.GetValue(), candidate.GetValue(), doc.GetPath(), save);
+                code = "version_conflict";
+                if (const auto current = ReadDiskFingerprint(doc.GetPath()); current != disk)
+                {
+                    report.insert_or_assign("diskFingerprint", Json::FromString(current));
+                    throw std::runtime_error("the scene changed on disk during the transaction");
+                }
+                if (preview)
+                {
+                    code = "rollback_failed";
+                    Require(doc.CancelTransaction());
+                    report.emplace("newIdsProvisional", Json::FromBool(true));
+                }
+                else
+                {
+                    code = "command_failed";
+                    Require(doc.CommitTransaction());
+                    if (save)
+                    {
+                        code = "save_failed";
+                        const auto saved = doc.Save();
+                        if (!saved)
+                        {
+                            const auto current = ReadDiskFingerprint(doc.GetPath());
+                            if (current != disk)
+                            {
+                                code = "version_conflict";
+                                report.insert_or_assign("diskFingerprint", Json::FromString(current));
+                            }
+                            Require(saved);
+                        }
+                    }
+                    report.insert_or_assign("diskFingerprint", Json::FromString(doc.GetOpenedDiskFingerprint()));
+                    report.insert_or_assign("documentVersion", Json::FromString(Fingerprint(candidate.GetValue())));
+                }
+                report.insert_or_assign("state", State(context));
+                report.emplace("ok", Json::FromBool(true));
+                report.emplace("changes", std::move(changes));
+                exitCode = 0;
+            }
+            catch (const std::exception& failed)
+            {
+                std::string message = failed.what();
+                if (doc.IsTransactionActive())
+                {
+                    const auto canceled = doc.CancelTransaction();
+                    if (!canceled)
+                    {
+                        code = "rollback_failed";
+                        message += ". " + canceled.GetError();
+                    }
+                }
+                Json::Object error{{"code", Json::FromString(std::string(code))},
+                    {"message", Json::FromString(std::move(message))}};
+                if (insideCommands) error.emplace("index", Json::FromUInt64(index));
+                report.emplace("error", Json::FromObject(std::move(error)));
+                report.emplace("ok", Json::FromBool(false));
+                results.clear();
+            }
+            report.emplace("results", Json::FromArray(std::move(results)));
+            const auto encoded = Ant::Json::TryWrite(Json::FromObject(std::move(report)), false);
+            if (!encoded) return 5;
+            std::cout << encoded.GetValue() << '\n';
+            return exitCode;
+        }
+    }
+
+    int PrintSceneCommandSchema()
+    {
+        const auto output = Ant::Json::TryWrite(CommandSchema(), true);
+        if (!output) return 5;
+        std::cout << output.GetValue() << '\n';
+        return 0;
+    }
+
+    int RunViewportPlaySmoke(const AntEditorRunMode& mode)
+    {
+        using namespace CommandJson;
+        Ant::Core::Logger::Get().ClearSinks();
+        Json::Object report;
+        int exitCode = 1;
+        try
+        {
+            if (!mode.m_ErrorMessage.empty() || mode.m_SceneCommands || mode.m_PlaySmokeScene ||
+                mode.m_bSmokeRender || mode.m_bSmokeResize || !mode.m_LogCommands.empty())
+                throw std::runtime_error("--smoke-play-viewport requires its own --project invocation");
+            EditorContext context;
+            const auto opened = context.OpenProject(Path(mode.m_ProjectFile));
+            if (!opened.IsValid()) throw std::runtime_error(opened.GetErrorMessage());
+            auto& document = context.GetDocument();
+            Require(document.OpenStartup());
+            const auto scenePath = document.GetPath();
+            const auto savedHash = document.GetOpenedDiskFingerprint();
+            Require(document.CreateActor("Unsaved managed Play fixture"));
+            const auto authoredId = document.GetSelectedActorId();
+            const auto authored = document.GetCanonicalScene();
+            if (!authored || !document.IsDirty()) throw std::runtime_error("the test edit must remain unsaved");
+
+            const auto requireManaged = [&]() {
+                auto state = context.GetPlayManagedState();
+                if (!state || state->m_Assembly.empty() || state->m_ComponentCount == 0)
+                    throw std::runtime_error("viewport Play did not bind the source project's managed build");
+                return std::move(*state);
+            };
+            constexpr double step = 1.0 / 60.0;
+            Require(context.Play());
+            const auto initial = requireManaged();
+            if (&context.GetViewportWorld() == &context.GetWorld() ||
+                !context.GetViewportWorld().GetSceneObjectRegistry().ResolveActor(authoredId).IsResolved())
+                throw std::runtime_error("viewport Play did not clone the unsaved actor");
+            Require(context.TickPlay(step));
+            const auto running = requireManaged();
+            if (running.m_Steps != initial.m_Steps + 1)
+                throw std::runtime_error("the managed Play world did not tick");
+            context.PausePlay(true);
+            Require(context.TickPlay(step * 4));
+            const auto paused = requireManaged();
+            if (paused.m_Steps != running.m_Steps || !context.IsPlayPaused())
+                throw std::runtime_error("managed Play advanced while paused");
+            context.StepPlay();
+            Require(context.TickPlay(step * 4));
+            const auto stepped = requireManaged();
+            if (stepped.m_Steps != paused.m_Steps + 1 || !context.IsPlayPaused())
+                throw std::runtime_error("managed Play did not single-step while paused");
+            context.PausePlay(false);
+            Require(context.TickPlay(step));
+            const auto resumed = requireManaged();
+            if (resumed.m_Steps != stepped.m_Steps + 1 || context.IsPlayPaused())
+                throw std::runtime_error("managed Play did not resume after single-step");
+            context.StopPlay();
+            Require(context.TickPlay(0));
+
+            Require(context.Play());
+            const auto repeated = requireManaged();
+            if (!repeated.m_bCacheHit || repeated.m_Assembly != initial.m_Assembly)
+                throw std::runtime_error("repeated viewport Play did not reuse its managed build inputs");
+            Require(context.TickPlay(step));
+            context.StopPlay();
+            Require(context.TickPlay(0));
+            const auto after = document.GetCanonicalScene();
+            if (context.IsPlaying() || &context.GetViewportWorld() != &context.GetWorld() ||
+                !after || after.GetValue() != authored.GetValue() || document.GetSelectedActorId() != authoredId ||
+                !document.IsDirty() || !document.CanUndo() || ReadDiskFingerprint(scenePath) != savedHash)
+                throw std::runtime_error("viewport Play changed the editable document, selection or disk savepoint");
+
+            report.emplace("ok", Json::FromBool(true));
+            report.emplace("assembly", Json::FromString(PathText(initial.m_Assembly)));
+            report.emplace("initialCacheHit", Json::FromBool(initial.m_bCacheHit));
+            report.emplace("repeatedCacheHit", Json::FromBool(repeated.m_bCacheHit));
+            report.emplace("managedComponents", Json::FromUInt64(initial.m_ComponentCount));
+            report.emplace("runningSteps", Json::FromUInt64(running.m_Steps));
+            report.emplace("pausedSteps", Json::FromUInt64(paused.m_Steps));
+            report.emplace("singleStep", Json::FromUInt64(stepped.m_Steps));
+            report.emplace("resumedSteps", Json::FromUInt64(resumed.m_Steps));
+            report.emplace("documentUnchanged", Json::FromBool(true));
+            exitCode = 0;
+        }
+        catch (const std::exception& error)
+        {
+            report.emplace("ok", Json::FromBool(false));
+            report.emplace("error", Json::FromString(error.what()));
+        }
+        std::cout << Ant::Json::Write(Json::FromObject(std::move(report)), false) << '\n';
+        return exitCode;
     }
 
     int RunSceneCommands(const AntEditorRunMode& mode)
@@ -433,6 +973,8 @@ namespace Ant::Editor
         try
         {
             const auto script = ReadCommands(mode);
+            if (const auto* version = OptionalField(script, "version"); version && version->ReadInt().GetValue() == 2)
+                return RunV2(mode, script);
             phase = "project";
             failureCode = 3;
             EditorContext context;

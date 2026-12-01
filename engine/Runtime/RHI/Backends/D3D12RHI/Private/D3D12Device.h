@@ -32,6 +32,10 @@ namespace Ant::D3D12
         ~D3D12Device() noexcept override;
 
         std::string GetAdapterName() const override;
+        std::string GetDriverVersion() const override;
+        bool SupportsHdrPostProcess() const noexcept override { return true; }
+        bool SupportsShaderModel6() const noexcept override;
+        Ant::RHI::VideoMemoryUsage QueryVideoMemoryUsage() const noexcept override;
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(
             const Ant::RHI::SwapChainDesc& desc) override;
         Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override;

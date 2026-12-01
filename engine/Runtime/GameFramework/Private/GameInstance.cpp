@@ -1,4 +1,5 @@
 #include "GameInstance.h"
+#include "GameplayData.h"
 
 #include "Actor.h"
 #include "MaterialAsset.h"
@@ -12,6 +13,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <stdexcept>
+#include <utility>
 
 namespace Ant::Game
 {
@@ -54,19 +56,13 @@ namespace Ant::Game
             data.reserve(manifest.m_Assets.size());
             for (const auto& entry : manifest.m_Assets)
             {
-                auto bytes = ReadPackageFile(root, entry.m_File);
-                if (ReadCookedAssetVersion(entry.m_Type, bytes) != entry.m_File.m_Version)
-                {
-                    throw std::runtime_error("manifest version disagrees with staged asset content " +
-                        entry.m_LogicalPath.ToString());
-                }
                 AssetData asset{
                     .m_Id = entry.m_Id,
                     .m_Path = entry.m_LogicalPath,
                     .m_Type = entry.m_Type,
-                    .m_SourceFile = ResolveRuntimeFile(root, entry.m_File.m_Path),
+                    .m_SourceFile = root / entry.m_File.m_Path,
                     .m_DisplayName = std::filesystem::path(entry.m_LogicalPath.GetRelativePath()).stem().string(),
-                    .m_StagedContent = Ant::MakeShared<std::string>(std::move(bytes)),
+                    .m_bPackageEntry = true,
                 };
                 for (const auto& dependency : entry.m_Dependencies)
                 {
@@ -105,14 +101,49 @@ namespace Ant::Game
         return { &m_Registry, &m_Catalog };
     }
 
-    GameInstance::GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest)
+    GameInstance::GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest, bool validateAll)
         : m_Registry(LoadRegistry(root, manifest))
-        , m_Loader(CreateLoader(m_Services.Get()))
-        , m_Assets(m_Registry, m_Loader)
+        , m_Stream(root, manifest, m_Registry, CreateLoader(m_Services.Get()))
+        , m_Assets(m_Registry, m_Stream)
+        , m_Scenes(manifest.m_DeferredScenes.begin(), manifest.m_DeferredScenes.end())
     {
-        LoadAssets(manifest);
-        LoadWorld(manifest);
-        BindComponents();
+        m_Scenes.insert(manifest.m_StartupScene);
+        const auto gameplay = std::ranges::find(manifest.m_Files, GameplayConfigPath, &RuntimeFile::m_Path);
+        if (gameplay != manifest.m_Files.end())
+        {
+            m_VerifiedGameplay = Ant::MakeUnique<Private::GameplayConfiguration>(
+                Private::ReadVerifiedGameplayConfig(ReadPackageFile(root, *gameplay)));
+            for (auto id : m_Scenes)
+                if (!m_VerifiedGameplay->m_Scenes.contains(id.ToString()))
+                    throw std::runtime_error("missing gameplay configuration for declared scene " + id.ToString());
+        }
+        const auto services = m_Services.Get();
+        m_World.SetTypeRegistry(services.m_TypeRegistry);
+        if (!m_World.SetActorTypeCatalog(services.m_ActorTypeCatalog))
+            throw std::runtime_error("could not set the runtime world actor catalog");
+        m_ActiveTicket = m_Stream.Request(manifest.m_StartupScene);
+        std::string error;
+        if (m_Stream.Wait(m_ActiveTicket, error) != StreamRequestState::Ready)
+            throw std::runtime_error(error);
+        InstallScene(m_ActiveTicket, manifest.m_StartupScene);
+        if (validateAll)
+        {
+            for (const auto id : manifest.m_DeferredScenes)
+            {
+                const auto ticket = m_Stream.Request(id);
+                const auto state = m_Stream.Wait(ticket, error);
+                if (state == StreamRequestState::Ready && m_VerifiedGameplay)
+                {
+                    const auto& data = *m_Registry.FindById(id);
+                    auto native = m_Stream.Import(data);
+                    if (!native.IsValid()) throw std::runtime_error(native.m_ErrorMessage);
+                    ValidateGameplayReferences(id, *native.m_LoadedAsset.m_SceneDocument);
+                }
+                m_Stream.Release(ticket);
+                if (state != StreamRequestState::Ready) throw std::runtime_error(error);
+            }
+            for (const auto& file : manifest.m_Files) (void)ReadPackageFile(root, file);
+        }
     }
 
     GameInstance::~GameInstance() noexcept
@@ -130,114 +161,162 @@ namespace Ant::Game
         }
     }
 
-    void GameInstance::LoadAssets(const RuntimeManifest& manifest)
+    void GameInstance::ValidateGameplayReferences(AssetId id, const SceneDocument& scene) const
     {
-        for (const auto& entry : manifest.m_Assets)
-        {
-            const auto reference = AssetReference::FromIdAndPath(
-                entry.m_Id, entry.m_LogicalPath, entry.m_Type);
-            const auto load = m_Assets.Load(reference);
-            if (!load.IsValid())
-            {
-                throw std::runtime_error("could not load staged " +
-                    entry.m_LogicalPath.ToString() + ": " + load.GetErrorMessage());
-            }
-            m_Handles.emplace(entry.m_Id, load.m_Handle);
-        }
-
-        for (const auto& entry : manifest.m_Assets)
-        {
-            const auto handle = m_Handles.at(entry.m_Id);
-            std::vector<AssetDependency> references;
-            switch (entry.m_Type)
-            {
-            case AssetType::Scene:
-                references = CollectSceneDependencies(*m_Assets.ResolveSceneDocument(handle));
-                break;
-            case AssetType::Prefab:
-                references = CollectSceneDependencies(m_Assets.ResolvePrefabDocument(handle)->m_Template);
-                break;
-            case AssetType::Material:
-                for (const auto slot : MaterialTextureSlots)
-                {
-                    const auto& reference = m_Assets.ResolveMaterial(handle)->GetTextureReference(slot);
-                    if (reference.IsValid())
-                    {
-                        references.push_back({ reference, AssetType::Texture });
-                    }
-                }
-                break;
-            case AssetType::Texture:
-            {
-                const auto texture = m_Assets.ResolveTexture(handle);
-                const auto rowPitch = static_cast<std::uint64_t>(texture->GetWidth()) * 4;
-                if (texture->GetWidth() == 0 || texture->GetHeight() == 0 ||
-                    rowPitch != texture->GetRowPitchInBytes() ||
-                    texture->GetPixels().size() / rowPitch != texture->GetHeight() ||
-                    texture->GetPixels().size() % rowPitch != 0)
-                {
-                    throw std::runtime_error("invalid staged texture dimensions " + entry.m_LogicalPath.ToString());
-                }
-                break;
-            }
-            default:
-                break;
-            }
-
-            std::vector<AssetId> dependencies;
-            for (const auto& dependency : references)
-            {
-                dependencies.push_back(ResolveAssetReference(
-                    m_Registry, dependency.m_Reference, dependency.m_ExpectedType).m_Id);
-            }
-            std::ranges::sort(dependencies);
-            dependencies.erase(std::unique(dependencies.begin(), dependencies.end()), dependencies.end());
-            if (dependencies != entry.m_Dependencies)
-            {
-                throw std::runtime_error("manifest dependencies disagree with staged asset content " +
-                    entry.m_LogicalPath.ToString());
-            }
-        }
+        if (!m_VerifiedGameplay) return;
+        const auto& definition = m_VerifiedGameplay->m_Scenes.at(id.ToString());
+        std::map<Ant::Scene::SceneObjectId,const SceneActorRecord*> actors;
+        for (const auto& actor : scene.m_Actors) actors.emplace(actor.m_Id,&actor);
+        const auto rooted = [&](Ant::Scene::SceneObjectId target) -> const SceneActorRecord& {
+            const auto found = actors.find(target);
+            if (found == actors.end() || !found->second->m_RootComponentId.IsValid())
+                throw std::runtime_error("gameplay references missing or rootless actor " + target.ToString() +
+                    " in scene " + id.ToString());
+            return *found->second;
+        };
+        (void)rooted(definition.m_Player);
+        const auto& camera = rooted(definition.m_Camera);
+        if (!std::ranges::any_of(camera.m_Components, [](const auto& component) { return component.m_TypeName == "CameraComponent"; }))
+            throw std::runtime_error("gameplay camera actor has no camera component " + definition.m_Camera.ToString());
+        for (const auto& collider : definition.m_Colliders) (void)rooted(collider.m_Actor);
+        for (const auto& component : definition.m_Components) (void)rooted(component.m_Actor);
     }
 
-    void GameInstance::LoadWorld(const RuntimeManifest& manifest)
+    void GameInstance::InstallScene(StreamRequestId ticket, AssetId sceneId)
     {
-        const auto services = m_Services.Get();
-        const auto& asset = *m_Registry.FindById(manifest.m_StartupScene);
-        auto scene = PrepareSceneAssetDocument(std::as_bytes(std::span(*asset.m_StagedContent)),
-            asset.m_Id, services, asset.m_Path.ToString());
-        if (!scene)
+        std::map<AssetId, AssetHandle> handles;
+        bool published = false;
+        bool lifecycleWarning = false;
+        try
         {
-            RequireSceneOperation(scene.GetError());
-        }
+            for (const auto id : m_Stream.Assets(ticket))
+            {
+                const auto& entry = *m_Registry.FindById(id);
+                const auto pos = handles.emplace(id, AssetHandle{}).first;
+                auto loaded = m_Assets.Load(AssetReference::FromIdAndPath(id, entry.m_Path, entry.m_Type));
+                if (!loaded.IsValid()) throw std::runtime_error(loaded.GetErrorMessage());
+                pos->second = loaded.m_Handle;
+            }
+            const auto services = m_Services.Get();
+            const auto document = m_Assets.ResolveSceneDocument(handles.at(sceneId));
+            if (!document) throw std::runtime_error("missing decoded scene " + sceneId.ToString());
+            ValidateGameplayReferences(sceneId, *document);
+            auto validated = ValidateSceneDocument(SceneDocument(*document), services);
+            if (!validated) RequireSceneOperation(validated.GetError());
+            auto staging = InstantiateSceneDocument(std::move(validated.GetValue()), services);
+            if (!staging) RequireSceneOperation(staging.GetError());
+            auto checked = ValidateResolvedStagingScene(staging.GetValue(), services);
+            if (!checked) RequireSceneOperation(checked.GetError());
 
-        m_World.SetTypeRegistry(services.m_TypeRegistry);
-        if (!m_World.SetActorTypeCatalog(services.m_ActorTypeCatalog))
-        {
-            throw std::runtime_error("could not set the runtime world actor catalog");
+            const bool playing = m_bPlaying;
+            if (playing)
+            {
+                DeactivateGameplayScene();
+                m_World.EndPlay();
+            }
+            try
+            {
+                auto prepared = PrepareSceneReplacement(std::move(staging.GetValue()), m_World);
+                if (!prepared) RequireSceneOperation(prepared.GetError());
+                const auto committed = m_World.CommitPreparedReplacement(std::move(prepared.GetValue()));
+                if (!committed.m_bPublished)
+                    throw std::runtime_error(std::string("runtime world publication failed: ") + committed.m_ErrorMessage.c_str());
+                published = true;
+                lifecycleWarning = !committed.m_LifecycleDiagnostics.GetWarnings().empty() ||
+                    committed.m_LifecycleDiagnostics.GetDroppedWarningCount() != 0;
+            }
+            catch (...)
+            {
+                if (playing)
+                {
+                    (void)ActivateGameplayScene(m_ActiveScene.ToString());
+                    m_World.BeginPlay();
+                }
+                throw;
+            }
+            m_ActiveScene = sceneId;
+            m_Handles.swap(handles);
+            m_Scripts.clear();
+            BindComponents();
+            if (lifecycleWarning) throw std::runtime_error("gameplay world replacement reported a lifecycle diagnostic");
+            if (playing)
+            {
+                const auto activated = ActivateGameplayScene(sceneId.ToString());
+                if (!activated) throw std::runtime_error(std::string(activated.GetError()));
+                m_World.BeginPlay();
+            }
         }
+        catch (...)
+        {
+            // Prior to publication this rolls back new acquisitions. Afterwards it retires the old closure.
+            for (auto [id, handle] : handles)
+                if (handle.IsValid()) (void)m_Assets.Release(handle);
+            if (published && m_bPlaying)
+            {
+                DeactivateGameplayScene();
+                m_World.EndPlay();
+                m_bPlaying = false;
+            }
+            throw;
+        }
+        for (auto [id, handle] : handles) (void)m_Assets.Release(handle);
+    }
 
-        auto staging = InstantiateSceneDocument(std::move(scene.GetValue()), services);
-        if (!staging)
+    Ant::Status GameInstance::PrefetchScene(AssetId id)
+    {
+        if (!m_Scenes.contains(id)) return Ant::Status::Failure("prefetch requires a declared scene root");
+        if (id == m_ActiveScene || (m_PrefetchTicket && id == m_PrefetchScene)) return Ant::Status::Success();
+        try
         {
-            RequireSceneOperation(staging.GetError());
+            const auto ticket = m_Stream.Request(id);
+            CancelPrefetch();
+            m_PrefetchTicket = ticket;
+            m_PrefetchScene = id;
+            return Ant::Status::Success();
         }
-        auto validated = ValidateResolvedStagingScene(staging.GetValue(), services);
-        if (!validated)
+        catch (const std::exception& e) { return Ant::Status::Failure(e.what()); }
+    }
+
+    void GameInstance::CancelPrefetch() noexcept
+    {
+        m_Stream.Release(std::exchange(m_PrefetchTicket, 0));
+    }
+
+    Ant::Status GameInstance::RequestScene(AssetId id)
+    {
+        if (!m_Scenes.contains(id)) return Ant::Status::Failure("scene is absent from the package roots");
+        if (m_PendingTicket && id == m_PendingScene) return Ant::Status::Success();
+        try
         {
-            RequireSceneOperation(validated.GetError());
+            const auto ticket = id == m_ActiveScene ? 0 : m_Stream.Request(id);
+            m_Stream.Release(m_PendingTicket);
+            CancelPrefetch();
+            m_PendingTicket = ticket;
+            m_PendingScene = id;
+            return Ant::Status::Success();
         }
-        auto prepared = PrepareSceneReplacement(std::move(staging.GetValue()), m_World);
-        if (!prepared)
+        catch (const std::exception& e) { return Ant::Status::Failure(e.what()); }
+    }
+
+    Ant::Status GameInstance::PumpStreaming()
+    {
+        if (!m_PendingTicket) return Ant::Status::Success();
+        std::string error;
+        const auto state = m_Stream.State(m_PendingTicket, error);
+        if (state == StreamRequestState::Pending) return Ant::Status::Success();
+        const auto ticket = std::exchange(m_PendingTicket, 0);
+        if (state == StreamRequestState::Ready)
         {
-            RequireSceneOperation(prepared.GetError());
+            try
+            {
+                InstallScene(ticket, m_PendingScene);
+                m_Stream.Release(std::exchange(m_ActiveTicket, ticket));
+                return Ant::Status::Success();
+            }
+            catch (const std::exception& e) { error = e.what(); }
         }
-        auto committed = m_World.CommitPreparedReplacement(std::move(prepared.GetValue()));
-        if (!committed.m_bPublished || !committed.m_LifecycleDiagnostics.GetWarnings().empty() ||
-            committed.m_LifecycleDiagnostics.GetDroppedWarningCount() != 0)
-        {
-            throw std::runtime_error(std::string("runtime world publication failed: ") + committed.m_ErrorMessage.c_str());
-        }
+        m_Stream.Release(ticket);
+        return Ant::Status::Failure(error.empty() ? "scene request canceled" : error);
     }
 
     AssetHandle GameInstance::FindAsset(const AssetReference& reference, AssetType type) const
@@ -249,122 +328,4 @@ namespace Ant::Game
         return m_Handles.at(ResolveAssetReference(m_Registry, reference, type).m_Id);
     }
 
-    void GameInstance::BindComponents()
-    {
-        m_World.ForEachActor([&](const Ant::Scene::Actor& view)
-        {
-            auto* actor = m_World.ResolveActor(view.GetHandle());
-            actor->ForEachComponent([&](Ant::Scene::ActorComponent& component)
-            {
-                if (auto* mesh = dynamic_cast<Ant::Scene::StaticMeshComponent*>(&component))
-                {
-                    mesh->SetLoadedStaticMeshHandle(FindAsset(mesh->GetStaticMeshReference(), AssetType::StaticMesh));
-                    mesh->SetLoadedMaterialHandle(FindAsset(mesh->GetMaterialReference(), AssetType::Material));
-                }
-                auto* script = dynamic_cast<Ant::Script::ScriptComponent*>(&component);
-                if (script == nullptr || script->GetScriptName().empty())
-                {
-                    return;
-                }
-
-                const auto reference = ParseScriptReference(script->GetScriptName());
-                const auto handle = FindAsset(reference, AssetType::Script);
-                auto program = m_Assets.ResolveScriptProgram(handle);
-                if (!program || actor->GetRootComponent() == nullptr)
-                {
-                    throw std::runtime_error("could not bind root transform script on actor " +
-                        actor->GetSceneObjectId().ToString());
-                }
-                auto backend = Ant::MakeShared<Ant::Script::BytecodeScriptBackend>(std::move(program));
-                script->SetBackend(backend);
-                m_Scripts.push_back({ script, std::move(backend) });
-            });
-        });
-    }
-
-    Ant::Status GameInstance::CheckScripts(std::string_view event) const
-    {
-        for (const auto& binding : m_Scripts)
-        {
-            const auto& diagnostics = binding.m_Component->GetDiagnostics();
-            if (diagnostics.HasErrors())
-            {
-                return Ant::Status::Failure(std::string(event) + " script " +
-                    binding.m_Component->GetScriptName() + " on component " +
-                    binding.m_Component->GetSceneObjectId().ToString() + ": " +
-                    diagnostics.GetRecords().back().m_Message);
-            }
-        }
-        return Ant::Status::Success();
-    }
-
-    Ant::Status GameInstance::BeginPlay()
-    {
-        if (m_bPlaying)
-        {
-            return Ant::Status::Failure("runtime world is already playing");
-        }
-        m_bPlaying = true;
-        try
-        {
-            m_World.BeginPlay();
-        }
-        catch (const std::exception& error)
-        {
-            return Ant::Status::Failure(std::string("runtime BeginPlay failed: ") + error.what());
-        }
-        return CheckScripts("BeginPlay");
-    }
-
-    Ant::Status GameInstance::Tick(double deltaSeconds)
-    {
-        if (!m_bPlaying)
-        {
-            return Ant::Status::Failure("runtime world has not begun play");
-        }
-        try
-        {
-            m_World.Tick(deltaSeconds);
-            m_World.EndFrame();
-        }
-        catch (const std::exception& error)
-        {
-            return Ant::Status::Failure(std::string("runtime Tick failed: ") + error.what());
-        }
-        return CheckScripts("Tick");
-    }
-
-    Ant::Status GameInstance::EndPlay()
-    {
-        if (m_bPlaying)
-        {
-            m_bPlaying = false;
-            try
-            {
-                m_World.EndPlay();
-            }
-            catch (const std::exception& error)
-            {
-                return Ant::Status::Failure(std::string("runtime EndPlay failed: ") + error.what());
-            }
-        }
-        return CheckScripts("EndPlay");
-    }
-
-    std::vector<GameScriptSummary> GameInstance::GetScriptSummaries() const
-    {
-        std::vector<GameScriptSummary> summaries;
-        summaries.reserve(m_Scripts.size());
-        for (const auto& binding : m_Scripts)
-        {
-            const auto& component = *binding.m_Component;
-            const auto* root = component.GetOwner()->GetRootComponent();
-            summaries.push_back({ .m_ComponentId = component.GetSceneObjectId().ToString(),
-                .m_AssetPath = component.GetScriptName(),
-                .m_Execution = binding.m_Backend->GetSummary(),
-                .m_RootPosition = root->GetRelativeTransform().GetPosition(),
-                .m_RootRotation = root->GetRelativeTransform().GetRotation() });
-        }
-        return summaries;
-    }
 }

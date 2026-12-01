@@ -1,0 +1,26 @@
+{
+  "AssetPrefix": "asset://Game/Environmental",
+  "Assets": [
+    {
+      "AssetPath": "asset://Game/Environmental/StationEnvironment_3fd5c03b-a56d-4060-90f2-c19a59177d2d.anttex",
+      "DisplayName": "StationEnvironment",
+      "File": "StationEnvironment_3fd5c03b-a56d-4060-90f2-c19a59177d2d.anttex",
+      "Fingerprint": "",
+      "Id": "3fd5c03b-a56d-4060-90f2-c19a59177d2d",
+      "Key": "texture:source",
+      "Locator": "texture:source",
+      "Persistent": true,
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "ImporterVersion": 1,
+  "InputDependencies": [
+    {
+      "File": "../../SourceArt/StationEnvironment.png",
+      "SHA256": "dc7f8c9c01836b219abf4bfcfbf35ec8a8055bc002ab9eaa7c7eda2df8fb0d32"
+    }
+  ],
+  "LinearTexture": true,
+  "Source": "../../SourceArt/StationEnvironment.png"
+}

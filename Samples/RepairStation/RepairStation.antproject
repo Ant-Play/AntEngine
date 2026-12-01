@@ -1,0 +1,13 @@
+{
+  "FileVersion": 1,
+  "Name": "Repair Station",
+  "EngineVersion": "0.1.0",
+  "ContentRoots": [
+    {
+      "Name": "Game",
+      "Path": "Content"
+    }
+  ],
+  "StartupScene": "asset://Game/Scenes/Arrival.antscene",
+  "Modules": ["Game/RepairStation.Game.csproj"]
+}

@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "0a051ff6-7460-4eec-a133-a69748c2c69c",
+  "Tags": {
+    "AntImportKey": "material:orange_lamp",
+    "AntImportPayloadSHA256": "ab90ddc83d4f0937c154e7f347c62811bc010dc16befbb47fdff851209f1f689",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Amber Status Emitter"
+  },
+  "Type": "Material"
+}

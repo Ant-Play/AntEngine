@@ -1,0 +1,137 @@
+{
+  "AssetPrefix": "asset://Game/Technician",
+  "Assets": [
+    {
+      "AssetPath": "asset://Game/Technician/Amber_Status_Emitter_0a051ff6-7460-4eec-a133-a69748c2c69c.antmat",
+      "DisplayName": "Amber Status Emitter",
+      "File": "Amber_Status_Emitter_0a051ff6-7460-4eec-a133-a69748c2c69c.antmat",
+      "Fingerprint": "6f321926e78bfa20244e7deea5192786c2be0bef64408c5938c894a2a24cd2f0",
+      "Id": "0a051ff6-7460-4eec-a133-a69748c2c69c",
+      "Key": "material:orange_lamp",
+      "Locator": "material:5",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Blue_Instrument_Glass_fb0b61cc-59a2-4e9e-bdb4-539a62e904b9.antmat",
+      "DisplayName": "Blue Instrument Glass",
+      "File": "Blue_Instrument_Glass_fb0b61cc-59a2-4e9e-bdb4-539a62e904b9.antmat",
+      "Fingerprint": "ca192d46aef1800b1f3037d7ad432ab28c5f0d93fed0df0de6f0dba36cbc1af5",
+      "Id": "fb0b61cc-59a2-4e9e-bdb4-539a62e904b9",
+      "Key": "material:glass",
+      "Locator": "material:3",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Brushed_Chromium_Steel_97b0b572-809c-42c4-8647-3d35033c8697.antmat",
+      "DisplayName": "Brushed Chromium Steel",
+      "File": "Brushed_Chromium_Steel_97b0b572-809c-42c4-8647-3d35033c8697.antmat",
+      "Fingerprint": "673d34702f0a3f32e8c1360c61a330c316b1d643940210436009557d82f607bc",
+      "Id": "97b0b572-809c-42c4-8647-3d35033c8697",
+      "Key": "material:steel",
+      "Locator": "material:0",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Cyan_Status_Emitter_ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2.antmat",
+      "DisplayName": "Cyan Status Emitter",
+      "File": "Cyan_Status_Emitter_ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2.antmat",
+      "Fingerprint": "6be5967dbce36638bd4f3031514e2cd5cae00d04d1986c6e7483f3aa335715a5",
+      "Id": "ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2",
+      "Key": "material:cyan_lamp",
+      "Locator": "material:4",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Graphite_Polyurethane_8f5a0001-182b-489e-a667-c81310df7450.antmat",
+      "DisplayName": "Graphite Polyurethane",
+      "File": "Graphite_Polyurethane_8f5a0001-182b-489e-a667-c81310df7450.antmat",
+      "Fingerprint": "c6e5e41148b4ee49f84baa9558a93705331732decd0f9e0f3e728e5efae4fc2d",
+      "Id": "8f5a0001-182b-489e-a667-c81310df7450",
+      "Key": "material:graphite",
+      "Locator": "material:1",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex",
+      "DisplayName": "Mill Brushed Paint",
+      "File": "Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex",
+      "Fingerprint": "StationPaint.png",
+      "Id": "4d8155c8-cdaf-469d-a30f-a45ccc7b410a",
+      "Key": "texture:srgb:station_paint",
+      "Locator": "texture:srgb:0",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "DisplayName": "Occlusion Roughness Metal",
+      "File": "Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Fingerprint": "StationOrm.png",
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Key": "texture:linear:station_orm",
+      "Locator": "texture:linear:3",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Rescue_Amber_Enamel_38555ef8-9e4e-453e-bda0-d310867267cb.antmat",
+      "DisplayName": "Rescue Amber Enamel",
+      "File": "Rescue_Amber_Enamel_38555ef8-9e4e-453e-bda0-d310867267cb.antmat",
+      "Fingerprint": "4281eca447378456a5d81f0992637cfc15e11d7e471b8cdec541c724dd1982fa",
+      "Id": "38555ef8-9e4e-453e-bda0-d310867267cb",
+      "Key": "material:orange",
+      "Locator": "material:2",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "DisplayName": "Surface Micro-Normal",
+      "File": "Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Fingerprint": "StationNormal.png",
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Key": "texture:linear:station_normal",
+      "Locator": "texture:linear:2",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/Technician/T-07_Mobile_Repair_Technician_57add406-2195-4421-a96b-b14f0833f78d.antmesh",
+      "DisplayName": "T-07 Mobile Repair Technician",
+      "File": "T-07_Mobile_Repair_Technician_57add406-2195-4421-a96b-b14f0833f78d.antmesh",
+      "Fingerprint": "eece76d41b8e092b902b4ad74cee2b273c33c6e27ff04b56b9b3a66f0307061f",
+      "Id": "57add406-2195-4421-a96b-b14f0833f78d",
+      "Key": "mesh:technician",
+      "Locator": "mesh:0",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    }
+  ],
+  "FileVersion": 1,
+  "ImporterVersion": 1,
+  "InputDependencies": [
+    {
+      "File": "../../SourceArt/StationNormal.png",
+      "SHA256": "aad9af1bebedf4aa794f0342d71c8931557391aadacdd5521557ca2b86c4a5d3"
+    },
+    {
+      "File": "../../SourceArt/StationOrm.png",
+      "SHA256": "c464a081ea24916089dbdccb68182e2e9cc6557d6c8a3002efafab5b70beef60"
+    },
+    {
+      "File": "../../SourceArt/StationPaint.png",
+      "SHA256": "1517a4a3cae11e36015aebc19d26bb9c5801d279f0fbf6fa6ecf0e833acf7150"
+    },
+    {
+      "File": "../../SourceArt/Technician.glb",
+      "SHA256": "e02286f53833c70dde3c65895ae63126a85e9e228bfc7f3ec5edfc4fbaa1caeb"
+    }
+  ],
+  "LinearTexture": false,
+  "Source": "../../SourceArt/Technician.glb"
+}

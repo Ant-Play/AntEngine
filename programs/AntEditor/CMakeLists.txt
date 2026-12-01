@@ -45,6 +45,7 @@ if(WIN32)
 endif()
 
 ant_configure_program(AntEditor)
+ant_stage_managed_authoring_sdk(AntEditor)
 if(WIN32)
   ant_stage_builtin_shaders(AntEditor)
 endif()
@@ -130,7 +131,26 @@ endif()
       "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
       -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyPrefabCommands.cmake")
 
+  add_test(NAME AntEditorAuthoringV2
+    COMMAND "${CMAKE_COMMAND}"
+      "-DEDITOR=$<TARGET_FILE:AntEditor>"
+      "-DCOOK=$<TARGET_FILE:AntCook>"
+      "-DRUNTIME_NAME=$<TARGET_FILE_NAME:AntRuntime>"
+      "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+      -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyAuthoringV2.cmake")
+  set_tests_properties(AntEditorAuthoringV2 PROPERTIES TIMEOUT 120)
+
   if(WIN32)
+    find_program(ANT_EDITOR_DOTNET_SDK dotnet)
+    if(ANT_EDITOR_DOTNET_SDK)
+      add_test(NAME AntEditorViewportManagedPlay
+        COMMAND "${CMAKE_COMMAND}"
+          "-DEDITOR=$<TARGET_FILE:AntEditor>"
+          "-DSAMPLE=${PROJECT_SOURCE_DIR}/Samples/RepairStation"
+          "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyViewportManagedPlay.cmake")
+      set_tests_properties(AntEditorViewportManagedPlay PROPERTIES TIMEOUT 180)
+    endif()
     add_test(NAME AntEditorSavedScenePlay
       COMMAND "${CMAKE_COMMAND}"
         "-DEDITOR=$<TARGET_FILE:AntEditor>"
@@ -175,8 +195,8 @@ endif()
         "-DANT_SMOKE_VALIDATION_REQUIRED=ON"
         "-DANT_SMOKE_EXPECTED_FRAMES=3"
         "-DANT_SMOKE_EXPECTED_PRESENTED=3"
-        "-DANT_SMOKE_EXPECTED_DRAWS=6"
-        "-DANT_SMOKE_EXPECTED_PASSES=6"
+        "-DANT_SMOKE_EXPECTED_DRAWS=9"
+        "-DANT_SMOKE_EXPECTED_PASSES=9"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 
@@ -206,8 +226,8 @@ endif()
         "-DANT_SMOKE_MAX_FRAMES=6"
         "-DANT_SMOKE_EXPECTED_FRAMES=4"
         "-DANT_SMOKE_EXPECTED_PRESENTED=4"
-        "-DANT_SMOKE_EXPECTED_DRAWS=8"
-        "-DANT_SMOKE_EXPECTED_PASSES=8"
+        "-DANT_SMOKE_EXPECTED_DRAWS=12"
+        "-DANT_SMOKE_EXPECTED_PASSES=12"
         "-DANT_SMOKE_EXPECTED_SUSPENDED=2"
         "-DANT_SMOKE_EXPECTED_APPLIED=2"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"

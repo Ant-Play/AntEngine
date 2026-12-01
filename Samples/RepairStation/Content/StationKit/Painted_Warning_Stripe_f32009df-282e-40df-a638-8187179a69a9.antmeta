@@ -1,0 +1,13 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "f32009df-282e-40df-a638-8187179a69a9",
+  "Tags": {
+    "AntImportKey": "texture:srgb:station_warning",
+    "AntImportPayloadSHA256": "85087d92447e62d96217e17b4cee4579ad49a18a6ee2b8b4ed30d83bae897de8",
+    "AntImportSettings": "sRGB",
+    "AntImportVersion": "1",
+    "DisplayName": "Painted Warning Stripe"
+  },
+  "Type": "Texture"
+}

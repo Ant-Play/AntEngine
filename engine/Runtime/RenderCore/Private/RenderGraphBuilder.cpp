@@ -1,4 +1,5 @@
 #include "RenderGraphBuilder.h"
+#include <chrono>
 #include "Serialization/Json.h"
 
 #include <algorithm>
@@ -237,15 +238,17 @@ namespace Ant::Render
         {
             throw std::invalid_argument("RenderGraph texture access is incompatible with its usage");
         }
-        const auto index = ImportResource(Resource{
-            .m_Kind = RenderGraphResourceKind::Texture,
-            .m_Name = desc.m_Name.empty() ? textureDesc.m_DebugName : std::move(desc.m_Name),
-            .m_Resource = desc.m_Texture,
-            .m_TextureDesc = textureDesc,
-            .m_InitialAccess = desc.m_InitialAccess,
-            .m_FinalAccess = desc.m_FinalAccess,
-            .m_UploadDependency = desc.m_UploadDependency,
-        });
+        Resource imported;
+        imported.m_Kind = RenderGraphResourceKind::Texture;
+        imported.m_Name = std::move(desc.m_Name);
+        if (imported.m_Name.empty())
+            imported.m_Name = textureDesc.m_DebugName;
+        imported.m_Resource = desc.m_Texture;
+        imported.m_TextureDesc = textureDesc;
+        imported.m_InitialAccess = desc.m_InitialAccess;
+        imported.m_FinalAccess = desc.m_FinalAccess;
+        imported.m_UploadDependency = desc.m_UploadDependency;
+        const auto index = ImportResource(std::move(imported));
         return MakeHandle<RenderGraphResourceKind::Texture>(index);
     }
 
@@ -265,15 +268,17 @@ namespace Ant::Render
         {
             throw std::invalid_argument("RenderGraph buffer access is incompatible with its usage");
         }
-        const auto index = ImportResource(Resource{
-            .m_Kind = RenderGraphResourceKind::Buffer,
-            .m_Name = desc.m_Name.empty() ? bufferDesc.m_DebugName : std::move(desc.m_Name),
-            .m_Resource = desc.m_Buffer,
-            .m_BufferDesc = bufferDesc,
-            .m_InitialAccess = desc.m_InitialAccess,
-            .m_FinalAccess = desc.m_FinalAccess,
-            .m_UploadDependency = desc.m_UploadDependency,
-        });
+        Resource imported;
+        imported.m_Kind = RenderGraphResourceKind::Buffer;
+        imported.m_Name = std::move(desc.m_Name);
+        if (imported.m_Name.empty())
+            imported.m_Name = bufferDesc.m_DebugName;
+        imported.m_Resource = desc.m_Buffer;
+        imported.m_BufferDesc = bufferDesc;
+        imported.m_InitialAccess = desc.m_InitialAccess;
+        imported.m_FinalAccess = desc.m_FinalAccess;
+        imported.m_UploadDependency = desc.m_UploadDependency;
+        const auto index = ImportResource(std::move(imported));
         return MakeHandle<RenderGraphResourceKind::Buffer>(index);
     }
 
@@ -283,13 +288,15 @@ namespace Ant::Render
         {
             throw std::invalid_argument("RenderGraph swap-chain import requires a swap chain");
         }
-        const auto index = ImportResource(Resource{
-            .m_Kind = RenderGraphResourceKind::SwapChain,
-            .m_Name = desc.m_Name.empty() ? "SwapChain" : std::move(desc.m_Name),
-            .m_SwapChain = desc.m_SwapChain,
-            .m_InitialAccess = ResourceAccess::Present,
-            .m_FinalAccess = ResourceAccess::Present,
-        });
+        Resource imported;
+        imported.m_Kind = RenderGraphResourceKind::SwapChain;
+        imported.m_Name = std::move(desc.m_Name);
+        if (imported.m_Name.empty())
+            imported.m_Name = "SwapChain";
+        imported.m_SwapChain = desc.m_SwapChain;
+        imported.m_InitialAccess = ResourceAccess::Present;
+        imported.m_FinalAccess = ResourceAccess::Present;
+        const auto index = ImportResource(std::move(imported));
         return MakeHandle<RenderGraphResourceKind::SwapChain>(index);
     }
 
@@ -630,7 +637,10 @@ namespace Ant::Render
     void RenderGraphBuilder::ExecuteInternal(IRHIDevice* device, IRHICommandList& commandList)
     {
         RequireMutable();
+        const auto start = std::chrono::steady_clock::now();
         const auto compiled = Compile();
+        m_CompileMilliseconds = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - start).count();
         for (std::size_t index = 0; index < m_Resources.size(); ++index)
         {
             const auto& resource = m_Resources[index];
@@ -1117,6 +1127,27 @@ namespace Ant::Render
             throw std::logic_error("RenderGraph shadow texture has no shader resource view");
         }
         SetShadowMap(view);
+    }
+
+    void RenderGraphRasterEncoder::SetEnvironmentMap(const IRHIShaderResourceView* view)
+    {
+        if (view != nullptr && !m_Graph.IsDeclaredRead(m_DeclaredReads, view->GetTexture()))
+            throw std::invalid_argument("RenderGraph raster encoder received an undeclared environment map");
+        m_Commands.SetEnvironmentMap(view);
+    }
+
+    void RenderGraphRasterEncoder::DrawTonemap(
+        RenderGraphTextureHandle color, const std::array<float, 4>& constants)
+    {
+        ValidateGraphicsPipeline(GraphicsPipeline::Surface);
+        const auto index = m_Graph.Resolve(color);
+        if (!m_DeclaredReads.contains(index))
+            throw std::invalid_argument("RenderGraph tonemap received undeclared scene color");
+        const auto& texture = *static_cast<IRHITexture*>(m_Graph.m_Resources[index].m_Resource);
+        const auto* view = texture.GetDefaultShaderResourceView();
+        if (view == nullptr)
+            throw std::logic_error("RenderGraph scene color has no shader resource view");
+        m_Commands.DrawTonemap(*view, constants);
     }
 
     void RenderGraphRasterEncoder::ValidateGraphicsPipeline(GraphicsPipeline pipeline) const

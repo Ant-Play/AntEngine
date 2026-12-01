@@ -15,6 +15,7 @@ namespace Ant::D3D12
     enum class D3D12MeshVertexLayout
     {
         PackedStaticMesh,
+        PackedSkinnedMesh,
     };
 
     struct D3D12MeshPipelineKey
@@ -61,6 +62,18 @@ namespace Ant::D3D12
 
     private:
         D3D12MeshPipelineKey m_Key;
+        ComPtr<ID3D12RootSignature> m_RootSignature;
+        ComPtr<ID3D12PipelineState> m_PipelineState;
+    };
+
+    class D3D12TonemapPipeline final
+    {
+    public:
+        D3D12TonemapPipeline(ID3D12Device* device, DXGI_FORMAT format);
+        void Draw(ID3D12GraphicsCommandList& commands, const Ant::RHI::ViewportDesc& viewport,
+                  D3D12_GPU_DESCRIPTOR_HANDLE sceneColor, const std::array<float, 4>& constants) const;
+
+    private:
         ComPtr<ID3D12RootSignature> m_RootSignature;
         ComPtr<ID3D12PipelineState> m_PipelineState;
     };

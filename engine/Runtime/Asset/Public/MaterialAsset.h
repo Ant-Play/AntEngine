@@ -53,6 +53,8 @@ namespace Ant::Asset
         const std::string& GetDebugName() const noexcept;
 
     private:
+        friend class AssetManager;
+
         Ant::Math::LinearColor m_BaseColor;
         MaterialSurfaceParameters m_Surface;
         std::array<AssetReference, MaterialTextureSlots.size()> m_TextureReferences;

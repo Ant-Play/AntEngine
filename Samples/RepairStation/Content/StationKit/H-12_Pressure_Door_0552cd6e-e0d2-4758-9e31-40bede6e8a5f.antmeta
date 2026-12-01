@@ -1,0 +1,44 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "b0578cd0-d94c-424c-8239-f4098e7da05f",
+      "Path": "asset://Game/StationKit/Petrol_Ceramic_Paint_b0578cd0-d94c-424c-8239-f4098e7da05f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "8a071073-5246-4dc4-bc82-f7de5369efaa",
+      "Path": "asset://Game/StationKit/Blue_Instrument_Glass_8a071073-5246-4dc4-bc82-f7de5369efaa.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "62f9ab53-dc98-4a95-91ef-9eaf787b21ca",
+      "Path": "asset://Game/StationKit/Hazard_Stripe_62f9ab53-dc98-4a95-91ef-9eaf787b21ca.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Path": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "0552cd6e-e0d2-4758-9e31-40bede6e8a5f",
+  "Tags": {
+    "AntImportKey": "mesh:door",
+    "AntImportPayloadSHA256": "f071949729ac84082d3c90f1bbeca5ea33f15ae4e3ef294186daa0a32f1cc5c9",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "H-12 Pressure Door"
+  },
+  "Type": "StaticMesh"
+}

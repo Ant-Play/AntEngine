@@ -1,0 +1,13 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "6d421ec8-5474-46e2-8fe0-0c27ec6d2747",
+  "Tags": {
+    "AntImportKey": "texture:srgb:station_paint",
+    "AntImportPayloadSHA256": "0d5a405ff8bfb46a8896a1c8933bfd0fa6a325422403380cf54c8d0dbe803148",
+    "AntImportSettings": "sRGB",
+    "AntImportVersion": "1",
+    "DisplayName": "Mill Brushed Paint"
+  },
+  "Type": "Texture"
+}

@@ -240,6 +240,7 @@ namespace
         void OnExit(Ant::Application::EngineLoop&) override
         {
             const bool bRendererWasInitialized = m_bRendererInitialized;
+            const bool bTonemapSupported = m_Renderer && m_Renderer->SupportsHdrPostProcess();
             if (m_Renderer)
             {
                 const Ant::Status shutdownStatus = m_Renderer->Shutdown();
@@ -249,7 +250,7 @@ namespace
                 }
                 m_Renderer.reset();
             }
-            FinalizeRenderSmoke(bRendererWasInitialized);
+            FinalizeRenderSmoke(bRendererWasInitialized, bTonemapSupported);
         }
 
         [[nodiscard]] const Ant::Status& GetFinalStatus() const noexcept
@@ -422,7 +423,7 @@ namespace
             return m_RunMode.m_bSmokeRender || m_RunMode.m_bSmokeResize;
         }
 
-        void FinalizeRenderSmoke(bool bRendererWasInitialized)
+        void FinalizeRenderSmoke(bool bRendererWasInitialized, bool bTonemapSupported)
         {
             if (!IsRenderSmoke() || m_bSmokeResultEmitted)
             {
@@ -440,14 +441,18 @@ namespace
             const std::uint64_t expectedFrames = m_RunMode.m_bSmokeResize
                 ? (m_RunMode.m_MaxFrames >= 2 ? m_RunMode.m_MaxFrames - 2 : 0)
                 : m_RunMode.m_MaxFrames;
-            const std::uint64_t expectedDraws = expectedFrames * 2;
-            // A native DebugUI overlay loads the separately rendered scene color.
-            const std::uint64_t expectedPasses = expectedFrames * (m_RunMode.m_bEnableDebugUI ? 2u : 1u);
+            const Ant::Render::RenderDrawCounts expectedDrawCounts{
+                .m_Surface = expectedFrames * 2,
+                .m_Composite = bTonemapSupported ? expectedFrames : 0,
+            };
+            const std::uint64_t expectedPasses = expectedFrames *
+                (1u + (m_RunMode.m_bEnableDebugUI ? 1u : 0u) + (bTonemapSupported ? 1u : 0u));
             (void)m_RenderSmokeTracker.Validate(
                 expectedFrames,
                 expectedFrames,
-                expectedDraws,
-                expectedPasses);
+                expectedDrawCounts.m_Surface + expectedDrawCounts.m_Composite,
+                expectedPasses,
+                expectedDrawCounts);
 
             m_FinalStatus = m_RenderSmokeTracker.GetStatus();
             const Ant::Render::RenderSmokeSummary& summary =

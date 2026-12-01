@@ -7,7 +7,7 @@
 
 namespace Ant::Render
 {
-    inline constexpr std::uint32_t BuiltinShaderArtifactVersion = 1;
+    inline constexpr std::uint32_t BuiltinShaderArtifactVersion = 2;
     inline constexpr char BuiltinShaderArtifactRelativePath[] = "Shaders/AntBuiltin.ashlib";
 
     enum class BuiltinShader : std::uint32_t
@@ -19,6 +19,10 @@ namespace Ant::Render
         ImGuiVertex,
         ImGuiPixel,
         FillUint32Compute,
+        SkinnedBasePassVertex,
+        SkinnedShadowVertex,
+        TonemapVertex,
+        TonemapPixel,
     };
 
     struct ShaderArtifactEntry
@@ -31,6 +35,9 @@ namespace Ant::Render
         std::uint64_t m_LayoutHash = 0;
         std::string m_Reflection;
         std::vector<std::uint8_t> m_Bytecode;
+        std::uint64_t m_Sm6CompilerHash = 0;
+        std::uint64_t m_Sm6IncludeHash = 0;
+        std::vector<std::uint8_t> m_Sm6Bytecode;
     };
 
     struct BuiltinShaderDescription
@@ -40,6 +47,7 @@ namespace Ant::Render
         const char* m_EntryPoint;
         const char* m_Profile;
         const char* m_DefineValue;
+        bool m_bSkinned = false;
 
         // The compiler's reflection must match the canonical C++ layout exactly.
         [[nodiscard]] std::string GetLayout() const;
@@ -55,5 +63,7 @@ namespace Ant::Render
         const std::filesystem::path& path,
         const std::vector<ShaderArtifactEntry>& entries);
     void ValidateBuiltinShaderArtifact(const std::filesystem::path& path);
-    [[nodiscard]] std::vector<std::uint8_t> LoadBuiltinShaderBytecode(BuiltinShader shader);
+    [[nodiscard]] std::vector<std::uint8_t> LoadBuiltinShaderBytecode(
+        BuiltinShader shader, bool preferSm6 = false);
+    [[nodiscard]] bool HasBuiltinSm6Shader(BuiltinShader shader);
 }

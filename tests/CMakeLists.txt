@@ -1,3 +1,6 @@
+find_package(Python3 COMPONENTS Interpreter QUIET)
+add_subdirectory(GameFramework)
+
 function(ant_add_test_executable target_name)
   add_executable(${target_name}
     ${ARGN}
@@ -15,6 +18,10 @@ function(ant_add_test_executable target_name)
   ant_configure_target(${target_name})
   add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
+
+ant_add_test_executable(AntGameplayTests Gameplay/GameplayTests.cpp)
+target_link_libraries(AntGameplayTests PRIVATE Ant::GameFramework)
+target_include_directories(AntGameplayTests PRIVATE "${PROJECT_SOURCE_DIR}/engine/Runtime/GameFramework/Private")
 
 ant_add_test_executable(AntCoreTests
   Core/AtomicFileWriterTests.cpp
@@ -162,6 +169,20 @@ target_link_libraries(AntAssetTests PRIVATE
   Ant::Project
 )
 
+ant_add_test_executable(AntContentImportTests
+  Asset/ContentImportTests.cpp
+)
+
+target_compile_definitions(AntContentImportTests PRIVATE
+  ANT_STATION_SOURCE_ART_DIR="${PROJECT_SOURCE_DIR}/Samples/RepairStation/SourceArt"
+)
+
+target_link_libraries(AntContentImportTests PRIVATE
+  Ant::ContentImport
+  Ant::Serialization
+  Ant::EditorCore
+)
+
 ant_add_test_executable(AntProjectTests
   Project/ProjectTests.cpp
 )
@@ -249,8 +270,13 @@ add_dependencies(AntEditorTests AntEditor)
 
 add_executable(AntPrefabAuthoringScale Editor/PrefabAuthoringScale.cpp)
 target_link_libraries(AntPrefabAuthoringScale PRIVATE Ant::EditorCore)
+execute_process(COMMAND git rev-parse --short=12 HEAD
+  WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+  OUTPUT_VARIABLE ant_prefab_scale_revision OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
 target_compile_definitions(AntPrefabAuthoringScale PRIVATE
   ANT_PREFAB_SCALE_CONFIGURATION="$<CONFIG>"
+  ANT_PREFAB_SCALE_REVISION="${ant_prefab_scale_revision}"
+  ANT_PREFAB_SCALE_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Content"
   ANT_PREFAB_SCALE_SCRATCH="${CMAKE_CURRENT_BINARY_DIR}/prefab-authoring-scale/$<CONFIG>"
 )
 if(WIN32)
@@ -263,6 +289,10 @@ foreach(instance_count IN ITEMS 10 100 1000)
     CONFIGURATIONS Release RelWithDebInfo)
   set_tests_properties(AntPrefabAuthoringScale_${instance_count} PROPERTIES TIMEOUT 240)
 endforeach()
+add_test(NAME AntPrefabAuthoringScale_Production1000
+  COMMAND AntPrefabAuthoringScale --instances 1000 --production --enforce-budgets
+  CONFIGURATIONS Release RelWithDebInfo)
+set_tests_properties(AntPrefabAuthoringScale_Production1000 PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
 
 ant_add_test_executable(AntRHITests
   RHI/RHITests.cpp
@@ -545,6 +575,16 @@ if(WIN32)
   target_link_libraries(AntDirectionalLightingProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
   ant_configure_target(AntDirectionalLightingProof)
   ant_stage_builtin_shaders(AntDirectionalLightingProof)
+  add_executable(AntPhase3FrameBenchmark Renderer/Phase3FrameBenchmark.cpp)
+  target_link_libraries(AntPhase3FrameBenchmark PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
+  ant_configure_program(AntPhase3FrameBenchmark)
+  ant_stage_builtin_shaders(AntPhase3FrameBenchmark)
+  add_executable(AntPhase3RenderProof Renderer/Phase3RenderProof.cpp)
+  target_link_libraries(AntPhase3RenderProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
+  ant_configure_program(AntPhase3RenderProof)
+  ant_stage_builtin_shaders(AntPhase3RenderProof)
+  add_test(NAME AntPhase3RenderProof COMMAND AntPhase3RenderProof "${CMAKE_CURRENT_BINARY_DIR}/phase3-render-proof/$<CONFIG>")
+  set_tests_properties(AntPhase3RenderProof PROPERTIES TIMEOUT 180)
   add_executable(AntGalleryReadback Integration/GalleryReadback.cpp)
   target_link_libraries(AntGalleryReadback PRIVATE Ant::GameFramework Ant::Renderer Ant::D3D12RHI)
   ant_configure_program(AntGalleryReadback)

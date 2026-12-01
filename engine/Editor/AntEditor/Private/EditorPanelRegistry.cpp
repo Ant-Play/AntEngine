@@ -83,6 +83,7 @@ namespace Ant::Editor
         {
             return m_Dialogs.TakeScenePlayRequest();
         }
+        bool TakeScenePlayCancel() noexcept { return m_Dialogs.TakeScenePlayCancel(); }
         const EditorScenePlayStatus& GetScenePlayStatus() const noexcept { return m_Dialogs.GetScenePlayStatus(); }
         void SetScenePlayStatus(EditorScenePlayStatus status) { m_Dialogs.SetScenePlayStatus(std::move(status)); }
 
@@ -134,6 +135,11 @@ namespace Ant::Editor
     std::optional<EditorScenePlayRequest> EditorPanelRegistry::TakeScenePlayRequest() noexcept
     {
         return m_Impl->TakeScenePlayRequest();
+    }
+
+    bool EditorPanelRegistry::TakeScenePlayCancel() noexcept
+    {
+        return m_Impl->TakeScenePlayCancel();
     }
 
     const EditorScenePlayStatus& EditorPanelRegistry::GetScenePlayStatus() const noexcept

@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Amber Status Emitter"
+BaseColor = Color(0.889999986, 0.360000014, 0.0199999996, 1)
+AlbedoTexture = None
+NormalTexture = AssetRef(Id=d518b81b-b085-475b-8ecf-326c4b2f1146, Path=asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=2f799235-aba3-4ae8-bd6e-ede5b80197db, Path=asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex, Type=Texture)
+Metallic = 0.100000001
+Roughness = 0.550000012
+NormalScale = 0.550000012
+Emissive = Color(0.899999976, 0.300000012, 0.00499999989, 1)

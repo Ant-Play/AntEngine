@@ -6,7 +6,9 @@
 #include <cmath>
 #include <cstdint>
 #include <fstream>
+#include <iomanip>
 #include <limits>
+#include <locale>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -18,7 +20,7 @@ namespace Ant::Asset
     namespace
     {
         constexpr const char* AntMeshFormatHint =
-            "Expected .antmesh format: ANTMESH 1 positions/indices/end or ANTMESH 2 positions/texcoords/normals/indices/end.";
+            "Expected ANTMESH 1, 2, or 3.";
         constexpr std::uint64_t MaxAntMeshSectionCount = 1'000'000;
 
         bool ReadToken(std::istream& input, std::string& outToken)
@@ -165,6 +167,197 @@ namespace Ant::Asset
             outValue = Ant::Math::Vector2(x, y);
             return true;
         }
+
+        AntMeshLoadResult LoadProductionMesh(std::istream& input)
+        {
+            using namespace Ant::Math;
+            auto readSection = [&input](const char* label, std::size_t& size)
+            {
+                std::string token;
+                std::string error;
+                return (input >> token) && token == label && ReadCount(input, label, size, error);
+            };
+            std::size_t count = 0;
+            if (!readSection("vertices", count))
+            {
+                return Error("Invalid vertices section.");
+            }
+            std::vector<StaticMeshVertex> vertices;
+            vertices.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                double value[12];
+                for (double& component : value)
+                {
+                    if (!(input >> component))
+                    {
+                        return Error("Invalid vertex stream.");
+                    }
+                }
+                vertices.push_back({ Vector3(value[0], value[1], value[2]), Vector2(value[3], value[4]),
+                    Vector3(value[5], value[6], value[7]), Vector4(value[8], value[9], value[10], value[11]) });
+            }
+            if (!readSection("indices", count))
+            {
+                return Error("Invalid indices section.");
+            }
+            std::vector<std::uint32_t> indices;
+            indices.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                std::uint32_t value = 0;
+                std::string error;
+                if (!ReadIndexToken(input, index, value, error))
+                {
+                    return Error(error);
+                }
+                indices.push_back(value);
+            }
+            if (!readSection("sections", count) || count == 0)
+            {
+                return Error("Invalid material sections.");
+            }
+            std::vector<StaticMeshSection> sections;
+            sections.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                StaticMeshSection section;
+                std::string reference;
+                if (!(input >> section.m_FirstIndex >> section.m_IndexCount >> std::quoted(reference)))
+                {
+                    return Error("Invalid material section.");
+                }
+                if (!reference.empty())
+                {
+                    auto parsed = AssetReference::Parse(reference);
+                    if (!parsed || !parsed.GetValue().IsValid() ||
+                        (parsed.GetValue().GetTypeHint() != AssetType::Unknown &&
+                            parsed.GetValue().GetTypeHint() != AssetType::Material))
+                    {
+                        return Error("Invalid section material reference.");
+                    }
+                    section.m_Material = std::move(parsed.GetValue());
+                }
+                sections.push_back(std::move(section));
+            }
+            if (!readSection("skin", count) || (count != 0 && count != vertices.size()))
+            {
+                return Error("Invalid skin stream.");
+            }
+            std::vector<MeshSkinVertex> skin;
+            skin.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                MeshSkinVertex vertex;
+                for (auto& joint : vertex.m_Joints)
+                {
+                    if (!(input >> joint))
+                    {
+                        return Error("Invalid vertex joint.");
+                    }
+                }
+                for (float& weight : vertex.m_Weights)
+                {
+                    if (!(input >> weight))
+                    {
+                        return Error("Invalid vertex weight.");
+                    }
+                }
+                skin.push_back(vertex);
+            }
+            if (!readSection("joints", count) || count > MaxMeshJoints)
+            {
+                return Error("Invalid joints section.");
+            }
+            MeshSkeleton skeleton;
+            skeleton.m_Joints.reserve(count);
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                MeshJoint joint;
+                double local[10];
+                if (!(input >> std::quoted(joint.m_Name) >> joint.m_Parent))
+                {
+                    return Error("Invalid joint name or parent.");
+                }
+                for (double& component : local)
+                {
+                    if (!(input >> component) || !std::isfinite(component))
+                    {
+                        return Error("Invalid joint local transform.");
+                    }
+                }
+                const Quaternion rotation(local[3], local[4], local[5], local[6]);
+                if (std::abs(Vector4(local[3], local[4], local[5], local[6]).Length() - 1) > 0.0001)
+                {
+                    return Error("Invalid joint bind rotation.");
+                }
+                joint.m_LocalBind = Transform(Vector3(local[0], local[1], local[2]),
+                    rotation, Vector3(local[7], local[8], local[9]));
+                for (int row = 0; row < 4; ++row)
+                {
+                    for (int column = 0; column < 4; ++column)
+                    {
+                        double component = 0;
+                        if (!(input >> component))
+                        {
+                            return Error("Invalid inverse bind matrix.");
+                        }
+                        joint.m_InverseBind.Set(row, column, component);
+                    }
+                }
+                skeleton.m_Joints.push_back(std::move(joint));
+            }
+            if (!readSection("clips", count))
+            {
+                return Error("Invalid clips section.");
+            }
+            for (std::size_t clipIndex = 0; clipIndex < count; ++clipIndex)
+            {
+                MeshAnimationClip clip;
+                std::size_t tracks = 0;
+                std::string error;
+                if (!(input >> std::quoted(clip.m_Name) >> clip.m_Duration) ||
+                    !ReadCount(input, "tracks", tracks, error) || tracks > MaxMeshJoints * 3)
+                {
+                    return Error("Invalid animation clip header.");
+                }
+                for (std::size_t trackIndex = 0; trackIndex < tracks; ++trackIndex)
+                {
+                    MeshAnimationTrack track;
+                    unsigned path = 0;
+                    unsigned interpolation = 0;
+                    std::size_t keys = 0;
+                    if (!(input >> track.m_Joint >> path >> interpolation) || path > 2 || interpolation > 1 ||
+                        !ReadCount(input, "keys", keys, error) || keys == 0)
+                    {
+                        return Error("Invalid animation track header.");
+                    }
+                    track.m_Path = static_cast<MeshAnimationPath>(path);
+                    track.m_Interpolation = static_cast<MeshAnimationInterpolation>(interpolation);
+                    for (std::size_t keyIndex = 0; keyIndex < keys; ++keyIndex)
+                    {
+                        double time = 0, x = 0, y = 0, z = 0, w = 0;
+                        if (!(input >> time >> x >> y >> z >> w))
+                        {
+                            return Error("Invalid animation key stream.");
+                        }
+                        track.m_Keys.push_back({ time, Vector4(x, y, z, w) });
+                    }
+                    clip.m_Tracks.push_back(std::move(track));
+                }
+                skeleton.m_Clips.push_back(std::move(clip));
+            }
+            std::string token;
+            if (!(input >> token) || token != "end" || (input >> token))
+            {
+                return Error("Invalid mesh end marker.");
+            }
+            StaticMeshAsset mesh(std::move(vertices), std::move(indices), std::move(sections),
+                std::move(skin), std::move(skeleton));
+            const auto validation = mesh.Validate();
+            return validation.IsValid() ? AntMeshLoadResult::Success(std::move(mesh)) :
+                Error(validation.GetErrorMessage());
+        }
     }
 
     AntMeshLoadResult AntMeshLoadResult::Success(StaticMeshAsset asset)
@@ -225,9 +418,14 @@ namespace Ant::Asset
         {
             version = 2;
         }
+        else if (token == "3")
+        {
+            input.imbue(std::locale::classic());
+            return LoadProductionMesh(input);
+        }
         else
         {
-            return Error("Unsupported ANTMESH version '" + token + "'. Versions 1 and 2 are supported.");
+            return Error("Unsupported ANTMESH version '" + token + "'.");
         }
 
         AntMeshLoadResult sectionResult = ReadExpectedToken(input, "positions", "positions section");
@@ -366,5 +564,97 @@ namespace Ant::Asset
         }
 
         return LoadAntMesh(input);
+    }
+
+    Ant::Result<std::string, std::string> SaveAntMesh(const StaticMeshAsset& mesh)
+    {
+        using Result = Ant::Result<std::string, std::string>;
+        const auto validation = mesh.Validate();
+        if (!validation.IsValid() || mesh.GetVertexCount() > MaxAntMeshSectionCount ||
+            mesh.GetIndexCount() > MaxAntMeshSectionCount)
+        {
+            return Result::Failure(validation.IsValid() ? "Mesh exceeds native format limits." : validation.GetErrorMessage());
+        }
+        std::ostringstream output;
+        output.imbue(std::locale::classic());
+        output << std::setprecision(std::numeric_limits<double>::max_digits10);
+        output << "ANTMESH 3\nvertices " << mesh.GetVertexCount() << '\n';
+        const auto write3 = [&output](const auto& value)
+        {
+            output << value.X() << ' ' << value.Y() << ' ' << value.Z() << ' ';
+        };
+        for (const StaticMeshVertex& vertex : mesh.GetVertices())
+        {
+            write3(vertex.m_Position);
+            output << vertex.m_UV.X() << ' ' << vertex.m_UV.Y() << ' ';
+            write3(vertex.m_Normal);
+            write3(vertex.m_Tangent);
+            output << vertex.m_Tangent.W() << '\n';
+        }
+        output << "indices " << mesh.GetIndexCount() << '\n';
+        for (const auto index : mesh.GetIndices())
+        {
+            output << index << '\n';
+        }
+        output << "sections " << mesh.GetSections().size() << '\n';
+        for (const StaticMeshSection& section : mesh.GetSections())
+        {
+            output << section.m_FirstIndex << ' ' << section.m_IndexCount << ' ' <<
+                std::quoted(section.m_Material.IsValid() ? section.m_Material.ToSerializedString() : std::string()) << '\n';
+        }
+        output << "skin " << mesh.GetSkinVertices().size() << '\n';
+        for (const MeshSkinVertex& vertex : mesh.GetSkinVertices())
+        {
+            for (const auto joint : vertex.m_Joints)
+            {
+                output << joint << ' ';
+            }
+            for (std::size_t index = 0; index < vertex.m_Weights.size(); ++index)
+            {
+                output << vertex.m_Weights[index] << (index + 1 == vertex.m_Weights.size() ? '\n' : ' ');
+            }
+        }
+        const MeshSkeleton* skeleton = mesh.GetSkeleton();
+        output << "joints " << (skeleton == nullptr ? 0 : skeleton->m_Joints.size()) << '\n';
+        if (skeleton != nullptr)
+        {
+            for (const MeshJoint& joint : skeleton->m_Joints)
+            {
+                output << std::quoted(joint.m_Name) << ' ' << joint.m_Parent << ' ';
+                write3(joint.m_LocalBind.GetPosition());
+                write3(joint.m_LocalBind.GetRotation());
+                output << joint.m_LocalBind.GetRotation().W() << ' ';
+                write3(joint.m_LocalBind.GetScale());
+                for (int row = 0; row < 4; ++row)
+                {
+                    for (int column = 0; column < 4; ++column)
+                    {
+                        output << joint.m_InverseBind.At(row, column) << (row == 3 && column == 3 ? '\n' : ' ');
+                    }
+                }
+            }
+        }
+        output << "clips " << (skeleton == nullptr ? 0 : skeleton->m_Clips.size()) << '\n';
+        if (skeleton != nullptr)
+        {
+            for (const MeshAnimationClip& clip : skeleton->m_Clips)
+            {
+                output << std::quoted(clip.m_Name) << ' ' << clip.m_Duration << ' ' <<
+                    clip.m_Tracks.size() << '\n';
+                for (const MeshAnimationTrack& track : clip.m_Tracks)
+                {
+                    output << track.m_Joint << ' ' << static_cast<unsigned>(track.m_Path) << ' ' <<
+                        static_cast<unsigned>(track.m_Interpolation) << ' ' << track.m_Keys.size() << '\n';
+                    for (const MeshAnimationKey& key : track.m_Keys)
+                    {
+                        output << key.m_Time << ' ';
+                        write3(key.m_Value);
+                        output << key.m_Value.W() << '\n';
+                    }
+                }
+            }
+        }
+        output << "end\n";
+        return Result::Success(output.str());
     }
 }

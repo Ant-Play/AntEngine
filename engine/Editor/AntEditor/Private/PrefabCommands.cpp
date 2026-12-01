@@ -174,7 +174,7 @@ namespace Ant::Editor
         if (error)
             return Ant::Status::Failure(error.message());
 
-        auto prefab = MakePrefabDocument(*m_Impl->m_Snapshot, actor);
+        auto prefab = MakePrefabDocument(*m_Impl->Snapshot(), actor);
         if (!prefab)
             return Ant::Status::Failure(prefab.GetError());
         const auto services = m_Impl->Services();
@@ -214,44 +214,184 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::PlacePrefab(const AssetReference& asset)
     {
-        auto source = ReadPrefab(m_Impl->m_Context.GetAssetRegistry(), asset, m_Impl->Services());
+        m_Impl->m_Timing = {};
+        auto source = [&] {
+            Impl::EditTimer timer(m_Impl->m_Timing.m_TemplateReadMs);
+            return ReadPrefab(m_Impl->m_Context.GetAssetRegistry(), asset, m_Impl->Services());
+        }();
         if (!source)
             return Ant::Status::Failure(source.GetError());
+        Impl::Document local;
+        local.m_SceneId = m_Impl->m_SceneId;
+        auto placed = Ant::Serialization::PlacePrefab(local, source.GetValue().m_Prefab,
+            CanonicalReference(source.GetValue().m_Asset));
+        if (!placed)
+            return Ant::Status::Failure(placed.GetError());
+        {
+            Impl::EditTimer timer(m_Impl->m_Timing.m_ValidationMs);
+            const auto mapping = ValidatePrefabMapping(local.m_Actors.front(), local.m_PrefabInstances.front(),
+                source.GetValue().m_Prefab);
+            if (!mapping)
+                return mapping;
+        }
+        if (!IsTransactionActive() && m_Impl->HasMatchingCachedPrefab(source.GetValue().m_Prefab, source.GetValue().m_Asset.m_Id))
+            if (auto fast = m_Impl->TryPlacePrefab(local, AtomicFileWriter::ComputeFingerprint(source.GetValue().m_Bytes)))
+                return *fast;
         return m_Impl->Apply([&](auto& doc, auto& selection) {
-            auto placed = Ant::Serialization::PlacePrefab(doc, source.GetValue().m_Prefab,
-                                                          CanonicalReference(source.GetValue().m_Asset));
-            if (!placed)
-                return Ant::Status::Failure(placed.GetError());
             selection = placed.GetValue();
+            doc.m_ComponentOrder.insert(doc.m_ComponentOrder.end(), local.m_ComponentOrder.begin(), local.m_ComponentOrder.end());
+            doc.m_Actors.push_back(std::move(local.m_Actors.front()));
+            doc.m_PrefabInstances.push_back(std::move(local.m_PrefabInstances.front()));
             return Ant::Status::Success();
         });
     }
 
+    bool EditorSceneDocument::Impl::HasMatchingCachedPrefab(const PrefabDocument& source, const AssetId& asset) const
+    {
+        const auto dependencies = m_Ledger.GetDependencies();
+        const auto dep = std::ranges::find_if(dependencies,
+            [&](const auto& entry) { return entry.m_Reference.GetId() == asset; });
+        if (dep == dependencies.end()) return false;
+        const auto loaded = m_Context.GetAssetManager().ResolvePrefabDocument(dep->m_Handle);
+        if (!loaded || loaded->m_Revision != source.m_Revision) return false;
+        auto current = WritePrefabDocument(source, Services());
+        auto loadedBytes = WritePrefabDocument(*loaded, Services());
+        return current && loadedBytes && current.GetValue() == loadedBytes.GetValue();
+    }
+
+    Ant::Status EditorSceneDocument::Impl::ValidateActorPatchSource(const ActorPatch& patch, Digest* observed,
+                                                                   bool* cachedMatches)
+    {
+        auto source = [&] {
+            EditTimer timer(m_Timing.m_TemplateReadMs);
+            return ReadPrefab(m_Context.GetAssetRegistry(), patch.m_Instance.m_Asset, Services());
+        }();
+        if (!source)
+            return Ant::Status::Failure(source.GetError());
+        const auto fingerprint = AtomicFileWriter::ComputeFingerprint(source.GetValue().m_Bytes);
+        if (patch.m_TemplateDigest.IsValid() && fingerprint != patch.m_TemplateDigest)
+            return Ant::Status::Failure("prefab changed on disk since the actor transaction: " +
+                source.GetValue().m_Asset.m_SourceFile.string());
+        EditTimer timer(m_Timing.m_ValidationMs);
+        const auto checked = ValidatePrefabMapping(patch.m_Actor, patch.m_Instance, source.GetValue().m_Prefab);
+        if (checked && observed)
+            *observed = fingerprint;
+        if (checked && cachedMatches)
+            *cachedMatches = HasMatchingCachedPrefab(source.GetValue().m_Prefab, patch.m_Instance.m_Asset.GetId());
+        return checked;
+    }
+
     std::optional<PrefabInstance> EditorSceneDocument::GetPrefabInstance(SceneObjectId target) const
     {
-        if (m_Impl->m_Snapshot)
-            if (const auto* instance = FindPrefabInstance(*m_Impl->m_Snapshot, target))
+        if (const auto* snapshot = m_Impl->Snapshot())
+            if (const auto* instance = FindPrefabInstance(*snapshot, target))
                 return *instance;
         return std::nullopt;
     }
 
-    Ant::Status EditorSceneDocument::RefreshPrefab(SceneObjectId target)
+    Ant::Status EditorSceneDocument::RefreshPrefab(SceneObjectId target, std::string_view expectedTemplateFingerprint)
     {
-        return m_Impl->RefreshInstance(target, std::nullopt);
+        return m_Impl->RefreshInstance(target, std::nullopt, expectedTemplateFingerprint);
     }
 
-    Ant::Status EditorSceneDocument::Impl::RefreshInstance(Id target, std::optional<std::string_view> revert)
+    Ant::Result<EditorPrefabDiff, std::string> EditorSceneDocument::PreviewPrefabRefresh(SceneObjectId target)
+    {
+        using Result = Ant::Result<EditorPrefabDiff, std::string>;
+        const auto synced = m_Impl->SyncExternalChanges();
+        if (!synced)
+            return Result::Failure(synced.GetError());
+        const auto* current = m_Impl->Snapshot();
+        const auto* instance = FindPrefabInstance(*current, target);
+        if (!instance)
+            return Result::Failure("target is not a prefab instance");
+        auto source = ReadPrefab(m_Impl->m_Context.GetAssetRegistry(), instance->m_Asset, m_Impl->Services());
+        if (!source)
+            return Result::Failure(source.GetError());
+        const auto& prefab = source.GetValue().m_Prefab;
+        const auto& base = prefab.m_Template.m_Actors.front();
+        const auto actor = std::ranges::find(current->m_Actors, instance->m_Actor, &SceneActorRecord::m_Id);
+        if (actor == current->m_Actors.end())
+            return Result::Failure("expanded prefab actor was not found");
+
+        EditorPrefabDiff diff{instance->m_Revision, prefab.m_Revision};
+        diff.m_TemplateFingerprint = AtomicFileWriter::ComputeFingerprint(source.GetValue().m_Bytes).ToHexString();
+        const auto properties = [&](SceneObjectId templateId, SceneObjectId instanceId,
+                                    const auto& templateFields, const auto& oldFields) {
+            for (const auto& field : templateFields)
+            {
+                const auto old = std::ranges::find(oldFields, field.m_Name, &ScenePropertyRecord::m_Name);
+                if (old == oldFields.end())
+                    diff.m_Items.push_back({"property-added", templateId, instanceId, field.m_Name});
+                else if (instance->m_Overrides.contains({templateId, field.m_Name}))
+                    diff.m_Items.push_back({old->m_DeclaredType == field.m_DeclaredType ? "override-retained" : "override-conflict",
+                        templateId, instanceId, field.m_Name});
+                else if (old->m_DeclaredType != field.m_DeclaredType ||
+                         (field.m_DeclaredType == Ant::Reflection::PropertyValueType::SceneObjectReference
+                            ? field.m_Value.AsSceneObjectReference().m_Id != FindTemplateObject(*instance, old->m_Value.AsSceneObjectReference().m_Id)
+                            : !old->m_Value.IsSemanticallyEqual(field.m_Value)))
+                    diff.m_Items.push_back({"default-changed", templateId, instanceId, field.m_Name});
+            }
+            for (const auto& old : oldFields)
+                if (std::ranges::find(templateFields, old.m_Name, &ScenePropertyRecord::m_Name) == templateFields.end())
+                    diff.m_Items.push_back({instance->m_Overrides.contains({templateId, old.m_Name}) ? "override-conflict" : "property-removed",
+                        templateId, instanceId, old.m_Name});
+        };
+        properties(base.m_Id, actor->m_Id, base.m_Properties, actor->m_Properties);
+        for (const auto& part : base.m_Components)
+        {
+            const auto mapped = instance->m_Mapping.find(part.m_Id);
+            if (mapped == instance->m_Mapping.end())
+            {
+                diff.m_Items.push_back({"component-added", part.m_Id, {}, part.m_TypeName});
+                continue;
+            }
+            const auto old = std::ranges::find(actor->m_Components, mapped->second, &SceneComponentRecord::m_Id);
+            if (old == actor->m_Components.end())
+                continue;
+            if (old->m_TypeName != part.m_TypeName)
+                diff.m_Items.push_back({"component-type-changed", part.m_Id, old->m_Id, part.m_TypeName});
+            if (FindTemplateObject(*instance, old->m_ParentId) != part.m_ParentId || old->m_SiblingOrder != part.m_SiblingOrder)
+                diff.m_Items.push_back({"attachment-changed", part.m_Id, old->m_Id, part.m_TypeName});
+            properties(part.m_Id, old->m_Id, part.m_Properties, old->m_Properties);
+        }
+        for (const auto& old : actor->m_Components)
+        {
+            const auto templateId = FindTemplateObject(*instance, old.m_Id);
+            if (std::ranges::find(base.m_Components, templateId, &SceneComponentRecord::m_Id) == base.m_Components.end())
+            {
+                diff.m_Items.push_back({"component-removed", templateId, old.m_Id, old.m_TypeName});
+                for (const auto& key : instance->m_Overrides)
+                    if (key.m_TemplateObject == templateId)
+                        diff.m_Items.push_back({"override-conflict", templateId, old.m_Id, key.m_Property});
+            }
+        }
+        Impl::Document local;
+        local.m_Actors.push_back(*actor);
+        local.m_PrefabInstances.push_back(*instance);
+        for (const auto& part : actor->m_Components)
+            local.m_ComponentOrder.push_back(part.m_Id);
+        const auto valid = Ant::Serialization::RefreshPrefab(local, local.m_PrefabInstances.front(), prefab);
+        if (!valid)
+            diff.m_BlockingError = valid.GetError();
+        return Result::Success(std::move(diff));
+    }
+
+    Ant::Status EditorSceneDocument::Impl::RefreshInstance(Id target, std::optional<std::string_view> revert,
+                                                         std::string_view expectedTemplateFingerprint)
     {
         const auto synced = SyncExternalChanges();
         if (!synced)
             return synced;
-        const auto* current = FindPrefabInstance(*m_Snapshot, target);
+        const auto* current = FindPrefabInstance(*Snapshot(), target);
         if (!current)
             return Ant::Status::Failure("target is not a prefab instance");
         auto source = ReadPrefab(m_Context.GetAssetRegistry(), current->m_Asset, Services());
         if (!source)
             return Ant::Status::Failure(source.GetError());
         auto& asset = source.GetValue();
+        if (!expectedTemplateFingerprint.empty() &&
+            AtomicFileWriter::ComputeFingerprint(asset.m_Bytes).ToHexString() != expectedTemplateFingerprint)
+            return Ant::Status::Failure("prefab changed on disk after the refresh preview");
         return Apply([&](auto& doc, auto&) {
             auto* instance = FindPrefabInstance(doc, target);
             if (!instance)
@@ -274,7 +414,7 @@ namespace Ant::Editor
         const auto synced = m_Impl->SyncExternalChanges();
         if (!synced)
             return synced;
-        const auto* instance = FindPrefabInstance(*m_Impl->m_Snapshot, target);
+        const auto* instance = FindPrefabInstance(*m_Impl->Snapshot(), target);
         if (!instance)
             return Ant::Status::Failure("target is not a prefab instance");
         const PrefabOverride key{FindTemplateObject(*instance, target), std::string(name)};
@@ -286,10 +426,10 @@ namespace Ant::Editor
         if (!source)
             return Ant::Status::Failure(source.GetError());
         auto& assetData = source.GetValue();
-        auto checked = ValidatePrefabMapping(*m_Impl->m_Snapshot, *instance, assetData.m_Prefab);
+        auto checked = ValidatePrefabMapping(*m_Impl->Snapshot(), *instance, assetData.m_Prefab);
         if (!checked)
             return checked;
-        const auto promoted = PromotePrefabOverride(*m_Impl->m_Snapshot, *instance, assetData.m_Prefab, key);
+        const auto promoted = PromotePrefabOverride(*m_Impl->Snapshot(), *instance, assetData.m_Prefab, key);
         if (!promoted)
             return promoted;
         auto encoded = WritePrefabDocument(assetData.m_Prefab, m_Impl->Services());

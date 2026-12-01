@@ -5,6 +5,7 @@
 #include "TextureAsset.h"
 
 #include <utility>
+#include <vector>
 
 namespace Ant::Render
 {
@@ -21,10 +22,38 @@ namespace Ant::Render
 
         Ant::RHI::Format ToRHIFormat(Ant::Asset::TexturePixelFormat format) noexcept
         {
-            return format == Ant::Asset::TexturePixelFormat::R8G8B8A8Unorm
-                ? Ant::RHI::Format::R8G8B8A8Unorm
-                : Ant::RHI::Format::Unknown;
+            using Ant::Asset::TexturePixelFormat;
+            switch (format)
+            {
+            case TexturePixelFormat::R8G8B8A8Unorm: return Ant::RHI::Format::R8G8B8A8Unorm;
+            case TexturePixelFormat::R8G8B8A8Srgb: return Ant::RHI::Format::R8G8B8A8Srgb;
+            default: return Ant::RHI::Format::Unknown;
+            }
         }
+    }
+
+    Ant::UniquePtr<Ant::RHI::IRHITexture> UploadSampledTexture(
+        Ant::RHI::IRHIDevice& device, const Ant::Asset::TextureAsset& texture, std::string debugName)
+    {
+        std::vector<Ant::RHI::TextureSubresourceData> subresources;
+        subresources.reserve(texture.GetMips().size());
+        for (const auto& mip : texture.GetMips())
+            subresources.push_back({mip.m_Pixels.data(), mip.m_Pixels.size(), mip.m_RowPitchInBytes});
+        const Ant::RHI::TextureDesc desc{
+            .m_Width = texture.GetWidth(),
+            .m_Height = texture.GetHeight(),
+            .m_Format = ToRHIFormat(texture.GetFormat()),
+            .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
+            .m_DebugName = texture.GetDebugName().empty() ? std::move(debugName) : texture.GetDebugName(),
+            .m_MipLevels = subresources.empty() ? 1u : static_cast<std::uint32_t>(subresources.size()),
+        };
+        const Ant::RHI::TextureInitialData data{
+            .m_Data = texture.GetPixels().data(),
+            .m_SizeInBytes = texture.GetPixels().size(),
+            .m_RowPitchInBytes = texture.GetRowPitchInBytes(),
+            .m_Subresources = subresources,
+        };
+        return device.CreateTexture(desc, &data);
     }
 
     bool MaterialRenderResource::Init(
@@ -84,21 +113,8 @@ namespace Ant::Render
                 continue;
             }
 
-            const Ant::RHI::TextureDesc textureDesc{
-                .m_Width = texture->GetWidth(),
-                .m_Height = texture->GetHeight(),
-                .m_Format = ToRHIFormat(texture->GetFormat()),
-                .m_Usage = Ant::RHI::TextureUsage::ShaderResource,
-                .m_DebugName = texture->GetDebugName().empty()
-                    ? debugName + "." + SlotNames[index] : texture->GetDebugName(),
-            };
-            const Ant::RHI::TextureInitialData initialData{
-                .m_Data = texture->GetPixels().data(),
-                .m_SizeInBytes = static_cast<std::uint64_t>(texture->GetPixels().size()),
-                .m_RowPitchInBytes = texture->GetRowPitchInBytes(),
-            };
             auto& resource = data.m_Textures[index];
-            resource = device.CreateTexture(textureDesc, &initialData);
+            resource = UploadSampledTexture(device, *texture, debugName + "." + SlotNames[index]);
             if (resource == nullptr || resource->GetDefaultShaderResourceView() == nullptr)
             {
                 return false;

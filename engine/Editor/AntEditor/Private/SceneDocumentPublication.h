@@ -43,6 +43,11 @@ namespace Ant::Editor
     };
 
     std::string DescribeSceneFailure(const Ant::Serialization::SceneOperationFailure& failure);
+    Ant::Result<Ant::Scene::PreparedWorldReplacement, std::string> PrepareSceneInWorld(
+        Ant::Serialization::ValidatedSceneDocument&& document,
+        Ant::Serialization::SceneValidationServices services,
+        std::span<const Ant::Asset::AssetAcquisitionRecord> dependencies,
+        Ant::Scene::World& destination);
     inline std::span<const std::byte> SceneBytes(std::string_view text) noexcept
     {
         return std::as_bytes(std::span{text.data(), text.size()});

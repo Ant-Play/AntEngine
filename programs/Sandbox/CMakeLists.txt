@@ -141,8 +141,8 @@ endif()
         "-DANT_SMOKE_VALIDATION_REQUIRED=ON"
         "-DANT_SMOKE_EXPECTED_FRAMES=3"
         "-DANT_SMOKE_EXPECTED_PRESENTED=3"
-        "-DANT_SMOKE_EXPECTED_DRAWS=6"
-        "-DANT_SMOKE_EXPECTED_PASSES=3"
+        "-DANT_SMOKE_EXPECTED_DRAWS=9"
+        "-DANT_SMOKE_EXPECTED_PASSES=6"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 
@@ -172,8 +172,8 @@ endif()
         "-DANT_SMOKE_EXTRA_ARGUMENT=--debug-ui"
         "-DANT_SMOKE_EXPECTED_FRAMES=3"
         "-DANT_SMOKE_EXPECTED_PRESENTED=3"
-        "-DANT_SMOKE_EXPECTED_DRAWS=6"
-        "-DANT_SMOKE_EXPECTED_PASSES=6"
+        "-DANT_SMOKE_EXPECTED_DRAWS=9"
+        "-DANT_SMOKE_EXPECTED_PASSES=9"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
 

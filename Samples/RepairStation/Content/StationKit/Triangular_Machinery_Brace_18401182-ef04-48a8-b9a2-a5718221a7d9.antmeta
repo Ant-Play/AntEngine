@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Path": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "18401182-ef04-48a8-b9a2-a5718221a7d9",
+  "Tags": {
+    "AntImportKey": "mesh:brace",
+    "AntImportPayloadSHA256": "3ec545a6d6a3613181032b3b5ab0d0b4408f496f9d0318b7265b758c731867dc",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Triangular Machinery Brace"
+  },
+  "Type": "StaticMesh"
+}

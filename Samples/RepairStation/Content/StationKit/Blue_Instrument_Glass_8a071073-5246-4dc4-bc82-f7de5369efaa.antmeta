@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Path": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Path": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "8a071073-5246-4dc4-bc82-f7de5369efaa",
+  "Tags": {
+    "AntImportKey": "material:glass",
+    "AntImportPayloadSHA256": "52b239d7f12912662c4a0b99826e32af5b48e650c2d225aaefdbe12be9f565bc",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Blue Instrument Glass"
+  },
+  "Type": "Material"
+}

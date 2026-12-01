@@ -38,5 +38,6 @@ namespace Ant::D3D12
     void ThrowIfFailed(HRESULT result, const char* operation);
     void SetD3D12DebugName(ID3D12Object& object, std::string_view name) noexcept;
     DXGI_FORMAT ToDxgiFormat(Ant::RHI::Format format) noexcept;
+    bool SupportsShaderModel6(ID3D12Device* device) noexcept;
     std::string AdapterNameFromDescription(const DXGI_ADAPTER_DESC1& desc);
 }

@@ -34,7 +34,16 @@ namespace Ant::Asset
 
     using AssetImportCallback = std::function<AssetImportResult(const AssetImportRequest&)>;
 
-    class AssetImporter final
+    class IAssetDecoder
+    {
+    public:
+        virtual ~IAssetDecoder() = default;
+        [[nodiscard]] virtual AssetImportResult Import(const AssetData& data,
+            std::optional<std::span<const std::byte>> authoritativeContent = std::nullopt) const = 0;
+        [[nodiscard]] virtual bool HasImporter(AssetType type, const std::filesystem::path& sourceFile) const = 0;
+    };
+
+    class AssetImporter final : public IAssetDecoder
     {
     public:
         static AssetImporter CreateDefault();
@@ -42,8 +51,8 @@ namespace Ant::Asset
         void Register(AssetType type, std::string extension, AssetImportCallback callback);
         [[nodiscard]] AssetImportResult Import(
             const AssetData& data,
-            std::optional<std::span<const std::byte>> authoritativeContent = std::nullopt) const;
-        [[nodiscard]] bool HasImporter(AssetType type, const std::filesystem::path& sourceFile) const;
+            std::optional<std::span<const std::byte>> authoritativeContent = std::nullopt) const override;
+        [[nodiscard]] bool HasImporter(AssetType type, const std::filesystem::path& sourceFile) const override;
 
     private:
         [[nodiscard]] std::string MakeKey(AssetType type, const std::filesystem::path& sourceFile) const;

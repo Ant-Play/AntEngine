@@ -12,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <exception>
 #include <cstdint>
 #include <limits>
@@ -117,28 +118,35 @@ namespace Ant::Render
         return {};
     }
 
-    Ant::Status RenderSmokeTracker::Tick(IRenderFrameSource& renderer)
+    Ant::Status RenderSmokeTracker::Tick(IRenderFrameSource& renderer, RenderFrameResult* resultOut)
     {
         if (!m_Status)
         {
             return m_Status;
         }
 
-        const RenderFrameResult result = renderer.RenderFrame();
+        RenderFrameResult result = renderer.RenderFrame();
+        const auto finish = [&]()
+        {
+            if (resultOut)
+                *resultOut = std::move(result);
+            return m_Status;
+        };
         if (!result.m_Status)
         {
             Fail(result.m_Status);
-            return m_Status;
+            return finish();
         }
 
         if (!result.m_bPresented)
         {
-            if (result.m_SubmittedDraws != 0 || result.m_ExecutedPasses != 0)
+            if (result.m_SubmittedDraws != 0 || result.m_ExecutedPasses != 0 ||
+                result.m_DrawCounts != RenderDrawCounts{})
             {
                 Fail(Ant::Status::Failure(
                     "non-presented frame reported submitted work"));
             }
-            return m_Status;
+            return finish();
         }
 
         const std::uint64_t expectedFrameNumber = m_Summary.m_Frames + 1;
@@ -147,21 +155,25 @@ namespace Ant::Render
             Fail(Ant::Status::Failure(
                 "renderer completed frame " + std::to_string(result.m_FrameNumber) +
                 " but expected " + std::to_string(expectedFrameNumber)));
-            return m_Status;
+            return finish();
         }
 
         m_Summary.m_Frames = result.m_FrameNumber;
         ++m_Summary.m_Presented;
         m_Summary.m_Draws += result.m_SubmittedDraws;
         m_Summary.m_Passes += result.m_ExecutedPasses;
-        return m_Status;
+        m_Summary.m_DrawCounts.m_Surface += result.m_DrawCounts.m_Surface;
+        m_Summary.m_DrawCounts.m_Shadow += result.m_DrawCounts.m_Shadow;
+        m_Summary.m_DrawCounts.m_Composite += result.m_DrawCounts.m_Composite;
+        return finish();
     }
 
     Ant::Status RenderSmokeTracker::Validate(
         std::uint64_t expectedFrames,
         std::uint64_t expectedPresented,
         std::uint64_t expectedDraws,
-        std::uint64_t expectedPasses)
+        std::uint64_t expectedPasses,
+        std::optional<RenderDrawCounts> expectedDrawCounts)
     {
         if (!m_Status)
         {
@@ -171,6 +183,7 @@ namespace Ant::Render
             m_Summary.m_Presented == expectedPresented &&
             m_Summary.m_Draws == expectedDraws &&
             m_Summary.m_Passes == expectedPasses &&
+            (!expectedDrawCounts || m_Summary.m_DrawCounts == *expectedDrawCounts) &&
             m_Summary.m_Frames > 0)
         {
             return m_Status;
@@ -181,7 +194,10 @@ namespace Ant::Render
             std::to_string(m_Summary.m_Frames) +
             " presented=" + std::to_string(m_Summary.m_Presented) +
             " draws=" + std::to_string(m_Summary.m_Draws) +
-            " passes=" + std::to_string(m_Summary.m_Passes)));
+            " passes=" + std::to_string(m_Summary.m_Passes) +
+            " surface=" + std::to_string(m_Summary.m_DrawCounts.m_Surface) +
+            " shadow=" + std::to_string(m_Summary.m_DrawCounts.m_Shadow) +
+            " composite=" + std::to_string(m_Summary.m_DrawCounts.m_Composite)));
         return m_Status;
     }
 
@@ -324,6 +340,8 @@ namespace Ant::Render
             swapChainDesc.m_NativeWindowHandle = window.GetRenderNativeHandle();
             swapChainDesc.m_Width = std::max(window.GetWidth(), 1u);
             swapChainDesc.m_Height = std::max(window.GetHeight(), 1u);
+            m_WindowWidth = swapChainDesc.m_Width;
+            m_WindowHeight = swapChainDesc.m_Height;
             swapChainDesc.m_Format = Ant::RHI::Format::B8G8R8A8Unorm;
             swapChainDesc.m_bEnableVSync = desc.m_bEnableVSync;
 
@@ -400,9 +418,31 @@ namespace Ant::Render
 
         RenderFrameResult result;
         result.m_FrameNumber = m_RenderFrame.GetFrameIndex();
+        using Clock = std::chrono::steady_clock;
+        const auto frameStart = Clock::now();
+        const auto milliseconds = [](Clock::time_point start) {
+            return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        };
+        if (m_Desc.m_bCaptureFrameTiming)
+            result.m_Timing.m_CPUTimeline.emplace().m_RenderStart = frameStart;
+        const auto mark = [&](RenderTimingStage stage, Clock::time_point start, double elapsed)
+        {
+            if (result.m_Timing.m_CPUTimeline)
+            {
+                auto& span = result.m_Timing.m_CPUTimeline->m_Phases[static_cast<std::size_t>(stage)];
+                span = {std::chrono::duration<double, std::milli>(start - frameStart).count(), elapsed};
+            }
+        };
         try
         {
-            if (!m_RenderSurface.PrepareFrame(*m_SwapChain))
+            const bool ready = m_RenderSurface.PrepareFrame(*m_SwapChain);
+            if (result.m_Timing.m_CPUTimeline)
+            {
+                mark(RenderTimingStage::PrepareSurface, frameStart, milliseconds(frameStart));
+                result.m_Timing.m_CPUTimeline->m_RenderWidth = m_WindowWidth;
+                result.m_Timing.m_CPUTimeline->m_RenderHeight = m_WindowHeight;
+            }
+            if (!ready)
             {
                 return result;
             }
@@ -497,6 +537,7 @@ namespace Ant::Render
 #endif
 
             currentStage = FirstLightFrameStage::SyncWorld;
+            const auto syncStart = Clock::now();
             result.m_Status = InvokeFrameStageHook(currentStage);
             if (!result.m_Status)
             {
@@ -504,7 +545,8 @@ namespace Ant::Render
             }
             if (m_SceneRenderer != nullptr && m_Desc.m_World != nullptr)
             {
-                m_SceneRenderer->SetViewportSize(viewportWidth, viewportHeight);
+                m_SceneRenderer->SetViewportSize(bUseEditorViewportTexture ? viewportWidth : m_WindowWidth,
+                                                bUseEditorViewportTexture ? viewportHeight : m_WindowHeight);
                 if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World))
                 {
                     result.m_Status = MakeFrameStageFailure(
@@ -513,6 +555,8 @@ namespace Ant::Render
                     return result;
                 }
             }
+            result.m_Timing.m_SyncMilliseconds = milliseconds(syncStart);
+            mark(RenderTimingStage::SyncWorld, syncStart, result.m_Timing.m_SyncMilliseconds);
 
             currentStage = FirstLightFrameStage::ViewportAllocation;
             result.m_Status = InvokeFrameStageHook(currentStage);
@@ -549,7 +593,13 @@ namespace Ant::Render
                 }
             };
             RecordingGuard recordingGuard{m_CommandList.get()};
+            const auto acquireStart = m_Desc.m_bCaptureFrameTiming ? Clock::now() : Clock::time_point{};
             m_CommandList->Begin();
+            if (m_Desc.m_bCaptureFrameTiming)
+                mark(RenderTimingStage::AcquireCommands, acquireStart, milliseconds(acquireStart));
+            if (m_Desc.m_bCaptureFrameTiming)
+                m_CommandList->CaptureGpuTiming(result.m_FrameNumber + 1);
+            result.m_Timing.m_WaitMilliseconds = m_CommandList->GetRecordingWaitMilliseconds();
             m_bSceneDrawnThisFrame = false;
             Ant::Render::RenderGraphBuilder graph("FirstLightFrame");
             const Ant::Render::RenderGraphSwapChainHandle swapChainTarget =
@@ -581,6 +631,7 @@ namespace Ant::Render
                         static_cast<float>(viewportWidth),
                         static_cast<float>(viewportHeight));
                     scenePassDesc.m_DebugName = "EditorSceneBasePass";
+                    scenePassDesc.m_ViewOverride = m_EditorView ? &*m_EditorView : nullptr;
                     m_SceneRenderer->AddBasePass(graph, scenePassDesc);
                 }
                 else
@@ -618,6 +669,8 @@ namespace Ant::Render
                 scenePassDesc.m_SwapChainTarget = swapChainTarget;
                 scenePassDesc.m_ClearColor = m_Desc.m_ClearColor;
                 scenePassDesc.m_DepthAttachment.m_bEnabled = true;
+                scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
+                    static_cast<float>(m_WindowWidth), static_cast<float>(m_WindowHeight));
                 scenePassDesc.m_DebugName = "SwapChainSceneBasePass";
                 m_SceneRenderer->AddBasePass(graph, scenePassDesc);
                 swapChainPassDesc.m_ColorLoad = Ant::RHI::AttachmentLoadOp::Load;
@@ -657,14 +710,38 @@ namespace Ant::Render
             {
                 graph.AddRasterPass(std::move(swapChainPassDesc), std::move(draw));
             }
+            const auto recordStart = Clock::now();
             graph.Execute(*m_Device, *m_CommandList);
             m_CommandList->End();
+            result.m_Timing.m_GraphCompileMilliseconds = graph.GetCompileMilliseconds();
+            const auto graphElapsed = milliseconds(recordStart);
+            result.m_Timing.m_RecordMilliseconds = graphElapsed - graph.GetCompileMilliseconds();
+            mark(RenderTimingStage::ExecuteGraph, recordStart, graphElapsed);
+            if (m_Desc.m_bCaptureFrameTiming)
+            {
+                const auto memoryStart = Clock::now();
+                result.m_Timing.m_RecordedVideoMemory = m_Device->QueryVideoMemoryUsage();
+                result.m_Timing.m_VideoMemoryQueryMilliseconds = milliseconds(memoryStart);
+                mark(RenderTimingStage::QueryVideoMemory, memoryStart,
+                     result.m_Timing.m_VideoMemoryQueryMilliseconds);
+            }
+            if (m_SceneRenderer)
+            {
+                const auto& stats = m_SceneRenderer->GetLastRenderStats();
+                result.m_Timing.m_CullMilliseconds = stats.m_CullMilliseconds;
+                result.m_Timing.m_PacketMilliseconds = stats.m_PacketMilliseconds;
+            }
 
             const std::uint32_t executedPasses = ToFrameCounter(graph.GetPassCount());
-            const std::uint32_t submittedDraws = m_SceneRenderer != nullptr
-                ? ToFrameCounter(m_SceneRenderer->GetLastRenderStats().m_DrawCount +
-                    m_SceneRenderer->GetLastRenderStats().m_ShadowDrawCount)
-                : (m_bSceneDrawnThisFrame ? 1u : 0u);
+            RenderDrawCounts draws;
+            if (m_SceneRenderer)
+            {
+                const auto& stats = m_SceneRenderer->GetLastRenderStats();
+                draws = {stats.m_DrawCount, stats.m_ShadowDrawCount, stats.m_PostProcessDrawCount};
+            }
+            else if (m_bSceneDrawnThisFrame)
+                draws.m_Surface = 1;
+            const auto submittedDraws = ToFrameCounter(draws.m_Surface + draws.m_Shadow + draws.m_Composite);
 
             currentStage = FirstLightFrameStage::Submit;
             result.m_Status = InvokeFrameStageHook(currentStage);
@@ -673,7 +750,12 @@ namespace Ant::Render
                 return result;
             }
             Ant::RHI::IRHICommandQueue& graphicsQueue = m_Device->GetGraphicsQueue();
+            const auto submitStart = Clock::now();
             const std::uint64_t submittedFenceValue = graphicsQueue.Execute(*m_CommandList);
+            result.m_Timing.m_SubmitMilliseconds = milliseconds(submitStart);
+            mark(RenderTimingStage::Submit, submitStart, result.m_Timing.m_SubmitMilliseconds);
+            result.m_Timing.m_RenderToSubmitMilliseconds = milliseconds(frameStart);
+            result.m_Timing.m_SubmittedFenceValue = submittedFenceValue;
             recordingGuard.m_Commands = nullptr;
             (void)submittedFenceValue;
 
@@ -689,7 +771,17 @@ namespace Ant::Render
                 }
             }
 
+            if (m_Desc.m_BeforePresent) m_Desc.m_BeforePresent(result.m_FrameNumber + 1, *m_SwapChain);
+            const auto presentStart = Clock::now();
             m_SwapChain->Present(m_Desc.m_bEnableVSync);
+            const auto presentReturn = Clock::now();
+            result.m_Timing.m_PresentMilliseconds =
+                std::chrono::duration<double, std::milli>(presentReturn - presentStart).count();
+            mark(RenderTimingStage::Present, presentStart, result.m_Timing.m_PresentMilliseconds);
+            if (result.m_Timing.m_CPUTimeline)
+                result.m_Timing.m_CPUTimeline->m_PresentReturn = presentReturn;
+            if (m_Desc.m_bCaptureFrameTiming)
+                result.m_Timing.m_GPU = m_CommandList->TakeCompletedGpuTimings();
 
             if (m_Desc.m_bRequireRHIValidation)
             {
@@ -708,6 +800,7 @@ namespace Ant::Render
             result.m_SubmittedDraws = submittedDraws;
             result.m_ExecutedPasses = executedPasses;
             result.m_bPresented = true;
+            result.m_DrawCounts = draws;
             if (m_Desc.m_bCaptureFrameReport)
             {
                 using Ant::Json::Value;
@@ -720,6 +813,7 @@ namespace Ant::Render
                     {"adapter",Value::FromString(m_AdapterName)}, {"primitives",Value::FromUInt64(stats.m_PrimitiveCount)},
                     {"visible",Value::FromUInt64(stats.m_VisiblePrimitiveCount)}, {"culled",Value::FromUInt64(stats.m_CulledPrimitiveCount)},
                     {"surfaceDraws",Value::FromUInt64(stats.m_DrawCount)}, {"shadowDraws",Value::FromUInt64(stats.m_ShadowDrawCount)},
+                    {"postProcessDraws",Value::FromUInt64(stats.m_PostProcessDrawCount)},
                     {"lights",Value::FromUInt64(sync.m_LightCount)}, {"changedActors",Value::FromUInt64(sync.m_ActorsVisited)},
                     {"proxyBytes",Value::FromUInt64(sync.m_ProxyPayloadBytes)}, {"graph",std::move(compiled.GetValue())}
                 }), false);
@@ -842,6 +936,55 @@ namespace Ant::Render
         m_SceneRenderer->SetSelectedActor(selected);
     }
 
+    void FirstLightRenderer::SetEditorView(const RenderCamera* camera) noexcept
+    {
+        m_EditorView = camera ? std::optional<RenderCamera>(*camera) : std::nullopt;
+    }
+
+    void FirstLightRenderer::SetSceneWorld(const Ant::Scene::World* world) noexcept
+    {
+        m_Desc.m_World = world;
+    }
+
+    void FirstLightRenderer::SetSceneLighting(const SceneLightingOptions& options)
+    {
+        if (m_SceneRenderer)
+            m_SceneRenderer->SetLightingOptions(options);
+    }
+
+    std::vector<Ant::RHI::GpuFrameTiming> FirstLightRenderer::FlushGpuTimings()
+    {
+        if (!m_Device || !m_CommandList || !m_Desc.m_bCaptureFrameTiming)
+            return {};
+        m_Device->GetGraphicsQueue().WaitForIdle();
+        return m_CommandList->TakeCompletedGpuTimings();
+    }
+
+    const SceneRenderStats* FirstLightRenderer::GetLastSceneRenderStats() const noexcept
+    {
+        return m_SceneRenderer ? &m_SceneRenderer->GetLastRenderStats() : nullptr;
+    }
+
+    Ant::RHI::VideoMemoryUsage FirstLightRenderer::QueryVideoMemoryUsage() const noexcept
+    {
+        return m_Device ? m_Device->QueryVideoMemoryUsage() : Ant::RHI::VideoMemoryUsage{};
+    }
+
+    bool FirstLightRenderer::SupportsShaderModel6() const noexcept
+    {
+        return m_Device && m_Device->SupportsShaderModel6();
+    }
+
+    bool FirstLightRenderer::SupportsHdrPostProcess() const noexcept
+    {
+        return m_Device && m_Device->SupportsHdrPostProcess();
+    }
+
+    std::string FirstLightRenderer::GetDriverVersion() const
+    {
+        return m_Device ? m_Device->GetDriverVersion() : std::string{};
+    }
+
     void FirstLightRenderer::Resize(std::uint32_t width, std::uint32_t height)
     {
         if (!m_bInitialized || m_SwapChain == nullptr)
@@ -850,6 +993,11 @@ namespace Ant::Render
         }
 
         m_RenderSurface.RequestResize(width, height);
+        if (width && height)
+        {
+            m_WindowWidth = width;
+            m_WindowHeight = height;
+        }
     }
 
     bool FirstLightRenderer::HandleRawWindowMessage(

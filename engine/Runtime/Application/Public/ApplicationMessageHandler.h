@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CloseRequest.h"
+#include "InputEvent.h"
 #include "Window.h"
 
 #include <cstdint>
@@ -69,6 +70,27 @@ namespace Ant::Application
         virtual bool OnMouseWheel(int, int, int)
         {
             return false;
+        }
+
+        virtual bool OnWindowInput(IWindow&, const InputEvent& event)
+        {
+            switch (event.m_Type)
+            {
+            case InputEventType::KeyDown:
+                return OnKeyDown(event.m_Key.m_KeyCode, event.m_Key.m_CharacterCode, event.m_Key.m_bIsRepeat);
+            case InputEventType::KeyUp:
+                return OnKeyUp(event.m_Key.m_KeyCode, event.m_Key.m_CharacterCode, event.m_Key.m_bIsRepeat);
+            case InputEventType::MouseMove:
+                return OnMouseMove(event.m_Mouse.m_X, event.m_Mouse.m_Y);
+            case InputEventType::MouseButtonDown:
+                return OnMouseButtonDown(event.m_Mouse.m_Button, event.m_Mouse.m_X, event.m_Mouse.m_Y);
+            case InputEventType::MouseButtonUp:
+                return OnMouseButtonUp(event.m_Mouse.m_Button, event.m_Mouse.m_X, event.m_Mouse.m_Y);
+            case InputEventType::MouseWheel:
+                return OnMouseWheel(event.m_Mouse.m_WheelDelta, event.m_Mouse.m_X, event.m_Mouse.m_Y);
+            default:
+                return false;
+            }
         }
 
         virtual void OnWindowResize(IWindow&, std::uint32_t, std::uint32_t)

@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2",
+  "Tags": {
+    "AntImportKey": "material:cyan_lamp",
+    "AntImportPayloadSHA256": "ae4a9716c3e85896d431edea21841211e8103e70b90395d8059f5e6fd7ddba0a",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Cyan Status Emitter"
+  },
+  "Type": "Material"
+}

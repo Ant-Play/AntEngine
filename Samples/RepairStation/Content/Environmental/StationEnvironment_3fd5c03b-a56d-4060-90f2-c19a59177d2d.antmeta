@@ -1,0 +1,13 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "3fd5c03b-a56d-4060-90f2-c19a59177d2d",
+  "Tags": {
+    "AntImportKey": "texture:source",
+    "AntImportPayloadSHA256": "ede85c25f85b3d7067010f42fb1accba569dd82ed9f7f4b1d4aa2123888e3fb2",
+    "AntImportSettings": "Linear",
+    "AntImportVersion": "1",
+    "DisplayName": "StationEnvironment"
+  },
+  "Type": "Texture"
+}

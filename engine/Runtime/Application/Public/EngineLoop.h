@@ -40,6 +40,7 @@ namespace Ant::Application
             return NativeWindowMessageResult::Unhandled();
         }
         virtual void OnWindowResize(EngineLoop&, IWindow&, std::uint32_t, std::uint32_t) {}
+        virtual bool OnInput(EngineLoop&, IWindow&, const InputEvent&) { return false; }
         virtual CloseDecision OnCloseRequested(
             EngineLoop&,
             IWindow&,
@@ -85,6 +86,7 @@ namespace Ant::Application
             std::uintptr_t wParam,
             std::intptr_t lParam) override;
         void OnWindowResize(IWindow& window, std::uint32_t width, std::uint32_t height) override;
+        bool OnWindowInput(IWindow& window, const InputEvent& event) override;
         void OnWindowClose(IWindow& window) override;
         CloseDecision OnCloseRequested(
             IWindow& window,

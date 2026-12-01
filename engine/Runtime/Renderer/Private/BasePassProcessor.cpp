@@ -29,9 +29,7 @@ namespace Ant::Render
         commandList.SetGraphicsPipeline(Ant::RHI::GraphicsPipeline::Surface);
         commandList.SetMeshUniformData(uniformData);
         commandList.SetMaterialBinding(materialBinding);
-        commandList.BindVertexBuffer(*draw.m_VertexBuffer, draw.m_VertexStrideInBytes, draw.m_VertexCount);
-        commandList.BindIndexBuffer(*draw.m_IndexBuffer, draw.m_IndexFormat);
-        commandList.DrawIndexed(draw.m_IndexCount, draw.m_StartIndex, draw.m_BaseVertex);
+        commandList.DrawMesh(draw);
         return true;
     }
 }

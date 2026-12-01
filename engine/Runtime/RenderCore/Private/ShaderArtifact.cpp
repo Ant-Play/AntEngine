@@ -69,10 +69,19 @@ namespace Ant::Render
             ConstantField{"GroundColor", offsetof(ForwardLightShaderConstants, m_GroundColor), 16, "float4"},
             ConstantField{"ShadowBiasAndEnabled", offsetof(ForwardLightShaderConstants, m_ShadowBiasAndEnabled), 16, "float4"},
             ConstantField{"LightingOptions", offsetof(ForwardLightShaderConstants, m_LightingOptions), 16, "uint4"},
+            ConstantField{"LocalPositionAndRange", offsetof(ForwardLightShaderConstants, m_LocalPositionAndRange), 128, "float4[8]"},
+            ConstantField{"LocalColorAndIntensity", offsetof(ForwardLightShaderConstants, m_LocalColorAndIntensity), 128, "float4[8]"},
+            ConstantField{"LocalDirectionAndOuterCosine", offsetof(ForwardLightShaderConstants, m_LocalDirectionAndOuterCosine), 128, "float4[8]"},
+            ConstantField{"LocalConeAndType", offsetof(ForwardLightShaderConstants, m_LocalConeAndType), 128, "float4[8]"},
         };
 
         constexpr std::array ImGuiFields{
             ConstantField{"ProjectionMatrix", offsetof(ImGuiVertexShaderConstants, m_ProjectionMatrix), 64, "column-float4x4"},
+        };
+
+        constexpr std::array SkinFields{
+            ConstantField{"SkinMatrix", offsetof(Ant::RHI::MeshSkinPalette, m_Matrices), 4096, "row-float4x4[64]"},
+            ConstantField{"SkinNormalMatrix", offsetof(Ant::RHI::MeshSkinPalette, m_NormalMatrices), 4096, "row-float4x4[64]"},
         };
 
         constexpr std::array Descriptions{
@@ -83,6 +92,10 @@ namespace Ant::Render
             BuiltinShaderDescription{BuiltinShader::ImGuiVertex, "ImGui.ash", "VSMain", "vs_5_0", nullptr},
             BuiltinShaderDescription{BuiltinShader::ImGuiPixel, "ImGui.ash", "PSMain", "ps_5_0", nullptr},
             BuiltinShaderDescription{BuiltinShader::FillUint32Compute, "BufferFill.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::SkinnedBasePassVertex, "BasePass.ash", "VSMain", "vs_5_0", "0", true},
+            BuiltinShaderDescription{BuiltinShader::SkinnedShadowVertex, "ShadowPass.ash", "VSMain", "vs_5_0", nullptr, true},
+            BuiltinShaderDescription{BuiltinShader::TonemapVertex, "Tonemap.ash", "VSMain", "vs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::TonemapPixel, "Tonemap.ash", "PSMain", "ps_5_0", nullptr},
         };
 
         void AppendConstantBuffer(std::vector<std::string>& lines, std::string_view name,
@@ -148,6 +161,30 @@ namespace Ant::Render
                 (description.m_DefineValue ? description.m_DefineValue : "no define") + ")";
         }
 
+        bool ContainsDxilPart(std::span<const std::uint8_t> bytes)
+        {
+            constexpr std::array<std::uint8_t, 4> container{'D', 'X', 'B', 'C'};
+            constexpr std::array<std::uint8_t, 4> dxil{'D', 'X', 'I', 'L'};
+            if (bytes.size() < 32 || !std::equal(container.begin(), container.end(), bytes.begin()))
+                return false;
+            const auto read = [&](std::size_t offset) {
+                ArtifactReader value(bytes.subspan(offset, sizeof(std::uint32_t)));
+                return value.ReadInteger<std::uint32_t>("shader container part");
+            };
+            const auto count = read(28);
+            if (read(24) != bytes.size() || count > (bytes.size() - 32) / 4)
+                return false;
+            for (std::size_t index = 0; index < count; ++index)
+            {
+                const auto part = read(32 + 4 * index);
+                if (part <= bytes.size() - 8 &&
+                    std::equal(dxil.begin(), dxil.end(), bytes.begin() + part) &&
+                    read(part + 4) <= bytes.size() - part - 8)
+                    return true;
+            }
+            return false;
+        }
+
         void ValidateEntry(const BuiltinShaderDescription& description, const ShaderArtifactEntry& entry)
         {
             const std::string key = DescribeShader(description);
@@ -190,6 +227,10 @@ namespace Ant::Render
             {
                 throw std::runtime_error("shader artifact bytecode is not DXBC for " + key);
             }
+            if (entry.m_Sm6Bytecode.empty()
+                    ? entry.m_Sm6CompilerHash != 0 || entry.m_Sm6IncludeHash != 0
+                    : !entry.m_Sm6CompilerHash || !entry.m_Sm6IncludeHash || !ContainsDxilPart(entry.m_Sm6Bytecode))
+                throw std::runtime_error("shader artifact contains invalid SM6 compiler or container data for " + key);
         }
 
         std::vector<ShaderArtifactEntry> ReadArtifact(const std::filesystem::path& path)
@@ -250,8 +291,13 @@ namespace Ant::Render
                 entry.m_Reflection.assign(reinterpret_cast<const char*>(metadata.data()), metadata.size());
                 const auto bytecode = reader.Read(reader.ReadInteger<std::uint32_t>("bytecode size"), "bytecode");
                 entry.m_Bytecode.assign(bytecode.begin(), bytecode.end());
+                entry.m_Sm6CompilerHash = reader.ReadInteger<std::uint64_t>("SM6 compiler hash");
+                entry.m_Sm6IncludeHash = reader.ReadInteger<std::uint64_t>("SM6 include hash");
+                const auto sm6 = reader.Read(reader.ReadInteger<std::uint32_t>("SM6 bytecode size"), "SM6 bytecode");
+                entry.m_Sm6Bytecode.assign(sm6.begin(), sm6.end());
                 ValidateEntry(description, entry);
-                if (!entries.empty() && entry.m_CompilerHash != entries.front().m_CompilerHash)
+                if (!entries.empty() && (entry.m_CompilerHash != entries.front().m_CompilerHash ||
+                    entry.m_Sm6CompilerHash != entries.front().m_Sm6CompilerHash))
                 {
                     throw std::runtime_error("shader artifact compiler identity mismatch for " + DescribeShader(description));
                 }
@@ -300,11 +346,21 @@ namespace Ant::Render
         {
             lines.insert(lines.end(), {"resource.sampler0=s0,1,sampler", "resource.texture0=t0,1,texture2D-float"});
         }
+        else if (m_Shader == BuiltinShader::TonemapVertex)
+        {
+            lines.push_back("input.SV_VertexID.0=uint1");
+        }
+        else if (m_Shader == BuiltinShader::TonemapPixel)
+        {
+            constexpr std::array fields{ConstantField{"ExposureAndFlags", 0, 16, "float4"}};
+            AppendConstantBuffer(lines, "TonemapConstants", 0, 16, fields);
+            lines.push_back("resource.SceneColor=t0,1,texture2D-float");
+        }
         else
         {
             AppendConstantBuffer(lines, "MeshPrimitiveUniformData", 0, sizeof(MeshPrimitiveShaderConstants), PrimitiveFields);
             AppendConstantBuffer(lines, "MeshViewUniformData", 1, sizeof(MeshViewShaderConstants), ViewFields);
-            if (m_Shader == BuiltinShader::BasePassVertex)
+            if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::SkinnedBasePassVertex)
             {
                 for (const auto& element : StaticMeshVertexElements)
                 {
@@ -312,7 +368,7 @@ namespace Ant::Render
                         std::to_string(element.m_Components));
                 }
             }
-            else if (m_Shader == BuiltinShader::ShadowVertex)
+            else if (m_Shader == BuiltinShader::ShadowVertex || m_Shader == BuiltinShader::SkinnedShadowVertex)
             {
                 const auto& position = StaticMeshVertexElements.front();
                 lines.push_back("input." + std::string(position.m_Semantic) + ".0=float" +
@@ -322,12 +378,19 @@ namespace Ant::Render
             {
                 AppendConstantBuffer(lines, "ForwardLightUniformData", 2, sizeof(ForwardLightShaderConstants), LightFields);
                 lines.insert(lines.end(), {"resource.ShadowMap=t3,1,texture2D-float", "resource.ShadowSampler=s1,1,comparison-sampler"});
+                lines.insert(lines.end(), {"resource.EnvironmentMap=t4,1,texture2D-float",
+                    "resource.EnvironmentSampler=s2,1,sampler"});
                 if (m_Shader == BuiltinShader::TexturedBasePassPixel)
                 {
                     lines.insert(lines.end(), {"resource.AlbedoTexture=t0,1,texture2D-float",
                         "resource.NormalTexture=t1,1,texture2D-float", "resource.OrmTexture=t2,1,texture2D-float",
                         "resource.MaterialSampler=s0,1,sampler"});
                 }
+            }
+            if (m_bSkinned)
+            {
+                AppendConstantBuffer(lines, "SkinPalette", 3, sizeof(Ant::RHI::MeshSkinPalette), SkinFields);
+                lines.insert(lines.end(), {"input.BLENDINDICES.0=uint4", "input.BLENDWEIGHT.0=float4"});
             }
         }
         std::sort(lines.begin(), lines.end());
@@ -342,15 +405,22 @@ namespace Ant::Render
     std::uint64_t BuiltinShaderDescription::HashLayout(const std::string& reflectedLayout) const
     {
         std::string packedLayout = reflectedLayout;
-        if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::ShadowVertex)
+        if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::ShadowVertex || m_bSkinned)
         {
-            packedLayout += "stride=" + std::to_string(sizeof(PackedStaticMeshVertex)) + "\n";
-            const auto count = m_Shader == BuiltinShader::ShadowVertex ? 1u : StaticMeshVertexElements.size();
+            packedLayout += "stride=" + std::to_string(
+                m_bSkinned ? sizeof(PackedSkinnedMeshVertex) : sizeof(PackedStaticMeshVertex)) + "\n";
+            const auto count = m_Shader == BuiltinShader::ShadowVertex || m_Shader == BuiltinShader::SkinnedShadowVertex
+                ? 1u : StaticMeshVertexElements.size();
             for (std::size_t index = 0; index < count; ++index)
             {
                 const auto& element = StaticMeshVertexElements[index];
                 packedLayout += std::string(element.m_Semantic) + ".offset=" +
                     std::to_string(element.m_Offset) + "\n";
+            }
+            if (m_bSkinned)
+            {
+                packedLayout += "BLENDINDICES.offset=" + std::to_string(offsetof(PackedSkinnedMeshVertex, m_Joints)) + "\n";
+                packedLayout += "BLENDWEIGHT.offset=" + std::to_string(offsetof(PackedSkinnedMeshVertex, m_Weights)) + "\n";
             }
         }
         return HashShaderText(packedLayout);
@@ -359,7 +429,8 @@ namespace Ant::Render
     std::uint64_t BuiltinShaderDescription::GetDefineHash() const
     {
         return HashShaderText(std::string(m_Source) + "\n" + m_EntryPoint + "\n" + m_Profile +
-            "\nstrict,opt3\n" + (m_DefineValue ? std::string("ANT_TEXTURED_BASE_COLOR=") + m_DefineValue : ""));
+            "\nstrict,opt3\nANT_SKINNED_MESH=" + (m_bSkinned ? "1\n" : "0\n") +
+            (m_DefineValue ? std::string("ANT_TEXTURED_BASE_COLOR=") + m_DefineValue : ""));
     }
 
     std::uint64_t HashShaderBytes(const void* data, std::size_t size) noexcept
@@ -393,7 +464,8 @@ namespace Ant::Render
         {
             const auto& entry = entries[index];
             ValidateEntry(Descriptions[index], entry);
-            if (entry.m_Reflection.size() > MaxArtifactSize || entry.m_Bytecode.size() > MaxArtifactSize)
+            if (entry.m_Reflection.size() > MaxArtifactSize || entry.m_Bytecode.size() > MaxArtifactSize ||
+                entry.m_Sm6Bytecode.size() > MaxArtifactSize)
             {
                 throw std::runtime_error("shader artifact entry size exceeds format limits");
             }
@@ -407,6 +479,10 @@ namespace Ant::Render
             bytes.insert(bytes.end(), entry.m_Reflection.begin(), entry.m_Reflection.end());
             AppendInteger(bytes, static_cast<std::uint32_t>(entry.m_Bytecode.size()));
             bytes.insert(bytes.end(), entry.m_Bytecode.begin(), entry.m_Bytecode.end());
+            AppendInteger(bytes, entry.m_Sm6CompilerHash);
+            AppendInteger(bytes, entry.m_Sm6IncludeHash);
+            AppendInteger(bytes, static_cast<std::uint32_t>(entry.m_Sm6Bytecode.size()));
+            bytes.insert(bytes.end(), entry.m_Sm6Bytecode.begin(), entry.m_Sm6Bytecode.end());
         }
         AppendInteger(bytes, HashShaderBytes(bytes.data(), bytes.size()));
         if (bytes.size() > MaxArtifactSize)
@@ -437,8 +513,10 @@ namespace Ant::Render
         static_cast<void>(ReadArtifact(path));
     }
 
-    std::vector<std::uint8_t> LoadBuiltinShaderBytecode(BuiltinShader shader)
+    namespace
     {
+        const ShaderArtifactEntry& FindBuiltinShader(BuiltinShader shader)
+        {
 #if defined(_WIN32)
         static const auto entries = []
         {
@@ -456,10 +534,22 @@ namespace Ant::Render
         {
             throw std::runtime_error("attempted to load an undeclared shader artifact permutation");
         }
-        return entries[index].m_Bytecode;
+        return entries[index];
 #else
         static_cast<void>(shader);
         throw std::runtime_error("D3D12 shader bytecode is unavailable for this platform");
 #endif
+        }
+    }
+
+    std::vector<std::uint8_t> LoadBuiltinShaderBytecode(BuiltinShader shader, bool preferSm6)
+    {
+        const auto& entry = FindBuiltinShader(shader);
+        return preferSm6 && !entry.m_Sm6Bytecode.empty() ? entry.m_Sm6Bytecode : entry.m_Bytecode;
+    }
+
+    bool HasBuiltinSm6Shader(BuiltinShader shader)
+    {
+        return !FindBuiltinShader(shader).m_Sm6Bytecode.empty();
     }
 }

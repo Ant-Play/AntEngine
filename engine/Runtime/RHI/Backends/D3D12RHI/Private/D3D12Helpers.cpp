@@ -40,6 +40,13 @@ namespace Ant::D3D12
         });
     }
 
+    bool SupportsShaderModel6(ID3D12Device* device) noexcept
+    {
+        D3D12_FEATURE_DATA_SHADER_MODEL model{D3D_SHADER_MODEL_6_0};
+        return device && SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL, &model,
+            sizeof(model))) && model.HighestShaderModel >= D3D_SHADER_MODEL_6_0;
+    }
+
     DXGI_FORMAT ToDxgiFormat(Ant::RHI::Format format) noexcept
     {
         switch (format)
@@ -48,6 +55,10 @@ namespace Ant::D3D12
             return DXGI_FORMAT_B8G8R8A8_UNORM;
         case Ant::RHI::Format::R8G8B8A8Unorm:
             return DXGI_FORMAT_R8G8B8A8_UNORM;
+        case Ant::RHI::Format::R8G8B8A8Srgb:
+            return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+        case Ant::RHI::Format::R16G16B16A16Float:
+            return DXGI_FORMAT_R16G16B16A16_FLOAT;
         case Ant::RHI::Format::D32Float:
             return DXGI_FORMAT_D32_FLOAT;
         case Ant::RHI::Format::D24UnormS8Uint:

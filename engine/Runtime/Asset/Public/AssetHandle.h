@@ -51,6 +51,7 @@ namespace Ant::Asset
         Ant::SharedPtr<const Ant::Script::ScriptProgram> m_ScriptProgram;
         Ant::SharedPtr<const Ant::Serialization::PrefabDocument> m_PrefabDocument;
         std::vector<AssetHandle> m_DependentHandles;
+        std::vector<AssetHandle> m_MeshSectionMaterials;
         std::uint32_t m_ReferenceCount = 1;
     };
 }

@@ -1,0 +1,44 @@
+{
+  "Dependencies": [
+    {
+      "Id": "8f5a0001-182b-489e-a667-c81310df7450",
+      "Path": "asset://Game/Technician/Graphite_Polyurethane_8f5a0001-182b-489e-a667-c81310df7450.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "38555ef8-9e4e-453e-bda0-d310867267cb",
+      "Path": "asset://Game/Technician/Rescue_Amber_Enamel_38555ef8-9e4e-453e-bda0-d310867267cb.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "97b0b572-809c-42c4-8647-3d35033c8697",
+      "Path": "asset://Game/Technician/Brushed_Chromium_Steel_97b0b572-809c-42c4-8647-3d35033c8697.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "fb0b61cc-59a2-4e9e-bdb4-539a62e904b9",
+      "Path": "asset://Game/Technician/Blue_Instrument_Glass_fb0b61cc-59a2-4e9e-bdb4-539a62e904b9.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2",
+      "Path": "asset://Game/Technician/Cyan_Status_Emitter_ae5d06fc-4c08-4377-bfc3-eb5e3456c3a2.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "0a051ff6-7460-4eec-a133-a69748c2c69c",
+      "Path": "asset://Game/Technician/Amber_Status_Emitter_0a051ff6-7460-4eec-a133-a69748c2c69c.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "57add406-2195-4421-a96b-b14f0833f78d",
+  "Tags": {
+    "AntImportKey": "mesh:technician",
+    "AntImportPayloadSHA256": "a6ce8cc097a2b4ff19d46371bf5cb4c20ebdaaa700e10cb33e2671991743b938",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "T-07 Mobile Repair Technician"
+  },
+  "Type": "StaticMesh"
+}

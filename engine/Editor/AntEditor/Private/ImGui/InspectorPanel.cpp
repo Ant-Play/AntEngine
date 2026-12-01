@@ -77,7 +77,7 @@ namespace Ant::Editor
                     if (!snapshot.m_bHasActor) ImGui::TextUnformatted("No selection");
                     else
                     {
-                        ImGui::BeginDisabled(m_Dialogs.IsBusy());
+                        ImGui::BeginDisabled(m_Dialogs.IsBusy() || m_Context.IsPlaying());
                         ImGui::TextWrapped("%s", snapshot.m_DisplayLabel.c_str());
                         if (ImGui::Button("Rename..."))
                             BeginEdit(actor, "DebugLabel", Kind::Label, Value::FromString(snapshot.m_DisplayLabel));

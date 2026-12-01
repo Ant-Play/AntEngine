@@ -100,16 +100,19 @@ namespace Ant::D3D12
 
     void D3D12FrameContext::RetainSubmittedResources(
         std::vector<ComPtr<ID3D12Resource>>& resources,
-        std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps) noexcept
+        std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps,
+        ID3D12QueryHeap* timestampHeap) noexcept
     {
         m_SubmittedResources.swap(resources);
         m_SubmittedAttachmentHeaps.swap(attachmentHeaps);
+        m_SubmittedTimestampHeap = timestampHeap;
     }
 
     void D3D12FrameContext::ReleaseSubmittedResources() noexcept
     {
         m_SubmittedResources.clear();
         m_SubmittedAttachmentHeaps.clear();
+        m_SubmittedTimestampHeap.Reset();
     }
 
     void D3D12FrameContext::ResetForRecording()

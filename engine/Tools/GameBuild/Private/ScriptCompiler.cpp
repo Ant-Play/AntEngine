@@ -9,7 +9,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace Ant::Cook
+namespace Ant::GameBuild
 {
     namespace
     {

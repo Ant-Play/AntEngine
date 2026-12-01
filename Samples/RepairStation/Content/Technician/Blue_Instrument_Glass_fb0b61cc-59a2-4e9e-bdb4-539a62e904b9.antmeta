@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "d518b81b-b085-475b-8ecf-326c4b2f1146",
+      "Path": "asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex",
+      "Type": "Texture"
+    },
+    {
+      "Id": "2f799235-aba3-4ae8-bd6e-ede5b80197db",
+      "Path": "asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex",
+      "Type": "Texture"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "fb0b61cc-59a2-4e9e-bdb4-539a62e904b9",
+  "Tags": {
+    "AntImportKey": "material:glass",
+    "AntImportPayloadSHA256": "02e49a4df85b07407c4de072c08e1989512e3d55188bfa85f946b0cb58e1f30b",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Blue Instrument Glass"
+  },
+  "Type": "Material"
+}

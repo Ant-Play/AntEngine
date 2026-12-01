@@ -40,6 +40,8 @@ namespace Ant::Render
         void SetMaterialBinding(const Ant::RHI::MaterialBinding& binding) override;
         void SetShadowMap(const Ant::RHI::IRHIShaderResourceView* view) override;
         void SetShadowMap(RenderGraphTextureHandle texture);
+        void SetEnvironmentMap(const Ant::RHI::IRHIShaderResourceView* view) override;
+        void DrawTonemap(RenderGraphTextureHandle color, const std::array<float, 4>& constants);
         void DrawMesh(const Ant::RHI::DrawMeshDesc& desc) override;
 
     private:

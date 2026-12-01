@@ -1,0 +1,67 @@
+{
+  "Version": 1,
+  "DeferredScenes": [
+    "asset://Game/Scenes/Turbine.antscene"
+  ],
+  "Files": [
+    {
+      "Source": "Game/gameplay.json",
+      "Path": "Game/gameplay.json"
+    },
+    {
+      "Source": "Game/presentation.json",
+      "Path": "Game/presentation.json"
+    },
+    {
+      "Source": "Game/Credits.txt",
+      "Path": "Game/Credits.txt"
+    },
+    {
+      "Source": "Game/Play.cmd",
+      "Path": "Game/Play.cmd"
+    },
+    {
+      "Source": "Game/Notices/AntEngine.txt",
+      "Path": "Game/Notices/AntEngine.txt"
+    },
+    {
+      "Source": "Game/Notices/ImGui.txt",
+      "Path": "Game/Notices/ImGui.txt"
+    },
+    {
+      "Source": "Game/Audio/airlock.wav",
+      "Path": "Game/Audio/airlock.wav"
+    },
+    {
+      "Source": "Game/Audio/generator.wav",
+      "Path": "Game/Audio/generator.wav"
+    },
+    {
+      "Source": "Game/Audio/relay.wav",
+      "Path": "Game/Audio/relay.wav"
+    },
+    {
+      "Source": "Game/Audio/pickup.wav",
+      "Path": "Game/Audio/pickup.wav"
+    },
+    {
+      "Source": "Game/Audio/save.wav",
+      "Path": "Game/Audio/save.wav"
+    },
+    {
+      "Source": "Game/Audio/service.wav",
+      "Path": "Game/Audio/service.wav"
+    },
+    {
+      "Source": "Game/Audio/chime.wav",
+      "Path": "Game/Audio/chime.wav"
+    }
+  ],
+  "Managed": {
+    "Project": "Game/RepairStation.Game.csproj",
+    "Assembly": "RepairStation.Game",
+    "Inputs": [
+      "Game/StationComponents.cs"
+    ]
+  }
+}

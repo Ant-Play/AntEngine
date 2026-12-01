@@ -1,0 +1,24 @@
+{
+  "Dependencies": [
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "3c401ecc-9224-48cd-9ed4-157ac387b392",
+  "Tags": {
+    "AntImportKey": "mesh:deck",
+    "AntImportPayloadSHA256": "b5be17c52a8b3ee6898faf328a4276c5a5ebdcd7dbf83c9d3a5463bc68c6120a",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Ribbed Service Deck"
+  },
+  "Type": "StaticMesh"
+}

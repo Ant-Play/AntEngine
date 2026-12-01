@@ -1,0 +1,39 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "b0578cd0-d94c-424c-8239-f4098e7da05f",
+      "Path": "asset://Game/StationKit/Petrol_Ceramic_Paint_b0578cd0-d94c-424c-8239-f4098e7da05f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Path": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "fa786615-ff29-47a8-96d9-e10e165939ca",
+      "Path": "asset://Game/StationKit/Amber_Status_Emitter_fa786615-ff29-47a8-96d9-e10e165939ca.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "243e38e7-c70e-4e70-b9ff-dcfc7108dd6d",
+  "Tags": {
+    "AntImportKey": "mesh:turbine",
+    "AntImportPayloadSHA256": "7dff570ef9d8369be5787ede7f8d739c7adfbd60cdb1863736ef64cf8c6f2d1c",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Axial Extraction Turbine"
+  },
+  "Type": "StaticMesh"
+}

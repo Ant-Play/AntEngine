@@ -1,0 +1,29 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "62f9ab53-dc98-4a95-91ef-9eaf787b21ca",
+      "Path": "asset://Game/StationKit/Hazard_Stripe_62f9ab53-dc98-4a95-91ef-9eaf787b21ca.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "1540478f-f701-4b6f-a4c0-e0c57108bbca",
+  "Tags": {
+    "AntImportKey": "mesh:pipe",
+    "AntImportPayloadSHA256": "88ce8c8350d57073651a9cb577beacfed05a98823f3f641f250c43073256b723",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Flanged Coolant Pipe Segment"
+  },
+  "Type": "StaticMesh"
+}

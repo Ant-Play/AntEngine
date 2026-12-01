@@ -10,6 +10,7 @@
 #include <imgui_impl_win32.h>
 
 #include <Windows.h>
+#include <dxcore.h>
 
 #include <algorithm>
 #include <cstddef>
@@ -548,6 +549,53 @@ namespace Ant::D3D12
     std::string D3D12Device::GetAdapterName() const
     {
         return m_AdapterName;
+    }
+
+    std::string D3D12Device::GetDriverVersion() const
+    {
+        struct Module
+        {
+            HMODULE m_Handle = LoadLibraryExW(L"dxcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+            ~Module()
+            {
+                if (m_Handle)
+                    FreeLibrary(m_Handle);
+            }
+        } module;
+        if (!module.m_Handle)
+            return {};
+        using CreateDxCoreFactory = HRESULT(WINAPI*)(REFIID, void**);
+        const auto create = reinterpret_cast<CreateDxCoreFactory>(
+            GetProcAddress(module.m_Handle, "DXCoreCreateAdapterFactory"));
+        ComPtr<IDXCoreAdapterFactory> factory;
+        if (!create || FAILED(create(IID_PPV_ARGS(&factory))))
+            return {};
+        ComPtr<IDXCoreAdapter> adapter;
+        if (FAILED(factory->GetAdapterByLuid(m_Device->GetAdapterLuid(), IID_PPV_ARGS(&adapter))))
+            return {};
+        std::uint64_t version = 0;
+        if (FAILED(adapter->GetProperty(DXCoreAdapterProperty::DriverVersion, &version)))
+            return {};
+        return std::to_string((version >> 48) & 0xffff) + "." +
+            std::to_string((version >> 32) & 0xffff) + "." +
+            std::to_string((version >> 16) & 0xffff) + "." + std::to_string(version & 0xffff);
+    }
+
+    bool D3D12Device::SupportsShaderModel6() const noexcept
+    {
+        return Ant::D3D12::SupportsShaderModel6(m_Device.Get());
+    }
+
+    Ant::RHI::VideoMemoryUsage D3D12Device::QueryVideoMemoryUsage() const noexcept
+    {
+        ComPtr<IDXGIAdapter3> adapter;
+        if (!m_Adapter || FAILED(m_Adapter.As(&adapter)))
+            return {};
+        DXGI_QUERY_VIDEO_MEMORY_INFO local{}, nonLocal{};
+        if (FAILED(adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &local)))
+            return {};
+        (void)adapter->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonLocal);
+        return {local.CurrentUsage, local.Budget, nonLocal.CurrentUsage, true};
     }
 
     Ant::UniquePtr<Ant::RHI::IRHISwapChain> D3D12Device::CreateSwapChain(

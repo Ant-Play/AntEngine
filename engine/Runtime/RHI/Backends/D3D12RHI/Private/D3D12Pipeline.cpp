@@ -68,14 +68,14 @@ namespace Ant::D3D12
             return rootSignature;
         }
 
-        ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device, bool textured)
+        ComPtr<ID3D12RootSignature> CreateMeshRootSignature(ID3D12Device* device, bool textured, bool skinned)
         {
             const std::array ranges{
-                D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 3, 0, 0},
+                D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 3, 0, 0},
                 D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 3, 0, 0, 0},
                 D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0, 0, 0},
             };
-            std::array<D3D12_ROOT_PARAMETER, 6> rootParameters{};
+            std::array<D3D12_ROOT_PARAMETER, 7> rootParameters{};
             for (UINT index = 0; index < 3; ++index)
             {
                 auto& parameter = rootParameters[index];
@@ -104,8 +104,25 @@ namespace Ant::D3D12
             shadowSampler.ShaderRegister = 1;
             shadowSampler.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
 
-            return CreateRootSignature(device, rootParameters.data(), textured ? 6u : 4u,
-                &shadowSampler, 1, "Create mesh root signature");
+            D3D12_STATIC_SAMPLER_DESC environmentSampler = shadowSampler;
+            environmentSampler.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR;
+            environmentSampler.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP;
+            environmentSampler.AddressV = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+            environmentSampler.AddressW = D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+            environmentSampler.ComparisonFunc = D3D12_COMPARISON_FUNC_ALWAYS;
+            environmentSampler.ShaderRegister = 2;
+            const std::array samplers{shadowSampler, environmentSampler};
+            UINT rootCount = textured ? 6u : 4u;
+            if (skinned)
+            {
+                auto& parameter = rootParameters[rootCount++];
+                parameter = {};
+                parameter.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
+                parameter.Descriptor.ShaderRegister = 3;
+                parameter.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
+            }
+            return CreateRootSignature(device, rootParameters.data(), rootCount,
+                samplers.data(), static_cast<UINT>(samplers.size()), "Create mesh root signature");
         }
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC MakeBasePipelineDesc(
@@ -224,21 +241,21 @@ namespace Ant::D3D12
 
     D3D12MeshPipeline::D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key)
         : m_Key(key)
-        , m_RootSignature(CreateMeshRootSignature(device, key.m_bTextured))
+        , m_RootSignature(CreateMeshRootSignature(device, key.m_bTextured,
+              key.m_VertexLayout == D3D12MeshVertexLayout::PackedSkinnedMesh))
     {
         using Ant::Render::BuiltinShader;
         using Ant::Render::StaticMeshVertexElements;
-        if (key.m_VertexLayout != D3D12MeshVertexLayout::PackedStaticMesh)
-        {
-            throw std::runtime_error("unsupported D3D12 mesh vertex layout");
-        }
-        const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(BuiltinShader::BasePassVertex);
+        const bool skinned = key.m_VertexLayout == D3D12MeshVertexLayout::PackedSkinnedMesh;
+        const bool preferSm6 = SupportsShaderModel6(device);
+        const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(
+            skinned ? BuiltinShader::SkinnedBasePassVertex : BuiltinShader::BasePassVertex, preferSm6);
         const auto pixelShader = Ant::Render::LoadBuiltinShaderBytecode(
-            key.m_bTextured ? BuiltinShader::TexturedBasePassPixel : BuiltinShader::BasePassPixel);
+            key.m_bTextured ? BuiltinShader::TexturedBasePassPixel : BuiltinShader::BasePassPixel, preferSm6);
 
         constexpr std::array scalarFormats{DXGI_FORMAT_UNKNOWN, DXGI_FORMAT_R32_FLOAT,
             DXGI_FORMAT_R32G32_FLOAT, DXGI_FORMAT_R32G32B32_FLOAT, DXGI_FORMAT_R32G32B32A32_FLOAT};
-        std::array<D3D12_INPUT_ELEMENT_DESC, StaticMeshVertexElements.size()> inputElements{};
+        std::array<D3D12_INPUT_ELEMENT_DESC, StaticMeshVertexElements.size() + 2> inputElements{};
         for (std::size_t index = 0; index < StaticMeshVertexElements.size(); ++index)
         {
             const auto& element = StaticMeshVertexElements[index];
@@ -249,13 +266,24 @@ namespace Ant::D3D12
                 .InputSlotClass = D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
             };
         }
+        using Ant::Render::PackedSkinnedMeshVertex;
+        auto elementCount = static_cast<UINT>(StaticMeshVertexElements.size());
+        if (skinned)
+        {
+            inputElements[elementCount++] = {"BLENDINDICES", 0, DXGI_FORMAT_R16G16B16A16_UINT, 0,
+                static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Joints)),
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0};
+            inputElements[elementCount++] = {"BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+                static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Weights)),
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0};
+        }
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipelineDesc = MakeBasePipelineDesc(
             m_RootSignature.Get(),
             vertexShader,
             pixelShader,
             m_Key);
-        pipelineDesc.InputLayout = {inputElements.data(), static_cast<UINT>(inputElements.size())};
+        pipelineDesc.InputLayout = {inputElements.data(), elementCount};
 
         ThrowIfFailed(
             device->CreateGraphicsPipelineState(&pipelineDesc, IID_PPV_ARGS(&m_PipelineState)),
@@ -290,6 +318,9 @@ namespace Ant::D3D12
             commandList->SetGraphicsRootDescriptorTable(4, materialTextures);
             commandList->SetGraphicsRootDescriptorTable(5, materialSampler);
         }
+        if (m_Key.m_VertexLayout == D3D12MeshVertexLayout::PackedSkinnedMesh)
+            commandList->SetGraphicsRootConstantBufferView(
+                m_Key.m_bTextured ? 6u : 4u, uniformBindings.m_SkinConstantBuffer);
         commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
         const D3D12_VERTEX_BUFFER_VIEW vertexBufferView{
@@ -311,5 +342,41 @@ namespace Ant::D3D12
             desc.m_StartIndex,
             desc.m_BaseVertex,
             0);
+    }
+
+    D3D12TonemapPipeline::D3D12TonemapPipeline(ID3D12Device* device, DXGI_FORMAT format)
+    {
+        const D3D12_DESCRIPTOR_RANGE range{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0, 0};
+        std::array<D3D12_ROOT_PARAMETER, 2> root{};
+        root[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS;
+        root[0].Constants.Num32BitValues = 4;
+        root[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+        root[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+        root[1].DescriptorTable = {1, &range};
+        root[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+        m_RootSignature = CreateRootSignature(device, root.data(), static_cast<UINT>(root.size()),
+            nullptr, 0, "Create tonemap root signature");
+        using Ant::Render::BuiltinShader;
+        const bool preferSm6 = SupportsShaderModel6(device);
+        const auto vertex = Ant::Render::LoadBuiltinShaderBytecode(BuiltinShader::TonemapVertex, preferSm6);
+        const auto pixel = Ant::Render::LoadBuiltinShaderBytecode(BuiltinShader::TonemapPixel, preferSm6);
+        const auto pipeline = MakeBasePipelineDesc(m_RootSignature.Get(), vertex, pixel,
+            {.m_RenderTargetFormat = format, .m_CullMode = D3D12_CULL_MODE_NONE});
+        ThrowIfFailed(device->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&m_PipelineState)),
+            "Create tonemap pipeline state");
+    }
+
+    void D3D12TonemapPipeline::Draw(ID3D12GraphicsCommandList& commands,
+                                    const Ant::RHI::ViewportDesc& viewport,
+                                    D3D12_GPU_DESCRIPTOR_HANDLE sceneColor,
+                                    const std::array<float, 4>& constants) const
+    {
+        SetViewportAndScissor(&commands, viewport);
+        commands.SetGraphicsRootSignature(m_RootSignature.Get());
+        commands.SetPipelineState(m_PipelineState.Get());
+        commands.SetGraphicsRoot32BitConstants(0, static_cast<UINT>(constants.size()), constants.data(), 0);
+        commands.SetGraphicsRootDescriptorTable(1, sceneColor);
+        commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        commands.DrawInstanced(3, 1, 0, 0);
     }
 }

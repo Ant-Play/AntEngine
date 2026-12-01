@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Rescue Amber Enamel"
+BaseColor = Color(0.800000012, 0.310000002, 0.0500000007, 1)
+AlbedoTexture = AssetRef(Id=4d8155c8-cdaf-469d-a30f-a45ccc7b410a, Path=asset://Game/Technician/Mill_Brushed_Paint_4d8155c8-cdaf-469d-a30f-a45ccc7b410a.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=d518b81b-b085-475b-8ecf-326c4b2f1146, Path=asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=2f799235-aba3-4ae8-bd6e-ede5b80197db, Path=asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex, Type=Texture)
+Metallic = 0.439999998
+Roughness = 0.610000014
+NormalScale = 0.550000012
+Emissive = Color(0, 0, 0, 1)

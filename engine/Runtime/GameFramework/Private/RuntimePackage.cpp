@@ -6,6 +6,7 @@
 #include "ScriptProgram.h"
 #include "Serialization/Json.h"
 
+#include <chrono>
 #include <algorithm>
 #include <initializer_list>
 #include <map>
@@ -72,10 +73,10 @@ namespace Ant::Game
             return version.GetValue();
         }
 
-        void CheckFormat(const Value& value, std::string_view format)
+        void CheckFormat(const Value& value, std::string_view format, int expectedVersion = RuntimePackageVersion)
         {
             if (Field(value, "Format", ValueType::String).GetString() != format ||
-                Version(value) != RuntimePackageVersion)
+                Version(value) != expectedVersion)
             {
                 throw std::runtime_error("unsupported package format or version for " + std::string(format));
             }
@@ -142,43 +143,52 @@ namespace Ant::Game
                 throw std::runtime_error("startup scene ID is missing or has the wrong type");
             }
 
-            // Mark on entry to detect a dependency cycle while keeping the traversal iterative.
+            std::vector<AssetId> roots{manifest.m_StartupScene};
+            std::set<AssetId> unique{manifest.m_StartupScene};
+            for (AssetId id : manifest.m_DeferredScenes)
+            {
+                const auto found = byId.find(id);
+                if (found == byId.end() || found->second->m_Type != AssetType::Scene || !unique.insert(id).second)
+                    throw std::runtime_error("invalid or duplicate deferred scene " + id.ToString());
+                roots.push_back(id);
+            }
             std::map<AssetId, bool> done;
             std::vector<std::pair<const RuntimeAssetEntry*, std::size_t>> stack;
-            done.emplace(startup->first, false);
-            stack.emplace_back(startup->second, 0);
-            while (!stack.empty())
+            for (AssetId id : roots)
             {
-                auto& [entry, index] = stack.back();
-                if (index == entry->m_Dependencies.size())
+                if (!done.emplace(id, false).second) continue;
+                stack.emplace_back(byId.at(id), 0);
+                while (!stack.empty())
                 {
-                    done.at(entry->m_Id) = true;
-                    stack.pop_back();
-                    continue;
-                }
+                    auto& [entry, index] = stack.back();
+                    if (index == entry->m_Dependencies.size())
+                    {
+                        done.at(entry->m_Id) = true;
+                        stack.pop_back();
+                        continue;
+                    }
 
-                const AssetId dependency = entry->m_Dependencies[index++];
-                const auto found = byId.find(dependency);
-                if (found == byId.end())
-                {
-                    throw std::runtime_error("missing staged dependency " + dependency.ToString() +
-                        " required by " + entry->m_LogicalPath.ToString());
-                }
+                    const AssetId dependency = entry->m_Dependencies[index++];
+                    const auto found = byId.find(dependency);
+                    if (found == byId.end())
+                    {
+                        throw std::runtime_error("missing staged dependency " + dependency.ToString() +
+                            " required by " + entry->m_LogicalPath.ToString());
+                    }
 
-                const auto [state, inserted] = done.emplace(dependency, false);
-                if (inserted)
-                {
-                    stack.emplace_back(found->second, 0);
-                }
-                else if (!state->second)
-                {
-                    throw std::runtime_error("staged dependency cycle at " + found->second->m_LogicalPath.ToString());
+                    const auto [state, inserted] = done.emplace(dependency, false);
+                    if (inserted)
+                    {
+                        stack.emplace_back(found->second, 0);
+                    }
+                    else if (!state->second)
+                    {
+                        throw std::runtime_error("staged dependency cycle at " + found->second->m_LogicalPath.ToString());
+                    }
                 }
             }
             if (done.size() != byId.size())
-            {
-                throw std::runtime_error("manifest has assets outside the startup scene dependency closure");
-            }
+                throw std::runtime_error("manifest has assets outside the declared scene dependency closures");
         }
 
         bool IsRegularRuntimePath(const fs::path& path, bool directory)
@@ -215,10 +225,10 @@ namespace Ant::Game
             {
             case AssetType::Scene: return version == 2;
             case AssetType::Script: return Ant::Script::IsSupportedScriptProgramVersion(version);
-            case AssetType::StaticMesh:
+            case AssetType::StaticMesh: return version >= 1 && version <= 3;
+            case AssetType::Texture:
             case AssetType::Material: return version == 1 || version == 2;
-            case AssetType::Prefab:
-            case AssetType::Texture: return version == 1;
+            case AssetType::Prefab: return version == 1;
             default: return false;
             }
         }
@@ -356,6 +366,7 @@ namespace Ant::Game
 
     RuntimeManifest ReadRuntimePackage(const fs::path& root)
     {
+        const auto openStart = std::chrono::steady_clock::now();
         const auto descriptorPath = ResolveRuntimeFile(root, RuntimeDescriptorFile);
         auto descriptorText = ReadAssetSourceFile(ToNativeIoPath(descriptorPath));
         if (!descriptorText)
@@ -369,13 +380,43 @@ namespace Ant::Game
         manifest.m_StartupScene = ReadId(Field(descriptor, "StartupScene", ValueType::String));
 
         const RuntimeFile manifestFile = ReadFileEntry(Field(descriptor, "Manifest", ValueType::Object));
-        if (manifestFile.m_Path != RuntimeManifestFile || manifestFile.m_Version != RuntimePackageVersion)
+        if (manifestFile.m_Path != RuntimeManifestFile ||
+            (manifestFile.m_Version != RuntimePackageVersion && manifestFile.m_Version != RuntimeStreamingManifestVersion))
         {
             throw std::runtime_error("invalid runtime manifest path or version");
         }
-        const Value document = ParseJson(ReadPackageFile(root, manifestFile), RuntimeManifestFile);
-        CheckFormat(document, "AntRuntimeManifest");
-        if (document.GetObject().contains("ShaderArtifact"))
+        auto manifestBytes = ReadPackageFile(root, manifestFile);
+        manifest.m_MetadataBytes = descriptorText.GetValue().size() + manifestBytes.size();
+        const Value document = ParseJson(manifestBytes, RuntimeManifestFile);
+        CheckFormat(document, "AntRuntimeManifest", manifestFile.m_Version);
+        const auto& fields = document.GetObject();
+        if (manifestFile.m_Version == RuntimeStreamingManifestVersion)
+        {
+            if (fields.contains("ShaderArtifact"))
+                CheckFields(document, { "Format", "Version", "Executable", "Assets", "ShaderArtifact", "DeferredScenes", "Files" });
+            else
+                CheckFields(document, { "Format", "Version", "Executable", "Assets", "DeferredScenes", "Files" });
+            const auto& roots = Field(document, "DeferredScenes", ValueType::Array).GetArray();
+            const auto& extras = Field(document, "Files", ValueType::Array).GetArray();
+            if (roots.size() > MaxAssetCount || extras.size() > MaxAssetCount)
+                throw std::runtime_error("too many supplementary runtime entries");
+            for (const auto& item : roots) manifest.m_DeferredScenes.push_back(ReadId(item));
+            std::set<std::string> paths;
+            for (const auto& item : extras)
+            {
+                auto file = ReadFileEntry(item);
+                auto key = file.m_Path;
+                std::ranges::transform(key, key.begin(), [](unsigned char c) {
+                    return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : static_cast<char>(c);
+                });
+                if ((!file.m_Path.starts_with("Game/") && !file.m_Path.starts_with("dotnet/")) ||
+                    !paths.insert(key).second)
+                    throw std::runtime_error("invalid or duplicate supplementary stage path " + file.m_Path);
+                (void)ResolveRuntimeFile(root, file.m_Path);
+                manifest.m_Files.push_back(std::move(file));
+            }
+        }
+        else if (fields.contains("ShaderArtifact"))
         {
             CheckFields(document, { "Format", "Version", "Executable", "Assets", "ShaderArtifact" });
         }
@@ -445,7 +486,35 @@ namespace Ant::Game
             manifest.m_Assets.push_back(std::move(entry));
         }
         ValidateClosure(manifest);
+        manifest.m_IndexOpenMicroseconds = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(
+            std::chrono::steady_clock::now() - openStart).count());
         return manifest;
+    }
+
+    void VerifyPrivateManagedRuntime(const fs::path& root, const RuntimeManifest& manifest)
+    {
+        const auto directory = root / "dotnet";
+        std::set<std::string> declared;
+        for (const auto& file : manifest.m_Files)
+        {
+            if (!file.m_Path.starts_with("dotnet/")) continue;
+            declared.insert(file.m_Path);
+            (void)ReadPackageFile(root,file);
+        }
+        if (declared.empty())
+        {
+            if (fs::exists(ToNativeIoPath(directory))) throw std::runtime_error("undeclared private managed runtime");
+            return;
+        }
+        const auto nativeRoot = ToNativeIoPath(root);
+        for (const auto& item : fs::recursive_directory_iterator(ToNativeIoPath(directory)))
+        {
+            if (item.is_directory() && IsRegularRuntimePath(item.path(),true)) continue;
+            auto relative = item.path().lexically_relative(nativeRoot).generic_string();
+            if (!IsRegularRuntimePath(item.path(),false) || !declared.erase(relative))
+                throw std::runtime_error("unverified file in private managed runtime " + relative);
+        }
+        if (!declared.empty()) throw std::runtime_error("incomplete private managed runtime");
     }
 
     std::string WriteRuntimeManifest(const RuntimeManifest& manifest)
@@ -468,10 +537,18 @@ namespace Ant::Game
         }
         Value::Object document{
             { "Format", Value::FromString("AntRuntimeManifest") },
-            { "Version", Value::FromInt64(RuntimePackageVersion) },
+            { "Version", Value::FromInt64(manifest.GetFormatVersion()) },
             { "Executable", WriteFileEntry(manifest.m_Executable) },
             { "Assets", Value::FromArray(std::move(assets)) },
         };
+        if (manifest.GetFormatVersion() == RuntimeStreamingManifestVersion)
+        {
+            Value::Array roots, files;
+            for (const auto id : manifest.m_DeferredScenes) roots.push_back(Value::FromString(id.ToString()));
+            for (const auto& file : manifest.m_Files) files.push_back(WriteFileEntry(file));
+            document.emplace("DeferredScenes", Value::FromArray(std::move(roots)));
+            document.emplace("Files", Value::FromArray(std::move(files)));
+        }
         if (manifest.m_ShaderArtifact)
         {
             document.emplace("ShaderArtifact", WriteFileEntry(*manifest.m_ShaderArtifact));
@@ -479,7 +556,7 @@ namespace Ant::Game
         return Json::Write(Value::FromObject(std::move(document)));
     }
 
-    std::string WriteRuntimeDescriptor(AssetId startupScene, std::string manifestSha256)
+    std::string WriteRuntimeDescriptor(AssetId startupScene, std::string manifestSha256, int manifestVersion)
     {
         return Json::Write(Value::FromObject({
             { "Format", Value::FromString("AntRuntimeProject") },
@@ -488,7 +565,7 @@ namespace Ant::Game
             { "Manifest", WriteFileEntry({
                 .m_Path = std::string(RuntimeManifestFile),
                 .m_Sha256 = std::move(manifestSha256),
-                .m_Version = RuntimePackageVersion }) },
+                .m_Version = manifestVersion }) },
         }));
     }
 

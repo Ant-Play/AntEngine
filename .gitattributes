@@ -7,3 +7,9 @@ Samples/Phase2Gallery/**/*.antmat text eol=lf
 Samples/Phase2Gallery/**/*.antmesh text eol=lf
 Samples/Phase2Gallery/**/*.antmeta text eol=lf
 Samples/Phase2Gallery/**/*.anttex text eol=lf
+Samples/RepairStation/** text=auto eol=lf
+Samples/RepairStation/**/*.bin binary
+Samples/RepairStation/**/*.glb binary
+Samples/RepairStation/**/*.png binary
+Samples/RepairStation/**/*.wav binary
+Samples/RepairStation/**/*.cmd text eol=crlf

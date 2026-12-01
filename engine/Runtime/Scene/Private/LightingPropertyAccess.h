@@ -2,6 +2,7 @@
 #include "DirectionalLightComponent.h"
 #include "PreparedAuthoredPropertyAccess.h"
 #include "SkyLightComponent.h"
+#include "SpotLightComponent.h"
 #include "TypeInfo.h"
 
 namespace Ant::Scene
@@ -53,6 +54,34 @@ namespace Ant::Scene
         }
 
       public:
+        static bool ApplySkyEnvironment(void* object, Ant::Asset::AssetReference&& value,
+                                        const Ant::Reflection::FrozenPropertyIdentity& property,
+                                        std::uint64_t authorization, std::uint64_t association) noexcept
+        {
+            auto* component = PreparedAuthoredPropertyAccess::ClaimComponentAuthorization(
+                object, property, authorization, association);
+            return component && static_cast<SkyLightComponent*>(component)->ApplyEnvironmentReference(
+                std::move(value), true);
+        }
+
+        static void AddPoint(Ant::Reflection::TypeInfo& type)
+        {
+            using C = PointLightComponent;
+            using S = LocalLightSettings;
+            Add<C, S, Ant::Math::LinearColor, &S::m_Color>(type, "Color");
+            Add<C, S, float, &S::m_Intensity>(type, "Intensity");
+            Add<C, S, float, &S::m_Range>(type, "Range");
+            Add<C, S, bool, &S::m_Enabled>(type, "Enabled");
+        }
+
+        static void AddSpot(Ant::Reflection::TypeInfo& type)
+        {
+            using C = SpotLightComponent;
+            using S = LocalLightSettings;
+            Add<C, S, float, &S::m_InnerConeAngle>(type, "InnerConeAngle");
+            Add<C, S, float, &S::m_OuterConeAngle>(type, "OuterConeAngle");
+        }
+
         static void AddDirectional(Ant::Reflection::TypeInfo& type)
         {
             using C = DirectionalLightComponent;

@@ -50,10 +50,11 @@ namespace Ant::Editor
     SceneCaptureResult EditorSceneDocument::Impl::CaptureWithPrefabInstances() const
     {
         auto captured = CaptureSceneDocument(m_Context.GetWorld(), m_SceneId, Services());
-        if (!captured || !m_Snapshot || m_Snapshot->m_PrefabInstances.empty())
+        const auto* snapshot = Snapshot();
+        if (!captured || !snapshot || snapshot->m_PrefabInstances.empty())
             return captured;
         Document draft = captured.GetValue().GetDocument();
-        draft.m_PrefabInstances = m_Snapshot->m_PrefabInstances;
+        draft.m_PrefabInstances = snapshot->m_PrefabInstances;
         return ValidateSceneDocument(std::move(draft), Services());
     }
 
@@ -65,7 +66,11 @@ namespace Ant::Editor
             return true;
         const auto& world = m_Context.GetWorld();
         if (m_WorldRevision == world.GetMutationRevision())
+        {
+            if (m_ImageInvalid)
+                return m_ContentVersion != m_CleanVersion;
             return m_ImageDigest != *m_CleanDigest;
+        }
         auto captured = CaptureWithPrefabInstances();
         if (!captured)
             return true;
@@ -80,6 +85,9 @@ namespace Ant::Editor
         auto& world = m_Context.GetWorld();
         if (m_WorldRevision == world.GetMutationRevision())
             return Ant::Status::Success();
+        const auto image = EnsureImage();
+        if (!image)
+            return image;
         auto captured = CaptureWithPrefabInstances();
         if (!captured)
             return Ant::Status::Failure(DescribeSceneFailure(captured.GetError()));
@@ -95,6 +103,7 @@ namespace Ant::Editor
                 return valid;
             ClearHistory();
             AcceptImage(encoded.GetValue(), captured.GetValue().GetDocumentSnapshot());
+            m_ContentVersion = ++m_NextContentVersion;
         }
         m_WorldRevision = world.GetMutationRevision();
         return Ant::Status::Success();
@@ -106,17 +115,20 @@ namespace Ant::Editor
         m_Image.swap(bytes);
         m_ImageDigest = Ant::IO::AtomicFileWriter::ComputeFingerprint(m_Image);
         m_Snapshot = std::move(snapshot);
+        m_Working.reset();
+        m_Index.reset();
+        m_ImageInvalid = false;
     }
 
     std::size_t EditorSceneDocument::Impl::Change::Cost() const noexcept
     {
         std::size_t asset = 0;
         if (m_Prefab)
-            asset = m_Prefab->m_Before->capacity() + m_Prefab->m_After.capacity() +
+            asset = (m_Prefab->m_Before ? m_Prefab->m_Before->capacity() : 0) + m_Prefab->m_After.capacity() +
                     m_Prefab->m_Asset.GetPath().capacity() +
                     m_Prefab->m_Path.native().capacity() * sizeof(std::filesystem::path::value_type);
         return sizeof(Change) + m_Removed.capacity() + m_Inserted.capacity() +
-               m_Property.m_Name.capacity() + asset;
+               m_Property.m_Name.capacity() + asset + (m_Actor ? m_Actor->m_Bytes : 0);
     }
 
     Ant::Status EditorSceneDocument::Impl::ApplyToWorld(Validated&& validated,
@@ -236,6 +248,9 @@ namespace Ant::Editor
 
     void EditorSceneDocument::Impl::AppendHistory(Ant::UniquePtr<Change> change) noexcept
     {
+        change->m_VersionBefore = m_ContentVersion;
+        change->m_VersionAfter = ++m_NextContentVersion;
+        m_ContentVersion = change->m_VersionAfter;
         while (m_History.size() > m_Cursor)
         {
             m_HistoryBytes -= m_History.back()->Cost();
@@ -259,13 +274,23 @@ namespace Ant::Editor
         const auto synced = SyncExternalChanges();
         if (!synced)
             return synced;
-        Document draft = *m_Snapshot;
+        const auto image = EnsureImage();
+        if (!image)
+            return image;
+        Document draft;
+        {
+            EditTimer timer(m_Timing.m_DocumentCopyMs);
+            draft = *Snapshot();
+        }
         const Id before = Selection();
         Id after = before;
         const auto changed = edit(draft, after);
         if (!changed)
             return changed;
-        auto validated = ValidateSceneDocument(std::move(draft), Services());
+        auto validated = [&] {
+            EditTimer timer(m_Timing.m_ValidationMs);
+            return ValidateSceneDocument(std::move(draft), Services());
+        }();
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto written = WriteSceneDocument(validated.GetValue());
@@ -289,8 +314,11 @@ namespace Ant::Editor
             change->m_Prefab = std::move(prefab);
         if (change->Cost() > MaxHistoryBytes)
             return Ant::Status::Failure("the change exceeds the document undo memory budget");
-        const auto result = ApplyToWorld(std::move(validated.GetValue()), next, change->m_Property,
-            writesAsset ? &*change->m_Prefab : prefab ? &*prefab : nullptr);
+        const auto result = [&] {
+            EditTimer timer(m_Timing.m_WorldPublicationMs);
+            return ApplyToWorld(std::move(validated.GetValue()), next, change->m_Property,
+                writesAsset ? &*change->m_Prefab : prefab ? &*prefab : nullptr);
+        }();
         if (!result)
             return result;
 
@@ -303,6 +331,7 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::Impl::Replay(bool redo)
     {
+        m_Timing = {};
         if (m_Group)
             return Ant::Status::Failure("finish the active transaction first");
         const auto synced = SyncExternalChanges();
@@ -311,6 +340,22 @@ namespace Ant::Editor
         if (redo ? m_Cursor == m_History.size() : m_Cursor == 0)
             return Ant::Status::Failure(redo ? "nothing to redo" : "nothing to undo");
         const auto& change = *m_History[redo ? m_Cursor : m_Cursor - 1];
+        if (change.m_Actor)
+        {
+            const auto source = ValidateActorPatchSource(*change.m_Actor);
+            if (!source)
+                return source;
+            const auto applied = ApplyActorPatch(*change.m_Actor, redo == change.m_Actor->m_Insert);
+            if (!applied)
+                return applied;
+            m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
+            m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
+            RestoreSelection(redo ? change.m_SelectionAfter : change.m_SelectionBefore);
+            return Ant::Status::Success();
+        }
+        const auto image = EnsureImage();
+        if (!image)
+            return image;
         const auto& expected = redo ? change.m_Removed : change.m_Inserted;
         const auto& replacement = redo ? change.m_Inserted : change.m_Removed;
         if (change.m_Offset > m_Image.size() ||
@@ -327,6 +372,7 @@ namespace Ant::Editor
         if (!result)
             return result;
         m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
+        m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
         AcceptImage(candidate, std::move(snapshot));
         RestoreSelection(redo ? change.m_SelectionAfter : change.m_SelectionBefore);
         return Ant::Status::Success();

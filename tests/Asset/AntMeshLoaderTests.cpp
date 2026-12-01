@@ -171,7 +171,7 @@ TEST_CASE("AntMesh loader rejects missing or invalid header version", "[Asset][A
 
     SECTION("unsupported version")
     {
-        std::istringstream input("ANTMESH 3\npositions 0\nindices 0\nend\n");
+        std::istringstream input("ANTMESH 4\npositions 0\nindices 0\nend\n");
 
         const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
 

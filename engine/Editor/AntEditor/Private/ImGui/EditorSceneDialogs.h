@@ -14,7 +14,7 @@ namespace Ant::Editor
     class EditorSceneDialogs final
     {
     public:
-        enum class Intent { None, New, Open, Reopen, Recover, Close, PlayAfterSave };
+        enum class Intent { None, New, Open, NewProject, Reopen, Recover, Close, PlayAfterSave };
         enum class Prompt { None, OpenPath, SavePath, Changes, OfferRecovery, Error };
 
         explicit EditorSceneDialogs(EditorContext& context) : m_Context(context) {}
@@ -73,6 +73,20 @@ namespace Ant::Editor
             return std::exchange(m_PlayRequest, std::nullopt);
         }
 
+        void CancelScenePlay()
+        {
+            if (m_PlayStatus.m_Phase == EditorScenePlayPhase::Queued)
+            {
+                m_PlayRequest.reset();
+                m_PlayStatus.m_Phase = EditorScenePlayPhase::Canceled;
+                m_PlayStatus.m_Message = "Play canceled before cooking";
+            }
+            else if (m_PlayStatus.m_Phase == EditorScenePlayPhase::Cooking || m_PlayStatus.m_Phase == EditorScenePlayPhase::Running)
+                m_PlayCancel = true;
+        }
+
+        [[nodiscard]] bool TakeScenePlayCancel() noexcept { return std::exchange(m_PlayCancel, false); }
+
         void SetScenePlayStatus(EditorScenePlayStatus status)
         {
             m_PlayStatus = std::move(status);
@@ -110,6 +124,13 @@ namespace Ant::Editor
                 return;
             }
             m_Intent = Intent::Open;
+            m_OpenPath = std::move(path);
+            ConfirmOrContinue();
+        }
+
+        void CreateProject(std::filesystem::path path)
+        {
+            m_Intent = Intent::NewProject;
             m_OpenPath = std::move(path);
             ConfirmOrContinue();
         }
@@ -179,6 +200,7 @@ namespace Ant::Editor
             {
             case Intent::New: Report(doc.New(discard)); break;
             case Intent::Open: Report(doc.Open(m_OpenPath, discard)); break;
+            case Intent::NewProject: Report(m_Context.CreateProject(m_OpenPath, discard)); break;
             case Intent::Reopen: Report(doc.Reopen(discard)); break;
             case Intent::Recover: Report(doc.Recover(discard)); break;
             case Intent::Close:
@@ -206,8 +228,9 @@ namespace Ant::Editor
                 m_PlayStatus = { EditorScenePlayPhase::Failed, scene.GetErrorMessage() };
                 return;
             }
-            m_PlayRequest.emplace(EditorScenePlayRequest{ project.GetProjectFile(), scene.m_Path });
-            m_PlayStatus = { EditorScenePlayPhase::Queued, "Scene queued for cooking" };
+            const auto task = Ant::Guid::NewGuid();
+            m_PlayRequest.emplace(EditorScenePlayRequest{ project.GetProjectFile(), scene.m_Path, task });
+            m_PlayStatus = { EditorScenePlayPhase::Queued, "Scene queued for cooking", task };
         }
 
         EditorContext& m_Context;
@@ -218,5 +241,6 @@ namespace Ant::Editor
         std::optional<bool> m_CloseDecision;
         std::optional<EditorScenePlayRequest> m_PlayRequest;
         EditorScenePlayStatus m_PlayStatus;
+        bool m_PlayCancel = false;
     };
 }

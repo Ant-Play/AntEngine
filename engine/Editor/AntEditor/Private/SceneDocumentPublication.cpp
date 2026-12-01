@@ -85,6 +85,28 @@ namespace Ant::Editor
         };
     } // namespace
 
+    Ant::Result<Ant::Scene::PreparedWorldReplacement, std::string> PrepareSceneInWorld(
+        Ant::Serialization::ValidatedSceneDocument&& document,
+        Ant::Serialization::SceneValidationServices services,
+        std::span<const Ant::Asset::AssetAcquisitionRecord> dependencies,
+        Ant::Scene::World& destination)
+    {
+        using Result = Ant::Result<Ant::Scene::PreparedWorldReplacement, std::string>;
+        auto staged = Ant::Serialization::InstantiateSceneDocument(std::move(document), services);
+        if (!staged)
+            return Result::Failure(DescribeSceneFailure(staged.GetError()));
+        BindRenderAssets enrichment(dependencies);
+        auto enriched = staged.GetValue().Enrich(enrichment);
+        if (!enriched)
+            return Result::Failure(DescribeSceneFailure(enriched.GetError()));
+        auto valid = Ant::Serialization::ValidateResolvedStagingScene(staged.GetValue(), services);
+        if (!valid)
+            return Result::Failure(DescribeSceneFailure(valid.GetError()));
+        auto replacement = Ant::Serialization::PrepareSceneReplacement(std::move(staged.GetValue()), destination);
+        return replacement ? Result::Success(std::move(replacement.GetValue()))
+                           : Result::Failure(DescribeSceneFailure(replacement.GetError()));
+    }
+
     SceneDocumentPublication::Result SceneDocumentPublication::Prepare(
         EditorContext& context, Ant::Asset::AssetAcquisitionLedger& ledger,
         Ant::Serialization::ValidatedSceneDocument&& document, std::string_view bytes,
@@ -103,20 +125,9 @@ namespace Ant::Editor
         auto prepareWorld = [&](std::span<const AssetAcquisitionRecord> deps) -> Ant::Status {
             if (!replaceWorld)
                 return Ant::Status::Success();
-            auto staged = InstantiateSceneDocument(std::move(document), services);
-            if (!staged)
-                return Ant::Status::Failure(DescribeSceneFailure(staged.GetError()));
-            BindRenderAssets enrichment(deps);
-            auto enriched = staged.GetValue().Enrich(enrichment);
-            if (!enriched)
-                return Ant::Status::Failure(DescribeSceneFailure(enriched.GetError()));
-            auto valid = ValidateResolvedStagingScene(staged.GetValue(), services);
-            if (!valid)
-                return Ant::Status::Failure(DescribeSceneFailure(valid.GetError()));
-            auto replacement =
-                PrepareSceneReplacement(std::move(staged.GetValue()), context.GetWorld());
+            auto replacement = PrepareSceneInWorld(std::move(document), services, deps, context.GetWorld());
             if (!replacement)
-                return Ant::Status::Failure(DescribeSceneFailure(replacement.GetError()));
+                return Ant::Status::Failure(replacement.GetError());
             auto permit =
                 context.GetWorld().PreflightPreparedReplacement(std::move(replacement.GetValue()));
             if (!permit)

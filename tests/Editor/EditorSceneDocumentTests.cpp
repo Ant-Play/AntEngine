@@ -7,6 +7,7 @@
 #include "SkyLightComponent.h"
 #include "SceneComponent.h"
 #include "SceneDocument.h"
+#include "ScriptComponent.h"
 #include "StaticMeshComponent.h"
 
 #include <catch_amalgamated.hpp>
@@ -72,6 +73,8 @@ TEST_CASE("Saved scene play uses the active savepoint and Save and Play saves fi
     CHECK_FALSE(dialogs.RequestScenePlay(EditorScenePlayAction::SaveAndPlay));
     const auto savedPlay = dialogs.TakeScenePlayRequest();
     REQUIRE(savedPlay);
+    CHECK_FALSE(savedPlay->m_TaskId.IsZero());
+    CHECK(savedPlay->m_TaskId == dialogs.GetScenePlayStatus().m_TaskId);
     CHECK(fs::equivalent(savedPlay->m_ProjectFile, fixture.file));
     CHECK(savedPlay->m_Scene.ToString() == "asset://Game/Scenes/Startup.antscene");
     CHECK(doc.IsDirty());
@@ -87,6 +90,22 @@ TEST_CASE("Saved scene play uses the active savepoint and Save and Play saves fi
     CHECK_FALSE(doc.IsDirty());
     CHECK(ReadFile(fixture.startup).find("Edited before play") != std::string::npos);
     CHECK(dialogs.TakeScenePlayRequest().has_value());
+}
+
+TEST_CASE("A queued staged Play task can be canceled before launching Cook", "[Editor][Play][M21]")
+{
+    using namespace Ant::Editor;
+    DocumentProject fixture;
+    Succeeds(fixture.context.GetDocument().OpenStartup());
+    EditorSceneDialogs dialogs(fixture.context);
+    REQUIRE(dialogs.RequestScenePlay(EditorScenePlayAction::PlaySaved));
+    const auto task = dialogs.GetScenePlayStatus().m_TaskId;
+    REQUIRE_FALSE(task.IsZero());
+    dialogs.CancelScenePlay();
+    CHECK(dialogs.GetScenePlayStatus().m_TaskId == task);
+    CHECK(dialogs.GetScenePlayStatus().m_Phase == EditorScenePlayPhase::Canceled);
+    CHECK_FALSE(dialogs.TakeScenePlayRequest());
+    CHECK_FALSE(dialogs.TakeScenePlayCancel());
 }
 
 TEST_CASE("Save and Play waits for a successful Save As and respects cancellation", "[Editor][Play]")
@@ -121,6 +140,116 @@ TEST_CASE("Save and Play waits for a successful Save As and respects cancellatio
     CHECK(request->m_Scene.ToString() == "asset://Game/Scenes/SavedForPlay.antscene");
     CHECK(fs::is_regular_file(doc.GetPath()));
     CHECK_FALSE(doc.IsDirty());
+}
+
+TEST_CASE("Viewport Play simulates unsaved edits in an isolated world and steps once while paused",
+          "[Editor][Play][M21]")
+{
+    using namespace Ant;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto saved = ReadFile(fixture.startup);
+    fs::create_directory(fixture.root / "Content/Scripts");
+    std::ofstream(fixture.root / "Content/Scripts/Motion.antscript")
+        << "AntScript 1\nTick MoveRootPerSecond 60 0 0\n";
+    REQUIRE(context.RescanProject().IsValid());
+    Succeeds(doc.CreateActor("Unsaved mover"));
+    const auto id = doc.GetSelectedActorId();
+    Succeeds(doc.AddComponent(id, "ScriptComponent"));
+    const auto* author = context.GetWorld().GetSceneObjectRegistry().ResolveActor(id).m_Actor;
+    REQUIRE(author);
+    const auto* script = author->GetComponent<Script::ScriptComponent>();
+    REQUIRE(script);
+    Succeeds(doc.SetProperty(script->GetSceneObjectId(), "ScriptName",
+        Reflection::PropertyValue::FromString("asset://Game/Scripts/Motion.antscript")));
+    const auto start = context.GetWorld().GetSceneObjectRegistry().ResolveActor(id).m_Actor->GetActorLocation();
+    Succeeds(context.Play());
+    REQUIRE(&context.GetViewportWorld() != &context.GetWorld());
+    const auto getLocation = [&] {
+        const auto* mover = context.GetViewportWorld().GetSceneObjectRegistry().ResolveActor(id).m_Actor;
+        REQUIRE(mover);
+        return mover->GetActorLocation();
+    };
+    context.PausePlay(true);
+    Succeeds(context.TickPlay(0.25));
+    CHECK(getLocation().Equals(start, 1e-12));
+    context.StepPlay();
+    Succeeds(context.TickPlay(0.25));
+    CHECK_THAT(getLocation().X() - start.X(), Catch::Matchers::WithinAbs(1.0, 1e-6));
+    Succeeds(context.TickPlay(0.25));
+    CHECK_THAT(getLocation().X() - start.X(), Catch::Matchers::WithinAbs(1.0, 1e-6));
+
+    context.StopPlay();
+    Succeeds(context.TickPlay(0.0));
+    CHECK(&context.GetViewportWorld() == &context.GetWorld());
+    CHECK(getLocation().Equals(start, 1e-12));
+    CHECK(doc.GetSelectedActorId() == id);
+    CHECK(doc.IsDirty());
+    CHECK(doc.CanUndo());
+    CHECK(ReadFile(fixture.startup) == saved);
+}
+
+TEST_CASE("Repeated mesh prefabs retain unrelated actors, bindings, and last-use dependencies",
+          "[Editor][Prefab][M17]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto source = doc.GetSelectedActorId();
+    const auto path = fixture.root / "Content/Shared.antprefab";
+    Succeeds(doc.CreatePrefab(path, source));
+    const auto logical = AssetPath::Parse("asset://Game/Shared.antprefab").GetValue();
+    const auto* asset = context.GetAssetRegistry().FindByPath(logical);
+    REQUIRE(asset);
+    const auto reference = AssetReference::FromIdAndPath(asset->m_Id, logical, AssetType::Prefab);
+    Succeeds(doc.PlacePrefab(reference));
+    const auto first = doc.GetSelectedActorId();
+    const auto& objects = context.GetWorld().GetSceneObjectRegistry();
+    const auto* survivor = objects.ResolveActor(first).m_Actor;
+    REQUIRE(survivor);
+    const auto prefabHandle = context.GetAssetManager().FindLoadedHandle(logical);
+    REQUIRE(prefabHandle.IsValid());
+    const auto count = context.GetAssetManager().GetReferenceCountForTesting(prefabHandle);
+
+    Succeeds(doc.PlacePrefab(reference));
+    const auto second = doc.GetSelectedActorId();
+    CHECK(objects.ResolveActor(first).m_Actor == survivor);
+    const auto* secondActor = objects.ResolveActor(second).m_Actor;
+    REQUIRE(secondActor);
+    REQUIRE(secondActor->GetRootComponent());
+    const auto component = secondActor->GetRootComponent()->GetSceneObjectId();
+    CHECK(context.GetAssetManager().GetReferenceCountForTesting(prefabHandle) == count);
+    Succeeds(doc.DeleteActor(second));
+    CHECK(objects.ResolveActor(first).m_Actor == survivor);
+    const auto original = ReadFile(path);
+    std::ofstream(path, std::ios::binary | std::ios::app) << ' ';
+    REQUIRE_FALSE(doc.Undo());
+    CHECK_FALSE(objects.ResolveActor(second).IsResolved());
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << original;
+    Succeeds(doc.Undo());
+    CHECK(objects.ResolveActor(first).m_Actor == survivor);
+    const auto* restored = dynamic_cast<const Scene::StaticMeshComponent*>(objects.ResolveComponent(component).m_Component);
+    REQUIRE(restored);
+    REQUIRE(context.GetAssetManager().ResolveStaticMesh(restored->GetLoadedStaticMeshHandle()));
+    REQUIRE(context.GetAssetManager().ResolveMaterial(restored->GetLoadedMaterialHandle()));
+    const auto preview = doc.PreviewPrefabRefresh(second);
+    REQUIRE(preview);
+    CHECK(preview.GetValue().m_BlockingError.empty());
+    REQUIRE(preview.GetValue().m_TemplateFingerprint.size() == 64);
+    std::ofstream(path, std::ios::binary | std::ios::app) << ' ';
+    CHECK_FALSE(doc.RefreshPrefab(second, preview.GetValue().m_TemplateFingerprint));
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << original;
+    Succeeds(doc.DeleteActor(second));
+    Succeeds(doc.DeleteActor(first));
+    CHECK_FALSE(context.GetAssetManager().FindLoadedHandle(logical).IsValid());
+    Succeeds(doc.Undo());
+    CHECK(objects.ResolveActor(first).IsResolved());
+    CHECK(context.GetAssetManager().FindLoadedHandle(logical).IsValid());
 }
 
 TEST_CASE("Lighting controls round-trip and older scene-v2 lights get opt-in defaults", "[Editor][Lighting][M15]")
@@ -209,6 +338,28 @@ TEST_CASE("Editor document preserves authored identity, selection, history and d
     REQUIRE(world.GetSceneObjectRegistry().ResolveActor(id).m_Actor->GetDebugLabel() == "Renamed");
     Succeeds(document.Save());
     CHECK(ReadFile(fixture.startup) == bytes);
+}
+
+TEST_CASE("Reopen of an unchanged savepoint replaces the World and retains owned asset handles",
+          "[Editor][Document][M17]")
+{
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto actor = doc.GetSelectedActorId();
+    const auto oldHandle = context.GetSelection().GetSelectedActor();
+    const auto sceneId = doc.GetSceneId();
+    const auto assetRevision = context.GetAssetManager().GetMutationRevision();
+
+    Succeeds(doc.Reopen());
+    CHECK(doc.GetSceneId() == sceneId);
+    CHECK(doc.GetSelectedActorId() == actor);
+    CHECK_FALSE(doc.IsDirty());
+    CHECK_FALSE(doc.CanUndo());
+    CHECK(context.GetWorld().ResolveActor(oldHandle) == nullptr);
+    CHECK(context.GetWorld().GetSceneObjectRegistry().ResolveActor(actor).IsResolved());
+    CHECK(context.GetAssetManager().GetMutationRevision() == assetRevision);
 }
 
 TEST_CASE("Structural commands retain references through undo, redo and Save As forks",

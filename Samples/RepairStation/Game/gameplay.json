@@ -1,0 +1,866 @@
+{
+  "version": 1,
+  "assembly": "Game/RepairStation.Game.dll",
+  "saveSlot": "RepairStation",
+  "scenes": [
+    {
+      "id": "2fc44ecb-11e8-5778-907b-0e82c9c96779",
+      "player": "55b70854-b701-5e8c-808d-1ab5d1a29364",
+      "camera": "f1d18023-c94b-5a3d-9b9d-63b61ebc2885",
+      "yaw": 0,
+      "pitch": 0,
+      "speed": 2.8,
+      "eyeHeight": 1.58,
+      "height": 1.8,
+      "radius": 0.26,
+      "stepHeight": 0.34,
+      "interactionDistance": 2.4,
+      "colliders": [
+        {
+          "actor": "262d29e4-3c21-5835-9a93-8e74eaa08b4b",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            16.5,
+            3.0,
+            0.1
+          ]
+        },
+        {
+          "actor": "f850526c-5c97-565c-8495-f82c25224334",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            4.045,
+            1.0750000000000002,
+            0.1
+          ]
+        },
+        {
+          "actor": "1fff81a7-e002-5a23-b2c0-cfc0358aa9e7",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            16.5,
+            0.2,
+            1.57
+          ]
+        },
+        {
+          "actor": "94f48a36-efdd-598d-8922-d8419235ef96",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            3.225,
+            0.2,
+            1.57
+          ]
+        },
+        {
+          "actor": "e20bbf89-3fcd-559a-b510-d29c36c91563",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            9.23,
+            0.2,
+            1.57
+          ]
+        },
+        {
+          "actor": "bfe44e95-a778-540c-be1b-d556743eacf4",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            4.045,
+            0.2,
+            1.57
+          ]
+        },
+        {
+          "actor": "c214c825-92ba-5a4c-a1b9-7cdb42e94f8b",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.0750000000000002,
+            1.57
+          ]
+        },
+        {
+          "actor": "bdd68e99-b964-56b7-b482-57f7e8b6608a",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.0750000000000002,
+            1.57
+          ]
+        },
+        {
+          "actor": "e96d761d-d07d-5fd4-99fc-71d829e34ce8",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            3.0,
+            1.57
+          ]
+        },
+        {
+          "actor": "4b57e72d-d6b2-57c2-8a2b-deebd141ee79",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            3.0,
+            1.57
+          ]
+        },
+        {
+          "actor": "224cb087-518a-54ca-ab0d-a2f40c4a5981",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.155,
+            1.57
+          ]
+        },
+        {
+          "actor": "0cc7bc90-a050-5191-8bd5-01b1e1c81ed5",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.155,
+            1.57
+          ]
+        },
+        {
+          "actor": "088121ec-c816-5f45-8f6e-2c21a0917b57",
+          "kind": "block",
+          "center": [
+            0,
+            0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "a7e26d5e-dd7f-5634-92d0-c0c60fc28f61",
+          "kind": "block",
+          "center": [
+            0,
+            -0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "c7891422-998c-51eb-a08d-21cc6301d56e",
+          "kind": "block",
+          "center": [
+            0,
+            0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "737ed2d1-cbaf-59b4-8d17-ed5da0db047d",
+          "kind": "interact",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.4,
+            0.36,
+            0.5
+          ]
+        },
+        {
+          "actor": "d8a8f31e-cf40-5a60-992a-784c8f4b46d3",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            0.74,
+            1.42
+          ]
+        },
+        {
+          "actor": "d8a8f31e-cf40-5a60-992a-784c8f4b46d3",
+          "kind": "interact",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.32,
+            0.79,
+            1.42
+          ]
+        },
+        {
+          "actor": "3e82adfd-f30d-580e-92be-2f4e2f35475f",
+          "kind": "trigger",
+          "center": [
+            0,
+            0,
+            1.4
+          ],
+          "halfExtents": [
+            0.38,
+            2.5,
+            1.4
+          ]
+        },
+        {
+          "actor": "f165328e-0e4a-5dfc-8f5e-233a92bf89c4",
+          "kind": "trigger",
+          "center": [
+            0,
+            0,
+            1.4
+          ],
+          "halfExtents": [
+            0.6,
+            2.65,
+            1.4
+          ]
+        },
+        {
+          "actor": "a7e26d5e-dd7f-5634-92d0-c0c60fc28f61",
+          "kind": "interact",
+          "center": [
+            0,
+            -0.525,
+            0.545
+          ],
+          "halfExtents": [
+            0.34,
+            0.09,
+            0.23
+          ]
+        },
+        {
+          "actor": "c7891422-998c-51eb-a08d-21cc6301d56e",
+          "kind": "interact",
+          "center": [
+            0,
+            0.525,
+            0.545
+          ],
+          "halfExtents": [
+            0.34,
+            0.09,
+            0.23
+          ]
+        }
+      ],
+      "components": [
+        {
+          "actor": "737ed2d1-cbaf-59b4-8d17-ed5da0db047d",
+          "type": "RepairStation.Part",
+          "args": {
+            "prompt": "按 E 取下备用熔芯"
+          }
+        },
+        {
+          "actor": "d8a8f31e-cf40-5a60-992a-784c8f4b46d3",
+          "type": "RepairStation.Door",
+          "args": {
+            "requires": "737ed2d1-cbaf-59b4-8d17-ed5da0db047d",
+            "prompt": "按 E 复位门锁",
+            "blockedPrompt": "门锁断电。查找通道内的备用模块。",
+            "openZ": 3.1
+          }
+        },
+        {
+          "actor": "3e82adfd-f30d-580e-92be-2f4e2f35475f",
+          "type": "RepairStation.Checkpoint",
+          "args": {
+            "onEnter": true,
+            "prefetch": "c171c481-8506-5208-a7d7-14961fce716d"
+          }
+        },
+        {
+          "actor": "a7e26d5e-dd7f-5634-92d0-c0c60fc28f61",
+          "type": "RepairStation.ServicePanel",
+          "args": {
+            "stateKey": "service/panel-grid",
+            "requiresState": [],
+            "prompt": "按 E 恢复配电母线",
+            "blockedPrompt": "上游工序尚未完成。沿着青色检修灯检查上一台设备。",
+            "successPrompt": "总闸已并网",
+            "notice": "母线电压稳定。前行检查紧急卸压阀。"
+          }
+        },
+        {
+          "actor": "c7891422-998c-51eb-a08d-21cc6301d56e",
+          "type": "RepairStation.ServicePanel",
+          "args": {
+            "stateKey": "service/panel-thermal",
+            "requiresState": [
+              "service/panel-grid"
+            ],
+            "prompt": "按 E 校准卸压阀",
+            "blockedPrompt": "上游工序尚未完成。沿着青色检修灯检查上一台设备。",
+            "successPrompt": "卸压阀已校准",
+            "notice": "气锁热端已释放。涡轮区可以接收冷却液。"
+          }
+        },
+        {
+          "actor": "f165328e-0e4a-5dfc-8f5e-233a92bf89c4",
+          "type": "RepairStation.Exit",
+          "args": {
+            "requires": "737ed2d1-cbaf-59b4-8d17-ed5da0db047d",
+            "onEnter": true,
+            "target": "c171c481-8506-5208-a7d7-14961fce716d"
+          }
+        }
+      ]
+    },
+    {
+      "id": "c171c481-8506-5208-a7d7-14961fce716d",
+      "player": "d04d5af0-3fa1-575a-860b-17880f31909c",
+      "camera": "ce1969c2-5ee9-505f-b561-ffbd18f1ac39",
+      "yaw": 0,
+      "pitch": 0,
+      "speed": 2.8,
+      "eyeHeight": 1.58,
+      "height": 1.8,
+      "radius": 0.26,
+      "stepHeight": 0.34,
+      "interactionDistance": 2.4,
+      "colliders": [
+        {
+          "actor": "3262b0ae-4327-5b0b-9521-2fdba4bd522d",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            21.0,
+            4.15,
+            0.1
+          ]
+        },
+        {
+          "actor": "1cb5578e-40b3-5d31-9858-080106d8f004",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            6.0,
+            1.25,
+            0.1
+          ]
+        },
+        {
+          "actor": "9ef9d39c-6137-5db4-8e46-ed7cff3a7b21",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            21.0,
+            0.2,
+            2.34
+          ]
+        },
+        {
+          "actor": "18da1b66-cc08-5b0d-83ea-8e1a4bed4c7f",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            12.5,
+            0.2,
+            2.34
+          ]
+        },
+        {
+          "actor": "a32f7036-f96f-5fce-a4a0-30e2d9da99f3",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            2.5,
+            0.2,
+            2.34
+          ]
+        },
+        {
+          "actor": "b7f366a7-adeb-5194-a165-701ff0685193",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            6.0,
+            0.2,
+            2.34
+          ]
+        },
+        {
+          "actor": "806533c2-d77c-5ec2-9dbf-d3f0ab74da1f",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.25,
+            2.34
+          ]
+        },
+        {
+          "actor": "57cf354d-9619-59ff-b1d3-bdefec2803ca",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.25,
+            2.34
+          ]
+        },
+        {
+          "actor": "d4be0ea1-4fcb-580f-aab7-d0928f697fb4",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            4.15,
+            2.34
+          ]
+        },
+        {
+          "actor": "37a538f6-f517-557d-99b2-7b395774d270",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            4.15,
+            2.34
+          ]
+        },
+        {
+          "actor": "2f3a4589-fbbe-5130-a69e-43595e60ef3c",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.7300000000000002,
+            2.34
+          ]
+        },
+        {
+          "actor": "2e2cc40c-c0c8-5a74-9274-9a4162f72b8a",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            1.7300000000000002,
+            2.34
+          ]
+        },
+        {
+          "actor": "77df5dcf-2338-5523-b020-d4189998284d",
+          "kind": "block",
+          "center": [
+            0,
+            0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "11f75cd0-32de-5e0f-992f-140752732f0d",
+          "kind": "block",
+          "center": [
+            0,
+            -0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "229fef8f-4ca5-5751-80b2-89329bc46aa3",
+          "kind": "block",
+          "center": [
+            0,
+            -0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "8bcf0428-94a1-5f47-bfcc-5b26b53511d9",
+          "kind": "block",
+          "center": [
+            0,
+            0.0555,
+            -0.015
+          ],
+          "halfExtents": [
+            0.56,
+            0.4355,
+            0.96
+          ]
+        },
+        {
+          "actor": "b0b37e21-046b-5938-b5c3-558e35d4ce13",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.86,
+            1.08,
+            1.05
+          ]
+        },
+        {
+          "actor": "bbabfdfd-a5a9-58cf-b5c6-f26faab09b51",
+          "kind": "interact",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.4,
+            0.36,
+            0.5
+          ]
+        },
+        {
+          "actor": "e47fb5ab-55b9-5deb-b6c2-1c46d6b4db11",
+          "kind": "block",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.2,
+            0.74,
+            1.42
+          ]
+        },
+        {
+          "actor": "e47fb5ab-55b9-5deb-b6c2-1c46d6b4db11",
+          "kind": "interact",
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            0.32,
+            0.79,
+            1.42
+          ]
+        },
+        {
+          "actor": "bb536b80-c8b1-57b7-a45a-4ea7d9875377",
+          "kind": "trigger",
+          "center": [
+            0,
+            0,
+            1.4
+          ],
+          "halfExtents": [
+            0.38,
+            2.5,
+            1.4
+          ]
+        },
+        {
+          "actor": "2503c23d-02f7-508f-8e02-9c9b196a3cd3",
+          "kind": "trigger",
+          "center": [
+            0,
+            0,
+            1.4
+          ],
+          "halfExtents": [
+            0.6,
+            2.65,
+            1.4
+          ]
+        },
+        {
+          "actor": "11f75cd0-32de-5e0f-992f-140752732f0d",
+          "kind": "interact",
+          "center": [
+            0,
+            -0.525,
+            0.545
+          ],
+          "halfExtents": [
+            0.34,
+            0.09,
+            0.23
+          ]
+        },
+        {
+          "actor": "229fef8f-4ca5-5751-80b2-89329bc46aa3",
+          "kind": "interact",
+          "center": [
+            0,
+            -0.525,
+            0.545
+          ],
+          "halfExtents": [
+            0.34,
+            0.09,
+            0.23
+          ]
+        },
+        {
+          "actor": "8bcf0428-94a1-5f47-bfcc-5b26b53511d9",
+          "kind": "interact",
+          "center": [
+            0,
+            0.525,
+            0.545
+          ],
+          "halfExtents": [
+            0.34,
+            0.09,
+            0.23
+          ]
+        },
+        {
+          "actor": "081b0ad1-40c7-59ce-92b3-afab5724a95d",
+          "kind": "interact",
+          "center": [
+            0,
+            0,
+            0.74
+          ],
+          "halfExtents": [
+            0.65,
+            0.62,
+            0.48
+          ]
+        }
+      ],
+      "components": [
+        {
+          "actor": "bbabfdfd-a5a9-58cf-b5c6-f26faab09b51",
+          "type": "RepairStation.Part",
+          "args": {
+            "prompt": "按 E 拾取励磁模块"
+          }
+        },
+        {
+          "actor": "e47fb5ab-55b9-5deb-b6c2-1c46d6b4db11",
+          "type": "RepairStation.Door",
+          "args": {
+            "requires": "bbabfdfd-a5a9-58cf-b5c6-f26faab09b51",
+            "prompt": "按 E 复位门锁",
+            "blockedPrompt": "门锁断电。查找通道内的备用模块。",
+            "openZ": 3.1
+          }
+        },
+        {
+          "actor": "bb536b80-c8b1-57b7-a45a-4ea7d9875377",
+          "type": "RepairStation.Checkpoint",
+          "args": {
+            "onEnter": true
+          }
+        },
+        {
+          "actor": "11f75cd0-32de-5e0f-992f-140752732f0d",
+          "type": "RepairStation.ServicePanel",
+          "args": {
+            "stateKey": "service/panel-regulator",
+            "requiresState": [
+              "service/panel-thermal"
+            ],
+            "prompt": "按 E 校准转速控制器",
+            "blockedPrompt": "上游工序尚未完成。沿着青色检修灯检查上一台设备。",
+            "successPrompt": "调速器已同步",
+            "notice": "涡轮已锁相。检查回流旁路。"
+          }
+        },
+        {
+          "actor": "229fef8f-4ca5-5751-80b2-89329bc46aa3",
+          "type": "RepairStation.ServicePanel",
+          "args": {
+            "stateKey": "service/panel-return",
+            "requiresState": [
+              "service/panel-regulator"
+            ],
+            "prompt": "按 E 接通回流旁路",
+            "blockedPrompt": "上游工序尚未完成。沿着青色检修灯检查上一台设备。",
+            "successPrompt": "回流已接通",
+            "notice": "冷却回路已闭合。读取检修记录。"
+          }
+        },
+        {
+          "actor": "8bcf0428-94a1-5f47-bfcc-5b26b53511d9",
+          "type": "RepairStation.ServicePanel",
+          "args": {
+            "stateKey": "service/panel-log",
+            "requiresState": [
+              "service/panel-return"
+            ],
+            "prompt": "按 E 签署检修记录",
+            "blockedPrompt": "上游工序尚未完成。沿着青色检修灯检查上一台设备。",
+            "successPrompt": "检修记录已签署",
+            "notice": "全部维护工序已确认，可交接值班。"
+          }
+        },
+        {
+          "actor": "081b0ad1-40c7-59ce-92b3-afab5724a95d",
+          "type": "RepairStation.Exit",
+          "args": {
+            "target": "2fc44ecb-11e8-5778-907b-0e82c9c96779",
+            "onEnter": false,
+            "prompt": "按 E 调度返程升降机，回到入口气锁"
+          }
+        },
+        {
+          "actor": "2503c23d-02f7-508f-8e02-9c9b196a3cd3",
+          "type": "RepairStation.Exit",
+          "args": {
+            "requires": "bbabfdfd-a5a9-58cf-b5c6-f26faab09b51",
+            "onEnter": true,
+            "target": "",
+            "endingRequires": [
+              "service/panel-grid",
+              "service/panel-thermal",
+              "service/panel-regulator",
+              "service/panel-return",
+              "service/panel-log"
+            ],
+            "fullyServicedNotice": "机组和全部保护回路已交接。",
+            "mainRouteNotice": "主机组恢复运行，旁路检修仍有未结项。"
+          }
+        }
+      ]
+    }
+  ]
+}

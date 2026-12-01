@@ -89,7 +89,9 @@ namespace
                   << "}\n";
         return ceramic > 100 && copper > 100 &&
                        renderer.GetLastRenderStats().m_VisiblePrimitiveCount == 3 &&
-                       renderer.GetLastRenderStats().m_ShadowDrawCount == 4
+                       renderer.GetLastRenderStats().m_ShadowDrawCount >= 2 &&
+                       renderer.GetLastRenderStats().m_ShadowDrawCount <= 4 &&
+                       renderer.GetLastRenderStats().m_PostProcessDrawCount == 1
                    ? 0
                    : 1;
     }

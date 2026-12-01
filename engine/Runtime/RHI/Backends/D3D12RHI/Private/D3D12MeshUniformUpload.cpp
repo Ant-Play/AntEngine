@@ -229,6 +229,9 @@ namespace Ant::D3D12
             primitiveConstants.m_MaterialParameters[0] = material->m_Metallic;
             primitiveConstants.m_MaterialParameters[1] = material->m_Roughness;
             primitiveConstants.m_MaterialParameters[2] = material->m_NormalScale;
+            if (material->m_BaseColor.m_View &&
+                material->m_BaseColor.m_View->GetTexture().GetDesc().m_Format == Ant::RHI::Format::R8G8B8A8Srgb)
+                primitiveConstants.m_MaterialParameters[3] = 1.0f;
             std::copy_n(material->m_Emissive, 3, primitiveConstants.m_MaterialEmissive);
         }
         const D3D12MeshViewUniformConstants viewConstants =

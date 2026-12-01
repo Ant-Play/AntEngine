@@ -11,7 +11,10 @@ namespace Ant::Application
         MouseButtonDown,
         MouseButtonUp,
         MouseMove,
+        MouseDelta,
         MouseWheel,
+        FocusGained,
+        FocusLost,
         WindowClose,
         WindowResize
     };

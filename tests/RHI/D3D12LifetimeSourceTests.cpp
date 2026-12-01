@@ -55,7 +55,9 @@ TEST_CASE("D3D12 command list pins draw resources until the submit fence retires
     CHECK(commandQueueHeader.find("m_ReferencedResources") != std::string::npos);
     CHECK(commandQueueSource.find("TrackDrawResource(*vertexBuffer)") != std::string::npos);
     CHECK(commandQueueSource.find("TrackDrawResource(*indexBuffer)") != std::string::npos);
-    CHECK(commandQueueSource.find("RetainSubmittedResources(m_ReferencedResources, m_ReferencedAttachmentHeaps)") != std::string::npos);
+    CHECK(commandQueueSource.find("RetainSubmittedResources(m_ReferencedResources, m_ReferencedAttachmentHeaps,") != std::string::npos);
+    CHECK(commandQueueSource.find("m_ReferencedResources.push_back(m_TimestampReadback)") != std::string::npos);
+    CHECK(ReadD3D12PrivateSource("D3D12FrameResources.cpp").find("m_SubmittedTimestampHeap = timestampHeap") != std::string::npos);
 }
 
 TEST_CASE("D3D12 static draw buffers upload into default heap resources", "[RHI][D3D12][Buffer]")

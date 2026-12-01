@@ -7,6 +7,8 @@ add_library(AntScene STATIC
   Public/DirectionalLightComponent.h
   Public/LightingSettings.h
   Public/SkyLightComponent.h
+  Public/PointLightComponent.h
+  Public/SpotLightComponent.h
   Private/LightingPropertyAccess.h
   Public/Level.h
   Public/PreparedWorldReplacement.h

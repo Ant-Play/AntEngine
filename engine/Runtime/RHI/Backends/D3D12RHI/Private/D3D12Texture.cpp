@@ -350,12 +350,18 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 texture readback requires a color texture");
         }
 
-        const D3D12_RESOURCE_DESC textureDesc = m_Resource->GetDesc();
+        return ReadbackColorResource(m_Device.Get(), m_OwnerQueue->GetNativeQueue(), m_Resource.Get(), m_State->m_Native);
+    }
+
+    D3D12TextureReadback ReadbackColorResource(ID3D12Device* device, ID3D12CommandQueue* queue,
+        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState)
+    {
+        const D3D12_RESOURCE_DESC textureDesc = sourceResource->GetDesc();
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
         UINT rowCount = 0;
         UINT64 rowSizeInBytes = 0;
         UINT64 readbackSizeInBytes = 0;
-        m_Device->GetCopyableFootprints(
+        device->GetCopyableFootprints(
             &textureDesc,
             0,
             1,
@@ -376,7 +382,7 @@ namespace Ant::D3D12
 
         ComPtr<ID3D12Resource> readbackResource;
         ThrowIfFailed(
-            m_Device->CreateCommittedResource(
+            device->CreateCommittedResource(
                 &readbackHeapProperties,
                 D3D12_HEAP_FLAG_NONE,
                 &readbackDesc,
@@ -387,14 +393,14 @@ namespace Ant::D3D12
 
         ComPtr<ID3D12CommandAllocator> commandAllocator;
         ThrowIfFailed(
-            m_Device->CreateCommandAllocator(
+            device->CreateCommandAllocator(
                 D3D12_COMMAND_LIST_TYPE_DIRECT,
                 IID_PPV_ARGS(&commandAllocator)),
             "Create D3D12 texture readback command allocator");
 
         ComPtr<ID3D12GraphicsCommandList> commandList;
         ThrowIfFailed(
-            m_Device->CreateCommandList(
+            device->CreateCommandList(
                 0,
                 D3D12_COMMAND_LIST_TYPE_DIRECT,
                 commandAllocator.Get(),
@@ -402,14 +408,12 @@ namespace Ant::D3D12
                 IID_PPV_ARGS(&commandList)),
             "Create D3D12 texture readback command list");
 
-        const D3D12_RESOURCE_STATES originalState = m_State->m_Native;
-        const Ant::RHI::ResourceAccess originalAccess = m_State->m_Access;
         if (originalState != D3D12_RESOURCE_STATE_COPY_SOURCE)
         {
             D3D12_RESOURCE_BARRIER barrier{};
             barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
             barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-            barrier.Transition.pResource = m_Resource.Get();
+            barrier.Transition.pResource = sourceResource;
             barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
             barrier.Transition.StateBefore = originalState;
             barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
@@ -422,7 +426,7 @@ namespace Ant::D3D12
         destination.PlacedFootprint = layout;
 
         D3D12_TEXTURE_COPY_LOCATION source{};
-        source.pResource = m_Resource.Get();
+        source.pResource = sourceResource;
         source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
         source.SubresourceIndex = 0;
 
@@ -433,7 +437,7 @@ namespace Ant::D3D12
             D3D12_RESOURCE_BARRIER barrier{};
             barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
             barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
-            barrier.Transition.pResource = m_Resource.Get();
+            barrier.Transition.pResource = sourceResource;
             barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
             barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
             barrier.Transition.StateAfter = originalState;
@@ -443,31 +447,28 @@ namespace Ant::D3D12
         ThrowIfFailed(commandList->Close(), "Close D3D12 texture readback command list");
 
         ID3D12CommandList* commandLists[] = {commandList.Get()};
-        ID3D12CommandQueue* nativeQueue = m_OwnerQueue->GetNativeQueue();
-        nativeQueue->ExecuteCommandLists(1, commandLists);
-        WaitForTextureReadback(m_Device.Get(), nativeQueue);
-
-        std::uint8_t* mappedData = nullptr;
-        const D3D12_RANGE readRange{layout.Offset, layout.Offset + readbackSizeInBytes};
-        ThrowIfFailed(
-            readbackResource->Map(0, &readRange, reinterpret_cast<void**>(&mappedData)),
-            "Map D3D12 texture readback resource");
+        queue->ExecuteCommandLists(1, commandLists);
+        WaitForTextureReadback(device, queue);
 
         D3D12TextureReadback readback;
+        readback.m_Width = static_cast<std::uint32_t>(textureDesc.Width);
+        readback.m_Height = textureDesc.Height;
         readback.m_RowPitchInBytes = layout.Footprint.RowPitch;
-        const std::size_t copySize =
-            static_cast<std::size_t>(layout.Footprint.RowPitch) * rowCount;
-        readback.m_Pixels.resize(copySize);
-        std::memcpy(
-            readback.m_Pixels.data(),
-            mappedData + layout.Offset,
-            copySize);
-
+        readback.m_Pixels.resize(static_cast<std::size_t>(readback.m_RowPitchInBytes) * rowCount);
+        std::uint8_t* mappedData = nullptr;
+        const D3D12_RANGE readRange{static_cast<SIZE_T>(layout.Offset), static_cast<SIZE_T>(readbackSizeInBytes)};
+        ThrowIfFailed(readbackResource->Map(0, &readRange, reinterpret_cast<void**>(&mappedData)),
+            "Map D3D12 color readback resource");
+        // The final footprint row can end before its padding. Copy only meaningful bytes from each row.
+        for (UINT row = 0; row < rowCount; ++row)
+        {
+            const auto offset = static_cast<std::size_t>(row) * readback.m_RowPitchInBytes;
+            std::memcpy(readback.m_Pixels.data() + offset, mappedData + layout.Offset + offset,
+                static_cast<std::size_t>(rowSizeInBytes));
+        }
         const D3D12_RANGE writtenRange{0, 0};
         readbackResource->Unmap(0, &writtenRange);
 
-        m_State->m_Native = originalState;
-        m_State->m_Access = originalAccess;
         return readback;
     }
 
@@ -482,6 +483,8 @@ namespace Ant::D3D12
         {
             throw std::runtime_error("D3D12 texture requires at least one usage flag");
         }
+        if (!Ant::RHI::IsTextureMipCountValid(m_Desc))
+            throw std::runtime_error("D3D12 texture mip count does not match its dimensions or usage");
 
         const bool bDepth = Ant::RHI::GetFormatInfo(m_Desc.m_Format).m_bIsDepthStencil;
         if (bDepth != Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::DepthStencil))
@@ -499,34 +502,8 @@ namespace Ant::D3D12
     void D3D12Texture::ValidateInitialData(
         const Ant::RHI::TextureInitialData* initialData) const
     {
-        if (initialData == nullptr)
-        {
-            return;
-        }
-        if (initialData->m_Data == nullptr || initialData->m_SizeInBytes == 0)
-        {
-            throw std::runtime_error("D3D12 texture initial data requires pixel bytes");
-        }
-
-        const Ant::RHI::FormatInfo formatInfo = Ant::RHI::GetFormatInfo(m_Desc.m_Format);
-        if (formatInfo.m_BytesPerPixel == 0 || formatInfo.m_bIsDepthStencil)
-        {
-            throw std::runtime_error("D3D12 texture initial data requires a sized color format");
-        }
-
-        const std::uint64_t minimumRowPitch =
-            static_cast<std::uint64_t>(m_Desc.m_Width) * formatInfo.m_BytesPerPixel;
-        if (initialData->m_RowPitchInBytes < minimumRowPitch)
-        {
-            throw std::runtime_error("D3D12 texture initial row pitch is too small");
-        }
-
-        const std::uint64_t requiredBytes =
-            static_cast<std::uint64_t>(initialData->m_RowPitchInBytes) * m_Desc.m_Height;
-        if (initialData->m_SizeInBytes < requiredBytes)
-        {
-            throw std::runtime_error("D3D12 texture initial data is smaller than row pitch times height");
-        }
+        if (initialData && !Ant::RHI::IsTextureInitialDataValid(m_Desc, *initialData))
+            throw std::runtime_error("D3D12 texture initial data does not cover its mip subresources");
     }
 
     void D3D12Texture::CreateResource(bool bNeedsInitialUpload)
@@ -544,7 +521,7 @@ namespace Ant::D3D12
         resourceDesc.Width = m_Desc.m_Width;
         resourceDesc.Height = m_Desc.m_Height;
         resourceDesc.DepthOrArraySize = 1;
-        resourceDesc.MipLevels = 1;
+        resourceDesc.MipLevels = static_cast<UINT16>(m_Desc.m_MipLevels);
         const bool bDepth = Ant::RHI::GetFormatInfo(m_Desc.m_Format).m_bIsDepthStencil;
         const bool bSampled = Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource);
         resourceDesc.Format = m_Format;
@@ -623,18 +600,19 @@ namespace Ant::D3D12
         }
 
         const D3D12_RESOURCE_DESC textureDesc = m_Resource->GetDesc();
-        D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
-        UINT rowCount = 0;
-        UINT64 rowSizeInBytes = 0;
+        const auto mipCount = m_Desc.m_MipLevels;
+        std::vector<D3D12_PLACED_SUBRESOURCE_FOOTPRINT> layouts(mipCount);
+        std::vector<UINT> rowCounts(mipCount);
+        std::vector<UINT64> rowSizes(mipCount);
         UINT64 uploadSizeInBytes = 0;
         m_Device->GetCopyableFootprints(
             &textureDesc,
             0,
-            1,
+            mipCount,
             0,
-            &layout,
-            &rowCount,
-            &rowSizeInBytes,
+            layouts.data(),
+            rowCounts.data(),
+            rowSizes.data(),
             &uploadSizeInBytes);
 
         const bool bShaderResource = Ant::RHI::HasTextureUsage(
@@ -646,23 +624,29 @@ namespace Ant::D3D12
             [&, this](ID3D12GraphicsCommandList& commands, ID3D12Resource& page,
                       std::uint64_t offset, std::uint8_t* mapped)
             {
-                const auto* sourceRows = static_cast<const std::uint8_t*>(initialData.m_Data);
-                for (UINT row = 0; row < rowCount; ++row)
+                for (UINT mip = 0; mip < mipCount; ++mip)
                 {
-                    std::memcpy(
-                        mapped + layout.Offset + (static_cast<std::uint64_t>(row) * layout.Footprint.RowPitch),
-                        sourceRows + (static_cast<std::uint64_t>(row) * initialData.m_RowPitchInBytes),
-                        static_cast<std::size_t>(rowSizeInBytes));
+                    const auto input = initialData.GetMip(mip);
+                    const auto* sourceRows = static_cast<const std::uint8_t*>(input.m_Data);
+                    const auto& layout = layouts[mip];
+                    for (UINT row = 0; row < rowCounts[mip]; ++row)
+                    {
+                        std::memcpy(
+                            mapped + layout.Offset + (static_cast<std::uint64_t>(row) * layout.Footprint.RowPitch),
+                            sourceRows + (static_cast<std::uint64_t>(row) * input.m_RowPitchInBytes),
+                            static_cast<std::size_t>(rowSizes[mip]));
+                    }
+                    D3D12_TEXTURE_COPY_LOCATION destination{};
+                    destination.pResource = m_Resource.Get();
+                    destination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+                    destination.SubresourceIndex = mip;
+                    D3D12_TEXTURE_COPY_LOCATION source{};
+                    source.pResource = &page;
+                    source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+                    source.PlacedFootprint = layout;
+                    source.PlacedFootprint.Offset += offset;
+                    commands.CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
                 }
-                D3D12_TEXTURE_COPY_LOCATION destination{};
-                destination.pResource = m_Resource.Get();
-                destination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                D3D12_TEXTURE_COPY_LOCATION source{};
-                source.pResource = &page;
-                source.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-                source.PlacedFootprint = layout;
-                source.PlacedFootprint.Offset += offset;
-                commands.CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
 
                 D3D12_RESOURCE_BARRIER barrier{};
                 barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
@@ -752,7 +736,7 @@ namespace Ant::D3D12
         srvDesc.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
         srvDesc.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING;
         srvDesc.Texture2D.MostDetailedMip = 0;
-        srvDesc.Texture2D.MipLevels = 1;
+        srvDesc.Texture2D.MipLevels = m_Desc.m_MipLevels;
         srvDesc.Texture2D.PlaneSlice = 0;
         srvDesc.Texture2D.ResourceMinLODClamp = 0.0f;
         m_Device->CreateShaderResourceView(m_Resource.Get(), &srvDesc, descriptor.m_Cpu);

@@ -33,6 +33,10 @@ compile_commands.json
 *.ilk
 *.exp
 
+# Project-local reusable cook and play products
+**/Saved/DerivedData/
+**/Saved/PlaySessions/
+
 # Logs
 *.log
 AntEngineDebugUI.ini

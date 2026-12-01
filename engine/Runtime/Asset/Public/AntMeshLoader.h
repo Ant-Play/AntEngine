@@ -8,6 +8,7 @@
 
 namespace Ant::Asset
 {
+    [[nodiscard]] Ant::Result<std::string, std::string> SaveAntMesh(const StaticMeshAsset& mesh);
     class AntMeshLoadResult
     {
     public:

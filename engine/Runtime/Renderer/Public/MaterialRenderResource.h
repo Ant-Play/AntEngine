@@ -18,6 +18,9 @@ namespace Ant::Asset
 
 namespace Ant::Render
 {
+    [[nodiscard]] Ant::UniquePtr<Ant::RHI::IRHITexture> UploadSampledTexture(
+        Ant::RHI::IRHIDevice& device, const Ant::Asset::TextureAsset& texture, std::string debugName);
+
     struct MaterialTextureSet
     {
         const Ant::Asset::TextureAsset* m_Albedo = nullptr;

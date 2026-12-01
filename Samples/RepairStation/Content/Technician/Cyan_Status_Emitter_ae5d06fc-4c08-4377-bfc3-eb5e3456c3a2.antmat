@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Cyan Status Emitter"
+BaseColor = Color(0.0250000004, 0.680000007, 0.699999988, 1)
+AlbedoTexture = None
+NormalTexture = AssetRef(Id=d518b81b-b085-475b-8ecf-326c4b2f1146, Path=asset://Game/Technician/Surface_Micro-Normal_d518b81b-b085-475b-8ecf-326c4b2f1146.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=2f799235-aba3-4ae8-bd6e-ede5b80197db, Path=asset://Game/Technician/Occlusion_Roughness_Metal_2f799235-aba3-4ae8-bd6e-ede5b80197db.anttex, Type=Texture)
+Metallic = 0.119999997
+Roughness = 0.519999981
+NormalScale = 0.550000012
+Emissive = Color(0.109999999, 0.829999983, 0.920000017, 1)

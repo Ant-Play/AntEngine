@@ -3,7 +3,10 @@
 #include "RHIFrame.h"
 
 #include <array>
+#include <algorithm>
+#include <bit>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -151,11 +154,27 @@ namespace Ant::RHI
         std::uint64_t m_SizeInBytes = 0;
     };
 
+    struct TextureSubresourceData
+    {
+        const void* m_Data = nullptr;
+        std::uint64_t m_SizeInBytes = 0;
+        std::uint32_t m_RowPitchInBytes = 0;
+    };
+
     struct TextureInitialData
     {
         const void* m_Data = nullptr;
         std::uint64_t m_SizeInBytes = 0;
         std::uint32_t m_RowPitchInBytes = 0;
+        // If supplied, entries are ordered by mip level, starting at the largest.
+        std::span<const TextureSubresourceData> m_Subresources;
+
+        [[nodiscard]] TextureSubresourceData GetMip(std::uint32_t mip) const noexcept
+        {
+            return m_Subresources.empty()
+                ? TextureSubresourceData{m_Data, m_SizeInBytes, m_RowPitchInBytes}
+                : m_Subresources[mip];
+        }
     };
 
     struct TextureDesc
@@ -166,8 +185,39 @@ namespace Ant::RHI
         TextureUsage m_Usage = TextureUsage::None;
         ClearColor m_ClearColor;
         std::string m_DebugName;
+        std::uint32_t m_MipLevels = 1;
     };
 
+    [[nodiscard]] inline bool IsTextureMipCountValid(const TextureDesc& desc) noexcept
+    {
+        const auto maxDimension = std::max(desc.m_Width, desc.m_Height);
+        const auto maxMipLevels = static_cast<std::uint32_t>(std::bit_width(maxDimension));
+        return desc.m_MipLevels != 0 && desc.m_MipLevels <= maxMipLevels &&
+               (desc.m_MipLevels == 1 ||
+                (!HasTextureUsage(desc.m_Usage, TextureUsage::DepthStencil) &&
+                 !HasTextureUsage(desc.m_Usage, TextureUsage::RenderTarget)));
+    }
+
+    [[nodiscard]] inline bool IsTextureInitialDataValid(
+        const TextureDesc& desc, const TextureInitialData& data) noexcept
+    {
+        const auto format = GetFormatInfo(desc.m_Format);
+        const auto sourceCount = data.m_Subresources.empty() ? 1 : data.m_Subresources.size();
+        if (!IsTextureMipCountValid(desc) || !format.m_BytesPerPixel ||
+            format.m_bIsDepthStencil || sourceCount != desc.m_MipLevels)
+            return false;
+        for (std::uint32_t mip = 0; mip < desc.m_MipLevels; ++mip)
+        {
+            const auto source = data.GetMip(mip);
+            const auto width = std::max(1u, desc.m_Width >> mip);
+            const auto height = std::max(1u, desc.m_Height >> mip);
+            if (!source.m_Data ||
+                source.m_RowPitchInBytes < static_cast<std::uint64_t>(width) * format.m_BytesPerPixel ||
+                source.m_SizeInBytes < static_cast<std::uint64_t>(height) * source.m_RowPitchInBytes)
+                return false;
+        }
+        return true;
+    }
     enum class SamplerFilter
     {
         Point,

@@ -220,14 +220,13 @@ namespace Ant::Scene
             return Ant::Reflection::PropertyValidationResult::Success();
         }
 
+        template <class Component>
         Ant::Reflection::PropertyInfo AssetReferenceProperty(
             std::string name,
             Ant::Reflection::PropertyFlags flags,
-            std::function<Ant::Asset::AssetReference(const StaticMeshComponent&)> getter,
-            std::function<void(StaticMeshComponent&, Ant::Asset::AssetReference)> setter,
-            Ant::Reflection::PreparedPropertyWriteAccess<
-                StaticMeshComponent,
-                Ant::Asset::AssetReference> preparedAccess,
+            std::function<Ant::Asset::AssetReference(const Component&)> getter,
+            std::function<void(Component&, Ant::Asset::AssetReference)> setter,
+            Ant::Reflection::PreparedPropertyWriteAccess<Component, Ant::Asset::AssetReference> preparedAccess,
             Ant::Reflection::PropertyEditorMetadata metadata)
         {
             Ant::Reflection::PropertyInfo property(
@@ -237,13 +236,13 @@ namespace Ant::Scene
                 Ant::Reflection::PropertyTransactionPolicy::CustomChange,
                 [getter = std::move(getter)](const void* object)
                 {
-                    const auto& component = *static_cast<const StaticMeshComponent*>(object);
+                    const auto& component = *static_cast<const Component*>(object);
                     return Ant::Reflection::PropertyAccessResult::Success(
                         Ant::Reflection::PropertyValue::FromAssetReference(getter(component).ToSerializedString()));
                 },
                 [setter = std::move(setter)](void* object, const Ant::Reflection::PropertyValue& value)
                 {
-                    auto& component = *static_cast<StaticMeshComponent*>(object);
+                    auto& component = *static_cast<Component*>(object);
                     Ant::Result<Ant::Asset::AssetReference, std::string> reference =
                         Ant::Asset::AssetReference::Parse(value.AsAssetReference().m_Path);
                     if (!reference.HasValue())
@@ -264,7 +263,7 @@ namespace Ant::Scene
                             parsed.GetError());
                 });
             return Ant::Reflection::PropertyInfo::WithPreparedWrite<
-                StaticMeshComponent,
+                Component,
                 Ant::Asset::AssetReference>(
                 std::move(property),
                 preparedAccess,
@@ -515,7 +514,7 @@ namespace Ant::Scene
             sizeof(StaticMeshComponent));
         meshComponentType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
         meshComponentType.SetConstructible(true);
-        meshComponentType.AddProperty(AssetReferenceProperty(
+        meshComponentType.AddProperty(AssetReferenceProperty<StaticMeshComponent>(
             "StaticMesh",
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
             [](const StaticMeshComponent& component) { return component.GetStaticMeshReference(); },
@@ -530,7 +529,7 @@ namespace Ant::Scene
                 .m_DisplayName = "Static Mesh",
                 .m_Category = "Mesh",
             }));
-        meshComponentType.AddProperty(AssetReferenceProperty(
+        meshComponentType.AddProperty(AssetReferenceProperty<StaticMeshComponent>(
             "Material",
             Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
             [](const StaticMeshComponent& component) { return component.GetMaterialReference(); },
@@ -801,9 +800,38 @@ namespace Ant::Scene
         skyType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
         skyType.SetConstructible(true);
         LightingPropertyAccess::AddSky(skyType);
+        skyType.AddProperty(AssetReferenceProperty<SkyLightComponent>(
+            "Environment",
+            Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable |
+                Ant::Reflection::PropertyFlags::DefaultIfMissing,
+            [](const SkyLightComponent& sky) { return sky.GetEnvironmentReference(); },
+            [](SkyLightComponent& sky, Ant::Asset::AssetReference reference) {
+                sky.SetEnvironmentReference(std::move(reference));
+            },
+            {.m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+             .m_Apply = &LightingPropertyAccess::ApplySkyEnvironment},
+            {.m_DisplayName = "Environment", .m_Category = "Lighting"}));
         result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
             .m_TypeInfo = std::move(skyType), .m_RuntimeType = std::type_index(typeid(SkyLightComponent)),
             .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<SkyLightComponent>(); }}));
+
+        Ant::Reflection::TypeInfo pointType(Ant::Reflection::TypeId::For<PointLightComponent>(),
+            "PointLightComponent", "Scene", sizeof(PointLightComponent));
+        pointType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
+        pointType.SetConstructible(true);
+        LightingPropertyAccess::AddPoint(pointType);
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(pointType), .m_RuntimeType = std::type_index(typeid(PointLightComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<PointLightComponent>(); }}));
+
+        Ant::Reflection::TypeInfo spotType(Ant::Reflection::TypeId::For<SpotLightComponent>(),
+            "SpotLightComponent", "Scene", sizeof(SpotLightComponent));
+        spotType.SetBaseType(Ant::Reflection::TypeId::For<PointLightComponent>(), "PointLightComponent");
+        spotType.SetConstructible(true);
+        LightingPropertyAccess::AddSpot(spotType);
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(spotType), .m_RuntimeType = std::type_index(typeid(SpotLightComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<SpotLightComponent>(); }}));
 
         return result;
     }

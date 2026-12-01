@@ -15,6 +15,9 @@
 
 namespace Ant::D3D12
 {
+    D3D12TextureReadback ReadbackColorResource(ID3D12Device* device, ID3D12CommandQueue* queue,
+        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState);
+
     class D3D12CommandQueue;
     class D3D12Device;
     class D3D12Texture;

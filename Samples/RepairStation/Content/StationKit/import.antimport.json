@@ -1,0 +1,299 @@
+{
+  "AssetPrefix": "asset://Game/StationKit",
+  "Assets": [
+    {
+      "AssetPath": "asset://Game/StationKit/Amber_Status_Emitter_fa786615-ff29-47a8-96d9-e10e165939ca.antmat",
+      "DisplayName": "Amber Status Emitter",
+      "File": "Amber_Status_Emitter_fa786615-ff29-47a8-96d9-e10e165939ca.antmat",
+      "Fingerprint": "6f321926e78bfa20244e7deea5192786c2be0bef64408c5938c894a2a24cd2f0",
+      "Id": "fa786615-ff29-47a8-96d9-e10e165939ca",
+      "Key": "material:orange_lamp",
+      "Locator": "material:7",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Axial_Extraction_Turbine_243e38e7-c70e-4e70-b9ff-dcfc7108dd6d.antmesh",
+      "DisplayName": "Axial Extraction Turbine",
+      "File": "Axial_Extraction_Turbine_243e38e7-c70e-4e70-b9ff-dcfc7108dd6d.antmesh",
+      "Fingerprint": "176f59463f264be65648dca52f534700fabc87e35d705c599c34b46dd820636c",
+      "Id": "243e38e7-c70e-4e70-b9ff-dcfc7108dd6d",
+      "Key": "mesh:turbine",
+      "Locator": "mesh:7",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Blue_Instrument_Glass_8a071073-5246-4dc4-bc82-f7de5369efaa.antmat",
+      "DisplayName": "Blue Instrument Glass",
+      "File": "Blue_Instrument_Glass_8a071073-5246-4dc4-bc82-f7de5369efaa.antmat",
+      "Fingerprint": "ca192d46aef1800b1f3037d7ad432ab28c5f0d93fed0df0de6f0dba36cbc1af5",
+      "Id": "8a071073-5246-4dc4-bc82-f7de5369efaa",
+      "Key": "material:glass",
+      "Locator": "material:5",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "DisplayName": "Brushed Chromium Steel",
+      "File": "Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Fingerprint": "673d34702f0a3f32e8c1360c61a330c316b1d643940210436009557d82f607bc",
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Key": "material:steel",
+      "Locator": "material:0",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Coolant_Control_Cabinet_6cb7b73b-4fd3-4dc2-9a8d-8f776619377d.antmesh",
+      "DisplayName": "Coolant Control Cabinet",
+      "File": "Coolant_Control_Cabinet_6cb7b73b-4fd3-4dc2-9a8d-8f776619377d.antmesh",
+      "Fingerprint": "fe560d144f2de9a44a4ba00f7e520aa9dd65a0222b6d9920c6d376dcb4be2a85",
+      "Id": "6cb7b73b-4fd3-4dc2-9a8d-8f776619377d",
+      "Key": "mesh:cabinet",
+      "Locator": "mesh:4",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Cyan_Status_Emitter_3a1d2a25-b847-4536-855d-bd4abb0e7c68.antmat",
+      "DisplayName": "Cyan Status Emitter",
+      "File": "Cyan_Status_Emitter_3a1d2a25-b847-4536-855d-bd4abb0e7c68.antmat",
+      "Fingerprint": "6be5967dbce36638bd4f3031514e2cd5cae00d04d1986c6e7483f3aa335715a5",
+      "Id": "3a1d2a25-b847-4536-855d-bd4abb0e7c68",
+      "Key": "material:cyan_lamp",
+      "Locator": "material:6",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Flanged_Coolant_Pipe_Segment_1540478f-f701-4b6f-a4c0-e0c57108bbca.antmesh",
+      "DisplayName": "Flanged Coolant Pipe Segment",
+      "File": "Flanged_Coolant_Pipe_Segment_1540478f-f701-4b6f-a4c0-e0c57108bbca.antmesh",
+      "Fingerprint": "33410df9e488323dd3cfa4c989c72c81d2639553fb8795e8ef0577351a759550",
+      "Id": "1540478f-f701-4b6f-a4c0-e0c57108bbca",
+      "Key": "mesh:pipe",
+      "Locator": "mesh:8",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Floor-mounted_Status_Beacon_f666543e-bace-471a-abd7-33fc10cb492a.antmesh",
+      "DisplayName": "Floor-mounted Status Beacon",
+      "File": "Floor-mounted_Status_Beacon_f666543e-bace-471a-abd7-33fc10cb492a.antmesh",
+      "Fingerprint": "76c3fb00dad9325b9a27c7ee20abb3bb88e5d3ed36ffc14975376c8b04f77328",
+      "Id": "f666543e-bace-471a-abd7-33fc10cb492a",
+      "Key": "mesh:beacon",
+      "Locator": "mesh:11",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "DisplayName": "Graphite Polyurethane",
+      "File": "Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Fingerprint": "c6e5e41148b4ee49f84baa9558a93705331732decd0f9e0f3e728e5efae4fc2d",
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Key": "material:graphite",
+      "Locator": "material:2",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/H-12_Pressure_Door_0552cd6e-e0d2-4758-9e31-40bede6e8a5f.antmesh",
+      "DisplayName": "H-12 Pressure Door",
+      "File": "H-12_Pressure_Door_0552cd6e-e0d2-4758-9e31-40bede6e8a5f.antmesh",
+      "Fingerprint": "882edc2d12d6bd04647c4cf658ef07efbc7feedf0052e3c7cd8edfeb964671b0",
+      "Id": "0552cd6e-e0d2-4758-9e31-40bede6e8a5f",
+      "Key": "mesh:door",
+      "Locator": "mesh:0",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Hazard_Stripe_62f9ab53-dc98-4a95-91ef-9eaf787b21ca.antmat",
+      "DisplayName": "Hazard Stripe",
+      "File": "Hazard_Stripe_62f9ab53-dc98-4a95-91ef-9eaf787b21ca.antmat",
+      "Fingerprint": "ecf836fbd9613a8eadc837404172ca39a8426a5ca6503b48e60bf3badbc22f9f",
+      "Id": "62f9ab53-dc98-4a95-91ef-9eaf787b21ca",
+      "Key": "material:warning",
+      "Locator": "material:3",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Instrument_Workbench_7012d292-6b22-40c8-8f80-e2a32bc2d095.antmesh",
+      "DisplayName": "Instrument Workbench",
+      "File": "Instrument_Workbench_7012d292-6b22-40c8-8f80-e2a32bc2d095.antmesh",
+      "Fingerprint": "ff6b1760051be5232fbea621099a52ce90ad5377fc062679db4757e96ac22340",
+      "Id": "7012d292-6b22-40c8-8f80-e2a32bc2d095",
+      "Key": "mesh:bench",
+      "Locator": "mesh:5",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Lumen_Cell_Battery_e53110e3-65c7-434c-b5a5-0c5960f26551.antmesh",
+      "DisplayName": "Lumen Cell Battery",
+      "File": "Lumen_Cell_Battery_e53110e3-65c7-434c-b5a5-0c5960f26551.antmesh",
+      "Fingerprint": "6d1a284ed4d7bf4fdc8d1edcd7ad79f03055c76a86bd4e313e8bd1727b0bad61",
+      "Id": "e53110e3-65c7-434c-b5a5-0c5960f26551",
+      "Key": "mesh:battery",
+      "Locator": "mesh:9",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Mill_Brushed_Paint_6d421ec8-5474-46e2-8fe0-0c27ec6d2747.anttex",
+      "DisplayName": "Mill Brushed Paint",
+      "File": "Mill_Brushed_Paint_6d421ec8-5474-46e2-8fe0-0c27ec6d2747.anttex",
+      "Fingerprint": "StationPaint.png",
+      "Id": "6d421ec8-5474-46e2-8fe0-0c27ec6d2747",
+      "Key": "texture:srgb:station_paint",
+      "Locator": "texture:srgb:0",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Modular_Passage_Wall_ff0c364d-94b9-41c6-bcde-a6f0165c135b.antmesh",
+      "DisplayName": "Modular Passage Wall",
+      "File": "Modular_Passage_Wall_ff0c364d-94b9-41c6-bcde-a6f0165c135b.antmesh",
+      "Fingerprint": "dc8258b6580f4b0c6986739666bd74148b1282cfffccb2c0ff619f4cc4e454c2",
+      "Id": "ff0c364d-94b9-41c6-bcde-a6f0165c135b",
+      "Key": "mesh:wall",
+      "Locator": "mesh:2",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "DisplayName": "Occlusion Roughness Metal",
+      "File": "Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex",
+      "Fingerprint": "StationOrm.png",
+      "Id": "dcd41b93-6080-486b-903f-274541c1def2",
+      "Key": "texture:linear:station_orm",
+      "Locator": "texture:linear:3",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Painted_Warning_Stripe_f32009df-282e-40df-a638-8187179a69a9.anttex",
+      "DisplayName": "Painted Warning Stripe",
+      "File": "Painted_Warning_Stripe_f32009df-282e-40df-a638-8187179a69a9.anttex",
+      "Fingerprint": "StationWarning.png",
+      "Id": "f32009df-282e-40df-a638-8187179a69a9",
+      "Key": "texture:srgb:station_warning",
+      "Locator": "texture:srgb:1",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Passage_Reinforcement_Rib_f52985ea-acea-44c6-96d5-e798064ca53d.antmesh",
+      "DisplayName": "Passage Reinforcement Rib",
+      "File": "Passage_Reinforcement_Rib_f52985ea-acea-44c6-96d5-e798064ca53d.antmesh",
+      "Fingerprint": "b559316201777cc7bfa320b2396e58fe444c3f0d66aa4fe81755f720f618266a",
+      "Id": "f52985ea-acea-44c6-96d5-e798064ca53d",
+      "Key": "mesh:rib",
+      "Locator": "mesh:3",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Petrol_Ceramic_Paint_b0578cd0-d94c-424c-8239-f4098e7da05f.antmat",
+      "DisplayName": "Petrol Ceramic Paint",
+      "File": "Petrol_Ceramic_Paint_b0578cd0-d94c-424c-8239-f4098e7da05f.antmat",
+      "Fingerprint": "a5659c7caddd6045a5ff7ad36e8055147af2cbe195eb563bb8c983b9c9476e9b",
+      "Id": "b0578cd0-d94c-424c-8239-f4098e7da05f",
+      "Key": "material:blue",
+      "Locator": "material:1",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Pressure_Door_Frame_1eba40f5-4dbe-455d-8c38-23f6a26c91b8.antmesh",
+      "DisplayName": "Pressure Door Frame",
+      "File": "Pressure_Door_Frame_1eba40f5-4dbe-455d-8c38-23f6a26c91b8.antmesh",
+      "Fingerprint": "6b9652f7fb83d1d37af21be3d2f4715d55ab37681f692f0b3f442805c7360df7",
+      "Id": "1eba40f5-4dbe-455d-8c38-23f6a26c91b8",
+      "Key": "mesh:frame",
+      "Locator": "mesh:1",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "DisplayName": "Rescue Amber Enamel",
+      "File": "Rescue_Amber_Enamel_49745e60-0585-4d0c-acb9-204816518e84.antmat",
+      "Fingerprint": "4281eca447378456a5d81f0992637cfc15e11d7e471b8cdec541c724dd1982fa",
+      "Id": "49745e60-0585-4d0c-acb9-204816518e84",
+      "Key": "material:orange",
+      "Locator": "material:4",
+      "Persistent": true,
+      "Type": "Material"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Ribbed_Service_Deck_3c401ecc-9224-48cd-9ed4-157ac387b392.antmesh",
+      "DisplayName": "Ribbed Service Deck",
+      "File": "Ribbed_Service_Deck_3c401ecc-9224-48cd-9ed4-157ac387b392.antmesh",
+      "Fingerprint": "b683dec8ea96f6acf54962a80f6cea1d11d670795d2c146bb1a62575b6175376",
+      "Id": "3c401ecc-9224-48cd-9ed4-157ac387b392",
+      "Key": "mesh:deck",
+      "Locator": "mesh:10",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "DisplayName": "Surface Micro-Normal",
+      "File": "Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex",
+      "Fingerprint": "StationNormal.png",
+      "Id": "ccfdd19e-e97e-4b55-9efc-cccccbb99328",
+      "Key": "texture:linear:station_normal",
+      "Locator": "texture:linear:2",
+      "Persistent": true,
+      "Type": "Texture"
+    },
+    {
+      "AssetPath": "asset://Game/StationKit/Triangular_Machinery_Brace_18401182-ef04-48a8-b9a2-a5718221a7d9.antmesh",
+      "DisplayName": "Triangular Machinery Brace",
+      "File": "Triangular_Machinery_Brace_18401182-ef04-48a8-b9a2-a5718221a7d9.antmesh",
+      "Fingerprint": "33265a5407f9a8bee9b833a1e91b859fc57d6e88a9a32e8ab122033b9ef6a6d9",
+      "Id": "18401182-ef04-48a8-b9a2-a5718221a7d9",
+      "Key": "mesh:brace",
+      "Locator": "mesh:6",
+      "Persistent": true,
+      "Type": "StaticMesh"
+    }
+  ],
+  "FileVersion": 1,
+  "ImporterVersion": 1,
+  "InputDependencies": [
+    {
+      "File": "../../SourceArt/StationKit.bin",
+      "SHA256": "01e05a47cedf6391631ed0bfa94fba71acd72653c568a9f4124647629370db2b"
+    },
+    {
+      "File": "../../SourceArt/StationKit.gltf",
+      "SHA256": "eadf27e5f5cd07fc3d2859c903abc0b835866ef9f5a46133ec8025b94eadc394"
+    },
+    {
+      "File": "../../SourceArt/StationNormal.png",
+      "SHA256": "aad9af1bebedf4aa794f0342d71c8931557391aadacdd5521557ca2b86c4a5d3"
+    },
+    {
+      "File": "../../SourceArt/StationOrm.png",
+      "SHA256": "c464a081ea24916089dbdccb68182e2e9cc6557d6c8a3002efafab5b70beef60"
+    },
+    {
+      "File": "../../SourceArt/StationPaint.png",
+      "SHA256": "1517a4a3cae11e36015aebc19d26bb9c5801d279f0fbf6fa6ecf0e833acf7150"
+    },
+    {
+      "File": "../../SourceArt/StationWarning.png",
+      "SHA256": "474dc9edab870be26100aa6298821962720a97dc2a5c1b543e20689a4c6e3388"
+    }
+  ],
+  "LinearTexture": false,
+  "Source": "../../SourceArt/StationKit.gltf"
+}

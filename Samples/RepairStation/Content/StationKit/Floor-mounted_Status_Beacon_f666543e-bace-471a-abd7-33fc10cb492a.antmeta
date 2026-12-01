@@ -1,0 +1,39 @@
+{
+  "Dependencies": [
+    {
+      "Id": "e6557d2b-ff8e-4395-9700-e6df155bd01f",
+      "Path": "asset://Game/StationKit/Brushed_Chromium_Steel_e6557d2b-ff8e-4395-9700-e6df155bd01f.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3d08b86c-b152-49bc-b108-52f153d2be0b",
+      "Path": "asset://Game/StationKit/Graphite_Polyurethane_3d08b86c-b152-49bc-b108-52f153d2be0b.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "8a071073-5246-4dc4-bc82-f7de5369efaa",
+      "Path": "asset://Game/StationKit/Blue_Instrument_Glass_8a071073-5246-4dc4-bc82-f7de5369efaa.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "3a1d2a25-b847-4536-855d-bd4abb0e7c68",
+      "Path": "asset://Game/StationKit/Cyan_Status_Emitter_3a1d2a25-b847-4536-855d-bd4abb0e7c68.antmat",
+      "Type": "Material"
+    },
+    {
+      "Id": "62f9ab53-dc98-4a95-91ef-9eaf787b21ca",
+      "Path": "asset://Game/StationKit/Hazard_Stripe_62f9ab53-dc98-4a95-91ef-9eaf787b21ca.antmat",
+      "Type": "Material"
+    }
+  ],
+  "FileVersion": 1,
+  "Id": "f666543e-bace-471a-abd7-33fc10cb492a",
+  "Tags": {
+    "AntImportKey": "mesh:beacon",
+    "AntImportPayloadSHA256": "aa4a4f70677f2d38a36df56344b929a017fa20427b84f8fa00da74ad79a981d0",
+    "AntImportSettings": "",
+    "AntImportVersion": "1",
+    "DisplayName": "Floor-mounted Status Beacon"
+  },
+  "Type": "StaticMesh"
+}

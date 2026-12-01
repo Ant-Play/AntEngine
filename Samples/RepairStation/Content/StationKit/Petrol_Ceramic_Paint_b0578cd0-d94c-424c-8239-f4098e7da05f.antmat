@@ -1,0 +1,10 @@
+AntMaterial 2
+DebugName = "Petrol Ceramic Paint"
+BaseColor = Color(0.0879999995, 0.229000002, 0.280000001, 1)
+AlbedoTexture = AssetRef(Id=6d421ec8-5474-46e2-8fe0-0c27ec6d2747, Path=asset://Game/StationKit/Mill_Brushed_Paint_6d421ec8-5474-46e2-8fe0-0c27ec6d2747.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=ccfdd19e-e97e-4b55-9efc-cccccbb99328, Path=asset://Game/StationKit/Surface_Micro-Normal_ccfdd19e-e97e-4b55-9efc-cccccbb99328.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=dcd41b93-6080-486b-903f-274541c1def2, Path=asset://Game/StationKit/Occlusion_Roughness_Metal_dcd41b93-6080-486b-903f-274541c1def2.anttex, Type=Texture)
+Metallic = 0.400000006
+Roughness = 0.680000007
+NormalScale = 0.550000012
+Emissive = Color(0, 0, 0, 1)

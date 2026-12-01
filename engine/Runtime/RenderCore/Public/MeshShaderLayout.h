@@ -14,6 +14,14 @@ namespace Ant::Render
         float m_Position[3];
         float m_UV[2];
         float m_Normal[3];
+        float m_Tangent[4] = {};
+    };
+
+    struct PackedSkinnedMeshVertex
+    {
+        PackedStaticMeshVertex m_Surface;
+        std::uint16_t m_Joints[4];
+        float m_Weights[4];
     };
 
     struct ShaderVertexElement
@@ -30,6 +38,8 @@ namespace Ant::Render
             std::extent_v<decltype(PackedStaticMeshVertex::m_UV)>},
         ShaderVertexElement{"NORMAL", offsetof(PackedStaticMeshVertex, m_Normal),
             std::extent_v<decltype(PackedStaticMeshVertex::m_Normal)>},
+        ShaderVertexElement{"TANGENT", offsetof(PackedStaticMeshVertex, m_Tangent),
+            std::extent_v<decltype(PackedStaticMeshVertex::m_Tangent)>},
     };
 
     struct MeshPrimitiveShaderConstants

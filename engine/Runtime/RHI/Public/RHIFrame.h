@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 namespace Ant::RHI
@@ -14,6 +15,8 @@ namespace Ant::RHI
         R8G8B8A8Unorm,
         D24UnormS8Uint,
         D32Float,
+        R8G8B8A8Srgb,
+        R16G16B16A16Float,
     };
 
     struct FormatInfo
@@ -28,7 +31,10 @@ namespace Ant::RHI
         {
         case Format::B8G8R8A8Unorm:
         case Format::R8G8B8A8Unorm:
+        case Format::R8G8B8A8Srgb:
             return FormatInfo{4, false};
+        case Format::R16G16B16A16Float:
+            return FormatInfo{8, false};
         case Format::D24UnormS8Uint:
         case Format::D32Float:
             return FormatInfo{4, true};
@@ -230,6 +236,7 @@ namespace Ant::RHI
 
     struct MeshForwardLightUniformData
     {
+        static constexpr std::size_t MaxLocalLights = 8;
         float m_DirectionAndEnabled[4] = {1.0f, 0.0f, 0.0f, 0.0f};
         float m_ColorAndIntensity[4] = {1.0f, 1.0f, 1.0f, 0.0f};
         float m_WorldToShadowClip[16] = {
@@ -242,6 +249,10 @@ namespace Ant::RHI
         float m_GroundColor[4] = {};
         float m_ShadowBiasAndEnabled[4] = {};
         std::uint32_t m_LightingOptions[4] = {};
+        float m_LocalPositionAndRange[MaxLocalLights][4] = {};
+        float m_LocalColorAndIntensity[MaxLocalLights][4] = {};
+        float m_LocalDirectionAndOuterCosine[MaxLocalLights][4] = {};
+        float m_LocalConeAndType[MaxLocalLights][4] = {};
     };
 
     struct MeshUniformData
@@ -249,6 +260,13 @@ namespace Ant::RHI
         MeshViewUniformData m_View;
         MeshPrimitiveUniformData m_Primitive;
         MeshForwardLightUniformData m_ForwardLight;
+    };
+
+    inline constexpr std::uint32_t MaxSkinJoints = 64;
+    struct MeshSkinPalette
+    {
+        float m_Matrices[MaxSkinJoints][16] = {};
+        float m_NormalMatrices[MaxSkinJoints][16] = {};
     };
 
     struct DrawMeshDesc
@@ -263,5 +281,6 @@ namespace Ant::RHI
         std::uint32_t m_IndexCount = 0;
         std::uint32_t m_StartIndex = 0;
         std::int32_t m_BaseVertex = 0;
+        const MeshSkinPalette* m_SkinPalette = nullptr;
     };
 }

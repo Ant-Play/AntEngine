@@ -1,6 +1,7 @@
 #include "AssetMetadata.h"
 #include "AssetSerializer.h"
 #include "CookReportRollback.h"
+#include "GameBuild.h"
 #include "Cryptography/Sha256.h"
 #include "GameInstance.h"
 #include "IO/NativeIoPath.h"
@@ -48,6 +49,8 @@ namespace
         fs::path m_Stage;
         fs::path m_Runtime;
         fs::path m_Report;
+        fs::path m_Cache;
+        fs::path m_DotnetRoot;
         std::string m_Scene;
     };
 
@@ -69,6 +72,8 @@ namespace
             else if (name == "--stage") options.m_Stage = fs::path(value);
             else if (name == "--runtime") options.m_Runtime = fs::path(value);
             else if (name == "--report") options.m_Report = fs::path(value);
+            else if (name == "--dotnet-root") options.m_DotnetRoot = fs::path(value);
+            else if (name == "--cache") options.m_Cache = fs::path(value);
             else if (name == "--scene") options.m_Scene = value;
             else throw std::runtime_error("unknown cook option " + std::string(name));
         }
@@ -76,7 +81,7 @@ namespace
         if (options.m_Project.empty() || options.m_Stage.empty())
         {
             throw std::runtime_error("usage: AntCook --project=<file> --stage=<new-directory> "
-                "[--scene=<asset-reference>] [--runtime=<file>] [--report=<file>]");
+                "[--scene=<asset-reference>] [--runtime=<file>] [--report=<file>] [--cache=<directory>] [--dotnet-root=<private-runtime-source>]");
         }
         if (options.m_Runtime.empty())
         {
@@ -222,11 +227,7 @@ namespace
         throw std::runtime_error(message);
     }
 
-    struct CookedAsset final
-    {
-        std::string m_Bytes;
-        std::vector<AssetDependency> m_Dependencies;
-    };
+    using Ant::GameBuild::CookedAsset;
 
     CookedAsset CookAsset(
         const AssetData& asset, std::string source, SceneValidationServices services)
@@ -296,7 +297,7 @@ namespace
             {
                 throw std::runtime_error("expected .antscript source for " + asset.m_Path.ToString());
             }
-            cooked.m_Bytes = Ant::Cook::CompileScript(source, asset.m_Path.ToString());
+            cooked.m_Bytes = Ant::GameBuild::CompileScript(source, asset.m_Path.ToString());
             break;
         case AssetType::StaticMesh:
         case AssetType::Texture:
@@ -325,11 +326,22 @@ namespace
 
     CookResult BuildClosure(
         const fs::path& root, const AssetRegistry& registry, const AssetData& startup,
-        SceneValidationServices services)
+        SceneValidationServices services, const std::vector<const AssetData*>& extraRoots,
+        Ant::GameBuild::DerivedAssetCache& cache)
     {
         CookResult result;
         result.m_Manifest.m_StartupScene = PackageAssetId(startup);
         std::vector<const AssetData*> pending{ &startup };
+        for (const auto* extra : extraRoots)
+        {
+            const auto id = PackageAssetId(*extra);
+            if (id == result.m_Manifest.m_StartupScene) continue;
+            pending.push_back(extra);
+            result.m_Manifest.m_DeferredScenes.push_back(id);
+        }
+        std::ranges::sort(result.m_Manifest.m_DeferredScenes);
+        if (std::ranges::adjacent_find(result.m_Manifest.m_DeferredScenes) != result.m_Manifest.m_DeferredScenes.end())
+            throw std::runtime_error("duplicate scene root in cook profile");
         std::set<AssetPath> cooked;
         std::set<AssetId> ids;
         while (!pending.empty())
@@ -353,7 +365,12 @@ namespace
 
             auto source = ReadFile(asset.m_SourceFile);
             const std::string sourceHash = ComputeContentSha256(source);
-            auto content = CookAsset(asset, std::move(source), services);
+            auto metadata = asset.m_SourceFile;
+            metadata.replace_extension(".antmeta");
+            const auto metadataHash = asset.m_bHasPersistentMetadata ? ComputeContentSha256(ReadFile(metadata)) : std::string{};
+            auto content = cache.GetOrBuild(asset, sourceHash, metadataHash, [&] {
+                return CookAsset(asset, std::move(source), services);
+            });
             RuntimeAssetEntry entry{
                 .m_Id = id,
                 .m_LogicalPath = asset.m_Path,
@@ -364,7 +381,7 @@ namespace
 
             // Include authoritative registry dependencies for registered scene/prefab extractors.
             // The fresh parsed content also provides typed script and material dependencies.
-            if (asset.m_Type == AssetType::Scene || asset.m_Type == AssetType::Prefab)
+            if (asset.m_Type == AssetType::Scene || asset.m_Type == AssetType::Prefab || asset.m_Type == AssetType::StaticMesh)
             {
                 for (const auto& reference : asset.m_Dependencies)
                 {
@@ -404,10 +421,8 @@ namespace
             };
             if (asset.m_bHasPersistentMetadata)
             {
-                auto metadata = asset.m_SourceFile;
-                metadata.replace_extension(".antmeta");
                 sourceRecord.emplace("Metadata", Value::FromString(metadata.generic_string()));
-                sourceRecord.emplace("MetadataSha256", Value::FromString(ComputeContentSha256(ReadFile(metadata))));
+                sourceRecord.emplace("MetadataSha256", Value::FromString(metadataHash));
             }
             result.m_Provenance.push_back(Value::FromObject(std::move(sourceRecord)));
         }
@@ -495,19 +510,82 @@ namespace
             throw std::runtime_error("project has no startup scene");
         }
         const auto& startupAsset = ResolveAssetReference(registry, startup, AssetType::Scene);
+        const auto& projectRoot = source.m_Context.GetProjectRoot();
+        const auto profile = Ant::GameBuild::CookProfile::Load(source.m_Context.GetProjectFile());
+        std::vector<const AssetData*> extraRoots;
+        for (const auto& text : profile.m_Scenes)
+        {
+            const auto ref = AssetReference::Parse(text);
+            if (!ref || !ref.GetValue().IsValid()) throw std::runtime_error("invalid deferred scene " + text);
+            extraRoots.push_back(&ResolveAssetReference(registry,ref.GetValue(),AssetType::Scene));
+        }
+        if (!options.m_Scene.empty() && !profile.m_Scenes.empty())
+        {
+            const auto& original = source.m_Context.GetDescriptor().m_StartupScene;
+            if (original.IsValid())
+            {
+                const auto* entry = &ResolveAssetReference(registry, original, AssetType::Scene);
+                if (entry != &startupAsset && std::ranges::find(extraRoots,entry) == extraRoots.end()) extraRoots.push_back(entry);
+            }
+        }
+        if (options.m_Cache.empty()) options.m_Cache = Ant::GameBuild::DefaultCacheDirectory(projectRoot);
+        options.m_Cache = fs::weakly_canonical(ToNativeIoPath(fs::absolute(options.m_Cache)));
+        if (IsWithin(options.m_Cache, options.m_Stage) || IsWithin(options.m_Stage, options.m_Cache) ||
+            IsWithin(options.m_Report, options.m_Cache))
+            throw std::runtime_error("cook cache, stage and report require separate paths");
+        for (const auto& root : source.m_Context.GetContentRoots())
+            if (IsWithin(options.m_Cache,fs::canonical(ToNativeIoPath(root.m_Path))))
+                throw std::runtime_error("derived cache must be outside authoring content roots");
+        Ant::GameBuild::DerivedAssetCache cache(options.m_Cache);
         TemporaryDirectory stage(options.m_Stage.parent_path(), "stage");
-        auto cooked = BuildClosure(stage.Get(), registry, startupAsset, services);
+        auto cooked = BuildClosure(stage.Get(), registry, startupAsset, services, extraRoots, cache);
+        std::set<std::string> gamePaths;
+        const auto addGameFile = [&](std::string destination, const fs::path& path) {
+            const fs::path relative(destination);
+            if ((!destination.starts_with("Game/") && !destination.starts_with("dotnet/")) || relative.has_root_path() || destination.size() > 512 ||
+                relative.lexically_normal().generic_string() != destination || relative.filename().empty())
+                throw std::runtime_error("invalid supplemental file path " + destination);
+            for (const auto& segment : relative)
+            {
+                const auto part = segment.string();
+                if (part.empty() || part == "." || part == ".." || part.back() == '.' ||
+                    !std::ranges::all_of(part, [](unsigned char c) {
+                        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+                            c == '_' || c == '-' || c == '.';
+                    })) throw std::runtime_error("invalid supplemental file path " + destination);
+            }
+            std::string folded = destination;
+            for (auto& c : folded) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c-'A'+'a');
+            if (!gamePaths.insert(folded).second) throw std::runtime_error("duplicate game file " + destination);
+            cooked.m_Manifest.m_Files.push_back(StageFile(stage.Get(), std::move(destination), ReadFile(path), 1));
+        };
+        for (const auto& file : profile.m_Files)
+            addGameFile(file.m_Path, Ant::GameBuild::ResolveProjectInput(projectRoot, file.m_Source));
+        if (profile.m_Managed)
+        {
+            const auto published = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, projectRoot, cache.Directory());
+            for (const auto& file : {published.m_Assembly, published.m_RuntimeConfig, published.m_Dependencies})
+                addGameFile("Game/"+file.filename().generic_string(),file);
+            if (!options.m_DotnetRoot.empty())
+            {
+                for (const auto& [path,sourceFile] : Ant::GameBuild::PrivateRuntimeFiles(options.m_DotnetRoot, published.m_RuntimeConfig))
+                    addGameFile(path,sourceFile);
+            }
+        }
+        else if (!options.m_DotnetRoot.empty())
+            throw std::runtime_error("--dotnet-root requires a managed project");
+        std::ranges::sort(cooked.m_Manifest.m_Files,{},&RuntimeFile::m_Path);
         StageRuntimeBinary(stage.Get(), options.m_Runtime, cooked.m_Manifest);
         const auto& manifest = cooked.m_Manifest;
         const std::string manifestText = WriteRuntimeManifest(manifest);
         const std::string manifestHash = ComputeContentSha256(manifestText);
         WriteFile(stage.Get() / RuntimeManifestFile, manifestText);
-        WriteFile(stage.Get() / RuntimeDescriptorFile, WriteRuntimeDescriptor(manifest.m_StartupScene, manifestHash));
+        WriteFile(stage.Get() / RuntimeDescriptorFile, WriteRuntimeDescriptor(manifest.m_StartupScene, manifestHash, manifest.GetFormatVersion()));
 
         // A failed load leaves only the private temporary directory to clean up.
         {
             const auto validated = ReadRuntimePackage(stage.Get());
-            const GameInstance game(stage.Get(), validated);
+            const GameInstance game(stage.Get(), validated, true);
         }
 
         const TemporaryDirectory report(options.m_Report.parent_path(), "report");
@@ -515,6 +593,9 @@ namespace
         WriteFile(reportFile, Ant::Json::Write(Value::FromObject({
             { "Format", Value::FromString("AntCookProvenance") },
             { "Version", Value::FromInt64(RuntimePackageVersion) },
+            { "DerivedBuilds", Value::FromUInt64(cache.Builds()) },
+            { "CacheHits", Value::FromUInt64(cache.Hits()) },
+            { "AssetFilesPublished", Value::FromUInt64(manifest.m_Assets.size()) },
             { "SourceProject", Value::FromString(source.m_Context.GetProjectFile().generic_string()) },
             { "SourceProjectSha256", Value::FromString(ComputeContentSha256(ReadFile(source.m_Context.GetProjectFile()))) },
             { "ManifestSha256", Value::FromString(manifestHash) },
@@ -548,6 +629,9 @@ namespace
             { "report", Value::FromString(options.m_Report.generic_string()) },
             { "manifestSha256", Value::FromString(manifestHash) },
             { "assets", Value::FromUInt64(manifest.m_Assets.size()) },
+            { "derivedBuilds", Value::FromUInt64(cache.Builds()) },
+            { "cacheHits", Value::FromUInt64(cache.Hits()) },
+            { "assetFilesPublished", Value::FromUInt64(manifest.m_Assets.size()) },
         });
     }
 }

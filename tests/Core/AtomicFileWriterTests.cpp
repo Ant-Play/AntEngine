@@ -1906,7 +1906,9 @@ TEST_CASE("Atomic install arms rollback from the retained handle without post-in
     const std::filesystem::path sourcePath =
         std::filesystem::path(ANT_ENGINE_SOURCE_DIR) /
         "engine/Runtime/Core/Private/IO/AtomicFileWriter.cpp";
-    const std::string source = ReadWholeFile(sourcePath);
+    std::string source = ReadWholeFile(sourcePath);
+    // Source layout is checked independent of the checkout's Git line-ending convention.
+    std::erase(source, '\r');
     const std::size_t rename = source.find(
         "nativeSucceeded = RenameOpenHandleNoReplace(");
     REQUIRE(rename != std::string::npos);

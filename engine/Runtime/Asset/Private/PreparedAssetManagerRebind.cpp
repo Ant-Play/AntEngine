@@ -195,7 +195,7 @@ namespace Ant::Asset
         }
 
         for (const ExistingAssetReferenceIncrement& increment :
-             acquisition.m_ExistingIncrements)
+             acquisition.m_DependencyPlan.m_ExistingIncrements)
         {
             LoadedAsset* loaded = manager->m_LoadedAssets.Resolve(increment.m_Handle);
             if (loaded == nullptr || increment.m_Delta == 0 ||
@@ -206,18 +206,18 @@ namespace Ant::Asset
             }
         }
         PublishRegistryRebind();
-        if (!acquisition.m_DetachedInsertions.Publish())
+        if (!acquisition.m_DependencyPlan.m_DetachedInsertions.Publish())
         {
             std::terminate();
         }
         for (const ExistingAssetReferenceIncrement& increment :
-             acquisition.m_ExistingIncrements)
+             acquisition.m_DependencyPlan.m_ExistingIncrements)
         {
             LoadedAsset* loaded = manager->m_LoadedAssets.Resolve(increment.m_Handle);
             loaded->m_ReferenceCount += increment.m_Delta;
         }
-        manager->m_ByPath.swap(acquisition.m_CandidateByPath);
-        manager->m_ById.swap(acquisition.m_CandidateById);
+        manager->m_ByPath.swap(acquisition.m_DependencyPlan.m_CandidateByPath);
+        manager->m_ById.swap(acquisition.m_DependencyPlan.m_CandidateById);
         if (acquisition.m_RefreshedSceneHandle.IsValid())
         {
             LoadedAsset* scene = manager->m_LoadedAssets.Resolve(acquisition.m_RefreshedSceneHandle);
@@ -313,6 +313,24 @@ namespace Ant::Asset
                     std::terminate();
                 }
             }
+            auto& dependencyPlan = rebind.m_DependencyPlan;
+            for (const auto& increment : dependencyPlan.m_ExistingIncrements)
+            {
+                const auto* loaded = manager->m_LoadedAssets.Resolve(increment.m_Handle);
+                if (loaded == nullptr || increment.m_Delta == 0 ||
+                    loaded->m_ReferenceCount > std::numeric_limits<std::uint32_t>::max() - increment.m_Delta)
+                {
+                    std::terminate();
+                }
+            }
+            if (dependencyPlan.m_DetachedInsertions.IsPrepared() && !dependencyPlan.m_DetachedInsertions.Publish())
+            {
+                std::terminate();
+            }
+            for (const auto& increment : dependencyPlan.m_ExistingIncrements)
+            {
+                manager->m_LoadedAssets.Resolve(increment.m_Handle)->m_ReferenceCount += increment.m_Delta;
+            }
 
             registry->m_Assets.swap(registryPublication.m_Assets);
             registry->m_Diagnostics.swap(registryPublication.m_Diagnostics);
@@ -324,9 +342,22 @@ namespace Ant::Asset
             {
                 LoadedAsset* loaded = manager->m_LoadedAssets.Resolve(update.m_Handle);
                 SwapAssetData(loaded->m_Data, update.m_CandidateData);
+                if (update.m_Replacement)
+                {
+                    auto& replacement = *update.m_Replacement;
+                    if (loaded->m_Material != nullptr)
+                    {
+                        loaded->m_Material->ClearLoadedTextureHandles();
+                    }
+                    std::swap(loaded->m_StaticMesh, replacement.m_StaticMesh);
+                    std::swap(loaded->m_Material, replacement.m_Material);
+                    std::swap(loaded->m_Texture, replacement.m_Texture);
+                    loaded->m_MeshSectionMaterials.swap(replacement.m_MeshSectionMaterials);
+                    loaded->m_DependentHandles.swap(replacement.m_DependentHandles);
+                }
             }
-            manager->m_ByPath.swap(rebind.m_CandidateByPath);
-            manager->m_ById.swap(rebind.m_CandidateById);
+            manager->m_ByPath.swap(rebind.m_DependencyPlan.m_CandidateByPath);
+            manager->m_ById.swap(rebind.m_DependencyPlan.m_CandidateById);
             manager->m_RegistryRevision = registryPublication.m_PublishedRevision;
             manager->m_MutationRevision = rebind.m_PublishedManagerRevision;
             registryPublication.m_Phase = RegistryPublicationPhase::Consumed;
@@ -360,6 +391,14 @@ namespace Ant::Asset
         }
         if (m_State->m_Rebind != nullptr)
         {
+            if (!m_State->m_Rebind->m_DeferredRetiredReleases.empty())
+            {
+                if (!manager->m_DeferredRetiredReleases.empty())
+                {
+                    std::terminate();
+                }
+                manager->m_DeferredRetiredReleases.swap(m_State->m_Rebind->m_DeferredRetiredReleases);
+            }
             m_State->m_Rebind->m_Phase = PreparedManagerRebindPhase::Consumed;
         }
         m_State->m_Rebind.Reset();

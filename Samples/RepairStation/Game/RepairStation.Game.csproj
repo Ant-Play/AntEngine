@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>RepairStation.Game</AssemblyName>
+    <GenerateRuntimeConfigurationFiles>true</GenerateRuntimeConfigurationFiles>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(AntManagedSource)" Link="AntManaged.cs" Condition="'$(AntManagedSource)' != ''" />
+    <Compile Include="../../../engine/Runtime/Script/Managed/AntManaged.cs" Link="AntManaged.cs" Condition="'$(AntManagedSource)' == ''" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(AntGameplayValidation)' == 'true'">
+    <Compile Include="../../../tests/Integration/Fixtures/RepairStationProbe.cs" Link="RepairStationProbe.cs" />
+  </ItemGroup>
+</Project>

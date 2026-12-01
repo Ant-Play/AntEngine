@@ -2,6 +2,7 @@
 
 #include "D3D12Buffer.h"
 #include "D3D12MeshUniformUpload.h"
+#include "MeshShaderLayout.h"
 #include "ShaderArtifact.h"
 
 #include <array>
@@ -9,17 +10,19 @@
 
 namespace Ant::D3D12
 {
-    D3D12ShadowPipeline::D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat)
+    D3D12ShadowPipeline::D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat, bool skinned)
+        : m_bSkinned(skinned)
     {
-        std::array<D3D12_ROOT_PARAMETER, 2> roots{};
+        std::array<D3D12_ROOT_PARAMETER, 3> roots{};
         for (UINT index = 0; index < roots.size(); ++index)
         {
             roots[index].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             roots[index].Descriptor.ShaderRegister = index;
             roots[index].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
         }
+        roots[2].Descriptor.ShaderRegister = 3;
         D3D12_ROOT_SIGNATURE_DESC rootDesc{};
-        rootDesc.NumParameters = static_cast<UINT>(roots.size());
+        rootDesc.NumParameters = skinned ? 3u : 2u;
         rootDesc.pParameters = roots.data();
         rootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
         ComPtr<ID3DBlob> signature;
@@ -31,14 +34,24 @@ namespace Ant::D3D12
                           IID_PPV_ARGS(&m_RootSignature)),
                       "Create D3D12 shadow depth root signature");
 
-        const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(Ant::Render::BuiltinShader::ShadowVertex);
-        const D3D12_INPUT_ELEMENT_DESC position{
-            "POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0};
+        using Ant::Render::BuiltinShader;
+        using Ant::Render::PackedSkinnedMeshVertex;
+        const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(
+            skinned ? BuiltinShader::SkinnedShadowVertex : BuiltinShader::ShadowVertex, SupportsShaderModel6(device));
+        const std::array<D3D12_INPUT_ELEMENT_DESC, 3> elements{{
+            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+            {"BLENDINDICES", 0, DXGI_FORMAT_R16G16B16A16_UINT, 0,
+                static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Joints)),
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+            {"BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+                static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Weights)),
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
+        }};
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline{};
         pipeline.pRootSignature = m_RootSignature.Get();
         pipeline.VS = {vertexShader.data(), vertexShader.size()};
-        pipeline.InputLayout = {&position, 1};
+        pipeline.InputLayout = {elements.data(), skinned ? 3u : 1u};
         pipeline.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
         pipeline.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
         pipeline.RasterizerState.DepthClipEnable = TRUE;
@@ -96,6 +109,8 @@ namespace Ant::D3D12
         commands.SetGraphicsRootSignature(m_RootSignature.Get());
         commands.SetGraphicsRootConstantBufferView(0, uniform.m_PrimitiveConstantBuffer);
         commands.SetGraphicsRootConstantBufferView(1, uniform.m_ViewConstantBuffer);
+        if (m_bSkinned)
+            commands.SetGraphicsRootConstantBufferView(2, uniform.m_SkinConstantBuffer);
         commands.RSSetViewports(1, &nativeViewport);
         commands.RSSetScissorRects(1, &scissor);
         commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);

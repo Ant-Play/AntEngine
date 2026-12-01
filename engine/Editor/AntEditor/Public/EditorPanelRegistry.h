@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssetPath.h"
+#include "Misc/Guid.h"
 #include "Templates/UniquePtr.h"
 
 #include <filesystem>
@@ -17,18 +18,20 @@ namespace Ant::Editor
     class EditorContext;
 
     enum class EditorScenePlayAction { PlaySaved, SaveAndPlay };
-    enum class EditorScenePlayPhase { Idle, Queued, Cooking, Running, Completed, Failed };
+    enum class EditorScenePlayPhase { Idle, Queued, Cooking, Running, Completed, Failed, Canceled };
 
     struct EditorScenePlayRequest final
     {
         std::filesystem::path m_ProjectFile;
         Ant::Asset::AssetPath m_Scene;
+        Ant::Guid m_TaskId;
     };
 
     struct EditorScenePlayStatus final
     {
         EditorScenePlayPhase m_Phase = EditorScenePlayPhase::Idle;
         std::string m_Message;
+        Ant::Guid m_TaskId;
     };
 
     class EditorPanelRegistry final
@@ -49,6 +52,7 @@ namespace Ant::Editor
         [[nodiscard]] std::optional<bool> TakeCloseDecision() noexcept;
         [[nodiscard]] bool RequestScenePlay(EditorScenePlayAction action);
         [[nodiscard]] std::optional<EditorScenePlayRequest> TakeScenePlayRequest() noexcept;
+        [[nodiscard]] bool TakeScenePlayCancel() noexcept;
         [[nodiscard]] const EditorScenePlayStatus& GetScenePlayStatus() const noexcept;
         void SetScenePlayStatus(EditorScenePlayStatus status);
 
