@@ -1,0 +1,41 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:orpheum.marquee.openwork-crest",
+      "Id": "1940e039-2d7e-4df8-805e-1d0ef26afbe0",
+      "Type": "StaticMesh",
+      "File": "OpenworkCrest.antmesh"
+    },
+    {
+      "Key": "texture:srgb:orpheum.crest.albedo",
+      "Id": "9a748d35-b99e-4d0a-a9a5-8b681077284c",
+      "Type": "Texture",
+      "File": "OpenworkCrest_BaseColor.anttex"
+    },
+    {
+      "Key": "texture:linear:orpheum.crest.normal",
+      "Id": "18d6eaf8-3833-48e6-9a23-7c9b98c05119",
+      "Type": "Texture",
+      "File": "OpenworkCrest_Normal.anttex"
+    },
+    {
+      "Key": "texture:linear:orpheum.crest.orm",
+      "Id": "e3dafed1-522a-488b-8c16-ba630853ce3f",
+      "Type": "Texture",
+      "File": "OpenworkCrest_ORM.anttex"
+    },
+    {
+      "Key": "material:orpheum.marquee.cast-and-enamel",
+      "Id": "195b2ef4-a174-46f1-99e0-34bcbed61b4d",
+      "Type": "Material",
+      "File": "OpenworkCrest_Surface.antmat"
+    },
+    {
+      "Key": "material:orpheum.marquee.vitreous-enamel-coat",
+      "Id": "4af3e34b-28cb-4c7e-8887-11912ba616c3",
+      "Type": "Material",
+      "File": "OpenworkCrest_VitreousEnamel.antmat"
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桤木溪 / 林缘与主街 · R23</title>
+<style>
+:root{color-scheme:dark;--ink:#efece4;--paper:#101716;--gold:#f3ca85;--faint:#aabdb5;--stroke:#394945}
+*{box-sizing:border-box}body{max-width:1870px;margin:auto;background:var(--paper);color:var(--ink);padding:24px clamp(14px,3.4vw,60px) 58px;font:15px/1.65 "Microsoft YaHei UI",system-ui,sans-serif}
+header,nav,.tools,footer,.group{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}header,nav,.tools,footer{justify-content:space-between}
+header{border-top:2px solid var(--gold);padding:14px 0;border-bottom:1px solid var(--stroke)}header b{font:italic 29px/1 Georgia,serif}small{color:var(--gold);font:13px/1.6 Consolas,monospace;letter-spacing:.1em}h1{font-size:clamp(22px,2.45vw,36px);font-weight:550;letter-spacing:.05em;margin:0}h2{font-size:19px;margin:20px 0 10px}
+nav{margin:15px 0}button,a{color:var(--gold);font:inherit}a{text-underline-offset:4px}button{background:transparent;color:var(--ink);cursor:pointer;border:1px solid var(--stroke);border-radius:3px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14201f}button:hover{border-color:var(--gold)}
+#screen{position:relative;background:#151e1b;aspect-ratio:16/9;margin:auto;overflow:hidden;max-height:73vh;max-width:129.77vh;touch-action:pan-y;--x:45%}
+#screen img{width:100%;height:100%;position:absolute;left:0;top:0;object-fit:contain;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}.tag{background:#0d1815db;color:#f7eeda;border-radius:2px;padding:3px 11px;position:absolute;top:13px;font-size:13px;pointer-events:none}#prevTag{left:13px}#nextTag{right:13px}
+#line{position:absolute;left:var(--x);height:100%;border-left:2px solid #faf1d8;box-shadow:0 0 4px #0008;pointer-events:none}
+#line:after{content:'↔';position:absolute;top:50%;left:-17px;background:var(--ink);color:#192521;width:32px;height:32px;line-height:32px;text-align:center;font-size:19px;border-radius:50%}
+#split{appearance:none;position:absolute;width:100%;height:100%;left:0;top:0;margin:0;opacity:0;cursor:ew-resize}#screen:focus-within{outline:2px solid var(--gold)}
+.tools{margin:14px 0}.tools a{font-size:14px}#strip{display:flex;overflow-x:auto;gap:11px;padding-bottom:9px}#strip button{flex:0 0 clamp(108px,9.6vw,174px);padding:0 0 4px;overflow:hidden;font-size:14px}#strip img{width:100%;height:auto;display:block;margin-bottom:4px}
+p{color:var(--faint);margin:8px 0 14px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--stroke);padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--faint);font-weight:400}tr:last-child{color:var(--gold)}
+footer{align-items:baseline;margin-top:21px;font-size:14px}section{overflow-x:auto}section p{font-size:14px}
+@media(max-width:760px){body{font-size:14px}button{padding:5px 8px}.group{gap:6px}#screen{width:100%}.tag{font-size:11px}table{min-width:670px}}
+</style>
+</head>
+<body>
+<header><b>Alder Creek</b><small>ANT RUNTIME &nbsp; / &nbsp; D3D12 &nbsp; · &nbsp; 1920 × 1080</small></header>
+<nav><h1 id="title">林缘与主街</h1><div class="group"><button id="day">午后</button><button id="blue">蓝调</button></div></nav>
+<div id="screen">
+<img id="new" draggable="false" alt="新版实机画面">
+<img id="old" draggable="false" alt="旧版实机画面">
+<div class="tag" id="prevTag">R21</div><div class="tag" id="nextTag">R23</div><div id="line"></div>
+<input type="range" min="0" max="100" value="45" id="split" aria-label="左右拖动比较新旧画面">
+</div>
+<div class="tools">
+<div class="group"><button id="before">R21</button><button id="compare">拖动对照</button><button id="after">R23</button></div>
+<div class="group"><a id="original" target="_blank" rel="noopener">旧版原图</a><a id="current" target="_blank" rel="noopener">新版原图</a></div>
+</div>
+<div id="strip"></div>
+<p id="description"></p>
+<section><h2>实机帧时间</h2>
+<table><thead><tr><th>版本</th><th>帧间隔中位数</th><th>帧间隔 P95</th><th>帧间隔 P99</th><th>GPU 中位数</th><th>GI 追踪中位数</th><th>绘制准备中位数</th></tr></thead><tbody id="metrics"></tbody></table>
+<p>单位为毫秒，越低越好。RTX 5070，关闭帧率上限，按旧、新、新、旧顺序运行同一条 600 帧路线。每轮跳过前 120 帧，表中是两轮对应分位数的均值。隐藏窗口以 Present 调用返回时间计算帧间隔，无法据此确认显示器实际显示了多少帧。</p>
+<h2>树冠与阴影的连续帧</h2>
+<table><thead><tr><th>区域</th><th>静止 · R21</th><th>静止 · R23</th><th>横移 · R21</th><th>横移 · R23</th></tr></thead><tbody id="motion"></tbody></table>
+<p>这里显示相邻帧的 RGB 通道平均绝对变化，范围为 0 到 255。风保持开启，镜头先停稳，再横移 3.6 厘米。变化可能来自视差、真实摆动或采样闪烁。新树冠的场景细节与旧版不同，不能直接把数值当成闪烁率。</p>
+<p><a href="sweep-r21/measurements.json">R21 连续帧记录</a>　<a href="sweep-r23/measurements.json">R23 连续帧记录</a></p>
+</section>
+<footer><span>左右键换机位，空格键切换版本。移动物体与时间历史可能有少量差别。</span><div class="group"><a href="profiles.json">帧时间记录</a><a href="PortableStage.json">资产检查</a><a href="terrain/receipt.json">地形行走</a></div></footer>
+<script>
+const data=/*REVIEW_DATA*/null;
+const views=[
+ ['garden','山坡庭院','对照近处的松针、树皮和枝条之间能透过的天空。'],
+ ['valley','谷仓入口','看谷仓门前的地表、树根和背光枝叶。'],
+ ['arrival','主街路口','观察行道树冠的透光和树影落在人行道上的细节。'],
+ ['street','商业街','对照街道远近树冠的轮廓和细碎阴影。'],
+ ['parked','面包店前','看车顶行李架、轮胎接地和远处树影。'],
+ ['road','路面','观察道路上的投影边界和轨道反光。'],
+ ['window','橱窗','检查室外反射与玻璃后的明暗。'],
+ ['diner','餐馆外墙','检查门楣、檐下与街灯的亮度。'],
+ ['counter','室内吧台','室内作为对照机位，观察材质与局部灯光。'],
+ ['main','主街西侧','看远景层次与街道两侧的明暗关系。']
+];
+const el=s=>document.getElementById(s);
+let dusk=false,index=0,mode=1;
+const list=()=>views.filter(v=>!dusk||data.night.includes(v[0]));
+const path=(name,before)=>'../runs/'+(before?'base':'final')+(dusk?'-night':'')+'/'+name+'.png';
+const press=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
+function split(value){
+ const x=Number(value);
+ el('screen').style.setProperty('--x',x+'%');el('split').value=x;
+ el('line').hidden=x===0||x===100;el('prevTag').hidden=x<12;el('nextTag').hidden=x>88;
+ mode=x===100?0:x===0?2:1;
+ ['before','compare','after'].forEach((id,i)=>press(id,i===mode));
+}
+function move(i){
+ const items=list();index=(i+items.length)%items.length;
+ const [name,label,note]=items[index];
+ el('title').textContent=label;el('description').textContent=note;
+ el('current').href=el('new').src=path(name,false);
+ el('original').href=el('old').src=path(name,true);
+ [...el('strip').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+ const strip=el('strip'),item=strip.children[index];
+ strip.scrollLeft=item.offsetLeft-strip.offsetLeft-(strip.clientWidth-item.clientWidth)*.5;
+}
+function setClock(night){
+ const name=list()[index][0];dusk=night;
+ press('day',!dusk);press('blue',dusk);el('strip').replaceChildren();
+ list().forEach(([key,label],i)=>{
+    const b=document.createElement('button'),thumb=new Image();
+    thumb.src=path(key,false);thumb.alt='';b.append(thumb,label);b.onclick=()=>move(i);
+    el('strip').append(b);
+ });
+ move(Math.max(0,list().findIndex(v=>v[0]===name)));
+}
+el('split').oninput=e=>split(e.target.value);
+el('before').onclick=()=>split(100);el('after').onclick=()=>split(0);el('compare').onclick=()=>split(45);
+el('day').onclick=()=>setClock(false);el('blue').onclick=()=>setClock(true);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===el('split'))return;
+ if(e.code==='Space'&&!['BUTTON','A'].includes(e.target.tagName)){e.preventDefault();split(mode===2?100:0)}
+ if(e.key==='ArrowLeft')move(index-1);if(e.key==='ArrowRight')move(index+1);
+});
+for(const [name,cols] of Object.entries(data.metrics)){
+ const tr=el('metrics').insertRow();tr.insertCell().textContent=name;
+ for(const n of cols)tr.insertCell().textContent=n.toFixed(2);
+}
+for(const [name,cols] of Object.entries(data.motion)){
+ const tr=el('motion').insertRow();tr.insertCell().textContent=name;
+ for(const n of cols)tr.insertCell().textContent=n.toFixed(3);
+}
+setClock(false);split(45);
+</script></body></html>

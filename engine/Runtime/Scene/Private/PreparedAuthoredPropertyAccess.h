@@ -58,6 +58,12 @@ namespace Ant::Scene
             const Ant::Reflection::FrozenPropertyIdentity& property,
             std::uint64_t authorizationIdentity,
             std::uint64_t candidateAssociation) noexcept;
+        static bool ApplyHeightfieldReference(
+            void* target,
+            Ant::Asset::AssetReference&& value,
+            const Ant::Reflection::FrozenPropertyIdentity& property,
+            std::uint64_t authorizationIdentity,
+            std::uint64_t candidateAssociation) noexcept;
         static bool ApplyMaterialBaseColor(
             void* target,
             Ant::Math::LinearColor&& value,

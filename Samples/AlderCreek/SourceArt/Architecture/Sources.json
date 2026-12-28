@@ -1,0 +1,22 @@
+{
+  "Units": "metres",
+  "BlenderWorld": {"Up": "+Z", "StorefrontFront": "-Y", "AntCoordinates": ["Blender.Y", "Blender.X", "Blender.Z"]},
+  "EditableSourceCollection": "Export",
+  "OriginalArchitecture": ["Orpheum", "Redbird", "Printworks", "EntryDoor", "GuestBook"],
+  "OriginalIllustrations": ["../Artwork/FoothillLimited.svg", "../Artwork/LongWayWest.svg"],
+  "Lantern": {
+    "Asset": "Street Lamp 02",
+    "Author": "Josh Dean",
+    "Provider": "Poly Haven",
+    "Source": "https://polyhaven.com/a/street_lamp_02",
+    "License": "CC0-1.0",
+    "LicenseURL": "https://polyhaven.com/license",
+    "SourceFormat": "2K glTF with JPG diffuse, OpenGL normal and packed ARM",
+    "Acquisition": "../FetchStreetLamp.py",
+    "Adaptation": "Packed into editable StreetLamp.blend with stable mesh/texture IDs. Original clear panes converted to opal glass and the filament to a warm emissive material."
+  },
+  "Lettering": [
+    {"Family":"Bebas Neue","Source":"https://github.com/google/fonts/tree/main/ofl/bebasneue","License":"../Fonts/bebasneue-OFL.txt"},
+    {"Family":"Lobster","Source":"https://github.com/google/fonts/tree/main/ofl/lobster","License":"../Fonts/lobster-OFL.txt"}
+  ]
+}

@@ -1596,6 +1596,43 @@ TEST_CASE("SceneComponent transform revision tracks full relative transform chan
     CHECK(component.GetTransformRevision() == 1);
 }
 
+TEST_CASE("Seeking and holding an interaction pose survives ticks and invalid requests", "[Scene][Playback]")
+{
+    using namespace Ant::Asset;
+    using namespace Ant::Math;
+    MeshSkeleton rig;
+    rig.m_Joints.push_back({"Root", -1, Transform::Identity(), Matrix4x4::Identity()});
+    rig.m_Clips.push_back({"Slide", 1, {{0, MeshAnimationPath::Translation, MeshAnimationInterpolation::Linear,
+        {{0, Vector4(0, 0, 0, 0)}, {1, Vector4(0, 2, 0, 0)}}}}});
+    const auto asset = Ant::MakeShared<StaticMeshAsset>(
+        std::vector<StaticMeshVertex>{{Vector3(0, 0, 0)}, {Vector3(0, 1, 0)}, {Vector3(1, 0, 0)}},
+        std::vector<std::uint32_t>{0, 1, 2}, std::vector<StaticMeshSection>{},
+        std::vector<MeshSkinVertex>(3, MeshSkinVertex{{0, 0, 0, 0}, {1, 0, 0, 0}}), std::move(rig));
+    REQUIRE(asset->Validate().IsValid());
+    Ant::Scene::World world;
+    auto& part = world.ResolveActor(world.SpawnActor("Carrier"))->AddComponent<Ant::Scene::StaticMeshComponent>();
+    CHECK_FALSE(part.SeekSkinAnimation(0, .25, true));
+    world.BeginPlay();
+    REQUIRE(part.PlaySkinAnimation(asset, 0, 0, 0));
+    REQUIRE(part.SeekSkinAnimation(0, 2.25, true));
+    const auto held = part.GetSkinPoseRevision();
+    REQUIRE(part.GetSkinPose());
+    CHECK(asset->EvaluateSkinnedPosition(0, *part.GetSkinPose()).IsNearlyEqual(Vector3(0,.5,0), 1e-6));
+    CHECK_FALSE(part.SeekSkinAnimation(1, 0, false));
+    CHECK_FALSE(part.SeekSkinAnimation(0, -1, false));
+    CHECK_FALSE(part.SeekSkinAnimation(0, std::numeric_limits<double>::infinity(), false));
+    world.Tick(.125);
+    CHECK(part.GetSkinPoseRevision() == held);
+    REQUIRE(part.CrossFadeSkinAnimation(0, .18));
+    world.Tick(.125);
+    CHECK(part.GetSkinPoseRevision() != held);
+    CHECK(asset->EvaluateSkinnedPosition(0, *part.GetSkinPose()).IsNearlyEqual(Vector3(0,.75,0), 1e-6));
+    part.StopSkinAnimation();
+    CHECK_FALSE(part.SeekSkinAnimation(0, .55, true));
+    CHECK_FALSE(part.GetSkinPose());
+    world.EndPlay();
+}
+
 TEST_CASE("Native scene setters preserve renderable and serializable values on invalid input", "[Scene][Validation]")
 {
     Ant::Scene::World world;

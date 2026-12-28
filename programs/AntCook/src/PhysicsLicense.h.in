@@ -1,0 +1,5 @@
+#pragma once
+
+inline constexpr char AntPhysicsLicense[] = R"Jolt(Jolt Physics 5.3.0
+
+@ANT_JOLT_NOTICE@)Jolt";

@@ -8,6 +8,7 @@
 #include "SceneComponent.h"
 #include "SceneReflection.h"
 #include "StaticMeshComponent.h"
+#include "HeightfieldColliderComponent.h"
 #include "DirectionalLightComponent.h"
 #include "PreparedAuthoredPropertyAccess.h"
 #include "PreparedSceneObjectReferenceAccessBridge.h"
@@ -4030,6 +4031,22 @@ namespace Ant::Scene
             return Result::Failure(WorldMutationError::ObjectKindMismatch);
         component->SetLoadedStaticMeshHandle(mesh);
         component->SetLoadedMaterialHandle(material);
+        return Result::Success();
+    }
+
+    Ant::Result<void, WorldMutationError> WorldMutationBatch::BindProvisionalHeightfieldAsset(
+        SceneObjectId id, Ant::Asset::AssetHandle handle) noexcept
+    {
+        using Result = Ant::Result<void, WorldMutationError>;
+        if (!IsRecording())
+            return Result::Failure(WorldMutationError::InvalidOrConsumedBatch);
+        const auto found = m_State->m_ProvisionalComponents.find(id);
+        if (found == m_State->m_ProvisionalComponents.end() || m_State->m_DeletedIds.contains(id))
+            return Result::Failure(WorldMutationError::TargetNotProvisional);
+        auto* component = dynamic_cast<HeightfieldColliderComponent*>(found->second.m_Component.Get());
+        if (!component)
+            return Result::Failure(WorldMutationError::ObjectKindMismatch);
+        component->SetLoadedHeightfieldHandle(handle);
         return Result::Success();
     }
 

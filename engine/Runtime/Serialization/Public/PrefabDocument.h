@@ -20,6 +20,10 @@ namespace Ant::Serialization
         const PrefabDocument& prefab, SceneValidationServices services);
     [[nodiscard]] PrefabResult MakePrefabDocument(
         const SceneDocument& scene, Ant::Scene::SceneObjectId actor);
+    // Expand one runtime actor using existing instance IDs where the template objects survive.
+    [[nodiscard]] Ant::Result<SceneDocument, std::string> ExpandRuntimePrefab(
+        const PrefabDocument& prefab,
+        std::map<Ant::Scene::SceneObjectId, Ant::Scene::SceneObjectId>& mapping);
 
     [[nodiscard]] const PrefabInstance* FindPrefabInstance(
         const SceneDocument& scene, Ant::Scene::SceneObjectId sceneObject);
@@ -33,6 +37,9 @@ namespace Ant::Serialization
         SceneDocument& scene, const Ant::Asset::AssetId& asset, const PrefabDocument& prefab);
     [[nodiscard]] Ant::Status ReconcilePrefabOverride(
         SceneDocument& scene, PrefabInstance& instance, const PrefabDocument& prefab,
+        Ant::Scene::SceneObjectId sceneObject, std::string_view property);
+    [[nodiscard]] Ant::Status ReconcilePrefabOverride(
+        SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
         Ant::Scene::SceneObjectId sceneObject, std::string_view property);
     [[nodiscard]] Ant::Status PromotePrefabOverride(
         const SceneDocument& scene, const PrefabInstance& instance, PrefabDocument& prefab,

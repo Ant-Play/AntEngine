@@ -1,0 +1,179 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:nursery.spray.0",
+      "Id": "a0642e1f-4abc-42f5-a30b-3988f7a5e7a7",
+      "Type": "Material",
+      "File": "Alder_street_branch_leaf_spray_a0642e1f-4abc-42f5-a30b-3988f7a5e7a7.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.nursery.bark",
+      "Id": "080c4965-6755-4981-9058-5f08df379f4b",
+      "Type": "Texture",
+      "File": "Nursery_bark_ORM_080c4965-6755-4981-9058-5f08df379f4b.anttex"
+    },
+    {
+      "Key": "material:alder.material.nursery.bark",
+      "Id": "e6f68e10-261e-4da2-a646-33763802b404",
+      "Type": "Material",
+      "File": "Nursery_bark_e6f68e10-261e-4da2-a646-33763802b404.antmat"
+    },
+    {
+      "Key": "material:alder.material.nursery.buttercup",
+      "Id": "3931c36b-06aa-4ba9-ac0d-4862498db40b",
+      "Type": "Material",
+      "File": "Nursery_buttercup_3931c36b-06aa-4ba9-ac0d-4862498db40b.antmat"
+    },
+    {
+      "Key": "material:alder.material.nursery.lilac",
+      "Id": "17bd6f5a-2739-4773-9d1a-5de8f1d62156",
+      "Type": "Material",
+      "File": "Nursery_lilac_17bd6f5a-2739-4773-9d1a-5de8f1d62156.antmat"
+    },
+    {
+      "Key": "material:alder.material.nursery.pollen",
+      "Id": "f255beb4-70b6-42c4-a6ea-06e1088e82aa",
+      "Type": "Material",
+      "File": "Nursery_pollen_f255beb4-70b6-42c4-a6ea-06e1088e82aa.antmat"
+    },
+    {
+      "Key": "material:alder.material.nursery.stem",
+      "Id": "2c17d5fc-670f-4013-b9f9-ab3b554780c2",
+      "Type": "Material",
+      "File": "Nursery_stem_2c17d5fc-670f-4013-b9f9-ab3b554780c2.antmat"
+    },
+    {
+      "Key": "material:nursery.spray.1",
+      "Id": "7640f272-04d9-4548-a2c1-344d352c8041",
+      "Type": "Material",
+      "File": "Sierra_spruce_bough_7640f272-04d9-4548-a2c1-344d352c8041.antmat"
+    },
+    {
+      "Key": "texture:mask:7cea906d45c4a0f7ae0a695017dbde0df983b8b9bc8021c60aa66f9d7463e7e9:nursery.spray.image.0",
+      "Id": "787a73aa-fda3-42a6-a95f-203d5095de39",
+      "Type": "Texture",
+      "File": "alder-street-leaf-spray-v2_787a73aa-fda3-42a6-a95f-203d5095de39.anttex"
+    },
+    {
+      "Key": "texture:mask:3a5c9a4ec84b10c8e185ddaa548b80c3f072742f42dfcf70f57bc3cd7ad3b0c8:nursery.map.buttercup",
+      "Id": "8293dc0e-ccf7-42ee-b6a2-037254244753",
+      "Type": "Texture",
+      "File": "buttercup_8293dc0e-ccf7-42ee-b6a2-037254244753.anttex"
+    },
+    {
+      "Key": "mesh:nursery.currant.middle",
+      "Id": "66e5fbc4-019a-4af4-9a63-604c286fb33f",
+      "Type": "StaticMesh",
+      "File": "currant_middle_66e5fbc4-019a-4af4-9a63-604c286fb33f.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.currant.near",
+      "Id": "6f3069d0-aa4d-4621-9df8-327eac94dda4",
+      "Type": "StaticMesh",
+      "File": "currant_near_6f3069d0-aa4d-4621-9df8-327eac94dda4.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.currant.silhouette",
+      "Id": "619dc88e-2cab-4e99-b864-3ce59ce30709",
+      "Type": "StaticMesh",
+      "File": "currant_silhouette_619dc88e-2cab-4e99-b864-3ce59ce30709.antmesh"
+    },
+    {
+      "Key": "texture:mask:6790d6cda8b22bd9e88a23524fd0dd18c3a9480abdaa0bab10777e6cae3050c3:nursery.map.lilac",
+      "Id": "c2f07173-222c-484f-886d-25b2dfb37b54",
+      "Type": "Texture",
+      "File": "lilac_c2f07173-222c-484f-886d-25b2dfb37b54.anttex"
+    },
+    {
+      "Key": "mesh:nursery.phlox.middle",
+      "Id": "26d647d7-546d-4f7b-9585-d5179679513a",
+      "Type": "StaticMesh",
+      "File": "phlox_middle_26d647d7-546d-4f7b-9585-d5179679513a.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.phlox.near",
+      "Id": "3d98b785-9caf-44b5-9697-ea1117effb23",
+      "Type": "StaticMesh",
+      "File": "phlox_near_3d98b785-9caf-44b5-9697-ea1117effb23.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.phlox.silhouette",
+      "Id": "31398cc1-9d4b-413c-bb2b-c9d84f67fa5a",
+      "Type": "StaticMesh",
+      "File": "phlox_silhouette_31398cc1-9d4b-413c-bb2b-c9d84f67fa5a.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.pine.middle",
+      "Id": "cca7b8f1-e7ef-4159-a416-d53126cfc439",
+      "Type": "StaticMesh",
+      "File": "pine_middle_cca7b8f1-e7ef-4159-a416-d53126cfc439.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.pine.near",
+      "Id": "aa63bf9b-54a3-4ae4-b711-ab5ff17b08d3",
+      "Type": "StaticMesh",
+      "File": "pine_near_aa63bf9b-54a3-4ae4-b711-ab5ff17b08d3.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.pine.silhouette",
+      "Id": "769bc4d8-81ef-4572-bfaa-d092fb25eccc",
+      "Type": "StaticMesh",
+      "File": "pine_silhouette_769bc4d8-81ef-4572-bfaa-d092fb25eccc.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.poppy.middle",
+      "Id": "018ef012-1094-400b-aa9b-d62e8cc592aa",
+      "Type": "StaticMesh",
+      "File": "poppy_middle_018ef012-1094-400b-aa9b-d62e8cc592aa.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.poppy.near",
+      "Id": "9e5a5953-200b-49b0-b366-ad48c3a3f159",
+      "Type": "StaticMesh",
+      "File": "poppy_near_9e5a5953-200b-49b0-b366-ad48c3a3f159.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.poppy.silhouette",
+      "Id": "d21a51c7-76da-4ec8-910b-3a3f505ac85f",
+      "Type": "StaticMesh",
+      "File": "poppy_silhouette_d21a51c7-76da-4ec8-910b-3a3f505ac85f.antmesh"
+    },
+    {
+      "Key": "texture:mask:70171e38c77e63abf35c1622a52edbe6efaebb75d9b075326611e5cbb11ae08c:nursery.spray.image.1",
+      "Id": "4c946e96-09db-4706-b36c-f403d6ca6c6a",
+      "Type": "Texture",
+      "File": "spruce-needles-v1_4c946e96-09db-4706-b36c-f403d6ca6c6a.anttex"
+    },
+    {
+      "Key": "texture:srgb:nursery.bark.street-bark-v2-color",
+      "Id": "d38054b2-6ffd-4848-b9bb-bfc387e047c5",
+      "Type": "Texture",
+      "File": "street-bark-v2-color_d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex"
+    },
+    {
+      "Key": "texture:linear:nursery.bark.street-bark-v2-normal",
+      "Id": "233fe86d-ab27-406e-ac85-1ea2cb259969",
+      "Type": "Texture",
+      "File": "street-bark-v2-normal_233fe86d-ab27-406e-ac85-1ea2cb259969.anttex"
+    },
+    {
+      "Key": "mesh:nursery.willow.middle",
+      "Id": "994e6b29-4bc4-4d5b-ab65-de8c020f3bd7",
+      "Type": "StaticMesh",
+      "File": "willow_middle_994e6b29-4bc4-4d5b-ab65-de8c020f3bd7.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.willow.near",
+      "Id": "29a11902-f751-482a-b3e3-795a0187790c",
+      "Type": "StaticMesh",
+      "File": "willow_near_29a11902-f751-482a-b3e3-795a0187790c.antmesh"
+    },
+    {
+      "Key": "mesh:nursery.willow.silhouette",
+      "Id": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7",
+      "Type": "StaticMesh",
+      "File": "willow_silhouette_e74d7be8-61a4-40e6-a60e-34b5cd1420e7.antmesh"
+    }
+  ]
+}

@@ -13,6 +13,11 @@ namespace Ant::Scene
         float m_InnerConeAngle = 20;
         float m_OuterConeAngle = 35;
         bool m_Enabled = true;
+        // Physical emitting radius in metres. Zero retains the point emitter
+        // and lets legacy scenes inherit the view's shadow filter setting.
+        float m_SourceRadius = 0;
+        // Length of a spot's strip emitter in metres. Range remains a sphere about its centre.
+        float m_SourceLength = 0;
 
         [[nodiscard]] bool IsValid() const noexcept
         {
@@ -21,6 +26,8 @@ namespace Ant::Scene
                    std::isfinite(m_Color.B()) && m_Color.B() >= 0 && std::isfinite(m_Color.A()) &&
                    std::isfinite(m_Intensity) && m_Intensity >= 0 &&
                    std::isfinite(m_Range) && m_Range > 0 &&
+                   std::isfinite(m_SourceRadius) && m_SourceRadius >= 0 && m_SourceRadius <= .5f &&
+                   std::isfinite(m_SourceLength) && m_SourceLength >= 0 && m_SourceLength <= 2 * m_Range &&
                    std::isfinite(m_InnerConeAngle) && m_InnerConeAngle >= 0 && m_InnerConeAngle < 90 &&
                    std::isfinite(m_OuterConeAngle) && m_OuterConeAngle > 0 && m_OuterConeAngle < 90;
         }

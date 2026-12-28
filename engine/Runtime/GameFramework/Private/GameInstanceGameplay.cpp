@@ -1,6 +1,7 @@
 #include "GameInstance.h"
 
 #include "Actor.h"
+#include "HeightfieldColliderComponent.h"
 #include "ScriptComponent.h"
 #include "SkyLightComponent.h"
 #include "StaticMeshAsset.h"
@@ -18,6 +19,21 @@ namespace Ant::Game
     {
         if (m_Gameplay || m_bPlaying)
             return Ant::Status::Failure("gameplay must be enabled once before play");
+        GameplaySession::RegionAccess regions;
+        for (const auto& [id, region] : m_Regions) regions.m_Declared.push_back(id.ToString());
+        if (!regions.m_Declared.empty())
+        {
+            regions.m_Active = [this] {
+                std::vector<std::string> result;
+                for (const auto id : GetActiveRegions()) result.push_back(id.ToString());
+                return result;
+            };
+            regions.m_Owner = [this](Ant::Scene::ActorHandle actor) -> std::optional<std::string> {
+                const auto owner = GetActorRegion(actor);
+                if (owner) return owner->ToString();
+                return std::nullopt;
+            };
+        }
         m_Gameplay = Ant::MakeUnique<GameplaySession>(
             m_World, root, options,
             [this](std::string_view value) {
@@ -30,7 +46,9 @@ namespace Ant::Game
                 return id ? PrefetchScene(id.GetValue())
                           : Ant::Status::Failure("invalid prefetched scene ID");
             },
-            [this] { CancelPrefetch(); });
+            [this] { CancelPrefetch(); },
+            [this](std::string_view asset) { return LoadGameplayPrefabAsset(m_Registry, m_Assets, asset, &m_Stream); },
+            std::move(regions), &m_Assets);
         if (auto status = ActivateGameplayScene(GetActiveScene().ToString()); !status)
             return status;
         return m_Gameplay->RequestResumeScene();
@@ -42,7 +60,9 @@ namespace Ant::Game
 
     Ant::Status GameInstance::ActivateGameplayScene(std::string_view id)
     {
-        return m_Gameplay ? m_Gameplay->ActivateScene(id) : Ant::Status::Success();
+        if (!m_Gameplay) return Ant::Status::Success();
+        if (auto status = m_Gameplay->ActivateScene(id, m_ActiveLegacyBindingDigest); !status) return status;
+        return RestoreRegions(m_Gameplay->TakeSavedRegions());
     }
 
     void GameInstance::DeactivateGameplayScene()
@@ -55,15 +75,21 @@ namespace Ant::Game
     {
         m_Scripts.clear();
         m_World.ForEachActor([&](const Ant::Scene::Actor& view) {
-            auto* actor = m_World.ResolveActor(view.GetHandle());
-            actor->ForEachComponent([&](Ant::Scene::ActorComponent& component) {
+            BindActorComponents(*m_World.ResolveActor(view.GetHandle()), m_Handles);
+        });
+    }
+
+    void GameInstance::BindActorComponents(Ant::Scene::Actor& actor,
+        const std::map<Ant::Asset::AssetId, Ant::Asset::AssetHandle>& handles)
+    {
+        actor.ForEachComponent([&](Ant::Scene::ActorComponent& component) {
                 if (auto* mesh = dynamic_cast<Ant::Scene::StaticMeshComponent*>(&component))
                 {
                     const auto handle =
-                        FindAsset(mesh->GetStaticMeshReference(), AssetType::StaticMesh);
+                        FindAsset(mesh->GetStaticMeshReference(), AssetType::StaticMesh, handles);
                     mesh->SetLoadedStaticMeshHandle(handle);
                     mesh->SetLoadedMaterialHandle(
-                        FindAsset(mesh->GetMaterialReference(), AssetType::Material));
+                        FindAsset(mesh->GetMaterialReference(), AssetType::Material, handles));
                     if (const auto asset = m_Assets.ResolveStaticMesh(handle);
                         asset && asset->GetSkeleton())
                     {
@@ -72,13 +98,18 @@ namespace Ant::Game
                         const auto second = clipCount > 1 ? 1 : first;
                         if (!mesh->PlaySkinAnimation(asset, first, second, 0.5))
                             throw std::runtime_error("could not bind skin animation on actor " +
-                                                     actor->GetSceneObjectId().ToString());
+                                                     actor.GetSceneObjectId().ToString());
                     }
                 }
                 if (auto* sky = dynamic_cast<Ant::Scene::SkyLightComponent*>(&component))
                 {
                     sky->SetLoadedEnvironmentHandle(
-                        FindAsset(sky->GetEnvironmentReference(), AssetType::Texture));
+                        FindAsset(sky->GetEnvironmentReference(), AssetType::Texture, handles));
+                }
+                if (auto* collider = dynamic_cast<Ant::Scene::HeightfieldColliderComponent*>(&component))
+                {
+                    collider->SetLoadedHeightfieldHandle(
+                        FindAsset(collider->GetHeightfieldReference(), AssetType::Heightfield, handles));
                 }
                 auto* script = dynamic_cast<Ant::Script::ScriptComponent*>(&component);
                 if (script == nullptr || script->GetScriptName().empty())
@@ -87,18 +118,17 @@ namespace Ant::Game
                 }
 
                 const auto reference = ParseScriptReference(script->GetScriptName());
-                const auto handle = FindAsset(reference, AssetType::Script);
+                const auto handle = FindAsset(reference, AssetType::Script, handles);
                 auto program = m_Assets.ResolveScriptProgram(handle);
-                if (!program || actor->GetRootComponent() == nullptr)
+                if (!program || actor.GetRootComponent() == nullptr)
                 {
                     throw std::runtime_error("could not bind root transform script on actor " +
-                                             actor->GetSceneObjectId().ToString());
+                                             actor.GetSceneObjectId().ToString());
                 }
                 auto backend =
                     Ant::MakeShared<Ant::Script::BytecodeScriptBackend>(std::move(program));
                 script->SetBackend(backend);
-                m_Scripts.push_back({actor->GetHandle(), script->GetHandle(), std::move(backend)});
-            });
+                m_Scripts.push_back({actor.GetHandle(), script->GetHandle(), std::move(backend)});
         });
     }
 

@@ -49,6 +49,9 @@ namespace Ant::Render
             ConstantField{"PrimitiveIds", offsetof(MeshPrimitiveShaderConstants, m_PrimitiveIds), 16, "uint4"},
             ConstantField{"MaterialParameters", offsetof(MeshPrimitiveShaderConstants, m_MaterialParameters), 16, "float4"},
             ConstantField{"MaterialEmissive", offsetof(MeshPrimitiveShaderConstants, m_MaterialEmissive), 16, "float4"},
+            ConstantField{"MaterialSpecular", offsetof(MeshPrimitiveShaderConstants, m_MaterialSpecular), 16, "float4"},
+            ConstantField{"MaterialClearcoat", offsetof(MeshPrimitiveShaderConstants, m_MaterialClearcoat), 16, "float4"},
+            ConstantField{"MaterialTransmission", offsetof(MeshPrimitiveShaderConstants, m_MaterialTransmission), 16, "float4"},
         };
 
         constexpr std::array ViewFields{
@@ -73,12 +76,46 @@ namespace Ant::Render
             ConstantField{"LocalColorAndIntensity", offsetof(ForwardLightShaderConstants, m_LocalColorAndIntensity), 128, "float4[8]"},
             ConstantField{"LocalDirectionAndOuterCosine", offsetof(ForwardLightShaderConstants, m_LocalDirectionAndOuterCosine), 128, "float4[8]"},
             ConstantField{"LocalConeAndType", offsetof(ForwardLightShaderConstants, m_LocalConeAndType), 128, "float4[8]"},
+            ConstantField{"DiffuseGIOriginAndSpacing", offsetof(ForwardLightShaderConstants, m_DiffuseGIOriginAndSpacing), 16, "float4"},
+            ConstantField{"DiffuseGIGrid", offsetof(ForwardLightShaderConstants, m_DiffuseGIGrid), 16, "uint4"},
+            ConstantField{"DiffuseGIGridOffset", offsetof(ForwardLightShaderConstants, m_DiffuseGIGridOffset), 16, "uint4"},
+            ConstantField{"WorldToVirtualShadow", offsetof(ForwardLightShaderConstants, m_WorldToVirtualShadow), 64, "row-float4x4"},
+            ConstantField{"VirtualShadowInfo", offsetof(ForwardLightShaderConstants, m_VirtualShadowInfo), 16, "uint4"},
+            ConstantField{"VirtualShadowBias", offsetof(ForwardLightShaderConstants, m_VirtualShadowBias), 16, "float4"},
+            ConstantField{"LocalLightBufferOrigin", offsetof(ForwardLightShaderConstants, m_LocalLightBufferOrigin), 16, "float4"},
+            ConstantField{"SunShadowParameters", offsetof(ForwardLightShaderConstants, m_SunShadowParameters), 16, "float4"},
+            ConstantField{"ReflectionCenterAndLayer", offsetof(ForwardLightShaderConstants, m_ReflectionCenterAndLayer), 16, "float4"},
+            ConstantField{"ReflectionExtentAndCount", offsetof(ForwardLightShaderConstants, m_ReflectionExtentAndCount), 16, "float4"},
+            ConstantField{"InteriorCenters", offsetof(ForwardLightShaderConstants, m_InteriorCenters), 64, "float4[4]"},
+            ConstantField{"InteriorExtents", offsetof(ForwardLightShaderConstants, m_InteriorExtents), 64, "float4[4]"},
+            ConstantField{"ReflectionGrid", offsetof(ForwardLightShaderConstants, m_ReflectionGrid), 16, "uint4"},
+        };
+
+        constexpr std::array DiffuseGIFields{
+            ConstantField{"ProbeOriginSpacing", offsetof(DiffuseGIUpdateConstants, m_ProbeOriginSpacing), 16, "float4"},
+            ConstantField{"ProbeGridAndNodes", offsetof(DiffuseGIUpdateConstants, m_ProbeGridAndNodes), 16, "uint4"},
+            ConstantField{"TraceDistanceAndBias", offsetof(DiffuseGIUpdateConstants, m_TraceDistanceAndBias), 16, "float4"},
+            ConstantField{"SunDirection", offsetof(DiffuseGIUpdateConstants, m_SunDirection), 16, "float4"},
+            ConstantField{"SunRadiance", offsetof(DiffuseGIUpdateConstants, m_SunRadiance), 16, "float4"},
+            ConstantField{"TraceCounts", offsetof(DiffuseGIUpdateConstants, m_TraceCounts), 16, "uint4"},
+            ConstantField{"TraceBatch", offsetof(DiffuseGIUpdateConstants, m_TraceBatch), 16, "uint4"},
+            ConstantField{"SkyHorizon", offsetof(DiffuseGIUpdateConstants, m_SkyHorizon), 16, "float4"},
+            ConstantField{"SkyZenith", offsetof(DiffuseGIUpdateConstants, m_SkyZenith), 16, "float4"},
+        };
+
+        constexpr std::array DiffuseGIInvalidateLocalFields{
+            ConstantField{"LocalProbeLayout", offsetof(DiffuseGIInvalidateLocalConstants, m_ProbeLayout), 16, "uint4"},
+            ConstantField{"RemovedLocalLights", offsetof(DiffuseGIInvalidateLocalConstants, m_RemovedLights), 16, "uint4"},
         };
 
         constexpr std::array ImGuiFields{
             ConstantField{"ProjectionMatrix", offsetof(ImGuiVertexShaderConstants, m_ProjectionMatrix), 64, "column-float4x4"},
         };
 
+        constexpr std::array InstanceFields{
+            ConstantField{"InstanceWorld", offsetof(Ant::RHI::MeshInstanceTransforms, m_LocalToWorld), 4096, "row-float4x4[64]"},
+            ConstantField{"InstanceNormal", offsetof(Ant::RHI::MeshInstanceTransforms, m_NormalToWorld), 4096, "row-float4x4[64]"},
+        };
         constexpr std::array SkinFields{
             ConstantField{"SkinMatrix", offsetof(Ant::RHI::MeshSkinPalette, m_Matrices), 4096, "row-float4x4[64]"},
             ConstantField{"SkinNormalMatrix", offsetof(Ant::RHI::MeshSkinPalette, m_NormalMatrices), 4096, "row-float4x4[64]"},
@@ -96,6 +133,56 @@ namespace Ant::Render
             BuiltinShaderDescription{BuiltinShader::SkinnedShadowVertex, "ShadowPass.ash", "VSMain", "vs_5_0", nullptr, true},
             BuiltinShaderDescription{BuiltinShader::TonemapVertex, "Tonemap.ash", "VSMain", "vs_5_0", nullptr},
             BuiltinShaderDescription{BuiltinShader::TonemapPixel, "Tonemap.ash", "PSMain", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::ShadowAlphaVertex, "ShadowPass.ash", "VSAlpha", "vs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::SkinnedShadowAlphaVertex, "ShadowPass.ash", "VSAlpha", "vs_5_0", nullptr, true},
+            BuiltinShaderDescription{BuiltinShader::ShadowPixelTextured, "ShadowPass.ash", "PSAlpha", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::ShadowPixelConstant, "ShadowPass.ash", "PSConstant", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DiffuseGIUpdate, "DiffuseGIUpdate.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DiffuseGIReduce, "DiffuseGIUpdate.ash", "CSReduce", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DiffuseGIRayReference, "DiffuseGIUpdate.ash", "CSReference", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DiffuseGIInvalidateLocal, "DiffuseGIUpdate.ash", "CSInvalidateLocal", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DaylightSkyVertex, "DaylightSky.ash", "VSMain", "vs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DaylightSkyPixel, "DaylightSky.ash", "PSMain", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::VirtualGeometrySelectCompute, "VirtualGeometry.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::VirtualTexturedBasePassPixel, "BasePass.ash", "PSMain", "ps_5_0", "1", false, true},
+            BuiltinShaderDescription{BuiltinShader::ShadowPixelVirtualTextured, "ShadowPass.ash", "PSAlpha", "ps_5_0", nullptr, false, true},
+            BuiltinShaderDescription{BuiltinShader::DaylightSkyPhotographedPixel, "DaylightSky.ash", "PSPhotographed", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::VirtualTextureResolveCompute, "VirtualTextureResolve.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::OpaqueVirtualTexturedBasePassPixel,
+                "BasePass.ash", "PSOpaqueVirtualTexture", "ps_5_0", "1", false, true},
+            BuiltinShaderDescription{BuiltinShader::ScreenOcclusionCompute,
+                "ScreenOcclusion.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::CameraDepthPixelVirtualTextured,
+                "ShadowPass.ash", "PSCameraAlpha", "ps_5_0", nullptr, false, true},
+            BuiltinShaderDescription{BuiltinShader::TemporalResolvePixel,
+                "TemporalResolve.ash", "PSMain", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::ScreenRadianceCompute,
+                "ScreenRadiance.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::CameraMeterCompute,
+                "PhotographicCamera.ash", "CSMeter", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::CameraScatterPixel,
+                "PhotographicCamera.ash", "PSScatter", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::CameraFilmPixel,
+                "PhotographicCamera.ash", "PSFilm", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::DiffuseGIPrepareShading,
+                "DiffuseGIUpdate.ash", "CSPrepareShading", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::ObjectMotionVertex, "ObjectMotion.ash", "VSMotion", "vs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::SkinnedMotionVertex, "ObjectMotion.ash", "VSMotion", "vs_5_0", nullptr, true},
+            BuiltinShaderDescription{BuiltinShader::ObjectMotionPixel, "ObjectMotion.ash", "PSMotion", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::CoverageDepthCompute, "CoverageDepth.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::GeometryCoverageCompute, "GeometryCoverage.ash", "CSMain", "cs_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::StandardSurfacePixel, "StandardSurface.ash", "PSMain", "ps_5_0", "0"},
+            BuiltinShaderDescription{BuiltinShader::StandardTexturedSurfacePixel, "StandardSurface.ash", "PSMain", "ps_5_0", "1"},
+            BuiltinShaderDescription{BuiltinShader::StandardVirtualSurfacePixel, "StandardSurface.ash", "PSOpaqueVirtualTexture", "ps_5_0", "1", false, true},
+            BuiltinShaderDescription{BuiltinShader::ThinGlassPixel, "ThinGlass.ash", "PSMain", "ps_5_0", "0"},
+            BuiltinShaderDescription{BuiltinShader::ThinGlassTexturedPixel, "ThinGlass.ash", "PSMain", "ps_5_0", "1"},
+            BuiltinShaderDescription{BuiltinShader::SurfaceStorePixel, "SurfaceStore.ash", "PSStore", "ps_5_0", "0"},
+            BuiltinShaderDescription{BuiltinShader::SurfaceStoreTexturedPixel, "SurfaceStore.ash", "PSStore", "ps_5_0", "1"},
+            BuiltinShaderDescription{BuiltinShader::SurfaceStoreVirtualPixel, "SurfaceStore.ash", "PSStore", "ps_5_0", "1", false, true},
+            BuiltinShaderDescription{BuiltinShader::SurfaceResolvePixel, "SurfaceResolve.ash", "PSResolve", "ps_5_0", "0"},
+            BuiltinShaderDescription{BuiltinShader::LocalShadowRestorePixel, "LocalShadowRestore.ash", "PSMain", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::InstancedBasePassVertex, "BasePass.ash", "VSInstanced", "vs_5_0", "0"},
+            BuiltinShaderDescription{BuiltinShader::GameOverlayPixel, "GameOverlay.ash", "PSMain", "ps_5_0", nullptr},
         };
 
         void AppendConstantBuffer(std::vector<std::string>& lines, std::string_view name,
@@ -327,7 +414,25 @@ namespace Ant::Render
     std::string BuiltinShaderDescription::GetLayout() const
     {
         std::vector<std::string> lines;
-        if (m_Shader == BuiltinShader::FillUint32Compute)
+        if (m_Shader == BuiltinShader::GameOverlayPixel)
+            lines.emplace_back("resource.OverlayPixels=t0,1,texture2D-float");
+        else if (m_Shader == BuiltinShader::LocalShadowRestorePixel)
+            lines.emplace_back("resource.StationaryDepth=t0,1,texture2D-float");
+        else if (m_Shader == BuiltinShader::SurfaceResolvePixel)
+        {
+            lines.emplace_back("output.SV_Target.0=float4");
+            AppendConstantBuffer(lines, "MeshPrimitiveUniformData", 0, sizeof(MeshPrimitiveShaderConstants), PrimitiveFields);
+            AppendConstantBuffer(lines, "MeshViewUniformData", 1, sizeof(MeshViewShaderConstants), ViewFields);
+            AppendConstantBuffer(lines, "ForwardLightUniformData", 2, sizeof(ForwardLightShaderConstants), LightFields);
+            lines.insert(lines.end(), {"resource.EnvironmentMap=t4,1,texture2D-float", "resource.EnvironmentSampler=s2,1,sampler",
+                "resource.ShadowSampler=s1,1,comparison-sampler", "resource.DiffuseGIProbes=t5,1,raw-srv",
+                "resource.SceneLocalLights=t8,1,raw-srv", "resource.ScreenOcclusion=t9,1,raw-srv",
+                "resource.SurfaceHeader=t10,1,texture2D-float", "resource.SurfacePosition=t11,1,texture2D-float",
+                "resource.SurfaceGeometricNormal=t12,1,texture2D-float", "resource.SurfaceNormal=t13,1,texture2D-float",
+                "resource.SurfaceColor=t14,1,texture2D-float", "resource.SurfaceMaterials=t15,1,raw-srv",
+                "resource.LocalShadowDepth=t16,1,texture2D-float", "resource.RadianceHistory=t17,1,texture2D-float"});
+        }
+        else if (m_Shader == BuiltinShader::FillUint32Compute)
         {
             lines.insert(lines.end(), {
                 "resource.FillData=b0,1,cbuffer",
@@ -336,6 +441,80 @@ namespace Ant::Render
                 "resource.Output=u0,1,raw-uav",
                 "threads=" + std::to_string(Ant::RHI::FillUint32ThreadGroupSize) + ",1,1",
             });
+        }
+        else if (m_Shader == BuiltinShader::ScreenOcclusionCompute || m_Shader == BuiltinShader::ScreenRadianceCompute)
+        {
+            constexpr std::array fields{
+                ConstantField{"OcclusionProjection", 0, 64, "row-float4x4"},
+                ConstantField{"OcclusionInvProjection", 64, 64, "row-float4x4"},
+                ConstantField{"OcclusionControls", 128, 16, "float4"},
+                ConstantField{"SunDirectionView", 144, 16, "float4"},
+            };
+            if (m_Shader == BuiltinShader::ScreenRadianceCompute)
+            {
+                std::vector<ConstantField> extended(fields.begin(), fields.end());
+                extended.emplace_back(ConstantField{"OcclusionToPrevious", 160, 64, "row-float4x4"});
+                extended.emplace_back(ConstantField{"BouncePixelOffset", 224, 16, "float4"});
+                AppendConstantBuffer(lines, "ScreenOcclusionView", 0, 240, extended);
+                lines.emplace_back("resource.BounceRadiance=t1,1,texture2D-float");
+            }
+            else
+                AppendConstantBuffer(lines, "ScreenOcclusionView", 0, 160, fields);
+            lines.insert(lines.end(), {"resource.CameraDepth=t0,1,texture2D-float",
+                "resource.OcclusionOutput=u0,1,raw-uav", "threads=8,8,1"});
+        }
+        else if (m_Shader == BuiltinShader::VirtualTextureResolveCompute)
+        {
+            lines.insert(lines.end(), {"resource.PageTable=u0,1,raw-uav", "threads=64,1,1"});
+        }
+        else if (m_Shader == BuiltinShader::CoverageDepthCompute)
+        {
+            lines.insert(lines.end(), {"resource.CameraDepth=t0,1,texture2D-float",
+                "resource.FarDepth=u0,1,raw-uav", "threads=8,8,1"});
+        }
+        else if (m_Shader == BuiltinShader::VirtualGeometrySelectCompute ||
+                 m_Shader == BuiltinShader::GeometryCoverageCompute)
+        {
+            constexpr std::array fields{
+                ConstantField{"LocalToClip", 0, 64, "row-float4x4"},
+                ConstantField{"ViewportAndError", 64, 16, "float4"},
+                ConstantField{"ClusterRange", 80, 16, "uint4"},
+            };
+            AppendConstantBuffer(lines, "GeometryView", 0, 96, fields);
+            if (m_Shader == BuiltinShader::GeometryCoverageCompute)
+                lines.emplace_back("resource.FarDepth=t2,1,raw-srv");
+            lines.insert(lines.end(), {"resource.Clusters=t0,1,raw-srv", "resource.Candidates=t1,1,raw-srv",
+                "resource.DrawArgs=u0,1,raw-uav",
+                "resource.Feedback=u1,1,raw-uav", "threads=64,1,1"});
+        }
+        else if (m_Shader == BuiltinShader::DiffuseGIUpdate || m_Shader == BuiltinShader::DiffuseGIRayReference ||
+                 m_Shader == BuiltinShader::DiffuseGIReduce)
+        {
+            AppendConstantBuffer(lines, "DiffuseGIUpdate", 0, sizeof(DiffuseGIUpdateConstants), DiffuseGIFields);
+            const auto lanes = std::to_string(DiffuseGITraceGroupSize);
+            lines.insert(lines.end(), {"resource.ProbeUpdates=t6,1,raw-srv", "threads=" + lanes + ",1,1"});
+            if (m_Shader == BuiltinShader::DiffuseGIReduce)
+                lines.insert(lines.end(), {"resource.RayInput=t7,1,raw-srv", "resource.ProbeOutput=u0,1,raw-uav"});
+            else
+                lines.insert(lines.end(), {"resource.TraceNodes=t0,1,raw-srv", "resource.TraceTriangles=t1,1,raw-srv",
+                    "resource.StaticTraceDirectory=t8,1,raw-srv",
+                    "resource.GILocalLights=t9,1,raw-srv",
+                    "resource.TraceOpacity=t2,1,raw-srv",
+                    "resource.MovingTraceNodes=t3,1,raw-srv", "resource.MovingTraceTriangles=t4,1,raw-srv",
+                    "resource.MovingTraceOpacity=t5,1,raw-srv", "resource.MovingTraceDirectory=t11,1,raw-srv",
+                    "resource.RayOutput=u1,1,raw-uav"});
+        }
+        else if (m_Shader == BuiltinShader::DiffuseGIPrepareShading)
+        {
+            AppendConstantBuffer(lines, "DiffuseGIUpdate", 0, sizeof(DiffuseGIUpdateConstants), DiffuseGIFields);
+            lines.insert(lines.end(), {"resource.ProbeHistory=t12,1,raw-srv", "resource.ShadingCache=u2,1,raw-uav",
+                "threads=64,1,1"});
+        }
+        else if (m_Shader == BuiltinShader::DiffuseGIInvalidateLocal)
+        {
+            AppendConstantBuffer(lines, "DiffuseGIInvalidateLocal", 1, sizeof(DiffuseGIInvalidateLocalConstants), DiffuseGIInvalidateLocalFields);
+            lines.insert(lines.end(), {"resource.LocalInvalidations=t10,1,raw-srv", "resource.ProbeOutput=u0,1,raw-uav",
+                "threads=32,1,1"});
         }
         else if (m_Shader == BuiltinShader::ImGuiVertex)
         {
@@ -346,9 +525,69 @@ namespace Ant::Render
         {
             lines.insert(lines.end(), {"resource.sampler0=s0,1,sampler", "resource.texture0=t0,1,texture2D-float"});
         }
-        else if (m_Shader == BuiltinShader::TonemapVertex)
+        else if (m_Shader == BuiltinShader::TonemapVertex || m_Shader == BuiltinShader::DaylightSkyVertex)
         {
             lines.push_back("input.SV_VertexID.0=uint1");
+        }
+        else if (m_Shader == BuiltinShader::CameraMeterCompute ||
+            m_Shader == BuiltinShader::CameraScatterPixel || m_Shader == BuiltinShader::CameraFilmPixel)
+        {
+            constexpr std::array fields{
+                ConstantField{"MeterSettings", 0, 16, "float4"},
+                ConstantField{"LensSettings", 16, 16, "float4"},
+                ConstantField{"GateSettings", 32, 16, "float4"},
+            };
+            AppendConstantBuffer(lines, "CameraSettings", 0, 48, fields);
+            lines.push_back("resource.LensScene=t0,1,texture2D-float");
+            if (m_Shader == BuiltinShader::CameraMeterCompute)
+                lines.insert(lines.end(), {"resource.LightMeter=u0,1,raw-uav","threads=16,16,1"});
+            else
+            {
+                lines.insert(lines.end(), {"resource.MeterReading=t1,1,raw-srv","resource.LensFilter=s0,1,sampler"});
+                if (m_Shader == BuiltinShader::CameraFilmPixel)
+                    lines.push_back("resource.Diffusion=t2,1,texture2D-float");
+            }
+        }
+        else if (m_Shader == BuiltinShader::ObjectMotionPixel)
+            lines.push_back("resource.MotionDepth=t0,1,texture2D-float");
+        else if (m_Shader == BuiltinShader::ObjectMotionVertex || m_Shader == BuiltinShader::SkinnedMotionVertex)
+        {
+            constexpr std::array transforms{
+                ConstantField{"CurrentModel", 0, 64, "row-float4x4"},
+                ConstantField{"PreviousModel", 64, 64, "row-float4x4"},
+                ConstantField{"CurrentProjection", 128, 64, "row-float4x4"},
+                ConstantField{"PreviousProjection", 192, 64, "row-float4x4"},
+                ConstantField{"WindNow", 256, 16, "float4"},
+                ConstantField{"WindBefore", 272, 16, "float4"},
+                ConstantField{"MotionControl", 288, 16, "float4"},
+            };
+            AppendConstantBuffer(lines, "MotionTransform", 0, 304, transforms);
+            lines.push_back("input.POSITION.0=float3");
+            if (!m_bSkinned)
+                lines.push_back("input.TEXCOORD.0=float2");
+            else
+            {
+                constexpr std::array current{ConstantField{"JointNow", 0, 4096, "row-float4x4[64]"}};
+                constexpr std::array previous{ConstantField{"JointBefore", 0, 4096, "row-float4x4[64]"}};
+                AppendConstantBuffer(lines, "PoseNow", 1, 4096, current);
+                AppendConstantBuffer(lines, "PoseBefore", 2, 4096, previous);
+                lines.insert(lines.end(), {"input.BLENDINDICES.0=uint1", "input.BLENDINDICES.1=uint1",
+                                           "input.BLENDWEIGHT.0=float4"});
+            }
+        }
+        else if (m_Shader == BuiltinShader::TemporalResolvePixel)
+        {
+            constexpr std::array fields{
+                ConstantField{"ClipToPrevious", 0, 64, "row-float4x4"},
+                ConstantField{"DepthTransform", 64, 16, "float4"},
+                ConstantField{"PixelStepAndJitter", 80, 16, "float4"},
+                ConstantField{"TemporalControls", 96, 16, "float4"},
+            };
+            AppendConstantBuffer(lines, "TemporalView", 0, 112, fields);
+            lines.insert(lines.end(), {"resource.CurrentColor=t0,1,texture2D-float",
+                "resource.CurrentDepth=t1,1,texture2D-float", "resource.PreviousColor=t2,1,texture2D-float",
+                "resource.ObjectMotion=t3,1,texture2D-float",
+                "resource.HistorySampler=s0,1,sampler"});
         }
         else if (m_Shader == BuiltinShader::TonemapPixel)
         {
@@ -356,35 +595,95 @@ namespace Ant::Render
             AppendConstantBuffer(lines, "TonemapConstants", 0, 16, fields);
             lines.push_back("resource.SceneColor=t0,1,texture2D-float");
         }
+        else if (m_Shader == BuiltinShader::DaylightSkyPixel || m_Shader == BuiltinShader::DaylightSkyPhotographedPixel)
+        {
+            constexpr std::array fields{
+                ConstantField{"ClipToWorld", offsetof(DaylightSkyShaderConstants, m_ClipToWorld), 64, "row-float4x4"},
+                ConstantField{"ToSunAndIntensity", offsetof(DaylightSkyShaderConstants, m_ToSunAndIntensity), 16, "float4"},
+                ConstantField{"SunColor", offsetof(DaylightSkyShaderConstants, m_SunColor), 16, "float4"},
+                ConstantField{"ZenithAndIntensity", offsetof(DaylightSkyShaderConstants, m_ZenithAndIntensity), 16, "float4"},
+                ConstantField{"Ground", offsetof(DaylightSkyShaderConstants, m_Ground), 16, "float4"},
+            };
+            AppendConstantBuffer(lines, "DaylightSky", 0, sizeof(DaylightSkyShaderConstants), fields);
+            if (m_Shader == BuiltinShader::DaylightSkyPhotographedPixel)
+                lines.insert(lines.end(), {"resource.SkyEnvironment=t0,1,texture2D-float", "resource.SkyEnvironmentSampler=s0,1,sampler"});
+        }
+        else if (m_Shader == BuiltinShader::ShadowPixelTextured || m_Shader == BuiltinShader::ShadowPixelConstant ||
+            m_Shader == BuiltinShader::ShadowPixelVirtualTextured || m_Shader == BuiltinShader::CameraDepthPixelVirtualTextured)
+        {
+            AppendConstantBuffer(lines, "MeshPrimitiveUniformData", 0, sizeof(MeshPrimitiveShaderConstants), PrimitiveFields);
+            if (m_Shader != BuiltinShader::ShadowPixelConstant)
+                lines.insert(lines.end(), {"resource.ShadowAlphaTexture=t0,1,texture2D-float", "resource.ShadowAlphaSampler=s0,1,sampler"});
+            if (m_Shader == BuiltinShader::ShadowPixelVirtualTextured || m_Shader == BuiltinShader::CameraDepthPixelVirtualTextured)
+                lines.insert(lines.end(), {"resource.ShadowVirtualAtlas=t10,1,texture2D-float",
+                    "resource.ShadowVirtualTable=t11,1,raw-srv"});
+            if (m_Shader == BuiltinShader::ShadowPixelVirtualTextured)
+                lines.push_back("resource.ShadowVirtualFeedback=u2,1,raw-uav");
+        }
         else
         {
             AppendConstantBuffer(lines, "MeshPrimitiveUniformData", 0, sizeof(MeshPrimitiveShaderConstants), PrimitiveFields);
             AppendConstantBuffer(lines, "MeshViewUniformData", 1, sizeof(MeshViewShaderConstants), ViewFields);
-            if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::SkinnedBasePassVertex)
+            if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::SkinnedBasePassVertex ||
+                m_Shader == BuiltinShader::InstancedBasePassVertex)
             {
+                if (m_Shader == BuiltinShader::InstancedBasePassVertex)
+                {
+                    lines.push_back("input.SV_InstanceID.0=uint1");
+                    AppendConstantBuffer(lines, "InstanceTransforms", 3, sizeof(Ant::RHI::MeshInstanceTransforms), InstanceFields);
+                }
                 for (const auto& element : StaticMeshVertexElements)
                 {
                     lines.push_back("input." + std::string(element.m_Semantic) + ".0=float" +
                         std::to_string(element.m_Components));
                 }
             }
-            else if (m_Shader == BuiltinShader::ShadowVertex || m_Shader == BuiltinShader::SkinnedShadowVertex)
+            else if (m_Shader == BuiltinShader::ShadowVertex || m_Shader == BuiltinShader::SkinnedShadowVertex ||
+                     m_Shader == BuiltinShader::ShadowAlphaVertex || m_Shader == BuiltinShader::SkinnedShadowAlphaVertex)
             {
                 const auto& position = StaticMeshVertexElements.front();
                 lines.push_back("input." + std::string(position.m_Semantic) + ".0=float" +
                     std::to_string(position.m_Components));
+                if (m_Shader == BuiltinShader::ShadowAlphaVertex || m_Shader == BuiltinShader::SkinnedShadowAlphaVertex)
+                    lines.push_back("input.TEXCOORD.0=float2");
             }
             else
             {
                 AppendConstantBuffer(lines, "ForwardLightUniformData", 2, sizeof(ForwardLightShaderConstants), LightFields);
                 lines.insert(lines.end(), {"resource.ShadowMap=t3,1,texture2D-float", "resource.ShadowSampler=s1,1,comparison-sampler"});
-                lines.insert(lines.end(), {"resource.EnvironmentMap=t4,1,texture2D-float",
-                    "resource.EnvironmentSampler=s2,1,sampler"});
-                if (m_Shader == BuiltinShader::TexturedBasePassPixel)
+                lines.insert(lines.end(), {"resource.VirtualShadowPages=t6,1,raw-srv", "resource.VirtualShadowDepth=t7,1,texture2D-float"});
+                const bool store = m_Shader == BuiltinShader::SurfaceStorePixel ||
+                    m_Shader == BuiltinShader::SurfaceStoreTexturedPixel || m_Shader == BuiltinShader::SurfaceStoreVirtualPixel;
+                if (store)
+                {
+                    for (unsigned target = 0; target < 5; ++target)
+                        lines.push_back("output.SV_Target." + std::to_string(target) + "=float4");
+                }
+                else
+                {
+                    lines.insert(lines.end(), {"resource.EnvironmentMap=t4,1,texture2D-float",
+                        "resource.EnvironmentSampler=s2,1,sampler", "resource.SceneLocalLights=t8,1,raw-srv",
+                        "resource.LocalShadowDepth=t16,1,texture2D-float", "resource.RadianceHistory=t17,1,texture2D-float"});
+                    if (m_Shader != BuiltinShader::ThinGlassPixel && m_Shader != BuiltinShader::ThinGlassTexturedPixel)
+                        lines.insert(lines.end(), {"resource.DiffuseGIProbes=t5,1,raw-srv", "resource.ScreenOcclusion=t9,1,raw-srv"});
+                }
+                if (m_Shader == BuiltinShader::TexturedBasePassPixel ||
+                    m_Shader == BuiltinShader::StandardTexturedSurfacePixel ||
+                    m_Shader == BuiltinShader::SurfaceStoreTexturedPixel ||
+                    m_Shader == BuiltinShader::ThinGlassTexturedPixel || m_bVirtualTexture)
                 {
                     lines.insert(lines.end(), {"resource.AlbedoTexture=t0,1,texture2D-float",
                         "resource.NormalTexture=t1,1,texture2D-float", "resource.OrmTexture=t2,1,texture2D-float",
                         "resource.MaterialSampler=s0,1,sampler"});
+                }
+                if (m_bVirtualTexture)
+                {
+                    lines.insert(lines.end(), {
+                        "resource.VirtualAlbedoAtlas=t10,1,texture2D-float", "resource.VirtualAlbedoTable=t11,1,raw-srv",
+                        "resource.VirtualNormalAtlas=t12,1,texture2D-float", "resource.VirtualNormalTable=t13,1,raw-srv",
+                        "resource.VirtualOrmAtlas=t14,1,texture2D-float", "resource.VirtualOrmTable=t15,1,raw-srv",
+                        "resource.VirtualAlbedoFeedback=u5,1,raw-uav",
+                        "resource.VirtualNormalFeedback=u6,1,raw-uav", "resource.VirtualOrmFeedback=u7,1,raw-uav"});
                 }
             }
             if (m_bSkinned)
@@ -405,12 +704,15 @@ namespace Ant::Render
     std::uint64_t BuiltinShaderDescription::HashLayout(const std::string& reflectedLayout) const
     {
         std::string packedLayout = reflectedLayout;
-        if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::ShadowVertex || m_bSkinned)
+        if (m_Shader == BuiltinShader::BasePassVertex || m_Shader == BuiltinShader::InstancedBasePassVertex ||
+            m_Shader == BuiltinShader::ShadowVertex ||
+            m_Shader == BuiltinShader::ShadowAlphaVertex || m_bSkinned)
         {
             packedLayout += "stride=" + std::to_string(
                 m_bSkinned ? sizeof(PackedSkinnedMeshVertex) : sizeof(PackedStaticMeshVertex)) + "\n";
             const auto count = m_Shader == BuiltinShader::ShadowVertex || m_Shader == BuiltinShader::SkinnedShadowVertex
-                ? 1u : StaticMeshVertexElements.size();
+                ? 1u : m_Shader == BuiltinShader::ShadowAlphaVertex || m_Shader == BuiltinShader::SkinnedShadowAlphaVertex
+                ? 2u : StaticMeshVertexElements.size();
             for (std::size_t index = 0; index < count; ++index)
             {
                 const auto& element = StaticMeshVertexElements[index];
@@ -430,6 +732,7 @@ namespace Ant::Render
     {
         return HashShaderText(std::string(m_Source) + "\n" + m_EntryPoint + "\n" + m_Profile +
             "\nstrict,opt3\nANT_SKINNED_MESH=" + (m_bSkinned ? "1\n" : "0\n") +
+            "ANT_VIRTUAL_TEXTURE=" + (m_bVirtualTexture ? "1\n" : std::string("0\n")) +
             (m_DefineValue ? std::string("ANT_TEXTURED_BASE_COLOR=") + m_DefineValue : ""));
     }
 

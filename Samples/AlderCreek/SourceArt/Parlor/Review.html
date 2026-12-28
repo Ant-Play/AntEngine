@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redbird · R18 影像室</title>
+<style>
+:root{color-scheme:dark;--paper:#f6ecdf;--warm:#f2bf79;--muted:#b7c3be;--line:#444e49}
+*{box-sizing:border-box}body{margin:0;background:#121816;color:var(--paper);font:15px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(1510px,94%);margin:auto;padding:28px 0 38px}
+header,.bar,.tools,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+header{padding-bottom:19px;border-bottom:1px solid var(--line)}small{font-size:12px;letter-spacing:.17em;color:var(--warm)}
+h1,h2,p{margin:0}h1{font-size:clamp(25px,3.3vw,44px);font-weight:550;line-height:1.25;letter-spacing:-.02em}h1 i{font-family:Georgia,serif;font-weight:bold;padding-right:.27em}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{background:#202a27;border:1px solid var(--line);border-radius:6px;padding:5px 12px}button[aria-pressed=true]{color:#151b18;background:var(--warm);border-color:var(--warm)}
+#mode button{font-size:15px;font-weight:600;padding:8px 14px}#mode{margin:18px 0 14px}a{color:#e6bd8a}a:hover{text-decoration:underline}button:hover{border-color:var(--warm)}
+#shots button{font-size:14px}.note,.tools,footer{font-size:13px;color:var(--muted)}.bar{padding:14px 0 2px}.bar b{font-size:17px}
+figure{margin:0;position:relative;aspect-ratio:16/9;overflow:hidden;--split:50%;background:#090d0b}
+figure img{position:absolute;inset:0;width:100%;height:100%;user-select:none}#left{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;left:var(--split);border-left:2px solid #fff;pointer-events:none;box-shadow:0 0 8px #181a19}
+#divider:after{content:'‹  ›';position:absolute;left:-19px;top:48%;width:36px;line-height:36px;text-align:center;font-weight:800;border-radius:50%;color:#121816;background:#fff}
+#slider{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}figure:focus-within{outline:2px solid var(--warm)}
+#leftTitle,#rightTitle{position:absolute;top:12px;padding:4px 12px;border-radius:4px;background:#0c1311df;font-size:13px;pointer-events:none}
+#leftTitle{left:12px}#rightTitle{right:12px}.tools{margin:12px 0}.tools a{margin-left:13px}video{display:block;width:100%;max-height:76vh;background:#000}
+#photo{display:grid;grid-template-columns:1fr 1fr;gap:16px}#photo img{width:100%;height:auto;max-height:54vh;object-fit:contain}
+article{padding:16px;border:1px solid var(--line);border-radius:10px}article p{margin:9px 0}article h2{font:24px Georgia,serif}footer{margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+#explain{font-size:14px;color:#c7d1cc;margin-bottom:16px}#readout{margin-top:17px;color:#f0c88d}
+[hidden]{display:none!important}button:focus-visible,a:focus-visible{outline:2px solid white}
+@media(max-width:800px){#photo{grid-template-columns:1fr}header{gap:2px}.tools{gap:7px}#shots button{padding:4px 7px}}
+</style></head><body><main>
+<header><div><small>ALDER CREEK　 /　R18</small><h1><i>Redbird</i> 餐厅实机对照</h1></div>
+<div class="note">1920 × 1080　·　AntRuntime / D3D12<br>本机 NVIDIA GeForce RTX 5070</div></header>
+<nav id="mode" aria-label="检查方式"><button id="versions">版本对照</button><button id="glass">玻璃光程</button><button id="cycles">Cycles 对照</button><button id="late">午后与蓝调</button><button id="reel">移动镜头</button><button id="references">实拍参考</button></nav>
+<p id="explain"></p>
+<section id="compare">
+<nav id="shots" aria-label="机位"></nav>
+<figure id="screen"><img id="right" alt="对照右侧"><img id="left" alt="对照左侧">
+<div id="divider"></div><span id="leftTitle"></span><span id="rightTitle"></span>
+<input id="slider" type="range" aria-label="左侧画面比例" min="0" max="100" value="50"></figure>
+<div class="tools"><div><button id="a">左图</button> <button id="both">拖动对照</button> <button id="b">右图</button></div>
+<span>按空格切换整幅画面，按 ↑ ↓ 切换机位</span>
+<span><a target="_blank" id="linka"></a><a target="_blank" id="linkb"></a></span></div>
+</section>
+<section id="motion" hidden>
+<video id="clip" controls preload="metadata" muted playsinline src="Redbird-R18.mp4" poster="../screens/final-service/cake.png"></video>
+<nav><button data-time="0">玻璃罩</button><button data-time="3.6">镀铬反射</button><button data-time="7.2">蒸汽与液面</button><button data-time="10.8">窗帘与走道</button></nav>
+<p class="note">实机固定 60 Hz 模拟，每两帧保留一帧。四段连续镜头共 14.4 秒，无配乐与桌面录音。静止镜头用于观察液面、蒸汽和细小高光。</p>
+</section>
+<section id="photo" hidden>
+<article><a href="../references/field/Wellsboro_Diner_interior.jpg" target="_blank"><img alt="Wellsboro 餐厅实拍" src="../references/field/Wellsboro_Diner_interior.jpg"></a>
+<h2>Wellsboro Diner</h2><p>沿着顶棚看弧形接缝、灯罩和亮斑。再看吧椅前后的空隙、地砖尺寸与走道的关系。</p>
+<div class="note">Ruhrfisch · <a href="https://commons.wikimedia.org/wiki/File:Wellsboro_Diner_interior.jpg">Wikimedia Commons 原图</a> · <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a> · 未修改</div></article>
+<article><a href="../references/field/Mayfairdiner10.jpg" target="_blank"><img alt="Mayfair 餐厅实拍" src="../references/field/Mayfairdiner10.jpg"></a>
+<h2>Mayfair Diner</h2><p>窗边自然光和暖色工作灯同时存在。观察桌沿、天花金属带和隔断在同一视角下的反射差异。</p>
+<div class="note">Davidt8 · <a href="https://commons.wikimedia.org/wiki/File:Mayfairdiner10.jpg">Wikimedia Commons 原图</a> · 公有领域 · 未修改</div></article></section>
+<p id="readout"></p><footer><span>范围限 Redbird。透明材质使用屏幕内背景近似折射，长灯使用分段积分。</span>
+<span><a href="results.json">测试记录</a>　<a href="motion.json">帧间变化</a>　<a href="bench/performance.json">性能复测</a></span></footer>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const views=Object.entries({pass:'工作台',cake:'甜品罩',malt:'奶昔机',bar:'吧台全景',aisle:'窗户与走道',motor:'机头',seat:'椅背',pedestal:'地面与柱脚',till:'收银机',kitchen:'后吧台',espresso:'咖啡机',citrus:'备餐台',spoon:'杯碟',upholstery:'座面',plaque:'木作',sundae:'奶昔',order:'点单',cloth:'条纹布',lime:'青柠',tickets:'挂单'});
+const detail=new Set(['espresso','citrus','spoon','upholstery','plaque']);
+const close=new Set(['sundae','order','cloth','cake','lime','tickets']);
+const offline=new Set(['bar','cake','malt','aisle','spoon','citrus']);
+const modes={
+versions:['R17','R18','两版都是游戏原始截图。同一机位、午后预设和分辨率。拖动分隔线或直接切换。'],
+glass:['光程为零','R18','两个包使用相同程序、着色器、场景和相机。左侧仅把六个透明材质的光程改成零。对照甜品罩旁的瓷砖接缝和杯壁，拖动滑块看背景偏移。'],
+cycles:['Cycles','R18','同一相机、镜头视角、静态模型和午后灯光布置。左侧为 Blender CPU 路径追踪，20 采样并降噪。两种渲染器的曝光、玻璃和色调映射不同。'],
+late:['午后','蓝调','同一版本的两套游戏光照。比较玻璃罩、搁架灯与窗外环境在切换时间后的变化。'],
+reel:['','','播放连续镜头，检查画面边缘、反射、折射和物体运动。'],
+references:['','','实拍照片仅用于观察尺度、材质和布光。它们与游戏的建筑和相机不同，不做像素重合对比。']};
+let selected='versions',items=[],index=0;
+function slide(v){
+ el('slider').value=v;el('screen').style.setProperty('--split',v+'%');
+ el('divider').hidden=!v||v===100;el('leftTitle').hidden=v<12;el('rightTitle').hidden=v>88;
+ for(const [k,on] of [['a',v===100],['both',v>0&&v<100],['b',v===0]])el(k).setAttribute('aria-pressed',on)
+}
+function draw(next){
+ if(!items.length)return;
+ index=(next+items.length)%items.length;
+ const [key,caption]=items[index],prev=close.has(key)?'before-service':detail.has(key)?'baseline-details':'before';
+ const curr=close.has(key)?'final-service':detail.has(key)?'final-details':'final';
+ const [a,b]=modes[selected];
+ const one=selected==='glass'?'../screens/control/':selected==='cycles'?'../references/cycles/afternoon/':selected==='late'?'../screens/final/':'../screens/'+prev+'/';
+ const two='../screens/'+(selected==='late'?'blue':curr)+'/';
+ for(const [side,link,dir,title] of [['left','linka',one,a],['right','linkb',two,b]]){
+   el(side).src=dir+key+'.png';el(side).alt=caption+' · '+title;
+   el(side+'Title').textContent=title;el(link).href=dir+key+'.png';el(link).textContent=title+' 原图 ↗';
+ }
+ [...el('shots').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===index));
+}
+function mode(id){
+ const was=items[index]?.[0];
+ selected=id;el('clip').pause();
+ el('motion').hidden=id!=='reel';el('photo').hidden=id!=='references';
+ el('compare').hidden=id==='reel'||id==='references';
+ const [a,b,note]=modes[id];el('a').textContent=a;el('b').textContent=b;el('explain').textContent=note;
+ for(const k of Object.keys(modes))el(k).setAttribute('aria-pressed',k===id);
+ items=views.filter(([k])=>id==='versions'||(id==='glass'&&close.has(k))||(id==='cycles'&&offline.has(k))||(id==='late'&&!detail.has(k)&&!close.has(k)));
+ el('shots').replaceChildren(...items.map(([k,label],i)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>draw(i);return b}));
+ draw(Math.max(0,items.findIndex(([k])=>k===was)));slide(id==='versions'?0:50)
+}
+for(const k of Object.keys(modes))el(k).onclick=()=>mode(k);
+el('slider').oninput=e=>slide(Number(e.target.value));
+el('a').onclick=()=>slide(100);el('both').onclick=()=>slide(50);el('b').onclick=()=>slide(0);
+document.addEventListener('keydown',e=>{
+ if(el('compare').hidden||e.target.tagName==='BUTTON')return;
+ if(e.code==='Space'){e.preventDefault();slide(Number(el('slider').value)===0?100:0)}
+ if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();draw(index+(e.code==='ArrowDown'?1:-1))}
+});
+document.querySelectorAll('[data-time]').forEach(b=>b.onclick=()=>{el('clip').currentTime=Number(b.dataset.time);el('clip').play()});
+mode('versions');
+</script></html>

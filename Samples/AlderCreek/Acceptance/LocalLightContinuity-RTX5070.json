@@ -1,0 +1,1195 @@
+{
+  "date": "2026-12-03",
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+  "standardManifest": "0337c77df22f863a89879ab505237165dff2b57d5b9fc67bda6ab0f510a7c5a2",
+  "portableManifest": "4835cc514b874f1e2a1757eabb9133b39f879e0c8bbbd3874475699debd5ab4e",
+  "shaderLibrary": "6d78a91b6c6dfaff536302e202dabb5116efe6121fc2bf12718eb46be86e7cc3",
+  "identicalAssetCount": 611,
+  "authoredLightsByLoadedScene": {
+    "Startup": 8,
+    "CinemaQuarter": 3,
+    "DinerInterior": 6
+  },
+  "measurements": {
+    "1/lit": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 4.132713638117284,
+          "shareOver8": 0.20849488811728395,
+          "shareOver24": 0.015241608796296297,
+          "meanLumaBefore": 115.13253059886189,
+          "meanLumaAfter": 110.80291307253086
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 4.026529472760629,
+            "shareOver8": 0.21892797319933,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 96.57460846614022,
+            "meanLumaAfter": 92.41035292175161
+          },
+          "ceramic": {
+            "meanDeltaCode": 4.339687547344687,
+            "shareOver8": 0.09039381867764618,
+            "shareOver24": 0.0002940940566264738,
+            "meanLumaBefore": 168.3236810362805,
+            "meanLumaAfter": 163.49982568777904
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 3757,
+          "coldProbePublications": 32,
+          "uninitializedProbes": 3725,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 96.57460846614022,
+            "meanLumaAfter": 96.57460846614022
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 168.3236810362805,
+            "meanLumaAfter": 168.3236810362805
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.2904513888888889,
+          "shareOver8": 0.008957851080246914,
+          "shareOver24": 0.0023312114197530866,
+          "meanLumaBefore": 115.22639698736498,
+          "meanLumaAfter": 115.22555064641203
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.3423945122437585,
+            "shareOver8": 0.0008375209380234506,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 96.6421160947595,
+            "meanLumaAfter": 96.64064630294328
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.14240390699498257,
+            "shareOver8": 0.0013902628131433308,
+            "shareOver24": 0.0002138865866374355,
+            "meanLumaBefore": 168.32375194503115,
+            "meanLumaAfter": 168.30713972141268
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 190,
+          "localLightCount": 17,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 96.6421160947595,
+            "meanLumaAfter": 96.6421160947595
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 168.32375194503115,
+            "meanLumaAfter": 168.32375194503115
+          }
+        }
+      }
+    },
+    "1/gi": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 6.274136927726337,
+          "shareOver8": 0.4426297260802469,
+          "shareOver24": 0.07554157021604939,
+          "meanLumaBefore": 6.878832058352623,
+          "meanLumaAfter": 0.07306202498070986
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 4.566610831937465,
+            "shareOver8": 0.7562814070351759,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.147497894233069,
+            "meanLumaAfter": 0.0
+          },
+          "ceramic": {
+            "meanDeltaCode": 15.721118626848114,
+            "shareOver8": 0.9759110231799588,
+            "shareOver24": 0.5920113359890918,
+            "meanLumaBefore": 17.726675780017644,
+            "meanLumaAfter": 0.0
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 3757,
+          "coldProbePublications": 32,
+          "uninitializedProbes": 3725,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.147497894233069,
+            "meanLumaAfter": 4.147497894233069
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 17.726675780017644,
+            "meanLumaAfter": 17.726675780017644
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.02256269290123457,
+          "shareOver8": 0.0010050154320987654,
+          "shareOver24": 0.0001552854938271605,
+          "meanLumaBefore": 6.976013592978395,
+          "meanLumaAfter": 6.976476473186729
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.02676876445720667,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.154005872218234,
+            "meanLumaAfter": 4.154036798277099
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.03208298799561533,
+            "shareOver8": 0.0002940940566264738,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 17.726891137074563,
+            "meanLumaAfter": 17.72609993316044
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 190,
+          "localLightCount": 17,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.154005872218234,
+            "meanLumaAfter": 4.154005872218234
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 17.726891137074563,
+            "meanLumaAfter": 17.726891137074563
+          }
+        }
+      }
+    },
+    "1/direct": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 0.29845084233539093,
+          "shareOver8": 0.009065393518518518,
+          "shareOver24": 0.0023895640432098765,
+          "meanLumaBefore": 115.9584991585648,
+          "meanLumaAfter": 115.95100581809413
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.3484884741166148,
+            "shareOver8": 0.0007896625987078249,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 93.30705426178511,
+            "meanLumaAfter": 93.30183267288825
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.14481904303576362,
+            "shareOver8": 0.0013902628131433308,
+            "shareOver24": 0.0002940940566264738,
+            "meanLumaBefore": 167.98931629013714,
+            "meanLumaAfter": 167.9744326123573
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 93.30705426178511,
+            "meanLumaAfter": 93.30705426178511
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 167.98931629013714,
+            "meanLumaAfter": 167.98931629013714
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.2923533950617284,
+          "shareOver8": 0.008968942901234568,
+          "shareOver24": 0.0023910108024691357,
+          "meanLumaBefore": 115.99261008207947,
+          "meanLumaAfter": 115.99151288107639
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.3493259950546383,
+            "shareOver8": 0.0008135917683656377,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 93.30325837760229,
+            "meanLumaAfter": 93.29909238095237
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.14461406839023608,
+            "shareOver8": 0.0013902628131433308,
+            "shareOver24": 0.0002940940566264738,
+            "meanLumaBefore": 167.98930295965565,
+            "meanLumaAfter": 167.97425166965218
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 0,
+          "localLightCount": 0,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 93.30325837760229,
+            "meanLumaAfter": 93.30325837760229
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 167.98930295965565,
+            "meanLumaAfter": 167.98930295965565
+          }
+        }
+      }
+    },
+    "1/shadow": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 0.16770576131687243,
+          "shareOver8": 0.0035927854938271604,
+          "shareOver24": 0.0007089120370370371,
+          "meanLumaBefore": 63.21498578993055,
+          "meanLumaAfter": 63.21912298177083
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.27090212969609956,
+            "shareOver8": 0.011773151471643935,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 211.13304618329744,
+            "meanLumaAfter": 211.04386216798278
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.13678047215464,
+            "shareOver8": 0.0027805256262866617,
+            "shareOver24": 0.0003475657032858327,
+            "meanLumaBefore": 24.005507579605915,
+            "meanLumaAfter": 23.997700719193645
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 3757,
+          "coldProbePublications": 32,
+          "uninitializedProbes": 3725,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 211.13304618329744,
+            "meanLumaAfter": 211.13304618329744
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 24.005507579605915,
+            "meanLumaAfter": 24.005507579605915
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.16770576131687243,
+          "shareOver8": 0.0035927854938271604,
+          "shareOver24": 0.0007089120370370371,
+          "meanLumaBefore": 63.21498578993055,
+          "meanLumaAfter": 63.21912298177083
+        },
+        "patches": {
+          "brick": {
+            "meanDeltaCode": 0.27090212969609956,
+            "shareOver8": 0.011773151471643935,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 211.13304618329744,
+            "meanLumaAfter": 211.04386216798278
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.13678047215464,
+            "shareOver8": 0.0027805256262866617,
+            "shareOver24": 0.0003475657032858327,
+            "meanLumaBefore": 24.005507579605915,
+            "meanLumaAfter": 23.997700719193645
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 190,
+          "localLightCount": 17,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "brick": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 211.13304618329744,
+            "meanLumaAfter": 211.13304618329744
+          },
+          "ceramic": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 24.005507579605915,
+            "meanLumaAfter": 24.005507579605915
+          }
+        }
+      }
+    },
+    "6/lit": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 6.338687789351852,
+          "shareOver8": 0.2987176890432099,
+          "shareOver24": 0.11431327160493827,
+          "meanLumaBefore": 114.28367071180556,
+          "meanLumaAfter": 107.61593035879629
+        },
+        "patches": {
+          "foyerFloor": {
+            "meanDeltaCode": 20.923564710634125,
+            "shareOver8": 0.6947637181928337,
+            "shareOver24": 0.5436818417863943,
+            "meanLumaBefore": 131.18480775835206,
+            "meanLumaAfter": 108.43252109745542
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 4.719857142857143,
+            "shareOver8": 0.5869107142857143,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 101.5563211642857,
+            "meanLumaAfter": 96.98739898214285
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 4.121575757575758,
+            "shareOver8": 0.43846753246753245,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 99.87442866493505,
+            "meanLumaAfter": 95.91786805194805
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 3757,
+          "coldProbePublications": 32,
+          "uninitializedProbes": 3725,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.5726703594714673,
+            "shareOver8": 0.008499221048987364,
+            "shareOver24": 0.005772892504760256,
+            "meanLumaBefore": 107.88256581270555,
+            "meanLumaAfter": 108.09382419594945
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 2.236279761904762,
+            "shareOver8": 0.09578571428571428,
+            "shareOver24": 0.03628571428571428,
+            "meanLumaBefore": 100.93965314999998,
+            "meanLumaAfter": 100.75409178214286
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 1.64991341991342,
+            "shareOver8": 0.07123376623376623,
+            "shareOver24": 0.026402597402597403,
+            "meanLumaBefore": 99.4018832155844,
+            "meanLumaAfter": 99.28903101558441
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.2679899691358025,
+          "shareOver8": 0.007802854938271605,
+          "shareOver24": 0.0020558449074074073,
+          "meanLumaBefore": 114.28369074971064,
+          "meanLumaAfter": 114.25562530217978
+        },
+        "patches": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.3007818360163868,
+            "shareOver8": 0.00016444521377877793,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 131.18481578847152,
+            "meanLumaAfter": 131.18874907391378
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 0.00020833333333333335,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 101.5563211642857,
+            "meanLumaAfter": 101.55633520357142
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 0.0004891774891774891,
+            "shareOver8": 1.2987012987012988e-05,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 99.87442866493505,
+            "meanLumaAfter": 99.8745315922078
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 132,
+          "localLightCount": 17,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.5727857596214875,
+            "shareOver8": 0.008499221048987364,
+            "shareOver24": 0.005772892504760256,
+            "meanLumaBefore": 107.88251051930068,
+            "meanLumaAfter": 108.09378263631642
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 2.236797619047619,
+            "shareOver8": 0.09578571428571428,
+            "shareOver24": 0.03628571428571428,
+            "meanLumaBefore": 100.94010434285714,
+            "meanLumaAfter": 100.75413387142856
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 1.6503549783549785,
+            "shareOver8": 0.07123376623376623,
+            "shareOver24": 0.026402597402597403,
+            "meanLumaBefore": 99.40230321818183,
+            "meanLumaAfter": 99.2890653246753
+          }
+        }
+      }
+    },
+    "6/gi": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 13.37740837191358,
+          "shareOver8": 0.37065055941358027,
+          "shareOver24": 0.22046778549382717,
+          "meanLumaBefore": 13.827582536265432,
+          "meanLumaAfter": 0.0
+        },
+        "patches": {
+          "foyerFloor": {
+            "meanDeltaCode": 39.93622122208759,
+            "shareOver8": 0.788125324562922,
+            "shareOver24": 0.6019560325428424,
+            "meanLumaBefore": 42.83424972650164,
+            "meanLumaAfter": 0.0
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 5.348357142857143,
+            "shareOver8": 0.6923928571428571,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 5.0920239178571425,
+            "meanLumaAfter": 0.0
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 4.571645021645022,
+            "shareOver8": 0.5163506493506493,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.308630574025974,
+            "meanLumaAfter": 0.0
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 3757,
+          "coldProbePublications": 32,
+          "uninitializedProbes": 3725,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.3090040967053257,
+            "shareOver8": 0.005357451964687554,
+            "shareOver24": 0.004465985805781548,
+            "meanLumaBefore": 15.849257863943224,
+            "meanLumaAfter": 16.094840811840054
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 0.30935714285714283,
+            "shareOver8": 0.024892857142857144,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.014068946428571,
+            "meanLumaAfter": 3.967070407142857
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 0.22986147186147185,
+            "shareOver8": 0.01814285714285714,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 3.5041494233766235,
+            "meanLumaAfter": 3.4746397428571427
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.11343846450617284,
+          "shareOver8": 0.0011694637345679012,
+          "shareOver24": 0.0007310956790123457,
+          "meanLumaBefore": 13.827582806520061,
+          "meanLumaAfter": 13.802129207175925
+        },
+        "patches": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.3194074202296463,
+            "shareOver8": 0.0010818764064393284,
+            "shareOver24": 6.0585078760602387e-05,
+            "meanLumaBefore": 42.834253406612426,
+            "meanLumaAfter": 42.84984589060066
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 0.00015476190476190475,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 5.0920239178571425,
+            "meanLumaAfter": 5.092131857142857
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 0.00015151515151515152,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.308630574025974,
+            "meanLumaAfter": 4.308756387012987
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 132,
+          "localLightCount": 17,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "foyerFloor": {
+            "meanDeltaCode": 0.3090935318215914,
+            "shareOver8": 0.005357451964687554,
+            "shareOver24": 0.004465985805781548,
+            "meanLumaBefore": 15.849266974208064,
+            "meanLumaAfter": 16.094859337026136
+          },
+          "lobbyWall": {
+            "meanDeltaCode": 0.309375,
+            "shareOver8": 0.024892857142857144,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 4.014057557142857,
+            "meanLumaAfter": 3.967070407142857
+          },
+          "wallWithMovingActor": {
+            "meanDeltaCode": 0.22987445887445887,
+            "shareOver8": 0.01814285714285714,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 3.50414114025974,
+            "meanLumaAfter": 3.4746397428571427
+          }
+        }
+      }
+    },
+    "7/direct": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 0.3556727430555556,
+          "shareOver8": 0.012552083333333333,
+          "shareOver24": 0.004724151234567901,
+          "meanLumaBefore": 132.4381623427855,
+          "meanLumaAfter": 132.22304761332947
+        },
+        "patches": {
+          "westPosterTiles": {
+            "meanDeltaCode": 21.284524347957184,
+            "shareOver8": 0.8937132519222072,
+            "shareOver24": 0.5130031659882406,
+            "meanLumaBefore": 161.36043123021255,
+            "meanLumaAfter": 138.09841259611034
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "westPosterTiles": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 161.36043123021255,
+            "meanLumaAfter": 161.36043123021255
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.16414351851851852,
+          "shareOver8": 0.004664351851851852,
+          "shareOver24": 0.0013527199074074073,
+          "meanLumaBefore": 132.49219285445602,
+          "meanLumaAfter": 132.48927097897376
+        },
+        "patches": {
+          "westPosterTiles": {
+            "meanDeltaCode": 0.35911352329262775,
+            "shareOver8": 0.009271822704658525,
+            "shareOver24": 0.0035052012663952963,
+            "meanLumaBefore": 161.36254796472184,
+            "meanLumaAfter": 161.23999509271823
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 0,
+          "localLightCount": 0,
+          "addedLocalLights": 0,
+          "removedLocalLights": 0,
+          "localLightInvalidatedProbes": 0,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 0
+        },
+        "samePoseAfterLookingAway": {
+          "westPosterTiles": {
+            "meanDeltaCode": 0.0,
+            "shareOver8": 0.0,
+            "shareOver24": 0.0,
+            "meanLumaBefore": 161.36254796472184,
+            "meanLumaAfter": 161.36254796472184
+          }
+        }
+      }
+    },
+    "8/lit": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 0.7083052019032922,
+          "shareOver8": 0.02558497299382716,
+          "shareOver24": 0.008274016203703704,
+          "meanLumaBefore": 106.29820352662037,
+          "meanLumaAfter": 106.2928567890625
+        },
+        "patches": {
+          "street": {
+            "meanDeltaCode": 0.4967113010446344,
+            "shareOver8": 0.014102564102564103,
+            "shareOver24": 0.00578917378917379,
+            "meanLumaBefore": 108.29486213561253,
+            "meanLumaAfter": 108.24215002962963
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "street": {
+            "meanDeltaCode": 33.33311680911681,
+            "shareOver8": 0.7812621082621083,
+            "shareOver24": 0.6466267806267806,
+            "meanLumaBefore": 121.81785638575498,
+            "meanLumaAfter": 108.01610139943018
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.712320441100823,
+          "shareOver8": 0.02572096836419753,
+          "shareOver24": 0.008312114197530864,
+          "meanLumaBefore": 106.3092024943094,
+          "meanLumaAfter": 106.2998623365162
+        },
+        "patches": {
+          "street": {
+            "meanDeltaCode": 0.5201538461538462,
+            "shareOver8": 0.014908831908831908,
+            "shareOver24": 0.006005698005698006,
+            "meanLumaBefore": 108.35994641424502,
+            "meanLumaAfter": 108.28357615384616
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 3725,
+          "localLightCount": 11,
+          "addedLocalLights": 0,
+          "removedLocalLights": 6,
+          "localLightInvalidatedProbes": 3757,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 704
+        },
+        "samePoseAfterLookingAway": {
+          "street": {
+            "meanDeltaCode": 33.32257454890788,
+            "shareOver8": 0.7812535612535613,
+            "shareOver24": 0.6461025641025641,
+            "meanLumaBefore": 121.86403502165241,
+            "meanLumaAfter": 108.05750789002849
+          }
+        }
+      }
+    },
+    "8/gi": {
+      "reported": {
+        "frame": {
+          "meanDeltaCode": 0.052846579218106995,
+          "shareOver8": 0.0018995949074074074,
+          "shareOver24": 5.835262345679012e-05,
+          "meanLumaBefore": 2.5492603608217594,
+          "meanLumaAfter": 2.5488484121334873
+        },
+        "patches": {
+          "street": {
+            "meanDeltaCode": 0.009594491927825261,
+            "shareOver8": 0.000358974358974359,
+            "shareOver24": 2.849002849002849e-06,
+            "meanLumaBefore": 0.421343203988604,
+            "meanLumaAfter": 0.42163098974358976
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 3725
+        },
+        "samePoseAfterLookingAway": {
+          "street": {
+            "meanDeltaCode": 0.9859705603038936,
+            "shareOver8": 0.030686609686609686,
+            "shareOver24": 0.004646723646723647,
+            "meanLumaBefore": 0.9352555658119657,
+            "meanLumaAfter": 0.42022784102564104
+          }
+        }
+      },
+      "revised": {
+        "frame": {
+          "meanDeltaCode": 0.05285831404320988,
+          "shareOver8": 0.0018995949074074074,
+          "shareOver24": 5.835262345679012e-05,
+          "meanLumaBefore": 2.549293086419753,
+          "meanLumaAfter": 2.5488544765624996
+        },
+        "patches": {
+          "street": {
+            "meanDeltaCode": 0.009688509021842356,
+            "shareOver8": 0.000358974358974359,
+            "shareOver24": 2.849002849002849e-06,
+            "meanLumaBefore": 0.4213737168091168,
+            "meanLumaAfter": 0.42152756581196577
+          }
+        },
+        "giAtCrossing": {
+          "probeHistoriesDiscarded": 0,
+          "coldProbePublications": 0,
+          "uninitializedProbes": 0,
+          "deferredProbes": 3725,
+          "localLightCount": 11,
+          "addedLocalLights": 0,
+          "removedLocalLights": 6,
+          "localLightInvalidatedProbes": 3757,
+          "directionalLightInvalidatedProbes": 0,
+          "localLightUploadBytes": 704
+        },
+        "samePoseAfterLookingAway": {
+          "street": {
+            "meanDeltaCode": 0.9859734093067426,
+            "shareOver8": 0.030686609686609686,
+            "shareOver24": 0.004646723646723647,
+            "meanLumaBefore": 0.9352555658119657,
+            "meanLumaAfter": 0.4202296581196581
+          }
+        }
+      }
+    }
+  },
+  "pixelReadback4k": {
+    "reported": {
+      "resolution": [
+        3840,
+        2126
+      ],
+      "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+      "manifest": "27cde385fb5ad059326e3c83e5d161287ba9ca7c6738c56e535c5d3fb066d34c",
+      "route": "06823a261c604a22050dc5eadda6bf51ee85838ef2573ead169854522f7dc87b",
+      "fullFrame": {
+        "meanDeltaCode": 6.262934231930072,
+        "shareOver8": 0.29657330373941676,
+        "shareOver24": 0.1120352677171527,
+        "meanLumaBefore": 114.30880144226245,
+        "meanLumaAfter": 107.72713043827413
+      },
+      "foyerFloor": {
+        "meanDeltaCode": 20.842141574900197,
+        "shareOver8": 0.694283685662996,
+        "shareOver24": 0.541839705632809,
+        "meanLumaBefore": 130.89788470156915,
+        "meanLumaAfter": 108.24165390643839
+      },
+      "rect": [
+        2274,
+        1486,
+        3318,
+        1915
+      ]
+    },
+    "revised": {
+      "resolution": [
+        3840,
+        2126
+      ],
+      "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+      "manifest": "0337c77df22f863a89879ab505237165dff2b57d5b9fc67bda6ab0f510a7c5a2",
+      "route": "06823a261c604a22050dc5eadda6bf51ee85838ef2573ead169854522f7dc87b",
+      "fullFrame": {
+        "meanDeltaCode": 0.3018124640691962,
+        "shareOver8": 0.008054420468798996,
+        "shareOver24": 0.002152050995609909,
+        "meanLumaBefore": 114.30879951177387,
+        "meanLumaAfter": 114.28073599384602
+      },
+      "foyerFloor": {
+        "meanDeltaCode": 0.47432771570702603,
+        "shareOver8": 0.001018138949173432,
+        "shareOver24": 4.465521706901017e-06,
+        "meanLumaBefore": 130.89788629843974,
+        "meanLumaAfter": 130.90120302137197
+      },
+      "rect": [
+        2274,
+        1486,
+        3318,
+        1915
+      ]
+    }
+  },
+  "sampledWalk4k": {
+    "reported": {
+      "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+      "manifest": "27cde385fb5ad059326e3c83e5d161287ba9ca7c6738c56e535c5d3fb066d34c",
+      "route": "4bd1e49086cca59d959967234747d00ecdce98e6101048151d8333ebef39302a",
+      "resolution": [
+        3840,
+        2126
+      ],
+      "frames": 1620,
+      "recordedSamples": 668,
+      "lightingPresets": [
+        {
+          "frame": 1,
+          "preset": "afternoon"
+        }
+      ],
+      "cpuP95Ms": 24.950000000000003,
+      "gpuP95Ms": 24.6,
+      "largeDiscardFrames": [
+        193,
+        493
+      ],
+      "observedLightCounts": [],
+      "observedMembership": [],
+      "directReuploadsAfterWarmup": 0,
+      "localChangesAfterWarmup": 0
+    },
+    "revised": {
+      "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+      "manifest": "0337c77df22f863a89879ab505237165dff2b57d5b9fc67bda6ab0f510a7c5a2",
+      "route": "4bd1e49086cca59d959967234747d00ecdce98e6101048151d8333ebef39302a",
+      "resolution": [
+        3840,
+        2126
+      ],
+      "frames": 1620,
+      "recordedSamples": 668,
+      "lightingPresets": [
+        {
+          "frame": 1,
+          "preset": "afternoon"
+        }
+      ],
+      "cpuP95Ms": 25.0,
+      "gpuP95Ms": 24.6,
+      "largeDiscardFrames": [],
+      "observedLightCounts": [
+        17
+      ],
+      "observedMembership": [
+        "2188141859932128502"
+      ],
+      "directReuploadsAfterWarmup": 0,
+      "localChangesAfterWarmup": 0
+    }
+  },
+  "nativeProofs": {
+    "Debug": {
+      "DiffuseGIRayScheduleProof": {
+        "rayResults": 1248,
+        "lit": 452,
+        "litByNinthLocalLight": 436,
+        "backFaces": 143,
+        "nearHits": 272,
+        "maxAbsoluteError": 0,
+        "maxReductionError": 4.76837e-07
+      },
+      "DiffuseGILocalLightViewProof": {
+        "warmBlue": 255,
+        "movedBlue": 255,
+        "removedBlue": 0,
+        "restoredBlue": 255,
+        "retainedDirectionalRed": 117,
+        "retainedLocalGreen": 159,
+        "reusedProbes": 528
+      },
+      "LocalLightContinuityProof": {
+        "authored": 2,
+        "submitted": 9,
+        "membership": "4752937520576740172",
+        "red_before": 157,
+        "red_after": 156,
+        "green_before": 156,
+        "green_after": 157,
+        "outside_cone_green": 0,
+        "out_of_range_red": 0
+      }
+    },
+    "Optimized": {
+      "DiffuseGIRayScheduleProof": {
+        "rayResults": 1248,
+        "lit": 452,
+        "litByNinthLocalLight": 436,
+        "backFaces": 143,
+        "nearHits": 272,
+        "maxAbsoluteError": 0,
+        "maxReductionError": 4.76837e-07
+      },
+      "DiffuseGILocalLightViewProof": {
+        "warmBlue": 255,
+        "movedBlue": 255,
+        "removedBlue": 0,
+        "restoredBlue": 255,
+        "retainedDirectionalRed": 117,
+        "retainedLocalGreen": 159,
+        "reusedProbes": 528
+      },
+      "LocalLightContinuityProof": {
+        "authored": 2,
+        "submitted": 9,
+        "membership": "4752937520576740172",
+        "red_before": 157,
+        "red_after": 156,
+        "green_before": 156,
+        "green_after": 157,
+        "outside_cone_green": 0,
+        "out_of_range_red": 0
+      }
+    }
+  },
+  "regressions": {
+    "Debug": [
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntRHITests",
+      "AntNullRHITests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "ShaderArtifactLineEndings",
+      "ShaderArtifactLayoutRejects_constant",
+      "ShaderArtifactLayoutRejects_resource",
+      "ShaderArtifactLayoutRejects_vertex",
+      "ShaderArtifactLayoutRejects_permutation",
+      "ShaderArtifactLayoutRejects_compute",
+      "AntRenderCoreTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntPhase3RenderProof",
+      "AntDirectionalLightingProof"
+    ],
+    "Optimized": [
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntRHITests",
+      "AntNullRHITests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "ShaderArtifactLineEndings",
+      "ShaderArtifactLayoutRejects_constant",
+      "ShaderArtifactLayoutRejects_resource",
+      "ShaderArtifactLayoutRejects_vertex",
+      "ShaderArtifactLayoutRejects_permutation",
+      "ShaderArtifactLayoutRejects_compute",
+      "AntRenderCoreTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntPhase3RenderProof",
+      "AntDirectionalLightingProof"
+    ]
+  },
+  "method": "The two native 1080p cameras straddle the original nearest-eight cutoff by 0.5 mm at fixed orientation. The 4K walk interpolates seven logged viewpoints at their original presented-frame offsets. Luma is the RGB-weighted mean in display code values, 0 through 255. The streaming check moves 4 mm across the Redbird unload radius on the west side of town.",
+  "packages": {
+    "Stage": {
+      "manifest": "0337c77df22f863a89879ab505237165dff2b57d5b9fc67bda6ab0f510a7c5a2",
+      "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+      "files": 693
+    },
+    "ReferenceStage": {
+      "manifest": "2446452a5721239007651dd4fd0c2c2ce6c8bbc166892e439d84f1b4cf44b5d7",
+      "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+      "files": 633
+    },
+    "PortableStage": {
+      "manifest": "4835cc514b874f1e2a1757eabb9133b39f879e0c8bbbd3874475699debd5ab4e",
+      "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+      "files": 885
+    }
+  },
+  "zip": {
+    "file": "AlderCreek-Win64-4835cc514b87.zip",
+    "bytes": 360844423,
+    "sha256": "f0c19bc3676f399c23082febde7355244b9ce7c058dcf2d22987b89ecc67e552",
+    "filesCompared": 885
+  },
+  "ordinaryLaunch": {
+    "presets": [
+      "afternoon",
+      "blue-hour",
+      "afternoon"
+    ],
+    "activeLights": 17,
+    "exitCode": 0,
+    "log": "Player-8408-13201/runtime.log"
+  },
+  "unpackedWindow": {
+    "exe": "f85707185c606c7d3e87f57c90efa1316f40fa65fd74cc42f32d5c0c7e493976",
+    "manifest": "4835cc514b874f1e2a1757eabb9133b39f879e0c8bbbd3874475699debd5ab4e",
+    "exitCode": 0,
+    "observations": [
+      {
+        "cycle": 1,
+        "action": "maximize",
+        "client": [
+          3840,
+          2126
+        ],
+        "resizedAt": 41,
+        "confirmedPresent": 291
+      },
+      {
+        "cycle": 1,
+        "action": "restore",
+        "client": [
+          1920,
+          1080
+        ],
+        "resizedAt": 292,
+        "confirmedPresent": 591
+      }
+    ]
+  },
+  "editor": {
+    "frames": 230,
+    "visible": 57,
+    "sha256": "f8e34a87153a9caa3b8e650304add8e79e924a3fa6195b781fddeb6c61cce8ec"
+  }
+}

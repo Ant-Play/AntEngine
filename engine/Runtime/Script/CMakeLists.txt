@@ -1,4 +1,5 @@
 add_library(AntScript STATIC
+  Public/ManagedComponent.h
   Public/ManagedScriptBackend.h
   Public/ScriptBackend.h
   Public/ScriptComponent.h
@@ -6,6 +7,9 @@ add_library(AntScript STATIC
   Public/ScriptProgram.h
   Public/ScriptReflection.h
   Private/ScriptComponent.cpp
+  Private/ManagedComponent.cpp
+  Private/ManagedComponentReflection.cpp
+  Private/ManagedComponentReflection.h
   Private/ManagedScriptBackend.cpp
   Private/ScriptContext.cpp
   Private/ScriptProgram.cpp
@@ -27,6 +31,7 @@ target_link_libraries(AntScript PUBLIC
   Ant::Core
   Ant::Reflection
   Ant::Scene
+  Ant::Serialization
 )
 
 ant_configure_target(AntScript)

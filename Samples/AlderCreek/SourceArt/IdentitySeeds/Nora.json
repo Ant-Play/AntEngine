@@ -1,0 +1,1187 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder-creek.people.nora.material.antique-eyelet",
+      "Id": "83a448fc-9acb-474a-bc93-d7fbe8edfea4",
+      "Type": "Material",
+      "File": "Antique_eyelet_83a448fc-9acb-474a-bc93-d7fbe8edfea4.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.antique-tray-rim",
+      "Id": "7d63dd9c-78e4-42cb-9541-f2e0df62fab8",
+      "Type": "Material",
+      "File": "Antique_tray_rim_7d63dd9c-78e4-42cb-9541-f2e0df62fab8.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.apricot-complexion",
+      "Id": "d5693669-3a68-4282-81ce-7effca2084d2",
+      "Type": "Material",
+      "File": "Apricot_complexion_d5693669-3a68-4282-81ce-7effca2084d2.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.brass-hooks",
+      "Id": "047bd5cc-1574-473b-854b-da7612106286",
+      "Type": "Material",
+      "File": "Brass_hooks_047bd5cc-1574-473b-854b-da7612106286.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.burnished-brass",
+      "Id": "18a2b5fb-0c81-4670-815d-7867f4c5e560",
+      "Type": "Material",
+      "File": "Burnished_brass_18a2b5fb-0c81-4670-815d-7867f4c5e560.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.champagne-vermeil",
+      "Id": "0cb3ce74-31ae-4ec9-b7d5-78ddcd61acd3",
+      "Type": "Material",
+      "File": "Champagne_vermeil_0cb3ce74-31ae-4ec9-b7d5-78ddcd61acd3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.cream-hand-stitch",
+      "Id": "6541f68e-08aa-4942-b6f7-636951cb7cef",
+      "Type": "Material",
+      "File": "Cream_hand_stitch_6541f68e-08aa-4942-b6f7-636951cb7cef.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.crumb",
+      "Id": "67fd0562-3f49-4f76-8555-4216f3a83800",
+      "Type": "Material",
+      "File": "Crumb_67fd0562-3f49-4f76-8555-4216f3a83800.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.cuff-backstitch",
+      "Id": "7cb335df-0dae-4651-bd44-c51ec9b67aac",
+      "Type": "Material",
+      "File": "Cuff_backstitch_7cb335df-0dae-4651-bd44-c51ec9b67aac.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.dark-waxed-cotton",
+      "Id": "d5911f63-6dbb-4de5-87a6-ada1fb5058ee",
+      "Type": "Material",
+      "File": "Dark_waxed_cotton_d5911f63-6dbb-4de5-87a6-ada1fb5058ee.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.ebony-lash",
+      "Id": "33533268-b77d-4114-866e-782d7f1f3bb3",
+      "Type": "Material",
+      "File": "Ebony_lash_33533268-b77d-4114-866e-782d7f1f3bb3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.espresso-and-crema",
+      "Id": "52fc2158-dc78-4d0a-a19d-fee4eebcab22",
+      "Type": "Material",
+      "File": "Espresso_and_crema_52fc2158-dc78-4d0a-a19d-fee4eebcab22.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.fine-flax",
+      "Id": "8591d2e2-2352-4579-81e5-b280af3725f8",
+      "Type": "Material",
+      "File": "Fine_flax_8591d2e2-2352-4579-81e5-b280af3725f8.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.fine-foam",
+      "Id": "c9dc0576-ff37-438e-a0f9-3ffccc324956",
+      "Type": "Material",
+      "File": "Fine_foam_c9dc0576-ff37-438e-a0f9-3ffccc324956.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.fired-badge-enamel",
+      "Id": "10742de0-4763-48ed-95e3-958ef61f58da",
+      "Type": "Material",
+      "File": "Fired_badge_enamel_10742de0-4763-48ed-95e3-958ef61f58da.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.gold-badge-rail",
+      "Id": "2b794637-5ea6-40b8-9381-57eb1bb499cc",
+      "Type": "Material",
+      "File": "Gold_badge_rail_2b794637-5ea6-40b8-9381-57eb1bb499cc.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.gold-orient",
+      "Id": "bcc74ddf-f839-430f-8c3a-88faf4ee2b89",
+      "Type": "Material",
+      "File": "Gold_orient_bcc74ddf-f839-430f-8c3a-88faf4ee2b89.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.inside-belt-punch",
+      "Id": "a8ede49b-0e35-4a73-914d-fdffff2226ef",
+      "Type": "Material",
+      "File": "Inside_belt_punch_a8ede49b-0e35-4a73-914d-fdffff2226ef.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.ivory-enamel",
+      "Id": "f822954e-f96d-4c6d-8d36-33336bfeb0d6",
+      "Type": "Material",
+      "File": "Ivory_enamel_f822954e-f96d-4c6d-8d36-33336bfeb0d6.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.ivory-restaurant-ceramic",
+      "Id": "0795a33b-825c-4243-affe-83f487cd4b66",
+      "Type": "Material",
+      "File": "Ivory_restaurant_ceramic_0795a33b-825c-4243-affe-83f487cd4b66.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.jade-enamel",
+      "Id": "09da5d20-846c-411d-addc-26bb9b721573",
+      "Type": "Material",
+      "File": "Jade_enamel_09da5d20-846c-411d-addc-26bb9b721573.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.latigo-leather",
+      "Id": "609bff14-e2b6-416e-8fd7-60160c0bbf2e",
+      "Type": "Material",
+      "File": "Latigo_leather_609bff14-e2b6-416e-8fd7-60160c0bbf2e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.myrtle-silk",
+      "Id": "9fea30c9-0250-46b6-9f7a-10c516d1f998",
+      "Type": "Material",
+      "File": "Myrtle_silk_9fea30c9-0250-46b6-9f7a-10c516d1f998.antmat"
+    },
+    {
+      "Key": "mesh:alder-creek.people.nora.resident",
+      "Id": "7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3",
+      "Type": "StaticMesh",
+      "File": "Nora_7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3.antmesh"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.bottle-green",
+      "Id": "c80465e9-6671-4abf-bf46-e4f95389d5bb",
+      "Type": "Material",
+      "File": "Nora_bottle-green_c80465e9-6671-4abf-bf46-e4f95389d5bb.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.buttercream-cotton",
+      "Id": "dd5ca35e-3f9f-4c17-b733-306f77141605",
+      "Type": "Material",
+      "File": "Nora_buttercream-cotton_dd5ca35e-3f9f-4c17-b733-306f77141605.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.caramel",
+      "Id": "6f05963d-5f40-46a2-a76f-75ae2a9a2f4a",
+      "Type": "Material",
+      "File": "Nora_caramel_6f05963d-5f40-46a2-a76f-75ae2a9a2f4a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.chestnut",
+      "Id": "11c7ff36-8cb5-486f-8df1-745ea3f721db",
+      "Type": "Material",
+      "File": "Nora_chestnut_11c7ff36-8cb5-486f-8df1-745ea3f721db.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.cocoa",
+      "Id": "3defb3f2-294e-423a-af72-c5b303f342c0",
+      "Type": "Material",
+      "File": "Nora_cocoa_3defb3f2-294e-423a-af72-c5b303f342c0.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.cordovan",
+      "Id": "1afe2d3e-646e-4290-867e-584069ccf565",
+      "Type": "Material",
+      "File": "Nora_cordovan_1afe2d3e-646e-4290-867e-584069ccf565.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.flat-felled-seam",
+      "Id": "40c01dfc-bf06-4fb2-8334-3c26d3ae3e00",
+      "Type": "Material",
+      "File": "Nora_flat-felled-seam_40c01dfc-bf06-4fb2-8334-3c26d3ae3e00.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.garnet-silk",
+      "Id": "78882d89-ce3d-4fe5-95c8-b12da4ff7e81",
+      "Type": "Material",
+      "File": "Nora_garnet-silk_78882d89-ce3d-4fe5-95c8-b12da4ff7e81.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.gossamer",
+      "Id": "abcee840-59c8-4de5-9f21-b4eead511e80",
+      "Type": "Material",
+      "File": "Nora_gossamer_abcee840-59c8-4de5-9f21-b4eead511e80.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.graphite-knit",
+      "Id": "792b651f-5f6f-42f8-900b-c4f05b361529",
+      "Type": "Material",
+      "File": "Nora_graphite-knit_792b651f-5f6f-42f8-900b-c4f05b361529.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lake",
+      "Id": "518c9e32-2951-4762-8c16-b60869daedde",
+      "Type": "Material",
+      "File": "Nora_lake_518c9e32-2951-4762-8c16-b60869daedde.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.porcelain",
+      "Id": "b5829b3a-8b2b-4ddf-bf6f-5764e05e398e",
+      "Type": "Material",
+      "File": "Nora_porcelain_b5829b3a-8b2b-4ddf-bf6f-5764e05e398e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.roast",
+      "Id": "efe4e155-9964-403c-9651-7afb87d6ae8e",
+      "Type": "Material",
+      "File": "Nora_roast_efe4e155-9964-403c-9651-7afb87d6ae8e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.plum-lid",
+      "Id": "e82be881-9488-4897-95c4-60dbe859826e",
+      "Type": "Material",
+      "File": "Plum_lid_e82be881-9488-4897-95c4-60dbe859826e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.pressed-linen-napkin",
+      "Id": "c8d13eb2-3aa9-4032-9810-b68f3940e52d",
+      "Type": "Material",
+      "File": "Pressed_linen_napkin_c8d13eb2-3aa9-4032-9810-b68f3940e52d.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.redbird-cup-band",
+      "Id": "a914f7a5-5fa1-4cb1-acd4-3b1ec077daa2",
+      "Type": "Material",
+      "File": "Redbird_cup_band_a914f7a5-5fa1-4cb1-acd4-3b1ec077daa2.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.saddle-wax",
+      "Id": "722ef254-bb63-4072-bccf-bcbebd4a82e6",
+      "Type": "Material",
+      "File": "Saddle_wax_722ef254-bb63-4072-bccf-bcbebd4a82e6.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sea-glass-pendant",
+      "Id": "74706918-420f-4724-ab3f-f1e9f3c2d7c3",
+      "Type": "Material",
+      "File": "Sea_glass_pendant_74706918-420f-4724-ab3f-f1e9f3c2d7c3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.shell-enamel",
+      "Id": "dc92af2f-4d80-4a13-a270-9ee2b69147a9",
+      "Type": "Material",
+      "File": "Shell_enamel_dc92af2f-4d80-4a13-a270-9ee2b69147a9.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.shell-pearl",
+      "Id": "9e473e6e-a98b-4e40-9c95-1f3df6b55ca1",
+      "Type": "Material",
+      "File": "Shell_pearl_9e473e6e-a98b-4e40-9c95-1f3df6b55ca1.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.vermilion-seam",
+      "Id": "74925e79-6bb3-4b41-bcba-77262463e57e",
+      "Type": "Material",
+      "File": "Vermilion_seam_74925e79-6bb3-4b41-bcba-77262463e57e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.walnut-brow",
+      "Id": "afc3b3cf-ddd3-4dfb-bab2-178efadec5a2",
+      "Type": "Material",
+      "File": "Walnut_brow_afc3b3cf-ddd3-4dfb-bab2-178efadec5a2.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.walnut-serving-tray",
+      "Id": "3c5a28dc-3ced-411c-8dc6-0da942f2947a",
+      "Type": "Material",
+      "File": "Walnut_serving_tray_3c5a28dc-3ced-411c-8dc6-0da942f2947a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.waxed-thread",
+      "Id": "7eac4200-3c61-4c07-b99d-08b15cc07b88",
+      "Type": "Material",
+      "File": "Waxed_thread_7eac4200-3c61-4c07-b99d-08b15cc07b88.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.wet-lid",
+      "Id": "91985b1b-ed09-40c5-86e3-12fa1e6c34ae",
+      "Type": "Material",
+      "File": "Wet_lid_91985b1b-ed09-40c5-86e3-12fa1e6c34ae.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.bottle-green-colour",
+      "Id": "590198a0-8837-4c35-a571-a0659e4048c3",
+      "Type": "Texture",
+      "File": "silver_bottle-green-colour_590198a0-8837-4c35-a571-a0659e4048c3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bottle-green-normal",
+      "Id": "bdc35b92-5d91-4318-bb79-6c7b0d7733e0",
+      "Type": "Texture",
+      "File": "silver_bottle-green-normal_bdc35b92-5d91-4318-bb79-6c7b0d7733e0.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bottle-green-orm",
+      "Id": "8a46ae4b-f8e6-4dc1-9bb4-568375aede3a",
+      "Type": "Texture",
+      "File": "silver_bottle-green-orm_8a46ae4b-f8e6-4dc1-9bb4-568375aede3a.anttex"
+    },
+    {
+      "Key": "texture:mask:e61182e205ea02f902d31a21d83b092ad8d485fc83c39c9d5f35dbde7add3682:silver.map.briar-caramel-base",
+      "Id": "b33e3eb9-e8ea-430e-a3e1-d05bd49196ed",
+      "Type": "Texture",
+      "File": "silver_briar-caramel-base_b33e3eb9-e8ea-430e-a3e1-d05bd49196ed.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-caramel-relief",
+      "Id": "c1315ffb-3b89-4632-a4b0-5412d3fd701b",
+      "Type": "Texture",
+      "File": "silver_briar-caramel-relief_c1315ffb-3b89-4632-a4b0-5412d3fd701b.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-caramel-rough",
+      "Id": "47fc0e20-860a-4333-bf4e-1b58db1e662c",
+      "Type": "Texture",
+      "File": "silver_briar-caramel-rough_47fc0e20-860a-4333-bf4e-1b58db1e662c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-chestnut-base",
+      "Id": "32710157-3883-4f18-b273-aae5347453fe",
+      "Type": "Texture",
+      "File": "silver_briar-chestnut-base_32710157-3883-4f18-b273-aae5347453fe.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-chestnut-relief",
+      "Id": "1b599890-ca81-4214-be4f-d254df4f8007",
+      "Type": "Texture",
+      "File": "silver_briar-chestnut-relief_1b599890-ca81-4214-be4f-d254df4f8007.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-chestnut-rough",
+      "Id": "4af92ff5-421b-4d51-ab0b-100cee56042e",
+      "Type": "Texture",
+      "File": "silver_briar-chestnut-rough_4af92ff5-421b-4d51-ab0b-100cee56042e.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-cocoa-base",
+      "Id": "81c7398b-83f6-435f-a7fa-0e09c92ebddd",
+      "Type": "Texture",
+      "File": "silver_briar-cocoa-base_81c7398b-83f6-435f-a7fa-0e09c92ebddd.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-cocoa-relief",
+      "Id": "d09d14fc-c069-4419-8c42-63827918354a",
+      "Type": "Texture",
+      "File": "silver_briar-cocoa-relief_d09d14fc-c069-4419-8c42-63827918354a.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-cocoa-rough",
+      "Id": "6392db0d-bbc6-4f3a-ae00-3ba652a97840",
+      "Type": "Texture",
+      "File": "silver_briar-cocoa-rough_6392db0d-bbc6-4f3a-ae00-3ba652a97840.anttex"
+    },
+    {
+      "Key": "texture:mask:6e0829b304d2b689c6e4300f2a7fcf50bc923807521e114e11e7b88a61cd5be2:silver.map.briar-gossamer-base",
+      "Id": "001bfc2a-a8bc-4150-a573-4737bd24f680",
+      "Type": "Texture",
+      "File": "silver_briar-gossamer-base_001bfc2a-a8bc-4150-a573-4737bd24f680.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-gossamer-relief",
+      "Id": "cfbe494c-92bb-4ae6-8257-375c6fb4128f",
+      "Type": "Texture",
+      "File": "silver_briar-gossamer-relief_cfbe494c-92bb-4ae6-8257-375c6fb4128f.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-gossamer-rough",
+      "Id": "78d21588-3f1b-44ac-900e-1ce79868df40",
+      "Type": "Texture",
+      "File": "silver_briar-gossamer-rough_78d21588-3f1b-44ac-900e-1ce79868df40.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-roast-base",
+      "Id": "6ceaa22d-5d89-4653-b44d-f9225c7d8300",
+      "Type": "Texture",
+      "File": "silver_briar-roast-base_6ceaa22d-5d89-4653-b44d-f9225c7d8300.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-roast-relief",
+      "Id": "02f40b57-88de-4db0-a272-d118349b8176",
+      "Type": "Texture",
+      "File": "silver_briar-roast-relief_02f40b57-88de-4db0-a272-d118349b8176.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-roast-rough",
+      "Id": "3f7b475d-d88b-48c4-a7e2-2a8894f00720",
+      "Type": "Texture",
+      "File": "silver_briar-roast-rough_3f7b475d-d88b-48c4-a7e2-2a8894f00720.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.buttercream-cotton-colour",
+      "Id": "1fa7ec3d-169b-4edb-9690-bf7e00d27cdf",
+      "Type": "Texture",
+      "File": "silver_buttercream-cotton-colour_1fa7ec3d-169b-4edb-9690-bf7e00d27cdf.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.buttercream-cotton-normal",
+      "Id": "0b249400-57ed-4197-a58a-5c70baa3c91d",
+      "Type": "Texture",
+      "File": "silver_buttercream-cotton-normal_0b249400-57ed-4197-a58a-5c70baa3c91d.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.buttercream-cotton-orm",
+      "Id": "b64afed5-24ae-432d-b669-064b3ab021bb",
+      "Type": "Texture",
+      "File": "silver_buttercream-cotton-orm_b64afed5-24ae-432d-b669-064b3ab021bb.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.cordovan-colour",
+      "Id": "64fb0520-a54e-4c10-bf2e-690ccecefc75",
+      "Type": "Texture",
+      "File": "silver_cordovan-colour_64fb0520-a54e-4c10-bf2e-690ccecefc75.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.cordovan-normal",
+      "Id": "d5d6d159-ca36-4b10-ae70-5f17ea63da37",
+      "Type": "Texture",
+      "File": "silver_cordovan-normal_d5d6d159-ca36-4b10-ae70-5f17ea63da37.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.cordovan-orm",
+      "Id": "853c402d-2635-4d30-9d3d-9ebf9af551c7",
+      "Type": "Texture",
+      "File": "silver_cordovan-orm_853c402d-2635-4d30-9d3d-9ebf9af551c7.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.flat-felled-seam-colour",
+      "Id": "e8aabf5d-de97-401b-bb68-7117da8bf637",
+      "Type": "Texture",
+      "File": "silver_flat-felled-seam-colour_e8aabf5d-de97-401b-bb68-7117da8bf637.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.flat-felled-seam-normal",
+      "Id": "6be7d13c-7547-489a-9270-21753d5d2db8",
+      "Type": "Texture",
+      "File": "silver_flat-felled-seam-normal_6be7d13c-7547-489a-9270-21753d5d2db8.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.flat-felled-seam-orm",
+      "Id": "4c6854ed-a149-4514-b19e-a11719c0843b",
+      "Type": "Texture",
+      "File": "silver_flat-felled-seam-orm_4c6854ed-a149-4514-b19e-a11719c0843b.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.garnet-silk-colour",
+      "Id": "725569b5-1ca5-4b6a-9120-ced88775dc35",
+      "Type": "Texture",
+      "File": "silver_garnet-silk-colour_725569b5-1ca5-4b6a-9120-ced88775dc35.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.garnet-silk-normal",
+      "Id": "728e6fac-4e73-416d-9c32-fa6bebe9973c",
+      "Type": "Texture",
+      "File": "silver_garnet-silk-normal_728e6fac-4e73-416d-9c32-fa6bebe9973c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.garnet-silk-orm",
+      "Id": "f3892fe1-efb3-41eb-8477-2bc3a7ec78be",
+      "Type": "Texture",
+      "File": "silver_garnet-silk-orm_f3892fe1-efb3-41eb-8477-2bc3a7ec78be.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.graphite-knit-colour",
+      "Id": "a2ce59fe-8c8c-452c-92d4-07a6cd190d64",
+      "Type": "Texture",
+      "File": "silver_graphite-knit-colour_a2ce59fe-8c8c-452c-92d4-07a6cd190d64.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.graphite-knit-normal",
+      "Id": "3e0ed77d-f8d7-4705-b7e5-4fa8855a163b",
+      "Type": "Texture",
+      "File": "silver_graphite-knit-normal_3e0ed77d-f8d7-4705-b7e5-4fa8855a163b.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.graphite-knit-orm",
+      "Id": "73cff67f-bf1d-4d2d-8e47-c98e4a1acd06",
+      "Type": "Texture",
+      "File": "silver_graphite-knit-orm_73cff67f-bf1d-4d2d-8e47-c98e4a1acd06.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.lake-colour",
+      "Id": "fb30e19d-a5a0-4898-832e-890bebcbaeb0",
+      "Type": "Texture",
+      "File": "silver_lake-colour_fb30e19d-a5a0-4898-832e-890bebcbaeb0.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.lake-normal",
+      "Id": "5c217b4f-59f7-4457-8e0b-393b044aa165",
+      "Type": "Texture",
+      "File": "silver_lake-normal_5c217b4f-59f7-4457-8e0b-393b044aa165.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.lake-orm",
+      "Id": "eab91d82-891f-4c92-8daa-dea40cb774a0",
+      "Type": "Texture",
+      "File": "silver_lake-orm_eab91d82-891f-4c92-8daa-dea40cb774a0.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.porcelain-ambient",
+      "Id": "15afee43-a81d-4906-ba2b-b454c0907409",
+      "Type": "Texture",
+      "File": "silver_porcelain-ambient_15afee43-a81d-4906-ba2b-b454c0907409.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.porcelain-colour",
+      "Id": "955bd32a-a2b0-42a5-9387-20fb7f716f1c",
+      "Type": "Texture",
+      "File": "silver_porcelain-colour_955bd32a-a2b0-42a5-9387-20fb7f716f1c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.porcelain-normal",
+      "Id": "34eff44d-5d67-4a35-8779-48c659b215e3",
+      "Type": "Texture",
+      "File": "silver_porcelain-normal_34eff44d-5d67-4a35-8779-48c659b215e3.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.espresso-liner",
+      "Id": "bda6942a-724f-438c-bdb0-ca804c6924dc",
+      "Type": "Material",
+      "File": "Espresso_liner_bda6942a-724f-438c-bdb0-ca804c6924dc.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lip-part",
+      "Id": "4523ad6e-4d19-4b28-aafb-afa4a5990409",
+      "Type": "Material",
+      "File": "Lip_part_4523ad6e-4d19-4b28-aafb-afa4a5990409.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.champagne",
+      "Id": "287d26b8-9fe0-4487-b77e-5ab73fbca949",
+      "Type": "Material",
+      "File": "Nora_champagne_287d26b8-9fe0-4487-b77e-5ab73fbca949.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.flax",
+      "Id": "8246e1de-54c4-473e-94a3-16dccdb879f4",
+      "Type": "Material",
+      "File": "Nora_flax_8246e1de-54c4-473e-94a3-16dccdb879f4.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sandstone",
+      "Id": "c7e588b0-c1b1-4cb3-900f-bdbf31114975",
+      "Type": "Material",
+      "File": "Nora_sandstone_c7e588b0-c1b1-4cb3-900f-bdbf31114975.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sunlit",
+      "Id": "5a143b78-e781-4501-92dd-226cb7dc4622",
+      "Type": "Material",
+      "File": "Nora_sunlit_5a143b78-e781-4501-92dd-226cb7dc4622.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.toffee",
+      "Id": "c88c8fa6-cc3d-45c7-8011-f743f353bbd8",
+      "Type": "Material",
+      "File": "Nora_toffee_c88c8fa6-cc3d-45c7-8011-f743f353bbd8.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.rose-wetline",
+      "Id": "aa362db9-3c0a-485d-970f-24614791fe8a",
+      "Type": "Material",
+      "File": "Rose_wetline_aa362db9-3c0a-485d-970f-24614791fe8a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.umber-brow",
+      "Id": "acb77887-7988-47c7-805e-232577933c9c",
+      "Type": "Material",
+      "File": "Umber_brow_acb77887-7988-47c7-805e-232577933c9c.antmat"
+    },
+    {
+      "Key": "texture:mask:d29f83ee62db384b7c4269afbc1bed10ce4e612417a8214d9b684b40c08d3ec2:silver.map.briar-champagne-base",
+      "Id": "62f74ef1-ce66-41c0-8c08-86b2e71f1040",
+      "Type": "Texture",
+      "File": "silver_briar-champagne-base_62f74ef1-ce66-41c0-8c08-86b2e71f1040.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-champagne-relief",
+      "Id": "6dc11302-8a1d-41e9-8e7f-32ff967df6e3",
+      "Type": "Texture",
+      "File": "silver_briar-champagne-relief_6dc11302-8a1d-41e9-8e7f-32ff967df6e3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-champagne-rough",
+      "Id": "1bf9b2dc-fb02-4de9-a692-09edb0770713",
+      "Type": "Texture",
+      "File": "silver_briar-champagne-rough_1bf9b2dc-fb02-4de9-a692-09edb0770713.anttex"
+    },
+    {
+      "Key": "texture:mask:7c35c5e2f3e6bb3745f310a023f120a2b8d0fed234550c99c3a9d54edc1ae10c:silver.map.briar-flax-base",
+      "Id": "2145a836-75d5-43cb-93aa-7cd256aca88c",
+      "Type": "Texture",
+      "File": "silver_briar-flax-base_2145a836-75d5-43cb-93aa-7cd256aca88c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-flax-relief",
+      "Id": "ed2ba1d2-30fb-4121-99c7-c35b42e506a6",
+      "Type": "Texture",
+      "File": "silver_briar-flax-relief_ed2ba1d2-30fb-4121-99c7-c35b42e506a6.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-flax-rough",
+      "Id": "35643933-b3f4-47d0-8182-88fe9a1bfe93",
+      "Type": "Texture",
+      "File": "silver_briar-flax-rough_35643933-b3f4-47d0-8182-88fe9a1bfe93.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-sandstone-base",
+      "Id": "57ac30e8-5ad3-498c-afcc-3117b524988a",
+      "Type": "Texture",
+      "File": "silver_briar-sandstone-base_57ac30e8-5ad3-498c-afcc-3117b524988a.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-sandstone-relief",
+      "Id": "723ff710-1f65-4120-a693-2c31d4dfd608",
+      "Type": "Texture",
+      "File": "silver_briar-sandstone-relief_723ff710-1f65-4120-a693-2c31d4dfd608.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-sandstone-rough",
+      "Id": "af2e4887-782e-4898-84e4-5ae5cf859f4b",
+      "Type": "Texture",
+      "File": "silver_briar-sandstone-rough_af2e4887-782e-4898-84e4-5ae5cf859f4b.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-sunlit-base",
+      "Id": "70697de2-dea6-46b6-a885-e9a1ea984f25",
+      "Type": "Texture",
+      "File": "silver_briar-sunlit-base_70697de2-dea6-46b6-a885-e9a1ea984f25.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-sunlit-relief",
+      "Id": "be43836d-c73c-422a-8bfd-434c6bd4920e",
+      "Type": "Texture",
+      "File": "silver_briar-sunlit-relief_be43836d-c73c-422a-8bfd-434c6bd4920e.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-sunlit-rough",
+      "Id": "048ee9fe-9806-44a1-9f4d-341937a40290",
+      "Type": "Texture",
+      "File": "silver_briar-sunlit-rough_048ee9fe-9806-44a1-9f4d-341937a40290.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.briar-toffee-base",
+      "Id": "b6d3463e-ebd5-4261-8db2-6c97a4043b05",
+      "Type": "Texture",
+      "File": "silver_briar-toffee-base_b6d3463e-ebd5-4261-8db2-6c97a4043b05.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-toffee-relief",
+      "Id": "25afed48-93d0-4689-9c35-dee37d189bfa",
+      "Type": "Texture",
+      "File": "silver_briar-toffee-relief_25afed48-93d0-4689-9c35-dee37d189bfa.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.briar-toffee-rough",
+      "Id": "b103347f-069d-4836-af66-6faabadb8289",
+      "Type": "Texture",
+      "File": "silver_briar-toffee-rough_b103347f-069d-4836-af66-6faabadb8289.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.chestnut-brow--1",
+      "Id": "761198c3-c67e-4188-83eb-a1e66a4453df",
+      "Type": "Material",
+      "File": "Chestnut_brow_-1_761198c3-c67e-4188-83eb-a1e66a4453df.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.chestnut-brow-1",
+      "Id": "15881bbc-04e5-4101-9b23-962756ba4462",
+      "Type": "Material",
+      "File": "Chestnut_brow_1_15881bbc-04e5-4101-9b23-962756ba4462.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lip-recess",
+      "Id": "c5accfe5-9bb7-4487-9b91-50c6699dd896",
+      "Type": "Material",
+      "File": "Lip_recess_c5accfe5-9bb7-4487-9b91-50c6699dd896.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.buttercream-cotton",
+      "Id": "5e55f9b5-553b-4943-a221-ec1ac318e838",
+      "Type": "Texture",
+      "File": "Nora_buttercream-cotton_ORM_5e55f9b5-553b-4943-a221-ec1ac318e838.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.butterscotch",
+      "Id": "8664d9a2-9ad7-4ba4-ac4f-8e10aa212693",
+      "Type": "Material",
+      "File": "Nora_butterscotch_8664d9a2-9ad7-4ba4-ac4f-8e10aa212693.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.butterscotch",
+      "Id": "423969b8-5343-4911-ba11-c41cfdc72a21",
+      "Type": "Texture",
+      "File": "Nora_butterscotch_ORM_423969b8-5343-4911-ba11-c41cfdc72a21.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.facial-skin",
+      "Id": "d87ce0cc-64ff-4ce9-9206-7b21fd1b8f81",
+      "Type": "Texture",
+      "File": "Nora_facial-skin_ORM_d87ce0cc-64ff-4ce9-9206-7b21fd1b8f81.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.facial-skin",
+      "Id": "db8db26a-0187-410e-be09-e7e67c2eacdc",
+      "Type": "Material",
+      "File": "Nora_facial-skin_db8db26a-0187-410e-be09-e7e67c2eacdc.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.fjord-blue",
+      "Id": "0f3401e4-0065-4e03-9817-f26225315b5a",
+      "Type": "Material",
+      "File": "Nora_fjord-blue_0f3401e4-0065-4e03-9817-f26225315b5a.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.fjord-blue",
+      "Id": "9f5e39c3-3a8f-4761-a7cc-844994404eec",
+      "Type": "Texture",
+      "File": "Nora_fjord-blue_ORM_9f5e39c3-3a8f-4761-a7cc-844994404eec.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.flat-felled-seam",
+      "Id": "c4e894d0-7925-4a2d-b22d-1ddfa2eceb19",
+      "Type": "Texture",
+      "File": "Nora_flat-felled-seam_ORM_c4e894d0-7925-4a2d-b22d-1ddfa2eceb19.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.garnet-silk",
+      "Id": "d2d8e59b-d735-4ea6-8da8-56e37250e290",
+      "Type": "Texture",
+      "File": "Nora_garnet-silk_ORM_d2d8e59b-d735-4ea6-8da8-56e37250e290.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.graphite-knit",
+      "Id": "ad0913a4-0ec7-4d8a-a0d1-c9768b11dbea",
+      "Type": "Texture",
+      "File": "Nora_graphite-knit_ORM_ad0913a4-0ec7-4d8a-a0d1-c9768b11dbea.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.honey",
+      "Id": "33e35562-1ba8-43cf-be81-591dd0ad3db1",
+      "Type": "Material",
+      "File": "Nora_honey_33e35562-1ba8-43cf-be81-591dd0ad3db1.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.honey",
+      "Id": "9aac88bf-a568-4808-ab1c-e5ae8f033fe1",
+      "Type": "Texture",
+      "File": "Nora_honey_ORM_9aac88bf-a568-4808-ab1c-e5ae8f033fe1.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.juniper-poplin",
+      "Id": "01243195-ac25-4bde-b6f4-669bca205073",
+      "Type": "Material",
+      "File": "Nora_juniper-poplin_01243195-ac25-4bde-b6f4-669bca205073.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.juniper-poplin",
+      "Id": "0378666b-773a-4b1c-abe5-eadea21b30b6",
+      "Type": "Texture",
+      "File": "Nora_juniper-poplin_ORM_0378666b-773a-4b1c-abe5-eadea21b30b6.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.shadow-gold",
+      "Id": "9309a1b7-f047-42ec-bfd0-1d891bb2b1ea",
+      "Type": "Material",
+      "File": "Nora_shadow-gold_9309a1b7-f047-42ec-bfd0-1d891bb2b1ea.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.shadow-gold",
+      "Id": "a3561626-c854-484e-9df3-4c3b1227b92f",
+      "Type": "Texture",
+      "File": "Nora_shadow-gold_ORM_a3561626-c854-484e-9df3-4c3b1227b92f.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.wheat",
+      "Id": "3d39c52c-375e-4623-a8ec-13ec939e34f2",
+      "Type": "Texture",
+      "File": "Nora_wheat_ORM_3d39c52c-375e-4623-a8ec-13ec939e34f2.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.wheat",
+      "Id": "b2356454-5138-439f-9ed5-5c8e74aa8c6a",
+      "Type": "Material",
+      "File": "Nora_wheat_b2356454-5138-439f-9ed5-5c8e74aa8c6a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sable-mascara",
+      "Id": "8f5f521c-31c2-4c59-b28e-0dc5122b4079",
+      "Type": "Material",
+      "File": "Sable_mascara_8f5f521c-31c2-4c59-b28e-0dc5122b4079.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.waterline",
+      "Id": "ce2ec1ac-d0f9-4980-8efa-411097fe2e3a",
+      "Type": "Material",
+      "File": "Waterline_ce2ec1ac-d0f9-4980-8efa-411097fe2e3a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.shoes01",
+      "Id": "0535017c-a19a-4d91-a52b-af1e5132c658",
+      "Type": "Material",
+      "File": "shoes01_0535017c-a19a-4d91-a52b-af1e5132c658.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.butterscotch-colour",
+      "Id": "2fed711f-d3fa-4e81-ba26-cd8acf87beef",
+      "Type": "Texture",
+      "File": "silver_butterscotch-colour_2fed711f-d3fa-4e81-ba26-cd8acf87beef.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.butterscotch-normal",
+      "Id": "25f8367e-41be-4e04-a768-81f32356ce8e",
+      "Type": "Texture",
+      "File": "silver_butterscotch-normal_25f8367e-41be-4e04-a768-81f32356ce8e.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.facial-skin-colour",
+      "Id": "775a3568-10cf-46e2-8bc1-994ccdcb6165",
+      "Type": "Texture",
+      "File": "silver_facial-skin-colour_775a3568-10cf-46e2-8bc1-994ccdcb6165.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.facial-skin-normal",
+      "Id": "73675d12-0a7e-436f-9f64-8a141929223a",
+      "Type": "Texture",
+      "File": "silver_facial-skin-normal_73675d12-0a7e-436f-9f64-8a141929223a.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.fjord-blue-colour",
+      "Id": "323c5f71-02b1-485b-a511-86390701169b",
+      "Type": "Texture",
+      "File": "silver_fjord-blue-colour_323c5f71-02b1-485b-a511-86390701169b.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.fjord-blue-normal",
+      "Id": "29437557-81b1-442c-8c20-a169cd9286ca",
+      "Type": "Texture",
+      "File": "silver_fjord-blue-normal_29437557-81b1-442c-8c20-a169cd9286ca.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.honey-colour",
+      "Id": "157ac570-67eb-427e-aee3-cc756b722f0c",
+      "Type": "Texture",
+      "File": "silver_honey-colour_157ac570-67eb-427e-aee3-cc756b722f0c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.honey-normal",
+      "Id": "d2857783-5c3f-4484-9906-99a4e088e643",
+      "Type": "Texture",
+      "File": "silver_honey-normal_d2857783-5c3f-4484-9906-99a4e088e643.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.juniper-poplin-colour",
+      "Id": "2123e937-ca37-41bd-8e8e-7178595a6ca6",
+      "Type": "Texture",
+      "File": "silver_juniper-poplin-colour_2123e937-ca37-41bd-8e8e-7178595a6ca6.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.juniper-poplin-normal",
+      "Id": "69ef915a-2a4a-4bc0-9383-83aace6eb04c",
+      "Type": "Texture",
+      "File": "silver_juniper-poplin-normal_69ef915a-2a4a-4bc0-9383-83aace6eb04c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.shadow-gold-colour",
+      "Id": "52ce1cfd-39e4-45d7-b2d4-1b20d66acf40",
+      "Type": "Texture",
+      "File": "silver_shadow-gold-colour_52ce1cfd-39e4-45d7-b2d4-1b20d66acf40.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.shadow-gold-normal",
+      "Id": "5664c489-6a00-4071-a050-345384b68f50",
+      "Type": "Texture",
+      "File": "silver_shadow-gold-normal_5664c489-6a00-4071-a050-345384b68f50.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.wheat-colour",
+      "Id": "4b426548-e454-4f79-89e6-acd8ba031909",
+      "Type": "Texture",
+      "File": "silver_wheat-colour_4b426548-e454-4f79-89e6-acd8ba031909.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.wheat-normal",
+      "Id": "675791ea-14c5-4103-b73f-075ad3f50a7a",
+      "Type": "Texture",
+      "File": "silver_wheat-normal_675791ea-14c5-4103-b73f-075ad3f50a7a.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.baby-hair",
+      "Id": "e6cf4d96-8422-48ce-aa8a-4e383b567e0b",
+      "Type": "Material",
+      "File": "Baby_hair_e6cf4d96-8422-48ce-aa8a-4e383b567e0b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.brushed-lock-0",
+      "Id": "ff482190-3e8d-41c2-92db-615b1452484e",
+      "Type": "Texture",
+      "File": "Brushed_lock_0_ORM_ff482190-3e8d-41c2-92db-615b1452484e.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.brushed-lock-0",
+      "Id": "da0fe7f7-a96e-485b-a53c-c546ae6abccc",
+      "Type": "Material",
+      "File": "Brushed_lock_0_da0fe7f7-a96e-485b-a53c-c546ae6abccc.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.brushed-lock-1",
+      "Id": "5ce26858-3c60-497f-b4ea-2bcdecdb2e01",
+      "Type": "Material",
+      "File": "Brushed_lock_1_5ce26858-3c60-497f-b4ea-2bcdecdb2e01.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.brushed-lock-1",
+      "Id": "80567c76-fa6b-40d6-8511-0e6a9d1a6152",
+      "Type": "Texture",
+      "File": "Brushed_lock_1_ORM_80567c76-fa6b-40d6-8511-0e6a9d1a6152.anttex"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.brushed-lock-2",
+      "Id": "518c6c01-fca7-4768-a26e-5dc7b0460cbb",
+      "Type": "Texture",
+      "File": "Brushed_lock_2_ORM_518c6c01-fca7-4768-a26e-5dc7b0460cbb.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.brushed-lock-2",
+      "Id": "befc41cf-a605-401d-a9d7-8eea1299e670",
+      "Type": "Material",
+      "File": "Brushed_lock_2_befc41cf-a605-401d-a9d7-8eea1299e670.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.button-eyelets",
+      "Id": "726ed7ee-3758-4877-8482-1585661d67b2",
+      "Type": "Material",
+      "File": "Button_eyelets_726ed7ee-3758-4877-8482-1585661d67b2.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.coil-shadow",
+      "Id": "2468c01c-02bd-4aa6-9a67-edc7821c7455",
+      "Type": "Material",
+      "File": "Coil_shadow_2468c01c-02bd-4aa6-9a67-edc7821c7455.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.deep-jade-enamel-badge",
+      "Id": "4b148030-daac-476e-a800-e2bc3fa4c0a9",
+      "Type": "Material",
+      "File": "Deep_jade_enamel_badge_4b148030-daac-476e-a800-e2bc3fa4c0a9.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.eyebrows-fibers",
+      "Id": "1f821370-df76-491b-8480-eb8a73e4ae52",
+      "Type": "Material",
+      "File": "Eyebrows_fibers_1f821370-df76-491b-8480-eb8a73e4ae52.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.eyelashes-fibers",
+      "Id": "f6875e68-29c7-4401-8066-2a1ab75f09ec",
+      "Type": "Material",
+      "File": "Eyelashes_fibers_f6875e68-29c7-4401-8066-2a1ab75f09ec.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.face-neck-and-hands",
+      "Id": "2c1c06af-24f1-4461-a3ba-6a22d1589bf4",
+      "Type": "Material",
+      "File": "Face_neck_and_hands_2c1c06af-24f1-4461-a3ba-6a22d1589bf4.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.face-neck-and-hands",
+      "Id": "0d02d8c8-830f-48f5-b7c2-fb19788c9013",
+      "Type": "Texture",
+      "File": "Face_neck_and_hands_ORM_0d02d8c8-830f-48f5-b7c2-fb19788c9013.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.hair-fiber-1",
+      "Id": "0fa400d4-b678-42ca-93f4-b94a14349290",
+      "Type": "Material",
+      "File": "Hair_fiber_1_0fa400d4-b678-42ca-93f4-b94a14349290.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.hair-fiber-2",
+      "Id": "f4b70d5d-13db-4eef-badf-97a28dac4518",
+      "Type": "Material",
+      "File": "Hair_fiber_2_f4b70d5d-13db-4eef-badf-97a28dac4518.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.hair-fiber-3",
+      "Id": "6c9dde3c-ca82-44a5-b8c1-80a3301d80b7",
+      "Type": "Material",
+      "File": "Hair_fiber_3_6c9dde3c-ca82-44a5-b8c1-80a3301d80b7.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.ivory-cuff-fold",
+      "Id": "322cbd51-f005-43fd-89dc-4549053717a3",
+      "Type": "Material",
+      "File": "Ivory_cuff_fold_322cbd51-f005-43fd-89dc-4549053717a3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lacquer",
+      "Id": "69183248-ac3c-4cf7-8cac-5a88008a144a",
+      "Type": "Material",
+      "File": "Lacquer_69183248-ac3c-4cf7-8cac-5a88008a144a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.layered-hair-cards",
+      "Id": "4022bd32-607a-426a-a997-1cee01e23d2f",
+      "Type": "Material",
+      "File": "Layered_hair_cards_4022bd32-607a-426a-a997-1cee01e23d2f.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lid-margin",
+      "Id": "a9975f6b-24e6-4b59-98f5-f3ad8e8b5c04",
+      "Type": "Material",
+      "File": "Lid_margin_a9975f6b-24e6-4b59-98f5-f3ad8e8b5c04.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.lid-root",
+      "Id": "7ee92246-dbef-42c2-9ad7-66e9c4ff679c",
+      "Type": "Material",
+      "File": "Lid_root_7ee92246-dbef-42c2-9ad7-66e9c4ff679c.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.matched-contrast-stitching",
+      "Id": "5f141e78-e7f9-4590-bafb-d108f1c6ca87",
+      "Type": "Material",
+      "File": "Matched_contrast_stitching_5f141e78-e7f9-4590-bafb-d108f1c6ca87.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.neckerchief",
+      "Id": "b2a4ecf7-63cf-4fec-b2af-ea3779b2b5c1",
+      "Type": "Material",
+      "File": "Neckerchief_b2a4ecf7-63cf-4fec-b2af-ea3779b2b5c1.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.nora.material.needle-woven-fabric",
+      "Id": "c86424e2-cf84-473b-a5e2-4fcbd5f2468a",
+      "Type": "Texture",
+      "File": "Needle_woven_fabric_ORM_c86424e2-cf84-473b-a5e2-4fcbd5f2468a.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.needle-woven-fabric",
+      "Id": "eedba2e3-0671-4f28-b4d8-20bd20205d9a",
+      "Type": "Material",
+      "File": "Needle_woven_fabric_eedba2e3-0671-4f28-b4d8-20bd20205d9a.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder-creek.people.nora.skin-colour",
+      "Id": "e65e35ec-bdc9-46e0-98c9-9d9d956d6956",
+      "Type": "Texture",
+      "File": "Nora-complexion_e65e35ec-bdc9-46e0-98c9-9d9d956d6956.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder-creek.people.nora.image.shop-badge",
+      "Id": "def77bcc-4cde-402d-af59-abde2cf6da29",
+      "Type": "Texture",
+      "File": "Nora-enamel-shop-badge_def77bcc-4cde-402d-af59-abde2cf6da29.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder-creek.people.nora.corneal-pigment",
+      "Id": "533aeffa-521f-4f83-b03c-720b8d16985f",
+      "Type": "Texture",
+      "File": "Nora-iris_533aeffa-521f-4f83-b03c-720b8d16985f.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.oxidized-brass-fasteners",
+      "Id": "fd1be8a4-ba9b-467f-b157-9779c151a2d1",
+      "Type": "Material",
+      "File": "Oxidized_brass_fasteners_fd1be8a4-ba9b-467f-b157-9779c151a2d1.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.pale-sea-salt-pocket-welt",
+      "Id": "6e3cf12b-0eb4-4273-a343-6829d43015e6",
+      "Type": "Material",
+      "File": "Pale_sea_salt_pocket_welt_6e3cf12b-0eb4-4273-a343-6829d43015e6.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.pearl-enamel",
+      "Id": "ab959406-7830-4016-b174-587325c463af",
+      "Type": "Material",
+      "File": "Pearl_enamel_ab959406-7830-4016-b174-587325c463af.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.satin-brass",
+      "Id": "2c6260fb-af99-4cdd-8aa3-bd4d0e9635a3",
+      "Type": "Material",
+      "File": "Satin_brass_2c6260fb-af99-4cdd-8aa3-bd4d0e9635a3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sclera-iris-and-pupil",
+      "Id": "8c68ebaf-387e-4f6b-b641-a40006d91c7f",
+      "Type": "Material",
+      "File": "Sclera_iris_and_pupil_8c68ebaf-387e-4f6b-b641-a40006d91c7f.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sea-glass-cuff-facing",
+      "Id": "17a03674-2f9e-4e24-9eeb-fbc6b031a4da",
+      "Type": "Material",
+      "File": "Sea_glass_cuff_facing_17a03674-2f9e-4e24-9eeb-fbc6b031a4da.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.soft-brow-filaments",
+      "Id": "919f0458-3271-437a-9350-fd5b27509ad4",
+      "Type": "Material",
+      "File": "Soft_brow_filaments_919f0458-3271-437a-9350-fd5b27509ad4.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.sparse-brown-brow-fibers",
+      "Id": "b5423ed5-3114-4e5f-b75b-e0fd55da4986",
+      "Type": "Material",
+      "File": "Sparse_brown_brow_fibers_b5423ed5-3114-4e5f-b75b-e0fd55da4986.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.tapered-lash",
+      "Id": "58a8952b-7f10-475a-9fdf-3574a203fedd",
+      "Type": "Material",
+      "File": "Tapered_lash_58a8952b-7f10-475a-9fdf-3574a203fedd.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.tarsal-fold",
+      "Id": "f677455e-5af4-42a8-bd88-618e2abeef9c",
+      "Type": "Material",
+      "File": "Tarsal_fold_f677455e-5af4-42a8-bd88-618e2abeef9c.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.waterline-glaze",
+      "Id": "c8079176-3395-4ec8-a4fb-d457124b5ac6",
+      "Type": "Material",
+      "File": "Waterline_glaze_c8079176-3395-4ec8-a4fb-d457124b5ac6.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.woven-braid",
+      "Id": "97631e6e-e1cf-48fa-b1be-26ab67b75d75",
+      "Type": "Material",
+      "File": "Woven_braid_97631e6e-e1cf-48fa-b1be-26ab67b75d75.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.nora.material.female-casualsuit01",
+      "Id": "72cded14-e6ba-49e7-913f-9bca58406f01",
+      "Type": "Material",
+      "File": "female_casualsuit01_72cded14-e6ba-49e7-913f-9bca58406f01.antmat"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.nora.surface-cotton-weave",
+      "Id": "f9b0c866-5ff5-49a3-b567-386536b07e6c",
+      "Type": "Texture",
+      "File": "nora-cotton-weave_f9b0c866-5ff5-49a3-b567-386536b07e6c.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.nora.surface-cuticle-normal",
+      "Id": "88f22397-6737-46da-8f2b-a1682c48fe1c",
+      "Type": "Texture",
+      "File": "nora-cuticle-normal_88f22397-6737-46da-8f2b-a1682c48fe1c.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.nora.surface-hair-normal",
+      "Id": "3f1030f2-3ae2-478b-8d95-0ba100d04d00",
+      "Type": "Texture",
+      "File": "nora-hair-normal_3f1030f2-3ae2-478b-8d95-0ba100d04d00.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.nora.surface-skin-normal",
+      "Id": "64ac23d8-184d-4c9b-b96b-e32d544a190d",
+      "Type": "Texture",
+      "File": "nora-skin-normal_64ac23d8-184d-4c9b-b96b-e32d544a190d.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.nora.surface-uniform-normal",
+      "Id": "ce84bf26-2a94-4d45-be5e-d3495202a0b6",
+      "Type": "Texture",
+      "File": "nora-uniform-normal_ce84bf26-2a94-4d45-be5e-d3495202a0b6.anttex"
+    }
+  ]
+}

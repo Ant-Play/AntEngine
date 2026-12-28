@@ -1,0 +1,225 @@
+{
+  "schema": 1,
+  "date": "2026-12-03",
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "backend": "D3D12",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "pairMetric": "The largest share of pixels whose absolute difference in any RGB channel exceeds 8 codes between two consecutive frames in the selected interval.",
+  "fixedFrames": [
+    137,
+    148
+  ],
+  "regionsPixels": {
+    "cinemaWall": [
+      440,
+      462,
+      508,
+      755
+    ],
+    "doorWall": [
+      1290,
+      605,
+      1360,
+      765
+    ],
+    "entrance": [
+      600,
+      875,
+      1370,
+      925
+    ],
+    "forecourt": [
+      80,
+      430,
+      1770,
+      1010
+    ]
+  },
+  "stageManifest": "dec113ae38801b893c2c1a362f48a960971dd5b667dfef4c3d8ea97366ef8e1d",
+  "portableManifest": "bcd7e1781545613b63509bf8ae451abf4968f1fc8295f5ce5fb323cabb8d0e2e",
+  "executable": "9afff3c942eb8542cd63803b4b9a63cefca63e70603be2b2fe92001c20969ff4",
+  "assets": 611,
+  "sourceCameraRoute": "efc5f10a55d38e9f6fa3c4fdcda564191c8f2f56a57d68001d57854ce66c44f8",
+  "captureMethod": "identical fixed 1920x1080 camera and simulation inputs, displayed comparison rows are downsampled by three",
+  "fixedRightWallPeakFractionOver8": {
+    "released": {
+      "gi": 0.19517857142857142,
+      "lit": 0.044196428571428574,
+      "shadow": 0.0
+    },
+    "sameContent": {
+      "gi": 0.0,
+      "lit": 0.0,
+      "shadow": 0.0
+    },
+    "updated": {
+      "gi": 0.0,
+      "lit": 0.0
+    },
+    "unfiltered": {
+      "lit": 0.0
+    }
+  },
+  "fixedEntrancePeakFractionOver8": {
+    "released": {
+      "gi": 0.33810389610389613,
+      "lit": 0.005298701298701298,
+      "shadow": 0.0
+    },
+    "sameContent": {
+      "gi": 0.0,
+      "lit": 0.0,
+      "shadow": 0.0
+    },
+    "updated": {
+      "gi": 0.0,
+      "lit": 0.0
+    },
+    "unfiltered": {
+      "lit": 0.0
+    }
+  },
+  "arrivalPeakFractionOver8": {
+    "released": {
+      "gi": {
+        "doorWall": 0.6054464285714286,
+        "entrance": 0.46036363636363636
+      },
+      "lit": {
+        "doorWall": 0.306875,
+        "entrance": 0.039636363636363636
+      },
+      "shadow": {
+        "doorWall": 0.0,
+        "entrance": 0.0
+      }
+    },
+    "sameContent": {
+      "gi": {
+        "doorWall": 0.03267857142857143,
+        "entrance": 0.0
+      },
+      "lit": {
+        "doorWall": 0.05178571428571429,
+        "entrance": 0.005844155844155844
+      },
+      "shadow": {
+        "doorWall": 0.0,
+        "entrance": 0.0
+      }
+    },
+    "updated": {
+      "gi": {
+        "doorWall": 0.033303571428571425,
+        "entrance": 0.0
+      },
+      "lit": {
+        "doorWall": 0.052946428571428575,
+        "entrance": 0.006935064935064935
+      }
+    },
+    "unfiltered": {
+      "lit": {
+        "doorWall": 0.058125,
+        "entrance": 0.006831168831168831
+      }
+    }
+  },
+  "groundDollyMeanAbsolute8bit": {
+    "released": {
+      "gi": 0.20867836791663338,
+      "lit": 0.784786349428836,
+      "shadow": 0.04958238336453075
+    },
+    "sameContent": {
+      "gi": 0.0879063574721515,
+      "lit": 0.6524046408748289,
+      "shadow": 0.04587537592150669
+    },
+    "updated": {
+      "gi": 0.05695668437970364,
+      "lit": 0.23829007094086094
+    },
+    "unfiltered": {
+      "lit": 0.2783001250853863
+    }
+  },
+  "renderedMode": {
+    "skySource": "environment",
+    "screenAntialiasing": "spatial"
+  },
+  "enabledFeatures": {
+    "vg": true,
+    "vt": true,
+    "vsm": true,
+    "gi": true
+  },
+  "sourceEditor": {
+    "executable": "ddb3c8a6dd9010ac08743128b4e42f7b5855bd44bac285fb49e76acd279a3076",
+    "frame": 230,
+    "skySource": "environment",
+    "antialiasing": "spatial"
+  },
+  "skyVisibilityModel": "96 existing GI rays, six cosine-weighted directions, HDR diffuse environment only",
+  "shortBenchmark": {
+    "frames": 360,
+    "warmup": 120,
+    "cpuP95Ms": 6.7,
+    "gpuP95Ms": 10.350000000000001
+  },
+  "ordinaryLauncherFrames": 847,
+  "handledInvalidPresetExit": 1,
+  "packages": {
+    "Stage": {
+      "manifest": "dec113ae38801b893c2c1a362f48a960971dd5b667dfef4c3d8ea97366ef8e1d",
+      "executable": "9afff3c942eb8542cd63803b4b9a63cefca63e70603be2b2fe92001c20969ff4",
+      "files": 693
+    },
+    "ReferenceStage": {
+      "manifest": "b23c97a23dc000c2661cc24c2dab56fc4e07f333a9741a046cdd16b899434f51",
+      "executable": "9afff3c942eb8542cd63803b4b9a63cefca63e70603be2b2fe92001c20969ff4",
+      "files": 633
+    },
+    "PortableStage": {
+      "manifest": "bcd7e1781545613b63509bf8ae451abf4968f1fc8295f5ce5fb323cabb8d0e2e",
+      "executable": "9afff3c942eb8542cd63803b4b9a63cefca63e70603be2b2fe92001c20969ff4",
+      "files": 885
+    }
+  },
+  "zip": {
+    "file": "AlderCreek-Win64-bcd7e1781545.zip",
+    "bytes": 361129097,
+    "sha256": "349b353ff2ab234001723961aaa421dc0fefbffe8f99554a5e808ecb34bd473b",
+    "extractedFiles": 885
+  },
+  "tests": {
+    "Debug": [
+      "AntCoreTests",
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntD3D12RHITests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntEditorTests"
+    ],
+    "Optimized": [
+      "AntCoreTests",
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntD3D12RHITests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntEditorTests"
+    ]
+  },
+  "installedLauncher": {
+    "presented": 539,
+    "closeReason": "window-close",
+    "exitCode": 0
+  }
+}

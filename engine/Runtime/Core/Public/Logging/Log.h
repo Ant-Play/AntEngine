@@ -80,6 +80,7 @@ namespace Ant::Core
     [[nodiscard]] Ant::SharedPtr<ILogSink> MakeConsoleLogSink();
     [[nodiscard]] Ant::SharedPtr<ILogSink> MakeDebuggerLogSink();
     [[nodiscard]] Ant::SharedPtr<ILogSink> MakeFileLogSink(std::filesystem::path path);
+    [[nodiscard]] Ant::SharedPtr<ILogSink> MakeFileLogSink(std::filesystem::path path, bool flushEachRecord);
     [[nodiscard]] Ant::SharedPtr<RingBufferLogSink> MakeRingBufferLogSink(std::size_t capacity);
 
     [[nodiscard]] constexpr bool IsLogVerbosityCompiledIn(LogVerbosity verbosity) noexcept

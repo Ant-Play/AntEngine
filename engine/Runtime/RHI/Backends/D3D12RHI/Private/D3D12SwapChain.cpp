@@ -4,6 +4,7 @@
 #include "D3D12Texture.h"
 
 #include <Windows.h>
+#include <dxgi1_5.h>
 
 #include <algorithm>
 #include <stdexcept>
@@ -42,6 +43,7 @@ namespace Ant::D3D12
         , m_Width(std::max(desc.m_Width, 1u))
         , m_Height(std::max(desc.m_Height, 1u))
         , m_Format(ToDxgiFormat(desc.m_Format))
+        , m_Window(static_cast<HWND>(desc.m_NativeWindowHandle))
     {
         if (desc.m_NativeWindowHandle == nullptr)
         {
@@ -69,19 +71,40 @@ namespace Ant::D3D12
         swapChainDesc.Scaling = DXGI_SCALING_NONE;
         swapChainDesc.AlphaMode = DXGI_ALPHA_MODE_UNSPECIFIED;
 
-        ComPtr<IDXGISwapChain1> swapChain;
-        ThrowIfFailed(
-            factory->CreateSwapChainForHwnd(
-                m_CommandQueue->GetNativeQueue(),
-                static_cast<HWND>(desc.m_NativeWindowHandle),
-                &swapChainDesc,
-                nullptr,
-                nullptr,
-                &swapChain),
-            "CreateSwapChainForHwnd");
+        const auto createSwapChain = [&](UINT flags)
+        {
+            swapChainDesc.Flags = flags;
+            ComPtr<IDXGISwapChain1> candidate;
+            const auto created = factory->CreateSwapChainForHwnd(
+                m_CommandQueue->GetNativeQueue(), m_Window, &swapChainDesc, nullptr, nullptr, &candidate);
+            return FAILED(created) ? created : candidate.As(&m_SwapChain);
+        };
+        if (desc.m_bEnableVSync && desc.m_MaxWindowFrameLatency != 0 &&
+            desc.m_MaxWindowFrameLatency <= m_BackBufferCount &&
+            SUCCEEDED(createSwapChain(DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT)))
+        {
+            if (SUCCEEDED(m_SwapChain->SetMaximumFrameLatency(desc.m_MaxWindowFrameLatency)))
+                m_FrameLatencyHandle.reset(m_SwapChain->GetFrameLatencyWaitableObject());
+            if (m_FrameLatencyHandle)
+            {
+                m_SwapChainFlags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;
+                m_WindowFrameLatency = desc.m_MaxWindowFrameLatency;
+            }
+            else
+                m_SwapChain.Reset();
+        }
+        ComPtr<IDXGIFactory5> features;
+        BOOL supported = FALSE;
+        m_bTearingSupported = SUCCEEDED(factory->QueryInterface(IID_PPV_ARGS(&features))) &&
+            SUCCEEDED(features->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &supported,
+                static_cast<UINT>(sizeof(supported)))) && supported == TRUE;
+        if (!desc.m_bEnableVSync && desc.m_bAllowWindowedTearing && m_bTearingSupported &&
+            SUCCEEDED(createSwapChain(DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING)))
+            m_SwapChainFlags = DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING;
+        if (!m_SwapChain)
+            ThrowIfFailed(createSwapChain(0), "CreateSwapChainForHwnd and query IDXGISwapChain3");
 
-        ThrowIfFailed(factory->MakeWindowAssociation(static_cast<HWND>(desc.m_NativeWindowHandle), DXGI_MWA_NO_ALT_ENTER), "MakeWindowAssociation");
-        ThrowIfFailed(swapChain.As(&m_SwapChain), "Query IDXGISwapChain3");
+        ThrowIfFailed(factory->MakeWindowAssociation(m_Window, DXGI_MWA_NO_ALT_ENTER), "MakeWindowAssociation");
 
         D3D12_DESCRIPTOR_HEAP_DESC rtvHeapDesc{};
         rtvHeapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
@@ -116,7 +139,7 @@ namespace Ant::D3D12
         m_CommandQueue->WaitForIdle();
         ReleaseBackBuffers();
         ThrowIfFailed(
-            m_SwapChain->ResizeBuffers(m_BackBufferCount, width, height, m_Format, 0),
+            m_SwapChain->ResizeBuffers(m_BackBufferCount, width, height, m_Format, m_SwapChainFlags),
             "Resize swap-chain buffers");
         CreateRenderTargetViews();
         if (m_DepthBuffer.IsValid())
@@ -128,7 +151,51 @@ namespace Ant::D3D12
 
     void D3D12SwapChain::Present(bool bEnableVSync)
     {
-        ThrowIfFailed(m_SwapChain->Present(bEnableVSync ? 1u : 0u, 0), "Present swap chain");
+        const UINT flags = !bEnableVSync && (m_SwapChainFlags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0 ?
+            DXGI_PRESENT_ALLOW_TEARING : 0u;
+        const HRESULT result = m_SwapChain->Present(bEnableVSync ? 1u : 0u, flags);
+        m_bLastPresentAccepted = result == S_OK;
+        ThrowIfFailed(result, "Present swap chain");
+    }
+
+    bool D3D12SwapChain::WasLastPresentAccepted() const noexcept
+    {
+        return m_bLastPresentAccepted;
+    }
+
+    RHI::PresentTearingStatus D3D12SwapChain::GetPresentTearingStatus() const noexcept
+    {
+        return {m_bTearingSupported, (m_SwapChainFlags & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0};
+    }
+
+    void D3D12SwapChain::CloseFrameLatencyHandle::operator()(void* handle) const noexcept
+    {
+        CloseHandle(handle);
+    }
+
+    std::uint32_t D3D12SwapChain::GetActiveWindowFrameLatency() const noexcept
+    {
+        return m_FrameLatencyHandle ? m_WindowFrameLatency : 0;
+    }
+
+    RHI::FrameOpportunity D3D12SwapChain::WaitForFrameOpportunity(std::uint32_t timeoutMilliseconds) noexcept
+    {
+        using RHI::FrameOpportunity;
+        if (!m_FrameLatencyHandle)
+            return FrameOpportunity::Unavailable;
+        if (!IsWindow(m_Window) || !IsWindowVisible(m_Window) || IsIconic(m_Window))
+            return FrameOpportunity::SurfaceUnavailable;
+
+        const HANDLE handle = m_FrameLatencyHandle.get();
+        switch (MsgWaitForMultipleObjectsEx(1, &handle, timeoutMilliseconds, QS_ALLINPUT, MWMO_INPUTAVAILABLE))
+        {
+        case WAIT_OBJECT_0: return FrameOpportunity::Ready;
+        case WAIT_OBJECT_0 + 1: return FrameOpportunity::WindowMessages;
+        case WAIT_TIMEOUT: return FrameOpportunity::TimedOut;
+        default:
+            m_FrameLatencyHandle.reset();
+            return FrameOpportunity::Failed;
+        }
     }
 
     ID3D12Resource* D3D12SwapChain::GetCurrentBackBuffer() const

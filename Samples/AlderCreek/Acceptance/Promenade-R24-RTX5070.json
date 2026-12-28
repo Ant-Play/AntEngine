@@ -1,0 +1,605 @@
+{
+  "verification": "passed",
+  "variant": "R24",
+  "baseline": "702a4787eb0b0cee2f808e1c68552b0336d86654f5f9503ecfff7124096a9ee7",
+  "packages": {
+    "PortableStage": {
+      "manifest": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+      "assets": 2142,
+      "files": 2888,
+      "mode": "use-asset-tags",
+      "player": "3c365c572be8d848bcb1fe6e0f7e001588a08409849f3cf16d251ba6f7928e6d",
+      "shaders": "c61eaab4cd7d8cf45259b2d5093208d93e5640489ae10ee3ebe9d02ebd750c89",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "bytes": 10010357500
+    },
+    "Stage": {
+      "manifest": "65a5ded9a4835c37a7ea4065278544c1e227b863f9be41c06826d892f593a812",
+      "assets": 2142,
+      "files": 2696,
+      "mode": "use-asset-tags",
+      "player": "3c365c572be8d848bcb1fe6e0f7e001588a08409849f3cf16d251ba6f7928e6d",
+      "shaders": "c61eaab4cd7d8cf45259b2d5093208d93e5640489ae10ee3ebe9d02ebd750c89",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "bytes": 9929843155
+    },
+    "ReferenceStage": {
+      "manifest": "958e383a4eed41e9eab3b920195dc79d17cdee96a04743a1df0866cad584bc04",
+      "assets": 2142,
+      "files": 2178,
+      "mode": "full-resident",
+      "player": "3c365c572be8d848bcb1fe6e0f7e001588a08409849f3cf16d251ba6f7928e6d",
+      "shaders": "c61eaab4cd7d8cf45259b2d5093208d93e5640489ae10ee3ebe9d02ebd750c89",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "bytes": 7893678852
+    }
+  },
+  "portableArchive": {
+    "sha256": "43a356c82727d0c5f398470b8b2f9c4284f29888caeac342f6fc524ca10f0203",
+    "bytes": 3167947722,
+    "stage": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+    "executable": "3c365c572be8d848bcb1fe6e0f7e001588a08409849f3cf16d251ba6f7928e6d",
+    "verifiedExtractedFiles": 2888,
+    "inventorySHA256": "73e1d824feb0f9255f267e7e6fdab724c000fc32456d6ca493ac7182bf43757c"
+  },
+  "engineeringTests": [
+    "AntGameplayTests",
+    "AntMathTests",
+    "AntAssetTests",
+    "AntContentImportTests",
+    "AntProjectTests",
+    "AntReflectionTests",
+    "AntRHITests",
+    "AntNullRHITests",
+    "AntD3D12TransientHeapTests",
+    "AntRenderCoreTests",
+    "AntSceneTests",
+    "AntSceneReplacementRecycleNoAllocProbe",
+    "AntSceneMutationBatchNoAllocProbe",
+    "AntSerializationTests",
+    "SceneV2SerializationTests",
+    "AntRendererTests",
+    "AntDynamicLightingProof",
+    "AntVirtualRenderingProof",
+    "AntPhase3RenderProof",
+    "AntDirectionalLightingProof"
+  ],
+  "changes": {
+    "Redbird": {
+      "trianglesBefore": 871271,
+      "trianglesAfter": 913307,
+      "preservedIds": 152,
+      "addedIds": 10,
+      "glb": "f32fa49c911eca19ff3b56e6a453ec5c192f968088f908222dd4fd43d35394e8"
+    },
+    "Orpheum": {
+      "trianglesBefore": 232368,
+      "trianglesAfter": 273980,
+      "preservedIds": 63,
+      "addedIds": 7,
+      "glb": "950fb1dda05d18046baa16c8a20f6ee66e090b4415b6bb3febffea801ff59c83"
+    },
+    "PublicRealm": {
+      "trianglesBefore": 1131174,
+      "trianglesAfter": 1216530,
+      "preservedIds": 183,
+      "addedIds": 0,
+      "glb": "2ee8a4bbf453b65e71033952165b80dd80a82cfea391e6d73cfe0b45daa0ed14"
+    },
+    "MainStreet": {
+      "trianglesBefore": 3298936,
+      "trianglesAfter": 3344182,
+      "preservedIds": 373,
+      "addedIds": 9,
+      "glb": "13b7af135487e6bf59823a168f03d69c4ab7a44d68f4145df66d6750973babcb"
+    },
+    "StreetNeighbours": {
+      "trianglesBefore": 81454,
+      "trianglesAfter": 200166,
+      "preservedIds": 109,
+      "addedIds": 16,
+      "glb": "dd90fa752971ba5b984caed1a81be37d4d07364083b9a7b6ef090f7c641bf06d"
+    },
+    "Canopy": {
+      "trianglesBefore": 1261134,
+      "trianglesAfter": 1288462,
+      "preservedIds": 85,
+      "addedIds": 1,
+      "glb": "3b63c8f4e006f8b0c3b0278adbccd874da5e24a9936d28f1852da3ac429a9a63"
+    }
+  },
+  "triangleDelta": 360290,
+  "otherSourceGroupsUnchanged": true,
+  "sceneComponents": {
+    "Startup": 1181,
+    "DinerInterior": 97
+  },
+  "runtime": [
+    {
+      "traceSHA256": "80d61f126dac100cc3b5cfab8f3c8d087e7e97b2a72808ebe323dddbb6666aee",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 664,
+      "activeLights": [
+        62,
+        74,
+        82
+      ],
+      "feedbackSamples": 661,
+      "peakSelectedVGTriangles": 1960593,
+      "peakResidentVGPages": 32768,
+      "peakResidentVTPages": 21231,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1345,
+      "poseUpdateSamples": 663,
+      "peakPoseUploadBytes": 16320496,
+      "peakMovingTraceTriangles": 768036,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0
+    },
+    {
+      "traceSHA256": "a0a6d8d1a3815abf70adc58b4126f923042131b137378672db07c83ef386cdfa",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 634,
+      "activeLights": [
+        62,
+        74,
+        82
+      ],
+      "feedbackSamples": 631,
+      "peakSelectedVGTriangles": 1954211,
+      "peakResidentVGPages": 32768,
+      "peakResidentVTPages": 19315,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1133,
+      "poseUpdateSamples": 633,
+      "peakPoseUploadBytes": 11254084,
+      "peakMovingTraceTriangles": 768036,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0
+    }
+  ],
+  "lightsByScene": {
+    "CinemaQuarter": 3,
+    "Startup": 59,
+    "DinerInterior": 12,
+    "CedarHeights": 8
+  },
+  "gridUploads": [
+    [
+      74,
+      7808
+    ],
+    [
+      82,
+      8320
+    ]
+  ],
+  "coffeeStation": {
+    "frontContact": [
+      6.802,
+      13.409,
+      0.0009999999999999749
+    ],
+    "blocker": "Redbird counter and dining room (ea44aed8-2669-49a3-9390-c0a79f1a738b)",
+    "aisle": [
+      7.117266666019553,
+      15.596837533650701,
+      0.0009999999999999705
+    ]
+  },
+  "street": {
+    "manifestSHA256": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+    "layout": {
+      "surveySHA256": "013293e46e304977b283892cbc32f3767fa592e45cc90e97210788522c3f8b84",
+      "colliders": 221,
+      "lamps": 15
+    },
+    "contacts": {
+      "parked-car": {
+        "feet": [
+          -5.250987858037984,
+          0.44,
+          -0.12514807184467988
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "fruit-stand": {
+        "feet": [
+          -0.884,
+          3.4174901254905885,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "bakery": {
+        "feet": [
+          -0.251,
+          1.44,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      }
+    },
+    "wheelClearanceMm": {
+      "pear": [
+        -1.5593,
+        -1.3757,
+        -1.3236,
+        -1.0229
+      ],
+      "delivery": [
+        -1.4106,
+        -1.4691,
+        -1.5291,
+        -1.127
+      ],
+      "butter": [
+        -1.492,
+        -1.5184,
+        -1.3011,
+        -1.2995
+      ],
+      "harbor": [
+        -1.4751,
+        -1.1922,
+        -1.4551,
+        -1.2329
+      ],
+      "merlot": [
+        -1.6922,
+        -1.2823,
+        -1.4563,
+        -1.4241
+      ]
+    }
+  },
+  "activities": {
+    "full": 14,
+    "show": 12,
+    "photo": 7
+  },
+  "temporal": {
+    "cinema/lit": {
+      "captures": 60,
+      "route": "efc5f10a55d38e9f6fa3c4fdcda564191c8f2f56a57d68001d57854ce66c44f8"
+    },
+    "cinema/gi": {
+      "captures": 60,
+      "route": "efc5f10a55d38e9f6fa3c4fdcda564191c8f2f56a57d68001d57854ce66c44f8"
+    },
+    "bank/shadow": {
+      "captures": 46,
+      "route": "77aacf1c5945d4d57b5b53ab7ef9f9aa9efae5fdb76e563e0529586c561b95e5"
+    },
+    "foyer-lights/lit": {
+      "captures": 11,
+      "route": "06823a261c604a22050dc5eadda6bf51ee85838ef2573ead169854522f7dc87b"
+    }
+  },
+  "pairs": {
+    "afternoon": {
+      "count": 28,
+      "route": "e966a13f3750efe1c14da8a08d8a366fca28a4716e73e8aa0c025bbe96b79c97",
+      "views": [
+        "arrival",
+        "diner",
+        "front",
+        "bell",
+        "brass",
+        "pass",
+        "counter",
+        "rearDoor",
+        "orchard",
+        "bake",
+        "window",
+        "market",
+        "crown",
+        "chemist",
+        "trust",
+        "cinema",
+        "hall",
+        "matinee",
+        "gutter",
+        "walk",
+        "cross",
+        "parked",
+        "hardware",
+        "hotel",
+        "remedy",
+        "redwall",
+        "porch",
+        "case"
+      ]
+    },
+    "blue-hour": {
+      "count": 20,
+      "route": "04ad8e2cfa8e16cf3414ddf05224ea41c6a4cbe869cc9781bd6abb45c5b2c01d",
+      "views": [
+        "arrival",
+        "front",
+        "brass",
+        "pass",
+        "rearDoor",
+        "bake",
+        "window",
+        "market",
+        "chemist",
+        "trust",
+        "cinema",
+        "hall",
+        "matinee",
+        "walk",
+        "hardware",
+        "hotel",
+        "remedy",
+        "redwall",
+        "porch",
+        "case"
+      ]
+    }
+  },
+  "cadence": {
+    "adapter": "NVIDIA GeForce RTX 5070",
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "resolution": "1920x1080",
+    "order": [
+      "R23",
+      "R24",
+      "R24",
+      "R23"
+    ],
+    "framesPerRun": 600,
+    "warmup": 120,
+    "hidden": true,
+    "metrics": {
+      "R23": [
+        20.6546,
+        26.9058,
+        28.5128,
+        16.95,
+        8.175,
+        6.475
+      ],
+      "R24": [
+        22.0643,
+        27.7585,
+        29.0526,
+        17.175,
+        8.2,
+        6.625
+      ]
+    },
+    "submissionIntervals": [
+      {
+        "intervals": 480,
+        "p50Ms": 20.57210000000149,
+        "p95Ms": 26.935944999999737,
+        "p99Ms": 28.487711999999792,
+        "maxMs": 151.82900000000373,
+        "over33_33ms": 3,
+        "over50ms": 1,
+        "over100ms": 1,
+        "submissionsPerSecond": 48.143675169809256,
+        "slowestOnePercentPerSecond": 17.550325558539342
+      },
+      {
+        "intervals": 480,
+        "p50Ms": 21.986699999999253,
+        "p95Ms": 27.843754999999977,
+        "p99Ms": 28.919673000000508,
+        "maxMs": 29.665800000000743,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0,
+        "submissionsPerSecond": 45.906724956475664,
+        "slowestOnePercentPerSecond": 34.08162959267008
+      },
+      {
+        "intervals": 480,
+        "p50Ms": 22.141949999999255,
+        "p95Ms": 27.673270000000294,
+        "p99Ms": 29.18548199999911,
+        "maxMs": 30.48730000000261,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0,
+        "submissionsPerSecond": 45.95302524753029,
+        "slowestOnePercentPerSecond": 33.60115695503535
+      },
+      {
+        "intervals": 480,
+        "p50Ms": 20.73704999999888,
+        "p95Ms": 26.875564999999384,
+        "p99Ms": 28.537913999999706,
+        "maxMs": 34.866200000001115,
+        "over33_33ms": 1,
+        "over50ms": 0,
+        "over100ms": 0,
+        "submissionsPerSecond": 48.58988214098926,
+        "slowestOnePercentPerSecond": 33.14017032721884
+      }
+    ],
+    "fields": [
+      "submissionP50Ms",
+      "submissionP95Ms",
+      "submissionP99Ms",
+      "gpuFrameP50Ms",
+      "gpuBasePassP50Ms",
+      "drawPacketP50Ms"
+    ]
+  },
+  "gridControl": {
+    "gpuBasePassP50Ms": {
+      "off": 11.625,
+      "on": 8.45
+    },
+    "runs": [
+      {
+        "grid": false,
+        "uploads": [
+          [
+            74,
+            4736
+          ]
+        ],
+        "stage": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "submission": {
+          "intervals": 480,
+          "p50Ms": 22.75539999999851,
+          "p95Ms": 28.397155000001472,
+          "p99Ms": 29.376170000001075,
+          "maxMs": 30.39409999999963,
+          "over33_33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "submissionsPerSecond": 45.144039959698404,
+          "slowestOnePercentPerSecond": 33.291186690982876
+        },
+        "basePass": {
+          "maxMs": 16.983487999999998,
+          "p50Ms": 11.700000000000001,
+          "p95Ms": 16.25,
+          "p99Ms": 16.650000000000002,
+          "samples": 480
+        },
+        "gpu": {
+          "maxMs": 28.405568,
+          "p50Ms": 20.950000000000003,
+          "p95Ms": 26.900000000000002,
+          "p99Ms": 27.950000000000003,
+          "samples": 480
+        }
+      },
+      {
+        "grid": true,
+        "uploads": [
+          [
+            74,
+            7808
+          ]
+        ],
+        "stage": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "submission": {
+          "intervals": 480,
+          "p50Ms": 21.49220000000112,
+          "p95Ms": 27.572639999998543,
+          "p99Ms": 28.950821000000257,
+          "maxMs": 30.77509999999963,
+          "over33_33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "submissionsPerSecond": 47.01372400144736,
+          "slowestOnePercentPerSecond": 33.94536832421857
+        },
+        "basePass": {
+          "maxMs": 12.483392,
+          "p50Ms": 8.5,
+          "p95Ms": 12.0,
+          "p99Ms": 12.350000000000001,
+          "samples": 480
+        },
+        "gpu": {
+          "maxMs": 24.091392,
+          "p50Ms": 17.5,
+          "p95Ms": 22.8,
+          "p99Ms": 23.450000000000003,
+          "samples": 480
+        }
+      },
+      {
+        "grid": true,
+        "uploads": [
+          [
+            74,
+            7808
+          ]
+        ],
+        "stage": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "submission": {
+          "intervals": 480,
+          "p50Ms": 21.608650000000374,
+          "p95Ms": 27.201694999999926,
+          "p99Ms": 27.966801999999493,
+          "maxMs": 29.5585,
+          "over33_33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0,
+          "submissionsPerSecond": 46.93962678987274,
+          "slowestOnePercentPerSecond": 34.39882548650197
+        },
+        "basePass": {
+          "maxMs": 12.472064,
+          "p50Ms": 8.4,
+          "p95Ms": 11.950000000000001,
+          "p99Ms": 12.350000000000001,
+          "samples": 480
+        },
+        "gpu": {
+          "maxMs": 24.873184,
+          "p50Ms": 17.400000000000002,
+          "p95Ms": 22.700000000000003,
+          "p99Ms": 23.400000000000002,
+          "samples": 480
+        }
+      },
+      {
+        "grid": false,
+        "uploads": [
+          [
+            74,
+            4736
+          ]
+        ],
+        "stage": "cb361145a8bdd17cd7dfc9209a68bdc2c60427222c3163b89bb36d67af7b48bb",
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "submission": {
+          "intervals": 480,
+          "p50Ms": 22.698549999998882,
+          "p95Ms": 27.69785499999709,
+          "p99Ms": 30.201576999999844,
+          "maxMs": 33.92250000000186,
+          "over33_33ms": 1,
+          "over50ms": 0,
+          "over100ms": 0,
+          "submissionsPerSecond": 45.7191415225358,
+          "slowestOnePercentPerSecond": 31.837237852183375
+        },
+        "basePass": {
+          "maxMs": 16.417504,
+          "p50Ms": 11.55,
+          "p95Ms": 16.05,
+          "p99Ms": 16.35,
+          "samples": 480
+        },
+        "gpu": {
+          "maxMs": 28.93648,
+          "p50Ms": 20.200000000000003,
+          "p95Ms": 26.75,
+          "p99Ms": 27.6,
+          "samples": 480
+        }
+      }
+    ]
+  },
+  "cpuRecordingP50Ms": {
+    "R23": 8.9,
+    "R24": 9.9
+  },
+  "geometry": {
+    "sourceLibraryTriangles": 24384708,
+    "usedUniqueTriangles": 24380128,
+    "placedTriangles": 305251210,
+    "placedVirtualTriangles": 295699757,
+    "uniqueMeshes": 478,
+    "placements": 723,
+    "virtualTextures": 215
+  }
+}

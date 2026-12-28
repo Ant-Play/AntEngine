@@ -1,0 +1,179 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:foundry.receiving.deck",
+      "Id": "0f2cb904-8171-4dc1-9e44-f95fbe992930",
+      "Type": "StaticMesh",
+      "File": "Alder_Produce_____receiving_dock_0f2cb904-8171-4dc1-9e44-f95fbe992930.antmesh"
+    },
+    {
+      "Key": "mesh:foundry.receiving.table",
+      "Id": "2083e990-c39a-4634-a558-15d730c9c72a",
+      "Type": "StaticMesh",
+      "File": "Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh"
+    },
+    {
+      "Key": "material:alder.material.receiving.black.oxide",
+      "Id": "7150c5b9-c24f-4691-8f47-ccb7c840add5",
+      "Type": "Material",
+      "File": "Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.receiving.black.oxide",
+      "Id": "1d374c89-85d3-4b7f-8e7c-01a66bc1a2ec",
+      "Type": "Texture",
+      "File": "Receiving_Black_oxide_ORM_1d374c89-85d3-4b7f-8e7c-01a66bc1a2ec.anttex"
+    },
+    {
+      "Key": "material:alder.material.receiving.fir.0",
+      "Id": "02ad365c-ae28-49a0-aa9b-350fcc28de4e",
+      "Type": "Material",
+      "File": "Receiving_Fir_0_02ad365c-ae28-49a0-aa9b-350fcc28de4e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.receiving.fir.0",
+      "Id": "21662818-da59-4f58-82ad-9641c321c4c0",
+      "Type": "Texture",
+      "File": "Receiving_Fir_0_ORM_21662818-da59-4f58-82ad-9641c321c4c0.anttex"
+    },
+    {
+      "Key": "material:alder.material.receiving.fir.1",
+      "Id": "408b6b51-c72f-4ed9-834e-5d504768894c",
+      "Type": "Material",
+      "File": "Receiving_Fir_1_408b6b51-c72f-4ed9-834e-5d504768894c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.receiving.fir.1",
+      "Id": "be607eeb-72d9-473d-90f1-b47c4241a5cd",
+      "Type": "Texture",
+      "File": "Receiving_Fir_1_ORM_be607eeb-72d9-473d-90f1-b47c4241a5cd.anttex"
+    },
+    {
+      "Key": "material:alder.material.receiving.fir.2",
+      "Id": "36090ee6-8579-4c1a-9bbd-8fc09aabf4d7",
+      "Type": "Material",
+      "File": "Receiving_Fir_2_36090ee6-8579-4c1a-9bbd-8fc09aabf4d7.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.receiving.fir.2",
+      "Id": "8f73ab2f-7f46-48d7-adbe-ae47c7ae1937",
+      "Type": "Texture",
+      "File": "Receiving_Fir_2_ORM_8f73ab2f-7f46-48d7-adbe-ae47c7ae1937.anttex"
+    },
+    {
+      "Key": "material:alder.material.receiving.machine.green",
+      "Id": "2c1e6f1c-f580-48c1-a2b7-eed91b00a0e6",
+      "Type": "Material",
+      "File": "Receiving_Machine_green_2c1e6f1c-f580-48c1-a2b7-eed91b00a0e6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.receiving.machine.green",
+      "Id": "af7d6ccb-6326-4928-ac20-9e80613a5e97",
+      "Type": "Texture",
+      "File": "Receiving_Machine_green_ORM_af7d6ccb-6326-4928-ac20-9e80613a5e97.anttex"
+    },
+    {
+      "Key": "material:alder.material.receiving.carmine",
+      "Id": "78e4be32-8647-4b6e-bc93-9169856ddcdb",
+      "Type": "Material",
+      "File": "Receiving_carmine_78e4be32-8647-4b6e-bc93-9169856ddcdb.antmat"
+    },
+    {
+      "Key": "material:alder.material.receiving.caution.enamel",
+      "Id": "3af6ad07-aeb3-4166-8ab0-41a6446e8b6b",
+      "Type": "Material",
+      "File": "Receiving_caution_enamel_3af6ad07-aeb3-4166-8ab0-41a6446e8b6b.antmat"
+    },
+    {
+      "Key": "material:alder.material.receiving.ink",
+      "Id": "1fbab695-e8c9-4bb6-8d7a-e01101435792",
+      "Type": "Material",
+      "File": "Receiving_ink_1fbab695-e8c9-4bb6-8d7a-e01101435792.antmat"
+    },
+    {
+      "Key": "material:alder.material.receiving.rubber",
+      "Id": "6f9e7002-b97d-4e28-993f-86b299cf079d",
+      "Type": "Material",
+      "File": "Receiving_rubber_6f9e7002-b97d-4e28-993f-86b299cf079d.antmat"
+    },
+    {
+      "Key": "material:alder.material.receiving.zinc",
+      "Id": "19160d90-90ab-4e08-badd-6b4babcd551e",
+      "Type": "Material",
+      "File": "Receiving_zinc_19160d90-90ab-4e08-badd-6b4babcd551e.antmat"
+    },
+    {
+      "Key": "mesh:foundry.receiving.gate",
+      "Id": "87b94bac-f9a0-4eb8-a32e-cadd2d534fa0",
+      "Type": "StaticMesh",
+      "File": "Swing_gate_____dispatch_87b94bac-f9a0-4eb8-a32e-cadd2d534fa0.antmesh"
+    },
+    {
+      "Key": "mesh:foundry.receiving.bin",
+      "Id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+      "Type": "StaticMesh",
+      "File": "Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh"
+    },
+    {
+      "Key": "texture:srgb:alder.image.receiving-361-512-Albedo",
+      "Id": "67ece62c-028f-4091-9383-a0df8495cf63",
+      "Type": "Texture",
+      "File": "receiving-361-512-Albedo_67ece62c-028f-4091-9383-a0df8495cf63.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.receiving-361-512-Normal",
+      "Id": "627ae6c3-efef-49c3-9f8c-a6fce1161c5d",
+      "Type": "Texture",
+      "File": "receiving-361-512-Normal_627ae6c3-efef-49c3-9f8c-a6fce1161c5d.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.receiving-362-512-Albedo",
+      "Id": "22d337f3-0f1a-47b0-a009-bf07c4f0cbb7",
+      "Type": "Texture",
+      "File": "receiving-362-512-Albedo_22d337f3-0f1a-47b0-a009-bf07c4f0cbb7.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.receiving-362-512-Normal",
+      "Id": "fa41176a-5b0d-4976-a544-79a1917836d6",
+      "Type": "Texture",
+      "File": "receiving-362-512-Normal_fa41176a-5b0d-4976-a544-79a1917836d6.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.receiving-363-512-Albedo",
+      "Id": "03bac75f-4ed2-47c3-bbe0-5b356b786aa8",
+      "Type": "Texture",
+      "File": "receiving-363-512-Albedo_03bac75f-4ed2-47c3-bbe0-5b356b786aa8.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.receiving-363-512-Normal",
+      "Id": "8ca9b8dc-f4db-4749-961e-8097d3d72b68",
+      "Type": "Texture",
+      "File": "receiving-363-512-Normal_8ca9b8dc-f4db-4749-961e-8097d3d72b68.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.receiving-364-512-Albedo",
+      "Id": "d0af7134-2595-4f89-935a-502137fd9c3c",
+      "Type": "Texture",
+      "File": "receiving-364-512-Albedo_d0af7134-2595-4f89-935a-502137fd9c3c.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.receiving-364-512-Normal",
+      "Id": "c0853149-c6fe-4159-85e4-64be2cfd4889",
+      "Type": "Texture",
+      "File": "receiving-364-512-Normal_c0853149-c6fe-4159-85e4-64be2cfd4889.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.receiving-365-512-Albedo",
+      "Id": "63dcc029-8a4e-4725-b015-ee2be1fc1d15",
+      "Type": "Texture",
+      "File": "receiving-365-512-Albedo_63dcc029-8a4e-4725-b015-ee2be1fc1d15.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.receiving-365-512-Normal",
+      "Id": "5535ceaa-eba5-4a77-91cc-cc688438f4a0",
+      "Type": "Texture",
+      "File": "receiving-365-512-Normal_5535ceaa-eba5-4a77-91cc-cc688438f4a0.anttex"
+    }
+  ]
+}

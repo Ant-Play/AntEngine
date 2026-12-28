@@ -1,0 +1,2793 @@
+{
+  "manifest": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+  "scenarios": {
+    "drink": {
+      "walk": "23ed64ae6a642f9498079b45c6d8dab5e71c47d4945661c668773d6d498cf6e3",
+      "steps": 1148,
+      "waypoints": 11,
+      "save": "1b526b93cb7e0085ffc326345a6a9d3d2398c90314e3ab1d95673ea494d39bae",
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 22,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "CoffeeStage": 9,
+        "CoffeeOrdered": 1,
+        "CheckpointSaved": 3,
+        "BoothSeated": 1,
+        "CoffeePoured": 1,
+        "TrayServed": 1,
+        "CoffeeCollected": 1
+      },
+      "restored": false,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 613,
+          "completed": 617,
+          "ms": 14.6769
+        },
+        {
+          "step": 1135,
+          "completed": 1140,
+          "ms": 14.2351
+        },
+        {
+          "step": 1136,
+          "completed": 1147,
+          "ms": 9.4038
+        }
+      ]
+    },
+    "full": {
+      "walk": "f84bf4834543f77ccfb21c8d723b33506c6ac2c0de7afc00991081d76d729821",
+      "steps": 1610,
+      "waypoints": 14,
+      "save": "d9df474bb16e168c528588dcb6a209c803be365219cee6ff0538f352d38cc201",
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 29,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "CoffeeStage": 12,
+        "CoffeeOrdered": 1,
+        "CheckpointSaved": 4,
+        "BoothSeated": 1,
+        "CoffeePoured": 1,
+        "TrayServed": 1,
+        "CoffeeCollected": 1,
+        "TrayRemoved": 1,
+        "CoffeeComplete": 1,
+        "BoothLeft": 1
+      },
+      "restored": false,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 613,
+          "completed": 617,
+          "ms": 12.0037
+        },
+        {
+          "step": 1135,
+          "completed": 1145,
+          "ms": 19.9945
+        },
+        {
+          "step": 1136,
+          "completed": 1153,
+          "ms": 9.5949
+        },
+        {
+          "step": 1576,
+          "completed": 1583,
+          "ms": 13.7488
+        }
+      ]
+    },
+    "obstruct": {
+      "walk": "31c462e55b6a8ec53d037acf0e3743ef194623c56a1de3d42570f83d167e99f6",
+      "steps": 1621,
+      "waypoints": 16,
+      "save": "80397df5024df50e71f0d557b5b64e7dec5bd204a7c1d7e3885d1de14c815b39",
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 33,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "CoffeeStage": 12,
+        "CoffeeOrdered": 1,
+        "CheckpointSaved": 4,
+        "CoffeePoured": 1,
+        "YieldingAisle": 2,
+        "AisleClear": 2,
+        "BoothSeated": 1,
+        "TrayServed": 1,
+        "CoffeeCollected": 1,
+        "TrayRemoved": 1,
+        "CoffeeComplete": 1,
+        "BoothLeft": 1
+      },
+      "restored": false,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 613,
+          "completed": 616,
+          "ms": 11.8997
+        },
+        {
+          "step": 1146,
+          "completed": 1158,
+          "ms": 21.453
+        },
+        {
+          "step": 1147,
+          "completed": 1168,
+          "ms": 11.4288
+        },
+        {
+          "step": 1587,
+          "completed": 1595,
+          "ms": 12.346
+        }
+      ]
+    },
+    "order": {
+      "walk": "67cfd7c20793f82134af33ca2df932eb1d9868bdafd50392ee339b4303b5d33d",
+      "steps": 622,
+      "waypoints": 7,
+      "save": "f279cb5ae4fd3028c44ceaeaaf698a49153a641f9d99186c226fe16f507f4ffa",
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 12,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "CoffeeStage": 2,
+        "CoffeeOrdered": 1,
+        "CheckpointSaved": 1
+      },
+      "restored": false,
+      "seat": false,
+      "snapshots": [
+        {
+          "step": 613,
+          "completed": 621,
+          "ms": 21.8198
+        }
+      ]
+    },
+    "photo": {
+      "walk": "32c62d55b8a8647f3a13ec89d14c490dbcdfaf9e0d31a4715c6bd4f55f79478d",
+      "steps": 792,
+      "waypoints": 7,
+      "save": null,
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 15,
+        "TownGreeting": 1,
+        "FrameRequested": 1,
+        "PhotoShutter": 1
+      },
+      "restored": false,
+      "seat": null,
+      "snapshots": []
+    },
+    "ready": {
+      "walk": "b096faa6b3b46013915b691af56acd8575a34eb06c3d5a3a88959c297af128d4",
+      "steps": 1135,
+      "waypoints": 10,
+      "save": "0848c4835627a94fe07c938022e5601e3691cddce392bffe71190203fad3c690",
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 21,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "CoffeeStage": 8,
+        "CoffeeOrdered": 1,
+        "CheckpointSaved": 2,
+        "BoothSeated": 1,
+        "CoffeePoured": 1,
+        "TrayServed": 1
+      },
+      "restored": false,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 613,
+          "completed": 619,
+          "ms": 20.7745
+        },
+        {
+          "step": 1135,
+          "completed": 1135,
+          "ms": 23.5415
+        }
+      ]
+    },
+    "resume": {
+      "walk": "df70b9753f8c35114c5bfbf845064f477b5fe9fddc7a81344dafa87e36c0bdc4",
+      "steps": 996,
+      "waypoints": 8,
+      "save": "6040363e759a703c9d36ef286fbc27fd81100d57ead1e4050de293f76eab7f0d",
+      "events": {
+        "CheckpointRestored": 1,
+        "SceneActivated": 1,
+        "ResidentActivity": 20,
+        "CoffeeResumed": 1,
+        "CoffeeStage": 11,
+        "BoothSeated": 1,
+        "CoffeePoured": 1,
+        "TrayServed": 1,
+        "CoffeeCollected": 1,
+        "CheckpointSaved": 3,
+        "TrayRemoved": 1,
+        "CoffeeComplete": 1,
+        "BoothLeft": 1
+      },
+      "restored": true,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 521,
+          "completed": 524,
+          "ms": 11.8353
+        },
+        {
+          "step": 522,
+          "completed": 534,
+          "ms": 19.4339
+        },
+        {
+          "step": 962,
+          "completed": 971,
+          "ms": 13.5829
+        }
+      ]
+    },
+    "resume-drink": {
+      "walk": "17ac6b88ff850c681a3fbe973152ca650de74cf2725c57150486ef3660685b94",
+      "steps": 474,
+      "waypoints": 4,
+      "save": "c37c217a4e7ae65bf4b50ce20e02a967af17572713e1f6b6dcf71eed474cd450",
+      "events": {
+        "CheckpointRestored": 1,
+        "SceneActivated": 1,
+        "ResidentActivity": 11,
+        "CoffeeResumed": 1,
+        "CoffeeStage": 3,
+        "TrayRemoved": 1,
+        "CoffeeComplete": 1,
+        "BoothLeft": 1,
+        "CheckpointSaved": 1
+      },
+      "restored": true,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 440,
+          "completed": 448,
+          "ms": 13.1398
+        }
+      ]
+    },
+    "resume-ready": {
+      "walk": "ebf3549b1f2e8fb986194b3f4cac42dfe2bbb4f591096b8ded915f96714aa555",
+      "steps": 478,
+      "waypoints": 5,
+      "save": "a165ca46ed159dbd4566e8ea674761225d8ed3526379f80fe8422afc76a8ac4c",
+      "events": {
+        "CheckpointRestored": 1,
+        "SceneActivated": 1,
+        "ResidentActivity": 11,
+        "CoffeeResumed": 1,
+        "CoffeeStage": 4,
+        "CoffeeCollected": 1,
+        "CheckpointSaved": 2,
+        "TrayRemoved": 1,
+        "CoffeeComplete": 1,
+        "BoothLeft": 1
+      },
+      "restored": true,
+      "seat": true,
+      "snapshots": [
+        {
+          "step": 4,
+          "completed": 16,
+          "ms": 18.5141
+        },
+        {
+          "step": 444,
+          "completed": 456,
+          "ms": 20.3645
+        }
+      ]
+    },
+    "return": {
+      "walk": "1ab50b8c337277e6a490c12930470651e0d63cf3264d4553749a18be80586ffd",
+      "steps": 2010,
+      "waypoints": 13,
+      "save": "ea2fd5c0828e36f75245e46ba7d04d315f9c870058494839a905e7aa4026e98e",
+      "events": {
+        "CheckpointRestored": 1,
+        "SceneActivated": 1,
+        "ResidentActivity": 29,
+        "CoffeeResumed": 2,
+        "CoffeeStage": 7,
+        "CoffeePoured": 1,
+        "TrayServed": 1,
+        "CheckpointSaved": 1
+      },
+      "restored": true,
+      "seat": false,
+      "snapshots": [
+        {
+          "step": 521,
+          "completed": 566,
+          "ms": 68.0767
+        }
+      ]
+    },
+    "show": {
+      "walk": "a6a0e8b600a5c376e4495bb3d70f3ce57472c5c6732fa449ba280ad07a2a2de3",
+      "steps": 1189,
+      "waypoints": 12,
+      "save": null,
+      "events": {
+        "SceneActivated": 1,
+        "ResidentActivity": 22,
+        "SwingDoor": 1,
+        "TownGreeting": 1,
+        "TicketIssued": 1,
+        "ShowStarted": 1,
+        "TrainWhistle": 1,
+        "ShowCompleted": 1,
+        "AdmissionRequired": 1
+      },
+      "restored": false,
+      "seat": null,
+      "snapshots": []
+    }
+  },
+  "replayed": {
+    "full": {
+      "package": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "exe": "f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f",
+      "input": "7cc001fd52f23848fe12ee549931c801337d8e59a7a333a58e13b0212bf9d284",
+      "recordedWith": "091600dff823cb1f0e9b02410e3313bd9c463eebd4057d79684de3d9732579a0",
+      "recordedEvents": 52,
+      "replayedEvents": 52,
+      "steps": 1610,
+      "position": [
+        5.115935508989232,
+        13.891817573429702,
+        0.0010000000000000408
+      ],
+      "preset": "afternoon",
+      "backend": "null",
+      "save": "d9df474bb16e168c528588dcb6a209c803be365219cee6ff0538f352d38cc201"
+    },
+    "photo": {
+      "package": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "exe": "f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f",
+      "input": "8ac7416e6afa5dba3605f58cf7d79d4994bb6c83c4d7a292b7697202997e5a5b",
+      "recordedWith": "21f9e723a1d4a93c5c5ce4f6c81c2b02fa6ac66d94ab82eb86d67ee8f6dfdcd9",
+      "recordedEvents": 19,
+      "replayedEvents": 19,
+      "steps": 792,
+      "position": [
+        -1.3790177079859791,
+        -7.2847971808579794,
+        0.02199999999999998
+      ],
+      "preset": "afternoon",
+      "backend": "null",
+      "save": null
+    },
+    "show": {
+      "package": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "exe": "f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f",
+      "input": "1f47d68c60aca4d023043070773b5b57c242732ce12239ab9e6de764f9a942e3",
+      "recordedWith": "21f9e723a1d4a93c5c5ce4f6c81c2b02fa6ac66d94ab82eb86d67ee8f6dfdcd9",
+      "recordedEvents": 30,
+      "replayedEvents": 30,
+      "steps": 1189,
+      "position": [
+        -11.64360623900452,
+        -2.1576341579522973,
+        0.025000000000000046
+      ],
+      "preset": "afternoon",
+      "backend": "null",
+      "save": null
+    }
+  },
+  "editor": {
+    "edit": {
+      "applied": true,
+      "rollback": false,
+      "scene": "24f8cadd-6301-4abc-904c-368431c6bf62",
+      "component": "7c529f92-29bd-4a99-9c1f-427420967c91",
+      "before": "7ef1b16c803c6d26aae99ff42ee2f9146823ed6fcbcbe931e0aaa4fc7e0a1a83",
+      "after": "4439e4afae66f6d00d9e80237fd3dcfe8725cf1230ce534fb39b16dc982d3eb0",
+      "editor": "3fc09f84cf73cad5fefd88acc118154257c39cc5d29029f0667c7129e234774f",
+      "commands": "1dda4792c639f02fa33d387dc9bfbe15259409b5b66f56ce23d9df9103d074e1"
+    },
+    "undo": {
+      "applied": false,
+      "rollback": true,
+      "scene": "24f8cadd-6301-4abc-904c-368431c6bf62",
+      "component": "7c529f92-29bd-4a99-9c1f-427420967c91",
+      "before": "4439e4afae66f6d00d9e80237fd3dcfe8725cf1230ce534fb39b16dc982d3eb0",
+      "after": "7ef1b16c803c6d26aae99ff42ee2f9146823ed6fcbcbe931e0aaa4fc7e0a1a83",
+      "editor": "3fc09f84cf73cad5fefd88acc118154257c39cc5d29029f0667c7129e234774f",
+      "commands": "afd6617cd405b2738d999b0a46018f3c6ff9faa3092589faab9fb391b9b87c0e"
+    },
+    "reproduce": {
+      "applied": true,
+      "rollback": false,
+      "scene": "24f8cadd-6301-4abc-904c-368431c6bf62",
+      "component": "7c529f92-29bd-4a99-9c1f-427420967c91",
+      "before": "7ef1b16c803c6d26aae99ff42ee2f9146823ed6fcbcbe931e0aaa4fc7e0a1a83",
+      "after": "4439e4afae66f6d00d9e80237fd3dcfe8725cf1230ce534fb39b16dc982d3eb0",
+      "editor": "3fc09f84cf73cad5fefd88acc118154257c39cc5d29029f0667c7129e234774f",
+      "commands": "1dda4792c639f02fa33d387dc9bfbe15259409b5b66f56ce23d9df9103d074e1"
+    },
+    "restore": {
+      "applied": false,
+      "rollback": true,
+      "scene": "24f8cadd-6301-4abc-904c-368431c6bf62",
+      "component": "7c529f92-29bd-4a99-9c1f-427420967c91",
+      "before": "4439e4afae66f6d00d9e80237fd3dcfe8725cf1230ce534fb39b16dc982d3eb0",
+      "after": "7ef1b16c803c6d26aae99ff42ee2f9146823ed6fcbcbe931e0aaa4fc7e0a1a83",
+      "editor": "3fc09f84cf73cad5fefd88acc118154257c39cc5d29029f0667c7129e234774f",
+      "commands": "afd6617cd405b2738d999b0a46018f3c6ff9faa3092589faab9fb391b9b87c0e"
+    }
+  },
+  "stale": {
+    "digest": "4439e4afae66f6d00d9e80237fd3dcfe8725cf1230ce534fb39b16dc982d3eb0",
+    "rejected": true,
+    "unchanged": true
+  },
+  "rejectedWrite": {
+    "stage": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+    "input": "7cc001fd52f23848fe12ee549931c801337d8e59a7a333a58e13b0212bf9d284",
+    "exit": 1,
+    "protected": true,
+    "failures": 4,
+    "saved": 0,
+    "log": "0b6ecd8bdaa61f6d76f6dab681cad7dab5946ff97e73eef049017105d99692e3"
+  },
+  "hiddenTrialSamples": 5,
+  "notes": [
+    "The editor changed only an isolated copy. A second process undid the asset swap, then replay and rollback produced matching bytes.",
+    "Each replay was recorded with the real D3D12 player and replayed in the null backend. The saved payload and gameplay event steps are compared, excluding I/O completion timing.",
+    "The first endurance run overlapped building and cooking. Use it to locate event spikes, not as an isolated speed comparison."
+  ],
+  "sync": {
+    "stage": "091600dff823cb1f0e9b02410e3313bd9c463eebd4057d79684de3d9732579a0",
+    "player": "66ed9dc77092e436acf577dd77c74d1f278735e87d1728238957dbd2781e2f79",
+    "duration": 2201.350263,
+    "realSeconds": 2205.6079121000075,
+    "gameTime": 1939.7166666666667,
+    "io": [],
+    "totalMeters": 3099.296073219686,
+    "presents": 116383,
+    "pacing": {
+      "intervals": 116382,
+      "meanFps": 52.869715550195764,
+      "onePercentLowFps": 26.14103718382876,
+      "p50Ms": 17.716,
+      "p95Ms": 24.82395,
+      "p99Ms": 29.86395000000001,
+      "maxMs": 659.122,
+      "over33_33ms": 555,
+      "over50ms": 78,
+      "over100ms": 19
+    },
+    "inputByAction": {
+      "Order": {
+        "intervals": 24,
+        "meanFps": 20.72855695559684,
+        "onePercentLowFps": 12.779226090067986,
+        "p50Ms": 45.021,
+        "p95Ms": 69.91069999999998,
+        "p99Ms": 76.54333,
+        "maxMs": 78.252,
+        "over33_33ms": 24,
+        "over50ms": 5,
+        "over100ms": 0
+      },
+      "Delivery": {
+        "intervals": 24,
+        "meanFps": 23.63514427778385,
+        "onePercentLowFps": 9.12833526549763,
+        "p50Ms": 36.644,
+        "p95Ms": 75.98409999999998,
+        "p99Ms": 102.17841999999999,
+        "maxMs": 109.549,
+        "over33_33ms": 21,
+        "over50ms": 3,
+        "over100ms": 1
+      },
+      "Coffee": {
+        "intervals": 24,
+        "meanFps": 29.537734455767247,
+        "onePercentLowFps": 7.540170257044404,
+        "p50Ms": 28.6905,
+        "p95Ms": 49.33184999999997,
+        "p99Ms": 114.02703999999996,
+        "maxMs": 132.623,
+        "over33_33ms": 3,
+        "over50ms": 2,
+        "over100ms": 1
+      },
+      "Clear table": {
+        "intervals": 24,
+        "meanFps": 15.169059164387095,
+        "onePercentLowFps": 1.5171698107482379,
+        "p50Ms": 35.429500000000004,
+        "p95Ms": 88.17429999999996,
+        "p99Ms": 528.4960299999998,
+        "maxMs": 659.122,
+        "over33_33ms": 17,
+        "over50ms": 3,
+        "over100ms": 1
+      },
+      "Photograph": {
+        "intervals": 24,
+        "meanFps": 32.44589309348608,
+        "onePercentLowFps": 28.995592669914174,
+        "p50Ms": 30.417,
+        "p95Ms": 33.89475,
+        "p99Ms": 34.37829,
+        "maxMs": 34.488,
+        "over33_33ms": 2,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Pass hotel": {
+        "intervals": 24,
+        "meanFps": 60.32121044562294,
+        "onePercentLowFps": 57.29017473503295,
+        "p50Ms": 16.506999999999998,
+        "p95Ms": 17.3247,
+        "p99Ms": 17.42924,
+        "maxMs": 17.455,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Matinee": {
+        "intervals": 24,
+        "meanFps": 59.18400059184,
+        "onePercentLowFps": 49.436424757761515,
+        "p50Ms": 16.849,
+        "p95Ms": 18.423699999999997,
+        "p99Ms": 19.86069,
+        "maxMs": 20.228,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      }
+    },
+    "walkSteps": 698,
+    "laps": [
+      {
+        "intervals": 4880,
+        "meanFps": 56.679697731817875,
+        "onePercentLowFps": 35.12778988133259,
+        "p50Ms": 16.999,
+        "p95Ms": 21.704,
+        "p99Ms": 24.81063,
+        "maxMs": 41.984,
+        "over33_33ms": 8,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 1,
+        "first": 0,
+        "last": 4881,
+        "metres": 131.002
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 56.95860639020579,
+        "onePercentLowFps": 36.56140712171442,
+        "p50Ms": 16.996,
+        "p95Ms": 21.528299999999998,
+        "p99Ms": 24.576909999999987,
+        "maxMs": 44.647,
+        "over33_33ms": 5,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 2,
+        "first": 4881,
+        "last": 9729,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 55.83174884204699,
+        "onePercentLowFps": 30.57214839845617,
+        "p50Ms": 17.023,
+        "p95Ms": 23.017999999999994,
+        "p99Ms": 27.865379999999995,
+        "maxMs": 54.567,
+        "over33_33ms": 12,
+        "over50ms": 2,
+        "over100ms": 0,
+        "lap": 3,
+        "first": 9729,
+        "last": 14576,
+        "metres": 129.039
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 53.51109908828368,
+        "onePercentLowFps": 19.355126679304117,
+        "p50Ms": 17.466,
+        "p95Ms": 24.115849999999995,
+        "p99Ms": 28.927669999999992,
+        "maxMs": 659.122,
+        "over33_33ms": 24,
+        "over50ms": 5,
+        "over100ms": 4,
+        "lap": 4,
+        "first": 14576,
+        "last": 19424,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 56.07939388993079,
+        "onePercentLowFps": 30.87113945375724,
+        "p50Ms": 17.012,
+        "p95Ms": 22.2637,
+        "p99Ms": 26.274459999999998,
+        "maxMs": 166.708,
+        "over33_33ms": 8,
+        "over50ms": 1,
+        "over100ms": 1,
+        "lap": 5,
+        "first": 19424,
+        "last": 24271,
+        "metres": 129.039
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 55.651409851975174,
+        "onePercentLowFps": 26.90168860252316,
+        "p50Ms": 17.059,
+        "p95Ms": 22.48219999999999,
+        "p99Ms": 26.543599999999998,
+        "maxMs": 235.408,
+        "over33_33ms": 9,
+        "over50ms": 2,
+        "over100ms": 2,
+        "lap": 6,
+        "first": 24271,
+        "last": 29120,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 51.58301043578471,
+        "onePercentLowFps": 19.371876779049906,
+        "p50Ms": 18.002,
+        "p95Ms": 26.737699999999997,
+        "p99Ms": 35.695699999999995,
+        "maxMs": 209.557,
+        "over33_33ms": 74,
+        "over50ms": 13,
+        "over100ms": 3,
+        "lap": 7,
+        "first": 29120,
+        "last": 33967,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4850,
+        "meanFps": 51.49708557818597,
+        "onePercentLowFps": 18.922221175278466,
+        "p50Ms": 18.1435,
+        "p95Ms": 25.960450000000005,
+        "p99Ms": 32.827810000000035,
+        "maxMs": 229.903,
+        "over33_33ms": 44,
+        "over50ms": 10,
+        "over100ms": 3,
+        "lap": 8,
+        "first": 33967,
+        "last": 38817,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 49.3426373709917,
+        "onePercentLowFps": 22.229833797967103,
+        "p50Ms": 19.496,
+        "p95Ms": 26.9543,
+        "p99Ms": 32.184259999999995,
+        "maxMs": 109.542,
+        "over33_33ms": 43,
+        "over50ms": 11,
+        "over100ms": 1,
+        "lap": 9,
+        "first": 38817,
+        "last": 43664,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4866,
+        "meanFps": 48.89639696558969,
+        "onePercentLowFps": 23.313417014226896,
+        "p50Ms": 19.5185,
+        "p95Ms": 27.80475,
+        "p99Ms": 34.55805000000004,
+        "maxMs": 77.039,
+        "over33_33ms": 57,
+        "over50ms": 9,
+        "over100ms": 0,
+        "lap": 10,
+        "first": 43664,
+        "last": 48530,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4830,
+        "meanFps": 47.14688663289029,
+        "onePercentLowFps": 21.658999822749816,
+        "p50Ms": 20.511499999999998,
+        "p95Ms": 29.079300000000003,
+        "p99Ms": 37.4611,
+        "maxMs": 90.707,
+        "over33_33ms": 91,
+        "over50ms": 9,
+        "over100ms": 0,
+        "lap": 11,
+        "first": 48530,
+        "last": 53360,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4853,
+        "meanFps": 49.75814751472869,
+        "onePercentLowFps": 22.30164845592944,
+        "p50Ms": 19.343,
+        "p95Ms": 26.504199999999983,
+        "p99Ms": 32.06879999999996,
+        "maxMs": 240.402,
+        "over33_33ms": 30,
+        "over50ms": 3,
+        "over100ms": 3,
+        "lap": 12,
+        "first": 53360,
+        "last": 58213,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4843,
+        "meanFps": 52.17943467876043,
+        "onePercentLowFps": 28.41315981590592,
+        "p50Ms": 18.078,
+        "p95Ms": 25.358899999999995,
+        "p99Ms": 29.33686,
+        "maxMs": 124.829,
+        "over33_33ms": 21,
+        "over50ms": 1,
+        "over100ms": 1,
+        "lap": 13,
+        "first": 58213,
+        "last": 63056,
+        "metres": 129.054
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 52.7912280866847,
+        "onePercentLowFps": 31.16522977996712,
+        "p50Ms": 17.914,
+        "p95Ms": 24.372199999999996,
+        "p99Ms": 28.113379999999996,
+        "maxMs": 52.61,
+        "over33_33ms": 11,
+        "over50ms": 1,
+        "over100ms": 0,
+        "lap": 14,
+        "first": 63056,
+        "last": 67903,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 53.67938525588503,
+        "onePercentLowFps": 34.03756357730625,
+        "p50Ms": 17.647,
+        "p95Ms": 24.0016,
+        "p99Ms": 26.941379999999988,
+        "maxMs": 41.755,
+        "over33_33ms": 5,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 15,
+        "first": 67903,
+        "last": 72751,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 52.628947299986784,
+        "onePercentLowFps": 32.99099009327698,
+        "p50Ms": 18.142,
+        "p95Ms": 24.3805,
+        "p99Ms": 27.3939,
+        "maxMs": 48.355,
+        "over33_33ms": 8,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 16,
+        "first": 72751,
+        "last": 77598,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 52.79397610824888,
+        "onePercentLowFps": 31.020727543683833,
+        "p50Ms": 18.048,
+        "p95Ms": 24.179799999999986,
+        "p99Ms": 28.178839999999933,
+        "maxMs": 91.183,
+        "over33_33ms": 10,
+        "over50ms": 1,
+        "over100ms": 0,
+        "lap": 17,
+        "first": 77598,
+        "last": 82447,
+        "metres": 129.054
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 53.568756764754774,
+        "onePercentLowFps": 33.053123790019576,
+        "p50Ms": 17.751,
+        "p95Ms": 23.969999999999995,
+        "p99Ms": 27.5646,
+        "maxMs": 43.096,
+        "over33_33ms": 9,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 18,
+        "first": 82447,
+        "last": 87294,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 52.41365871193644,
+        "onePercentLowFps": 28.373443152069495,
+        "p50Ms": 18.175,
+        "p95Ms": 24.766399999999994,
+        "p99Ms": 29.825839999999932,
+        "maxMs": 61.216,
+        "over33_33ms": 22,
+        "over50ms": 2,
+        "over100ms": 0,
+        "lap": 19,
+        "first": 87294,
+        "last": 92143,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 52.34424969582937,
+        "onePercentLowFps": 25.475415444236656,
+        "p50Ms": 17.883,
+        "p95Ms": 25.119999999999997,
+        "p99Ms": 30.873079999999998,
+        "maxMs": 71.684,
+        "over33_33ms": 35,
+        "over50ms": 7,
+        "over100ms": 0,
+        "lap": 20,
+        "first": 92143,
+        "last": 96990,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4872,
+        "meanFps": 53.935194008225054,
+        "onePercentLowFps": 33.64901604096664,
+        "p50Ms": 17.547,
+        "p95Ms": 23.69905,
+        "p99Ms": 26.90076,
+        "maxMs": 44.844,
+        "over33_33ms": 6,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 21,
+        "first": 96990,
+        "last": 101862,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4826,
+        "meanFps": 54.1854815066052,
+        "onePercentLowFps": 33.62539389747137,
+        "p50Ms": 17.491,
+        "p95Ms": 23.49525,
+        "p99Ms": 27.20375,
+        "maxMs": 46.802,
+        "over33_33ms": 6,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 22,
+        "first": 101862,
+        "last": 106688,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4856,
+        "meanFps": 53.66846208081668,
+        "onePercentLowFps": 30.329777527986955,
+        "p50Ms": 17.69,
+        "p95Ms": 23.672,
+        "p99Ms": 28.0495,
+        "maxMs": 113.942,
+        "over33_33ms": 9,
+        "over50ms": 1,
+        "over100ms": 1,
+        "lap": 23,
+        "first": 106688,
+        "last": 111544,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4839,
+        "meanFps": 54.44363454678245,
+        "onePercentLowFps": 33.43009868701582,
+        "p50Ms": 17.47,
+        "p95Ms": 23.2881,
+        "p99Ms": 26.64512,
+        "maxMs": 43.424,
+        "over33_33ms": 8,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 24,
+        "first": 111544,
+        "last": 116383,
+        "metres": 129.058
+      }
+    ],
+    "receipts": {
+      "BoothLeft": 24,
+      "BoothSeated": 24,
+      "CoffeeCollected": 24,
+      "CoffeeOrdered": 24,
+      "CoffeePoured": 24,
+      "FrameRequested": 24,
+      "PhotoShutter": 24,
+      "ShowCompleted": 24,
+      "ShowStarted": 24,
+      "SwingDoor": 2,
+      "TicketIssued": 24,
+      "TownGreeting": 72,
+      "TrainWhistle": 24,
+      "TrayRemoved": 24,
+      "TrayServed": 24
+    },
+    "photos": 24,
+    "memory": {
+      "samples": 441,
+      "periodSec": 5,
+      "session": {
+        "privateBytes": {
+          "min": 8230748160,
+          "max": 9976291328,
+          "p50": 9148690432
+        },
+        "workingBytes": {
+          "min": 3421175808,
+          "max": 4615303168,
+          "p50": 4049776640
+        },
+        "peakWorkingBytes": {
+          "min": 4558389248,
+          "max": 4676055040,
+          "p50": 4662874112
+        },
+        "peakCommitBytes": {
+          "min": 10644561920,
+          "max": 10644561920,
+          "p50": 10644561920
+        },
+        "handles": {
+          "min": 583,
+          "max": 606,
+          "p50": 597
+        }
+      },
+      "firstFiveMinutesAfterFirstLap": {
+        "privateBytes": {
+          "min": 8230748160,
+          "max": 9866883072,
+          "p50": 9029679104.0
+        },
+        "workingBytes": {
+          "min": 3421175808,
+          "max": 4542533632,
+          "p50": 3977279488.0
+        },
+        "peakWorkingBytes": {
+          "min": 4558389248,
+          "max": 4608401408,
+          "p50": 4596019200.0
+        },
+        "peakCommitBytes": {
+          "min": 10644561920,
+          "max": 10644561920,
+          "p50": 10644561920.0
+        },
+        "handles": {
+          "min": 591,
+          "max": 606,
+          "p50": 595.0
+        }
+      },
+      "lastFiveMinutes": {
+        "privateBytes": {
+          "min": 8352002048,
+          "max": 9940660224,
+          "p50": 9163243520.0
+        },
+        "workingBytes": {
+          "min": 3499741184,
+          "max": 4571308032,
+          "p50": 4058943488.0
+        },
+        "peakWorkingBytes": {
+          "min": 4671508480,
+          "max": 4676055040,
+          "p50": 4671508480.0
+        },
+        "peakCommitBytes": {
+          "min": 10644561920,
+          "max": 10644561920,
+          "p50": 10644561920.0
+        },
+        "handles": {
+          "min": 585,
+          "max": 606,
+          "p50": 594.0
+        }
+      }
+    },
+    "regions": {
+      "activations": 50,
+      "active": [
+        "24f8cadd-6301-4abc-904c-368431c6bf62",
+        "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+      ],
+      "cancellations": 0,
+      "failures": 0,
+      "lastError": "",
+      "peakActive": 3,
+      "unloads": 48
+    },
+    "slow": [
+      {
+        "frame": 14008,
+        "ms": 54.567,
+        "into": "03 West crossing",
+        "exact": false,
+        "seconds": 246.853499
+      },
+      {
+        "frame": 14330,
+        "ms": 52.383,
+        "into": "03 West sidewalk",
+        "exact": false,
+        "seconds": 253.520935
+      },
+      {
+        "frame": 16462,
+        "ms": 64.741,
+        "into": "04 Order",
+        "exact": true,
+        "seconds": 292.029345
+      },
+      {
+        "frame": 17058,
+        "ms": 109.549,
+        "into": "04 Delivery",
+        "exact": true,
+        "seconds": 303.336772
+      },
+      {
+        "frame": 17059,
+        "ms": 132.623,
+        "into": "04 Coffee",
+        "exact": true,
+        "seconds": 303.469396
+      },
+      {
+        "frame": 17499,
+        "ms": 659.122,
+        "into": "04 Clear table",
+        "exact": true,
+        "seconds": 311.752962
+      },
+      {
+        "frame": 18677,
+        "ms": 109.428,
+        "into": "04 West crossing",
+        "exact": false,
+        "seconds": 334.257987
+      },
+      {
+        "frame": 22939,
+        "ms": 166.708,
+        "into": "05 Pass hotel",
+        "exact": false,
+        "seconds": 411.150676
+      },
+      {
+        "frame": 25572,
+        "ms": 235.408,
+        "into": "06 East curb",
+        "exact": false,
+        "seconds": 457.981535
+      },
+      {
+        "frame": 25735,
+        "ms": 190.82,
+        "into": "06 Crossing",
+        "exact": false,
+        "seconds": 461.125127
+      },
+      {
+        "frame": 29437,
+        "ms": 204.321,
+        "into": "07 Matinee",
+        "exact": false,
+        "seconds": 527.940514
+      },
+      {
+        "frame": 29678,
+        "ms": 209.557,
+        "into": "07 Matinee",
+        "exact": false,
+        "seconds": 532.142901
+      },
+      {
+        "frame": 30742,
+        "ms": 61.809,
+        "into": "07 Diner entrance",
+        "exact": false,
+        "seconds": 551.779795
+      },
+      {
+        "frame": 31887,
+        "ms": 55.562,
+        "into": "07 Clear table",
+        "exact": false,
+        "seconds": 573.033011
+      },
+      {
+        "frame": 31888,
+        "ms": 53.226,
+        "into": "07 Clear table",
+        "exact": false,
+        "seconds": 573.086237
+      },
+      {
+        "frame": 31992,
+        "ms": 56.376,
+        "into": "07 Clear table",
+        "exact": false,
+        "seconds": 575.225246
+      },
+      {
+        "frame": 32080,
+        "ms": 119.237,
+        "into": "07 Leave counter",
+        "exact": false,
+        "seconds": 577.367087
+      },
+      {
+        "frame": 32081,
+        "ms": 55.344,
+        "into": "07 Leave counter",
+        "exact": false,
+        "seconds": 577.422432
+      },
+      {
+        "frame": 32083,
+        "ms": 74.718,
+        "into": "07 Leave counter",
+        "exact": false,
+        "seconds": 577.536984
+      },
+      {
+        "frame": 32084,
+        "ms": 57.821,
+        "into": "07 Leave counter",
+        "exact": false,
+        "seconds": 577.594806
+      },
+      {
+        "frame": 32288,
+        "ms": 64.942,
+        "into": "07 East sidewalk",
+        "exact": false,
+        "seconds": 582.238343
+      },
+      {
+        "frame": 32320,
+        "ms": 52.273,
+        "into": "07 East sidewalk",
+        "exact": false,
+        "seconds": 583.140973
+      },
+      {
+        "frame": 33727,
+        "ms": 51.281,
+        "into": "07 Return to Orpheum",
+        "exact": false,
+        "seconds": 611.560941
+      },
+      {
+        "frame": 34976,
+        "ms": 50.012,
+        "into": "08 End of carpet",
+        "exact": false,
+        "seconds": 633.734233
+      },
+      {
+        "frame": 35142,
+        "ms": 229.903,
+        "into": "08 East curb",
+        "exact": false,
+        "seconds": 637.949646
+      },
+      {
+        "frame": 35388,
+        "ms": 223.724,
+        "into": "08 Crossing",
+        "exact": false,
+        "seconds": 642.958411
+      },
+      {
+        "frame": 36323,
+        "ms": 54.201,
+        "into": "08 Delivery",
+        "exact": false,
+        "seconds": 660.976288
+      },
+      {
+        "frame": 36429,
+        "ms": 51.982,
+        "into": "08 Delivery",
+        "exact": false,
+        "seconds": 662.885325
+      },
+      {
+        "frame": 36684,
+        "ms": 56.951,
+        "into": "08 Clear table",
+        "exact": false,
+        "seconds": 667.604601
+      },
+      {
+        "frame": 37113,
+        "ms": 68.339,
+        "into": "08 East sidewalk",
+        "exact": false,
+        "seconds": 676.798105
+      },
+      {
+        "frame": 37115,
+        "ms": 72.112,
+        "into": "08 East sidewalk",
+        "exact": false,
+        "seconds": 676.894876
+      },
+      {
+        "frame": 37189,
+        "ms": 61.465,
+        "into": "08 East sidewalk",
+        "exact": false,
+        "seconds": 678.796724
+      },
+      {
+        "frame": 37306,
+        "ms": 221.839,
+        "into": "08 Road",
+        "exact": false,
+        "seconds": 681.142645
+      },
+      {
+        "frame": 40370,
+        "ms": 86.442,
+        "into": "09 North curb",
+        "exact": false,
+        "seconds": 740.495666
+      },
+      {
+        "frame": 40683,
+        "ms": 78.252,
+        "into": "09 Order",
+        "exact": true,
+        "seconds": 746.780122
+      },
+      {
+        "frame": 40841,
+        "ms": 51.962,
+        "into": "09 Delivery",
+        "exact": false,
+        "seconds": 750.291734
+      },
+      {
+        "frame": 41014,
+        "ms": 51.276,
+        "into": "09 Delivery",
+        "exact": false,
+        "seconds": 753.728389
+      },
+      {
+        "frame": 41285,
+        "ms": 109.542,
+        "into": "09 Delivery",
+        "exact": false,
+        "seconds": 759.129572
+      },
+      {
+        "frame": 41408,
+        "ms": 52.285,
+        "into": "09 Clear table",
+        "exact": false,
+        "seconds": 761.512079
+      },
+      {
+        "frame": 41738,
+        "ms": 71.125,
+        "into": "09 Clear table",
+        "exact": true,
+        "seconds": 768.500361
+      },
+      {
+        "frame": 41980,
+        "ms": 69.096,
+        "into": "09 East sidewalk",
+        "exact": false,
+        "seconds": 774.286219
+      },
+      {
+        "frame": 42201,
+        "ms": 87.111,
+        "into": "09 Pass hotel",
+        "exact": false,
+        "seconds": 779.172285
+      },
+      {
+        "frame": 42593,
+        "ms": 58.317,
+        "into": "09 Pass hotel",
+        "exact": false,
+        "seconds": 787.046857
+      },
+      {
+        "frame": 43573,
+        "ms": 59.755,
+        "into": "09 Return to Orpheum",
+        "exact": false,
+        "seconds": 807.055622
+      },
+      {
+        "frame": 45205,
+        "ms": 72.361,
+        "into": "10 North curb",
+        "exact": false,
+        "seconds": 837.90573
+      },
+      {
+        "frame": 45532,
+        "ms": 50.041,
+        "into": "10 Order",
+        "exact": true,
+        "seconds": 844.605564
+      },
+      {
+        "frame": 46144,
+        "ms": 67.377,
+        "into": "10 Delivery",
+        "exact": true,
+        "seconds": 857.14744
+      },
+      {
+        "frame": 46145,
+        "ms": 51.771,
+        "into": "10 Coffee",
+        "exact": true,
+        "seconds": 857.199212
+      },
+      {
+        "frame": 46277,
+        "ms": 61.004,
+        "into": "10 Clear table",
+        "exact": false,
+        "seconds": 859.770215
+      },
+      {
+        "frame": 46368,
+        "ms": 51.01,
+        "into": "10 Clear table",
+        "exact": false,
+        "seconds": 861.639732
+      },
+      {
+        "frame": 46828,
+        "ms": 77.039,
+        "into": "10 East sidewalk",
+        "exact": false,
+        "seconds": 871.881557
+      },
+      {
+        "frame": 47061,
+        "ms": 50.42,
+        "into": "10 Pass hotel",
+        "exact": false,
+        "seconds": 877.313317
+      },
+      {
+        "frame": 47665,
+        "ms": 56.012,
+        "into": "10 West crossing",
+        "exact": false,
+        "seconds": 889.317501
+      },
+      {
+        "frame": 50398,
+        "ms": 52.847,
+        "into": "11 Order",
+        "exact": true,
+        "seconds": 945.286596
+      },
+      {
+        "frame": 50498,
+        "ms": 55.651,
+        "into": "11 Delivery",
+        "exact": false,
+        "seconds": 947.914503
+      },
+      {
+        "frame": 50980,
+        "ms": 72.139,
+        "into": "11 Delivery",
+        "exact": false,
+        "seconds": 958.102733
+      },
+      {
+        "frame": 50993,
+        "ms": 77.503,
+        "into": "11 Delivery",
+        "exact": true,
+        "seconds": 958.466707
+      },
+      {
+        "frame": 51117,
+        "ms": 53.824,
+        "into": "11 Clear table",
+        "exact": false,
+        "seconds": 961.040571
+      },
+      {
+        "frame": 51648,
+        "ms": 90.707,
+        "into": "11 East sidewalk",
+        "exact": false,
+        "seconds": 973.62984
+      },
+      {
+        "frame": 51649,
+        "ms": 52.781,
+        "into": "11 East sidewalk",
+        "exact": false,
+        "seconds": 973.682622
+      },
+      {
+        "frame": 51889,
+        "ms": 66.46,
+        "into": "11 Pass hotel",
+        "exact": false,
+        "seconds": 979.785688
+      },
+      {
+        "frame": 52885,
+        "ms": 76.262,
+        "into": "11 The print shop",
+        "exact": false,
+        "seconds": 1001.255284
+      },
+      {
+        "frame": 55276,
+        "ms": 193.039,
+        "into": "12 Sit",
+        "exact": true,
+        "seconds": 1048.149397
+      },
+      {
+        "frame": 55403,
+        "ms": 240.402,
+        "into": "12 Delivery",
+        "exact": false,
+        "seconds": 1051.152295
+      },
+      {
+        "frame": 55850,
+        "ms": 136.369,
+        "into": "12 Clear table",
+        "exact": false,
+        "seconds": 1060.054237
+      },
+      {
+        "frame": 59411,
+        "ms": 124.829,
+        "into": "13 East curb",
+        "exact": false,
+        "seconds": 1130.03873
+      },
+      {
+        "frame": 64747,
+        "ms": 52.61,
+        "into": "14 Diner entrance",
+        "exact": false,
+        "seconds": 1232.635493
+      },
+      {
+        "frame": 80521,
+        "ms": 91.183,
+        "into": "17 Clear table",
+        "exact": true,
+        "seconds": 1529.51082
+      },
+      {
+        "frame": 89652,
+        "ms": 57.738,
+        "into": "19 Delivery",
+        "exact": false,
+        "seconds": 1700.939926
+      },
+      {
+        "frame": 91974,
+        "ms": 61.216,
+        "into": "19 Return to Orpheum",
+        "exact": false,
+        "seconds": 1746.902115
+      },
+      {
+        "frame": 94009,
+        "ms": 70.823,
+        "into": "20 Order",
+        "exact": true,
+        "seconds": 1784.57953
+      },
+      {
+        "frame": 94290,
+        "ms": 59.585,
+        "into": "20 Delivery",
+        "exact": false,
+        "seconds": 1790.085386
+      },
+      {
+        "frame": 94822,
+        "ms": 52.479,
+        "into": "20 Clear table",
+        "exact": false,
+        "seconds": 1799.799118
+      },
+      {
+        "frame": 94919,
+        "ms": 71.684,
+        "into": "20 Clear table",
+        "exact": false,
+        "seconds": 1801.755313
+      },
+      {
+        "frame": 95052,
+        "ms": 61.604,
+        "into": "20 Clear table",
+        "exact": false,
+        "seconds": 1804.477403
+      },
+      {
+        "frame": 95278,
+        "ms": 53.918,
+        "into": "20 East sidewalk",
+        "exact": false,
+        "seconds": 1809.505782
+      },
+      {
+        "frame": 95734,
+        "ms": 50.52,
+        "into": "20 Pass hotel",
+        "exact": false,
+        "seconds": 1819.290931
+      },
+      {
+        "frame": 107564,
+        "ms": 113.942,
+        "into": "23 Matinee",
+        "exact": false,
+        "seconds": 2036.980434
+      }
+    ],
+    "logs": {
+      "player.log": "d7e3a8ed14da68b11ba6f4b35adbecf7c59af51bdf5f226fdac931e5e8e7c59b",
+      "walk.json": "ac8638040a0c8ab7c85bec6e9c6c26af463c61e63c88f5f21eb6c85ca6842fa3",
+      "memory.csv": "d45b969270def5d4636f1decca5ee178850679e1a573e8412115f535cef7b8f4",
+      "frames.csv": "69002b61624dc817b948812abe9887d4077c9a85d92605e2cea0cdc3b1b080d5",
+      "journeys.json": "179c59a285bbc9364ab2a20d82375c60602647e4c9679a348dfc7a915a60c09f",
+      "slot.json": "3f914d6aeec0600a916ca53b475d78cff8e9966e8097f3896600c6b24c06bcba"
+    }
+  },
+  "async": {
+    "stage": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+    "player": "f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f",
+    "duration": 2175.433046,
+    "realSeconds": 2183.182629700008,
+    "gameTime": 1939.7166666666667,
+    "io": [
+      {
+        "request": 1920,
+        "done": 1920,
+        "writeMs": 8.5704
+      },
+      {
+        "request": 2513,
+        "done": 2513,
+        "writeMs": 18.7868
+      },
+      {
+        "request": 2514,
+        "done": 2514,
+        "writeMs": 8.1619
+      },
+      {
+        "request": 2954,
+        "done": 2954,
+        "writeMs": 17.4399
+      },
+      {
+        "request": 6767,
+        "done": 6767,
+        "writeMs": 17.7582
+      },
+      {
+        "request": 7362,
+        "done": 7363,
+        "writeMs": 21.3423
+      },
+      {
+        "request": 7363,
+        "done": 7364,
+        "writeMs": 9.5887
+      },
+      {
+        "request": 7803,
+        "done": 7803,
+        "writeMs": 9.101
+      },
+      {
+        "request": 11595,
+        "done": 11595,
+        "writeMs": 17.5528
+      },
+      {
+        "request": 12209,
+        "done": 12209,
+        "writeMs": 17.4705
+      },
+      {
+        "request": 12210,
+        "done": 12210,
+        "writeMs": 7.5097
+      },
+      {
+        "request": 12650,
+        "done": 12650,
+        "writeMs": 17.9774
+      },
+      {
+        "request": 16462,
+        "done": 16462,
+        "writeMs": 8.9434
+      },
+      {
+        "request": 17058,
+        "done": 17058,
+        "writeMs": 17.7144
+      },
+      {
+        "request": 17059,
+        "done": 17059,
+        "writeMs": 8.2819
+      },
+      {
+        "request": 17499,
+        "done": 17499,
+        "writeMs": 13.5103
+      },
+      {
+        "request": 21290,
+        "done": 21290,
+        "writeMs": 18.0393
+      },
+      {
+        "request": 21904,
+        "done": 21905,
+        "writeMs": 18.6284
+      },
+      {
+        "request": 21905,
+        "done": 21905,
+        "writeMs": 8.5775
+      },
+      {
+        "request": 22345,
+        "done": 22345,
+        "writeMs": 17.863
+      },
+      {
+        "request": 26157,
+        "done": 26157,
+        "writeMs": 17.8329
+      },
+      {
+        "request": 26753,
+        "done": 26753,
+        "writeMs": 17.754
+      },
+      {
+        "request": 26754,
+        "done": 26754,
+        "writeMs": 9.4019
+      },
+      {
+        "request": 27194,
+        "done": 27194,
+        "writeMs": 13.363
+      },
+      {
+        "request": 30986,
+        "done": 30986,
+        "writeMs": 13.8772
+      },
+      {
+        "request": 31600,
+        "done": 31600,
+        "writeMs": 13.4653
+      },
+      {
+        "request": 31601,
+        "done": 31601,
+        "writeMs": 8.9449
+      },
+      {
+        "request": 32041,
+        "done": 32041,
+        "writeMs": 18.248
+      },
+      {
+        "request": 35868,
+        "done": 35868,
+        "writeMs": 17.6374
+      },
+      {
+        "request": 36450,
+        "done": 36450,
+        "writeMs": 13.5924
+      },
+      {
+        "request": 36451,
+        "done": 36451,
+        "writeMs": 9.901
+      },
+      {
+        "request": 36891,
+        "done": 36891,
+        "writeMs": 17.9741
+      },
+      {
+        "request": 40683,
+        "done": 40683,
+        "writeMs": 9.9387
+      },
+      {
+        "request": 41297,
+        "done": 41298,
+        "writeMs": 18.1796
+      },
+      {
+        "request": 41298,
+        "done": 41298,
+        "writeMs": 8.8953
+      },
+      {
+        "request": 41738,
+        "done": 41738,
+        "writeMs": 10.4882
+      },
+      {
+        "request": 45532,
+        "done": 45532,
+        "writeMs": 18.2519
+      },
+      {
+        "request": 46144,
+        "done": 46145,
+        "writeMs": 18.3652
+      },
+      {
+        "request": 46145,
+        "done": 46145,
+        "writeMs": 8.5771
+      },
+      {
+        "request": 46585,
+        "done": 46585,
+        "writeMs": 13.9632
+      },
+      {
+        "request": 50398,
+        "done": 50398,
+        "writeMs": 17.8719
+      },
+      {
+        "request": 50993,
+        "done": 50993,
+        "writeMs": 18.1442
+      },
+      {
+        "request": 50994,
+        "done": 50994,
+        "writeMs": 8.73
+      },
+      {
+        "request": 51434,
+        "done": 51434,
+        "writeMs": 13.493
+      },
+      {
+        "request": 55226,
+        "done": 55226,
+        "writeMs": 18.4685
+      },
+      {
+        "request": 55840,
+        "done": 55840,
+        "writeMs": 17.8036
+      },
+      {
+        "request": 55841,
+        "done": 55841,
+        "writeMs": 8.9145
+      },
+      {
+        "request": 56281,
+        "done": 56281,
+        "writeMs": 17.631
+      },
+      {
+        "request": 60097,
+        "done": 60097,
+        "writeMs": 17.9272
+      },
+      {
+        "request": 60689,
+        "done": 60689,
+        "writeMs": 17.5801
+      },
+      {
+        "request": 60690,
+        "done": 60690,
+        "writeMs": 8.9466
+      },
+      {
+        "request": 61130,
+        "done": 61130,
+        "writeMs": 8.3228
+      },
+      {
+        "request": 64922,
+        "done": 64922,
+        "writeMs": 22.6767
+      },
+      {
+        "request": 65536,
+        "done": 65536,
+        "writeMs": 17.6438
+      },
+      {
+        "request": 65537,
+        "done": 65537,
+        "writeMs": 8.531
+      },
+      {
+        "request": 65977,
+        "done": 65977,
+        "writeMs": 17.9628
+      },
+      {
+        "request": 69789,
+        "done": 69789,
+        "writeMs": 18.9185
+      },
+      {
+        "request": 70385,
+        "done": 70385,
+        "writeMs": 18.1235
+      },
+      {
+        "request": 70386,
+        "done": 70386,
+        "writeMs": 8.7905
+      },
+      {
+        "request": 70826,
+        "done": 70826,
+        "writeMs": 17.8723
+      },
+      {
+        "request": 74617,
+        "done": 74617,
+        "writeMs": 9.6766
+      },
+      {
+        "request": 75231,
+        "done": 75231,
+        "writeMs": 17.5844
+      },
+      {
+        "request": 75232,
+        "done": 75232,
+        "writeMs": 8.8285
+      },
+      {
+        "request": 75672,
+        "done": 75672,
+        "writeMs": 13.5903
+      },
+      {
+        "request": 79484,
+        "done": 79484,
+        "writeMs": 17.8641
+      },
+      {
+        "request": 80080,
+        "done": 80080,
+        "writeMs": 17.6957
+      },
+      {
+        "request": 80081,
+        "done": 80081,
+        "writeMs": 8.5564
+      },
+      {
+        "request": 80521,
+        "done": 80522,
+        "writeMs": 24.1617
+      },
+      {
+        "request": 84313,
+        "done": 84313,
+        "writeMs": 8.3309
+      },
+      {
+        "request": 84927,
+        "done": 84927,
+        "writeMs": 18.1423
+      },
+      {
+        "request": 84928,
+        "done": 84928,
+        "writeMs": 9.1848
+      },
+      {
+        "request": 85368,
+        "done": 85368,
+        "writeMs": 18.0412
+      },
+      {
+        "request": 89180,
+        "done": 89180,
+        "writeMs": 18.0897
+      },
+      {
+        "request": 89776,
+        "done": 89776,
+        "writeMs": 17.7239
+      },
+      {
+        "request": 89777,
+        "done": 89777,
+        "writeMs": 9.5544
+      },
+      {
+        "request": 90217,
+        "done": 90218,
+        "writeMs": 19.1296
+      },
+      {
+        "request": 94009,
+        "done": 94009,
+        "writeMs": 17.9208
+      },
+      {
+        "request": 94623,
+        "done": 94623,
+        "writeMs": 13.0841
+      },
+      {
+        "request": 94624,
+        "done": 94624,
+        "writeMs": 8.278
+      },
+      {
+        "request": 95064,
+        "done": 95064,
+        "writeMs": 17.7468
+      },
+      {
+        "request": 98874,
+        "done": 98874,
+        "writeMs": 17.4496
+      },
+      {
+        "request": 99472,
+        "done": 99472,
+        "writeMs": 17.743
+      },
+      {
+        "request": 99473,
+        "done": 99473,
+        "writeMs": 8.8828
+      },
+      {
+        "request": 99913,
+        "done": 99913,
+        "writeMs": 17.9971
+      },
+      {
+        "request": 103729,
+        "done": 103729,
+        "writeMs": 18.5784
+      },
+      {
+        "request": 104321,
+        "done": 104321,
+        "writeMs": 12.6612
+      },
+      {
+        "request": 104322,
+        "done": 104322,
+        "writeMs": 8.6514
+      },
+      {
+        "request": 104762,
+        "done": 104762,
+        "writeMs": 19.7589
+      },
+      {
+        "request": 108560,
+        "done": 108560,
+        "writeMs": 18.7244
+      },
+      {
+        "request": 109168,
+        "done": 109168,
+        "writeMs": 13.9498
+      },
+      {
+        "request": 109169,
+        "done": 109169,
+        "writeMs": 8.9524
+      },
+      {
+        "request": 109609,
+        "done": 109609,
+        "writeMs": 18.7459
+      },
+      {
+        "request": 113412,
+        "done": 113412,
+        "writeMs": 18.3772
+      },
+      {
+        "request": 114016,
+        "done": 114016,
+        "writeMs": 18.8095
+      },
+      {
+        "request": 114017,
+        "done": 114017,
+        "writeMs": 9.3916
+      },
+      {
+        "request": 114457,
+        "done": 114457,
+        "writeMs": 17.9886
+      }
+    ],
+    "totalMeters": 3099.296073219686,
+    "presents": 116383,
+    "pacing": {
+      "intervals": 116382,
+      "meanFps": 53.49960180785407,
+      "onePercentLowFps": 30.818482500569306,
+      "p50Ms": 17.679,
+      "p95Ms": 24.206,
+      "p99Ms": 28.316380000000002,
+      "maxMs": 87.793,
+      "over33_33ms": 323,
+      "over50ms": 8,
+      "over100ms": 0
+    },
+    "inputByAction": {
+      "Order": {
+        "intervals": 24,
+        "meanFps": 33.695702534338025,
+        "onePercentLowFps": 27.500481258422024,
+        "p50Ms": 29.383,
+        "p95Ms": 33.980599999999995,
+        "p99Ms": 35.8639,
+        "maxMs": 36.363,
+        "over33_33ms": 2,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Delivery": {
+        "intervals": 24,
+        "meanFps": 49.94121502814396,
+        "onePercentLowFps": 42.14075010535188,
+        "p50Ms": 19.834,
+        "p95Ms": 22.911699999999996,
+        "p99Ms": 23.61086,
+        "maxMs": 23.73,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Coffee": {
+        "intervals": 24,
+        "meanFps": 51.145771842973964,
+        "onePercentLowFps": 43.28442193654504,
+        "p50Ms": 19.1665,
+        "p95Ms": 21.49065,
+        "p99Ms": 22.74075,
+        "maxMs": 23.103,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Clear table": {
+        "intervals": 24,
+        "meanFps": 52.20659891410274,
+        "onePercentLowFps": 43.20960981722335,
+        "p50Ms": 18.957,
+        "p95Ms": 20.12445,
+        "p99Ms": 22.454839999999997,
+        "maxMs": 23.143,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Photograph": {
+        "intervals": 24,
+        "meanFps": 32.44944646652569,
+        "onePercentLowFps": 27.709274294106237,
+        "p50Ms": 30.573999999999998,
+        "p95Ms": 33.617599999999996,
+        "p99Ms": 35.56391,
+        "maxMs": 36.089,
+        "over33_33ms": 2,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Pass hotel": {
+        "intervals": 24,
+        "meanFps": 60.60651974636172,
+        "onePercentLowFps": 58.465855940130965,
+        "p50Ms": 16.623,
+        "p95Ms": 17.0495,
+        "p99Ms": 17.09181,
+        "maxMs": 17.104,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      },
+      "Matinee": {
+        "intervals": 24,
+        "meanFps": 60.18567280058982,
+        "onePercentLowFps": 56.99629524080934,
+        "p50Ms": 16.776,
+        "p95Ms": 17.05215,
+        "p99Ms": 17.4323,
+        "maxMs": 17.545,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "over100ms": 0
+      }
+    },
+    "walkSteps": 698,
+    "laps": [
+      {
+        "intervals": 4880,
+        "meanFps": 54.53673435733353,
+        "onePercentLowFps": 32.55697137777116,
+        "p50Ms": 17.4345,
+        "p95Ms": 23.5352,
+        "p99Ms": 27.194460000000007,
+        "maxMs": 42.58,
+        "over33_33ms": 10,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 1,
+        "first": 0,
+        "last": 4881,
+        "metres": 131.002
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 54.55479232735909,
+        "onePercentLowFps": 34.76775142051099,
+        "p50Ms": 17.298,
+        "p95Ms": 23.504,
+        "p99Ms": 26.565469999999976,
+        "maxMs": 37.868,
+        "over33_33ms": 4,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 2,
+        "first": 4881,
+        "last": 9729,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 54.25892119876237,
+        "onePercentLowFps": 33.862416311456826,
+        "p50Ms": 17.436,
+        "p95Ms": 23.421799999999998,
+        "p99Ms": 27.152359999999994,
+        "maxMs": 37.396,
+        "over33_33ms": 7,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 3,
+        "first": 9729,
+        "last": 14576,
+        "metres": 129.039
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 54.657509203865686,
+        "onePercentLowFps": 34.98742951639518,
+        "p50Ms": 17.274,
+        "p95Ms": 23.26165,
+        "p99Ms": 26.738179999999996,
+        "maxMs": 35.245,
+        "over33_33ms": 4,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 4,
+        "first": 14576,
+        "last": 19424,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 54.73825183234519,
+        "onePercentLowFps": 35.29646509503753,
+        "p50Ms": 17.29,
+        "p95Ms": 23.092299999999994,
+        "p99Ms": 26.167519999999996,
+        "maxMs": 37.23,
+        "over33_33ms": 4,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 5,
+        "first": 19424,
+        "last": 24271,
+        "metres": 129.039
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 54.740966177037,
+        "onePercentLowFps": 34.994825765047594,
+        "p50Ms": 17.293,
+        "p95Ms": 23.279,
+        "p99Ms": 26.365959999999966,
+        "maxMs": 37.447,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 6,
+        "first": 24271,
+        "last": 29120,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 54.80052112842176,
+        "onePercentLowFps": 35.2807084366254,
+        "p50Ms": 17.245,
+        "p95Ms": 23.1116,
+        "p99Ms": 26.21624,
+        "maxMs": 36.596,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 7,
+        "first": 29120,
+        "last": 33967,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4850,
+        "meanFps": 54.731494229489286,
+        "onePercentLowFps": 35.253472467038,
+        "p50Ms": 17.2835,
+        "p95Ms": 23.227850000000004,
+        "p99Ms": 25.97851000000002,
+        "maxMs": 36.902,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 8,
+        "first": 33967,
+        "last": 38817,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 54.421132007376166,
+        "onePercentLowFps": 35.33737092844976,
+        "p50Ms": 17.537,
+        "p95Ms": 23.1833,
+        "p99Ms": 25.98696,
+        "maxMs": 34.841,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 9,
+        "first": 38817,
+        "last": 43664,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4866,
+        "meanFps": 54.716763218064884,
+        "onePercentLowFps": 35.50665459923494,
+        "p50Ms": 17.295,
+        "p95Ms": 23.23775,
+        "p99Ms": 26.139650000000035,
+        "maxMs": 35.257,
+        "over33_33ms": 4,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 10,
+        "first": 43664,
+        "last": 48530,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4830,
+        "meanFps": 54.59824250631209,
+        "onePercentLowFps": 35.409792469710176,
+        "p50Ms": 17.3175,
+        "p95Ms": 23.3294,
+        "p99Ms": 26.51256,
+        "maxMs": 34.728,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 11,
+        "first": 48530,
+        "last": 53360,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4853,
+        "meanFps": 52.38907062296089,
+        "onePercentLowFps": 31.492601488121828,
+        "p50Ms": 18.103,
+        "p95Ms": 25.6348,
+        "p99Ms": 29.46455999999999,
+        "maxMs": 45.266,
+        "over33_33ms": 7,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 12,
+        "first": 53360,
+        "last": 58213,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4843,
+        "meanFps": 54.541229092397465,
+        "onePercentLowFps": 35.03969496872886,
+        "p50Ms": 17.346,
+        "p95Ms": 23.419900000000002,
+        "p99Ms": 26.5245,
+        "maxMs": 37.714,
+        "over33_33ms": 4,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 13,
+        "first": 58213,
+        "last": 63056,
+        "metres": 129.054
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 54.88371474722019,
+        "onePercentLowFps": 35.76532690238694,
+        "p50Ms": 17.255,
+        "p95Ms": 23.0335,
+        "p99Ms": 25.95874,
+        "maxMs": 34.309,
+        "over33_33ms": 2,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 14,
+        "first": 63056,
+        "last": 67903,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4848,
+        "meanFps": 54.2293131473813,
+        "onePercentLowFps": 31.398542338691588,
+        "p50Ms": 17.365499999999997,
+        "p95Ms": 23.787799999999997,
+        "p99Ms": 28.860569999999985,
+        "maxMs": 43.787,
+        "over33_33ms": 8,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 15,
+        "first": 67903,
+        "last": 72751,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 53.737322698155076,
+        "onePercentLowFps": 26.185033062612156,
+        "p50Ms": 17.596,
+        "p95Ms": 24.2054,
+        "p99Ms": 28.668119999999995,
+        "maxMs": 87.793,
+        "over33_33ms": 22,
+        "over50ms": 6,
+        "over100ms": 0,
+        "lap": 16,
+        "first": 72751,
+        "last": 77598,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 53.404507624592064,
+        "onePercentLowFps": 33.88782576401486,
+        "p50Ms": 17.756,
+        "p95Ms": 24.5004,
+        "p99Ms": 27.250079999999986,
+        "maxMs": 36.205,
+        "over33_33ms": 6,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 17,
+        "first": 77598,
+        "last": 82447,
+        "metres": 129.054
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 53.46047492380007,
+        "onePercentLowFps": 33.9674854910312,
+        "p50Ms": 17.882,
+        "p95Ms": 23.6634,
+        "p99Ms": 27.511759999999995,
+        "maxMs": 36.748,
+        "over33_33ms": 5,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 18,
+        "first": 82447,
+        "last": 87294,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4849,
+        "meanFps": 54.049591218895415,
+        "onePercentLowFps": 34.27198950297922,
+        "p50Ms": 17.641,
+        "p95Ms": 23.283,
+        "p99Ms": 26.63719999999997,
+        "maxMs": 37.658,
+        "over33_33ms": 6,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 19,
+        "first": 87294,
+        "last": 92143,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4847,
+        "meanFps": 52.68619253702202,
+        "onePercentLowFps": 32.093393083808294,
+        "p50Ms": 17.95,
+        "p95Ms": 24.950599999999998,
+        "p99Ms": 28.600779999999993,
+        "maxMs": 39.199,
+        "over33_33ms": 10,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 20,
+        "first": 92143,
+        "last": 96990,
+        "metres": 129.059
+      },
+      {
+        "intervals": 4872,
+        "meanFps": 52.75682111478715,
+        "onePercentLowFps": 31.948569323505346,
+        "p50Ms": 18.121,
+        "p95Ms": 24.4375,
+        "p99Ms": 28.145579999999995,
+        "maxMs": 37.918,
+        "over33_33ms": 14,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 21,
+        "first": 96990,
+        "last": 101862,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4826,
+        "meanFps": 47.4387820260805,
+        "onePercentLowFps": 22.378240677521788,
+        "p50Ms": 19.838,
+        "p95Ms": 30.615499999999997,
+        "p99Ms": 41.31875,
+        "maxMs": 61.138,
+        "over33_33ms": 153,
+        "over50ms": 2,
+        "over100ms": 0,
+        "lap": 22,
+        "first": 101862,
+        "last": 106688,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4856,
+        "meanFps": 50.690364982945546,
+        "onePercentLowFps": 31.146845936893946,
+        "p50Ms": 19.0945,
+        "p95Ms": 25.95825,
+        "p99Ms": 29.157199999999982,
+        "maxMs": 42.56,
+        "over33_33ms": 12,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 23,
+        "first": 106688,
+        "last": 111544,
+        "metres": 129.058
+      },
+      {
+        "intervals": 4839,
+        "meanFps": 50.42491562293309,
+        "onePercentLowFps": 28.528444605911556,
+        "p50Ms": 19.105,
+        "p95Ms": 26.18329999999997,
+        "p99Ms": 31.457179999999997,
+        "maxMs": 46.01,
+        "over33_33ms": 26,
+        "over50ms": 0,
+        "over100ms": 0,
+        "lap": 24,
+        "first": 111544,
+        "last": 116383,
+        "metres": 129.058
+      }
+    ],
+    "receipts": {
+      "BoothLeft": 24,
+      "BoothSeated": 24,
+      "CoffeeCollected": 24,
+      "CoffeeOrdered": 24,
+      "CoffeePoured": 24,
+      "FrameRequested": 24,
+      "PhotoShutter": 24,
+      "ShowCompleted": 24,
+      "ShowStarted": 24,
+      "SwingDoor": 2,
+      "TicketIssued": 24,
+      "TownGreeting": 72,
+      "TrainWhistle": 24,
+      "TrayRemoved": 24,
+      "TrayServed": 24
+    },
+    "photos": 24,
+    "memory": {
+      "samples": 436,
+      "periodSec": 5,
+      "session": {
+        "privateBytes": {
+          "min": 8209768448,
+          "max": 9948770304,
+          "p50": 9110319104.0
+        },
+        "workingBytes": {
+          "min": 3392741376,
+          "max": 4554936320,
+          "p50": 3989954560.0
+        },
+        "peakWorkingBytes": {
+          "min": 4522590208,
+          "max": 4618014720,
+          "p50": 4597714944.0
+        },
+        "peakCommitBytes": {
+          "min": 10392059904,
+          "max": 10392059904,
+          "p50": 10392059904.0
+        },
+        "handles": {
+          "min": 582,
+          "max": 613,
+          "p50": 591.0
+        }
+      },
+      "firstFiveMinutesAfterFirstLap": {
+        "privateBytes": {
+          "min": 8216285184,
+          "max": 9800101888,
+          "p50": 8996775936.0
+        },
+        "workingBytes": {
+          "min": 3392741376,
+          "max": 4486598656,
+          "p50": 3947427840.0
+        },
+        "peakWorkingBytes": {
+          "min": 4522590208,
+          "max": 4566622208,
+          "p50": 4558905344.0
+        },
+        "peakCommitBytes": {
+          "min": 10392059904,
+          "max": 10392059904,
+          "p50": 10392059904.0
+        },
+        "handles": {
+          "min": 596,
+          "max": 613,
+          "p50": 600.0
+        }
+      },
+      "lastFiveMinutes": {
+        "privateBytes": {
+          "min": 8302247936,
+          "max": 9948770304,
+          "p50": 9123436544.0
+        },
+        "workingBytes": {
+          "min": 3424665600,
+          "max": 4554936320,
+          "p50": 3997476864.0
+        },
+        "peakWorkingBytes": {
+          "min": 4607668224,
+          "max": 4618014720,
+          "p50": 4618014720.0
+        },
+        "peakCommitBytes": {
+          "min": 10392059904,
+          "max": 10392059904,
+          "p50": 10392059904.0
+        },
+        "handles": {
+          "min": 582,
+          "max": 606,
+          "p50": 598.0
+        }
+      }
+    },
+    "regions": {
+      "activations": 50,
+      "active": [
+        "24f8cadd-6301-4abc-904c-368431c6bf62",
+        "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+      ],
+      "cancellations": 0,
+      "failures": 0,
+      "lastError": "",
+      "peakActive": 3,
+      "unloads": 48
+    },
+    "slow": [
+      {
+        "frame": 76755,
+        "ms": 79.818,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1409.686889
+      },
+      {
+        "frame": 76773,
+        "ms": 50.644,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1410.256707
+      },
+      {
+        "frame": 76776,
+        "ms": 83.58,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1410.438392
+      },
+      {
+        "frame": 76777,
+        "ms": 87.793,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1410.526185
+      },
+      {
+        "frame": 76778,
+        "ms": 77.165,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1410.603351
+      },
+      {
+        "frame": 76779,
+        "ms": 56.693,
+        "into": "16 West crossing",
+        "exact": false,
+        "seconds": 1410.660044
+      },
+      {
+        "frame": 104944,
+        "ms": 61.138,
+        "into": "22 East sidewalk",
+        "exact": false,
+        "seconds": 1946.437843
+      },
+      {
+        "frame": 104945,
+        "ms": 50.061,
+        "into": "22 East sidewalk",
+        "exact": false,
+        "seconds": 1946.487905
+      }
+    ],
+    "logs": {
+      "player.log": "f23b83d67d7c676074a8d8116284976ba017f4c9e946ff18c28a86daeb58f4c8",
+      "walk.json": "cde61be4c5945b92b4e7d43267e4a3a85e70dea40ea31ca6c98d07ced15de489",
+      "memory.csv": "bdb5ab83b6d4e1710f56a2ce767297aff12046e04b6c9281033d2a75f6fecce1",
+      "frames.csv": "fd19396973204ab8a88651bd6dc28e38fa46614c8a7487cfb1be69881b5d5e1c",
+      "journeys.json": "179c59a285bbc9364ab2a20d82375c60602647e4c9679a348dfc7a915a60c09f",
+      "slot.json": "3f914d6aeec0600a916ca53b475d78cff8e9966e8097f3896600c6b24c06bcba"
+    }
+  },
+  "hiddenSamples": 436,
+  "visibleSamples": 0,
+  "foregroundSamples": 0
+}

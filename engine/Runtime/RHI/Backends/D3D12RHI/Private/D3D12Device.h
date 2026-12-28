@@ -33,20 +33,41 @@ namespace Ant::D3D12
 
         std::string GetAdapterName() const override;
         std::string GetDriverVersion() const override;
+        bool SupportsSurfaceLighting() const noexcept override { return true; }
         bool SupportsHdrPostProcess() const noexcept override { return true; }
+        bool SupportsVirtualRendering() const noexcept override { return true; }
+        bool SupportsSceneLightingCaches() const noexcept override { return true; }
         bool SupportsShaderModel6() const noexcept override;
         Ant::RHI::VideoMemoryUsage QueryVideoMemoryUsage() const noexcept override;
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(
             const Ant::RHI::SwapChainDesc& desc) override;
         Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override;
+        Ant::UniquePtr<Ant::RHI::IRHIPipeline> CreateComputePipeline(const RHI::ComputePipelineDesc&) override;
+        Ant::UniquePtr<Ant::RHI::IRHIPipeline> CreateGraphicsPipeline(const RHI::GraphicsPipelineDesc&) override;
         Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
             const Ant::RHI::BufferDesc& desc,
             const Ant::RHI::BufferInitialData* initialData = nullptr) override;
+        bool SupportsStreamedBufferUploads() const noexcept override { return true; }
+        bool UploadStreamedBufferRange(RHI::IRHIBuffer& buffer, std::uint64_t offset,
+                                       std::span<const std::byte> bytes, bool wait) override;
         Ant::UniquePtr<Ant::RHI::IRHITexture> CreateTexture(
             const Ant::RHI::TextureDesc& desc,
             const Ant::RHI::TextureInitialData* initialData = nullptr) override;
+        Ant::UniquePtr<RHI::IRHIStreamedTextureUpload> BeginStreamedTextureUpload(
+            const RHI::TextureDesc& desc, const RHI::TextureInitialData& initialData) override;
         Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
             const Ant::RHI::SamplerDesc& desc) override;
+        std::uint64_t GetAllocationBytes(const RHI::TextureDesc& desc) const noexcept override;
+        std::uint64_t GetAllocationBytes(const RHI::BufferDesc& desc) const noexcept override;
+        std::uint32_t GetTransientHeapTier() const noexcept override;
+        RHI::TransientAllocationInfo GetTransientAllocationInfo(const RHI::TextureDesc&) const noexcept override;
+        RHI::TransientAllocationInfo GetTransientAllocationInfo(const RHI::BufferDesc&) const noexcept override;
+        Ant::UniquePtr<RHI::IRHITransientHeap> CreateTransientHeap(
+            std::uint64_t bytes, std::uint64_t alignment, RHI::TransientHeapClass heapClass) override;
+        Ant::UniquePtr<RHI::IRHITexture> CreatePlacedTexture(
+            const RHI::TextureDesc&, RHI::IRHITransientHeap&, std::uint64_t offset) override;
+        Ant::UniquePtr<RHI::IRHIBuffer> CreatePlacedBuffer(
+            const RHI::BufferDesc&, RHI::IRHITransientHeap&, std::uint64_t offset) override;
         Ant::RHI::IRHICommandQueue& GetGraphicsQueue() override;
         [[nodiscard]] bool IsValidationAvailable() const noexcept override;
         [[nodiscard]] Ant::Status CheckValidationErrors() override;

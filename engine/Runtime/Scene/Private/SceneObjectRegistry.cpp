@@ -532,6 +532,28 @@ namespace Ant::Scene
         }
     }
 
+    void SceneObjectRegistry::RemapActorHandles(const WorldActorHandleRemapCollection& sortedRemaps) noexcept
+    {
+        // PreparedWorldReplacement supplies one remap per occupied slot in index order.
+        // Each registry row belongs to exactly one actor, including component rows.
+        for (auto& [id, entry] : m_LiveEntries)
+        {
+            const auto owner = entry.m_ActorHandle;
+            const auto index = owner.m_Index;
+            if (index < sortedRemaps.size() && sortedRemaps[index].m_StagingHandle == owner)
+            {
+                entry.m_ActorHandle = sortedRemaps[index].m_PublishedHandle;
+                continue;
+            }
+            const auto match = std::lower_bound(sortedRemaps.begin(), sortedRemaps.end(), index,
+                [](const WorldActorHandleRemap& remap, std::uint32_t slot) {
+                    return remap.m_StagingHandle.m_Index < slot;
+                });
+            if (match != sortedRemaps.end() && match->m_StagingHandle == owner)
+                entry.m_ActorHandle = match->m_PublishedHandle;
+        }
+    }
+
     void SceneObjectRegistry::SwapContents(SceneObjectRegistry& other) noexcept
     {
         using std::swap;

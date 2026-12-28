@@ -3,9 +3,11 @@
 #include "IO/NativeIoPath.h"
 #include "ScriptContext.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <charconv>
+#include <chrono>
 #include <mutex>
 #include <stdexcept>
 #include <type_traits>
@@ -27,6 +29,48 @@ namespace Ant::Script
     namespace
     {
         std::atomic_uint64_t NextManagedInstance{1};
+        using Clock = std::chrono::steady_clock;
+        thread_local ManagedActivationTiming* ActiveActivationTiming = nullptr;
+        thread_local Clock::duration* ActiveCommandTime = nullptr;
+
+        struct NativeCommandTimer final
+        {
+            Clock::duration* m_Elapsed = std::exchange(ActiveCommandTime, nullptr);
+            Clock::time_point m_Start = m_Elapsed ? Clock::now() : Clock::time_point{};
+            ~NativeCommandTimer()
+            {
+                if (m_Elapsed)
+                    *m_Elapsed += Clock::now() - m_Start;
+                ActiveCommandTime = m_Elapsed;
+            }
+        };
+
+        int DispatchTimed(const ManagedScriptModule& module, ManagedCall& call, ManagedActivationDispatchTiming& phase)
+        {
+            struct RestoreCommandTime final
+            {
+                Clock::duration* m_Previous;
+                ~RestoreCommandTime() { ActiveCommandTime = m_Previous; }
+            };
+            Clock::duration nativeTime{};
+            const RestoreCommandTime restore{std::exchange(ActiveCommandTime, &nativeTime)};
+            const auto start = Clock::now();
+            const int result = module.Dispatch(call);
+            const auto ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+            const auto nativeMs = std::chrono::duration<double, std::milli>(nativeTime).count();
+            ++phase.m_Calls;
+            phase.m_Milliseconds += ms;
+            phase.m_NativeCommandMilliseconds += nativeMs;
+            if (ms > phase.m_MaxMilliseconds)
+            {
+                phase.m_MaxMilliseconds = ms;
+                const std::string_view type(call.m_Type);
+                const auto count = std::min(type.size(), phase.m_MaxType.size() - 1);
+                std::copy_n(type.data(), count, phase.m_MaxType.data());
+                phase.m_MaxType[count] = '\0';
+            }
+            return result;
+        }
 
 #if defined(_WIN32)
         struct HostFxrLocation final
@@ -166,6 +210,14 @@ namespace Ant::Script
                                              const wchar_t*, void*, void**);
 #endif
     } // namespace
+
+    ScopedManagedActivationTiming::ScopedManagedActivationTiming(ManagedActivationTiming& timing) noexcept
+        : m_Previous(std::exchange(ActiveActivationTiming, &timing)) {}
+
+    ScopedManagedActivationTiming::~ScopedManagedActivationTiming()
+    {
+        ActiveActivationTiming = m_Previous;
+    }
 
     ManagedScriptModule::ManagedScriptModule(const std::filesystem::path& assembly,
                                              const std::filesystem::path& runtimeConfig,
@@ -312,7 +364,12 @@ namespace Ant::Script
             .m_Error = error.data(),
             .m_ErrorCapacity = static_cast<std::uint32_t>(error.size()),
         };
-        const int result = m_Module->Dispatch(call);
+        auto* timing = ActiveActivationTiming;
+        auto* phase = timing && event == ManagedEvent::Create ? &timing->m_Create
+            : timing && event == ManagedEvent::BeginPlay ? &timing->m_BeginPlay : nullptr;
+        if (phase)
+            call.m_Command = &TimedCommand;
+        const int result = phase ? DispatchTimed(*m_Module, call, *phase) : m_Module->Dispatch(call);
         if (result != 0)
         {
             m_bFaulted = true;
@@ -320,6 +377,14 @@ namespace Ant::Script
                           std::to_string(call.m_Event) + " (" + std::to_string(result) + ") " +
                           error.data());
         }
+    }
+
+    int ManagedScriptBackend::TimedCommand(void* context, std::uint32_t command,
+                                           ManagedActorHandle target, const char* key, const char* value,
+                                           double x, double y, double z, ManagedActorHandle* result) noexcept
+    {
+        const NativeCommandTimer timer;
+        return Command(context, command, target, key, value, x, y, z, result);
     }
 
     int ManagedScriptBackend::Command(void* context, std::uint32_t command,

@@ -1,0 +1,397 @@
+{
+  "bindSpace": {
+    "upperArmIntersections": {
+      "Idle": {
+        "sum": 0,
+        "poses": 13
+      },
+      "WalkInPlace": {
+        "sum": 0,
+        "poses": 8
+      },
+      "Talk": {
+        "sum": 0,
+        "poses": 13
+      },
+      "ServeTray": {
+        "sum": 0,
+        "poses": 31
+      }
+    },
+    "contact": {
+      "r": {
+        "maxNearestPointGapMm": 0.1221,
+        "minVerticesWithin3mm": 8,
+        "lowestSampleOverTableMm": 3.011167049407959,
+        "releasedMm": 70.4842
+      },
+      "l": {
+        "maxNearestPointGapMm": 0.1049,
+        "minVerticesWithin3mm": 12,
+        "lowestSampleOverTableMm": 3.0517578125,
+        "releasedMm": 70.2577
+      }
+    },
+    "plantedFrames": [
+      55,
+      102
+    ],
+    "maxPlantedTravelMm": 0.0,
+    "tableTop": 0.849,
+    "bottom": 0.8495000004768372,
+    "peakBoneDegreesPer30HzKey": 13.0034,
+    "walk": {
+      "Nora": {
+        "groundMm": 0.0006636983016505837,
+        "plantMm": 0.0005421461537480354,
+        "strideDriftMm": [
+          5.36546299876125,
+          5.707224866488812
+        ],
+        "pelvisStepMm": 7.451456040143967
+      },
+      "June": {
+        "groundMm": 0.003036447196791414,
+        "plantMm": 0.00248503442890069,
+        "strideDriftMm": [
+          4.147110025254666,
+          4.435882993840277
+        ],
+        "pelvisStepMm": 7.285702973604202
+      },
+      "Tess": {
+        "groundMm": 0.0019478611648082733,
+        "plantMm": 0.0019478611648082733,
+        "strideDriftMm": [
+          4.834068304779593,
+          5.17725901424732
+        ],
+        "pelvisStepMm": 8.148930966854095
+      }
+    }
+  },
+  "package": "6ffd01c3d853758166723d65099a06050813bbf89e340c943cadd796a5603009",
+  "player": "606c55eefa959372b3ffa22968fba7cb4cc63ed01a87e7e8c9339e11ddaf93c0",
+  "people": {
+    "Nora": {
+      "assetId": "alder-creek.people.nora.resident",
+      "glbSha256": "39aad18334e5b82f0b10ee0fc92371f721fbf6bd7c58a446462a67ead7d93409",
+      "blendSha256": "f8a14179196f98863da53417bde013a58a6738be29bc91e88cd05bc58c4e5f57",
+      "vertices": 384206,
+      "triangles": 589116,
+      "materials": 44,
+      "faceWeights": {
+        "blink_r": 3817,
+        "brow_l": 4740,
+        "blink_l": 3800,
+        "jaw": 1590,
+        "service_tray": 14178,
+        "smile_r": 1974,
+        "smile_l": 1990,
+        "gaze_r": 4365,
+        "gaze_l": 4365,
+        "brow_r": 4752
+      },
+      "textures": 19,
+      "joints": 63,
+      "jointsIncludingAncestors": 64,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 55,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "service_tray",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "ServeTray": {
+          "seconds": 5.0,
+          "animatedNodes": 48,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "service_tray",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "Talk": {
+          "seconds": 2.0,
+          "animatedNodes": 55,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "service_tray",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 63,
+          "facialControls": [
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "service_tray"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.51178,
+        0.0,
+        -0.10282
+      ],
+      "boundsMax": [
+        0.51178,
+        1.77395,
+        0.55866
+      ]
+    },
+    "June": {
+      "assetId": "alder-creek.people.june.resident",
+      "glbSha256": "2b39ba1acd95487dc4f1b915ee840e154fe2daadd8d6eb08bbcfadd585aa2ad7",
+      "blendSha256": "53d80600c9f452361535cf7782a575bac21f6afefacc74efab88cbd45aaeb799",
+      "vertices": 400583,
+      "triangles": 607257,
+      "materials": 35,
+      "faceWeights": {
+        "blink_r": 3612,
+        "brow_l": 3830,
+        "blink_l": 3612,
+        "jaw": 1911,
+        "smile_r": 1932,
+        "smile_l": 1933,
+        "gaze_r": 4365,
+        "gaze_l": 4365,
+        "brow_r": 3839
+      },
+      "textures": 17,
+      "joints": 62,
+      "jointsIncludingAncestors": 63,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "FramePhotograph": {
+          "seconds": 2.0,
+          "animatedNodes": 39,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 39,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "Talk": {
+          "seconds": 2.0,
+          "animatedNodes": 39,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 60,
+          "facialControls": [
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.49649,
+        0.0,
+        -0.10552
+      ],
+      "boundsMax": [
+        0.49649,
+        1.66712,
+        0.29745
+      ]
+    },
+    "Tess": {
+      "assetId": "alder-creek.people.tess.resident",
+      "glbSha256": "e321edb8c228f49327b25f53728aa7da49f21f3a36618198f3cf592cb3da63d2",
+      "blendSha256": "c3249de91e96cf7c05ee761b472fedd53f64893e712f69aa70e91ba35c225077",
+      "vertices": 386000,
+      "triangles": 602882,
+      "materials": 28,
+      "faceWeights": {
+        "blink_r": 3995,
+        "brow_l": 3804,
+        "blink_l": 3979,
+        "jaw": 2144,
+        "smile_r": 1948,
+        "smile_l": 1958,
+        "gaze_r": 4367,
+        "gaze_l": 4365,
+        "brow_r": 3804
+      },
+      "textures": 13,
+      "joints": 62,
+      "jointsIncludingAncestors": 63,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 24,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "Talk": {
+          "seconds": 2.0,
+          "animatedNodes": 24,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 47,
+          "facialControls": [
+            "brow_l",
+            "gaze_l",
+            "gaze_r",
+            "jaw"
+          ]
+        },
+        "Welcome": {
+          "seconds": 2.0,
+          "animatedNodes": 39,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "brow_l",
+            "brow_r",
+            "gaze_l",
+            "gaze_r",
+            "jaw",
+            "smile_l",
+            "smile_r"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.53709,
+        0.0,
+        -0.11213
+      ],
+      "boundsMax": [
+        0.53709,
+        1.79158,
+        0.3368
+      ]
+    }
+  },
+  "readbacks": {
+    "afternoon/june": {
+      "ticks": 10,
+      "captureIndex": "3484df2396b0d1dc4ef8ed02b6300d43f592d9ac3f5db37aa753272d91af14d4",
+      "motion": 79
+    },
+    "afternoon/nora": {
+      "ticks": 10,
+      "captureIndex": "e989e2f87cfc43acf93c33113052c7ec3a9fcb3d7b82247a4f70088cd1e7b4d5",
+      "motion": 44
+    },
+    "afternoon/service": {
+      "ticks": 63,
+      "captureIndex": "68bf6d5cc91d6f4e6dfbb75fef553a8de66d3b52bbd26cc72fc977cac015677c",
+      "motion": 44
+    },
+    "afternoon/tess": {
+      "ticks": 10,
+      "captureIndex": "ecbe6808bf917d9572349ead9335133b18a9d7643908d63c08f868ee0d77ecdd",
+      "motion": 28
+    },
+    "blue-hour/nora": {
+      "ticks": 10,
+      "captureIndex": "22bbe9b4d4b66dff10b288d4e927e8433b4f5ca143c9ed2100bab07c41a7394d",
+      "motion": 44
+    },
+    "blue-hour/service": {
+      "ticks": 63,
+      "captureIndex": "384e4385c54c3004de6d2e86999aef50d746b9a66851d3836accc139dc7ea638",
+      "motion": 44
+    }
+  },
+  "limits": "Grip measures nearest vertices and tabletop clearance in the authored pose. Walk assumes a straight 1.05 m/s path. Separately view game blends, turning, and occlusion."
+}

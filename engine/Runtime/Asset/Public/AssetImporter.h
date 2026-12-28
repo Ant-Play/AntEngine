@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <map>
 #include <optional>
 #include <span>
@@ -12,7 +13,8 @@
 
 namespace Ant::Asset
 {
-    [[nodiscard]] Ant::Result<std::string, std::string> ReadAssetSourceFile(const std::filesystem::path& source);
+    [[nodiscard]] Ant::Result<std::string, std::string> ReadAssetSourceFile(
+        const std::filesystem::path& source, std::size_t maxBytes = std::numeric_limits<std::size_t>::max());
 
     struct AssetImportRequest final
     {

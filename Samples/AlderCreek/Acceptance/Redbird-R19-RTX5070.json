@@ -1,0 +1,386 @@
+{
+  "revision": "R19",
+  "reference": "R18",
+  "scope": "Alder Creek / Redbird and Nora",
+  "photorealismTarget": "visual review pending",
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "packages": {
+    "Stage": {
+      "files": 2613,
+      "manifest": "bf250c885270147ac22b593b01995db930199fbf00d17d33804455229a7ab5e2",
+      "mode": "use-asset-tags",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "4559e3d79120f9ac8c25c41f89c41d06319361aa33d7d21bf55a7568e85e72a0",
+      "assets": 2065,
+      "bytes": 9632733562
+    },
+    "PortableStage": {
+      "files": 2805,
+      "manifest": "1724a3c9a0890740f2eb93ba841f8d60757a0086375ceb196fde18b0c86c46fd",
+      "mode": "use-asset-tags",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "4559e3d79120f9ac8c25c41f89c41d06319361aa33d7d21bf55a7568e85e72a0",
+      "assets": 2065,
+      "bytes": 9713247907
+    },
+    "ReferenceStage": {
+      "files": 2101,
+      "manifest": "cee4652339b8dcfdc5ae2d783fccdf23e39941a9d21e2adcdf07052fd98a1747",
+      "mode": "full-resident",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "4559e3d79120f9ac8c25c41f89c41d06319361aa33d7d21bf55a7568e85e72a0",
+      "assets": 2065,
+      "bytes": 7622591666
+    }
+  },
+  "game": {
+    "originalGame": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+    "newGame": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150"
+  },
+  "portable": {
+    "sha256": "730d7af00b92b5186f68f43cb8ec191c5ca1da5609ca726964e94c27c7d6c103",
+    "bytes": 3101717226,
+    "stage": "1724a3c9a0890740f2eb93ba841f8d60757a0086375ceb196fde18b0c86c46fd",
+    "executable": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+    "verifiedExtractedFiles": 2805,
+    "inventorySHA256": "bf8f61d1d0f9ff6667b8b24d9cb37a1aa4fe3d81af311ae85c92c8aaa389fc69",
+    "archive": "AlderCreek-Win64-1724a3c9a089.zip"
+  },
+  "assets": {
+    "Nora": {
+      "meshes": 1,
+      "before": 589116,
+      "after": 806804,
+      "source": "7a0c0b00bdd98d685062bb304d16bd4762bb73f57b295cc5dd60715e2a706493",
+      "glb": "1268ea38f63dc7727f0c1ad8d5381351306e68046dad475524b0dd939bd2308e"
+    },
+    "Harvest": {
+      "meshes": 41,
+      "before": 1040743,
+      "after": 1192053,
+      "source": "58cbf4c940d0419729b2d6df5aa4c84f5426dca8cd640307898542c9218c71ce",
+      "glb": "58f7cc353b1b0b25346fee507197159e9a715a209983eeb86083bbcee5706d90"
+    },
+    "FountainGoods": {
+      "meshes": 7,
+      "before": 734465,
+      "after": 769701,
+      "source": "ad1578c207b03380744137293917c7272d95c49fd345e3a0f41fb5d3c58eacb7",
+      "glb": "b97228dab7eba8d5fe10201ff66085d7eab9cb49b208d36f012f737b3ae3eeaf"
+    },
+    "Dressing": {
+      "meshes": 8,
+      "before": 120360,
+      "after": 165528,
+      "source": "cd2cb3c8c782f57ac153d8110e4bcfeb665bd18d9b4b128de68e2a78bd4d4203",
+      "glb": "7e665dddbb00f95daa8c2f4acb5c6fb664e37d542d7071b2a3c13d7549083090"
+    },
+    "Redbird": {
+      "meshes": 15,
+      "before": 485847,
+      "after": 871271,
+      "source": "995add7110b9e9b7d037943a9bdb04c3a315dc8bb4f375af2b8226879a52ad75",
+      "glb": "78a745a514650d163f3bc686a1e487c09f057f8a964a74a9c1cb72ee377f0678"
+    }
+  },
+  "clipHashes": {
+    "Idle": {
+      "channels": 189,
+      "sha256": "52c6fb3bb375e090f5f2484ee0d68d433580746c6a709f65b876be6d70b02d13"
+    },
+    "ServeTray": {
+      "channels": 189,
+      "sha256": "201390e2f0e2f3408c681aa6bfbd1e56b6de5103df21b659c87c482ab0bdd018"
+    },
+    "Talk": {
+      "channels": 189,
+      "sha256": "eaf81b552385ff6c650d4bc08536988c9e5a3f5430a5a9f65fc4b0b8e3c8d70e"
+    },
+    "WalkInPlace": {
+      "channels": 189,
+      "sha256": "b86ec097a2193b495568cdfa98138bbb9fa77ffe020420d747ddfbe74e855bcb"
+    }
+  },
+  "jointCount": 63,
+  "static": {
+    "parts": 22,
+    "images": 35,
+    "minZ": -0.002512468956410885,
+    "maxZ": 1.704616904258728,
+    "vertices": 415562,
+    "triangles": 783336,
+    "skeletons": 0,
+    "actions": 0,
+    "glb": "1238673ba302c1c1e2029ec5806950c851d43ad3cdfd433cabb932b2f38775bd",
+    "blend": "68ba03f499ad11fe3f0c1bb3836cce0b598b7c7d093561994f5e238223c6a60c",
+    "photos": {
+      "figure": "741beaa295f6d35b91fa92cc6ffa03670fa60505677fda0e6c6990be88ab103c",
+      "uniform": "74cc4148cebf68eae352e732f1b4c719b6dc9abe56229dba5a72b1e2a97b3a07",
+      "front": "7a563111e6602518de0af801f18080e8e9efb4128293a527fac1c39f29132449",
+      "three": "b1fd3d9bf081747e33db1e5e292ca57a7e14f04a089c2e38d6cd1a2010c4b1cf",
+      "rear": "871ac4ef56bd4cc8f9d27ebaeeaa10a2819831c4945317094cadfd6ed3c4aebb",
+      "side": "3d4dc1cd450605df1d45e97c5789b06c81e1bca952eff65f1aa644eba3f87b43",
+      "hair": "14a982399bd6d356453415ead677d1289af34d00196f25ec92f94c54b47b3cf3"
+    }
+  },
+  "portraitResponse": {
+    "defaultRed": 125,
+    "halfRed": 125,
+    "fullRed": 125,
+    "defaultBlue": 134,
+    "halfBlue": 131,
+    "fullBlue": 128
+  },
+  "profileDiff": {
+    "profileOff": "dde16ac5c1552f1811696ccf229ffc916ac7a66af3ab68451e9e40a808b7a0c9",
+    "profileOn": "1724a3c9a0890740f2eb93ba841f8d60757a0086375ceb196fde18b0c86c46fd",
+    "shadowContinuity": {
+      "neck": {
+        "rect": [
+          836,
+          837,
+          221,
+          53
+        ],
+        "adjacentJumpsOver12": [
+          1,
+          1
+        ]
+      },
+      "cheek": {
+        "rect": [
+          783,
+          523,
+          83,
+          100
+        ],
+        "adjacentJumpsOver12": [
+          0,
+          0
+        ]
+      }
+    },
+    "shader": "4559e3d79120f9ac8c25c41f89c41d06319361aa33d7d21bf55a7568e85e72a0",
+    "changedMaterials": [
+      "asset://Game/Imported/Nora/Nora_fjord-blue_0f3401e4-0065-4e03-9817-f26225315b5a.antmat",
+      "asset://Game/Imported/Nora/Nora_honey_33e35562-1ba8-43cf-be81-591dd0ad3db1.antmat",
+      "asset://Game/Imported/Nora/Nora_butterscotch_8664d9a2-9ad7-4ba4-ac4f-8e10aa212693.antmat",
+      "asset://Game/Imported/Nora/Nora_shadow-gold_9309a1b7-f047-42ec-bfd0-1d891bb2b1ea.antmat",
+      "asset://Game/Imported/Nora/Nora_wheat_b2356454-5138-439f-9ed5-5c8e74aa8c6a.antmat",
+      "asset://Game/Imported/Nora/Apricot_complexion_d5693669-3a68-4282-81ce-7effca2084d2.antmat",
+      "asset://Game/Imported/Nora/Nora_facial-skin_db8db26a-0187-410e-be09-e7e67c2eacdc.antmat"
+    ],
+    "route": "80832f4b8f343ac46b1e05458f30e3c66b7cf343447f35de6dc87cfd9f0c6a93",
+    "regions": {
+      "forehead": {
+        "rect": [
+          910,
+          300,
+          118,
+          94
+        ],
+        "meanAbs8bit": 5.7683,
+        "maxAbs8bit": 13,
+        "fractionOver3": 0.81957
+      },
+      "hair": {
+        "rect": [
+          894,
+          143,
+          183,
+          63
+        ],
+        "meanAbs8bit": 10.5024,
+        "maxAbs8bit": 142,
+        "fractionOver3": 0.561945
+      },
+      "leftEye": {
+        "rect": [
+          844,
+          465,
+          77,
+          37
+        ],
+        "meanAbs8bit": 1.2415,
+        "maxAbs8bit": 10,
+        "fractionOver3": 0.104013
+      },
+      "rightEye": {
+        "rect": [
+          1040,
+          465,
+          78,
+          37
+        ],
+        "meanAbs8bit": 1.55,
+        "maxAbs8bit": 14,
+        "fractionOver3": 0.164472
+      },
+      "face": {
+        "rect": [
+          856,
+          339,
+          238,
+          351
+        ],
+        "meanAbs8bit": 5.0307,
+        "maxAbs8bit": 20,
+        "fractionOver3": 0.715004
+      },
+      "control": {
+        "rect": [
+          237,
+          368,
+          187,
+          164
+        ],
+        "meanAbs8bit": 0.0004,
+        "maxAbs8bit": 1,
+        "fractionOver3": 0.0
+      }
+    }
+  },
+  "visibility": {
+    "processes": 44,
+    "samples": 271,
+    "foreground": 0,
+    "visible": 0
+  },
+  "cameraPairs": {
+    "inside": 14,
+    "outside": 9,
+    "nora": 10,
+    "inside-blue": 14,
+    "outside-blue": 9,
+    "nora-blue": 10
+  },
+  "performance": {
+    "settings": "1920x1080, uncapped D3D12, afternoon, 10 views x 78 frames, two runs each, ABBA",
+    "meanOfRunPercentiles": {
+      "original": {
+        "presentInterval": {
+          "p50Ms": 20.7,
+          "p95Ms": 28.225,
+          "p99Ms": 32.75
+        },
+        "gpuFrame": {
+          "p50Ms": 16.275,
+          "p95Ms": 18.725,
+          "p99Ms": 19.5
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 20.3,
+          "p95Ms": 27.825,
+          "p99Ms": 32.25
+        }
+      },
+      "revised": {
+        "presentInterval": {
+          "p50Ms": 21.975,
+          "p95Ms": 29.175,
+          "p99Ms": 32.875
+        },
+        "gpuFrame": {
+          "p50Ms": 19.725,
+          "p95Ms": 23.975,
+          "p99Ms": 25.275
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 21.575,
+          "p95Ms": 28.7,
+          "p99Ms": 32.475
+        }
+      }
+    },
+    "medianIntervalEquivalentFps": {
+      "original": 48.3,
+      "revised": 45.5
+    },
+    "routeSHA256": "e930155a0dfcff7a2406f520a4d772490499810df9d2dceedaf9fd91006720e6",
+    "meanOfBasePassP50Ms": {
+      "original": 5.0,
+      "revised": 7.775
+    },
+    "warmupExclusion": 120,
+    "transitionFrames": [
+      {
+        "label": "0-original",
+        "trace": "767a0a90e49f7e3a738fd811bd8f06002435c260af0a72ea232b2680e6ea0792",
+        "sceneCountBefore": 2,
+        "sceneCountAfter": 3,
+        "frame": 157,
+        "presentIntervalMs": 1328.8951,
+        "streamPumpMs": 1178.6663,
+        "sceneSyncMs": 113.0831,
+        "gpuMs": 18.432288
+      },
+      {
+        "label": "1-revised",
+        "trace": "c8b2f440b589b0b47483ee640ec24536054fc446e44bf97796f7e8a59c58cedc",
+        "sceneCountBefore": 2,
+        "sceneCountAfter": 3,
+        "frame": 157,
+        "presentIntervalMs": 467.6252,
+        "streamPumpMs": 322.4306,
+        "sceneSyncMs": 108.0468,
+        "gpuMs": 22.29344
+      },
+      {
+        "label": "2-revised",
+        "trace": "63aad2d45ae1d94b3d1cbec99a37a79f80d889bb251a7c8e77a326c99156c956",
+        "sceneCountBefore": 2,
+        "sceneCountAfter": 3,
+        "frame": 157,
+        "presentIntervalMs": 468.4484,
+        "streamPumpMs": 325.5346,
+        "sceneSyncMs": 107.8219,
+        "gpuMs": 22.481824
+      },
+      {
+        "label": "3-original",
+        "trace": "86b1aa96061d8d52f54dd6b355fb8be0403b562a3d675fc8d31550ea93357d09",
+        "sceneCountBefore": 2,
+        "sceneCountAfter": 3,
+        "frame": 157,
+        "presentIntervalMs": 472.8927,
+        "streamPumpMs": 323.7377,
+        "sceneSyncMs": 114.0596,
+        "gpuMs": 18.477952
+      }
+    ]
+  },
+  "probes": {
+    "faces": 48,
+    "mips": 8,
+    "atlas": "88c4ee5d19abadd808e36f2cd254fcc0e0de719ce54682b98a0f7977034744b1"
+  },
+  "native": {
+    "final": [
+      "AntAssetTests",
+      "AntContentImportTests",
+      "ShaderArtifactLineEndings",
+      "ShaderArtifactLayoutRejects_constant",
+      "ShaderArtifactLayoutRejects_resource",
+      "ShaderArtifactLayoutRejects_vertex",
+      "ShaderArtifactLayoutRejects_permutation",
+      "ShaderArtifactLayoutRejects_compute",
+      "AntRenderCoreTests",
+      "AntSceneTests",
+      "AntSerializationTests",
+      "SceneV2SerializationTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntDirectionalLightingProof"
+    ],
+    "recovered": [
+      "AntContentImportTests",
+      "AntSerializationTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntDirectionalLightingProof"
+    ]
+  }
+}

@@ -50,8 +50,17 @@ namespace Ant::Editor
             {"status", false, "state", {}},
             {"list", false, "actors", {}},
             {"types", false, "types", {}},
+            {"managed-types", false, "types,diagnostic", {}},
+            {"refresh-managed-types", false, "types,diagnostic", {}},
             {"assets", false, "assets", {}},
+            {"references", false, "references", Arguments({"value","string",false})},
+            {"paint-foliage", true, "placements", Arguments({"stroke","object"})},
+            {"preview-pose", false, "clips,joints,seconds", Arguments({"target","object-id"},{"clip","string"},{"seconds","property-value"})},
+            {"dependencies", false, "id,type,dependencies,users", Arguments({"asset","string"})},
+            {"replace-references", true, "references", Arguments({"from","string"},{"to","string"})},
+            {"repair-references", true, "from,to", Arguments({"from","string"},{"to","string"})},
             {"inspect", false, "type,properties", Arguments({"target", "object-id"})},
+            {"inspect-managed", false, "id,type,displayName,fields,diagnostic", Arguments({"target", "object-id"})},
             {"inspect-prefab", false, "actor,asset,revision,mapping,overrides", Arguments({"target", "object-id"})},
             {"preview-prefab-refresh", false, "instanceRevision,templateRevision,templateFingerprint,differences,blockingError", Arguments({"target", "object-id"})},
             {"select", false, "op", Arguments({"target", "optional-object-id"})},
@@ -59,9 +68,11 @@ namespace Ant::Editor
             {"create-actor", true, "id", Arguments({"label", "string"}, {"as", "string", false})},
             {"create-mesh-actor", true, "id", Arguments({"asset", "asset-reference"}, {"as", "string", false})},
             {"duplicate-actor", true, "id", Arguments({"target", "object-id"}, {"as", "string", false})},
+            {"duplicate-actors", true, "ids", Arguments({"targets", "array"}, {"as", "array", false})},
             {"delete-actor", true, "op", Arguments({"target", "object-id"})},
             {"rename-actor", true, "op", Arguments({"target", "object-id"}, {"label", "string"})},
             {"add-component", true, "id", Arguments({"target", "object-id"}, {"type", "string"}, {"as", "string", false})},
+            {"add-managed-component", true, "id", Arguments({"target", "object-id"}, {"type", "string"}, {"as", "string", false})},
             {"remove-component", true, "op", Arguments({"target", "object-id"})},
             {"reparent-component", true, "op", Arguments({"target", "object-id"}, {"parent", "optional-object-id"})},
             {"place-prefab", true, "id", Arguments({"asset", "asset-reference"}, {"as", "string", false})},
@@ -70,6 +81,7 @@ namespace Ant::Editor
             {"set-transform", true, "op", Arguments({"target", "object-id"}, {"value", "object"})},
             {"set-transforms", true, "op", Arguments({"edits", "array"})},
             {"set-property", true, "op", Arguments({"target", "object-id"}, {"name", "string"}, {"value", "property-value"})},
+            {"set-managed-field", true, "op", Arguments({"target", "object-id"}, {"field", "string"}, {"value", "property-value"})},
         };
 
         Json ArgumentSchema(std::string_view type)
@@ -175,6 +187,7 @@ namespace Ant::Editor
                 {"sceneId", Json::FromString(doc.GetSceneId().ToString())}, {"selectedActor", IdValue(doc.GetSelectedActorId())},
                 {"path", doc.GetPath().empty() ? Json::Null() : Json::FromString(PathText(doc.GetPath()))},
                 {"dirty", Json::FromBool(doc.IsDirty())}, {"canUndo", Json::FromBool(doc.CanUndo())},
+                {"gameplayUpgradePending", Json::FromBool(doc.HasPendingGameplayUpgrade())},
                 {"canRedo", Json::FromBool(doc.CanRedo())}, {"transactionActive", Json::FromBool(doc.IsTransactionActive())},
                 {"actorCount", Json::FromUInt64(context.GetWorld().GetActorCount())}});
         }
@@ -266,6 +279,143 @@ namespace Ant::Editor
                         result.emplace("assets", Json::FromArray(std::move(assets)));
                     }
                 }
+                else if (op=="tabs" || op=="open-tab" || op=="switch-tab" || op=="close-tab")
+                {
+                    if (op=="open-tab")
+                    {
+                        CheckFields(command,{"op","path"});
+                        Require(m_Doc.OpenTab(ScenePath(command)));
+                    }
+                    else if (op=="tabs") CheckFields(command,{"op"});
+                    else
+                    {
+                        CheckFields(command,{"op","scene"});
+                        const auto id=Ant::Guid::Parse(String(Field(command,"scene")));
+                        if (!id) throw std::runtime_error(id.GetError());
+                        Require(op=="switch-tab"?m_Doc.SwitchTab(id.GetValue()):m_Doc.CloseTab(id.GetValue()));
+                    }
+                    Json::Array tabs;
+                    for (const auto& tab:m_Doc.Tabs())
+                        tabs.push_back(Json::FromObject({{"scene",Json::FromString(tab.m_Scene.ToString())},
+                            {"path",Json::FromString(PathText(tab.m_Path))},{"active",Json::FromBool(tab.m_bActive)},
+                            {"dirty",Json::FromBool(tab.m_bDirty)}}));
+                    result.emplace("tabs",Json::FromArray(std::move(tabs)));
+                }
+                else if (op=="paint-foliage")
+                {
+                    CheckFields(command,{"op","stroke"});
+                    const auto& spec=Field(command,"stroke");
+                    CheckFields(spec,{"center","count","seed","species","radius","spacing","scale","yaw",
+                                      "label","exclude","project","layers"});
+                    using Type=Ant::Reflection::PropertyValueType;
+                    const auto vector=[](const Json& value) {
+                        return ReadProperty(Type::Vector3,value).AsVector3();
+                    };
+                    const auto integer=[&](const char* name) {
+                        const auto n=Field(spec,name).ReadInt();
+                        if (!n || n.GetValue()<0) throw std::runtime_error("invalid foliage integer");
+                        return static_cast<std::uint32_t>(n.GetValue());
+                    };
+                    EditorSceneDocument::Brush brush;
+                    brush.m_Center=vector(Field(spec,"center"));
+                    brush.m_Count=integer("count");
+                    brush.m_Seed=integer("seed");
+                    brush.m_Species=integer("species");
+                    if (const auto* label=OptionalField(spec,"label")) brush.m_Label=String(*label);
+                    if (const auto* r=OptionalField(spec,"radius")) brush.m_Radius=ReadProperty(Type::Double,*r).AsDouble();
+                    if (const auto* r=OptionalField(spec,"spacing")) brush.m_Spacing=ReadProperty(Type::Double,*r).AsDouble();
+                    if (const auto* r=OptionalField(spec,"scale")) brush.m_Scale=ReadProperty(Type::Double,*r).AsDouble();
+                    if (const auto* r=OptionalField(spec,"yaw")) brush.m_Yaw=ReadProperty(Type::Double,*r).AsDouble();
+                    if (const auto* r=OptionalField(spec,"project"))
+                    {
+                        if (r->GetType()!=JsonType::Bool) throw std::runtime_error("project must be boolean");
+                        brush.m_bProject=r->GetBool();
+                    }
+                    if (const auto* disks=OptionalField(spec,"exclude"))
+                    {
+                        if (disks->GetType()!=JsonType::Array) throw std::runtime_error("expected exclusion disks");
+                        for (const auto& d:disks->GetArray()) brush.m_Exclude.push_back(vector(d));
+                    }
+                    const auto& layers=Field(spec,"layers");
+                    if (layers.GetType()!=JsonType::Array) throw std::runtime_error("expected foliage layers");
+                    for (const auto& layer:layers.GetArray())
+                    {
+                        CheckFields(layer,{"asset","distance"});
+                        brush.m_Layers.push_back({String(Field(layer,"asset")),
+                            ReadProperty(Type::Float,Field(layer,"distance")).AsFloat()});
+                    }
+                    std::vector<EditorSceneDocument::Placement> added;
+                    Require(m_Doc.PaintFoliage(brush,added));
+                    Json::Array points;
+                    for (const auto& point:added)
+                        points.push_back(Json::FromObject({{"id",Json::FromString(point.m_Id.ToString())},
+                            {"seed",Json::FromUInt64(point.m_Seed)},{"transform",WriteProperty(
+                                Ant::Reflection::PropertyValue::FromTransform(point.m_Transform))}}));
+                    result.emplace("placements",Json::FromArray(std::move(points)));
+                }
+                else if (op=="preview-pose")
+                {
+                    CheckFields(command,{"op","target","clip","seconds"});
+                    const auto& time=Field(command,"seconds");
+                    const auto seconds=time.GetType()==JsonType::Number ? time.GetNumber() :
+                        time.ReadInt()?static_cast<double>(time.ReadInt().GetValue()):-1;
+                    auto sample=m_Doc.PreviewPose(ObjectId(Field(command,"target")),String(Field(command,"clip")),seconds);
+                    if (!sample) throw std::runtime_error(sample.GetError());
+                    Json::Array names;
+                    for (const auto& clip:sample.GetValue().m_Clips) names.push_back(Json::FromString(clip));
+                    result.emplace("clips",Json::FromArray(std::move(names)));
+                    result.emplace("joints",Json::FromUInt64(sample.GetValue().m_Joints));
+                    result.emplace("seconds",Json::FromDouble(sample.GetValue().m_Seconds));
+                }
+                else if (op=="dependencies")
+                {
+                    CheckFields(command,{"op","asset"});
+                    const auto& registry=m_Context.GetAssetRegistry();
+                    const auto path=Ant::Asset::AssetPath::Parse(String(Field(command,"asset")));
+                    const auto* entry=path?registry.FindByPath(path.GetValue()):nullptr;
+                    if (!entry) throw std::runtime_error("unknown project asset");
+                    const auto describe=[](const auto& refs) {
+                        Json::Array values;
+                        for (const auto& ref:refs) values.push_back(Json::FromString(ref.GetPath()));
+                        return Json::FromArray(std::move(values));
+                    };
+                    const auto uses=[&](const auto& ref) {
+                        return ref.IsPersistent()? ref.GetId()==entry->m_Id : ref.GetAssetPath()==entry->m_Path;
+                    };
+                    Json::Array users;
+                    for (const auto& row:m_Context.GetAssetBrowserModel().GetEntries())
+                        if (std::ranges::any_of(registry.GetDependencies(row.m_Data.m_Path),uses))
+                            users.push_back(Json::FromString(row.m_AssetPathText));
+                    result.emplace("id",Json::FromString(entry->m_Id.ToString()));
+                    result.emplace("type",Json::FromString(Ant::Asset::AssetTypeToString(entry->m_Type)));
+                    result.emplace("dependencies",describe(registry.GetDependencies(entry->m_Path)));
+                    result.emplace("users",Json::FromArray(std::move(users)));
+                }
+                else if (op=="references" || op=="replace-references")
+                {
+                    std::vector<EditorSceneDocument::Reference> refs;
+                    if (op=="references")
+                    {
+                        CheckFields(command,{"op","value"});
+                        const auto* value=OptionalField(command,"value");
+                        auto found=m_Doc.FindReferences(value?String(*value):std::string{});
+                        if (!found) throw std::runtime_error(found.GetError());
+                        refs=std::move(found.GetValue());
+                    }
+                    else
+                    {
+                        CheckFields(command,{"op","from","to"});
+                        Require(m_Doc.ReplaceReferences(String(Field(command,"from")),String(Field(command,"to")),refs));
+                    }
+                    Json::Array rows;
+                    for (const auto& ref:refs)
+                        rows.push_back(Json::FromObject({{"actor",Json::FromString(ref.m_Actor.ToString())},
+                            {"label",Json::FromString(ref.m_Label)},{"target",Json::FromString(ref.m_Target.ToString())},
+                            {"property",Json::FromString(ref.m_Field)},{"path",Json::FromString(ref.m_Path)},
+                            {"id",Json::FromString(ref.m_Id)},{"asset",Json::FromBool(ref.m_Asset)},
+                            {"missing",Json::FromBool(ref.m_Missing)}}));
+                    result.emplace("references",Json::FromArray(std::move(rows)));
+                }
                 else if (op == "new" || op == "open" || op == "open-startup" || op == "reopen" || op == "recover")
                 {
                     if (op == "open") CheckFields(command, {"op", "discard", "path"});
@@ -316,6 +466,7 @@ namespace Ant::Editor
                 }
                 else if (op == "create-actor" || op == "duplicate-actor" || op == "create-mesh-actor" || op == "add-component")
                     Create(op, command, result);
+                else if (op == "duplicate-actors") DuplicateActors(command, result);
                 else if (op == "create-prefab" || op == "place-prefab" || op == "inspect-prefab" ||
                          op == "refresh-prefab" || op == "apply-prefab-override" || op == "revert-prefab-override")
                     Prefab(op, command, result);
@@ -392,6 +543,9 @@ namespace Ant::Editor
                     Require(m_Doc.SetTransforms(edits));
                 }
                 else if (op == "inspect" || op == "set-property") Property(op, command, result);
+                else if (op == "managed-types" || op == "refresh-managed-types" || op == "inspect-managed" ||
+                         op == "add-managed-component" || op == "set-managed-field")
+                    Managed(op, command, result);
                 else throw std::runtime_error("Unknown scene command '" + op + "'");
                 if (previousScene != m_Doc.GetSceneId()) m_Aliases.clear();
                 return Json::FromObject(std::move(result));
@@ -429,16 +583,53 @@ namespace Ant::Editor
                 return resolved.m_Path;
             }
 
+            std::string ValidateNewAlias(const Json& value) const
+            {
+                auto alias = String(value);
+                if (alias.empty() || alias == "selected" || alias.starts_with('$') || m_Aliases.contains(alias))
+                    throw std::runtime_error("Expected a new alias (without a leading $, distinct from selected)");
+                return alias;
+            }
+
             std::string NewAlias(const Json& command) const
             {
-                std::string alias;
-                if (const auto* field = OptionalField(command, "as"))
+                const auto* field = OptionalField(command, "as");
+                return field ? ValidateNewAlias(*field) : std::string{};
+            }
+
+            void DuplicateActors(const Json& command, Json::Object& result)
+            {
+                CheckFields(command, {"op", "targets", "as"});
+                const auto& targets = Field(command, "targets");
+                if (targets.GetType() != JsonType::Array)
+                    throw std::runtime_error("targets must be an array of actor IDs");
+                std::vector<Id> ids;
+                for (const auto& target : targets.GetArray())
+                    ids.push_back(ObjectId(target));
+
+                std::vector<std::string> aliases;
+                if (const auto* names = OptionalField(command, "as"))
                 {
-                    alias = String(*field);
-                    if (alias.empty() || alias == "selected" || alias.starts_with('$') || m_Aliases.contains(alias))
-                        throw std::runtime_error("Expected a new alias (without a leading $, distinct from selected)");
+                    if (names->GetType() != JsonType::Array || names->GetArray().size() != ids.size())
+                        throw std::runtime_error("as must give one new alias per target");
+                    std::set<std::string> distinct;
+                    for (const auto& value : names->GetArray())
+                    {
+                        auto alias = ValidateNewAlias(value);
+                        if (!distinct.insert(alias).second)
+                            throw std::runtime_error("duplicate group aliases must be distinct");
+                        aliases.push_back(std::move(alias));
+                    }
                 }
-                return alias;
+                std::vector<Id> copies;
+                Require(m_Doc.DuplicateActors(ids, &copies));
+                Json::Array output;
+                for (std::size_t i = 0; i < copies.size(); ++i)
+                {
+                    if (!aliases.empty()) m_Aliases.emplace(std::move(aliases[i]), copies[i]);
+                    output.push_back(IdValue(copies[i]));
+                }
+                result.emplace("ids", Json::FromArray(std::move(output)));
             }
 
             void Prefab(const std::string& op, const Json& command, Json::Object& result)
@@ -545,6 +736,118 @@ namespace Ant::Editor
                 if (!created.IsValid()) throw std::runtime_error("Created object has no published ID");
                 result.emplace("id", IdValue(created));
                 if (!alias.empty()) m_Aliases.emplace(alias, created);
+            }
+
+            void Managed(const std::string& op, const Json& command, Json::Object& result)
+            {
+                using namespace Ant::Script;
+                if (op == "managed-types" || op == "refresh-managed-types")
+                {
+                    CheckFields(command, {"op"});
+                    if (op == "refresh-managed-types")
+                        (void)m_Context.RefreshManagedComponentSchema();
+                    else
+                        m_Context.EnsureManagedComponentSchema();
+                    Json::Array types;
+                    for (const auto& type : m_Context.GetManagedComponentSchema().m_Types)
+                    {
+                        Json::Array fields;
+                        for (const auto& field : type.m_Fields)
+                            fields.push_back(Json::FromObject({{"id", Json::FromString(field.m_Id)},
+                                {"displayName", Json::FromString(field.m_DisplayName)},
+                                {"kind", Json::FromString(std::string(ManagedFieldKindName(field.m_Kind)))},
+                                {"default", WriteManagedFieldValue(field.m_Default)}}));
+                        types.push_back(Json::FromObject({{"id", Json::FromString(type.m_Id)},
+                            {"displayName", Json::FromString(type.m_DisplayName)},
+                            {"clrType", Json::FromString(type.m_ClrType)}, {"legacy", Json::FromBool(type.m_bLegacy)},
+                            {"fields", Json::FromArray(std::move(fields))}}));
+                    }
+                    result.emplace("types", Json::FromArray(std::move(types)));
+                    result.emplace("diagnostic", Json::FromString(m_Context.GetManagedComponentSchemaDiagnostic()));
+                    return;
+                }
+                if (op == "add-managed-component")
+                {
+                    CheckFields(command, {"op", "target", "type", "as"});
+                    const auto alias = NewAlias(command);
+                    auto id = m_Doc.AddManagedComponent(ObjectId(Field(command, "target")), String(Field(command, "type")));
+                    if (!id) throw std::runtime_error(id.GetError());
+                    result.emplace("id", IdValue(id.GetValue()));
+                    if (!alias.empty()) m_Aliases.emplace(alias, id.GetValue());
+                    return;
+                }
+
+                CheckFields(command, op == "inspect-managed" ? std::initializer_list<std::string_view>{"op", "target"} :
+                    std::initializer_list<std::string_view>{"op", "target", "field", "value"});
+                m_Context.EnsureManagedComponentSchema();
+                const auto id = ObjectId(Field(command, "target"));
+                const auto component = m_Context.InspectManagedComponent(id);
+                if (!component)
+                    throw std::runtime_error("No managed component with ID " + id.ToString());
+                const auto& schema = m_Context.GetManagedComponentSchema();
+                const auto* type = schema.FindType(component->m_Type);
+                if (!type)
+                    type = schema.FindClrType(component->m_Type);
+                if (op == "set-managed-field")
+                {
+                    const auto& fieldId = String(Field(command, "field"));
+                    const auto* field = type ? type->FindField(fieldId) : nullptr;
+                    if (!field)
+                        throw std::runtime_error("Managed field " + fieldId + " is unavailable for " + component->m_Type +
+                            ". Refresh managed types after restoring its C# declaration.");
+                    const auto& json = Field(command, "value");
+                    const auto value = field->m_Kind == ManagedFieldKind::Actor && !json.IsNull()
+                        ? Ant::Reflection::PropertyValue::FromSceneObjectReference(ObjectId(json))
+                        : ReadManagedFieldValue(field->m_Kind, json);
+                    Require(m_Doc.SetManagedField(id, fieldId, value));
+                    return;
+                }
+
+                std::string diagnostic = m_Context.GetManagedComponentSchemaDiagnostic();
+                if (!type)
+                {
+                    if (!diagnostic.empty()) diagnostic += " ";
+                    diagnostic += "Type " + component->m_Type + " is missing. Restore its C# declaration and refresh managed types.";
+                }
+                Json::Array fields;
+                if (type)
+                {
+                    for (const auto& field : type->m_Fields)
+                    {
+                        Json value = Json::Null();
+                        std::string fieldError;
+                        try
+                        {
+                            const auto property = component->GetFieldValue(field);
+                            value = WriteManagedFieldValue(property);
+                            ValidateManagedFieldValue(field.m_Kind, property);
+                        }
+                        catch (const std::exception& error)
+                        {
+                            fieldError = error.what();
+                        }
+                        const auto stored = std::ranges::find(component->m_Fields, field.m_Id, &ManagedAuthoredField::m_Field);
+                        fields.push_back(Json::FromObject({{"id", Json::FromString(field.m_Id)},
+                            {"displayName", Json::FromString(field.m_DisplayName)},
+                            {"kind", Json::FromString(std::string(ManagedFieldKindName(field.m_Kind)))},
+                            {"component", stored == component->m_Fields.end() ? Json::Null() : IdValue(stored->m_Id)},
+                            {"default", WriteManagedFieldValue(field.m_Default)}, {"value", std::move(value)},
+                            {"diagnostic", Json::FromString(std::move(fieldError))}}));
+                    }
+                }
+                for (const auto& field : component->m_Fields)
+                {
+                    if (type && type->FindField(field.m_Field)) continue;
+                    fields.push_back(Json::FromObject({{"id", Json::FromString(field.m_Field)},
+                        {"component", IdValue(field.m_Id)}, {"value", WriteManagedFieldValue(field.m_Value)},
+                        {"diagnostic", Json::FromString("Stored field has no matching declaration")}}));
+                }
+                result.emplace("id", IdValue(id));
+                result.emplace("type", Json::FromString(component->m_Type));
+                result.emplace("displayName", Json::FromString(type ? type->m_DisplayName : component->m_Type));
+                result.emplace("fields", Json::FromArray(std::move(fields)));
+                result.emplace("legacyArguments", Json::FromString(component->m_LegacyArguments));
+                result.emplace("diagnostic", Json::FromString(std::move(diagnostic)));
             }
 
             void Property(const std::string& op, const Json& command, Json::Object& result)
@@ -752,6 +1055,12 @@ namespace Ant::Editor
                 const auto project = context.OpenProject(Path(mode.m_ProjectFile));
                 if (!project.IsValid()) throw std::runtime_error(project.GetErrorMessage());
                 code = "scene_open_failed";
+                const auto* repair=!commands.GetArray().empty() &&
+                    String(Field(commands.GetArray().front(),"op"))=="repair-references" ?
+                    &commands.GetArray().front() : nullptr;
+                if (repair && !OptionalField(script,"scene"))
+                    throw std::runtime_error("reference repair needs an explicit scene");
+                std::string beforeRepair;
                 if (const auto* scene = OptionalField(script, "scene"))
                 {
                     const auto& name = String(*scene);
@@ -764,13 +1073,16 @@ namespace Ant::Editor
                         if (!resolved.IsValid()) throw std::runtime_error(resolved.GetErrorMessage());
                         path = resolved.m_Path;
                     }
-                    Require(doc.Open(path));
+                    if (repair)
+                        Require(doc.OpenRepaired(path,String(Field(*repair,"from")),String(Field(*repair,"to")),beforeRepair));
+                    else Require(doc.Open(path));
                 }
                 else Require(doc.OpenStartup());
                 if (save && doc.GetPath().empty())
                     throw std::runtime_error("atomic save requires a scene with an existing path");
                 auto original = doc.GetCanonicalScene();
                 if (!original) throw std::runtime_error(original.GetError());
+                if (repair) original.GetValue()=std::move(beforeRepair);
                 const auto revision = Fingerprint(original.GetValue());
                 const auto disk = ReadDiskFingerprint(doc.GetPath());
                 report.emplace("documentVersion", Json::FromString(revision));
@@ -787,7 +1099,10 @@ namespace Ant::Editor
                 insideCommands = true;
                 for (const auto& command : commands.GetArray())
                 {
-                    results.push_back(batch.Execute(String(Field(command, "op")), command));
+                    if (&command==repair)
+                        results.push_back(command);
+                    else
+                        results.push_back(batch.Execute(String(Field(command, "op")), command));
                     ++index;
                 }
                 insideCommands = false;
@@ -940,6 +1255,8 @@ namespace Ant::Editor
 
             report.emplace("ok", Json::FromBool(true));
             report.emplace("assembly", Json::FromString(PathText(initial.m_Assembly)));
+            const auto schemaBuild = context.GetManagedSchemaBuildCacheHit();
+            report.emplace("schemaBuildCacheHit", schemaBuild ? Json::FromBool(*schemaBuild) : Json::Null());
             report.emplace("initialCacheHit", Json::FromBool(initial.m_bCacheHit));
             report.emplace("repeatedCacheHit", Json::FromBool(repeated.m_bCacheHit));
             report.emplace("managedComponents", Json::FromUInt64(initial.m_ComponentCount));

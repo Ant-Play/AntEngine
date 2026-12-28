@@ -43,6 +43,7 @@ namespace Ant::Scene
 
     private:
         friend class Actor;
+        friend class World;
         friend class PreparedWorldReplacementTestAccess;
         friend class DetachedSceneObjectValidator;
         friend class WorldMutationBatch;
@@ -55,6 +56,7 @@ namespace Ant::Scene
         bool SetRelativeTransformConcrete(
             const Ant::Math::Transform& transform,
             bool bPrepared) noexcept;
+        void PublishRelativeTransform(const Ant::Math::Transform& transform) noexcept;
         void DetachFromParentUnchecked() noexcept;
         void AdvanceTransformRevision() noexcept;
         void AdvanceTransformRevisionTree() noexcept;

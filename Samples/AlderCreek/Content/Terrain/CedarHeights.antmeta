@@ -1,0 +1,10 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "b9803278-1515-4058-a72e-db09ceac685a",
+  "Tags": {
+    "DisplayName": "Cedar Heights garden slopes",
+    "SourceMeshKey": "mesh:district.homes.terrain"
+  },
+  "Type": "Heightfield"
+}

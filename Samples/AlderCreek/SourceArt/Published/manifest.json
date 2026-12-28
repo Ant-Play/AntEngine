@@ -1,0 +1,563 @@
+{
+  "Version": 1,
+  "Assets": {
+    "Orpheum": {
+      "blend": "SourceArt/Architecture/Orpheum.blend",
+      "blendSHA256": "b66490b0a9a7dc04d6b3842ddea0a507934a6d31d154af47ad92aa5aee0bba39",
+      "glbSHA256": "09ebf0224b0a980405017fe452e1645c67f63e620717be1c59a8ed57b89af120",
+      "archive": "Orpheum-09ebf0224b0a9804.glb.gz",
+      "archiveSHA256": "dd5e4e06560c885d2804e6094e161ecd0f8b7d7b15ba9e219fbfb8b0e723841a",
+      "glbBytes": 58166128,
+      "compressedBytes": 45649828,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 220,
+        "FromAdjacentUVs": 94,
+        "UndefinedUVBasis": 126
+      }
+    },
+    "Redbird": {
+      "blend": "SourceArt/Architecture/Redbird.blend",
+      "blendSHA256": "a34f93ed09d773c02f33eddcc38d84c3f4e4ce656b68bda8b6ab8540f5b1a4b2",
+      "glbSHA256": "89735cd0d7fe9c6b11b2b52c6488f3b95e04a219a26f06786a820ff5af187417",
+      "archive": "Redbird-89735cd0d7fe9c6b.glb.gz",
+      "archiveSHA256": "6909176d00175b9fb03e75f30b442d922dfcdaac25b38df4b67a57119f7a2e35",
+      "glbBytes": 224614772,
+      "compressedBytes": 195805465,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 30,
+        "FromAdjacentUVs": 6,
+        "UndefinedUVBasis": 24
+      }
+    },
+    "Printworks": {
+      "blend": "SourceArt/Architecture/Printworks.blend",
+      "blendSHA256": "3caf54d8e21f9f6e990a99140c18e20ce591b28d9c747a4363f9b4eba21cc816",
+      "glbSHA256": "8fbd355a2405e5cb1e886af3b1f1baf300fd793527f4db966acb94e3ad7ee1c1",
+      "archive": "Printworks-8fbd355a2405e5cb.glb.gz",
+      "archiveSHA256": "81075e3ca9b3695117f33bf14fda2c0896e53319e7e9e7caeea406372c0ce8bf",
+      "glbBytes": 33965548,
+      "compressedBytes": 30720265,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 14,
+        "FromAdjacentUVs": 14,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "StreetLamp": {
+      "blend": "SourceArt/Architecture/StreetLamp.blend",
+      "blendSHA256": "25858ae38ddc36f453f22b9d102977f42f75d7c3806d2d50ba97ab59cfc156d9",
+      "glbSHA256": "b84fb088abace66716059be550c19023697a8aaaf9f3ae6391f1c626625dd201",
+      "archive": "StreetLamp-b84fb088abace667.glb.gz",
+      "archiveSHA256": "408f79acffba0f1ebdd469f493af25856ae9350b847b7f17de7f8dd6335f9f70",
+      "glbBytes": 5358012,
+      "compressedBytes": 4976930,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "EntryDoor": {
+      "blend": "SourceArt/Architecture/EntryDoor.blend",
+      "blendSHA256": "228f7d4ad137a4c1fd39773572da3f014e96722ce2c542b4082c5e0d46b2d0b3",
+      "glbSHA256": "0d0944e4315009b5cd705758976b92f428d68c265fa9e10c58ce98cfbee22bbe",
+      "archive": "EntryDoor-0d0944e4315009b5.glb.gz",
+      "archiveSHA256": "12af35fac6e3d291d0711d9de55c2f4d8c6833f064fa50e2c11dc7dbd310c9dc",
+      "glbBytes": 600552,
+      "compressedBytes": 205045,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 8,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 8
+      }
+    },
+    "GuestBook": {
+      "blend": "SourceArt/Architecture/GuestBook.blend",
+      "blendSHA256": "1cc2bd040adeabc99468f0b351435ddda0974ada2980504143ef0d054aa20490",
+      "glbSHA256": "45305b98fcc55bfb6a1c5baf6d6ee17a96963e8c092985476766283932e933a5",
+      "archive": "GuestBook-45305b98fcc55bfb.glb.gz",
+      "archiveSHA256": "544966eaa4becc7e3631de80d403decb9d89d363c5bb229931e408c028cb2c81",
+      "glbBytes": 1699128,
+      "compressedBytes": 476367,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 20,
+        "FromAdjacentUVs": 10,
+        "UndefinedUVBasis": 10
+      }
+    },
+    "Hillside": {
+      "blend": "SourceArt/Districts/Hillside.blend",
+      "blendSHA256": "1a631a87758bcb846bd8ab0e22aa14f12381e7032136b81b4b3478237dda5cfe",
+      "glbSHA256": "41857b3ad34e8cb539d68ee5e03fd73ff3207b0e8a634f3671f96635ae1341c9",
+      "archive": "Hillside-41857b3ad34e8cb5.glb.gz",
+      "archiveSHA256": "ec13ec7c6ffefc7dfded5cd285ccd0c2f4bca370df0b7714aeaff30912fa34ef",
+      "glbBytes": 266007460,
+      "compressedBytes": 181955660,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 161,
+        "FromAdjacentUVs": 103,
+        "UndefinedUVBasis": 58
+      }
+    },
+    "PublicRealm": {
+      "blend": "SourceArt/Districts/PublicRealm.blend",
+      "blendSHA256": "7062ee1520daaf720050eeb8e3841bc658c70a66ac77f70c4aacc8c594df11b9",
+      "glbSHA256": "fe62ed032147d545be3d381e3937d7b435bfcbe8306e016e839f8bef02886dc8",
+      "archive": "PublicRealm-fe62ed032147d545.glb.gz",
+      "archiveSHA256": "e240e455e4a6152d83d0b86b93d5a03f75e1e2b937e0647aba759449e604bb65",
+      "glbBytes": 252926452,
+      "compressedBytes": 155925279,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 116,
+        "FromAdjacentUVs": 79,
+        "UndefinedUVBasis": 37
+      }
+    },
+    "StreetNeighbours": {
+      "blend": "SourceArt/Districts/StreetNeighbours.blend",
+      "blendSHA256": "4c171bf278065888e4d0b53afe29140b600b2c8ec1bce256028165f6abc9c668",
+      "glbSHA256": "443f7a3bba3c02e8b2a3755bebbb7e0e18f7fc707f144cd895415b1391bc5307",
+      "archive": "StreetNeighbours-443f7a3bba3c02e8.glb.gz",
+      "archiveSHA256": "039de2beccb8559c6f68845071db35132bc36daee426e1cc1d1f73275284db90",
+      "glbBytes": 58767736,
+      "compressedBytes": 45292822,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 228,
+        "FromAdjacentUVs": 147,
+        "UndefinedUVBasis": 81
+      }
+    },
+    "Nora": {
+      "blend": "SourceArt/People/Nora.blend",
+      "blendSHA256": "af42c1f6f70cb5aaeef0d4e1d9bd8d5faf113cdde21ed6b6d3ed074e8b2b8d9f",
+      "glbSHA256": "8bc276d0aff3553bad6f13003113e13ab6c423e93f341bf696ba63d4be4f589f",
+      "archive": "Nora-8bc276d0aff3553b.glb.gz",
+      "archiveSHA256": "ce7c244ff8dad6f6ec79d750d4a840792edfd517fef6ed3f6cd2a9a5d656d75d",
+      "glbBytes": 85758080,
+      "compressedBytes": 64836672,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": false,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "June": {
+      "blend": "SourceArt/People/June.blend",
+      "blendSHA256": "53d80600c9f452361535cf7782a575bac21f6afefacc74efab88cbd45aaeb799",
+      "glbSHA256": "2b39ba1acd95487dc4f1b915ee840e154fe2daadd8d6eb08bbcfadd585aa2ad7",
+      "archive": "June-2b39ba1acd95487d.glb.gz",
+      "archiveSHA256": "b017c07c89a2a6a45a2532e8dab2bc84172ec234780a77fd7f95a43e4e867830",
+      "glbBytes": 62824232,
+      "compressedBytes": 44205449,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": false,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Tess": {
+      "blend": "SourceArt/People/Tess.blend",
+      "blendSHA256": "c3249de91e96cf7c05ee761b472fedd53f64893e712f69aa70e91ba35c225077",
+      "glbSHA256": "e321edb8c228f49327b25f53728aa7da49f21f3a36618198f3cf592cb3da63d2",
+      "archive": "Tess-e321edb8c228f493.glb.gz",
+      "archiveSHA256": "a8a5c97f9ad2505a8a5b394fea45bd4b0f820d3b3d1a13534e30df0b8189a9d0",
+      "glbBytes": 53708848,
+      "compressedBytes": 36225436,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": false,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "OrpheumCrest": {
+      "blend": "SourceArt/Architecture/OrpheumCrest.blend",
+      "blendSHA256": "dceff1275afb6b01858019b88044d18741b996bf128e8bfcb648e4e5124ac3e6",
+      "glbSHA256": "5cf4834555457680b9cd991664badf1be780e34edfb7f889f02fa3335d8305e1",
+      "archive": "OrpheumCrest-5cf4834555457680.glb.gz",
+      "archiveSHA256": "3cb54be42e907310e9f19bb1bcd2ec62fa6bc6d8a388c34c9981f0b0ae2baba5",
+      "glbBytes": 36286340,
+      "compressedBytes": 26182150,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "OrpheumRelief": {
+      "blend": "SourceArt/Architecture/OrpheumRelief.blend",
+      "blendSHA256": "b5183378139b84758dad8522cee77bb26d067064ffd94a41e2b3400fe77c7c69",
+      "glbSHA256": "f1cb1f8491db550c22409831682c4592821f5e9723bcff8e02329837f93b328c",
+      "archive": "OrpheumRelief-f1cb1f8491db550c.glb.gz",
+      "archiveSHA256": "7fe96961d46260deed7470ddb3f990ffddccf8496013737638acbd3fc0ffbb9a",
+      "glbBytes": 112128396,
+      "compressedBytes": 88816520,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "MainStreet": {
+      "blend": "SourceArt/Districts/MainStreet.blend",
+      "blendSHA256": "443061136f6efa288c599a35c2b6e5fd251ddbaa89106f219399a9b52b8793f1",
+      "glbSHA256": "45ada7e73b8d567d792f0ebb1dfaaea24700ae37a55c9c3740e146bf2b81c565",
+      "archive": "MainStreet-45ada7e73b8d567d.glb.gz",
+      "archiveSHA256": "a4e02d1662c0920bca2cae1f4aaa06c639d8feee2ce9b2b46a511b27a1bc816f",
+      "glbBytes": 254526384,
+      "compressedBytes": 131771293,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 722,
+        "FromAdjacentUVs": 584,
+        "UndefinedUVBasis": 138
+      }
+    },
+    "Dressing": {
+      "blend": "SourceArt/Architecture/Dressing.blend",
+      "blendSHA256": "cd2cb3c8c782f57ac153d8110e4bcfeb665bd18d9b4b128de68e2a78bd4d4203",
+      "glbSHA256": "7e665dddbb00f95daa8c2f4acb5c6fb664e37d542d7071b2a3c13d7549083090",
+      "archive": "Dressing-7e665dddbb00f95d.glb.gz",
+      "archiveSHA256": "81bfec9c14effac7225a5756c645bde333470d0bff26e2c82d121c88b1ee72f1",
+      "glbBytes": 35160060,
+      "compressedBytes": 29365189,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 146,
+        "FromAdjacentUVs": 146,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Macadam": {
+      "blend": "SourceArt/Districts/Macadam.blend",
+      "blendSHA256": "98b92b0c10d46823cdc559665f8c17d11a2de406dfe821afefa87f8a6b4a3d92",
+      "glbSHA256": "e494960e054dec3ce2fa289a0e271f0f0a5644186827c82e4532bd7a66600a0c",
+      "archive": "Macadam-e494960e054dec3c.glb.gz",
+      "archiveSHA256": "d76af4114367f010179008d5eee17ac9258d4de171942e476215e44a026bd5ba",
+      "glbBytes": 78740336,
+      "compressedBytes": 43853757,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "ChipSeal": {
+      "blend": "SourceArt/Districts/ChipSeal.blend",
+      "blendSHA256": "de4b84785770d93892eb9652d8e23edc33fdc11fcb32add3769762b9cd5052d2",
+      "glbSHA256": "67fc14f11d4dc01155381b92c7e090f569bc462e0ea037b9e6c5be2af361a58a",
+      "archive": "ChipSeal-67fc14f11d4dc011.glb.gz",
+      "archiveSHA256": "721f7e2331f8f8733d6db512ec49e255641db7b998a9b9130176d87b12316111",
+      "glbBytes": 78611860,
+      "compressedBytes": 43663841,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "RoadMend": {
+      "blend": "SourceArt/Districts/RoadMend.blend",
+      "blendSHA256": "ae7a5503ea721647a053533baadf6ca8a75909550a2525c15d6ff1f6c56831a3",
+      "glbSHA256": "b54f6cd193f05003bd0f35b8d98ee0c2d787259dff717963121f7d6ee62c5ce6",
+      "archive": "RoadMend-b54f6cd193f05003.glb.gz",
+      "archiveSHA256": "6e04817ce184d34ef043400458b312f1519b103168e3b822215e7be5fe805bba",
+      "glbBytes": 77829592,
+      "compressedBytes": 42770033,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Terrazzo": {
+      "blend": "SourceArt/Districts/Terrazzo.blend",
+      "blendSHA256": "0ad057935806ed03c43c6e71387758eb8acc66221ad13dd5f24ddefdb5584020",
+      "glbSHA256": "55bdabfcb94f5efd552bb499e2b80f43023ab6e815af1b10f3be57d654489959",
+      "archive": "Terrazzo-55bdabfcb94f5efd.glb.gz",
+      "archiveSHA256": "60a792ab3c27fe0f547b24b8fff043558a7dd21906e55ea8a57c112baa623c77",
+      "glbBytes": 50296964,
+      "compressedBytes": 33651520,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "BroomFinish": {
+      "blend": "SourceArt/Districts/BroomFinish.blend",
+      "blendSHA256": "7a13ec4e6df5fe94986684efec0a771ae1d1e305000265076a56878801941a3b",
+      "glbSHA256": "1b2308f806577abccdf88cbc90a397937d8126ccfaea5c54670f54d1eb84c5d2",
+      "archive": "BroomFinish-1b2308f806577abc.glb.gz",
+      "archiveSHA256": "7083ccefa871ad2da4d636daa3ded7624e6af2d43b02598721eba4aacea54abb",
+      "glbBytes": 50340316,
+      "compressedBytes": 33675460,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "SierraFired": {
+      "blend": "SourceArt/Districts/SierraFired.blend",
+      "blendSHA256": "6b3a352840e75489fa111bf735b56a84709989cc8e6ccdf2cfa4cd40ff15fdbd",
+      "glbSHA256": "27b0a18d9d8e665895acfde187f25124723ea67d8d46aee827f4a01dc4d02d80",
+      "archive": "SierraFired-27b0a18d9d8e6658.glb.gz",
+      "archiveSHA256": "bb14459a081726f6df4a1b7a969c7eafc141b161b662eeb2fb9add1d025bbd78",
+      "glbBytes": 74771468,
+      "compressedBytes": 40900015,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Harvest": {
+      "blend": "SourceArt/Districts/Harvest.blend",
+      "blendSHA256": "58cbf4c940d0419729b2d6df5aa4c84f5426dca8cd640307898542c9218c71ce",
+      "glbSHA256": "58f7cc353b1b0b25346fee507197159e9a715a209983eeb86083bbcee5706d90",
+      "archive": "Harvest-58f7cc353b1b0b25.glb.gz",
+      "archiveSHA256": "3a1c944232b9fe4e638d2b3fa139842375450d1853741c08ff17ca3ad0c77ac5",
+      "glbBytes": 134559768,
+      "compressedBytes": 71892309,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "FountainGoods": {
+      "blend": "SourceArt/Architecture/FountainGoods.blend",
+      "blendSHA256": "ad1578c207b03380744137293917c7272d95c49fd345e3a0f41fb5d3c58eacb7",
+      "glbSHA256": "b97228dab7eba8d5fe10201ff66085d7eab9cb49b208d36f012f737b3ae3eeaf",
+      "archive": "FountainGoods-b97228dab7eba8d5.glb.gz",
+      "archiveSHA256": "2a0f8291ce44641accbbf6d1948e0447ae57d638b6d795f38277835c5bb88f89",
+      "glbBytes": 183526724,
+      "compressedBytes": 164336699,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 4,
+        "FromAdjacentUVs": 4,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "ShopGoods": {
+      "blend": "SourceArt/Districts/ShopGoods.blend",
+      "blendSHA256": "2056945db5b1fa7fd3e0796218c9ad45f109cada864f1d744dcce776d22454fa",
+      "glbSHA256": "9aca2e3b1dff98a5805bba1f303f178c46ddc0c3593bc9aa8ca3db82c5739965",
+      "archive": "ShopGoods-9aca2e3b1dff98a5.glb.gz",
+      "archiveSHA256": "b9db815989dc3f282a8895132aceafce520fd67eb09cc422aadbb15f8d7737aa",
+      "glbBytes": 132995100,
+      "compressedBytes": 97352897,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 4,
+        "FromAdjacentUVs": 2,
+        "UndefinedUVBasis": 2
+      }
+    },
+    "Canopy": {
+      "blend": "SourceArt/Districts/Canopy.blend",
+      "blendSHA256": "2e883c5993a49a0518361aa99a91bf5aed6247d3d1c4ed185ffafe57b76c6ddf",
+      "glbSHA256": "4e496fafec0ce752bd8b66b49dcc16e41b53e820333e5d1e5360ead7414fe5a0",
+      "archive": "Canopy-4e496fafec0ce752.glb.gz",
+      "archiveSHA256": "0ca5996502724717d02b046253aa17f66f8c26bbbdbf90570224aa28988b5f40",
+      "glbBytes": 108016948,
+      "compressedBytes": 75085649,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Foundry": {
+      "blend": "SourceArt/Districts/Foundry.blend",
+      "blendSHA256": "ee2aabf5ee510c6313c35bbe321b0778af981057723c60466e6fa3861fc5ca8f",
+      "glbSHA256": "84c0554111faed89f6b91fbc8435195d4cb54b80360d3c09972bd6b83d35d7f9",
+      "archive": "Foundry-84c0554111faed89.glb.gz",
+      "archiveSHA256": "31968ba48972f3e4848387cdd14ab32630309b6a6772a75a0fdec3b76184bb40",
+      "glbBytes": 40519684,
+      "compressedBytes": 29551888,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 28,
+        "FromAdjacentUVs": 28,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Jean": {
+      "blend": "SourceArt/People/Jean.blend",
+      "blendSHA256": "9b93747c818e99c4a906449884f993ba800f71306fa808a7c7a9e47e95881d6a",
+      "glbSHA256": "6c1636c3ee0743edf0b42fc913bbd36b8d9a4d935f812d2f01c741a917c5894c",
+      "archive": "Jean-6c1636c3ee0743ed.glb.gz",
+      "archiveSHA256": "84319e5f82eaf4f3ec8ebe175bb5c356f5d4c09fbb04b500fd4a2442c029c43e",
+      "glbBytes": 33827524,
+      "compressedBytes": 32010880,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": false,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Iris": {
+      "blend": "SourceArt/People/Iris.blend",
+      "blendSHA256": "f1ff0ab523bf4512ea8b95a4677c5b8284fd23ed45db0eda17baa146ce5a5b58",
+      "glbSHA256": "05cf6f988d8087a9cce2f15bfe777db8d762937f67f9ed937ee5fc9c0a3931e9",
+      "archive": "Iris-05cf6f988d8087a9.glb.gz",
+      "archiveSHA256": "2bfe7552f6e25527829943dbff6c0dece0a7107d1b893cd65cff90a46ee46dac",
+      "glbBytes": 26263024,
+      "compressedBytes": 24362558,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": false,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    },
+    "Receiving": {
+      "blend": "SourceArt/Receiving/Receiving.blend",
+      "blendSHA256": "2288edfe43612918dcbae78f6d961025146ab6eea7fbf80fc06d90bfaf844ec8",
+      "glbSHA256": "ded581592a8333d318119a719bc94a90c0e69b07029344279fe5a2460ee21cdc",
+      "archive": "Receiving-ded581592a8333d3.glb.gz",
+      "archiveSHA256": "94ad41cfbe2cd5c601ed3cc05dae9b041cdfb270ad047ea8ba722ae0b33b3b9c",
+      "glbBytes": 13137836,
+      "compressedBytes": 5626327,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 2066,
+        "FromAdjacentUVs": 126,
+        "UndefinedUVBasis": 1940
+      }
+    },
+    "Nursery": {
+      "blend": "SourceArt/Nursery/Nursery.blend",
+      "blendSHA256": "6d3b55f5b3e6c0ba1d8f232a92dde7aa74c4986524cbb0efe9124fa09afacece",
+      "glbSHA256": "c2f51eeaff56b806c23722cf0367e355529ad9015d24c465a0c046a437c3df93",
+      "archive": "Nursery-c2f51eeaff56b806.glb.gz",
+      "archiveSHA256": "f119b682ba7b7c4845c852d395ebdd90e9bb13e912e9f0ce917ad74997d608a6",
+      "glbBytes": 7693352,
+      "compressedBytes": 6618888,
+      "blender": "5.3.0",
+      "collection": "Export",
+      "applyModifiers": true,
+      "bridge": "e0be3620ff2f5a5b49bb3941ce7b665c77287a9c973e3782dd1e1f7572f318b3ce3f27467cfecf45324f4d467fed35ec19fef780b2895ca22cda4e1bd88f1f44b415f5e4c8adff3925142dd60eff3355ef37e760e58c193e03d0cd2eb8a53e4e0cbdaaf9903c6266b242b1451defcbaec6b129edeb18a02de9e2fe143dfc070c",
+      "tangentFrames": {
+        "Completed": 0,
+        "FromAdjacentUVs": 0,
+        "UndefinedUVBasis": 0
+      }
+    }
+  }
+}

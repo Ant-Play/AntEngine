@@ -1,9 +1,6 @@
-#include "Actor.h"
-#include "EditorContext.h"
+#include "PrefabAuthoringFixture.h"
+#include "BoxColliderComponent.h"
 #include "Logging/Log.h"
-#include "PrefabDocument.h"
-#include "SceneComponent.h"
-#include "StaticMeshComponent.h"
 
 #include <array>
 #include <algorithm>
@@ -32,146 +29,8 @@
 
 namespace
 {
-    using Json = Ant::Json::Value;
-    using Clock = std::chrono::steady_clock;
-    using Ant::Scene::SceneObjectId;
+    using namespace Ant::Editor::AuthoringTest;
     using namespace Ant::Serialization;
-    namespace fs = std::filesystem;
-
-    struct Fixture final
-    {
-        Ant::Asset::AssetReference m_Asset;
-        Ant::Guid m_SceneId;
-        SceneObjectId m_TemplateActor;
-        SceneObjectId m_TemplateRoot;
-        SceneObjectId m_TemplateChild;
-        std::vector<PrefabInstance> m_Instances;
-        std::uint64_t m_InitialSceneBytes = 0;
-        std::string m_Blueprint;
-        bool m_Production = false;
-    };
-
-    void Check(bool condition, std::string_view message)
-    {
-        if (!condition)
-            throw std::runtime_error(std::string(message));
-    }
-
-    void Check(const Ant::Status& status, std::string_view operation)
-    {
-        if (!status)
-            throw std::runtime_error(std::string(operation) + ": " + status.GetError());
-    }
-
-    template <typename T>
-    T Require(Ant::Result<T, std::string> result)
-    {
-        if (!result)
-            throw std::runtime_error(result.GetError());
-        return std::move(result.GetValue());
-    }
-
-    template <typename T>
-    T Require(Ant::Result<T, SceneOperationFailure> result)
-    {
-        if (!result)
-        {
-            for (const auto& diagnostic : result.GetError().m_Diagnostics.GetRecords())
-                if (diagnostic.m_Severity == SerializationDiagnosticSeverity::Error)
-                    throw std::runtime_error(diagnostic.m_Message);
-            throw std::runtime_error("scene serialization failed without an error diagnostic");
-        }
-        return std::move(result.GetValue());
-    }
-
-    void WriteFile(const fs::path& path, std::string_view bytes)
-    {
-        std::ofstream file(path, std::ios::binary | std::ios::trunc);
-        file.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
-        file.close();
-        Check(static_cast<bool>(file), "could not write benchmark fixture");
-    }
-
-    std::string InstanceLabel(std::size_t index)
-    {
-        return "Placement " + std::to_string(index);
-    }
-
-    bool HasOverride(std::size_t index)
-    {
-        return index % 10 == 0;
-    }
-
-    Fixture CreateFixture(const fs::path& project, const fs::path& sceneFile,
-                          const fs::path& prefabFile, std::size_t count, bool production)
-    {
-        WriteFile(project,
-            R"({"FileVersion":1,"Name":"PrefabAuthoringScale","ContentRoots":[{"Name":"Game","Path":"Content"}]})");
-        Ant::Editor::EditorContext context;
-        if (production)
-            for (const auto* directory : {"Meshes", "Materials", "Textures"})
-                fs::copy(fs::path(ANT_PREFAB_SCALE_ASSETS) / directory, sceneFile.parent_path() / directory,
-                    fs::copy_options::recursive);
-        const auto opened = context.OpenProject(project);
-        Check(opened.IsValid(), opened.GetErrorMessage());
-        auto& doc = context.GetDocument();
-        Check(doc.New(), "new fixture document");
-        if (production)
-            Check(doc.CreateMeshActor(Ant::Asset::AssetReference("asset://Game/Meshes/Triangle.antmesh")), "create production fixture actor");
-        else
-            Check(doc.CreateActor("Module"), "create fixture actor");
-        const auto sourceActor = doc.GetSelectedActorId();
-        if (production)
-        {
-            Check(doc.RenameActor(sourceActor, "Module"), "name production fixture actor");
-            const auto* actor = context.GetWorld().GetSceneObjectRegistry().ResolveActor(sourceActor).m_Actor;
-            Check(actor && actor->GetRootComponent(), "production fixture is missing a mesh root");
-            Check(doc.SetProperty(actor->GetRootComponent()->GetSceneObjectId(), "Material",
-                Ant::Reflection::PropertyValue::FromAssetReference("asset://Game/Materials/Checker.antmat")), "bind material to production prefab");
-        }
-        Check(doc.AddComponent(sourceActor, "SceneComponent"), "add fixture child component");
-        const SceneValidationServices services{&context.GetTypeRegistry(), &context.GetActorTypeCatalog()};
-        const auto authored = Require(CaptureSceneDocument(context.GetWorld(), doc.GetSceneId(), services));
-        const auto prefab = Require(MakePrefabDocument(authored.GetDocument(), sourceActor));
-        const auto& base = prefab.m_Template.m_Actors.front();
-        Check(base.m_Components.size() == 2, "fixture prefab must contain root and child components");
-        Fixture fixture;
-        fixture.m_Production = production;
-        fixture.m_Asset = Ant::Asset::AssetReference::FromIdAndPath(
-            Require(Ant::Asset::AssetId::Persistent(prefab.m_Template.m_SceneId)),
-            Require(Ant::Asset::AssetPath::Parse("asset://Game/Module.antprefab")),
-            Ant::Asset::AssetType::Prefab);
-        fixture.m_TemplateActor = base.m_Id;
-        fixture.m_TemplateRoot = base.m_RootComponentId;
-        fixture.m_TemplateChild = base.m_Components[1].m_Id;
-        WriteFile(prefabFile, Require(WritePrefabDocument(prefab, services)));
-
-        SceneDocument scene;
-        scene.m_SceneId = Ant::Guid::NewGuid();
-        Check(count <= scene.m_ComponentOrder.max_size() / 2,
-              "instance count cannot fit the scene's component order");
-        scene.m_Actors.reserve(count);
-        scene.m_ComponentOrder.reserve(count * 2);
-        scene.m_PrefabInstances.reserve(count);
-        for (std::size_t index = 0; index < count; ++index)
-        {
-            (void)Require(PlacePrefab(scene, prefab, fixture.m_Asset));
-            if (!HasOverride(index))
-                continue;
-            for (auto& property : scene.m_Actors.back().m_Properties)
-                if (property.m_Name == "DebugLabel")
-                    property.m_Value = Ant::Reflection::PropertyValue::FromString(InstanceLabel(index));
-            scene.m_PrefabInstances.back().m_Overrides.insert({base.m_Id, "DebugLabel"});
-        }
-        fixture.m_SceneId = scene.m_SceneId;
-        fixture.m_Instances = scene.m_PrefabInstances;
-        const auto validated = Require(ValidateSceneDocument(std::move(scene), services));
-        const auto bytes = Require(WriteSceneDocument(validated));
-        WriteFile(sceneFile, bytes);
-        fixture.m_InitialSceneBytes = bytes.size();
-        fixture.m_Blueprint = bytes;
-        return fixture;
-    }
 
     std::optional<std::uint64_t> ProcessPeakResidentBytes()
     {
@@ -269,6 +128,157 @@ namespace
             {"worldPublicationMs", Json::FromDouble(timing.m_WorldPublicationMs)}, {"saveMs", Json::FromDouble(timing.m_SaveMs)},
             {"affectedObjects", Json::FromUInt64(timing.m_AffectedObjects)}, {"historyBytes", Json::FromUInt64(doc.GetHistoryBytes())},
         });
+    }
+
+    Json RunTransforms(const fs::path& scratch, std::size_t count, std::size_t repetitions,
+                       std::uint64_t seed, bool& withinBudgets)
+    {
+        const auto run = fs::absolute(scratch) / ("SceneTransformScale-" + Ant::Guid::NewGuid().ToString());
+        const auto content = run / "Content";
+        const auto project = run / "Scale.antproject";
+        const auto scene = content / "Scale.antscene";
+        const auto prefab = content / "Module.antprefab";
+        fs::create_directories(content);
+        try
+        {
+            const auto fixture = CreateFixture(project, scene, prefab, count, true, true);
+            constexpr std::size_t Warmup = 3;
+            constexpr std::array<std::string_view, 7> operations{
+                "singleCommit", "singleUndo", "selectionCommit", "selectionUndo", "selectionRedo", "save", "reopen"};
+            std::array<std::vector<double>, operations.size()> milliseconds;
+            Json::Array samples;
+            std::mt19937_64 random(seed);
+            std::size_t maximumHistory = 0;
+            std::uint64_t savedBytes = 0;
+            double openedMs = 0;
+            auto coldSingle = Json::Null();
+            const auto peakBeforeOpen = ProcessPeakResidentBytes();
+            {
+                Ant::Editor::EditorContext context;
+                const auto opened = context.OpenProject(project);
+                Check(opened.IsValid(), opened.GetErrorMessage());
+                auto& doc = context.GetDocument();
+                auto& world = context.GetWorld();
+                const auto& objects = world.GetSceneObjectRegistry();
+                openedMs = TimeOperation("open", [&] { return doc.Open(scene); });
+                const auto ids = objects.GetActorAuthoredOrderSnapshot();
+                Check(ids.size() == count && ids.size() > 1, "mixed fixture loaded the wrong actor count");
+                const auto getActor = [&](SceneObjectId id) {
+                    const auto* actor = objects.ResolveActor(id).m_Actor;
+                    Check(actor && actor->GetRootComponent(), "benchmark actor did not resolve");
+                    return actor;
+                };
+                const auto* firstShape = getActor(ids.front())->GetComponent<Ant::Scene::BoxColliderComponent>();
+                Check(firstShape && firstShape->GetAttachParent(), "the fixture is missing its attached collision shape");
+                const auto shapeId = firstShape->GetSceneObjectId();
+                const auto applied = [&](SceneObjectId id, const Ant::Math::Transform& expected) {
+                    Check(getActor(id)->GetActorTransform().IsNearlyEqual(expected, 1e-8), "live actor transform differs");
+                };
+
+                for (std::size_t iteration = 0; iteration < repetitions + Warmup; ++iteration)
+                {
+                    const bool measured = iteration >= Warmup;
+                    Json::Object sample;
+                    const auto timed = [&](std::size_t index, auto&& operation) {
+                        const auto elapsed = TimeOperation(operations[index], operation);
+                        maximumHistory = std::max(maximumHistory, doc.GetHistoryBytes());
+                        if (iteration == 0 && index == 0)
+                            coldSingle = TimingBreakdown(doc, elapsed);
+                        if (measured)
+                        {
+                            milliseconds[index].push_back(elapsed);
+                            sample.emplace(operations[index], TimingBreakdown(doc, elapsed));
+                        }
+                    };
+                    const auto target = ids[random() % ids.size()];
+                    const auto* actor = getActor(target);
+                    const auto old = actor->GetActorTransform();
+                    auto next = old;
+                    next.SetLocation(old.GetLocation() + Ant::Math::Vector3(0, 0.25, 0));
+                    timed(0, [&] { return doc.SetTransform(target, next); });
+                    applied(target, next);
+                    timed(1, [&] { return doc.Undo(); });
+                    applied(target, old);
+                    Check(actor == getActor(target), "single commit or undo replaced the actor");
+
+                    std::vector<Ant::Editor::EditorActorTransform> group;
+                    group.reserve(ids.size());
+                    for (const auto id : ids)
+                    {
+                        auto transform = getActor(id)->GetActorTransform();
+                        transform.SetLocation(transform.GetLocation() + Ant::Math::Vector3(1, 0, 0));
+                        group.push_back({id, transform});
+                    }
+                    const auto* shapeBefore = getActor(ids.front())->GetComponent<Ant::Scene::BoxColliderComponent>();
+                    const auto shapeTransformBefore = Require(Ant::Scene::ResolveBoxCollider(*shapeBefore)).m_Center;
+                    timed(2, [&] { return doc.SetTransforms(group); });
+                    Check(doc.GetLastEditTiming().m_AffectedObjects == count, "selection did not commit every root");
+                    applied(ids.front(), group.front().m_Transform);
+                    applied(ids.back(), group.back().m_Transform);
+                    Check(Require(Ant::Scene::ResolveBoxCollider(*shapeBefore)).m_Center.IsNearlyEqual(
+                        shapeTransformBefore + Ant::Math::Vector3(1, 0, 0)), "attached collision shape did not follow the edit");
+                    timed(3, [&] { return doc.Undo(); });
+                    applied(target, old);
+                    timed(4, [&] { return doc.Redo(); });
+                    applied(ids.back(), group.back().m_Transform);
+                    Check(actor == getActor(target), "selection commit or replay replaced the actor");
+
+                    if (measured && ((iteration - Warmup + 1) % 10 == 0 || iteration + 1 == repetitions + Warmup))
+                    {
+                        timed(5, [&] { return doc.Save(); });
+                        Check(!doc.IsDirty(), "saving did not establish a clean savepoint");
+                        timed(6, [&] { return doc.Reopen(); });
+                        Check(!doc.CanUndo() && !doc.IsDirty() && world.GetActorCount() == count,
+                              "reopen changed the mixed fixture or retained history");
+                        applied(ids.front(), group.front().m_Transform);
+                        applied(ids.back(), group.back().m_Transform);
+                        const auto* shape = getActor(ids.front())->GetComponent<Ant::Scene::BoxColliderComponent>();
+                        Check(shape && shape->GetSceneObjectId() == shapeId, "reopen changed the shape identity");
+                        const auto* mesh = dynamic_cast<const Ant::Scene::StaticMeshComponent*>(getActor(ids.front())->GetRootComponent());
+                        Check(mesh && context.GetAssetManager().ResolveStaticMesh(mesh->GetLoadedStaticMeshHandle()) &&
+                            context.GetAssetManager().ResolveMaterial(mesh->GetLoadedMaterialHandle()), "reopen lost mesh dependencies");
+                        savedBytes = fs::file_size(scene);
+                    }
+                    if (measured)
+                        samples.push_back(Json::FromObject(std::move(sample)));
+                }
+            }
+            Json::Object percentiles;
+            for (std::size_t index = 0; index < operations.size(); ++index)
+            {
+                auto& ms = milliseconds[index];
+                std::ranges::sort(ms);
+                const auto p95 = ms[(ms.size() * 95 + 99) / 100 - 1];
+                percentiles.emplace(operations[index], Json::FromObject({
+                    {"count", Json::FromUInt64(ms.size())}, {"p50", Json::FromDouble(ms[(ms.size() + 1) / 2 - 1])},
+                    {"p95", Json::FromDouble(p95)}, {"max", Json::FromDouble(ms.back())}}));
+                if (count == 1000 && (index == 0 || index == 2))
+                    withinBudgets &= p95 <= (index == 0 ? 50.0 : 150.0);
+            }
+            // Clean up files created in the uniquely named benchmark fixture after successful verification.
+            std::error_code ignored;
+            for (const auto* name : {"Scale.antscene", "Module.antprefab", "Meshes/Triangle.antmesh", "Meshes/Triangle.antmeta",
+                                     "Materials/Checker.antmat", "Materials/Checker.antmeta", "Textures/Checker.anttex",
+                                     "Textures/Checker.antmeta", "Meshes", "Materials", "Textures"})
+                fs::remove(content / name, ignored);
+            fs::remove(content, ignored);
+            fs::remove(project, ignored);
+            fs::remove(run, ignored);
+            return Json::FromObject({
+                {"actorCount", Json::FromUInt64(count)}, {"prefabCount", Json::FromUInt64(fixture.m_Instances.size())},
+                {"fixture", Json::FromString("mesh-and-material-prefabs, attached boxes, lights, and cameras")},
+                {"openMs", Json::FromDouble(openedMs)}, {"coldSingleCommit", std::move(coldSingle)},
+                {"percentilesMs", Json::FromObject(std::move(percentiles))},
+                {"samples", Json::FromArray(std::move(samples))}, {"maxRetainedHistoryBytes", Json::FromUInt64(maximumHistory)},
+                {"processPeakResidentBytesBeforeOpen", PeakValue(peakBeforeOpen)},
+                {"processPeakResidentBytesAfterReopen", PeakValue(ProcessPeakResidentBytes())},
+                {"savedSceneBytes", Json::FromUInt64(savedBytes)}, {"verified", Json::FromBool(true)},
+            });
+        }
+        catch (const std::exception& error)
+        {
+            throw std::runtime_error(std::string(error.what()) + " (fixture: " + run.string() + ")");
+        }
     }
 
     Json Run(const fs::path& scratch, std::size_t count, std::size_t repetitions, std::uint64_t seed,
@@ -414,6 +424,7 @@ int main(int argc, char** argv)
         std::uint64_t seed = 57721;
         bool enforce = false;
         bool production = false;
+        bool transforms = false;
         bool withinBudgets = true;
         fs::path output;
         fs::path scratch(ANT_PREFAB_SCALE_SCRATCH);
@@ -437,6 +448,8 @@ int main(int argc, char** argv)
                 enforce = true;
             else if (arg == "--production")
                 production = true;
+            else if (arg == "--transforms")
+                transforms = true;
             else if ((arg == "--samples" || arg == "--seed") && index + 1 < argc)
             {
                 const std::string_view input(argv[++index]);
@@ -451,10 +464,18 @@ int main(int argc, char** argv)
                 }
             }
             else
-                throw std::runtime_error("usage: AntPrefabAuthoringScale [--instances N] [--samples N] [--seed N] [--scratch DIRECTORY] [--output FILE] [--production] [--enforce-budgets]");
+                throw std::runtime_error("usage: AntPrefabAuthoringScale [--instances N] [--samples N] [--seed N] [--scratch DIRECTORY] [--output FILE] [--production | --transforms] [--enforce-budgets]");
         }
         Json::Array cases;
-        if (selected)
+        if (transforms)
+        {
+            if (selected)
+                cases.push_back(RunTransforms(scratch, *selected, samples, seed, withinBudgets));
+            else
+                for (const auto count : {1000u, 10000u})
+                    cases.push_back(RunTransforms(scratch, count, samples, seed, withinBudgets));
+        }
+        else if (selected)
             cases.push_back(Run(scratch, *selected, samples, seed, production, withinBudgets));
         else
             for (const auto count : scales)
@@ -462,14 +483,18 @@ int main(int argc, char** argv)
 
         auto report = Ant::Json::TryWrite(Json::FromObject({
             {"version", Json::FromInt64(2)},
-            {"benchmark", Json::FromString("PrefabAuthoringScale")},
+            {"benchmark", Json::FromString(transforms ? "SceneTransformScale" : "PrefabAuthoringScale")},
             {"configuration", Json::FromString(ANT_PREFAB_SCALE_CONFIGURATION)},
             {"revision", Json::FromString(ANT_PREFAB_SCALE_REVISION)},
             {"seed", Json::FromUInt64(seed)},
             {"sampleCount", Json::FromUInt64(samples)},
             {"withinBudgets", Json::FromBool(withinBudgets)},
-            {"timingScope", Json::FromString("Wall-clock per operation, after three warmups. Fixture restoration between repetitions excluded.")},
-            {"memoryScope", Json::FromString("Process lifetime high-water resident memory (Windows peak working set), including fixture creation and any earlier cases in the same process")},
+            {"timingScope", Json::FromString(transforms
+                ? "Wall-clock document commands after three warmups. Desired transform preparation excluded. Save and reopen after every ten samples and on the final sample."
+                : "Wall-clock per operation, after three warmups. Fixture restoration between repetitions excluded.")},
+            {"memoryScope", Json::FromString(transforms
+                ? "Undo history is measured separately from the process lifetime resident high-water mark; the latter includes fixture creation and earlier scene sizes."
+                : "Process lifetime high-water resident memory (Windows peak working set), including fixture creation and any earlier cases in the same process")},
             {"results", Json::FromArray(std::move(cases))},
         }), false);
         Check(report.HasValue(), "could not encode benchmark results");

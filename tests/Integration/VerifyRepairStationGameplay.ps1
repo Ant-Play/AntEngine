@@ -240,8 +240,8 @@ foreach ($hz in @(30, 60, 144)) {
 
 $finalSavePath = Join-Path $run 'save-60.json'
 $finalSave = Read-Json $finalSavePath
-Assert-Receipt ($finalSave.version -eq 2 -and $finalSave.scene -ceq $turbine.id -and $finalSave.state.completed) 'The runtime did not persist completion in save v2'
-$resume = Invoke-Runtime 'resume-v2' $sourceStage @('--resume', "--save=$finalSavePath", "--replay=$rest", '--render-hz=60')
+Assert-Receipt ($finalSave.version -eq 3 -and $finalSave.scene -ceq $turbine.id -and $finalSave.state.completed) 'The runtime did not persist completion in save v3'
+$resume = Invoke-Runtime 'resume-v3' $sourceStage @('--resume', "--save=$finalSavePath", "--replay=$rest", '--render-hz=60')
 Assert-Receipt ($resume.gameplay.restored -and $resume.activeScene -ceq $turbine.id) 'The new process did not restore the deferred scene'
 Assert-NearPosition $resume.gameplay.position $finalSave.position 0.02
 Assert-EventCount $resume 'CheckpointRestored' 1
@@ -262,7 +262,18 @@ Assert-Receipt ($migrated.gameplay.restored -and $migrated.activeScene -ceq $fin
 Assert-NearPosition $migrated.gameplay.position $legacyPosition 0.02
 Assert-EventCount $migrated 'DoorOpened' 0
 $upgraded = Read-Json $v1
-Assert-Receipt ($upgraded.version -eq 2 -and $upgraded.player -ceq $turbine.player -and $upgraded.state.completed) 'The next checkpoint did not write the migrated state as save v2'
+Assert-Receipt ($upgraded.version -eq 3 -and $upgraded.player -ceq $turbine.player -and $upgraded.state.completed) 'The next checkpoint did not write the migrated v1 state as save v3'
+
+$v2 = Join-Path $run 'save-v2.json'
+Write-Json $v2 ([ordered]@{
+    version = 2; scene = $finalSave.scene; player = $finalSave.player; position = $legacyPosition
+    yaw = $finalSave.yaw; pitch = $finalSave.pitch; state = $finalSave.state
+})
+$migratedV2 = Invoke-Runtime 'resume-v2' $sourceStage @('--resume', "--save=$v2", "--replay=$rest", '--render-hz=60')
+Assert-Receipt ($migratedV2.gameplay.restored -and $migratedV2.activeScene -ceq $finalSave.scene) 'Legacy save v2 migration failed outside the original process'
+Assert-NearPosition $migratedV2.gameplay.position $legacyPosition 0.02
+$upgradedV2 = Read-Json $v2
+Assert-Receipt ($upgradedV2.version -eq 3 -and $upgradedV2.player -ceq $turbine.player -and $upgradedV2.state.completed) 'The next checkpoint did not write the migrated v2 state as save v3'
 
 $unknownVersion = Join-Path $run 'save-unknown-version.json'
 Write-Json $unknownVersion ([ordered]@{ version = 99; scene = $finalSave.scene })

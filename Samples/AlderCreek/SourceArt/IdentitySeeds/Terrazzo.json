@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.Terrazzo-base",
+      "Id": "e17b3815-7e6b-40a5-b658-c984d8300084",
+      "Type": "Texture",
+      "File": "Terrazzo-base_e17b3815-7e6b-40a5-b658-c984d8300084.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.Terrazzo-normals",
+      "Id": "4fb708ce-5519-4fc6-a44a-da07dba39b46",
+      "Type": "Texture",
+      "File": "Terrazzo-normals_4fb708ce-5519-4fc6-a44a-da07dba39b46.anttex"
+    },
+    {
+      "Key": "mesh:alder.pavement.terrazzo",
+      "Id": "968c05c2-06d0-4e10-940b-3f0fab538294",
+      "Type": "StaticMesh",
+      "File": "Terrazzo_968c05c2-06d0-4e10-940b-3f0fab538294.antmesh"
+    },
+    {
+      "Key": "material:alder.material.terrazzo.|.mineral.composite",
+      "Id": "88676cd6-bf20-4639-9d21-51973b2e8be5",
+      "Type": "Material",
+      "File": "Terrazzo___mineral_composite_88676cd6-bf20-4639-9d21-51973b2e8be5.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.terrazzo.|.mineral.composite",
+      "Id": "ecc2bb23-4b52-41d2-94e2-5c95db54d21b",
+      "Type": "Texture",
+      "File": "Terrazzo___mineral_composite_ORM_ecc2bb23-4b52-41d2-94e2-5c95db54d21b.anttex"
+    }
+  ]
+}

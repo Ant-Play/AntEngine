@@ -10,6 +10,7 @@
 #include "World.h"
 
 #include <algorithm>
+#include <iterator>
 #include <map>
 #include <set>
 
@@ -19,6 +20,7 @@ namespace Ant::Editor::SceneEdits
     {
         using Ant::Reflection::PropertyValue;
         using Ant::Reflection::PropertyValueType;
+        using Ant::Serialization::PrefabInstance;
         using IdMap = std::map<SceneObjectId, SceneObjectId>;
 
         SceneObjectId FreshId()
@@ -164,8 +166,7 @@ namespace Ant::Editor::SceneEdits
     Ant::Status AddComponent(SceneDocument& document, SceneValidationServices services,
                              SceneObjectId owner, std::string_view typeName)
     {
-        if (Ant::Serialization::FindPrefabInstance(document, owner))
-            return Ant::Status::Failure("prefab instance component hierarchy is owned by its template");
+        auto* instance = Ant::Serialization::FindPrefabInstance(document, owner);
         auto* actor = FindActor(document, owner);
         if (!actor)
             return Ant::Status::Failure("component owner was not found");
@@ -176,47 +177,83 @@ namespace Ant::Editor::SceneEdits
         component.m_OwnerId = owner;
         if (IsSpatial(services, typeName))
         {
-            if (actor->m_RootComponentId.IsZero())
+            if (actor->m_RootComponentId.IsZero() && !instance)
                 actor->m_RootComponentId = component.m_Id;
-            else
+            else if (actor->m_RootComponentId.IsValid())
             {
                 component.m_ParentId = actor->m_RootComponentId;
                 component.m_SiblingOrder = ChildCount(*actor, component.m_ParentId);
             }
         }
         document.m_ComponentOrder.push_back(component.m_Id);
+        if (instance)
+            instance->m_LocalComponents.insert(component.m_Id);
         actor->m_Components.push_back(std::move(component));
         return Ant::Status::Success();
     }
 
-    Ant::Status DuplicateActor(SceneDocument& document, SceneObjectId id, SceneObjectId& selection)
+    Ant::Status DuplicateActors(SceneDocument& document, std::span<const SceneObjectId> ids,
+                                std::vector<SceneObjectId>& copies)
     {
-        const auto* source = FindActor(document, id);
-        if (!source)
-            return Ant::Status::Failure("Actor to duplicate was not found");
-        SceneActorRecord copy = *source;
-        IdMap ids;
-        AllocateIds(copy, ids);
-        RemapActor(copy, ids);
-        if (const auto* instance = Ant::Serialization::FindPrefabInstance(document, id))
+        if (ids.empty())
+            return Ant::Status::Failure("no actors were provided for duplication");
+        std::map<SceneObjectId, const SceneActorRecord*> byId;
+        for (const auto& actor : document.m_Actors)
+            byId.emplace(actor.m_Id, &actor);
+        std::map<SceneObjectId, const PrefabInstance*> instances;
+        for (const auto& instance : document.m_PrefabInstances)
+            instances.emplace(instance.m_Actor, &instance);
+
+        IdMap mapping;
+        std::vector<const SceneActorRecord*> sources;
+        sources.reserve(ids.size());
+        for (const auto id : ids)
         {
-            auto duplicate = *instance;
-            duplicate.m_Actor = copy.m_Id;
-            for (auto& [templateObject, sceneObject] : duplicate.m_Mapping)
-                sceneObject = Remap(sceneObject, ids);
-            document.m_PrefabInstances.push_back(std::move(duplicate));
+            const auto actor = byId.find(id);
+            if (actor == byId.end() || mapping.contains(id))
+                return Ant::Status::Failure("each duplicate target must be a distinct authored Actor");
+            sources.push_back(actor->second);
+            AllocateIds(*actor->second, mapping);
         }
-        else
+
+        std::vector<SceneActorRecord> actors;
+        std::vector<PrefabInstance> prefabs;
+        std::vector<SceneObjectId> components;
+        actors.reserve(sources.size());
+        copies.reserve(sources.size());
+        for (const auto component : document.m_ComponentOrder)
+            if (const auto found = mapping.find(component); found != mapping.end())
+                components.push_back(found->second);
+        for (const auto* source : sources)
         {
-            copy.m_Label += " Copy";
-            for (auto& property : copy.m_Properties)
-                if (property.m_Name == "DebugLabel")
-                    property.m_Value = PropertyValue::FromString(property.m_Value.AsString() + " Copy");
+            auto copy = *source;
+            RemapActor(copy, mapping);
+            if (const auto instance = instances.find(source->m_Id); instance != instances.end())
+            {
+                auto duplicate = *instance->second;
+                duplicate.m_Actor = copy.m_Id;
+                for (auto& [templateObject, sceneObject] : duplicate.m_Mapping)
+                    sceneObject = Remap(sceneObject, mapping);
+                duplicate.m_LocalComponents.clear();
+                for (const auto local : instance->second->m_LocalComponents)
+                    duplicate.m_LocalComponents.insert(Remap(local, mapping));
+                prefabs.push_back(std::move(duplicate));
+            }
+            else
+            {
+                copy.m_Label += " Copy";
+                for (auto& property : copy.m_Properties)
+                    if (property.m_Name == "DebugLabel")
+                        property.m_Value = PropertyValue::FromString(property.m_Value.AsString() + " Copy");
+            }
+            copies.push_back(copy.m_Id);
+            actors.push_back(std::move(copy));
         }
-        for (const auto& component : copy.m_Components)
-            document.m_ComponentOrder.push_back(component.m_Id);
-        selection = copy.m_Id;
-        document.m_Actors.push_back(std::move(copy));
+        document.m_Actors.insert(document.m_Actors.end(), std::make_move_iterator(actors.begin()),
+                                std::make_move_iterator(actors.end()));
+        document.m_PrefabInstances.insert(document.m_PrefabInstances.end(), std::make_move_iterator(prefabs.begin()),
+                                         std::make_move_iterator(prefabs.end()));
+        document.m_ComponentOrder.insert(document.m_ComponentOrder.end(), components.begin(), components.end());
         return Ant::Status::Success();
     }
 
@@ -275,6 +312,8 @@ namespace Ant::Editor::SceneEdits
             if (!component)
                 return Ant::Status::Failure("Component to remove was not found");
             auto* owner = FindActor(document, component->m_OwnerId);
+            if (auto* instance = Ant::Serialization::FindPrefabInstance(document, owner->m_Id))
+                instance->m_LocalComponents.erase(id);
             auto parent = component->m_ParentId;
             const auto previousOrder = component->m_SiblingOrder;
             std::erase_if(owner->m_Components, [&](const auto& item) { return item.m_Id == id; });
@@ -357,6 +396,7 @@ namespace Ant::Editor::SceneEdits
 
     void Fork(SceneDocument& document, SceneObjectId& selection)
     {
+        document.m_LegacyGameplayBindingDigest.clear();
         IdMap ids;
         for (const auto& actor : document.m_Actors)
             AllocateIds(actor, ids);
@@ -369,6 +409,10 @@ namespace Ant::Editor::SceneEdits
             instance.m_Actor = Remap(instance.m_Actor, ids);
             for (auto& [templateObject, sceneObject] : instance.m_Mapping)
                 sceneObject = Remap(sceneObject, ids);
+            std::set<SceneObjectId> local;
+            for (const auto component : instance.m_LocalComponents)
+                local.insert(Remap(component, ids));
+            instance.m_LocalComponents.swap(local);
         }
         selection = Remap(selection, ids);
         document.m_SceneId = Ant::Guid::NewGuid();

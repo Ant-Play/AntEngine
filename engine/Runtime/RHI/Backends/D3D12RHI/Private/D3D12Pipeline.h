@@ -16,6 +16,7 @@ namespace Ant::D3D12
     {
         PackedStaticMesh,
         PackedSkinnedMesh,
+        PackedInstancedMesh,
     };
 
     struct D3D12MeshPipelineKey
@@ -29,11 +30,25 @@ namespace Ant::D3D12
         D3D12_CULL_MODE m_CullMode = D3D12_CULL_MODE_BACK;
         D3D12MeshVertexLayout m_VertexLayout = D3D12MeshVertexLayout::PackedStaticMesh;
         bool m_bBlendEnabled = false;
+        bool m_bVirtualTexture = false;
+        bool m_bEarlyVirtualTextureDepth = false;
+        bool m_bStandardSurface = false;
+        bool m_bSurfaceTargets = false;
+        bool m_bSurfaceResolve = false;
+        bool m_bCountFragments = false;
 
         friend constexpr bool operator==(
             const D3D12MeshPipelineKey&,
             const D3D12MeshPipelineKey&) noexcept = default;
     };
+
+    [[nodiscard]] constexpr bool CanUseEarlyVirtualTextureDepth(
+        const D3D12MeshPipelineKey& key, bool alphaMasked, bool enabled) noexcept
+    {
+        return enabled && key.m_bVirtualTexture && key.m_bTextured && key.m_bDepthEnabled &&
+            (key.m_bDepthWriteEnabled || key.m_DepthFunc == D3D12_COMPARISON_FUNC_EQUAL) &&
+            !key.m_bBlendEnabled && !alphaMasked;
+    }
 
     struct D3D12MeshPipelineKeyHash
     {
@@ -46,8 +61,12 @@ namespace Ant::D3D12
     class D3D12MeshPipeline final
     {
     public:
-        D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key);
+        [[nodiscard]] bool Matches(const D3D12MeshPipelineKey& key) const noexcept { return key == m_Key; }
+        D3D12MeshPipeline(ID3D12Device* device, const D3D12MeshPipelineKey& key,
+            D3D12PipelineCreationContext context = {});
 
+        void Resolve(ID3D12GraphicsCommandList&, const Ant::RHI::ViewportDesc&, const D3D12MeshUniformGpuBindings&,
+            D3D12_GPU_DESCRIPTOR_HANDLE lighting, D3D12_GPU_DESCRIPTOR_HANDLE surfaces, D3D12_GPU_VIRTUAL_ADDRESS materials) const;
         void DrawMesh(
             ID3D12GraphicsCommandList* commandList,
             const Ant::RHI::ViewportDesc& viewportDesc,
@@ -58,7 +77,9 @@ namespace Ant::D3D12
             const D3D12Buffer& indexBuffer,
             D3D12_GPU_DESCRIPTOR_HANDLE materialTextures,
             D3D12_GPU_DESCRIPTOR_HANDLE shadowMap,
-            D3D12_GPU_DESCRIPTOR_HANDLE materialSampler) const;
+            D3D12_GPU_DESCRIPTOR_HANDLE materialSampler,
+            ID3D12CommandSignature* indirectSignature, ID3D12Resource* indirectArguments,
+            std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const;
 
     private:
         D3D12MeshPipelineKey m_Key;
@@ -69,7 +90,8 @@ namespace Ant::D3D12
     class D3D12TonemapPipeline final
     {
     public:
-        D3D12TonemapPipeline(ID3D12Device* device, DXGI_FORMAT format);
+        D3D12TonemapPipeline(ID3D12Device* device, DXGI_FORMAT format,
+            D3D12PipelineCreationContext context = {});
         void Draw(ID3D12GraphicsCommandList& commands, const Ant::RHI::ViewportDesc& viewport,
                   D3D12_GPU_DESCRIPTOR_HANDLE sceneColor, const std::array<float, 4>& constants) const;
 

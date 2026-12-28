@@ -6,10 +6,192 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <stdexcept>
+#include <vector>
+
+TEST_CASE("D3D12 uploads an HDR mip chain larger than an upload page without truncating rows",
+    "[RHI][D3D12][Texture][UploadPressure][Validation]")
+{
+    using namespace Ant::RHI;
+    using namespace Ant::D3D12;
+    auto device = CreateD3D12Device({.m_bRequireValidation = true});
+    auto& queue = dynamic_cast<D3D12CommandQueue&>(device->GetGraphicsQueue());
+    constexpr std::uint32_t levels = 5;
+    // Larger than 128 MiB even before the tail. The first row of each slice
+    // has a different non-trivial pattern, including a non-aligned source pitch.
+    const TextureDesc desc{.m_Width = 2049, .m_Height = 8193, .m_Format = Format::R16G16B16A16Float,
+        .m_Usage = TextureUsage::ShaderResource, .m_DebugName = "OversizedHDR", .m_MipLevels = levels};
+    std::array<TextureSubresourceData, levels> inputs;
+    std::array<std::vector<std::uint8_t>, levels> pixels;
+    for (std::uint32_t m = 0; m < levels; ++m)
+    {
+        const auto bytes = (desc.m_Width >> m) * 8u;
+        const auto height = desc.m_Height >> m;
+        const auto pitch = bytes + 13u;
+        auto& p = pixels[m];
+        p.resize(pitch * height, 0x9a);
+        for (std::uint32_t y = 0; y < height; ++y)
+        {
+            auto* row = p.data() + y * pitch;
+            std::memset(row, static_cast<int>((y * 19u + m) & 255u), bytes);
+            std::memcpy(row, &y, sizeof(y));
+            std::memcpy(row + bytes - sizeof(y), &y, sizeof(y));
+        }
+        inputs[m] = {p.data(), p.size(), pitch};
+    }
+    const auto start = queue.GetLastSubmittedFenceValue();
+    const TextureInitialData initial{.m_Subresources = inputs};
+    auto texture = device->CreateTexture(desc, &initial);
+    REQUIRE(texture);
+    const auto dependency = texture->GetUploadDependency();
+    CHECK(dependency.m_Queue == &queue);
+    CHECK(dependency.m_FenceValue == queue.GetLastSubmittedFenceValue());
+    CHECK(dependency.m_FenceValue > start + 1);
+    CHECK(queue.GetUploadPageCount() <= D3D12UploadPages::MaxPages);
+    auto& native = dynamic_cast<D3D12Texture&>(*texture);
+    for (std::uint32_t m = 0; m < levels; ++m)
+    {
+        CAPTURE(m);
+        REQUIRE(texture->GetMipAccess(m) == ResourceAccess::ShaderResource);
+        const auto copy = native.ReadbackPixels(m);
+        REQUIRE(copy.m_Height == desc.m_Height >> m);
+        REQUIRE(copy.m_Width == desc.m_Width >> m);
+        for (unsigned y = 0; y < copy.m_Height; ++y)
+        {
+            REQUIRE(std::memcmp(copy.m_Pixels.data() + y * copy.m_RowPitchInBytes,
+                pixels[m].data() + y * inputs[m].m_RowPitchInBytes, copy.m_Width * 8u) == 0);
+        }
+    }
+    CHECK(device->CheckValidationErrors());
+}
+
+TEST_CASE("D3D12 streams an exact mip chain under a bounded staging allocation", "[RHI][D3D12][Texture][StreamedUpload][Validation]")
+{
+    using namespace Ant::RHI;
+    auto device = Ant::D3D12::CreateD3D12Device({.m_bRequireValidation = true});
+    auto& queue = device->GetGraphicsQueue();
+    auto& nativeQueue = dynamic_cast<Ant::D3D12::D3D12CommandQueue&>(queue);
+    const auto format = GENERATE(Format::R8G8B8A8Unorm, Format::R8G8B8A8Srgb, Format::R16G16B16A16Float);
+    constexpr std::uint32_t MipLevels = 6;
+    const TextureDesc desc{.m_Width = 137, .m_Height = 73, .m_Format = format,
+        .m_Usage = TextureUsage::ShaderResource, .m_DebugName = "StreamedMipReadback", .m_MipLevels = MipLevels};
+    const auto pixelBytes = GetFormatInfo(format).m_BytesPerPixel;
+    std::array<std::vector<std::uint8_t>, MipLevels> source;
+    std::array<std::uint32_t, MipLevels> pitches;
+    std::uint64_t expectedBytes = 0;
+    for (std::uint32_t mip = 0; mip < MipLevels; ++mip)
+    {
+        const auto width = desc.m_Width >> mip;
+        const auto height = desc.m_Height >> mip;
+        const auto rowBytes = width * pixelBytes;
+        pitches[mip] = rowBytes + 13;
+        source[mip].resize(pitches[mip] * height, 0xe7);
+        for (std::uint32_t y = 0; y < height; ++y)
+            for (std::uint32_t i = 0; i < rowBytes; ++i)
+                source[mip][y * pitches[mip] + i] = static_cast<std::uint8_t>(17 * mip + 23 * y + i * 3 + i / 5);
+        expectedBytes += rowBytes * height;
+    }
+
+    const auto previousFence = nativeQueue.GetLastSubmittedFenceValue();
+    auto upload = [&] {
+        std::array<TextureSubresourceData, MipLevels> inputs;
+        for (std::uint32_t mip = 0; mip < MipLevels; ++mip)
+            inputs[mip] = {source[mip].data(), source[mip].size(), pitches[mip]};
+        return device->BeginStreamedTextureUpload(desc, {.m_Subresources = inputs});
+    }();
+    REQUIRE(upload);
+    CHECK(nativeQueue.GetLastSubmittedFenceValue() == previousFence);
+    CHECK_FALSE(upload->TakeTexture());
+    CHECK(upload->Advance(pixelBytes - 1).m_StagingBytes == 0);
+
+    std::uint64_t transferredBytes = 0;
+    Ant::UniquePtr<IRHITexture> texture;
+    for (std::uint32_t step = 0; step < 256 && !texture; ++step)
+    {
+        // First split in X, then exercise padded multi-row and multi-mip footprints.
+        const std::uint64_t budget = step == 0 ? 137 : 4093;
+        const auto copied = upload->Advance(budget);
+        REQUIRE(copied.m_PayloadBytes > 0);
+        CHECK(copied.m_PayloadBytes <= copied.m_StagingBytes);
+        CHECK(copied.m_StagingBytes <= budget);
+        transferredBytes += copied.m_PayloadBytes;
+        texture = upload->TakeTexture();
+        if (!texture)
+            CHECK(transferredBytes < expectedBytes);
+    }
+    REQUIRE(texture);
+    CHECK(transferredBytes == expectedBytes);
+    CHECK(texture->GetUploadDependency().m_Queue == &queue);
+    CHECK(texture->GetUploadDependency().m_FenceValue > previousFence);
+    CHECK(upload->Advance(4093).m_StagingBytes == 0);
+    CHECK_FALSE(upload->TakeTexture());
+
+    auto& nativeTexture = dynamic_cast<Ant::D3D12::D3D12Texture&>(*texture);
+    for (std::uint32_t mip = 0; mip < MipLevels; ++mip)
+    {
+        CAPTURE(mip);
+        CHECK(texture->GetMipAccess(mip) == ResourceAccess::ShaderResource);
+        const auto actual = nativeTexture.ReadbackPixels(mip);
+        REQUIRE(actual.m_Width == desc.m_Width >> mip);
+        REQUIRE(actual.m_Height == desc.m_Height >> mip);
+        for (std::uint32_t y = 0; y < actual.m_Height; ++y)
+        {
+            CAPTURE(y);
+            CHECK(std::memcmp(actual.m_Pixels.data() + y * actual.m_RowPitchInBytes,
+                source[mip].data() + y * pitches[mip], actual.m_Width * pixelBytes) == 0);
+        }
+    }
+    CHECK(device->CheckValidationErrors());
+}
+
+TEST_CASE("D3D12 cancels partial texture copies while their graphics fence is pending", "[RHI][D3D12][Texture][StreamedUpload][Validation]")
+{
+    using namespace Ant::D3D12;
+    using namespace Ant::RHI;
+    auto device = CreateD3D12Device({.m_bRequireValidation = true});
+    auto& nativeDevice = dynamic_cast<D3D12Device&>(*device);
+    auto& queue = dynamic_cast<D3D12CommandQueue&>(device->GetGraphicsQueue());
+    struct GraphicsGate
+    {
+        ComPtr<ID3D12Fence> m_Fence;
+        ~GraphicsGate() { if (m_Fence) (void)m_Fence->Signal(1); }
+    } gate;
+    REQUIRE(SUCCEEDED(nativeDevice.GetNativeDevice()->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&gate.m_Fence))));
+    REQUIRE(SUCCEEDED(queue.GetNativeQueue()->Wait(gate.m_Fence.Get(), 1)));
+
+    const TextureDesc desc{.m_Width = 512, .m_Height = 32, .m_Format = Format::R8G8B8A8Unorm,
+        .m_Usage = TextureUsage::ShaderResource, .m_DebugName = "CancelStreamedTexture"};
+    std::vector<std::uint8_t> bytes(512 * 32 * 4, 0x39);
+    const TextureInitialData initial{.m_Data = bytes.data(), .m_SizeInBytes = bytes.size(), .m_RowPitchInBytes = 512 * 4};
+    auto canceled = device->BeginStreamedTextureUpload(desc, initial);
+    REQUIRE(canceled);
+    CHECK(canceled->Advance(4096).m_PayloadBytes == 4096);
+    CHECK_FALSE(canceled->TakeTexture());
+    CHECK(queue.GetCompletedFenceValue() < queue.GetLastSubmittedFenceValue());
+    const auto pending = queue.GetPendingDeletionCount();
+    canceled.reset();
+    CHECK(queue.GetPendingDeletionCount() == pending + 1);
+
+    REQUIRE(SUCCEEDED(gate.m_Fence->Signal(1)));
+    queue.WaitForIdle();
+    CHECK(queue.GetPendingDeletionCount() == 0);
+
+    // The next job gets a clean destination and can upload different data to every texel.
+    std::ranges::fill(bytes, 0x6f);
+    auto retry = device->BeginStreamedTextureUpload(desc, initial);
+    REQUIRE(retry);
+    CHECK(retry->Advance(bytes.size()).m_PayloadBytes == bytes.size());
+    auto texture = retry->TakeTexture();
+    REQUIRE(texture);
+    const auto actual = ReadbackTexturePixels(*texture);
+    CHECK(actual.m_Pixels == bytes);
+    CHECK(device->CheckValidationErrors());
+}
 
 TEST_CASE("D3D12 shader resource views can populate another shader-visible descriptor under validation", "[RHI][D3D12][Texture][Validation]")
 {
@@ -451,4 +633,49 @@ TEST_CASE("D3D12 material texture slots accept point filtering and require share
     commandList->End();
     device->GetGraphicsQueue().Execute(*commandList);
     device->GetGraphicsQueue().WaitForIdle();
+}
+
+TEST_CASE("D3D12 native resource release waits for its fence and drains on idle",
+    "[RHI][D3D12][Lifetime][Validation]")
+{
+    using namespace Ant::RHI;
+    using namespace Ant::D3D12;
+    auto device = CreateD3D12Device({.m_bRequireValidation = true});
+    auto& native = dynamic_cast<D3D12Device&>(*device);
+    auto& queue = dynamic_cast<D3D12CommandQueue&>(device->GetGraphicsQueue());
+    device->GetGraphicsQueue().WaitForIdle();
+    constexpr std::uint32_t resources = 64;
+    auto commands = device->CreateCommandList();
+    for (unsigned repeat = 0; repeat < 3; ++repeat)
+    {
+        std::vector<Ant::UniquePtr<IRHIBuffer>> buffers;
+        for (unsigned i = 0; i < resources; ++i)
+            buffers.push_back(device->CreateBuffer({4096, BufferUsage::Storage, "RHI.ReleaseGate"}));
+        struct Gate
+        {
+            ComPtr<ID3D12Fence> m_Fence;
+            ~Gate() { if (m_Fence) (void)m_Fence->Signal(1); }
+        } gate;
+        REQUIRE(SUCCEEDED(native.GetNativeDevice()->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&gate.m_Fence))));
+        const auto before = queue.GetResourceReleaseStats();
+        commands->Begin();
+        commands->End();
+        REQUIRE(SUCCEEDED(queue.GetNativeQueue()->Wait(gate.m_Fence.Get(), 1)));
+        const auto fence = queue.Execute(*commands);
+        REQUIRE(queue.GetCompletedFenceValue() < fence);
+        buffers.clear();
+        queue.RetireCompletedResources();
+        CHECK(queue.GetPendingDeletionCount() == resources);
+        CHECK(queue.GetResourceReleaseStats().m_Dispatched == before.m_Dispatched);
+        CHECK(queue.GetResourceReleaseStats().m_Inline == before.m_Inline);
+
+        REQUIRE(SUCCEEDED(gate.m_Fence->Signal(1)));
+        queue.WaitForIdle();
+        const auto after = queue.GetResourceReleaseStats();
+        CHECK(after.m_Dispatched == after.m_Completed);
+        CHECK(after.m_Completed + after.m_Inline == before.m_Completed + before.m_Inline + resources);
+        CHECK(after.m_PeakBatch >= resources);
+        CHECK(queue.GetPendingDeletionCount() == 0);
+    }
+    CHECK(device->CheckValidationErrors());
 }

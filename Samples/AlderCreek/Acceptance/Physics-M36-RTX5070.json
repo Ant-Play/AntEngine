@@ -1,0 +1,1353 @@
+{
+  "manifest": "a6abaf07396aa92b0c28fd9da9f4eb64efcf7ea19eb6d13b4d8c76971ac8af10",
+  "backend": "d3d12",
+  "cargo": {
+    "steps": 16,
+    "before": {
+      "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+      "kinematic": false,
+      "position": [
+        14.073515241335306,
+        5.436953366776226,
+        1.1992440056767129
+      ],
+      "resident": true,
+      "rotation": [
+        0.00015379273764233546,
+        0.017934135170512313,
+        0.0002162178168655545,
+        0.9998391352579351
+      ],
+      "sleeping": false,
+      "velocity": [
+        1.4038585424423218,
+        -0.002382306382060051,
+        0.5181832909584045
+      ]
+    },
+    "restored": {
+      "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+      "kinematic": false,
+      "position": [
+        14.66116777292923,
+        5.452005651124676,
+        0.8199998429897807
+      ],
+      "resident": true,
+      "rotation": [
+        0.0008324584910027735,
+        0.7071066487156001,
+        -0.0008325988878806665,
+        0.707105933459864
+      ],
+      "sleeping": false,
+      "velocity": [
+        -1.738666099981856e-09,
+        -9.683276402938645e-11,
+        4.070991751643489e-16
+      ]
+    }
+  },
+  "ride": {
+    "steps": 252,
+    "checks": {
+      "30": {
+        "playerMeters": 0.0,
+        "maxBodyError": 0.0,
+        "events": [
+          [
+            "TriggerEnter",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            16
+          ],
+          [
+            "BodyPushed",
+            "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+            193
+          ],
+          [
+            "TriggerLeave",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            232
+          ]
+        ]
+      },
+      "60": {
+        "playerMeters": 0.0,
+        "maxBodyError": 0.0,
+        "events": [
+          [
+            "TriggerEnter",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            16
+          ],
+          [
+            "BodyPushed",
+            "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+            193
+          ],
+          [
+            "TriggerLeave",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            232
+          ]
+        ]
+      },
+      "120": {
+        "playerMeters": 0.0,
+        "maxBodyError": 0.0,
+        "events": [
+          [
+            "TriggerEnter",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            16
+          ],
+          [
+            "BodyPushed",
+            "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+            193
+          ],
+          [
+            "TriggerLeave",
+            "51773d98-95f8-4a4f-b88f-555d1211408b",
+            232
+          ]
+        ]
+      }
+    },
+    "walk": [
+      {
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "blockingSteps": 1,
+        "checkpointRestored": true,
+        "checkpointSaved": false,
+        "elapsedMs": 10237.2973,
+        "endStep": 34,
+        "events": [
+          {
+            "name": "CheckpointRestored",
+            "step": 0,
+            "subject": "7f599580-61b1-4389-a73f-45492cffa182",
+            "value": ""
+          }
+        ],
+        "feet": [
+          13.743741384121638,
+          6.73,
+          0.16615770916397749
+        ],
+        "fromFeet": [
+          12.45,
+          6.73,
+          0.022
+        ],
+        "goalFeet": [
+          13.82,
+          6.73,
+          0.195
+        ],
+        "grounded": true,
+        "horizontalTravelMeters": 1.2937413841216383,
+        "interactPressed": false,
+        "interactionActor": "",
+        "lastBlocker": "Produce / freight lift (51773d98-95f8-4a4f-b88f-555d1211408b)",
+        "lastBlockingNormal": [
+          -0.8607490281416709,
+          0.0,
+          0.509029577287184
+        ],
+        "name": "Board the lift",
+        "passed": true,
+        "pitch": 0.0,
+        "regionWaitMs": 0.0,
+        "regionWaitSteps": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "simulationSeconds": 0.5666666666666667,
+        "startStep": 0,
+        "status": "arrived",
+        "stepUps": 1,
+        "streamBlockingWaitUs": 0,
+        "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+        "supportDelta": [
+          0.0,
+          0.0,
+          0.0014299829490482807
+        ],
+        "velocity": [
+          2.2833333333333172,
+          0.0,
+          0.08579897694289018
+        ],
+        "yaw": 0.0
+      },
+      {
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "blockingSteps": 0,
+        "checkpointRestored": true,
+        "checkpointSaved": false,
+        "elapsedMs": 2310.5776,
+        "endStep": 182,
+        "events": [],
+        "feet": [
+          13.843741384121637,
+          6.73,
+          0.5358422991907137
+        ],
+        "fromFeet": [
+          13.743741384121638,
+          6.73,
+          0.16615770916397749
+        ],
+        "goalFeet": [
+          13.82,
+          6.73,
+          0.551
+        ],
+        "grounded": true,
+        "horizontalTravelMeters": 0.09999999999999964,
+        "interactPressed": false,
+        "interactionActor": "",
+        "lastBlocker": "",
+        "lastBlockingNormal": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "Ride to the landing",
+        "passed": true,
+        "pitch": 0.0,
+        "regionWaitMs": 0.0,
+        "regionWaitSteps": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "simulationSeconds": 2.466666666666667,
+        "startStep": 34,
+        "status": "arrived",
+        "stepUps": 0,
+        "streamBlockingWaitUs": 0,
+        "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+        "supportDelta": [
+          0.0,
+          0.0,
+          0.001469083596020937
+        ],
+        "velocity": [
+          0.0,
+          0.0,
+          0.08814501576126288
+        ],
+        "yaw": 0.0
+      },
+      {
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "blockingSteps": 0,
+        "checkpointRestored": true,
+        "checkpointSaved": false,
+        "elapsedMs": 154.0001,
+        "endStep": 193,
+        "events": [
+          {
+            "name": "BodyPushed",
+            "step": 193,
+            "subject": "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+            "value": ""
+          }
+        ],
+        "feet": [
+          14.063741384121634,
+          6.73,
+          0.5493591879116283
+        ],
+        "fromFeet": [
+          13.843741384121637,
+          6.73,
+          0.5358422991907137
+        ],
+        "goalFeet": [
+          14.08,
+          6.73,
+          0.55
+        ],
+        "grounded": true,
+        "horizontalTravelMeters": 0.2199999999999971,
+        "interactPressed": true,
+        "interactionActor": "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+        "lastBlocker": "",
+        "lastBlockingNormal": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "Swing the gate",
+        "passed": true,
+        "pitch": -50.4,
+        "regionWaitMs": 0.0,
+        "regionWaitSteps": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "simulationSeconds": 0.18333333333333332,
+        "startStep": 182,
+        "status": "arrived",
+        "stepUps": 0,
+        "streamBlockingWaitUs": 0,
+        "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+        "supportDelta": [
+          0.0,
+          0.0,
+          0.0010237322421744466
+        ],
+        "velocity": [
+          0.3666666666666174,
+          0.0,
+          0.061423934530460134
+        ],
+        "yaw": -1.7999999999999998
+      },
+      {
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "blockingSteps": 0,
+        "checkpointRestored": true,
+        "checkpointSaved": false,
+        "elapsedMs": 2251.7118,
+        "endStep": 252,
+        "events": [],
+        "feet": [
+          12.428830765842726,
+          6.729980682360706,
+          0.020999999999999998
+        ],
+        "fromFeet": [
+          14.063741384121634,
+          6.73,
+          0.5493591879116283
+        ],
+        "goalFeet": [
+          12.48,
+          6.73,
+          0.022
+        ],
+        "grounded": true,
+        "horizontalTravelMeters": 1.635175198291341,
+        "interactPressed": false,
+        "interactionActor": "",
+        "lastBlocker": "",
+        "lastBlockingNormal": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "name": "Leave the lift",
+        "passed": true,
+        "pitch": 8.881784197001252e-16,
+        "regionWaitMs": 0.0,
+        "regionWaitSteps": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "simulationSeconds": 0.9833333333333333,
+        "startStep": 193,
+        "status": "arrived",
+        "stepUps": 0,
+        "streamBlockingWaitUs": 0,
+        "support": "ed8e1ed1-259f-479e-879b-f4eeb3cdc712",
+        "supportDelta": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "velocity": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "yaw": 179.88
+      }
+    ]
+  },
+  "drop": {
+    "apple bin 2": {
+      "state": {
+        "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+        "kinematic": false,
+        "position": [
+          11.479999115643594,
+          6.730051295463074,
+          0.21577893298332881
+        ],
+        "resident": true,
+        "rotation": [
+          -4.709214406431194e-06,
+          -1.8568616715478415e-05,
+          2.397888055164242e-05,
+          0.9999999995290216
+        ],
+        "sleeping": true,
+        "velocity": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "heightErrorMeters": 0.014221067016671179
+    },
+    "apple bin 3": {
+      "state": {
+        "id": "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+        "kinematic": false,
+        "position": [
+          14.679868638658379,
+          8.88983505328317,
+          -0.03000016010500626
+        ],
+        "resident": true,
+        "rotation": [
+          -1.5988017965222306e-08,
+          -1.9356256974582976e-07,
+          8.323629270577176e-05,
+          0.999999996535841
+        ],
+        "sleeping": true,
+        "velocity": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "heightErrorMeters": 1.6010500625274204e-07
+    }
+  },
+  "circuit": {
+    "waypoints": 59,
+    "steps": 5192,
+    "physics": {
+      "bodies": [
+        {
+          "id": "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+          "kinematic": false,
+          "position": [
+            15.119999974472917,
+            4.625000379142747,
+            0.7699996670949691
+          ],
+          "resident": true,
+          "rotation": [
+            1.3011644739432584e-07,
+            4.896250516138662e-07,
+            -4.753906637232593e-07,
+            0.9999999999997586
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "20ae86d6-1424-4481-99c4-cf906120b90f",
+          "kinematic": false,
+          "position": [
+            14.992,
+            6.700000095434522,
+            1.0199973001667104
+          ],
+          "resident": true,
+          "rotation": [
+            2.3453787889529012e-06,
+            0.0,
+            0.0,
+            0.9999999999972498
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "22a7d420-e0ae-4378-b556-b8029b0c25ca",
+          "kinematic": false,
+          "position": [
+            14.050035349407478,
+            5.444990196683193,
+            0.7699970146842741
+          ],
+          "resident": true,
+          "rotation": [
+            -4.716527655478159e-06,
+            -2.508541854204192e-07,
+            2.548701786472193e-06,
+            0.9999999999855977
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "89263788-1b7e-4d78-9ee0-cfa07fd7e89a",
+          "kinematic": true,
+          "position": [
+            13.985,
+            6.73,
+            0.47766298659661677
+          ],
+          "resident": true,
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "sleeping": false,
+          "velocity": [
+            0.0,
+            0.0,
+            0.08343453705310822
+          ]
+        },
+        {
+          "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+          "kinematic": false,
+          "position": [
+            14.050061640843934,
+            5.4369846214219795,
+            1.189961740445165
+          ],
+          "resident": true,
+          "rotation": [
+            -5.612838776490999e-06,
+            6.186731752260423e-06,
+            8.06711159330181e-06,
+            0.999999999932571
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "grounded": true,
+      "indexBuilds": 8248,
+      "indexedQueries": 30915,
+      "shapesTested": 46468,
+      "supportDelta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.009564376331461233,
+        2.2833133017211082,
+        0.0
+      ]
+    },
+    "restoreSteps": 2566,
+    "hill": {
+      "bodies": [
+        {
+          "id": "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+          "kinematic": false,
+          "position": [
+            15.119999974472917,
+            4.625000379142747,
+            0.7699996670949691
+          ],
+          "resident": false,
+          "rotation": [
+            1.3011644739432584e-07,
+            4.896250516138662e-07,
+            -4.753906637232593e-07,
+            0.9999999999997586
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "20ae86d6-1424-4481-99c4-cf906120b90f",
+          "kinematic": false,
+          "position": [
+            14.992,
+            6.700000095434522,
+            1.0199973001667104
+          ],
+          "resident": false,
+          "rotation": [
+            2.3453787889529012e-06,
+            0.0,
+            0.0,
+            0.9999999999972498
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "22a7d420-e0ae-4378-b556-b8029b0c25ca",
+          "kinematic": false,
+          "position": [
+            14.050035349407478,
+            5.444990196683193,
+            0.7699970146842741
+          ],
+          "resident": false,
+          "rotation": [
+            -4.716527655478159e-06,
+            -2.508541854204192e-07,
+            2.548701786472193e-06,
+            0.9999999999855977
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "89263788-1b7e-4d78-9ee0-cfa07fd7e89a",
+          "kinematic": true,
+          "position": [
+            13.985,
+            6.73,
+            0.4296070106884873
+          ],
+          "resident": false,
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "sleeping": false,
+          "velocity": [
+            0.0,
+            0.0,
+            -0.13600878417491913
+          ]
+        },
+        {
+          "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+          "kinematic": false,
+          "position": [
+            14.050061640843934,
+            5.4369846214219795,
+            1.189961740445165
+          ],
+          "resident": false,
+          "rotation": [
+            -5.612838776490999e-06,
+            6.186731752260423e-06,
+            8.06711159330181e-06,
+            0.999999999932571
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "grounded": true,
+      "indexBuilds": 2,
+      "indexedQueries": 48,
+      "shapesTested": 84,
+      "supportDelta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "returning": {
+      "bodies": [
+        {
+          "id": "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+          "kinematic": false,
+          "position": [
+            15.119999974472917,
+            4.625000379142747,
+            0.7699996670949691
+          ],
+          "resident": true,
+          "rotation": [
+            1.3011644739432584e-07,
+            4.896250516138662e-07,
+            -4.753906637232593e-07,
+            0.9999999999997586
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "20ae86d6-1424-4481-99c4-cf906120b90f",
+          "kinematic": false,
+          "position": [
+            14.992,
+            6.700000095434522,
+            1.0199973001667104
+          ],
+          "resident": true,
+          "rotation": [
+            2.3453787889529012e-06,
+            0.0,
+            0.0,
+            0.9999999999972498
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "22a7d420-e0ae-4378-b556-b8029b0c25ca",
+          "kinematic": false,
+          "position": [
+            14.050035349407478,
+            5.444990196683193,
+            0.7699970146842741
+          ],
+          "resident": true,
+          "rotation": [
+            -4.716527655478159e-06,
+            -2.508541854204192e-07,
+            2.548701786472193e-06,
+            0.9999999999855977
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        {
+          "id": "89263788-1b7e-4d78-9ee0-cfa07fd7e89a",
+          "kinematic": true,
+          "position": [
+            13.985,
+            6.73,
+            0.47766298659661677
+          ],
+          "resident": true,
+          "rotation": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ],
+          "sleeping": false,
+          "velocity": [
+            0.0,
+            0.0,
+            0.08343453705310822
+          ]
+        },
+        {
+          "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+          "kinematic": false,
+          "position": [
+            14.050061640843934,
+            5.4369846214219795,
+            1.189961740445165
+          ],
+          "resident": true,
+          "rotation": [
+            -5.612838776490999e-06,
+            6.186731752260423e-06,
+            8.06711159330181e-06,
+            0.999999999932571
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      ],
+      "grounded": true,
+      "indexBuilds": 3650,
+      "indexedQueries": 14859,
+      "shapesTested": 21491,
+      "supportDelta": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "velocity": [
+        0.009564376331461233,
+        2.2833133017211082,
+        0.0
+      ]
+    }
+  },
+  "runtime": "b2d4892d32622e9c067fc2e13cce71bef8c4748d95a40b83494b6c24a311b64e",
+  "shaders": "f0384dc5a7f9235332664845b0c636883759553a53607c106666ce5f1069763c",
+  "scene": "5a53cd8ddfd1cc06f8c03208cf804bab46c36da4b4f06382f0e9df96c48dc51a",
+  "inputHashes": {
+    "cargo": "078dfd5f9c3285a161cd4eee78999778fb684b43be11d29fc281a96d22e9280f",
+    "ride": "ad8e0e528298ac62c2319ddcc4f10a2e3b8abaad76e7d7b0bff6ce960b0143f5",
+    "town": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+    "return": "0bfbe179907719c5df3b14a3a166adc910c1e7f9fd190fcd7b969ac45815dce4"
+  },
+  "units": {
+    "length": "m",
+    "rotation": "unit quaternion xyzw",
+    "time": "60 Hz simulation step"
+  },
+  "gpuValidation": "required",
+  "hidden": true,
+  "route": "491508ecb49f50ea173bee97078667cab987f7eb4c5da8f57bad016ba3d1426c",
+  "launchHz": [
+    30,
+    60,
+    120
+  ],
+  "tests": {
+    "optimized": "7abedeffdd11c6ee1353e120d699797a2171a3d8634ebbe3c1f91b30008aa718",
+    "debug": "b3706428505b1b8ada9a6f3e1cc30dee46a9c18cbea251654b598488467de439",
+    "cases": 23,
+    "assertions": 11988
+  },
+  "delivered": {
+    "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+    "backend": "d3d12",
+    "validation": true,
+    "hidden": true,
+    "cargo": {
+      "steps": 17,
+      "before": {
+        "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+        "kinematic": false,
+        "position": [
+          14.09665305104402,
+          5.43691568076277,
+          1.206314045774173
+        ],
+        "resident": true,
+        "rotation": [
+          7.613025577379624e-05,
+          0.03506288198062177,
+          0.0003917640887010345,
+          0.9993850284211265
+        ],
+        "sleeping": false,
+        "velocity": [
+          1.376010537147522,
+          -0.00209618778899312,
+          0.4068836569786072
+        ]
+      },
+      "restored": {
+        "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+        "kinematic": false,
+        "position": [
+          14.66116777292923,
+          5.452005651124676,
+          0.8199998429897807
+        ],
+        "resident": true,
+        "rotation": [
+          0.0008324584910027735,
+          0.7071066487156001,
+          -0.0008325988878806665,
+          0.707105933459864
+        ],
+        "sleeping": false,
+        "velocity": [
+          -1.738666099981856e-09,
+          -9.683276402938645e-11,
+          4.070991751643489e-16
+        ]
+      }
+    },
+    "ride": {
+      "steps": 252,
+      "checks": {
+        "30": {
+          "playerMeters": 0.0,
+          "maxBodyError": 0.0,
+          "events": [
+            [
+              "TriggerEnter",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              16
+            ],
+            [
+              "BodyPushed",
+              "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+              193
+            ],
+            [
+              "TriggerLeave",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              232
+            ]
+          ]
+        },
+        "60": {
+          "playerMeters": 0.0,
+          "maxBodyError": 0.0,
+          "events": [
+            [
+              "TriggerEnter",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              16
+            ],
+            [
+              "BodyPushed",
+              "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+              193
+            ],
+            [
+              "TriggerLeave",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              232
+            ]
+          ]
+        },
+        "120": {
+          "playerMeters": 0.0,
+          "maxBodyError": 0.0,
+          "events": [
+            [
+              "TriggerEnter",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              16
+            ],
+            [
+              "BodyPushed",
+              "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+              193
+            ],
+            [
+              "TriggerLeave",
+              "51773d98-95f8-4a4f-b88f-555d1211408b",
+              232
+            ]
+          ]
+        }
+      },
+      "walk": [
+        {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+            "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+          ],
+          "blockingSteps": 1,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 13075.1906,
+          "endStep": 34,
+          "events": [
+            {
+              "name": "CheckpointRestored",
+              "step": 0,
+              "subject": "7f599580-61b1-4389-a73f-45492cffa182",
+              "value": ""
+            }
+          ],
+          "feet": [
+            13.743741384121638,
+            6.73,
+            0.16615770916397749
+          ],
+          "fromFeet": [
+            12.45,
+            6.73,
+            0.022
+          ],
+          "goalFeet": [
+            13.82,
+            6.73,
+            0.195
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 1.2937413841216383,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Produce / freight lift (51773d98-95f8-4a4f-b88f-555d1211408b)",
+          "lastBlockingNormal": [
+            -0.8607490281416709,
+            0.0,
+            0.509029577287184
+          ],
+          "name": "Board the lift",
+          "passed": true,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 0.5666666666666667,
+          "startStep": 0,
+          "status": "arrived",
+          "stepUps": 1,
+          "streamBlockingWaitUs": 0,
+          "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+          "supportDelta": [
+            0.0,
+            0.0,
+            0.0014299829490482807
+          ],
+          "velocity": [
+            2.2833333333333172,
+            0.0,
+            0.08579897694289018
+          ],
+          "yaw": 0.0
+        },
+        {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+            "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+          ],
+          "blockingSteps": 0,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 2971.7243,
+          "endStep": 182,
+          "events": [],
+          "feet": [
+            13.843741384121637,
+            6.73,
+            0.5358422991907137
+          ],
+          "fromFeet": [
+            13.743741384121638,
+            6.73,
+            0.16615770916397749
+          ],
+          "goalFeet": [
+            13.82,
+            6.73,
+            0.551
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.09999999999999964,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "",
+          "lastBlockingNormal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "name": "Ride to the landing",
+          "passed": true,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 2.466666666666667,
+          "startStep": 34,
+          "status": "arrived",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+          "supportDelta": [
+            0.0,
+            0.0,
+            0.001469083596020937
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.08814501576126288
+          ],
+          "yaw": 0.0
+        },
+        {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+            "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+          ],
+          "blockingSteps": 0,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 184.794,
+          "endStep": 193,
+          "events": [
+            {
+              "name": "BodyPushed",
+              "step": 193,
+              "subject": "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+              "value": ""
+            }
+          ],
+          "feet": [
+            14.063741384121634,
+            6.73,
+            0.5493591879116283
+          ],
+          "fromFeet": [
+            13.843741384121637,
+            6.73,
+            0.5358422991907137
+          ],
+          "goalFeet": [
+            14.08,
+            6.73,
+            0.55
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.2199999999999971,
+          "interactPressed": true,
+          "interactionActor": "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+          "lastBlocker": "",
+          "lastBlockingNormal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "name": "Swing the gate",
+          "passed": true,
+          "pitch": -50.4,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 0.18333333333333332,
+          "startStep": 182,
+          "status": "arrived",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "support": "51773d98-95f8-4a4f-b88f-555d1211408b",
+          "supportDelta": [
+            0.0,
+            0.0,
+            0.0010237322421744466
+          ],
+          "velocity": [
+            0.3666666666666174,
+            0.0,
+            0.061423934530460134
+          ],
+          "yaw": -1.7999999999999998
+        },
+        {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+            "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+          ],
+          "blockingSteps": 0,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 2266.2629,
+          "endStep": 252,
+          "events": [],
+          "feet": [
+            12.428830765842726,
+            6.729980682360706,
+            0.020999999999999998
+          ],
+          "fromFeet": [
+            14.063741384121634,
+            6.73,
+            0.5493591879116283
+          ],
+          "goalFeet": [
+            12.48,
+            6.73,
+            0.022
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 1.635175198291341,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "",
+          "lastBlockingNormal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "name": "Leave the lift",
+          "passed": true,
+          "pitch": 8.881784197001252e-16,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 0.9833333333333333,
+          "startStep": 193,
+          "status": "arrived",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "support": "ed8e1ed1-259f-479e-879b-f4eeb3cdc712",
+          "supportDelta": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "yaw": 179.88
+        }
+      ]
+    },
+    "drop": {
+      "apple bin 2": {
+        "state": {
+          "id": "da75cdc8-6958-43ae-8822-be51fd7f2bc7",
+          "kinematic": false,
+          "position": [
+            11.479999115643594,
+            6.730051295463074,
+            0.21577893298332881
+          ],
+          "resident": true,
+          "rotation": [
+            -4.709214406431194e-06,
+            -1.8568616715478415e-05,
+            2.397888055164242e-05,
+            0.9999999995290216
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "heightErrorMeters": 0.014221067016671179
+      },
+      "apple bin 3": {
+        "state": {
+          "id": "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+          "kinematic": false,
+          "position": [
+            14.679868638658379,
+            8.88983505328317,
+            -0.03000016010500626
+          ],
+          "resident": true,
+          "rotation": [
+            -1.5988017965222306e-08,
+            -1.9356256974582976e-07,
+            8.323629270577176e-05,
+            0.999999996535841
+          ],
+          "sleeping": true,
+          "velocity": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "heightErrorMeters": 1.6010500625274204e-07
+      }
+    },
+    "tour": {
+      "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+      "mode": "wind",
+      "tour": "491508ecb49f50ea173bee97078667cab987f7eb4c5da8f57bad016ba3d1426c",
+      "steps": 5192,
+      "inputs": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "stream": {
+        "trace": "c5313229e8e7c9b0d690f5859d65f1093df57b4d7261238d87418a98105d7e65",
+        "regions": 7,
+        "instances": [
+          127,
+          551
+        ],
+        "peakLocalMiB": 6211.39453125,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 127,
+        "last": 127
+      },
+      "waypoints": 59,
+      "markers": 244,
+      "position": [
+        -11.600397585456786,
+        -2.2624431840035366,
+        0.02500000000000006
+      ],
+      "actors": [
+        "d573fdbf-bebe-460f-840f-8da002ca76e5",
+        "8f7469e5-3a22-4571-9725-2fd2fa860748",
+        "acbcedc9-491b-4299-8629-47e3e4759b49",
+        "3d594f36-1eac-4dc8-a54d-14feeae55188",
+        "518f6ddf-98d8-4a4c-8abf-ae137676741f",
+        "d785d69f-5dbf-4255-9398-43964d378388",
+        "20faa1fa-ecb4-4ec4-b27e-683927a70444"
+      ],
+      "checkpoint": {
+        "trace": "9a246170ee4178e8979c125e0e57e7ce89e82b0c1279004f481e36d7d302b804",
+        "regions": 1,
+        "instances": [
+          551
+        ],
+        "peakLocalMiB": 5301.65234375,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 551,
+        "last": 551
+      },
+      "returning": {
+        "trace": "23036d9fdee124e7aa6bff26949397da09b59c4569a8797089b42502b3d20174",
+        "regions": 4,
+        "instances": [
+          127,
+          551
+        ],
+        "peakLocalMiB": 6465.01171875,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 551,
+        "last": 127
+      },
+      "returnSteps": 2566
+    },
+    "saveRegion": {
+      "hill": [],
+      "return": [
+        "18b3aa12-0708-4ce8-89bd-b7fada74de40",
+        "20ae86d6-1424-4481-99c4-cf906120b90f",
+        "22a7d420-e0ae-4378-b556-b8029b0c25ca",
+        "89263788-1b7e-4d78-9ee0-cfa07fd7e89a",
+        "da75cdc8-6958-43ae-8822-be51fd7f2bc7"
+      ]
+    }
+  }
+}

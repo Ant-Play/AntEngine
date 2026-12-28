@@ -13,6 +13,13 @@ namespace Ant::Editor
         m_SelectedActor = handle;
     }
 
+    void EditorSelection::SetSelectedActors(Ant::Scene::ActorHandle primary,
+                                            std::vector<Ant::Scene::ActorHandle> additional) noexcept
+    {
+        m_SelectedActor = primary;
+        m_Additional = std::move(additional);
+    }
+
     void EditorSelection::ToggleSelectedActor(Ant::Scene::ActorHandle handle)
     {
         if (!handle.IsValid())

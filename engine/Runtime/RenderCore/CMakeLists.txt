@@ -6,20 +6,26 @@ add_library(AntRenderCore STATIC
   Public/MeshShaderLayout.h
   Public/NormalTransform.h
   Public/PrimitiveUniformData.h
+  Public/ProjectShaderPack.h
   Public/RenderCamera.h
   Public/RenderFrame.h
   Public/RenderGraph.h
   Public/RenderGraphBuilder.h
   Public/RenderGraphPass.h
   Public/RenderGraphResource.h
+  Public/RenderGraphTransientPool.h
   Public/RenderMesh.h
   Public/RenderResource.h
   Public/RenderRelativeMatrix.h
   Public/ShaderArtifact.h
   Public/ViewUniformData.h
   Private/NormalTransform.cpp
+  Private/ProjectShaderPack.cpp
+  Private/ProjectShaderPackFormat.h
   Private/RenderFrame.cpp
   Private/RenderGraphBuilder.cpp
+  Private/RenderGraphTransientPool.cpp
+  Private/RenderGraphTransientPlacement.cpp
   Private/RenderResource.cpp
   Private/ShaderArtifact.cpp
 )

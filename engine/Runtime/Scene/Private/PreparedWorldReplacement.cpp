@@ -11,7 +11,9 @@
 #include <algorithm>
 #include <cstdint>
 #include <limits>
+#include <memory>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -446,13 +448,7 @@ namespace Ant::Scene
             privateOwner.m_SceneObjectRegistry.SwapContents(
                 staging.m_SceneObjectRegistry);
 
-            for (const WorldActorHandleRemap& remap
-                : std::as_const(state->m_HandleRemaps))
-            {
-                privateOwner.m_SceneObjectRegistry.RemapActorHandle(
-                    remap.m_StagingHandle,
-                    remap.m_PublishedHandle);
-            }
+            privateOwner.m_SceneObjectRegistry.RemapActorHandles(state->m_HandleRemaps);
 
             for (std::uint32_t slotIndex = 0;
                  slotIndex < privateOwner.m_PersistentLevel.m_ActorSlots.size();
@@ -856,6 +852,7 @@ namespace Ant::Scene
 
     WorldReplacementPrepareError World::ValidateReplacementCandidate(
         const World& staging) const noexcept
+    try
     {
         const Level& level = staging.m_PersistentLevel;
         const SceneObjectRegistry& registry = staging.m_SceneObjectRegistry;
@@ -974,32 +971,16 @@ namespace Ant::Scene
             return WorldReplacementPrepareError::InvalidRegistry;
         }
 
-        const auto countObjectsWithId = [&level](SceneObjectId id)
+        // Explicit scratch allocations propagate allocation failures. The MSVC Debug
+        // vector constructor may allocate its iterator proxy inside a noexcept call.
+        if (componentCount > std::numeric_limits<std::size_t>::max() - actorCount)
         {
-            std::size_t count = 0;
-            for (const Level::ActorSlot& actorSlot : level.m_ActorSlots)
-            {
-                if (actorSlot.m_Actor == nullptr)
-                {
-                    continue;
-                }
-                if (actorSlot.m_Actor->GetSceneObjectId() == id)
-                {
-                    ++count;
-                }
-                for (const Actor::ComponentSlot& componentSlot
-                    : actorSlot.m_Actor->m_ComponentSlots)
-                {
-                    if (componentSlot.m_Component != nullptr
-                        && componentSlot.m_Component->GetSceneObjectId() == id)
-                    {
-                        ++count;
-                    }
-                }
-            }
-            return count;
-        };
-
+            return WorldReplacementPrepareError::CapacityOverflow;
+        }
+        const auto objectIdCount = actorCount + componentCount;
+        const auto objectIdStorage = std::make_unique<SceneObjectId[]>(objectIdCount);
+        const std::span objectIds(objectIdStorage.get(), objectIdCount);
+        std::size_t nextId = 0;
         for (const Level::ActorSlot& actorSlot : level.m_ActorSlots)
         {
             if (actorSlot.m_Actor == nullptr)
@@ -1007,11 +988,11 @@ namespace Ant::Scene
                 continue;
             }
             const Actor& actor = *actorSlot.m_Actor;
-            if (!actor.GetSceneObjectId().IsValid()
-                || countObjectsWithId(actor.GetSceneObjectId()) != 1)
+            if (!actor.GetSceneObjectId().IsValid())
             {
                 return WorldReplacementPrepareError::InvalidIdentity;
             }
+            objectIds[nextId++] = actor.GetSceneObjectId();
             for (const Actor::ComponentSlot& componentSlot
                 : actor.m_ComponentSlots)
             {
@@ -1021,11 +1002,17 @@ namespace Ant::Scene
                 }
                 const SceneObjectId id =
                     componentSlot.m_Component->GetSceneObjectId();
-                if (!id.IsValid() || countObjectsWithId(id) != 1)
+                if (!id.IsValid())
                 {
                     return WorldReplacementPrepareError::InvalidIdentity;
                 }
+                objectIds[nextId++] = id;
             }
+        }
+        std::ranges::sort(objectIds);
+        if (std::adjacent_find(objectIds.begin(), objectIds.end()) != objectIds.end())
+        {
+            return WorldReplacementPrepareError::InvalidIdentity;
         }
 
         if (registry.m_LiveEntries.size() != actorCount + componentCount)
@@ -1098,30 +1085,18 @@ namespace Ant::Scene
             }
         }
 
-        const auto hasDuplicateId = [](const std::vector<SceneObjectId>& order)
+        const auto invalidOrder = [objectIds](const std::vector<SceneObjectId>& order)
         {
-            for (std::size_t left = 0; left < order.size(); ++left)
-            {
-                if (!order[left].IsValid())
-                {
-                    return true;
-                }
-                for (std::size_t right = left + 1;
-                     right < order.size();
-                     ++right)
-                {
-                    if (order[left] == order[right])
-                    {
-                        return true;
-                    }
-                }
-            }
-            return false;
+            const auto sorted = objectIds.first(order.size());
+            std::ranges::copy(order, sorted.begin());
+            std::ranges::sort(sorted);
+            return (!sorted.empty() && !sorted.front().IsValid()) ||
+                   std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end();
         };
         if (registry.m_ActorAuthoredOrder.size() != actorCount
             || registry.m_ComponentAuthoredOrder.size() != componentCount
-            || hasDuplicateId(registry.m_ActorAuthoredOrder)
-            || hasDuplicateId(registry.m_ComponentAuthoredOrder))
+            || invalidOrder(registry.m_ActorAuthoredOrder)
+            || invalidOrder(registry.m_ComponentAuthoredOrder))
         {
             return WorldReplacementPrepareError::InvalidAuthoredOrder;
         }
@@ -1134,11 +1109,26 @@ namespace Ant::Scene
                 return WorldReplacementPrepareError::InvalidAuthoredOrder;
             }
         }
+        // Project each globally ordered component onto its owner's local order in a single pass.
+        const auto projectedComponentCounts =
+            std::make_unique<std::size_t[]>(level.m_ActorSlots.size());
         for (SceneObjectId id : registry.m_ComponentAuthoredOrder)
         {
             const auto found = registry.m_LiveEntries.find(id);
             if (found == registry.m_LiveEntries.end()
                 || found->second.m_Kind != SceneObjectKind::Component)
+            {
+                return WorldReplacementPrepareError::InvalidAuthoredOrder;
+            }
+            const auto owner = found->second.m_ActorHandle;
+            const auto* actor = level.ResolveActor(owner);
+            if (!actor || projectedComponentCounts[owner.m_Index] >= actor->m_ComponentAuthoredOrder.size())
+            {
+                return WorldReplacementPrepareError::InvalidAuthoredOrder;
+            }
+            const auto index = projectedComponentCounts[owner.m_Index]++;
+            const auto* component = actor->ResolveComponent(actor->m_ComponentAuthoredOrder[index]);
+            if (!component || component->GetSceneObjectId() != id)
             {
                 return WorldReplacementPrepareError::InvalidAuthoredOrder;
             }
@@ -1151,53 +1141,8 @@ namespace Ant::Scene
                 continue;
             }
             const Actor& actor = *actorSlot.m_Actor;
-            if (actor.m_ComponentAuthoredOrder.size() != actor.m_ComponentCount)
-            {
-                return WorldReplacementPrepareError::InvalidAuthoredOrder;
-            }
-            for (std::size_t left = 0;
-                 left < actor.m_ComponentAuthoredOrder.size();
-                 ++left)
-            {
-                const ComponentHandle handle =
-                    actor.m_ComponentAuthoredOrder[left];
-                if (actor.ResolveComponent(handle) == nullptr)
-                {
-                    return WorldReplacementPrepareError::InvalidAuthoredOrder;
-                }
-                for (std::size_t right = left + 1;
-                     right < actor.m_ComponentAuthoredOrder.size();
-                     ++right)
-                {
-                    if (handle == actor.m_ComponentAuthoredOrder[right])
-                    {
-                        return WorldReplacementPrepareError::InvalidAuthoredOrder;
-                    }
-                }
-            }
-
-            std::size_t actorOrderProjectionIndex = 0;
-            for (SceneObjectId id : registry.m_ComponentAuthoredOrder)
-            {
-                const auto found = registry.m_LiveEntries.find(id);
-                if (found->second.m_ActorHandle != actor.GetHandle())
-                {
-                    continue;
-                }
-                if (actorOrderProjectionIndex
-                        >= actor.m_ComponentAuthoredOrder.size()
-                    || actor.ResolveComponent(
-                        actor.m_ComponentAuthoredOrder[
-                            actorOrderProjectionIndex])
-                            ->GetSceneObjectId()
-                        != id)
-                {
-                    return WorldReplacementPrepareError::InvalidAuthoredOrder;
-                }
-                ++actorOrderProjectionIndex;
-            }
-            if (actorOrderProjectionIndex
-                != actor.m_ComponentAuthoredOrder.size())
+            if (actor.m_ComponentAuthoredOrder.size() != actor.m_ComponentCount ||
+                projectedComponentCounts[actor.GetHandle().m_Index] != actor.m_ComponentCount)
             {
                 return WorldReplacementPrepareError::InvalidAuthoredOrder;
             }
@@ -1325,5 +1270,13 @@ namespace Ant::Scene
         }
 
         return WorldReplacementPrepareError::None;
+    }
+    catch (const std::length_error&)
+    {
+        return WorldReplacementPrepareError::CapacityOverflow;
+    }
+    catch (const std::bad_alloc&)
+    {
+        return WorldReplacementPrepareError::AllocationFailed;
     }
 }

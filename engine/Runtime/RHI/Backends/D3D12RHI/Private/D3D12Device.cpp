@@ -1,4 +1,5 @@
 #include "D3D12Device.h"
+#include "D3D12ProgrammablePipeline.h"
 
 #include "D3D12Buffer.h"
 #include "D3D12SwapChain.h"
@@ -626,6 +627,37 @@ namespace Ant::D3D12
             initialData);
     }
 
+    bool D3D12Device::UploadStreamedBufferRange(RHI::IRHIBuffer& buffer, std::uint64_t offset,
+                                               std::span<const std::byte> bytes, bool wait)
+    {
+        auto* native = dynamic_cast<D3D12Buffer*>(&buffer);
+        if (!native || native->GetOwnerQueue() != m_GraphicsQueue.get())
+            throw std::invalid_argument("Streamed buffer upload requires a buffer from this D3D12 device");
+        return native->UploadStreamedRange(offset, bytes, wait);
+    }
+
+    Ant::UniquePtr<RHI::IRHIPipeline> D3D12Device::CreateComputePipeline(const RHI::ComputePipelineDesc& desc)
+    {
+        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc);
+    }
+
+    Ant::UniquePtr<RHI::IRHIPipeline> D3D12Device::CreateGraphicsPipeline(const RHI::GraphicsPipelineDesc& desc)
+    {
+        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc);
+    }
+
+    std::uint64_t D3D12Device::GetAllocationBytes(const RHI::TextureDesc& desc) const noexcept
+    {
+        const auto native = DescribeTexture(desc);
+        return m_Device->GetResourceAllocationInfo(0, 1, &native).SizeInBytes;
+    }
+
+    std::uint64_t D3D12Device::GetAllocationBytes(const RHI::BufferDesc& desc) const noexcept
+    {
+        const auto native = DescribeBuffer(desc);
+        return m_Device->GetResourceAllocationInfo(0, 1, &native).SizeInBytes;
+    }
+
     Ant::UniquePtr<Ant::RHI::IRHITexture> D3D12Device::CreateTexture(
         const Ant::RHI::TextureDesc& desc,
         const Ant::RHI::TextureInitialData* initialData)
@@ -636,6 +668,12 @@ namespace Ant::D3D12
             *this,
             desc,
             initialData);
+    }
+
+    Ant::UniquePtr<RHI::IRHIStreamedTextureUpload> D3D12Device::BeginStreamedTextureUpload(
+        const RHI::TextureDesc& desc, const RHI::TextureInitialData& initialData)
+    {
+        return BeginD3D12StreamedTextureUpload(m_Device.Get(), m_GraphicsQueue, *this, desc, initialData);
     }
 
     Ant::UniquePtr<Ant::RHI::IRHISampler> D3D12Device::CreateSampler(

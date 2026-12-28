@@ -1,0 +1,1024 @@
+{
+  "packages": {
+    "Stage": {
+      "files": 2491,
+      "manifest": "a90e4dcd2ee50e5b5531d4683885c12c0f130c47669b9751da2c97095957219a",
+      "mode": "use-asset-tags",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1955,
+      "bytes": 8983866029
+    },
+    "PortableStage": {
+      "files": 2683,
+      "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+      "mode": "use-asset-tags",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1955,
+      "bytes": 9064380374
+    },
+    "ReferenceStage": {
+      "files": 1991,
+      "manifest": "b7f122e3dc221dce0939672ee4957f874f72a6ccf25f017ccbb68dbc674c0425",
+      "mode": "full-resident",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1955,
+      "bytes": 7033103243
+    }
+  },
+  "assetScope": {
+    "oldAssetCount": 1914,
+    "assetCount": 1955,
+    "differenceByGroup": {
+      "FountainGoods": 105,
+      "Redbird": 51,
+      "DinerInterior": 1
+    },
+    "unchangedRuntime": true
+  },
+  "meshes": {
+    "redbird.counter": "99ba5a6d-9595-4bc7-b798-15cbea456a58",
+    "redbird.bar": "30e2f5cc-7a78-4902-b05a-5dd512b53e43",
+    "silver.counter.seams": "62ae91a6-3f73-46cb-b07c-ca639a951eb0",
+    "silver.counter.syrup": "8a28755a-6403-48a1-911b-9d227dbe83f8",
+    "silver.counter.rail": "6d2e45e9-4ed0-477f-a945-a64f723364a7",
+    "silver.counter.coffee": "fbe3456a-a8e8-45c8-87d1-0cfc9240a8a8",
+    "silver.counter.place": "3f6e6f22-253c-4a4b-a385-0aa9bea6c1ea"
+  },
+  "chairs": 5,
+  "materialMaps": {
+    "Soda Honed vein cut": {
+      "AlbedoTexture": "a66d5d69-c8dd-4f89-b1a1-6173685458ae",
+      "NormalTexture": "4182c162-96d4-4cc6-828f-0e01fd8eba3e",
+      "OrmTexture": "dad177f9-ff5b-4b76-b3c3-dc4daaf29986"
+    },
+    "Soda Porcelain seafoam": {
+      "AlbedoTexture": "8fabc386-6190-4bd2-bcc0-9a00b5d3d4bc",
+      "NormalTexture": "ed7fc4e9-6d60-4ddf-9d45-463f54515eec",
+      "OrmTexture": "220ece57-4def-4c42-b136-584d940cfd73"
+    },
+    "Soda Craquelure": {
+      "AlbedoTexture": "3efcd335-2ef7-4ff3-ba61-56cb3b6780b3",
+      "NormalTexture": "02e4758f-2f5f-426b-95cb-555c436c7da9",
+      "OrmTexture": "63e68737-924a-4d35-a2de-4e8386acd2ba"
+    },
+    "Soda Bottle glaze": {
+      "AlbedoTexture": "aef5100a-7c97-4c89-aa07-17168abaf02a",
+      "NormalTexture": "eddd987f-36e4-4d99-ab3f-b85d1ee0a791",
+      "OrmTexture": "291400f7-8e5b-4a25-bc37-40ef953148e4"
+    },
+    "Soda Scotch finish": {
+      "AlbedoTexture": "0a118a51-02a6-4ecd-9faf-a7f7d132a570",
+      "NormalTexture": "39a25529-7a0e-43b8-98cd-4660514eef2d",
+      "OrmTexture": "0faa420a-0aff-4658-ad7e-5d2e21ead8ff"
+    },
+    "Soda Shellac on white oak": {
+      "AlbedoTexture": "80a0ff25-02e4-4b23-a080-977b80e73762",
+      "NormalTexture": "bc829a84-22b1-4388-9145-b468f3514919",
+      "OrmTexture": "1470ea0f-49c2-4841-98f1-630cdd3ae15d"
+    },
+    "Soda Inlaid red": {
+      "AlbedoTexture": "5d5781b1-66c4-4484-bb3f-3d8199f0e914",
+      "NormalTexture": "2238fc10-9441-4343-aa97-8627123a6718",
+      "OrmTexture": "b43dd4ee-ecbc-4f70-bb52-ed2bcf62f250"
+    },
+    "Soda Oxblood shoulder": {
+      "AlbedoTexture": "76ed3487-4893-45c2-bff5-f02e97c3e8cc",
+      "NormalTexture": "ae99ed22-4bc4-4084-9b30-75ca6f54a24c",
+      "OrmTexture": "3985a6a0-09c4-4f64-aa75-3144458bc951"
+    },
+    "Soda Biscuit inset": {
+      "AlbedoTexture": "920615d0-2480-48ef-864d-e276e2a23fe4",
+      "NormalTexture": "50d8b8ce-d377-41bb-8b14-bde42c2858be",
+      "OrmTexture": "6fa2b8f3-7d8a-49f7-ba08-dfb1939f499f"
+    },
+    "Soda Claret porcelain": {
+      "AlbedoTexture": "c759e024-d750-4342-9733-630e28b90326",
+      "NormalTexture": "67c8e3ec-4498-414a-a02e-7cda2a0ef281",
+      "OrmTexture": "687b2e96-3dba-427b-b7d3-9d8fc66da305"
+    },
+    "Study CashRegister_01 0": {
+      "AlbedoTexture": "373ec41f-92a1-437e-9031-d7a5fc95075d",
+      "NormalTexture": "3dd9c6ed-f217-4c11-afdc-844276339f5c",
+      "OrmTexture": "f3ffaea0-2a25-411d-8bef-f0c0c92f801f"
+    },
+    "Study wooden_cutting_board 0": {
+      "AlbedoTexture": "3b66a985-5e43-4789-af90-c4c18a173889",
+      "NormalTexture": "e66d61e2-a580-4601-bf9d-50e64d692ad1",
+      "OrmTexture": "209714f9-b890-4cff-a655-ffc6938d554b"
+    },
+    "Study vintage_electric_kettle 0": {
+      "AlbedoTexture": "a7648048-b01b-4410-85da-21bb6da4bddb",
+      "NormalTexture": "01b40552-5aea-4635-b2db-2df0e2a0ab01",
+      "OrmTexture": "a4938e25-515c-4707-815b-3155443fa5ce"
+    },
+    "Study food_lime_01 0": {
+      "AlbedoTexture": "d77fbb69-c23e-4b37-8b92-4a0359ea8a71",
+      "NormalTexture": "a418405e-6b81-46e6-8bb5-cf3e97973be9",
+      "OrmTexture": "6dd0a544-8b19-4677-8591-5aaf5c368df7"
+    }
+  },
+  "boundaries": {
+    "mesh:redbird.shell": {
+      "id": "98cf9872-fcdd-4dec-ada5-fb5553de7e16",
+      "topologyMatch": true,
+      "vertexCount": 16896,
+      "position": 0.0,
+      "uv": 2.384185791015625e-07,
+      "basis": 0.0
+    },
+    "mesh:redbird.fascia": {
+      "id": "7f21ef9b-3d3c-4ee1-861a-68bc1f46d450",
+      "topologyMatch": true,
+      "vertexCount": 85061,
+      "position": 0.0,
+      "uv": 9.5367431640625e-07,
+      "basis": 0.0029977751889804227
+    },
+    "mesh:redbird.booths": {
+      "id": "a31cca72-2935-4721-8a66-7da38cb55a99",
+      "topologyMatch": true,
+      "vertexCount": 86347,
+      "position": 0.0,
+      "uv": 9.5367431640625e-07,
+      "basis": 0.0042954393726674575
+    },
+    "mesh:redbird.tables": {
+      "id": "d57700dd-11d6-4420-b107-0bf2901cd534",
+      "topologyMatch": true,
+      "vertexCount": 6987,
+      "position": 0.0,
+      "uv": 5.960464477539063e-08,
+      "basis": 0.0
+    },
+    "mesh:redbird.counter": {
+      "id": "99ba5a6d-9595-4bc7-b798-15cbea456a58"
+    },
+    "mesh:redbird.bar": {
+      "id": "30e2f5cc-7a78-4902-b05a-5dd512b53e43"
+    },
+    "mesh:redbird.menu": {
+      "id": "87777c83-3db1-46d9-bfda-d7d361ec9926",
+      "topologyMatch": true,
+      "vertexCount": 768,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.panorama": {
+      "id": "4c8f983a-fa7b-40d9-88a7-fbe466566da4",
+      "topologyMatch": true,
+      "vertexCount": 13460,
+      "position": 0.0,
+      "uv": 4.76837158203125e-07,
+      "basis": 0.017703564025746465
+    },
+    "mesh:redbird.glass": {
+      "id": "de7c325b-85f6-443b-ae59-f25b8d8aa5d7",
+      "topologyMatch": true,
+      "vertexCount": 3818,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.menu.0": {
+      "id": "ba52ab92-405c-4073-84d3-5a1d0fe24b4b",
+      "topologyMatch": true,
+      "vertexCount": 13898,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.menu.1": {
+      "id": "f4041c8a-7b61-4c6f-b978-5d93411846f8",
+      "topologyMatch": true,
+      "vertexCount": 10224,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.menu.2": {
+      "id": "e90015f9-0960-4088-aad6-f7c305f5bc81",
+      "topologyMatch": true,
+      "vertexCount": 13452,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.menu.3": {
+      "id": "fa89655d-c0af-4200-9529-eadd3fa7e857",
+      "topologyMatch": true,
+      "vertexCount": 9162,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:redbird.kitchen": {
+      "id": "f666c131-44ee-4a21-8458-8bb3df525ba7",
+      "topologyMatch": true,
+      "vertexCount": 11384,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 2.975251318167332e-05
+    },
+    "mesh:redbird.name": {
+      "id": "2a6c023c-5c18-4678-adfd-c7490a8debb8",
+      "topologyMatch": true,
+      "vertexCount": 19040,
+      "position": 0.0,
+      "uv": 0.0,
+      "basis": 0.0
+    },
+    "mesh:silver.counter.cake": {
+      "id": "e2f25644-0155-484f-88c4-cda2be5618b8"
+    },
+    "mesh:silver.counter.place": {
+      "id": "3f6e6f22-253c-4a4b-a385-0aa9bea6c1ea"
+    },
+    "mesh:silver.counter.rail": {
+      "id": "6d2e45e9-4ed0-477f-a945-a64f723364a7"
+    },
+    "mesh:silver.counter.syrup": {
+      "id": "8a28755a-6403-48a1-911b-9d227dbe83f8"
+    },
+    "mesh:silver.counter.welt": {
+      "id": "fc00f15f-dcbf-448b-9c41-962a20abc493"
+    },
+    "mesh:silver.counter.coffee": {
+      "id": "fbe3456a-a8e8-45c8-87d1-0cfc9240a8a8"
+    },
+    "mesh:silver.counter.seams": {
+      "id": "62ae91a6-3f73-46cb-b07c-ca639a951eb0"
+    }
+  },
+  "pastryContact": {
+    "pastryVertices": 1031,
+    "position": [
+      3.036,
+      5.03
+    ],
+    "deltaZ": 0.020999908447265625,
+    "minClearance": 0.0,
+    "underPlate": 0
+  },
+  "images": {
+    "bar": {
+      "frame": 64,
+      "left": "bac61de4cf7d2388040c0ac5b559e5ba74fbd0dff7747e00856df40fd772719a",
+      "right": "6a2c7cc29c8511b417e2892998755fa0f52dabb0ebe525f127cc88d7480cc90c",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 790192
+    },
+    "seat": {
+      "frame": 128,
+      "left": "6ec539192ab9307bc177a98273972a1a53c18902043959359d06fc4dd355922f",
+      "right": "45818a537c220a0b81df414f9daee1c930c4dc007da80b67f293d942d29189da",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 227872
+    },
+    "pedestal": {
+      "frame": 192,
+      "left": "776a3a3f971688fa15d0428f4fb578e1be5082dabc5033ec51e24cb955c61517",
+      "right": "26ddf38cf4ee4a57a647203b7249e5931ae9c2ac601f8cb6f11cdcbcfbb83581",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 618745
+    },
+    "malt": {
+      "frame": 256,
+      "left": "b1385b1f4799f2b42d9140c680665c8e085f289c12180f1877037a6ce19cba08",
+      "right": "3ec913bfb4a6dafc611ae287b9382253764663ba6d8accf238ef96f78b592d0c",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 172550
+    },
+    "motor": {
+      "frame": 320,
+      "left": "d6755cae0eac11c62abeed91b303f4f30c3f3a0a9ae91243a3d68cc8fb13d1cb",
+      "right": "d96862702d376d1a1324770ad7dbb770f5218cbc90b0ad7a2d511204d5695881",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 379528
+    },
+    "till": {
+      "frame": 384,
+      "left": "f47698caa511c8894d273021977f9d88e72ec0fb9856f7306d505f972da9ad0b",
+      "right": "6590f4d03e60126f4dfbb0fd24509dae6d6f50b823d9a76443f339912db477d0",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 301856
+    },
+    "pass": {
+      "frame": 448,
+      "left": "516392dc72b4669a7ab59193b19ae95621bcb67cacbcf705eb501f2c32e19370",
+      "right": "00fa9037a4c34db315aceb4596e39c6a46ffec774bd23e11e02f686068bb6702",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 833250
+    },
+    "kitchen": {
+      "frame": 512,
+      "left": "caa9bfea4f8767f268a5ecfd64a7b7748c2b027846b1b5d7b306776b6d1ab74e",
+      "right": "0345052a5604cbff768a5895db974bed588c5087340bb728d72cf4ef54dd1b7b",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 177018
+    },
+    "aisle": {
+      "frame": 576,
+      "left": "cadc098ac20f1c314613b1bf5c60c4b65591867ecb4e1382988f629984909591",
+      "right": "fbf9bc1f00382b7906cf4bbeaf41496a0bd3d0247b94cd21dfc0d858a0befec0",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 998483
+    },
+    "espresso": {
+      "frame": 64,
+      "left": "dd95fa557a81f55eaa52efacb414663a5c08ed92f1e78c0f19d857efdc2bd360",
+      "right": "02d3224a246c995dc082ac299f3997e19dac977c04e9aa15a7ede23e4432f6d2",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 195996
+    },
+    "citrus": {
+      "frame": 128,
+      "left": "7bc8327fcb41924fbace6cbd6899aea6ef9c338c5862a9f7b3adb704dd854d00",
+      "right": "4cf67a2a15929204fa8b4530de9158c77624f85922faba5802fe93e9bb543a24",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 40362
+    },
+    "spoon": {
+      "frame": 192,
+      "left": "1216c0f2285d98b253fa217442412c834979567f8291813e24d043c603cd8ebe",
+      "right": "061edb30527ef5678f499a64431b76925107f52a90115a63551ce0b367904140",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 77292
+    },
+    "upholstery": {
+      "frame": 256,
+      "left": "ccd8f6da022211542ffcae70c8f2fd05283a9d1f607c0b6c08ce26466d35d3d7",
+      "right": "3c201c2d57475b1ae9b38bdadbed5e3091818aae6cbb68b3cd760d10305922c1",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 163098
+    },
+    "plaque": {
+      "frame": 320,
+      "left": "32bd42f9a7241ff2522b3cda0787d59b68b14f1b22d8c4b293b064a463a9dd97",
+      "right": "1f8856a0655bb2425f12b897b9a3ce3d9788b6aa96a6487137376a0e5c257db5",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 137043
+    },
+    "sundae": {
+      "frame": 64,
+      "left": "fe3021951a8a2d0a4f3faa5724ffa7f8c034c2ae5402752df918416be72554a5",
+      "right": "ec95252e68d9ec9fcacbc3857bc8dd0b3a5338b79755ea0031b70b9530a855df",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 232526
+    },
+    "order": {
+      "frame": 128,
+      "left": "85cc2fa8312d2c9c6614ac5cf4f7b91152dee5f06ddfaa5351aba1124bd73c6d",
+      "right": "ee8116a2d58d476b44f8bee70ece435870b559256a0e4b33f4d6c1e76c73f1f8",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 12200
+    },
+    "cloth": {
+      "frame": 192,
+      "left": "7ed0c3b07053507f366954016552e743de5574780e7d48c387acacabd9a7bff0",
+      "right": "e20242fe3ae32ee0349989a1efaa51a1780b9123ceecbeb539a08702731e6d43",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 379130
+    },
+    "cake": {
+      "frame": 256,
+      "left": "8029f5f332f6096e3884b307432c40c60da4dd7331e5f6bd9e3d290ab6c5286d",
+      "right": "27f84bdef42da89381fed3fa8c1d34637c0f22f31fe2cf6415fd36cbbdc4b33c",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 295298
+    },
+    "lime": {
+      "frame": 320,
+      "left": "b5e9155124c0d55ac6dea9f999175d79d620056624906862dd2c775a17b9b8db",
+      "right": "324f911fe931a6ee234741ed85110ad148efd2cdfa55c78e3599a8a74f444d3e",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 1920
+    },
+    "tickets": {
+      "frame": 384,
+      "left": "75cc907a5549db437554644971adea4ea6339e23310d10b5b66023ec02a929fd",
+      "right": "4ed3db975cc97016b17db00c9473998d4edfb2663e2c62a43d23cc261966fe11",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 274340
+    }
+  },
+  "blueHour": {
+    "stage": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+    "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+    "resolution": "1920x1080",
+    "preset": "blue-hour",
+    "views": {
+      "bar": {
+        "frame": 64,
+        "sha256": "0745ad5d33ba19fe73bd0d3ffcb3953be433b11465495c0e084198a00b047da6",
+        "quantizedColors": 2500,
+        "luminanceP05": 22,
+        "luminanceP95": 220
+      },
+      "seat": {
+        "frame": 128,
+        "sha256": "510a1aca8d9d23606349034592591e965855fcc72f804ca1e0d28e2af6d97985",
+        "quantizedColors": 1196,
+        "luminanceP05": 34,
+        "luminanceP95": 186
+      },
+      "pedestal": {
+        "frame": 192,
+        "sha256": "8af66fe9b13b73b29906eb156c7c70f00b58c4045d1167469c05278bd18fc807",
+        "quantizedColors": 1557,
+        "luminanceP05": 15,
+        "luminanceP95": 164
+      },
+      "malt": {
+        "frame": 256,
+        "sha256": "4cea2bed517e64b9393955fd09f5c82ea0b88677ab50abbcdd1a12a53d74a769",
+        "quantizedColors": 2298,
+        "luminanceP05": 17,
+        "luminanceP95": 219
+      },
+      "motor": {
+        "frame": 320,
+        "sha256": "1205c667663a5a37d3ec9e5cac01d45995b68a419dfc6154f6faec93dff516f7",
+        "quantizedColors": 2406,
+        "luminanceP05": 29,
+        "luminanceP95": 207
+      },
+      "till": {
+        "frame": 384,
+        "sha256": "94155e2173bda351db184b64ce9b1c33302f37d313817b009b0a60b9d98c7686",
+        "quantizedColors": 2568,
+        "luminanceP05": 30,
+        "luminanceP95": 227
+      },
+      "pass": {
+        "frame": 448,
+        "sha256": "fcff24fb2e4a31fb5f148675535c81a397412beea24ef102eedea4999d22fce7",
+        "quantizedColors": 2649,
+        "luminanceP05": 25,
+        "luminanceP95": 230
+      },
+      "kitchen": {
+        "frame": 512,
+        "sha256": "dde367a3fad6170387c47c169e561061acb6a3aa76d168ab359034841456e7ed",
+        "quantizedColors": 1715,
+        "luminanceP05": 15,
+        "luminanceP95": 218
+      },
+      "aisle": {
+        "frame": 576,
+        "sha256": "2a92c3cc6aca5d9420206a3e7aa476baa89d9366110f3b9b550285b9e67bba12",
+        "quantizedColors": 2194,
+        "luminanceP05": 27,
+        "luminanceP95": 210
+      }
+    }
+  },
+  "coverage": {
+    "final": {
+      "traceSHA256": "38c4f5fb14bdd3cd14e726df583128e918d02e319cc52461bfe3db80747f7ee5",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 576,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 574,
+      "peakSelectedVGTriangles": 998787,
+      "peakResidentVGPages": 10485,
+      "peakResidentVTPages": 14460,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1662,
+      "poseUpdateSamples": 575,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "final-service": {
+      "traceSHA256": "c2d9a46cbc555727236e0ad373338483b32ffe0be461c796a755005cca54ebd1",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 384,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 382,
+      "peakSelectedVGTriangles": 379130,
+      "peakResidentVGPages": 7046,
+      "peakResidentVTPages": 10327,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1618,
+      "poseUpdateSamples": 383,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "final-details": {
+      "traceSHA256": "638804ae6677c1844087382a0417d16455ac9e91f394a0f3b506322efc24a795",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 320,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 318,
+      "peakSelectedVGTriangles": 195996,
+      "peakResidentVGPages": 5281,
+      "peakResidentVTPages": 8992,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1730,
+      "poseUpdateSamples": 319,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "blue": {
+      "traceSHA256": "e666482ef827c6a4ae0286b91738b9f5aa591182594b0371303493f16dfec3fd",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 576,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 574,
+      "peakSelectedVGTriangles": 998787,
+      "peakResidentVGPages": 15465,
+      "peakResidentVTPages": 14466,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1642,
+      "poseUpdateSamples": 575,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    }
+  },
+  "redbirdOcclusionBefore": {
+    "total": 40,
+    "variable": 0
+  },
+  "occlusion": {
+    "total": 48,
+    "variable": 36,
+    "worktops": {
+      "front": {
+        "width": 1152,
+        "height": 300,
+        "raysPerPoint": 32,
+        "lowest": 0.11500000953674316,
+        "percentBelow90": 23.755787037037038,
+        "average": 0.8426966667175293
+      },
+      "back": {
+        "width": 1024,
+        "height": 128,
+        "raysPerPoint": 32,
+        "lowest": 0.11500000953674316,
+        "percentBelow90": 62.5152587890625,
+        "average": 0.5681711435317993
+      }
+    }
+  },
+  "walk": {
+    "route": "0f6964eb5d20e2229fc984bed3d257aff4883aad5bb1615919f25f4d1958ea23",
+    "orders": {
+      "orders": 1,
+      "delivered": 1,
+      "collected": 1,
+      "completed": 1
+    },
+    "laps": [
+      {
+        "beginStep": 0,
+        "endStep": 5123,
+        "meters": 141.6816541415814
+      }
+    ],
+    "presented": 5123,
+    "fixedSteps": 5123,
+    "waypoints": 31
+  },
+  "walk-null": {
+    "route": "0f6964eb5d20e2229fc984bed3d257aff4883aad5bb1615919f25f4d1958ea23",
+    "orders": {
+      "orders": 1,
+      "delivered": 1,
+      "collected": 1,
+      "completed": 1
+    },
+    "laps": [
+      {
+        "beginStep": 0,
+        "endStep": 5123,
+        "meters": 141.6816541415814
+      }
+    ],
+    "presented": 5123,
+    "fixedSteps": 5123,
+    "waypoints": 31
+  },
+  "performance": {
+    "samples": {
+      "original": [
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "af838edddc8b8e1083ae393013502c0b2992d17d18c4aa675d14602a587cdd4d",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 31.0933,
+              "p50Ms": 18.150000000000002,
+              "p95Ms": 21.55,
+              "p99Ms": 23.55,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 17.371008,
+              "p50Ms": 13.450000000000001,
+              "p95Ms": 16.0,
+              "p99Ms": 16.650000000000002,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 30.688,
+              "p50Ms": 17.7,
+              "p95Ms": 21.150000000000002,
+              "p99Ms": 23.05,
+              "samples": 690
+            }
+          },
+          "localBytes": 5322231808,
+          "gpuPassP50": {
+            "Camera.Film": 0.1,
+            "Camera.Meter": 0.009408,
+            "Camera.Scatter": 0.019455999999999998,
+            "DiffuseGI.PrepareShading": 0.013503999999999999,
+            "DiffuseGI.PublishMovingGeometry": 0.013951999999999999,
+            "DiffuseGI.ReduceProbes": 0.013727999999999999,
+            "DiffuseGI.TraceProbes": 4.800000000000001,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.0041919999999999995,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.75,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.182592,
+            "ScreenOcclusion.Radiance": 0.26768,
+            "SwapChainSceneBasePass": 4.7,
+            "SwapChainSceneBasePass.DaylightSky": 0.035584,
+            "SwapChainSceneBasePass.ThinGlass": 0.05,
+            "SwapChainSceneBasePass.Tonemap": 0.033984,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.1,
+            "VirtualGeometry.ReduceDepth": 0.010784,
+            "VirtualGeometry.Select": 0.24636799999999998,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.022144,
+            "VirtualGeometry.UploadGroupArguments": 0.0041919999999999995,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.65,
+            "VirtualTexture.ClearFeedback": 0.0424,
+            "VirtualTexture.ResolvePages": 0.009727999999999999
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "8da4adc90c388e0ddd255967d0955f8e3b87b6c19f9bb66e88d094f4960ae7ff"
+        },
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "af838edddc8b8e1083ae393013502c0b2992d17d18c4aa675d14602a587cdd4d",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 29.9116,
+              "p50Ms": 17.95,
+              "p95Ms": 21.3,
+              "p99Ms": 23.700000000000003,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 17.123776,
+              "p50Ms": 13.450000000000001,
+              "p95Ms": 16.0,
+              "p99Ms": 16.8,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 29.517200000000003,
+              "p50Ms": 17.55,
+              "p95Ms": 20.85,
+              "p99Ms": 23.200000000000003,
+              "samples": 690
+            }
+          },
+          "localBytes": 5358731264,
+          "gpuPassP50": {
+            "Camera.Film": 0.067744,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.013408,
+            "DiffuseGI.PrepareShading": 0.018047999999999998,
+            "DiffuseGI.PublishMovingGeometry": 0.012832,
+            "DiffuseGI.ReduceProbes": 0.014208,
+            "DiffuseGI.TraceProbes": 4.800000000000001,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.004352,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.75,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.182784,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 4.75,
+            "SwapChainSceneBasePass.DaylightSky": 0.03472,
+            "SwapChainSceneBasePass.ThinGlass": 0.05,
+            "SwapChainSceneBasePass.Tonemap": 0.026528,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.09552,
+            "VirtualGeometry.ReduceDepth": 0.011167999999999999,
+            "VirtualGeometry.Select": 0.24662399999999998,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.018463999999999998,
+            "VirtualGeometry.UploadGroupArguments": 0.00432,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.6000000000000001,
+            "VirtualTexture.ClearFeedback": 0.03504,
+            "VirtualTexture.ResolvePages": 0.010272
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "f1b3c60ff0b6e12af58e52c3cac532d042138b737d9ef2d395ae9257c96b6010"
+        }
+      ],
+      "revised": [
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 31.9523,
+              "p50Ms": 18.150000000000002,
+              "p95Ms": 21.650000000000002,
+              "p99Ms": 23.450000000000003,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 17.854495999999997,
+              "p50Ms": 14.05,
+              "p95Ms": 16.35,
+              "p99Ms": 17.2,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 31.5625,
+              "p50Ms": 17.8,
+              "p95Ms": 21.25,
+              "p99Ms": 23.05,
+              "samples": 690
+            }
+          },
+          "localBytes": 5464780800,
+          "gpuPassP50": {
+            "Camera.Film": 0.069952,
+            "Camera.Meter": 0.00928,
+            "Camera.Scatter": 0.01136,
+            "DiffuseGI.PrepareShading": 0.01136,
+            "DiffuseGI.PublishMovingGeometry": 0.01296,
+            "DiffuseGI.ReduceProbes": 0.013824,
+            "DiffuseGI.TraceProbes": 4.8500000000000005,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.005024,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.8,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.185056,
+            "ScreenOcclusion.Radiance": 0.268352,
+            "SwapChainSceneBasePass": 5.050000000000001,
+            "SwapChainSceneBasePass.DaylightSky": 0.035359999999999996,
+            "SwapChainSceneBasePass.ThinGlass": 0.1,
+            "SwapChainSceneBasePass.Tonemap": 0.022303999999999997,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.09257599999999999,
+            "VirtualGeometry.ReduceDepth": 0.010752,
+            "VirtualGeometry.Select": 0.248448,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.0060479999999999996,
+            "VirtualGeometry.UploadGroupArguments": 0.004032,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.65,
+            "VirtualTexture.ClearFeedback": 0.040864,
+            "VirtualTexture.ResolvePages": 0.011519999999999999
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "d3e30b180f080f3056e5a4eb84ffca5cb6ba713221fc1d9593ea63b05b3c6355"
+        },
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 29.6171,
+              "p50Ms": 18.0,
+              "p95Ms": 21.400000000000002,
+              "p99Ms": 22.900000000000002,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 17.681055999999998,
+              "p50Ms": 14.0,
+              "p95Ms": 16.35,
+              "p99Ms": 17.2,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 29.2206,
+              "p50Ms": 17.6,
+              "p95Ms": 21.0,
+              "p99Ms": 22.400000000000002,
+              "samples": 690
+            }
+          },
+          "localBytes": 5464756224,
+          "gpuPassP50": {
+            "Camera.Film": 0.073312,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.014048,
+            "DiffuseGI.PrepareShading": 0.011552,
+            "DiffuseGI.PublishMovingGeometry": 0.013344,
+            "DiffuseGI.ReduceProbes": 0.014528,
+            "DiffuseGI.TraceProbes": 4.800000000000001,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.004928,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.75,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.183552,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 5.050000000000001,
+            "SwapChainSceneBasePass.DaylightSky": 0.034976,
+            "SwapChainSceneBasePass.ThinGlass": 0.1,
+            "SwapChainSceneBasePass.Tonemap": 0.035968,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.09382399999999999,
+            "VirtualGeometry.ReduceDepth": 0.010912,
+            "VirtualGeometry.Select": 0.24416,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.006111999999999999,
+            "VirtualGeometry.UploadGroupArguments": 0.003968,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.65,
+            "VirtualTexture.ClearFeedback": 0.041471999999999995,
+            "VirtualTexture.ResolvePages": 0.011328
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "4267db5a23d8b70f1a292633296233192912729b38c42edc5ada8442327cfb66"
+        }
+      ]
+    },
+    "meanOfRunPercentiles": {
+      "original": {
+        "presentInterval": {
+          "p50Ms": 18.05,
+          "p95Ms": 21.425,
+          "p99Ms": 23.625
+        },
+        "gpuFrame": {
+          "p50Ms": 13.45,
+          "p95Ms": 16.0,
+          "p99Ms": 16.725
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 17.625,
+          "p95Ms": 21.0,
+          "p99Ms": 23.125
+        }
+      },
+      "revised": {
+        "presentInterval": {
+          "p50Ms": 18.075,
+          "p95Ms": 21.525,
+          "p99Ms": 23.175
+        },
+        "gpuFrame": {
+          "p50Ms": 14.025,
+          "p95Ms": 16.35,
+          "p99Ms": 17.2
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 17.7,
+          "p95Ms": 21.125,
+          "p99Ms": 22.725
+        }
+      }
+    }
+  },
+  "geometryGroups": {
+    "Redbird": {
+      "base": {
+        "faces": 479073,
+        "images": 52,
+        "materials": 37,
+        "glb": "7d9fedde64231ece636e75fc3473b15ffb5abf0b103fac6655cd67890559b504"
+      },
+      "final": {
+        "faces": 391225,
+        "images": 55,
+        "materials": 33,
+        "glb": "62c59059cbca67fa8317177c62354d05c33a5a92d3eece11a69e05a8b0beb3c1"
+      }
+    },
+    "FountainGoods": {
+      "base": {
+        "faces": 626418,
+        "images": 55,
+        "materials": 48,
+        "glb": "cdfa1b09b9420c8926cd58d130bdb06ab258d050c27fad423a97c2569e06c2f2"
+      },
+      "final": {
+        "faces": 718426,
+        "images": 77,
+        "materials": 71,
+        "glb": "94d9d444c51d5368fb7c861303ed82fb6c135cdf1bbb7c65989b66f0d31132c9"
+      }
+    }
+  },
+  "hidden": {
+    "processes": 10,
+    "samples": 66,
+    "visible": 0,
+    "foreground": 0
+  },
+  "archive": {
+    "file": "AlderCreek-Win64-4076bc1addd8.zip",
+    "sha256": "9a4c892344e6fb7aee63a778f02baf2d522c1a8602f745f1ffb9b8d2a2736f70",
+    "bytes": 2913307115,
+    "stage": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+    "executable": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "verifiedExtractedFiles": 2683,
+    "inventorySHA256": "26bf022579bd8adc2b388d011e8f61c313777bd834835d13929cbad1c81c97d5"
+  },
+  "verification": "passed",
+  "priorArchiveSHA256": "bcfb99c7dfc2920043a9a417b4a4fd9cc6cbc9d235e420a19304975a64d75f91",
+  "slotPreserved": true,
+  "review": {
+    "resolution": "1920x1080",
+    "lighting": "afternoon",
+    "role": "hidden automated review",
+    "route": "9 room positions and 11 close-ups",
+    "clay": "separate Cycles studio renders",
+    "timings": "Two uncapped runs per package, 810 frames per run, nine cuts, no captures. Mean of run percentiles."
+  }
+}

@@ -3,6 +3,7 @@
 #include "FirstLightRenderer.h"
 #include "Logging/Log.h"
 #include "Logging/LogSink.h"
+#include "Misc/App.h"
 #include "Misc/Result.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
@@ -16,6 +17,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace
@@ -183,6 +185,8 @@ namespace
         {
             (void)timeDeltaSeconds;
             ++m_PumpCount;
+            if (auto pending = std::exchange(m_NextMessage, {}))
+                pending();
         }
 
         bool ShouldQuit() const noexcept override { return m_bShouldQuit; }
@@ -293,6 +297,7 @@ namespace
         Ant::Application::WindowDesc m_LastDesc;
         Ant::SharedPtr<TestWindow> m_Window;
         int m_PumpCount = 0;
+        std::function<void()> m_NextMessage;
         int m_RequestQuitCallCount = 0;
         int m_RequestCloseCallCount = 0;
         bool m_bShouldQuit = false;
@@ -537,6 +542,60 @@ TEST_CASE("EngineLoop initializes application and ticks a bounded run", "[Applic
     CHECK(listener.m_InitCount == 1);
     CHECK(listener.m_TickCount == 3);
     CHECK(listener.m_ExitCount == 1);
+}
+
+TEST_CASE("EngineLoop pumps a frame wait's input before ticking and honors quit during the next wait",
+    "[Application][EngineLoop][WindowFrameWait]")
+{
+    using namespace Ant::Application;
+    using Ant::Core::App;
+    auto application = Ant::MakeUnique<TestApplication>();
+    struct Listener final : IEngineLoopListener
+    {
+        explicit Listener(TestApplication& application) : m_Application(application) {}
+
+        void OnBeforeTick(EngineLoop& loop) override
+        {
+            m_PreviousTime = App::GetCurrentTime();
+            if (++m_Waits == 1)
+            {
+                m_Application.m_NextMessage = [&]
+                {
+                    m_Application.m_MessageHandler->OnWindowInput(*m_Application.m_Window,
+                        {.m_Type = InputEventType::KeyDown, .m_Key = {.m_KeyCode = 'W'}});
+                };
+            }
+            else
+                m_Application.m_NextMessage = [&] { m_Application.RequestQuit(); };
+            loop.PumpPendingMessages();
+            CHECK(App::GetCurrentTime() == m_PreviousTime);
+        }
+
+        bool OnInput(EngineLoop&, IWindow&, const InputEvent& event) override
+        {
+            m_bSawMovement = event.m_Type == InputEventType::KeyDown && event.m_Key.m_KeyCode == 'W';
+            return m_bSawMovement;
+        }
+
+        Ant::Status Tick(EngineLoop&, double delta) override
+        {
+            ++m_Ticks;
+            CHECK(m_bSawMovement);
+            CHECK(delta == App::GetCurrentTime() - m_PreviousTime);
+            return Ant::Status::Success();
+        }
+
+        TestApplication& m_Application;
+        double m_PreviousTime = 0;
+        int m_Waits = 0, m_Ticks = 0;
+        bool m_bSawMovement = false;
+    } listener(*application);
+    const auto* testApplication = application.Get();
+    EngineLoop loop(std::move(application));
+    CHECK(loop.Run({.m_Listener = &listener}) == 0);
+    CHECK(listener.m_Waits == 2);
+    CHECK(listener.m_Ticks == 1);
+    CHECK(testApplication->m_PumpCount == 3);
 }
 
 #if defined(_WIN32)

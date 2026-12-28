@@ -1,0 +1,1 @@
+{"version":1,"mesh":"asset://Game/Imported/Iris/Iris_563f5f0d-e311-4122-bc11-0eaf39f06085.antmesh","skeleton":"Iris.antskeleton","aliases":{},"clips":["Iris-Idle.antclip","Iris-WalkInPlace.antclip"],"root":"Root","lockRoot":true,"rate":1.0,"plantFeet":["foot_l","foot_r"],"layer":{"during":"WalkInPlace","clip":"Idle","joint":"spine_03","weight":0.085}}

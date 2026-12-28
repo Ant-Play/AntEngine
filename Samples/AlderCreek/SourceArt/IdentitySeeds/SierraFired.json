@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.SierraFired-base",
+      "Id": "9c6ab457-6f0f-4158-8bfb-cadb67a436d4",
+      "Type": "Texture",
+      "File": "SierraFired-base_9c6ab457-6f0f-4158-8bfb-cadb67a436d4.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.SierraFired-normals",
+      "Id": "ffe14c0b-14fd-4881-91cf-09f827b0abfe",
+      "Type": "Texture",
+      "File": "SierraFired-normals_ffe14c0b-14fd-4881-91cf-09f827b0abfe.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.sierrafired.|.mineral.composite",
+      "Id": "1d93c108-3f83-4d52-9d1c-7a83436093e9",
+      "Type": "Texture",
+      "File": "SierraFired___mineral_composite_ORM_1d93c108-3f83-4d52-9d1c-7a83436093e9.anttex"
+    },
+    {
+      "Key": "material:alder.material.sierrafired.|.mineral.composite",
+      "Id": "b9cde1a4-4746-43d1-8092-28e44cad3c7e",
+      "Type": "Material",
+      "File": "SierraFired___mineral_composite_b9cde1a4-4746-43d1-8092-28e44cad3c7e.antmat"
+    },
+    {
+      "Key": "mesh:alder.pavement.sierrafired",
+      "Id": "a36fcc8c-9340-41f4-9428-653fefa1e02c",
+      "Type": "StaticMesh",
+      "File": "SierraFired_a36fcc8c-9340-41f4-9428-653fefa1e02c.antmesh"
+    }
+  ]
+}

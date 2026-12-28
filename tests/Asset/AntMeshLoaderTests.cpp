@@ -4,6 +4,7 @@
 
 #include <catch_amalgamated.hpp>
 
+#include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -171,13 +172,46 @@ TEST_CASE("AntMesh loader rejects missing or invalid header version", "[Asset][A
 
     SECTION("unsupported version")
     {
-        std::istringstream input("ANTMESH 4\npositions 0\nindices 0\nend\n");
+        std::istringstream input("ANTMESH 99\npositions 0\nindices 0\nend\n");
 
         const Ant::Asset::AntMeshLoadResult result = Ant::Asset::LoadAntMesh(input);
 
         CHECK_FALSE(result.IsValid());
         CHECK(Contains(result.GetErrorMessage(), "version"));
     }
+}
+
+TEST_CASE("binary rigid AntMesh retains all vertex attributes, section order, and index winding", "[Asset][AntMesh]")
+{
+    using namespace Ant::Asset;
+    const auto material = AssetReference::Parse("asset://Game/Materials/Facade.antmat");
+    REQUIRE(material);
+    const std::vector<StaticMeshVertex> vertices{
+        {{0.00000000000037, -0.0, 1.5}, {0.2, 0.3}, {0.0, 0.0, 1.0}, {1.0, 0.0, 0.0, -1.0}},
+        {{1.000000000003, 0.0000001, 1.5}, {0.7, 0.3}, {0.0, 0.0, 1.0}, {1.0, 0.0, 0.0, -1.0}},
+        {{1.0, 1.0, 1.5}, {0.7, 0.8}, {0.0, 0.0, 1.0}, {1.0, 0.0, 0.0, -1.0}},
+        {{0.0, 1.0, 1.5}, {0.2, 0.8}, {0.0, 0.0, 1.0}, {1.0, 0.0, 0.0, -1.0}},
+    };
+    const StaticMeshAsset source(vertices, {0, 1, 2, 2, 3, 0}, {{0, 3, material.GetValue()}, {3, 3, {}}});
+    const auto encoded = SaveBinaryRigidAntMesh(source);
+    REQUIRE(encoded);
+    REQUIRE(encoded.GetValue().starts_with(AntMeshBinaryHeader));
+    auto decoded = LoadAntMeshBytes(encoded.GetValue());
+    REQUIRE(decoded.IsValid());
+    CHECK(decoded.GetAsset().GetIndices() == source.GetIndices());
+    const auto originalText = SaveAntMesh(source);
+    REQUIRE(originalText);
+    const auto restoredText = SaveAntMesh(decoded.TakeAsset());
+    REQUIRE(restoredText);
+    CHECK(originalText.GetValue() == restoredText.GetValue());
+
+    const auto& raw = encoded.GetValue();
+    CHECK_FALSE(LoadAntMeshBytes(std::string_view(raw).substr(0, raw.size() - 1)).IsValid());
+    CHECK_FALSE(LoadAntMeshBytes(raw + '\0').IsValid());
+    const auto indexOffset = AntMeshBinaryHeader.size() + 3 * sizeof(std::uint32_t) + vertices.size() * AntMeshBinaryVertexBytes;
+    auto outOfRange = raw;
+    std::fill_n(outOfRange.data() + indexOffset, sizeof(std::uint32_t), '\xff');
+    CHECK_FALSE(LoadAntMeshBytes(outOfRange).IsValid());
 }
 
 TEST_CASE("AntMesh loader rejects indices that reference missing vertices", "[Asset][AntMesh]")
@@ -383,4 +417,55 @@ TEST_CASE("Asset public headers do not include rendering or scene modules", "[As
         CHECK_FALSE(Contains(contents, "#include \"RenderCore"));
         CHECK_FALSE(Contains(contents, "#include \"Scene"));
     }
+}
+
+TEST_CASE("Cooked deformation preserves bind matrices, four weights and clips", "[Asset][AntMesh]")
+{
+    using namespace Ant::Asset;
+    using namespace Ant::Math;
+    MeshSkeleton skeleton;
+    skeleton.m_Joints = {{"Root"}, {"Eye left", 0}, {"Eye right", 0}, {"Lower lid", 2}};
+    skeleton.m_Joints[1].m_LocalBind = Transform(Vector3(.01, .17, 1.622), Quaternion::Identity(), Vector3(1, 1, 1));
+    skeleton.m_Joints[1].m_InverseBind = Matrix4x4::Translation(Vector3(-.01, -.17, -1.622));
+    MeshAnimationClip clip;
+    clip.m_Name = "At the counter";
+    clip.m_Duration = 1.73;
+    clip.m_Tracks.push_back({1, MeshAnimationPath::Translation, MeshAnimationInterpolation::Step,
+        {{0, Vector4(0, .13, .2, 0)}, {1.73, Vector4(.05, .24, .3, 0)}}});
+    clip.m_Tracks.push_back({2, MeshAnimationPath::Rotation, MeshAnimationInterpolation::Linear,
+        {{0, Vector4(0, 0, 0, 1)}, {1.73, Vector4(0, .6, 0, .8)}}});
+    skeleton.m_Clips.push_back(std::move(clip));
+    std::vector<MeshSkinVertex> skin(3, MeshSkinVertex{{0,1,2,3}, {.2f, .15f, .25f, .4f}});
+    const StaticMeshAsset mesh({{{.117, 0, 0}}, {{1, .911, 0}}, {{0, 1, .735}}}, {0,1,2},
+        {{0,3,{}}}, std::move(skin), std::move(skeleton));
+    REQUIRE(mesh.Validate().IsValid());
+    REQUIRE_FALSE(SaveBinaryRigidAntMesh(mesh));
+    auto binary = SaveCookedAntMesh(mesh);
+    REQUIRE(binary);
+    const auto& bytes = binary.GetValue();
+    CHECK(bytes.starts_with(AntMeshSkinBinaryHeader));
+    const auto restored = LoadAntMeshBytes(bytes);
+    REQUIRE(restored.IsValid());
+    REQUIRE(restored.GetAsset().GetSkeleton());
+    const auto text = SaveAntMesh(mesh);
+    const auto roundtrip = SaveAntMesh(restored.GetAsset());
+    REQUIRE(text);
+    REQUIRE(roundtrip);
+    CHECK(text.GetValue() == roundtrip.GetValue());
+    auto again = SaveCookedAntMesh(restored.GetAsset());
+    REQUIRE(again);
+    CHECK(bytes == again.GetValue());
+    const auto start = AntMeshSkinBinaryHeader.size() + 12 + 3*AntMeshBinaryVertexBytes + 12 + 12;
+    for (auto size : {start, start + 3 * sizeof(MeshSkinVertex), bytes.size() - 1})
+        CHECK_FALSE(LoadAntMeshBytes(std::string_view(bytes).substr(0, size)).IsValid());
+    CHECK_FALSE(LoadAntMeshBytes(bytes + '\0').IsValid());
+    auto invalid = bytes;
+    invalid[start] = 7;
+    CHECK_FALSE(LoadAntMeshBytes(invalid).IsValid());
+    invalid = bytes;
+    std::fill_n(invalid.data() + start + 8, 4, '\xff');
+    CHECK_FALSE(LoadAntMeshBytes(invalid).IsValid());
+    invalid = bytes;
+    invalid[start + 3 * sizeof(MeshSkinVertex)] = 65;
+    CHECK_FALSE(LoadAntMeshBytes(invalid).IsValid());
 }

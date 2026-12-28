@@ -1,13 +1,50 @@
 #include "D3D12Helpers.h"
+#include "Logging/Log.h"
 
 #include <Windows.h>
 
+#include <cstdint>
+#include <chrono>
 #include <limits>
+#include <format>
 #include <stdexcept>
 #include <string>
 
+ANT_DEFINE_LOG_CATEGORY_STATIC(LogD3D12Pipeline, Log, VeryVerbose);
+
 namespace Ant::D3D12
 {
+    namespace
+    {
+        template<class Create>
+        HRESULT TracePipelineCreate(Create&& create, std::string_view type, std::string_view name,
+            D3D12PipelineCreationContext context)
+        {
+            static const bool traceAll = GetEnvironmentVariableW(L"ANT_RHI_TRACE_PSO_CREATES", nullptr, 0) != 0;
+            const auto start = std::chrono::steady_clock::now();
+            const HRESULT result = create();
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+            if (traceAll || ms >= 5.0 || FAILED(result))
+                ANT_LOG(LogD3D12Pipeline, Display, "D3D12 PSO type={} phase={} frame={} key={} ms={:.3f} hr=0x{:08X}",
+                    type, context.m_Phase, context.m_Frame, name, ms, static_cast<std::uint32_t>(result));
+            return result;
+        }
+    }
+
+    HRESULT CreateGraphicsPipelineTimed(ID3D12Device& device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
+        ComPtr<ID3D12PipelineState>& pipeline, std::string_view name, D3D12PipelineCreationContext context)
+    {
+        return TracePipelineCreate([&] { return device.CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline)); },
+            "graphics", name, context);
+    }
+
+    HRESULT CreateComputePipelineTimed(ID3D12Device& device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc,
+        ComPtr<ID3D12PipelineState>& pipeline, std::string_view name, D3D12PipelineCreationContext context)
+    {
+        return TracePipelineCreate([&] { return device.CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline)); },
+            "compute", name, context);
+    }
+
     void ThrowIfFailed(HRESULT result, const char* operation)
     {
         if (SUCCEEDED(result))
@@ -15,8 +52,8 @@ namespace Ant::D3D12
             return;
         }
 
-        throw std::runtime_error(
-            std::string(operation) + " failed with HRESULT 0x" + std::to_string(result));
+        throw std::runtime_error(std::format("{} failed with HRESULT 0x{:08X}", operation,
+                                             static_cast<std::uint32_t>(result)));
     }
 
     void SetD3D12DebugName(ID3D12Object& object, std::string_view name) noexcept
@@ -47,6 +84,13 @@ namespace Ant::D3D12
             sizeof(model))) && model.HighestShaderModel >= D3D_SHADER_MODEL_6_0;
     }
 
+    bool SupportsWaveOperations(ID3D12Device* device) noexcept
+    {
+        D3D12_FEATURE_DATA_D3D12_OPTIONS1 features{};
+        return device && SUCCEEDED(device->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1, &features,
+            sizeof(features))) && features.WaveOps;
+    }
+
     DXGI_FORMAT ToDxgiFormat(Ant::RHI::Format format) noexcept
     {
         switch (format)
@@ -59,6 +103,8 @@ namespace Ant::D3D12
             return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
         case Ant::RHI::Format::R16G16B16A16Float:
             return DXGI_FORMAT_R16G16B16A16_FLOAT;
+        case Ant::RHI::Format::R32G32B32A32Float:
+            return DXGI_FORMAT_R32G32B32A32_FLOAT;
         case Ant::RHI::Format::D32Float:
             return DXGI_FORMAT_D32_FLOAT;
         case Ant::RHI::Format::D24UnormS8Uint:

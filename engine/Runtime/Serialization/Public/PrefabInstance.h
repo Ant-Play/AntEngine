@@ -28,5 +28,7 @@ namespace Ant::Serialization
         Ant::Scene::SceneObjectId m_Actor;
         std::map<Ant::Scene::SceneObjectId, Ant::Scene::SceneObjectId> m_Mapping;
         std::set<PrefabOverride> m_Overrides;
+        // Scene-owned sibling components have stable IDs but no template counterpart.
+        std::set<Ant::Scene::SceneObjectId> m_LocalComponents;
     };
 }

@@ -1,0 +1,243 @@
+{
+  "revision": "R21",
+  "previous": "R20",
+  "scope": "Alder Creek / Redbird / Nora",
+  "packages": {
+    "Stage": {
+      "files": 2634,
+      "manifest": "97859caf0b83a0f2a0e01a28ca6f6f703de47519626d2f46a004a8931e13e3f7",
+      "mode": "use-asset-tags",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "2da57b582604baebf71ce7538f38153a280e8eb980db5e71f6d94f2cfde3c629",
+      "assets": 2086,
+      "bytes": 9657318601
+    },
+    "PortableStage": {
+      "files": 2826,
+      "manifest": "daba240addadee7ba43109a0b3ce2e79ca13cf6b420261d960e75898ed7326f3",
+      "mode": "use-asset-tags",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "2da57b582604baebf71ce7538f38153a280e8eb980db5e71f6d94f2cfde3c629",
+      "assets": 2086,
+      "bytes": 9737832946
+    },
+    "ReferenceStage": {
+      "files": 2122,
+      "manifest": "ccfbf047f8d3f59117163f342a684e23b4bb9af4b92b05d17181215f5e0c967a",
+      "mode": "full-resident",
+      "player": "9ed3c1eec37d8eded528002c5576768806122475ab5e61bbcd00aa6124c1280e",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "2da57b582604baebf71ce7538f38153a280e8eb980db5e71f6d94f2cfde3c629",
+      "assets": 2086,
+      "bytes": 7647176705
+    }
+  },
+  "package": {
+    "file": "AlderCreek-Win64-daba240addad.zip",
+    "bytes": 3111732936,
+    "sha256": "8e77da8365229d7588318b8649130b356ec09ddc0f3904587842b61155310751",
+    "checkedFiles": 2826
+  },
+  "identity": {
+    "joints": 63,
+    "clips": {
+      "Idle": {
+        "channels": 189,
+        "sha256": "52c6fb3bb375e090f5f2484ee0d68d433580746c6a709f65b876be6d70b02d13"
+      },
+      "ServeTray": {
+        "channels": 189,
+        "sha256": "201390e2f0e2f3408c681aa6bfbd1e56b6de5103df21b659c87c482ab0bdd018"
+      },
+      "Talk": {
+        "channels": 189,
+        "sha256": "eaf81b552385ff6c650d4bc08536988c9e5a3f5430a5a9f65fc4b0b8e3c8d70e"
+      },
+      "WalkInPlace": {
+        "channels": 189,
+        "sha256": "b86ec097a2193b495568cdfa98138bbb9fa77ffe020420d747ddfbe74e855bcb"
+      }
+    },
+    "materialOcclusion": {
+      "Nora bottle-green": 4,
+      "Nora buttercream-cotton": 7,
+      "Nora caramel": 37,
+      "Nora chestnut": 28,
+      "Nora cocoa": 31,
+      "Nora cordovan": 13,
+      "Nora flat-felled-seam": 22,
+      "Nora garnet-silk": 10,
+      "Nora gossamer": 34,
+      "Nora graphite-knit": 1,
+      "Nora lake": 19,
+      "Nora porcelain": 16,
+      "Nora roast": 25
+    },
+    "masked": [
+      "Nora gossamer",
+      "Nora caramel"
+    ],
+    "mesh": [
+      "7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3",
+      "mesh:alder-creek.people.nora.resident",
+      "asset://Game/Imported/Nora/Nora_7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3.antmesh"
+    ],
+    "triangles": 734230,
+    "sections": 48,
+    "guide": "a63c29634679d362b3a5ea9e0bfa7c2d20c67634b6f21642306c330a1224fd23",
+    "reference": "b46d4c6a89aba7022be702bb6106d58093b7b3f9caafdbcd069f612caff4040f",
+    "current": "8bc276d0aff3553bad6f13003113e13ab6c423e93f341bf696ba63d4be4f589f",
+    "artist": "af42c1f6f70cb5aaeef0d4e1d9bd8d5faf113cdde21ed6b6d3ed074e8b2b8d9f",
+    "samples": 629811
+  },
+  "cornealOrientation": {
+    "above": [
+      221,
+      1
+    ],
+    "below": [
+      1,
+      221
+    ]
+  },
+  "static": {
+    "stage": "daba240addadee7ba43109a0b3ce2e79ca13cf6b420261d960e75898ed7326f3",
+    "shader": "2da57b582604baebf71ce7538f38153a280e8eb980db5e71f6d94f2cfde3c629",
+    "source": "af42c1f6f70cb5aaeef0d4e1d9bd8d5faf113cdde21ed6b6d3ed074e8b2b8d9f",
+    "standalone": "6b1ea48f296b1acefe3b16e2e1808572e74f5e756641405afb93744015dc89a2",
+    "glb": "7ccf1250ab58d24ed7cbb0145a36760fa7a24bfc807edb7082240ff1754274d3",
+    "parts": 26,
+    "images": 39,
+    "minZ": 0.0,
+    "maxZ": 1.6905436515808105,
+    "vertices": 395155,
+    "triangles": 710762,
+    "skeletons": 0,
+    "actions": 0
+  },
+  "automatedTests": [
+    "AntAssetTests",
+    "AntContentImportTests",
+    "ShaderArtifactLineEndings",
+    "ShaderArtifactLayoutRejects_constant",
+    "ShaderArtifactLayoutRejects_resource",
+    "ShaderArtifactLayoutRejects_vertex",
+    "ShaderArtifactLayoutRejects_permutation",
+    "ShaderArtifactLayoutRejects_compute",
+    "AntRenderCoreTests",
+    "AntSceneTests",
+    "AntSerializationTests",
+    "SceneV2SerializationTests",
+    "AntRendererTests",
+    "AntDynamicLightingProof",
+    "AntDirectionalLightingProof"
+  ],
+  "otherEyes": {
+    "june": {
+      "actor": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+      "frames": 10,
+      "front": "a2e4b6632c54880f0361b22f07cce89ecca7e0938b22360cacf03f192073b0ad"
+    },
+    "tess": {
+      "actor": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+      "frames": 10,
+      "front": "390ed203a11c3f75d2d4f95a42edcb188756b0898276e50439050a9fafffd102"
+    }
+  },
+  "comparison": {
+    "final-face": 10,
+    "final-turn": 4,
+    "blue-face": 10,
+    "blue-turn": 4
+  },
+  "validation": "Local automated checks and shot review. User approval of appearance outstanding.",
+  "visibility": {
+    "launches": 15,
+    "observations": 95,
+    "visible": 0,
+    "foreground": 0
+  },
+  "performance": {
+    "settings": "RTX 5070 / D3D12 / 1920x1080 / uncapped / same 10 shots / ABBA, 780 frames per run and first 120 excluded",
+    "meanPercentiles": {
+      "original": {
+        "presentInterval": {
+          "p50Ms": 23.725,
+          "p95Ms": 30.7,
+          "p99Ms": 35.175
+        },
+        "gpuFrame": {
+          "p50Ms": 20.725,
+          "p95Ms": 25.175,
+          "p99Ms": 26.1
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 23.275,
+          "p95Ms": 30.25,
+          "p99Ms": 34.725
+        }
+      },
+      "revised": {
+        "presentInterval": {
+          "p50Ms": 23.8,
+          "p95Ms": 30.7,
+          "p99Ms": 34.7
+        },
+        "gpuFrame": {
+          "p50Ms": 20.85,
+          "p95Ms": 25.225,
+          "p99Ms": 26.225
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 23.375,
+          "p95Ms": 30.225,
+          "p99Ms": 34.225
+        }
+      }
+    },
+    "medianEquivalentFPS": {
+      "original": 42.1,
+      "revised": 42.0
+    },
+    "longest": [
+      {
+        "name": "0-original",
+        "trace": "24c6b2c355712e75124060342c21d176f07eae36ac0d95ab5af0ae8aea78fbd1",
+        "frame": 157,
+        "presentIntervalMs": 1449.8455,
+        "streamPumpMs": 1293.5389,
+        "sceneSyncMs": 120.278,
+        "gpuMs": 24.804192
+      },
+      {
+        "name": "1-revised",
+        "trace": "7f3f915f5ca444ece451e63089f4ee831af96e0ebfb0d028f2d19e4def4138f7",
+        "frame": 157,
+        "presentIntervalMs": 484.2244,
+        "streamPumpMs": 325.5889,
+        "sceneSyncMs": 122.4564,
+        "gpuMs": 23.169567999999998
+      },
+      {
+        "name": "2-revised",
+        "trace": "a7f58cd5cf7f5db09e9fc2fd9f118dfa36a76d86d5d36ebaa51661063d774b0b",
+        "frame": 157,
+        "presentIntervalMs": 483.6845,
+        "streamPumpMs": 326.2056,
+        "sceneSyncMs": 120.3151,
+        "gpuMs": 23.82384
+      },
+      {
+        "name": "3-original",
+        "trace": "206adb1f662a62f7e14f908da80bcfe2e8e9ce209087f447f60f50b71dbf1675",
+        "frame": 157,
+        "presentIntervalMs": 477.7219,
+        "streamPumpMs": 325.1892,
+        "sceneSyncMs": 116.6992,
+        "gpuMs": 23.902784
+      }
+    ]
+  }
+}

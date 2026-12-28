@@ -1,0 +1,237 @@
+{
+  "version": 1,
+  "zones": [
+    {
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "title": "Alder Creek · 桤木溪",
+      "objective": "{forward} 前进 · {interact} 交互 · F6 换光。找 Tess 领票，找 Nora 点咖啡。",
+      "ambient": "Game/Audio/ValleyAfternoon.wav",
+      "gain": 0.4
+    }
+  ],
+  "cues": [
+    {
+      "event": "TownGreeting",
+      "file": "Game/Audio/CounterBell.wav",
+      "notice": "街坊",
+      "objective": "",
+      "gain": 0.13,
+      "range": 4.0,
+      "useValue": true,
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "SwingDoor",
+      "file": "Game/Audio/Hinge.wav",
+      "gain": 0.093,
+      "range": 6,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "CoffeeOrdered",
+      "file": "Game/Audio/Receipt.wav",
+      "gain": 0.24,
+      "range": 5,
+      "notice": "Nora 接了单，去靠窗的中间卡座等她吧。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "CoffeePoured",
+      "file": "Game/Audio/Pour.wav",
+      "gain": 0.281,
+      "range": 4,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "BoothSeated",
+      "file": "Game/Audio/Vinyl.wav",
+      "gain": 0.25,
+      "range": 4,
+      "notice": "坐下了。看向桌边按 {interact} 交互，移动可起身。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "BoothLeft",
+      "file": "Game/Audio/Vinyl.wav",
+      "gain": 0.153,
+      "range": 4,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "YieldingAisle",
+      "file": "Game/Audio/Footsteps/Boards.wav",
+      "gain": 0.218,
+      "range": 3,
+      "notice": "请给端盘子的 Nora 留点过路空间。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "CoffeePending",
+      "file": "Game/Audio/Receipt.wav",
+      "gain": 0.107,
+      "range": 3,
+      "notice": "咖啡正在准备，稍等一下。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "TrayServed",
+      "file": "Game/Audio/Porcelain.wav",
+      "gain": 0.368,
+      "range": 7,
+      "notice": "咖啡到了。看向 Nora 或在卡座按 {interact} 取用。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "CoffeeCollected",
+      "file": "Game/Audio/Sip.wav",
+      "gain": 0.338,
+      "range": 4,
+      "notice": "咖啡已取用，正在保存进度。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "TrayRemoved",
+      "file": "Game/Audio/Porcelain.wav",
+      "gain": 0.16,
+      "range": 4,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "FrameRequested",
+      "file": "Game/Audio/FocusRing.wav",
+      "gain": 0.322,
+      "range": 5,
+      "notice": "June 正在取景，稍等一会儿。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "PhotoShutter",
+      "file": "Game/Audio/Shutter.wav",
+      "gain": 0.412,
+      "range": 7,
+      "notice": "快门响了。照片取自你看到的小镇画面。",
+      "objective": "",
+      "capturePhoto": true,
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "TicketIssued",
+      "file": "Game/Audio/Ticket.wav",
+      "gain": 0.34,
+      "range": 4,
+      "notice": "已领到票。去大堂后方的机械剧场放映《桤木溪夜车》。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "TicketHeld",
+      "file": "Game/Audio/Ticket.wav",
+      "gain": 0.189,
+      "range": 4,
+      "notice": "票还在手里，去大堂后方使用。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "AdmissionRequired",
+      "file": "Game/Audio/Ticket.wav",
+      "gain": 0.166,
+      "range": 4,
+      "notice": "先向大厅的 Tess 领一张票。",
+      "objective": "",
+      "bus": "interface",
+      "priority": 80
+    },
+    {
+      "event": "ShowStarted",
+      "file": "Game/Audio/Motor.wav",
+      "gain": 0.217,
+      "range": 6,
+      "notice": "《桤木溪夜车》开演。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "TrainWhistle",
+      "file": "Game/Audio/Whistle.wav",
+      "gain": 0.256,
+      "range": 9,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "ShowCompleted",
+      "file": "Game/Audio/Brake.wav",
+      "gain": 0.259,
+      "range": 7,
+      "notice": "放映结束。可以回到售票亭再次领票。",
+      "objective": "",
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "RailDeparture",
+      "file": "Game/Audio/CarBell.wav",
+      "notice": "",
+      "objective": "",
+      "gain": 0.183,
+      "range": 16.0,
+      "bus": "effects",
+      "priority": 45
+    },
+    {
+      "event": "MotionMarker",
+      "file": "Game/Audio/Footsteps/Boards.wav",
+      "gain": 0.08,
+      "range": 5.5,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 15
+    },
+    {
+      "event": "BodyPushed",
+      "file": "Game/Audio/Hinge.wav",
+      "gain": 0.13,
+      "range": 8,
+      "notice": "",
+      "objective": "",
+      "bus": "effects",
+      "priority": 52
+    }
+  ],
+  "inFrameUI": true
+}

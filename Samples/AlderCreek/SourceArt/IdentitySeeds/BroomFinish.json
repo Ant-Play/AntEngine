@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.BroomFinish-base",
+      "Id": "40ed91ec-5365-45f2-aa14-d441cb1eaf88",
+      "Type": "Texture",
+      "File": "BroomFinish-base_40ed91ec-5365-45f2-aa14-d441cb1eaf88.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.BroomFinish-normals",
+      "Id": "df53b866-e9e2-4821-b957-d51555698594",
+      "Type": "Texture",
+      "File": "BroomFinish-normals_df53b866-e9e2-4821-b957-d51555698594.anttex"
+    },
+    {
+      "Key": "mesh:alder.pavement.broomfinish",
+      "Id": "767b59e0-0af7-4bbc-ac13-9818b38b0a62",
+      "Type": "StaticMesh",
+      "File": "BroomFinish_767b59e0-0af7-4bbc-ac13-9818b38b0a62.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.broomfinish.|.mineral.composite",
+      "Id": "bb756557-22f8-40a9-a3e7-cf71a9ba8f2f",
+      "Type": "Texture",
+      "File": "BroomFinish___mineral_composite_ORM_bb756557-22f8-40a9-a3e7-cf71a9ba8f2f.anttex"
+    },
+    {
+      "Key": "material:alder.material.broomfinish.|.mineral.composite",
+      "Id": "ed232f0f-fad6-48ea-9d27-4c5af943e7bb",
+      "Type": "Material",
+      "File": "BroomFinish___mineral_composite_ed232f0f-fad6-48ea-9d27-4c5af943e7bb.antmat"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "ContentRoots": [
+    {
+      "Name": "Game",
+      "Path": "Content"
+    }
+  ],
+  "EngineVersion": "0.2.0",
+  "FileVersion": 1,
+  "Modules": [
+    "Game/AlderCreek.Game.csproj"
+  ],
+  "Name": "Alder Creek",
+  "StartupScene": "asset://Game/Scenes/Startup.antscene"
+}

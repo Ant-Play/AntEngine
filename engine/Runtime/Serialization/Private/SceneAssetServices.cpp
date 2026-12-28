@@ -58,7 +58,8 @@ namespace Ant::Serialization
                 std::move(material.m_Document.m_DebugName),
                 material.m_Document.m_Surface,
                 std::move(material.m_Document.m_NormalTexture),
-                std::move(material.m_Document.m_OrmTexture));
+                std::move(material.m_Document.m_OrmTexture),
+                std::move(material.m_Document.m_Parent), material.m_Document.m_Overrides);
             return { .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
         }
 
@@ -88,6 +89,9 @@ namespace Ant::Serialization
                 }
 
                 std::vector<Ant::Asset::AssetReference> dependencies;
+                if (const auto& parent = material.m_Document.m_Parent; parent.IsValid())
+                    dependencies.push_back(Ant::Asset::AssetReference::FromIdAndPath(
+                        parent.GetId(), parent.GetAssetPath(), Ant::Asset::AssetType::Material));
                 for (const auto* slot : {&material.m_Document.m_AlbedoTexture,
                     &material.m_Document.m_NormalTexture, &material.m_Document.m_OrmTexture})
                 {

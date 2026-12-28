@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.26)
 
 project(AntEngine
-  VERSION 0.1.0
+  VERSION 0.2.0
   DESCRIPTION "A personal C++20 game engine"
   LANGUAGES CXX
 )
@@ -40,9 +40,12 @@ add_subdirectory(engine/Runtime/Scene)
 add_subdirectory(engine/Runtime/Serialization)
 add_subdirectory(engine/Tools/ContentImport)
 add_subdirectory(engine/Runtime/Script)
+add_subdirectory(third_party/JoltPhysics)
+add_subdirectory(engine/Runtime/Physics)
 add_subdirectory(engine/Runtime/GameFramework)
 add_subdirectory(engine/Tools/GameBuild)
 add_subdirectory(engine/Runtime/RenderCore)
+add_subdirectory(engine/Tools/ProjectShaderCompiler)
 
 if(WIN32)
   add_subdirectory(programs/AntShaderBuild)

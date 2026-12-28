@@ -90,7 +90,7 @@ class Windows:
         self.api.GetWindowThreadProcessId(window, ctypes.byref(process))
         return process.value
 
-    def find_game_window(self, pid):
+    def find_game_window(self, pid, *, include_hidden=False):
         windows = []
 
         @self.callback
@@ -98,7 +98,7 @@ class Windows:
             if self.pid(window) == pid:
                 name = ctypes.create_unicode_buffer(128)
                 self.api.GetClassNameW(window, name, len(name))
-                if name.value == "AntEngineWindow" and self.api.IsWindowVisible(window):
+                if name.value == "AntEngineWindow" and (include_hidden or self.api.IsWindowVisible(window)):
                     windows.append(window)
             return True
 
@@ -115,7 +115,8 @@ class Windows:
 
 
 class RuntimeWindow:
-    def __init__(self, windows, stage, evidence, label, backend, extra):
+    def __init__(self, windows, stage, evidence, label, backend, extra, *,
+                 runtime_defaults=("--render-hz=60", "--pace-render", "--frame-report")):
         self.windows = windows
         self.evidence = evidence
         self.label = label
@@ -127,9 +128,7 @@ class RuntimeWindow:
         self.arguments = [
             str(stage / "AntRuntime.exe"),
             f"--rhi={backend}",
-            "--render-hz=60",
-            "--pace-render",
-            "--frame-report",
+            *runtime_defaults,
             *extra,
         ]
         startup = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=4)
@@ -170,13 +169,14 @@ class RuntimeWindow:
             },
         )
 
-    def wait_until_visible(self):
+    def wait_until_visible(self, settle_seconds=0.75):
         deadline = time.monotonic() + 20
         while time.monotonic() < deadline:
             require(self.process.poll() is None, "runtime exited before its window became ready")
             self.window = self.windows.find_game_window(self.process.pid)
             if self.window and self.windows.is_pumping_messages(self.window):
-                time.sleep(0.75)
+                if settle_seconds:
+                    time.sleep(settle_seconds)
                 self.check_ownership()
                 self.record("visible game window pumps messages", size=self.client_size())
                 return

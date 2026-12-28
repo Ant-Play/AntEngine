@@ -41,5 +41,6 @@ namespace Ant::Asset
         PairedManagerDetachCallback m_PairedManagerDetach = nullptr;
         RegistryPublicationPhase m_Phase = RegistryPublicationPhase::Unpaired;
         bool m_bFullScan = false;
+        bool m_bMaterialUpdate = false;
     };
 }

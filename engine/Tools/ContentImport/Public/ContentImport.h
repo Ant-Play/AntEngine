@@ -5,13 +5,14 @@
 #include "AssetType.h"
 
 #include <filesystem>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 namespace Ant::ContentImport
 {
-    inline constexpr unsigned ImporterVersion = 1;
+    inline constexpr unsigned ImporterVersion = 2;
 
     struct ImportRequest final
     {
@@ -20,6 +21,7 @@ namespace Ant::ContentImport
         std::filesystem::path m_MappingFile;
         bool m_bLinearTexture = false;
         std::string m_AssetPrefix;
+        std::filesystem::path m_IdentitySeedFile;
     };
 
     struct ImportedAsset final
@@ -45,6 +47,7 @@ namespace Ant::ContentImport
         std::string m_ErrorMessage;
         std::vector<ImportedAsset> m_Assets;
         std::vector<ImportSourceDependency> m_SourceDependencies;
+        std::optional<std::vector<std::string>> m_UnusedIdentitySeedKeys;
     };
 
     [[nodiscard]] ImportResult Import(const ImportRequest& request);

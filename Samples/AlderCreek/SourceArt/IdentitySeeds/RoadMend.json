@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.RoadMend-base",
+      "Id": "f7240bd9-e6b2-4e60-9885-8410c27f1674",
+      "Type": "Texture",
+      "File": "RoadMend-base_f7240bd9-e6b2-4e60-9885-8410c27f1674.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.RoadMend-normals",
+      "Id": "f98f3abc-6a5b-4f7b-a3e9-949e7425afeb",
+      "Type": "Texture",
+      "File": "RoadMend-normals_f98f3abc-6a5b-4f7b-a3e9-949e7425afeb.anttex"
+    },
+    {
+      "Key": "mesh:alder.pavement.roadmend",
+      "Id": "902d7d9a-d512-466f-b90c-512ec081d615",
+      "Type": "StaticMesh",
+      "File": "RoadMend_902d7d9a-d512-466f-b90c-512ec081d615.antmesh"
+    },
+    {
+      "Key": "material:alder.material.roadmend.|.mineral.composite",
+      "Id": "3b0fd0cf-9075-4cd6-bbc9-e8ee9ec61ec7",
+      "Type": "Material",
+      "File": "RoadMend___mineral_composite_3b0fd0cf-9075-4cd6-bbc9-e8ee9ec61ec7.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.roadmend.|.mineral.composite",
+      "Id": "2e3c26b1-d37c-42ab-800c-33db8225b4f0",
+      "Type": "Texture",
+      "File": "RoadMend___mineral_composite_ORM_2e3c26b1-d37c-42ab-800c-33db8225b4f0.anttex"
+    }
+  ]
+}

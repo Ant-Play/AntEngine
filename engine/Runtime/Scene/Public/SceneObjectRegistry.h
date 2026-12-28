@@ -15,6 +15,7 @@ namespace Ant::Scene
     class ActorComponent;
     class PreparedWorldReplacementTestAccess;
     class World;
+    class WorldActorHandleRemapCollection;
     class WorldMutationBatch;
     class WorldAuthoringSnapshot;
 
@@ -132,6 +133,7 @@ namespace Ant::Scene
             SceneObjectKind kind) noexcept;
         void ClearLiveEntries() noexcept;
         void RemapActorHandle(ActorHandle oldHandle, ActorHandle newHandle) noexcept;
+        void RemapActorHandles(const WorldActorHandleRemapCollection& sortedRemaps) noexcept;
         void SwapContents(SceneObjectRegistry& other) noexcept;
 
         World* m_World = nullptr;

@@ -69,6 +69,31 @@ namespace Ant::Render
         return true;
     }
 
+    const Ant::SharedPtr<const Asset::VirtualAssetIndex>& RenderPrimitive::GetVirtualGeometry() const noexcept
+    {
+        static const Ant::SharedPtr<const Asset::VirtualAssetIndex> empty;
+        return m_Virtual ? m_Virtual->m_Geometry : empty;
+    }
+
+    const VirtualTextureSources& RenderPrimitive::GetVirtualTextures() const noexcept
+    {
+        static const VirtualTextureSources empty{};
+        return m_Virtual ? m_Virtual->m_Textures : empty;
+    }
+
+    const VirtualTextureSources& RenderPrimitive::GetSectionVirtualTextures(std::size_t section) const noexcept
+    {
+        if (m_Virtual)
+        {
+            const auto& sections = m_Virtual->m_SectionTextures;
+            const auto found = std::ranges::lower_bound(sections, section, {},
+                &RenderPrimitiveVirtualData::SectionTextures::m_Section);
+            if (found != sections.end() && found->m_Section == section)
+                return found->m_Textures;
+        }
+        return GetVirtualTextures();
+    }
+
     void RenderPrimitive::AddDirtyFlag(RenderPrimitiveDirtyFlags flag) noexcept
     {
         m_DirtyFlags = m_DirtyFlags | flag;
@@ -97,6 +122,7 @@ namespace Ant::Render
             m_FreeSlots=std::move(other.m_FreeSlots);
             m_Epoch=std::exchange(other.m_Epoch,NewSceneEpoch());
             m_PrimitiveCount=std::exchange(other.m_PrimitiveCount,0);
+            m_VirtualPayloadBytes = std::exchange(other.m_VirtualPayloadBytes, 0);
             m_SyncSerial=std::exchange(other.m_SyncSerial,0);
         }
         return *this;
@@ -136,6 +162,23 @@ namespace Ant::Render
         return *slot.m_Primitive;
     }
 
+    Ant::UniquePtr<RenderPrimitiveVirtualData> RenderScene::TakeVirtualData(RenderPrimitive& primitive) noexcept
+    {
+        if (primitive.m_Virtual)
+            m_VirtualPayloadBytes -= primitive.m_Virtual->GetPayloadBytes();
+        return std::move(primitive.m_Virtual);
+    }
+
+    void RenderScene::SetVirtualData(
+        RenderPrimitive& primitive, Ant::UniquePtr<RenderPrimitiveVirtualData> data) noexcept
+    {
+        if (primitive.m_Virtual)
+            m_VirtualPayloadBytes -= primitive.m_Virtual->GetPayloadBytes();
+        if (data)
+            m_VirtualPayloadBytes += data->GetPayloadBytes();
+        primitive.m_Virtual = std::move(data);
+    }
+
     bool RenderScene::RemovePrimitive(const RenderPrimitiveKey& key)
     {
         if (RenderPrimitive* primitive = FindPrimitive(key))
@@ -160,6 +203,8 @@ namespace Ant::Render
         }
 
         m_ByKey.erase(slot.m_Primitive->m_Key);
+        if (const auto* virtualData = slot.m_Primitive->GetVirtualData())
+            m_VirtualPayloadBytes -= virtualData->GetPayloadBytes();
         slot.m_Primitive.reset();
         AdvanceGeneration(slot.m_Generation);
         m_FreeSlots.push_back(id.m_Index);
@@ -268,6 +313,7 @@ namespace Ant::Render
         m_Epoch=NewSceneEpoch();
         m_FreeSlots.clear();
         m_PrimitiveCount = 0;
+        m_VirtualPayloadBytes = 0;
         m_SyncSerial = 0;
     }
 

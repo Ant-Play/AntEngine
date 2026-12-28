@@ -1,0 +1,191 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:printworks.shell",
+      "Id": "c45fd200-9f68-4a0f-bca6-12c36392c110",
+      "Type": "StaticMesh",
+      "File": "01___Brick_shell__storefront_and_dee_c45fd200-9f68-4a0f-bca6-12c36392c110.antmesh"
+    },
+    {
+      "Key": "mesh:printworks.cornice",
+      "Id": "97c093b2-4af1-4ddc-a45c-1160ccb5edc6",
+      "Type": "StaticMesh",
+      "File": "02___Corbelled_brickwork__coping_and_97c093b2-4af1-4ddc-a45c-1160ccb5edc6.antmesh"
+    },
+    {
+      "Key": "mesh:printworks.display",
+      "Id": "b69ec568-1815-4aeb-816c-1b4213de7813",
+      "Type": "StaticMesh",
+      "File": "03___Map_drawers__typesetter_cabinet_b69ec568-1815-4aeb-816c-1b4213de7813.antmesh"
+    },
+    {
+      "Key": "mesh:printworks.gate",
+      "Id": "269096df-9c05-452a-8b36-8407150c35be",
+      "Type": "StaticMesh",
+      "File": "04___Lane_gate_and_double-sided_diam_269096df-9c05-452a-8b36-8407150c35be.antmesh"
+    },
+    {
+      "Key": "material:alder.material.cinnabar.poster.ink",
+      "Id": "1c25fdc7-47af-4dd3-8e71-f63c1c9c1c44",
+      "Type": "Material",
+      "File": "Cinnabar_poster_ink_1c25fdc7-47af-4dd3-8e71-f63c1c9c1c44.antmat"
+    },
+    {
+      "Key": "material:alder.material.cypress.painted.timber",
+      "Id": "6a3e1b2f-c390-433f-827e-ea594c121c9c",
+      "Type": "Material",
+      "File": "Cypress_painted_timber_6a3e1b2f-c390-433f-827e-ea594c121c9c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.cypress.painted.timber",
+      "Id": "b33f0af0-3718-4123-8afd-199d2fbe95cb",
+      "Type": "Texture",
+      "File": "Cypress_painted_timber_ORM_b33f0af0-3718-4123-8afd-199d2fbe95cb.anttex"
+    },
+    {
+      "Key": "material:alder.material.deckle.paper",
+      "Id": "d17e4788-7cdb-45b9-bcfe-60929c9afe58",
+      "Type": "Material",
+      "File": "Deckle_paper_d17e4788-7cdb-45b9-bcfe-60929c9afe58.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.fired.foothill.brick",
+      "Id": "82146d9e-9bdb-4d85-ab14-2850e6c14e50",
+      "Type": "Texture",
+      "File": "Fired_foothill_brick_ORM_82146d9e-9bdb-4d85-ab14-2850e6c14e50.anttex"
+    },
+    {
+      "Key": "material:alder.material.fired.foothill.brick",
+      "Id": "cb71d4d5-fa3c-4bfd-b957-528a8babb416",
+      "Type": "Material",
+      "File": "Fired_foothill_brick_cb71d4d5-fa3c-4bfd-b957-528a8babb416.antmat"
+    },
+    {
+      "Key": "material:alder.material.galvanized.diamond.mesh",
+      "Id": "66c84ffe-91c4-4f6a-b64d-6d8e78e8bec6",
+      "Type": "Material",
+      "File": "Galvanized_diamond_mesh_66c84ffe-91c4-4f6a-b64d-6d8e78e8bec6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.galvanized.diamond.mesh",
+      "Id": "93914508-81ef-4d46-bf13-ec53b7dc6c3e",
+      "Type": "Texture",
+      "File": "Galvanized_diamond_mesh_ORM_93914508-81ef-4d46-bf13-ec53b7dc6c3e.anttex"
+    },
+    {
+      "Key": "mesh:printworks.name",
+      "Id": "e313d934-9fbb-4c17-b26e-2887c765801f",
+      "Type": "StaticMesh",
+      "File": "Gold_leaf_shop_name_e313d934-9fbb-4c17-b26e-2887c765801f.antmesh"
+    },
+    {
+      "Key": "material:alder.material.linen.signpaint",
+      "Id": "022d81f2-43b0-4e82-8629-5b7bc1fa7801",
+      "Type": "Material",
+      "File": "Linen_signpaint_022d81f2-43b0-4e82-8629-5b7bc1fa7801.antmat"
+    },
+    {
+      "Key": "material:alder.material.ochre.sign.gilding",
+      "Id": "15fc215e-3cef-4862-8ea2-2f716670cdf0",
+      "Type": "Material",
+      "File": "Ochre_sign_gilding_15fc215e-3cef-4862-8ea2-2f716670cdf0.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.oiled.shelving",
+      "Id": "3b4b3a56-b945-48d9-acde-7c0d8285bb24",
+      "Type": "Texture",
+      "File": "Oiled_shelving_ORM_3b4b3a56-b945-48d9-acde-7c0d8285bb24.anttex"
+    },
+    {
+      "Key": "material:alder.material.oiled.shelving",
+      "Id": "a3f2c98e-9ea8-4c43-a863-45d37cb08082",
+      "Type": "Material",
+      "File": "Oiled_shelving_a3f2c98e-9ea8-4c43-a863-45d37cb08082.antmat"
+    },
+    {
+      "Key": "mesh:printworks.date",
+      "Id": "dcc1d5aa-1552-4c67-9e41-19815f8bbca6",
+      "Type": "StaticMesh",
+      "File": "Painted_established_date_dcc1d5aa-1552-4c67-9e41-19815f8bbca6.antmesh"
+    },
+    {
+      "Key": "material:alder.material.shop.interior.shadow",
+      "Id": "ae5d08a6-4d37-4ff8-bad1-9e614434f6a6",
+      "Type": "Material",
+      "File": "Shop_interior_shadow_ae5d08a6-4d37-4ff8-bad1-9e614434f6a6.antmat"
+    },
+    {
+      "Key": "material:alder.material.weathered.roof.felt",
+      "Id": "d741aaf6-c3b8-4645-a002-c06dbcb2071e",
+      "Type": "Material",
+      "File": "Weathered_roof_felt_d741aaf6-c3b8-4645-a002-c06dbcb2071e.antmat"
+    },
+    {
+      "Key": "material:alder.material.zinc.coping",
+      "Id": "dc573721-f8db-4f26-ac5e-96b0926508ef",
+      "Type": "Material",
+      "File": "Zinc_coping_dc573721-f8db-4f26-ac5e-96b0926508ef.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brick-color",
+      "Id": "62722b19-9b4f-46ca-b6dd-eba8b0823bd8",
+      "Type": "Texture",
+      "File": "brick-color_62722b19-9b4f-46ca-b6dd-eba8b0823bd8.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brick-normal",
+      "Id": "1c018cae-200b-43e5-b536-56d235a24f91",
+      "Type": "Texture",
+      "File": "brick-normal_1c018cae-200b-43e5-b536-56d235a24f91.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.glaze-color",
+      "Id": "25959eb7-ef62-4cef-8edb-b7dc05ff6207",
+      "Type": "Texture",
+      "File": "glaze-color_25959eb7-ef62-4cef-8edb-b7dc05ff6207.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.glaze-normal",
+      "Id": "4d0e2397-1ba4-48a4-8546-da18ad14e4f0",
+      "Type": "Texture",
+      "File": "glaze-normal_4d0e2397-1ba4-48a4-8546-da18ad14e4f0.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.timber-color",
+      "Id": "29b58504-9fe1-4cba-8540-955231ddcced",
+      "Type": "Texture",
+      "File": "timber-color_29b58504-9fe1-4cba-8540-955231ddcced.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.timber-normal",
+      "Id": "76005c1c-a7d3-44c3-ac74-42f1fba02c20",
+      "Type": "Texture",
+      "File": "timber-normal_76005c1c-a7d3-44c3-ac74-42f1fba02c20.anttex"
+    },
+    {
+      "Key": "texture:mask:e096921231336d4c871271f46299f7b206c0f5aebaba73bd58b465627e35b9e8:alder.image.wire-181-1024-Albedo",
+      "Id": "693f7542-8c72-45c1-8e03-840cd96ee209",
+      "Type": "Texture",
+      "File": "wire-181-1024-Albedo_693f7542-8c72-45c1-8e03-840cd96ee209.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.wire-181-1024-Normal",
+      "Id": "8cd29699-b270-4aba-b898-5ab303847bb7",
+      "Type": "Texture",
+      "File": "wire-181-1024-Normal_8cd29699-b270-4aba-b898-5ab303847bb7.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.brick-93-2048-Albedo",
+      "Id": "93b87a34-8c85-4c51-a2eb-22d446836dda",
+      "Type": "Texture",
+      "File": "brick-93-2048-Albedo_93b87a34-8c85-4c51-a2eb-22d446836dda.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.brick-93-2048-Normal",
+      "Id": "a197e795-644c-498a-b955-b670cd01b012",
+      "Type": "Texture",
+      "File": "brick-93-2048-Normal_a197e795-644c-498a-b955-b670cd01b012.anttex"
+    }
+  ]
+}

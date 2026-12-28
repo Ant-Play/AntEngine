@@ -5,9 +5,13 @@
 
 #include "Actor.h"
 #include "ActorTypeCatalog.h"
+#include "BoxColliderPropertyAccess.h"
+#include "FoliagePropertyAccess.h"
+#include "RigidBodyPropertyAccess.h"
 #include "DetachedSceneObjectValidator.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
+#include "HeightfieldColliderComponent.h"
 #include "LightingPropertyAccess.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
@@ -227,7 +231,8 @@ namespace Ant::Scene
             std::function<Ant::Asset::AssetReference(const Component&)> getter,
             std::function<void(Component&, Ant::Asset::AssetReference)> setter,
             Ant::Reflection::PreparedPropertyWriteAccess<Component, Ant::Asset::AssetReference> preparedAccess,
-            Ant::Reflection::PropertyEditorMetadata metadata)
+            Ant::Reflection::PropertyEditorMetadata metadata,
+            Ant::Asset::AssetType expectedType = Ant::Asset::AssetType::Unknown)
         {
             Ant::Reflection::PropertyInfo property(
                 std::move(name),
@@ -253,14 +258,17 @@ namespace Ant::Scene
                     return Ant::Reflection::PropertyAccessResult::Success();
                 },
                 std::move(metadata),
-                [](const Ant::Reflection::PropertyValue& value)
+                [expectedType](const Ant::Reflection::PropertyValue& value)
                 {
                     const auto parsed = Ant::Asset::AssetReference::Parse(
                         value.AsAssetReference().m_Path);
-                    return parsed.HasValue()
-                        ? Ant::Reflection::PropertyValidationResult::Success()
-                        : Ant::Reflection::PropertyValidationResult::Failure(
-                            parsed.GetError());
+                    if (!parsed)
+                        return Ant::Reflection::PropertyValidationResult::Failure(parsed.GetError());
+                    const auto hint = parsed.GetValue().GetTypeHint();
+                    if (expectedType != Ant::Asset::AssetType::Unknown &&
+                        hint != Ant::Asset::AssetType::Unknown && hint != expectedType)
+                        return Ant::Reflection::PropertyValidationResult::Failure("asset reference has the wrong type");
+                    return Ant::Reflection::PropertyValidationResult::Success();
                 });
             return Ant::Reflection::PropertyInfo::WithPreparedWrite<
                 Component,
@@ -590,6 +598,15 @@ namespace Ant::Scene
                     .m_Factory = &MakeStaticMeshComponent,
                 }));
 
+        Ant::Reflection::TypeInfo foliageType(Ant::Reflection::TypeId::For<FoliageComponent>(),
+            "FoliageComponent","Scene",sizeof(FoliageComponent));
+        foliageType.SetBaseType(Ant::Reflection::TypeId::For<StaticMeshComponent>(),"StaticMeshComponent");
+        foliageType.SetConstructible(true);
+        FoliagePropertyAccess::AddProperties(foliageType);
+        result=MergeRegistration(result,RegisterSceneComponentReflection(registry,{
+            .m_TypeInfo=std::move(foliageType),.m_RuntimeType=std::type_index(typeid(FoliageComponent)),
+            .m_Factory=[]()->Ant::UniquePtr<ActorComponent>{return Ant::MakeUnique<FoliageComponent>();}}));
+
         Ant::Reflection::TypeInfo cameraComponentType(
             Ant::Reflection::TypeId::For<CameraComponent>(),
             "CameraComponent",
@@ -832,6 +849,43 @@ namespace Ant::Scene
         result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
             .m_TypeInfo = std::move(spotType), .m_RuntimeType = std::type_index(typeid(SpotLightComponent)),
             .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<SpotLightComponent>(); }}));
+
+        Ant::Reflection::TypeInfo boxColliderType(Ant::Reflection::TypeId::For<BoxColliderComponent>(),
+            "BoxColliderComponent", "Scene", sizeof(BoxColliderComponent));
+        boxColliderType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
+        boxColliderType.SetConstructible(true);
+        BoxColliderPropertyAccess::AddProperties(boxColliderType);
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(boxColliderType), .m_RuntimeType = std::type_index(typeid(BoxColliderComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<BoxColliderComponent>(); }}));
+
+        Ant::Reflection::TypeInfo rigidBodyType(Ant::Reflection::TypeId::For<RigidBodyComponent>(),
+            "RigidBodyComponent", "Scene", sizeof(RigidBodyComponent));
+        rigidBodyType.SetBaseType(Ant::Reflection::TypeId::For<ActorComponent>(), "ActorComponent");
+        rigidBodyType.SetConstructible(true);
+        RigidBodyPropertyAccess::AddProperties(rigidBodyType);
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(rigidBodyType), .m_RuntimeType = std::type_index(typeid(RigidBodyComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<RigidBodyComponent>(); }}));
+
+        Ant::Reflection::TypeInfo heightfieldType(Ant::Reflection::TypeId::For<HeightfieldColliderComponent>(),
+            "HeightfieldColliderComponent", "Scene", sizeof(HeightfieldColliderComponent));
+        heightfieldType.SetBaseType(Ant::Reflection::TypeId::For<SceneComponent>(), "SceneComponent");
+        heightfieldType.SetConstructible(true);
+        heightfieldType.AddProperty(AssetReferenceProperty<HeightfieldColliderComponent>(
+            "Heightfield",
+            Ant::Reflection::PropertyFlags::Editable | Ant::Reflection::PropertyFlags::Serializable,
+            [](const HeightfieldColliderComponent& component) { return component.GetHeightfieldReference(); },
+            [](HeightfieldColliderComponent& component, Ant::Asset::AssetReference reference) {
+                component.SetHeightfieldReference(std::move(reference));
+            },
+            {.m_CaptureAuthorization = &PreparedAuthoredPropertyAccess::CaptureComponentAuthorization,
+             .m_Apply = &PreparedAuthoredPropertyAccess::ApplyHeightfieldReference},
+            {.m_DisplayName = "Heightfield", .m_Category = "Collision"}, Ant::Asset::AssetType::Heightfield));
+        result = MergeRegistration(result, RegisterSceneComponentReflection(registry, {
+            .m_TypeInfo = std::move(heightfieldType),
+            .m_RuntimeType = std::type_index(typeid(HeightfieldColliderComponent)),
+            .m_Factory = []() -> Ant::UniquePtr<ActorComponent> { return Ant::MakeUnique<HeightfieldColliderComponent>(); }}));
 
         return result;
     }

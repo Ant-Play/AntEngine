@@ -1,0 +1,1356 @@
+{
+  "date": "2026-12-15",
+  "exe": "5b51fd91c59320759cc308ea6268cf27fe1f303b02e4e5d6701d405f0c215bd6",
+  "stage": "1de41a788b3435565bd73aa48d8b4c707f151838896f871a0b677503a5005ac0",
+  "oldStage": "bc9e0f0b02440e83d4bc66a614fca10bea91d4c742a577d9d30cafe993219085",
+  "packages": {
+    "Stage": {
+      "manifest": "1de41a788b3435565bd73aa48d8b4c707f151838896f871a0b677503a5005ac0",
+      "assets": 901,
+      "files": 1011,
+      "mode": "use-asset-tags",
+      "shader": "c872104d1934de0f1690d3ef3373cbfc6ade1335f80c446c74c358bccc81d968"
+    },
+    "ReferenceStage": {
+      "manifest": "720d2ba76d998787bc6a06678b7a0efa1013e561b05328e31a6fea6fdcbbdb8c",
+      "assets": 901,
+      "files": 923,
+      "mode": "full-resident",
+      "shader": "c872104d1934de0f1690d3ef3373cbfc6ade1335f80c446c74c358bccc81d968"
+    },
+    "PortableStage": {
+      "manifest": "5bc394bcb95c5aa378d2a4a05c87b51a8358ea86d672ce7103a920508d66b9cd",
+      "assets": 901,
+      "files": 1203,
+      "mode": "use-asset-tags",
+      "shader": "c872104d1934de0f1690d3ef3373cbfc6ade1335f80c446c74c358bccc81d968"
+    }
+  },
+  "identicalFiles": 1009,
+  "nativeTests": {
+    "Debug": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "435f88d918114a92a086de0bf04975b1b66c497e81c9659ff19ca390ddae96b6",
+      "buildLog": "0c50e64b42ece68293ee2d01466a0afc86e9f473858010cba4fa3f6f427def0d"
+    },
+    "Optimized": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "ca3e699304e5a8314af15a350a6003ef160e6dd736ecb7ccdbaad00a0655040a",
+      "buildLog": "32103ab86505bfabfdaa4922c179fc2a675995b1b7ec8082aa79ea5316740839"
+    }
+  },
+  "sourceArt": {
+    "MainStreet": {
+      "idsAndFilesVerified": 218,
+      "glb": "dbedc8edd23e9aeb003b29ebcb28e02f98bed47d0f2ef1fc30f60e3982c8c2c5",
+      "triangles": 740908
+    },
+    "Dressing": {
+      "idsAndFilesVerified": 37,
+      "glb": "8d5ca7c79a80d8df75df36668de37efff072e278c13f5764e5a9c587d0cfe509",
+      "triangles": 173238
+    },
+    "Hillside": {
+      "idsAndFilesVerified": 164,
+      "glb": "11c7ed55149e414351529041f942a11af945f977976fe631f19cef815f21c7b4",
+      "triangles": 355358
+    },
+    "PublicRealm": {
+      "idsAndFilesVerified": 145,
+      "glb": "42e3df7d528a5d34930725b7c3684c338587b916cef82ea9080cbeba299bf4eb",
+      "triangles": 356525
+    }
+  },
+  "allSourceTriangles": 4198985,
+  "originalComponents": {
+    "Startup": {
+      "unaltered": 425,
+      "new": 320
+    },
+    "DinerInterior": {
+      "unaltered": 63,
+      "new": 3
+    },
+    "CinemaQuarter": {
+      "unaltered": 55,
+      "new": 5
+    }
+  },
+  "street": {
+    "manifestSHA256": "1de41a788b3435565bd73aa48d8b4c707f151838896f871a0b677503a5005ac0",
+    "layout": {
+      "surveySHA256": "57badd6bba7f992f207e3fcfa4c108ffc53e8c39c81cb3bd855fd500ec5658b9",
+      "colliders": 214,
+      "lamps": 15
+    },
+    "contacts": {
+      "parked-car": {
+        "feet": [
+          -5.250987858037984,
+          0.44,
+          -0.12514807184467988
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "fruit-stand": {
+        "feet": [
+          -0.884,
+          3.4174901254905885,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "bakery": {
+        "feet": [
+          -0.251,
+          1.44,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      }
+    },
+    "wheelClearanceMm": {
+      "pear": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "delivery": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "butter": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "harbor": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ],
+      "merlot": [
+        -1.0,
+        -1.0,
+        -1.0,
+        -1.0
+      ]
+    }
+  },
+  "nullWalk": {
+    "completed": 59,
+    "restoredFeet": [
+      44.98097550577781,
+      39.99983389906412,
+      5.441
+    ],
+    "terrain": [
+      "field",
+      "south",
+      "north",
+      "min-x",
+      "max-x",
+      "min-y",
+      "max-y"
+    ],
+    "assets": {
+      "Heightfield": 2,
+      "Material": 428,
+      "Scene": 4,
+      "StaticMesh": 330,
+      "Texture": 137
+    }
+  },
+  "temporal": {
+    "bank/lit": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.00261437908496732,
+          "ceramicEdge": 0.004395604395604396,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.00261437908496732,
+          "ceramicEdge": 0.002197802197802198,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "bank/shadow": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "foyer-lights/lit": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0012030465639605332,
+          "lobbyWall": 0.0009285714285714286
+        },
+        "return": {
+          "foyerFloor": 0.005859442617275402,
+          "lobbyWall": 0.0009464285714285715
+        }
+      },
+      "active": 32,
+      "direct": 32,
+      "gi": 32,
+      "invalidated": 0
+    },
+    "foyer-lights/gi": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0001557902025272633,
+          "lobbyWall": 0.0
+        },
+        "return": {
+          "foyerFloor": 0.005495932144711788,
+          "lobbyWall": 0.0
+        }
+      },
+      "active": 32,
+      "direct": 32,
+      "gi": 32,
+      "invalidated": 0
+    }
+  },
+  "stills": {
+    "day": {
+      "route": "598ae7fade3b3284ce42ec3cf7980e146435a61cdd91d4d031e6247fc7def7eb",
+      "size": "1600x900",
+      "lighting": "afternoon",
+      "frames": {
+        "arrival": [
+          "532177f2a7e93bc799e5e1d9aa3794a1bc0cbd2f4ebbf3d7d0242b4fb37c0888",
+          "d617feab7473961eec423f778d912fb0b072ff8c2733e1b248e979daa4168c2b"
+        ],
+        "main": [
+          "026247e78c909b04d5cb72e0563a9994df6befb6e4e41191a3f03038ec53c722",
+          "725ebff7edb6dd3223837b9a4ead9b23b2eb13a0a756573fbf774a395d706977"
+        ],
+        "east": [
+          "0fb2110e1aa87414cf66dfdb9f0a7e02dacdc64ab9646575d03e5f338332e5a3",
+          "9f8be89a83eb2a626790ed7fec1367d5e31371d2425e2bc96ddfb98189f2afe2"
+        ],
+        "diner": [
+          "bc8e46b37928a93126f158a46790ef20a08117902205f86d9253571e8d1e087e",
+          "62a854563634314c6bf259f977240504cac44840895ec69dbec3fd69e234c96f"
+        ],
+        "redbird": [
+          "11954621957033477d8f0df829de16662ee571c6ce2295da2a926c88f049454e",
+          "bbdaa416019889d6a060bf5b472427edc91153f9423d87564da9bc3d2211faba"
+        ],
+        "counter": [
+          "5a244fad65841bad80e837d985027e58e9c65379d8ff0ba304347665adaa3904",
+          "01c98229455ab8b003f550bd0e2c60cbcfae3e02bff2d5fc960f357ff0184cae"
+        ],
+        "coffee": [
+          "c2c2a28063fec0326dad9adefda44b8c6d1ce46582ebc96d0c0203e5bcfcb3cc",
+          "d417539475d516474761368f6ec5bd7443eeeec536ac417e3cc8b7c92e9fece3"
+        ],
+        "lobby": [
+          "17e188491354e05626cd2815c6341419cb1f0e01b715c0b079020477c7e95bc6",
+          "9672eb4db895174155e0d3b2eb3942ea1b483546c24115d2a1b093120c226e78"
+        ],
+        "cinema": [
+          "eea11d3d4bebb686a187bce0761b12a3560737a05e8093770ad53d861b70b608",
+          "8427249dd58c2c19ee9fd5f962b223d50d02a5c0918d65d693819cb7842782da"
+        ],
+        "print": [
+          "60b258f4b4e6a1872f6e721e0636c2e3bfcf78b8f836dd16df0a8c9ef202e104",
+          "730d013a5e0584d74a226c691ebd2c96329f4cff3506054c3a4d29d98aa18177"
+        ],
+        "square": [
+          "41df8c2ace6a2dc292c9031b96c61e0560da098b0aaa379fc92d69397293a750",
+          "55aa66ab299bc95b30f417270c9b8a6d386f88dedf512c9630a3a71bfc95a0d6"
+        ],
+        "dusk": [
+          "3315121c5e417ebf7278dfc1d40d9aaaf793d72299561c5be04f5bfde9d0e5c5",
+          "01c8abebc3099208668d7e36533817c4cec4651ee5e78012f941cd493108785e"
+        ],
+        "hill": [
+          "3460384fdce88ea577da50803ba062160a9b243c6ce8be02a114971792e306bc",
+          "227cc682384426cc1a18ffb6e3eba51dfd445722f625a0fd342e8e60d85096ab"
+        ],
+        "alley": [
+          "01d4ba5fb8151340ab65fb95415debd0ed904a25fb1a722a2315b557cf0369f0",
+          "ff82723bf74162a754ad871437648b47b37992b55d48c31745e53c959edde7d0"
+        ],
+        "overlook": [
+          "6e3322d79178e2f126e5497d6dcaf217747ef746d2e54cffe319232627247a8d",
+          "cb366fa1737180bdd0242e18a20f9eb0b168099e9c81890e82c4e757363c4e71"
+        ]
+      },
+      "opening": {
+        "geometryInputClusters": 1574.0,
+        "geometryCandidateClusters": 901.0,
+        "geometrySelectedGroups": 2.0,
+        "geometryGroupTriangles": 1584.0,
+        "geometrySelectedTriangles": 67246.0,
+        "geometryFeedbackBytes": 18546.0,
+        "geometryWantedPages": 66.0,
+        "geometryAdmittedPages": 66.0,
+        "geometryFallbackClusters": 0.0,
+        "geometryResidentPages": 2893.0,
+        "textureResidentPages": 1764.0,
+        "textureFeedbackPages": 1764.0,
+        "textureMissingPages": 0.0,
+        "textureFeedbackPagesByMip": [
+          771.0,
+          654.0,
+          240.0,
+          63.0,
+          36.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "textureMissingPagesByMip": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "geometrySelectedLodTriangles": [
+          60126.0,
+          3796.0,
+          1740.0,
+          0.0
+        ],
+        "feedbackFrameRange": [
+          95,
+          118
+        ],
+        "visiblePrimitives": 140.0,
+        "surfaceDrawCalls": 603.0,
+        "nonVirtualSurfaceTriangles": 1231875.0,
+        "localVideoMemoryBytes": 1505787904
+      }
+    },
+    "night": {
+      "route": "296e6ee83fb88f7de0e43e961fc1ca0289bfb74e3777cc90063e4aad4c1817a6",
+      "size": "1600x900",
+      "lighting": "blue-hour",
+      "frames": {
+        "arrival": [
+          "9b5c2f89ac0b988aac65ac3a9b8618b4f624641ef1cfb9a1af07390f60d9eee2",
+          "d796b0ff09ff876c7d354d32434670d6939bb8ad584c7e0b739af108ba25f64c"
+        ],
+        "main": [
+          "b23275f2ce972288ad7b9993f38531a4f62c8844117a758ec9207df9a8ae5adc",
+          "8416f2f0ac57dd1827af23ce72e0b804d828f08e64bb5dd6e267258462e6a7dd"
+        ],
+        "redbird": [
+          "0e2228d6e895abcd742ec973e67a3a85586b5be9574006545a8e6c3a3fcffc5f",
+          "07e35b3d12361caa2b82cd7d97576b93cdb6c612ef3898e1ad0465a703278fdb"
+        ],
+        "coffee": [
+          "4e76aae86669c7f3a0b448cac298e6c6f0ce903a2e5027be357e47ab65726664",
+          "5ea0f16ce5ac46dfe92855600cd7e8aa8d13acdfe4d9c26775796d280de2dcf3"
+        ],
+        "lobby": [
+          "6176ea931a1c1f498644df91bc86e2291fd8af8c309fef7b7b58d7240052f351",
+          "25ed944dd03e0bd3ae9ed9c4117dc8bd5f690700abf391cc0582cd88f7aa3c55"
+        ],
+        "cinema": [
+          "f39636ef9f177257c32bae65887eb27430c5f78ca97ca16b3339cb6278c82af3",
+          "70c93185529ceb453e02ea026000e2a7c791160ebb0c2a014fefab9b85cfab5a"
+        ],
+        "square": [
+          "b76b72ebdce872016360a4f16ca67655b13174b298719778741531fe46ed4617",
+          "8fa793c1bcc4e625a50810944db9b18c31cf8e54c3b190510dc2a0e62ebfd987"
+        ]
+      },
+      "opening": {
+        "geometryInputClusters": 1574.0,
+        "geometryCandidateClusters": 901.0,
+        "geometrySelectedGroups": 2.0,
+        "geometryGroupTriangles": 1584.0,
+        "geometrySelectedTriangles": 67246.0,
+        "geometryFeedbackBytes": 45988.0,
+        "geometryWantedPages": 3577.0,
+        "geometryAdmittedPages": 3577.0,
+        "geometryFallbackClusters": 0.0,
+        "geometryResidentPages": 3268.5,
+        "textureResidentPages": 1764.0,
+        "textureFeedbackPages": 1764.0,
+        "textureMissingPages": 0.0,
+        "textureFeedbackPagesByMip": [
+          771.0,
+          654.0,
+          240.0,
+          63.0,
+          36.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "textureMissingPagesByMip": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "geometrySelectedLodTriangles": [
+          60126.0,
+          3796.0,
+          1740.0,
+          0.0
+        ],
+        "feedbackFrameRange": [
+          95,
+          118
+        ],
+        "visiblePrimitives": 140.0,
+        "surfaceDrawCalls": 603.0,
+        "nonVirtualSurfaceTriangles": 1231875.0,
+        "localVideoMemoryBytes": 1515261952
+      }
+    }
+  },
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "comparison": "ce6248816d87de0fea60086eacff5ae8c67bd2dbb2075877b81777ec822489d9",
+  "sharedGpuCadence": {
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "packages": {
+      "new": "5bc394bcb95c5aa378d2a4a05c87b51a8358ea86d672ce7103a920508d66b9cd",
+      "previous": "2e026d9ec859b58f56566e13a25f4fb9401a3f71fcd0baa0fcacac5989fddfe0"
+    },
+    "cases": {
+      "previous": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 77.76750238649024,
+                "onePercentLowFps": 24.99050360862872,
+                "p50Ms": 11.947500000000002,
+                "p95Ms": 20.054999999999993,
+                "p99Ms": 28.20719999999995,
+                "maxMs": 52.562,
+                "over33_33ms": 3,
+                "over50ms": 2,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 82.68218238999268,
+                "onePercentLowFps": 23.378596894543048,
+                "p50Ms": 11.197,
+                "p95Ms": 18.9082,
+                "p99Ms": 27.76639999999996,
+                "maxMs": 56.569,
+                "over33_33ms": 4,
+                "over50ms": 3,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 97,
+              "prelaunchUsedMiB": 9736
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 77.76750238649024,
+            "onePercentLowFps": 24.99050360862872,
+            "p50Ms": 11.947500000000002,
+            "p95Ms": 20.054999999999993,
+            "p99Ms": 28.20719999999995,
+            "maxMs": 52.562,
+            "over33_33ms": 3,
+            "over50ms": 2,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 28.54289926402134,
+                "onePercentLowFps": 18.303419444820683,
+                "p50Ms": 33.6755,
+                "p95Ms": 49.310749999999985,
+                "p99Ms": 52.25534999999999,
+                "maxMs": 61.098,
+                "over33_33ms": 278,
+                "over50ms": 19,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 30.06688501549775,
+                "onePercentLowFps": 17.12607359073822,
+                "p50Ms": 33.22,
+                "p95Ms": 49.32690000000001,
+                "p99Ms": 53.37808,
+                "maxMs": 63.584,
+                "over33_33ms": 293,
+                "over50ms": 24,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 6
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 11
+                }
+              ],
+              "prelaunchGpuPercent": 99,
+              "prelaunchUsedMiB": 9822
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 28.54289926402134,
+            "onePercentLowFps": 18.303419444820683,
+            "p50Ms": 33.6755,
+            "p95Ms": 49.310749999999985,
+            "p99Ms": 52.25534999999999,
+            "maxMs": 61.098,
+            "over33_33ms": 278,
+            "over50ms": 19,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 33.81894282125653,
+                "onePercentLowFps": 18.134404955770187,
+                "p50Ms": 28.247500000000002,
+                "p95Ms": 42.92354999999996,
+                "p99Ms": 53.50992999999999,
+                "maxMs": 56.388,
+                "over33_33ms": 169,
+                "over50ms": 8,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 33.44550326046196,
+                "onePercentLowFps": 17.05107364927078,
+                "p50Ms": 27.768,
+                "p95Ms": 48.6281,
+                "p99Ms": 55.47268,
+                "maxMs": 66.161,
+                "over33_33ms": 221,
+                "over50ms": 19,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 6
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 11
+                }
+              ],
+              "prelaunchGpuPercent": 99,
+              "prelaunchUsedMiB": 9982
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 33.81894282125653,
+            "onePercentLowFps": 18.134404955770187,
+            "p50Ms": 28.247500000000002,
+            "p95Ms": 42.92354999999996,
+            "p99Ms": 53.50992999999999,
+            "maxMs": 56.388,
+            "over33_33ms": 169,
+            "over50ms": 8,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 59.87764751201514,
+                "onePercentLowFps": 37.12421018242837,
+                "p50Ms": 16.5405,
+                "p95Ms": 17.149150000000002,
+                "p99Ms": 18.374889999999954,
+                "maxMs": 46.565,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 59.70240295693343,
+                "onePercentLowFps": 30.698388334612435,
+                "p50Ms": 16.544,
+                "p95Ms": 17.1652,
+                "p99Ms": 20.79061999999995,
+                "maxMs": 53.58,
+                "over33_33ms": 2,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 98,
+              "prelaunchUsedMiB": 9792
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 59.87764751201514,
+            "onePercentLowFps": 37.12421018242837,
+            "p50Ms": 16.5405,
+            "p95Ms": 17.149150000000002,
+            "p99Ms": 18.374889999999954,
+            "maxMs": 46.565,
+            "over33_33ms": 1,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      },
+      "new": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 53.2924580180335,
+                "onePercentLowFps": 31.186652112895683,
+                "p50Ms": 18.381,
+                "p95Ms": 24.59704999999999,
+                "p99Ms": 28.11909,
+                "maxMs": 42.964,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 53.95892779736954,
+                "onePercentLowFps": 25.195369091161044,
+                "p50Ms": 17.956,
+                "p95Ms": 24.609100000000005,
+                "p99Ms": 28.31039999999998,
+                "maxMs": 73.721,
+                "over33_33ms": 2,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 98,
+              "prelaunchUsedMiB": 9764
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 53.2924580180335,
+            "onePercentLowFps": 31.186652112895683,
+            "p50Ms": 18.381,
+            "p95Ms": 24.59704999999999,
+            "p99Ms": 28.11909,
+            "maxMs": 42.964,
+            "over33_33ms": 1,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 21.205037203575117,
+                "onePercentLowFps": 17.3358296928091,
+                "p50Ms": 49.092,
+                "p95Ms": 53.1002,
+                "p99Ms": 54.634139999999995,
+                "maxMs": 61.835,
+                "over33_33ms": 461,
+                "over50ms": 166,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 21.501782099288985,
+                "onePercentLowFps": 14.00838168170622,
+                "p50Ms": 48.699,
+                "p95Ms": 53.1051,
+                "p99Ms": 57.72841999999998,
+                "maxMs": 102.405,
+                "over33_33ms": 576,
+                "over50ms": 188,
+                "over100ms": 1
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 4
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 9
+                }
+              ],
+              "prelaunchGpuPercent": 99,
+              "prelaunchUsedMiB": 9828
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 21.205037203575117,
+            "onePercentLowFps": 17.3358296928091,
+            "p50Ms": 49.092,
+            "p95Ms": 53.1002,
+            "p99Ms": 54.634139999999995,
+            "maxMs": 61.835,
+            "over33_33ms": 461,
+            "over50ms": 166,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 26.137068668940373,
+                "onePercentLowFps": 19.657951641438963,
+                "p50Ms": 37.7795,
+                "p95Ms": 45.75609999999998,
+                "p99Ms": 49.52768999999999,
+                "maxMs": 52.813,
+                "over33_33ms": 445,
+                "over50ms": 4,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 26.320908648738595,
+                "onePercentLowFps": 14.73719890060496,
+                "p50Ms": 37.167,
+                "p95Ms": 46.2851,
+                "p99Ms": 59.732819999999954,
+                "maxMs": 73.496,
+                "over33_33ms": 538,
+                "over50ms": 11,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 4
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 9
+                }
+              ],
+              "prelaunchGpuPercent": 99,
+              "prelaunchUsedMiB": 9817
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 26.137068668940373,
+            "onePercentLowFps": 19.657951641438963,
+            "p50Ms": 37.7795,
+            "p95Ms": 45.75609999999998,
+            "p99Ms": 49.52768999999999,
+            "maxMs": 52.813,
+            "over33_33ms": 445,
+            "over50ms": 4,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 53.33482078222404,
+                "onePercentLowFps": 29.37651289041386,
+                "p50Ms": 18.2725,
+                "p95Ms": 24.408299999999997,
+                "p99Ms": 29.277839999999912,
+                "maxMs": 35.564,
+                "over33_33ms": 4,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 53.965592655273824,
+                "onePercentLowFps": 24.056291722630956,
+                "p50Ms": 17.283,
+                "p95Ms": 24.411600000000004,
+                "p99Ms": 28.47907999999992,
+                "maxMs": 79.211,
+                "over33_33ms": 5,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 100,
+              "prelaunchUsedMiB": 9829
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 53.33482078222404,
+            "onePercentLowFps": 29.37651289041386,
+            "p50Ms": 18.2725,
+            "p95Ms": 24.408299999999997,
+            "p99Ms": 29.277839999999912,
+            "maxMs": 35.564,
+            "over33_33ms": 4,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      }
+    }
+  },
+  "profile": {
+    "previous": {
+      "gpuFrame": {
+        "maxMs": 56.825376,
+        "p50Ms": 27.700000000000003,
+        "p95Ms": 51.2,
+        "p99Ms": 55.45,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.020031999999999998,
+          "p50Ms": 0.020031999999999998,
+          "p95Ms": 0.020031999999999998,
+          "p99Ms": 0.020031999999999998,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 5.3139199999999995,
+          "p50Ms": 3.4000000000000004,
+          "p95Ms": 4.55,
+          "p99Ms": 5.050000000000001,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 1.592288,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.8,
+          "p99Ms": 1.2000000000000002,
+          "samples": 320
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 1.090816,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 1.6657279999999999,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.75,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 1.426624,
+          "p50Ms": 0.05,
+          "p95Ms": 0.75,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 2.144832,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.1,
+          "p99Ms": 1.8,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 5.752256,
+          "p50Ms": 1.6,
+          "p95Ms": 2.35,
+          "p99Ms": 3.3000000000000003,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 38.113152,
+          "p50Ms": 19.400000000000002,
+          "p95Ms": 32.5,
+          "p99Ms": 37.2,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 7.788608,
+          "p50Ms": 0.1,
+          "p95Ms": 6.45,
+          "p99Ms": 7.3500000000000005,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 2.953216,
+          "p50Ms": 0.05,
+          "p95Ms": 2.3000000000000003,
+          "p99Ms": 2.8000000000000003,
+          "samples": 320
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 6.606783999999999,
+          "p50Ms": 0.25,
+          "p95Ms": 5.25,
+          "p99Ms": 6.4,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 1.24128,
+          "p50Ms": 0.1,
+          "p95Ms": 0.1,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.004576,
+          "p50Ms": 0.004576,
+          "p95Ms": 0.004576,
+          "p99Ms": 0.004576,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.007424,
+          "p50Ms": 0.007424,
+          "p95Ms": 0.007424,
+          "p99Ms": 0.007424,
+          "samples": 468
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 1.303904,
+          "p50Ms": 0.05,
+          "p95Ms": 0.8,
+          "p99Ms": 1.1,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 0.230016,
+          "p50Ms": 0.1,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.2,
+          "samples": 328
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 1.406496,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.9500000000000001,
+          "p99Ms": 1.25,
+          "samples": 473
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.575712,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 476
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.007744,
+          "p50Ms": 0.007744,
+          "p95Ms": 0.007744,
+          "p99Ms": 0.007744,
+          "samples": 296
+        }
+      }
+    },
+    "new": {
+      "gpuFrame": {
+        "maxMs": 191.624544,
+        "p50Ms": 32.7,
+        "p95Ms": 37.9,
+        "p99Ms": 41.7,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.018432,
+          "p50Ms": 0.018432,
+          "p95Ms": 0.018432,
+          "p99Ms": 0.018432,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 9.37904,
+          "p50Ms": 6.300000000000001,
+          "p95Ms": 7.95,
+          "p99Ms": 8.4,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.9389759999999999,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.65,
+          "p99Ms": 0.8,
+          "samples": 320
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.685952,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.6000000000000001,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 5.902848,
+          "p50Ms": 0.8,
+          "p95Ms": 1.0,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.733984,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.65,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 24.604032,
+          "p50Ms": 0.8,
+          "p95Ms": 1.0,
+          "p99Ms": 1.6,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 5.435648,
+          "p50Ms": 1.2000000000000002,
+          "p95Ms": 1.8,
+          "p99Ms": 1.9500000000000002,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 163.229408,
+          "p50Ms": 21.0,
+          "p95Ms": 25.700000000000003,
+          "p99Ms": 29.3,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 2.7745919999999997,
+          "p50Ms": 0.1,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.15000000000000002,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 2.684672,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.7000000000000002,
+          "p99Ms": 2.5,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 15.289472,
+          "p50Ms": 0.35000000000000003,
+          "p95Ms": 1.05,
+          "p99Ms": 1.2000000000000002,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 2.114144,
+          "p50Ms": 0.1,
+          "p95Ms": 0.1,
+          "p99Ms": 0.65,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.017376,
+          "p50Ms": 0.017376,
+          "p95Ms": 0.017376,
+          "p99Ms": 0.017376,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.011776,
+          "p50Ms": 0.011776,
+          "p95Ms": 0.011776,
+          "p99Ms": 0.011776,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 3.1485119999999998,
+          "p50Ms": 0.05,
+          "p95Ms": 0.65,
+          "p99Ms": 0.9500000000000001,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 3.000704,
+          "p50Ms": 0.1,
+          "p95Ms": 0.2,
+          "p99Ms": 0.2,
+          "samples": 404
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 1.138752,
+          "p50Ms": 0.25,
+          "p95Ms": 0.9,
+          "p99Ms": 1.05,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.57168,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.039008,
+          "p50Ms": 0.039008,
+          "p95Ms": 0.039008,
+          "p99Ms": 0.039008,
+          "samples": 363
+        }
+      }
+    }
+  },
+  "archive": {
+    "sha256": "f72b82241e3b2fb857f43e39140a5dac2c2cfd22017c920853948ab58c4a43b0",
+    "bytes": 742220077,
+    "stage": "5bc394bcb95c5aa378d2a4a05c87b51a8358ea86d672ce7103a920508d66b9cd",
+    "executable": "5b51fd91c59320759cc308ea6268cf27fe1f303b02e4e5d6701d405f0c215bd6",
+    "verifiedExtractedFiles": 1203,
+    "inventorySHA256": "78436dddb2b96e22f167cff68d30d0986ddcf73f6cbc7a18f3f00dd2b7635f04",
+    "file": "out/m28-m35/town/AlderCreek-Win64-5bc394bcb95c.zip"
+  },
+  "launch": {
+    "path": "G:\\AntEngine\\out\\m28-m35\\town\\PortableStage\\Game\\Play.cmd",
+    "modes": [
+      "default",
+      "uncapped"
+    ],
+    "extractedWalkWaypoints": 6,
+    "extractedWalkPresents": 805
+  },
+  "resize": {
+    "exe": "5b51fd91c59320759cc308ea6268cf27fe1f303b02e4e5d6701d405f0c215bd6",
+    "tearingActive": true,
+    "observations": [
+      {
+        "width": 3840,
+        "height": 2126,
+        "resizedAt": 75,
+        "lastAccepted": 132
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "resizedAt": 137,
+        "lastAccepted": 187
+      }
+    ],
+    "exit": 0
+  }
+}

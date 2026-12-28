@@ -9,6 +9,7 @@
 #include "EditorLogBuffer.h"
 #include "EditorSelection.h"
 #include "ForwardLightUniformData.h"
+#include "ManagedComponent.h"
 #include "EditorSceneDocument.h"
 #include "ProjectContext.h"
 #include "RenderCamera.h"
@@ -28,6 +29,14 @@ namespace Ant::Game { class GameplaySession; }
 
 namespace Ant::Editor
 {
+    class EditorVirtualPreview;
+
+    struct EditorVirtualPreviewStats final
+    {
+        std::size_t m_Pending = 0;
+        std::size_t m_Ready = 0;
+        std::size_t m_Failed = 0;
+    };
     struct EditorProjectOpenResult final
     {
         bool m_bSuccess = false;
@@ -92,12 +101,29 @@ namespace Ant::Editor
         [[nodiscard]] EditorProjectOpenResult OpenProject(const std::filesystem::path& projectFile, bool discard = false);
         [[nodiscard]] Ant::Status CreateProject(const std::filesystem::path& projectFile, bool discard = false);
         [[nodiscard]] EditorProjectOpenResult RescanProject();
+        // An empty optional clears the named override. A present empty value clears a texture slot.
+        [[nodiscard]] Ant::Result<std::string, std::string> EditMaterialInstance(
+            const Ant::Asset::AssetReference& material, std::string_view name,
+            std::optional<std::string_view> value, std::string_view expectedFingerprint = {});
         [[nodiscard]] EditorAssetLoadResult LoadSceneAsset(const EditorAssetEntry& entry, bool discard = false);
         [[nodiscard]] const Ant::Project::ProjectContext& GetProjectContext() const noexcept;
+        [[nodiscard]] std::filesystem::path GetGameplayConfigurationPath() const;
+        [[nodiscard]] Ant::Status RefreshManagedComponentSchema();
+        void EnsureManagedComponentSchema();
+        [[nodiscard]] const Ant::Script::ManagedComponentSchema& GetManagedComponentSchema() const noexcept
+        { return m_ManagedComponentSchema; }
+        [[nodiscard]] const std::string& GetManagedComponentSchemaDiagnostic() const noexcept
+        { return m_ManagedComponentSchemaDiagnostic; }
+        [[nodiscard]] std::optional<bool> GetManagedSchemaBuildCacheHit() const noexcept
+        { return m_ManagedSchemaBuildCacheHit; }
+        [[nodiscard]] std::optional<Ant::Script::ManagedAuthoredComponent> InspectManagedComponent(
+            Ant::Scene::SceneObjectId target) const;
         [[nodiscard]] const Ant::Asset::AssetRegistry& GetAssetRegistry() const noexcept;
         [[nodiscard]] Ant::Asset::AssetRegistry& GetAssetRegistry() noexcept;
         [[nodiscard]] Ant::Asset::AssetManager& GetAssetManager() noexcept;
         [[nodiscard]] const Ant::Asset::AssetManager& GetAssetManager() const noexcept;
+        [[nodiscard]] const Ant::Asset::IRenderAssetResolver& GetViewportAssetResolver() const noexcept;
+        [[nodiscard]] EditorVirtualPreviewStats GetVirtualPreviewStats() const noexcept;
         void AdoptWorldAssetAcquisitions(
             std::vector<Ant::Asset::AssetHandle> acquisitions);
 
@@ -131,6 +157,11 @@ namespace Ant::Editor
         Ant::SharedPtr<EditorLogBuffer> m_LogBuffer;
         EditorDiagnosticsModel m_DiagnosticsModel;
         Ant::Project::ProjectContext m_ProjectContext;
+        Ant::UniquePtr<EditorVirtualPreview> m_VirtualPreview;
+        Ant::Script::ManagedComponentSchema m_ManagedComponentSchema;
+        std::string m_ManagedComponentSchemaDiagnostic;
+        std::optional<bool> m_ManagedSchemaBuildCacheHit;
+        bool m_bManagedComponentSchemaChecked = false;
         std::vector<Ant::Asset::AssetHandle> m_WorldAssetAcquisitions;
         EditorSceneDocument m_Document;
     };

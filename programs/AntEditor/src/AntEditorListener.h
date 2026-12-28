@@ -9,10 +9,16 @@
 #include "EditorSceneDocument.h"
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
+#include "ProjectShaderCompiler.h"
 #include "Logging/Log.h"
 #include "Misc/Assert.h"
 #include "Misc/DiagnosticsReport.h"
+#include "Serialization/Json.h"
 #include "Templates/UniquePtr.h"
+
+#if defined(_WIN32)
+#include "../../Common/BgraPpmCapture.h"
+#endif
 
 #include <chrono>
 #include <cstdint>
@@ -159,6 +165,16 @@ namespace Ant::Editor
             }
             if (m_Renderer != nullptr)
             {
+                const auto now = std::chrono::steady_clock::now();
+                if (now >= m_NextShaderRefresh)
+                {
+                    m_NextShaderRefresh = now + std::chrono::seconds(1);
+                    const auto status = m_Renderer->ReloadProjectShaders();
+                    const auto message = status ? std::string{} : status.GetError();
+                    if (!message.empty() && message != m_LastShaderLoadError)
+                        ANT_LOG(LogAntEditor, Warning, "Project shader rebuild failed: {}", message);
+                    m_LastShaderLoadError = message;
+                }
                 const bool bSelectionCleared =
                     m_Context.GetSelection().ClearInvalidSelection(m_Context.GetWorld());
                 (void)bSelectionCleared;
@@ -203,6 +219,23 @@ namespace Ant::Editor
             {
                 if (auto decision = m_PanelRegistry->TakeCloseDecision())
                 {
+                    auto& scenes=m_Context.GetDocument();
+                    if (*decision && scenes.HasDirtyBackgroundTab())
+                    {
+                        // The prompt approved only the front document. Visit every other dirty
+                        // document before letting the platform close the window.
+                        const auto closed=scenes.CloseTab(scenes.GetSceneId(),true);
+                        if (closed && !scenes.IsDirty())
+                            for (const auto& tab:scenes.Tabs())
+                                if (tab.m_bDirty && !tab.m_bActive)
+                                {
+                                    (void)scenes.SwitchTab(tab.m_Scene);
+                                    break;
+                                }
+                        if (closed && scenes.IsDirty() && m_PanelRegistry->BeginClosePrompt())
+                            return Ant::Status::Success();
+                        *decision=false;
+                    }
                     const auto resolved = loop.ResolveDeferredClose(std::exchange(m_PendingClose, {}),
                         *decision ? Ant::Application::CloseResolution::Allow : Ant::Application::CloseResolution::Cancel);
                     if (resolved == Ant::Application::CloseResolutionStatus::AppliedAllow)
@@ -220,8 +253,28 @@ namespace Ant::Editor
             Ant::Application::IWindow&, Ant::Application::CloseRequestId request, Ant::Application::CloseReason reason) override
         {
             using Ant::Application::CloseDecision;
+            if (reason == Ant::Application::CloseReason::MaxFrames && m_RunMode.m_ViewportCapture && !m_bViewportCaptureAttempted)
+            {
+                m_bViewportCaptureAttempted = true;
+                const auto capture = CaptureEditorViewport();
+                if (!capture)
+                {
+                    ANT_LOG(LogAntEditor, Error, "Editor viewport capture failed: {}", capture.GetError());
+                    m_RenderSmokeTracker.Fail(capture);
+                }
+            }
             m_Context.StopPlay();
-            if (!m_Context.GetDocument().IsDirty()) return CloseDecision::Allow;
+            auto& scenes=m_Context.GetDocument();
+            if (!scenes.IsDirty() && scenes.HasDirtyBackgroundTab())
+            {
+                for (const auto& tab:scenes.Tabs())
+                    if (tab.m_bDirty && !tab.m_bActive)
+                    {
+                        if (!scenes.SwitchTab(tab.m_Scene)) return CloseDecision::Cancel;
+                        break;
+                    }
+            }
+            if (!scenes.IsDirty()) return CloseDecision::Allow;
             if (reason == Ant::Application::CloseReason::FatalShutdown)
             {
                 const auto recovery = m_Context.GetDocument().WriteRecovery();
@@ -236,6 +289,14 @@ namespace Ant::Editor
         bool OnInput(Ant::Application::EngineLoop&, Ant::Application::IWindow&,
                      const Ant::Application::InputEvent& event) override
         {
+            if (m_Renderer && !m_RenderSettings.m_Presets.empty() &&
+                event.m_Type == Ant::Application::InputEventType::KeyDown && event.m_Key.m_KeyCode == 0x75 &&
+                !event.m_Key.m_bIsRepeat)
+            {
+                m_RenderSettings.NextPreset();
+                m_Renderer->SetSceneLighting(m_RenderSettings.m_Lighting);
+                return true;
+            }
             return m_Context.HandlePlayInput(event);
         }
 
@@ -243,9 +304,15 @@ namespace Ant::Editor
         {
             const bool bRendererWasInitialized = m_bRendererInitialized;
             const bool bTonemapSupported = m_Renderer && m_Renderer->SupportsHdrPostProcess();
+            if (m_RunMode.m_ViewportCapture && !m_bViewportCaptureAttempted && m_RenderSmokeTracker.GetStatus())
+            {
+                auto missing = Ant::Status::Failure("Editor exited before the --max-frames viewport capture point");
+                ANT_LOG(LogAntEditor, Error, "{}", missing.GetError());
+                m_RenderSmokeTracker.Fail(std::move(missing));
+            }
             if (m_Renderer != nullptr)
             {
-                if (m_RunMode.m_bCaptureFrameReport && !m_Renderer->GetLastFrameReport().empty())
+                if (m_RunMode.m_bCaptureFrameReport && !m_bViewportFrameReportEmitted && !m_Renderer->GetLastFrameReport().empty())
                     ANT_LOG(LogAntEditor, Display, "AntRenderFrameReport {}", m_Renderer->GetLastFrameReport());
                 const Ant::Status shutdownStatus = m_Renderer->Shutdown();
                 if (!shutdownStatus)
@@ -448,6 +515,46 @@ namespace Ant::Editor
             return m_RunMode.m_bSmokeRender || m_RunMode.m_bSmokeResize;
         }
 
+        Ant::Status CaptureEditorViewport()
+        {
+#if defined(_WIN32)
+            if (!m_Renderer)
+                return Ant::Status::Failure("The editor viewport renderer is unavailable");
+            const auto source = m_Renderer->GetLastEditorViewportCaptureSource();
+            if (!source.m_Texture || source.m_Texture->GetDesc().m_Format != Ant::RHI::Format::B8G8R8A8Unorm)
+                return Ant::Status::Failure("No completed BGRA8 editor viewport is available");
+
+            try
+            {
+                const auto image = Ant::D3D12::ReadbackTexturePixels(*source.m_Texture);
+                const auto stats = Ant::Program::WriteBgra8Ppm(std::filesystem::u8path(*m_RunMode.m_ViewportCapture), image);
+                const auto projectFile = m_Context.GetProjectContext().GetProjectFile().u8string();
+                using Ant::Json::Value;
+                const auto capture = Ant::Json::Write(Value::FromObject({
+                    {"target", Value::FromString("editorViewport")},
+                    {"frame", Value::FromUInt64(source.m_Frame)},
+                    {"projectFile", Value::FromString(std::string(projectFile.begin(), projectFile.end()))},
+                    {"file", Value::FromString(*m_RunMode.m_ViewportCapture)},
+                    {"width", Value::FromUInt64(image.m_Width)}, {"height", Value::FromUInt64(image.m_Height)},
+                    {"pixelsDifferentFromFirst", Value::FromUInt64(stats.m_PixelsDifferentFromFirst)},
+                }), false);
+                ANT_LOG(LogAntEditor, Display, "AntEditorViewportCapture {}", capture);
+                if (m_RunMode.m_bCaptureFrameReport && !source.m_FrameReport.empty())
+                {
+                    ANT_LOG(LogAntEditor, Display, "AntRenderFrameReport {}", source.m_FrameReport);
+                    m_bViewportFrameReportEmitted = true;
+                }
+                return Ant::Status::Success();
+            }
+            catch (const std::exception& error)
+            {
+                return Ant::Status::Failure(error.what());
+            }
+#else
+            return Ant::Status::Failure("Editor viewport capture requires Windows and D3D12");
+#endif
+        }
+
         void FinalizeRenderSmoke(bool bRendererWasInitialized, bool bTonemapSupported)
         {
             if (!IsRenderSmoke() && bRendererWasInitialized && m_RunMode.m_MaxFrames > 0)
@@ -563,12 +670,29 @@ namespace Ant::Editor
 
             m_Renderer = Ant::MakeUnique<Ant::Render::FirstLightRenderer>();
             Ant::Render::FirstLightRendererDesc rendererDesc;
+            try
+            {
+                m_RenderSettings = Ant::Render::ReadProjectRenderSettings(
+                    m_Context.GetProjectContext().GetProjectRoot());
+                if (m_RunMode.m_ScreenAntialiasing)
+                    m_RenderSettings.m_ScreenAntialiasing = *m_RunMode.m_ScreenAntialiasing;
+                rendererDesc.m_RenderSettings = m_RenderSettings;
+            }
+            catch (const std::exception& error)
+            {
+                return Ant::Status::Failure(error.what());
+            }
             rendererDesc.m_bEnableDebugLayer = m_RunMode.m_bRequireRHIValidation;
             rendererDesc.m_bRequireRHIValidation = m_RunMode.m_bRequireRHIValidation;
             rendererDesc.m_Backend = m_RunMode.m_RHIBackend;
             rendererDesc.m_World = &m_Context.GetWorld();
+            rendererDesc.m_ProjectShaderRoot = m_Context.GetProjectContext().GetProjectRoot();
+            rendererDesc.m_BuildProjectShaders = [](const auto& projectRoot, const auto& shaderDirectory)
+            {
+                return Ant::Render::BuildProjectShaderPack(projectRoot, shaderDirectory, shaderDirectory);
+            };
             rendererDesc.m_bCaptureFrameReport = m_RunMode.m_bCaptureFrameReport;
-            rendererDesc.m_AssetManager = &m_Context.GetAssetManager();
+            rendererDesc.m_AssetManager = &m_Context.GetViewportAssetResolver();
             rendererDesc.m_DebugUIIniFilename = "AntEditorDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
             {
@@ -602,11 +726,16 @@ namespace Ant::Editor
         }
 
         AntEditorRunMode m_RunMode;
+        bool m_bViewportCaptureAttempted = false;
+        bool m_bViewportFrameReportEmitted = false;
+        Ant::Render::ProjectRenderSettings m_RenderSettings;
         EditorScenePlayback m_ScenePlayback;
         EditorScenePlayPhase m_LastPlayPhase = EditorScenePlayPhase::Idle;
         std::chrono::steady_clock::time_point m_PlaySmokeDeadline;
         Ant::Application::CloseRequestId m_PendingClose;
         std::chrono::steady_clock::time_point m_NextRecoveryCheck = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+        std::chrono::steady_clock::time_point m_NextShaderRefresh = std::chrono::steady_clock::now() + std::chrono::seconds(1);
+        std::string m_LastShaderLoadError;
         Ant::Guid m_RecoveryScene;
         std::uint64_t m_RecoveryRevision = 0;
         EditorContext m_Context;

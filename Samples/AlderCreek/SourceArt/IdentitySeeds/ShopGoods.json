@@ -1,0 +1,617 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.baker.stamp.ink",
+      "Id": "989f9247-9565-4b0a-9c1f-cdc8f9a4c65e",
+      "Type": "Material",
+      "File": "Baker_stamp_ink_989f9247-9565-4b0a-9c1f-cdc8f9a4c65e.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.diffuser",
+      "Id": "b20b19c4-f84b-4824-91d8-0eeeb2ba98ab",
+      "Type": "Material",
+      "File": "Canyon_diffuser_b20b19c4-f84b-4824-91d8-0eeeb2ba98ab.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.headlamp.glass",
+      "Id": "99f378b6-b2c1-4625-b255-cd8cb0f2ae21",
+      "Type": "Material",
+      "File": "Canyon_headlamp_glass_99f378b6-b2c1-4625-b255-cd8cb0f2ae21.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.ivory",
+      "Id": "bb8d8a63-e082-4b4c-b494-428eba1620f6",
+      "Type": "Material",
+      "File": "Canyon_ivory_bb8d8a63-e082-4b4c-b494-428eba1620f6.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.lettering.chalk",
+      "Id": "2af845d8-b58e-4071-90d4-42fa93be0e86",
+      "Type": "Material",
+      "File": "Canyon_lettering_chalk_2af845d8-b58e-4071-90d4-42fa93be0e86.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.molded.lettering",
+      "Id": "1f4646d3-f871-4e65-9644-426b7385e10e",
+      "Type": "Material",
+      "File": "Canyon_molded_lettering_1f4646d3-f871-4e65-9644-426b7385e10e.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.optical.ribs",
+      "Id": "c12cd522-4c99-4909-9b77-00c0fc43185e",
+      "Type": "Material",
+      "File": "Canyon_optical_ribs_c12cd522-4c99-4909-9b77-00c0fc43185e.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.pinstriping",
+      "Id": "4f6bd269-4ee4-48c6-ac0c-191d533b1fa6",
+      "Type": "Material",
+      "File": "Canyon_pinstriping_4f6bd269-4ee4-48c6-ac0c-191d533b1fa6.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.polished.nickel",
+      "Id": "33c87f80-e5ea-4a49-a7ac-227aea0be433",
+      "Type": "Material",
+      "File": "Canyon_polished_nickel_33c87f80-e5ea-4a49-a7ac-227aea0be433.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.rotor",
+      "Id": "90cef587-f376-4663-9b67-1a994ea81e2e",
+      "Type": "Material",
+      "File": "Canyon_rotor_90cef587-f376-4663-9b67-1a994ea81e2e.antmat"
+    },
+    {
+      "Key": "material:alder.material.dusting.of.flour",
+      "Id": "54f62b80-6dba-45ce-b7b4-26ce2a2c3fe5",
+      "Type": "Material",
+      "File": "Dusting_of_flour_54f62b80-6dba-45ce-b7b4-26ce2a2c3fe5.antmat"
+    },
+    {
+      "Key": "mesh:silver.shop.groceries",
+      "Id": "10fc327c-40da-4439-9426-361ad08dc4c5",
+      "Type": "StaticMesh",
+      "File": "Gala_apples__bananas_and_lemons_10fc327c-40da-4439-9426-361ad08dc4c5.antmesh"
+    },
+    {
+      "Key": "material:alder.material.gauge.lettering",
+      "Id": "8c9d5ecd-fd57-452b-b909-ff047d969610",
+      "Type": "Material",
+      "File": "Gauge_lettering_8c9d5ecd-fd57-452b-b909-ff047d969610.antmat"
+    },
+    {
+      "Key": "mesh:silver.shop.bread",
+      "Id": "2a7ff3ec-3acc-4c35-a677-5edd65906790",
+      "Type": "StaticMesh",
+      "File": "Handmade_butter_croissants_2a7ff3ec-3acc-4c35-a677-5edd65906790.antmesh"
+    },
+    {
+      "Key": "material:alder.material.hub.steel",
+      "Id": "6be3a4dc-826a-42f8-9eab-fea3285bd3fe",
+      "Type": "Material",
+      "File": "Hub_steel_6be3a4dc-826a-42f8-9eab-fea3285bd3fe.antmat"
+    },
+    {
+      "Key": "mesh:silver.shop.crates",
+      "Id": "d72c4a09-d7fb-452d-8b5b-90ca752a089d",
+      "Type": "StaticMesh",
+      "File": "Little_produce_crates_d72c4a09-d7fb-452d-8b5b-90ca752a089d.antmesh"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.pear",
+      "Id": "47b94e49-d7ab-4b68-a430-a0f176a9a4a7",
+      "Type": "Material",
+      "File": "Lower_sill_pear_47b94e49-d7ab-4b68-a430-a0f176a9a4a7.antmat"
+    },
+    {
+      "Key": "mesh:silver.shop.cakes",
+      "Id": "f749b2bc-b976-4a0e-b0f3-7bd7943cb954",
+      "Type": "StaticMesh",
+      "File": "Marigold___carrot_cakes_and_berry_ga_f749b2bc-b976-4a0e-b0f3-7bd7943cb954.antmesh"
+    },
+    {
+      "Key": "mesh:silver.shop.trim",
+      "Id": "f50b505d-1874-4346-bfb6-7a0c8faf320a",
+      "Type": "StaticMesh",
+      "File": "Marigold___glass_runners__lamp_socke_f50b505d-1874-4346-bfb6-7a0c8faf320a.antmesh"
+    },
+    {
+      "Key": "mesh:silver.shop.fixtures",
+      "Id": "f9eafa36-f3a7-49db-9fc8-1ee1779e21c5",
+      "Type": "StaticMesh",
+      "File": "Marigold___slatted_counters_and_groc_f9eafa36-f3a7-49db-9fc8-1ee1779e21c5.antmesh"
+    },
+    {
+      "Key": "material:alder.material.pastry.fold.paper",
+      "Id": "529212be-3489-454c-96ec-39147fdc09f1",
+      "Type": "Material",
+      "File": "Pastry_fold_paper_529212be-3489-454c-96ec-39147fdc09f1.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.porcelain.-.pieced.marigold.and.jade",
+      "Id": "a0a7bdeb-0e80-4cf3-9316-6e1968feddbe",
+      "Type": "Texture",
+      "File": "Porcelain_-_pieced_marigold_and_jade_a0a7bdeb-0e80-4cf3-9316-6e1968feddbe.anttex"
+    },
+    {
+      "Key": "material:alder.material.porcelain.-.pieced.marigold.and.jade",
+      "Id": "f6b15ddb-5340-42d4-bf1a-6b5a6150baa5",
+      "Type": "Material",
+      "File": "Porcelain_-_pieced_marigold_and_jade_f6b15ddb-5340-42d4-bf1a-6b5a6150baa5.antmat"
+    },
+    {
+      "Key": "material:alder.material.rye.heel",
+      "Id": "39156a24-86fb-4b50-a643-cfcd23fcdbf8",
+      "Type": "Material",
+      "File": "Rye_heel_39156a24-86fb-4b50-a643-cfcd23fcdbf8.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.aged.oak",
+      "Id": "446b1feb-5c40-4026-bea2-6a9aa3cd2977",
+      "Type": "Material",
+      "File": "Study_aged_oak_446b1feb-5c40-4026-bea2-6a9aa3cd2977.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.aged.oak",
+      "Id": "2443d49f-6898-492d-9149-1a4ab11eeeb4",
+      "Type": "Texture",
+      "File": "Study_aged_oak_ORM_2443d49f-6898-492d-9149-1a4ab11eeeb4.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.bananas.0",
+      "Id": "8f0fff0a-4002-43a4-a8be-9cb056da1973",
+      "Type": "Material",
+      "File": "Study_bananas_0_8f0fff0a-4002-43a4-a8be-9cb056da1973.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.bananas.0",
+      "Id": "16be7ce7-8782-486b-8a9e-15badb56050b",
+      "Type": "Texture",
+      "File": "Study_bananas_0_ORM_16be7ce7-8782-486b-8a9e-15badb56050b.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.bottle.enamel",
+      "Id": "8ac0e036-fe52-47f1-bf8c-ea817a9d4107",
+      "Type": "Texture",
+      "File": "Study_bottle_enamel_ORM_8ac0e036-fe52-47f1-bf8c-ea817a9d4107.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.bottle.enamel",
+      "Id": "c612398d-2494-44a1-8a8b-e87c9ac049e1",
+      "Type": "Material",
+      "File": "Study_bottle_enamel_c612398d-2494-44a1-8a8b-e87c9ac049e1.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.bright.polished.trim",
+      "Id": "761b7c86-636e-406c-bf37-7ec69da8023c",
+      "Type": "Material",
+      "File": "Study_bright_polished_trim_761b7c86-636e-406c-bf37-7ec69da8023c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.bright.polished.trim",
+      "Id": "ad326538-7380-48d9-9e29-4590f78b6c95",
+      "Type": "Texture",
+      "File": "Study_bright_polished_trim_ORM_ad326538-7380-48d9-9e29-4590f78b6c95.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.carrot_cake.0",
+      "Id": "20e984c2-1578-4581-91cf-5c1e8b05b2fd",
+      "Type": "Texture",
+      "File": "Study_carrot_cake_0_ORM_20e984c2-1578-4581-91cf-5c1e8b05b2fd.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.carrot_cake.0",
+      "Id": "b3896ec0-3f76-4523-8e65-52fb90090fa3",
+      "Type": "Material",
+      "File": "Study_carrot_cake_0_b3896ec0-3f76-4523-8e65-52fb90090fa3.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.croissant.0",
+      "Id": "1e7808fa-7b06-4b18-a355-51390104b0c1",
+      "Type": "Texture",
+      "File": "Study_croissant_0_ORM_1e7808fa-7b06-4b18-a355-51390104b0c1.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.croissant.0",
+      "Id": "a23a734c-7ac2-439d-ae96-5cf0087874bc",
+      "Type": "Material",
+      "File": "Study_croissant_0_a23a734c-7ac2-439d-ae96-5cf0087874bc.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.ebonised.steel",
+      "Id": "0de24ab3-9a3c-43ae-8ccc-9254bc7eb157",
+      "Type": "Material",
+      "File": "Study_ebonised_steel_0de24ab3-9a3c-43ae-8ccc-9254bc7eb157.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.ebonised.steel",
+      "Id": "f6681460-1afc-409f-9bd2-a8eaf088f1d0",
+      "Type": "Texture",
+      "File": "Study_ebonised_steel_ORM_f6681460-1afc-409f-9bd2-a8eaf088f1d0.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.fired.vermilion",
+      "Id": "73410a56-446d-4ca9-8fbe-6ca623607e97",
+      "Type": "Material",
+      "File": "Study_fired_vermilion_73410a56-446d-4ca9-8fbe-6ca623607e97.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.fired.vermilion",
+      "Id": "3e997446-378b-4e5e-95bb-c83917e0b4b8",
+      "Type": "Texture",
+      "File": "Study_fired_vermilion_ORM_3e997446-378b-4e5e-95bb-c83917e0b4b8.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.food_apple_01.0",
+      "Id": "29f3e054-a0c0-406c-8d65-90890133595b",
+      "Type": "Material",
+      "File": "Study_food_apple_01_0_29f3e054-a0c0-406c-8d65-90890133595b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.food_apple_01.0",
+      "Id": "6740cd88-4ee1-416f-b7dd-80193f3192d4",
+      "Type": "Texture",
+      "File": "Study_food_apple_01_0_ORM_6740cd88-4ee1-416f-b7dd-80193f3192d4.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.frosted.ribbed.lamp",
+      "Id": "cdcae8b4-5fe2-4eff-9395-5cc888f2204a",
+      "Type": "Material",
+      "File": "Study_frosted_ribbed_lamp_cdcae8b4-5fe2-4eff-9395-5cc888f2204a.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.green.bottle.glass",
+      "Id": "70de5b7e-0f5a-4a1a-9afb-10647cdc4ee8",
+      "Type": "Material",
+      "File": "Study_green_bottle_glass_70de5b7e-0f5a-4a1a-9afb-10647cdc4ee8.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.lemon.0",
+      "Id": "2dae8bbe-dfb1-4557-b853-51b63b3cff7e",
+      "Type": "Material",
+      "File": "Study_lemon_0_2dae8bbe-dfb1-4557-b853-51b63b3cff7e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.lemon.0",
+      "Id": "9d46f67e-c573-44d3-a035-753c67d29505",
+      "Type": "Texture",
+      "File": "Study_lemon_0_ORM_9d46f67e-c573-44d3-a035-753c67d29505.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.letterpress",
+      "Id": "41b6b3ae-41a6-4a89-a512-30268ec271d9",
+      "Type": "Material",
+      "File": "Study_letterpress_41b6b3ae-41a6-4a89-a512-30268ec271d9.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.milk.opal",
+      "Id": "38f3953e-f28f-473b-b13f-ba9acc957ca4",
+      "Type": "Material",
+      "File": "Study_milk_opal_38f3953e-f28f-473b-b13f-ba9acc957ca4.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.outer.headlight",
+      "Id": "a27688cb-45df-44f0-9c18-745fe112e724",
+      "Type": "Material",
+      "File": "Study_outer_headlight_a27688cb-45df-44f0-9c18-745fe112e724.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.oyster.stoneware",
+      "Id": "22ae6682-bc3e-4d48-8190-2076165b355d",
+      "Type": "Material",
+      "File": "Study_oyster_stoneware_22ae6682-bc3e-4d48-8190-2076165b355d.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.oyster.stoneware",
+      "Id": "6b703969-a0db-4db9-9ce5-bcfa0a14a71b",
+      "Type": "Texture",
+      "File": "Study_oyster_stoneware_ORM_6b703969-a0db-4db9-9ce5-bcfa0a14a71b.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.prismatic.enamel",
+      "Id": "cd9821dd-7e33-4ac3-b2a0-1a2cffd9d480",
+      "Type": "Material",
+      "File": "Study_prismatic_enamel_cd9821dd-7e33-4ac3-b2a0-1a2cffd9d480.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.strawberry_chocolate_cake.0",
+      "Id": "a1c9351b-1d22-43aa-bd87-6f5c73f213e8",
+      "Type": "Texture",
+      "File": "Study_strawberry_chocolate_cake_0_OR_a1c9351b-1d22-43aa-bd87-6f5c73f213e8.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.strawberry_chocolate_cake.0",
+      "Id": "f62ed209-fc20-433c-9086-2ead05285d57",
+      "Type": "Material",
+      "File": "Study_strawberry_chocolate_cake_0_f62ed209-fc20-433c-9086-2ead05285d57.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.sunlit.amber",
+      "Id": "318ef175-8dd9-4aec-8b9f-25ca420ea0fe",
+      "Type": "Material",
+      "File": "Study_sunlit_amber_318ef175-8dd9-4aec-8b9f-25ca420ea0fe.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.syrup.0",
+      "Id": "ae031f04-5191-4156-80a1-c8c3ed2f04e8",
+      "Type": "Material",
+      "File": "Study_syrup_0_ae031f04-5191-4156-80a1-c8c3ed2f04e8.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.syrup.1",
+      "Id": "55a0b8c4-8fa3-48fa-adf9-a89afd5910db",
+      "Type": "Material",
+      "File": "Study_syrup_1_55a0b8c4-8fa3-48fa-adf9-a89afd5910db.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.syrup.2",
+      "Id": "97971cb6-5ce7-4105-bd95-e4fcf392775c",
+      "Type": "Material",
+      "File": "Study_syrup_2_97971cb6-5ce7-4105-bd95-e4fcf392775c.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.syrup.3",
+      "Id": "50bbb589-6d10-4bf4-8f26-3b1395f86111",
+      "Type": "Material",
+      "File": "Study_syrup_3_50bbb589-6d10-4bf4-8f26-3b1395f86111.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.syrup.4",
+      "Id": "e845d724-dc26-45ae-88b0-7f76bfaaf099",
+      "Type": "Material",
+      "File": "Study_syrup_4_e845d724-dc26-45ae-88b0-7f76bfaaf099.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.varnished.brass",
+      "Id": "2c504c60-c990-4f39-8ed0-c768eda8e5d6",
+      "Type": "Texture",
+      "File": "Study_varnished_brass_ORM_2c504c60-c990-4f39-8ed0-c768eda8e5d6.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.varnished.brass",
+      "Id": "d84e451e-a5b5-4af1-8777-701514684973",
+      "Type": "Material",
+      "File": "Study_varnished_brass_d84e451e-a5b5-4af1-8777-701514684973.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.wooden_crate_01.0",
+      "Id": "08ed06e1-d97e-468a-b1a6-84a7d22c3f7a",
+      "Type": "Material",
+      "File": "Study_wooden_crate_01_0_08ed06e1-d97e-468a-b1a6-84a7d22c3f7a.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.wooden_crate_01.0",
+      "Id": "24cd706e-f090-42cc-bacc-183c63b40e6b",
+      "Type": "Texture",
+      "File": "Study_wooden_crate_01_0_ORM_24cd706e-f090-42cc-bacc-183c63b40e6b.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.worn.brushed.alloy",
+      "Id": "db746a1c-6567-43f0-b21e-b9730a1bc71e",
+      "Type": "Texture",
+      "File": "Study_worn_brushed_alloy_ORM_db746a1c-6567-43f0-b21e-b9730a1bc71e.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.worn.brushed.alloy",
+      "Id": "cae5cd96-192b-4206-8d78-4b53319c431b",
+      "Type": "Material",
+      "File": "Study_worn_brushed_alloy_cae5cd96-192b-4206-8d78-4b53319c431b.antmat"
+    },
+    {
+      "Key": "mesh:silver.motors.delivery",
+      "Id": "09d6610f-3113-4b0a-ab9a-7cd85978d739",
+      "Type": "StaticMesh",
+      "File": "Touring___reflector_flutes__clasps_a_09d6610f-3113-4b0a-ab9a-7cd85978d739.antmesh"
+    },
+    {
+      "Key": "mesh:silver.motors.pear",
+      "Id": "11ea4a35-1e23-4878-bc4f-8d4db4134b7a",
+      "Type": "StaticMesh",
+      "File": "Touring___reflector_flutes__clasps_a_11ea4a35-1e23-4878-bc4f-8d4db4134b7a.antmesh"
+    },
+    {
+      "Key": "mesh:silver.motors.harbor",
+      "Id": "9f7f00b8-2dac-4790-a6bf-ef73a4dbaf74",
+      "Type": "StaticMesh",
+      "File": "Touring___reflector_flutes__clasps_a_9f7f00b8-2dac-4790-a6bf-ef73a4dbaf74.antmesh"
+    },
+    {
+      "Key": "mesh:silver.motors.merlot",
+      "Id": "a544715d-7d72-4606-8e63-7147d9529065",
+      "Type": "StaticMesh",
+      "File": "Touring___reflector_flutes__clasps_a_a544715d-7d72-4606-8e63-7147d9529065.antmesh"
+    },
+    {
+      "Key": "mesh:silver.motors.butter",
+      "Id": "b20464ae-cf66-4c33-943e-8f1e505d0142",
+      "Type": "StaticMesh",
+      "File": "Touring___reflector_flutes__clasps_a_b20464ae-cf66-4c33-943e-8f1e505d0142.antmesh"
+    },
+    {
+      "Key": "mesh:silver.shop.prices",
+      "Id": "3c016009-0587-4067-b21d-efd6dd4f9d0e",
+      "Type": "StaticMesh",
+      "File": "Valley_Market___printed_fruit_signs__3c016009-0587-4067-b21d-efd6dd4f9d0e.antmesh"
+    },
+    {
+      "Key": "material:alder.material.vehicle.nickel",
+      "Id": "1709832a-e320-479c-9154-cab06c76bc46",
+      "Type": "Material",
+      "File": "Vehicle_nickel_1709832a-e320-479c-9154-cab06c76bc46.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder.image.marigold-415-2048-Albedo",
+      "Id": "91778db0-9983-47e3-9bd6-ec0b06f71cde",
+      "Type": "Texture",
+      "File": "marigold-415-2048-Albedo_91778db0-9983-47e3-9bd6-ec0b06f71cde.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.marigold-415-2048-Normal",
+      "Id": "047a0e56-e00c-471c-8352-584bf02e79ff",
+      "Type": "Texture",
+      "File": "marigold-415-2048-Normal_047a0e56-e00c-471c-8352-584bf02e79ff.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brushed-color",
+      "Id": "08fe00f1-f70a-4b47-a370-233fec3d88dc",
+      "Type": "Texture",
+      "File": "silver_brushed-color_08fe00f1-f70a-4b47-a370-233fec3d88dc.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brushed-normal",
+      "Id": "7d7e59af-41b6-478a-a9c3-51d0776dc001",
+      "Type": "Texture",
+      "File": "silver_brushed-normal_7d7e59af-41b6-478a-a9c3-51d0776dc001.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.bananas.0.color",
+      "Id": "7b23ea33-37e6-49c5-bf98-5e24028fc23e",
+      "Type": "Texture",
+      "File": "silver_capture_bananas_0_color_7b23ea33-37e6-49c5-bf98-5e24028fc23e.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.bananas.0.norm",
+      "Id": "6a2cbf67-aba9-4653-ac50-51908c8950a0",
+      "Type": "Texture",
+      "File": "silver_capture_bananas_0_norm_6a2cbf67-aba9-4653-ac50-51908c8950a0.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.carrot_cake.0.color",
+      "Id": "dfab0d47-5b35-486d-b15b-2abe8c1793c6",
+      "Type": "Texture",
+      "File": "silver_capture_carrot_cake_0_color_dfab0d47-5b35-486d-b15b-2abe8c1793c6.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.carrot_cake.0.norm",
+      "Id": "2fd28153-0f53-4c83-833f-18f73e2ced86",
+      "Type": "Texture",
+      "File": "silver_capture_carrot_cake_0_norm_2fd28153-0f53-4c83-833f-18f73e2ced86.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.croissant.0.color",
+      "Id": "70548907-f130-4b13-add3-953be7f59818",
+      "Type": "Texture",
+      "File": "silver_capture_croissant_0_color_70548907-f130-4b13-add3-953be7f59818.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.croissant.0.norm",
+      "Id": "1f43af57-f881-43c3-96a8-eeeca0386e04",
+      "Type": "Texture",
+      "File": "silver_capture_croissant_0_norm_1f43af57-f881-43c3-96a8-eeeca0386e04.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.food_apple_01.0.color",
+      "Id": "af9708e4-a468-4f71-a02e-f5cd11043435",
+      "Type": "Texture",
+      "File": "silver_capture_food_apple_01_0_color_af9708e4-a468-4f71-a02e-f5cd11043435.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.food_apple_01.0.norm",
+      "Id": "10ba02f6-91c2-48a4-a5e8-2bb96d52d617",
+      "Type": "Texture",
+      "File": "silver_capture_food_apple_01_0_norm_10ba02f6-91c2-48a4-a5e8-2bb96d52d617.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.lemon.0.color",
+      "Id": "155d43c2-c2a1-4196-b7b3-6ac6aa36bb8e",
+      "Type": "Texture",
+      "File": "silver_capture_lemon_0_color_155d43c2-c2a1-4196-b7b3-6ac6aa36bb8e.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.lemon.0.norm",
+      "Id": "c0dbc022-fdb5-4c0b-a256-719a3b1c4368",
+      "Type": "Texture",
+      "File": "silver_capture_lemon_0_norm_c0dbc022-fdb5-4c0b-a256-719a3b1c4368.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.strawberry_chocolate_cake.0.color",
+      "Id": "8802a082-40ce-40ef-b6ac-ed6b8a8f6925",
+      "Type": "Texture",
+      "File": "silver_capture_strawberry_chocolate__8802a082-40ce-40ef-b6ac-ed6b8a8f6925.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.strawberry_chocolate_cake.0.norm",
+      "Id": "88f4e88f-b9e3-431f-b0e4-d9c4a1eeb10c",
+      "Type": "Texture",
+      "File": "silver_capture_strawberry_chocolate__88f4e88f-b9e3-431f-b0e4-d9c4a1eeb10c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.wooden_crate_01.0.color",
+      "Id": "7c5f9999-a5a0-43aa-84cc-7b05cad8c3a6",
+      "Type": "Texture",
+      "File": "silver_capture_wooden_crate_01_0_col_7c5f9999-a5a0-43aa-84cc-7b05cad8c3a6.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.wooden_crate_01.0.norm",
+      "Id": "5e4bcd0b-6481-45f9-8af5-e6ac4d3dc94a",
+      "Type": "Texture",
+      "File": "silver_capture_wooden_crate_01_0_nor_5e4bcd0b-6481-45f9-8af5-e6ac4d3dc94a.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.chrome-color",
+      "Id": "4dab451e-1ce8-4491-b959-84b6e5910a48",
+      "Type": "Texture",
+      "File": "silver_chrome-color_4dab451e-1ce8-4491-b959-84b6e5910a48.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.chrome-normal",
+      "Id": "6174de5e-8fd4-4393-84cc-26e530764c17",
+      "Type": "Texture",
+      "File": "silver_chrome-normal_6174de5e-8fd4-4393-84cc-26e530764c17.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.glaze-color",
+      "Id": "056cd8ac-ae90-4b8d-b7a8-85bf428d1f68",
+      "Type": "Texture",
+      "File": "silver_glaze-color_056cd8ac-ae90-4b8d-b7a8-85bf428d1f68.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.glaze-normal",
+      "Id": "7f3062de-b1f8-488b-807e-37bd0d733d1a",
+      "Type": "Texture",
+      "File": "silver_glaze-normal_7f3062de-b1f8-488b-807e-37bd0d733d1a.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.nickel-color",
+      "Id": "a303d9c3-b515-46a6-9d73-19a0e3f223dd",
+      "Type": "Texture",
+      "File": "silver_nickel-color_a303d9c3-b515-46a6-9d73-19a0e3f223dd.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.nickel-normal",
+      "Id": "d25eea80-4ecb-4aec-a52f-7d4599d995cc",
+      "Type": "Texture",
+      "File": "silver_nickel-normal_d25eea80-4ecb-4aec-a52f-7d4599d995cc.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.polish-color",
+      "Id": "f43b887d-1d44-4738-8b89-dc0ad83c5932",
+      "Type": "Texture",
+      "File": "silver_polish-color_f43b887d-1d44-4738-8b89-dc0ad83c5932.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.polish-normal",
+      "Id": "a4680381-08de-46f8-86cc-45874cb1e39c",
+      "Type": "Texture",
+      "File": "silver_polish-normal_a4680381-08de-46f8-86cc-45874cb1e39c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.shop-letterpress",
+      "Id": "906edbef-1c91-45fa-8d3a-7428eaa2e2ba",
+      "Type": "Texture",
+      "File": "silver_shop-letterpress_906edbef-1c91-45fa-8d3a-7428eaa2e2ba.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.timber-color",
+      "Id": "6646c914-9fbf-466c-a507-84c2380ae344",
+      "Type": "Texture",
+      "File": "silver_timber-color_6646c914-9fbf-466c-a507-84c2380ae344.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.timber-normal",
+      "Id": "da17d7f0-c51d-4cdf-b738-d4922799cee4",
+      "Type": "Texture",
+      "File": "silver_timber-normal_da17d7f0-c51d-4cdf-b738-d4922799cee4.anttex"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:lookout.plaque",
+      "Id": "39e495c1-5807-42c5-b3c3-4946955ed597",
+      "Type": "StaticMesh",
+      "File": "Embossed_register_plaque_39e495c1-5807-42c5-b3c3-4946955ed597.antmesh"
+    },
+    {
+      "Key": "material:alder.material.graphite.and.ink",
+      "Id": "6990b4ca-799b-4508-8de2-2fae96747b2d",
+      "Type": "Material",
+      "File": "Graphite_and_ink_6990b4ca-799b-4508-8de2-2fae96747b2d.antmat"
+    },
+    {
+      "Key": "material:alder.material.guest.register.paper",
+      "Id": "c1b2fa61-e36a-45ab-a094-c8df152b36a3",
+      "Type": "Material",
+      "File": "Guest_register_paper_c1b2fa61-e36a-45ab-a094-c8df152b36a3.antmat"
+    },
+    {
+      "Key": "material:alder.material.logbook.worn.leather",
+      "Id": "448ea519-78ae-41c8-b88e-cf6afa0f56f8",
+      "Type": "Material",
+      "File": "Logbook_worn_leather_448ea519-78ae-41c8-b88e-cf6afa0f56f8.antmat"
+    },
+    {
+      "Key": "mesh:lookout.register",
+      "Id": "5ebee18a-74e2-4cf5-9f83-e9c62ebbc15c",
+      "Type": "StaticMesh",
+      "File": "Lookout_desk_and_open_trail_register_5ebee18a-74e2-4cf5-9f83-e9c62ebbc15c.antmesh"
+    },
+    {
+      "Key": "material:alder.material.oxidized.desk.brass",
+      "Id": "0721631c-e7ee-43fc-9b28-fcf43ad98021",
+      "Type": "Material",
+      "File": "Oxidized_desk_brass_0721631c-e7ee-43fc-9b28-fcf43ad98021.antmat"
+    },
+    {
+      "Key": "material:alder.material.weathered.cedar",
+      "Id": "6c095de8-7ddc-44d0-ab0c-7d67ffbadda3",
+      "Type": "Material",
+      "File": "Weathered_cedar_6c095de8-7ddc-44d0-ab0c-7d67ffbadda3.antmat"
+    }
+  ]
+}

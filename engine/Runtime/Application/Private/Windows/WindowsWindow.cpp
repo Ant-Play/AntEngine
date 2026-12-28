@@ -74,7 +74,8 @@ namespace Ant::Application
             0,
             static_cast<LONG>(m_Desc.m_Width),
             static_cast<LONG>(m_Desc.m_Height)};
-        AdjustWindowRectEx(&rect, style, FALSE, ExStyle);
+        if (!AdjustWindowRectExForDpi(&rect, style, FALSE, ExStyle, GetDpiForSystem()))
+            return false;
 
         const std::wstring title = ToWideString(m_Desc.m_Title);
         m_WindowHandle = CreateWindowExW(
@@ -165,6 +166,20 @@ namespace Ant::Application
     {
         m_Width = width;
         m_Height = height;
+    }
+
+    bool WindowsWindow::GetOuterSizeForDpi(UINT dpi, SIZE& size) const noexcept
+    {
+        // The swap chain resolution is a physical client size. Only the frame and
+        // caption scale when a restored game window moves between monitors.
+        if (!m_WindowHandle || !dpi || !m_Width || !m_Height || IsIconic(m_WindowHandle) || IsZoomed(m_WindowHandle))
+            return false;
+        RECT rect{0, 0, static_cast<LONG>(m_Width), static_cast<LONG>(m_Height)};
+        if (!AdjustWindowRectExForDpi(&rect, static_cast<DWORD>(GetWindowLongPtrW(m_WindowHandle, GWL_STYLE)),
+            GetMenu(m_WindowHandle) != nullptr, static_cast<DWORD>(GetWindowLongPtrW(m_WindowHandle, GWL_EXSTYLE)), dpi))
+            return false;
+        size = {rect.right - rect.left, rect.bottom - rect.top};
+        return true;
     }
 
     void WindowsWindow::ResizeRenderSurface(std::uint32_t width, std::uint32_t height) noexcept

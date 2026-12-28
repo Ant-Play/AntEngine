@@ -127,6 +127,20 @@ namespace Ant::Editor
         return ReconcilePrefabOverride(scene, *instance, source.GetValue().m_Prefab, id, name);
     }
 
+    Ant::Result<EditorSceneDocument::Impl::PropertyPrefabSource, std::string>
+    EditorSceneDocument::Impl::ReadPrefabForPropertyEdit(const AssetReference& asset)
+    {
+        using Result = Ant::Result<PropertyPrefabSource, std::string>;
+        EditTimer timer(m_Timing.m_TemplateReadMs);
+        auto source = ReadPrefab(m_Context.GetAssetRegistry(), asset, Services());
+        if (!source)
+            return Result::Failure(source.GetError());
+        auto& value = source.GetValue();
+        return Result::Success(PropertyPrefabSource{
+            std::move(value.m_Prefab), std::move(value.m_Asset.m_SourceFile),
+            AtomicFileWriter::ComputeFingerprint(value.m_Bytes)});
+    }
+
     Ant::Status EditorSceneDocument::Impl::WritePrefabChange(const PrefabChange& change, bool undo) const
     {
         if (!change.m_Before)
@@ -356,6 +370,8 @@ namespace Ant::Editor
         }
         for (const auto& old : actor->m_Components)
         {
+            if (instance->m_LocalComponents.contains(old.m_Id))
+                continue;
             const auto templateId = FindTemplateObject(*instance, old.m_Id);
             if (std::ranges::find(base.m_Components, templateId, &SceneComponentRecord::m_Id) == base.m_Components.end())
             {

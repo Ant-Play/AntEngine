@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>桤木溪 · 原生分辨率实测</title>
+<style>
+:root{color-scheme:dark;--paper:#10191b;--raised:#172427;--line:#334447;--text:#f5f1e8;--muted:#b0bdbc;--old:#f4be7c;--new:#8ee0cd}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--text);margin:0;font:15px/1.6 'Segoe UI','Microsoft YaHei',sans-serif}
+main{width:min(1460px,95%);margin:0 auto;padding:17px 0 55px}
+header,.bar,.actions,.facts,footer,.controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+header {color:var(--muted);border-bottom:1px solid var(--line);letter-spacing:.09em;padding-bottom:9px}
+header b{font:italic 25px Georgia,serif;color:var(--text)}
+h1,h2{font-weight:530;margin:0;line-height:1.4}
+h1{font-size:clamp(22px,2.2vw,32px)}
+h2{font-size:21px}
+section{margin-top:28px}
+.bar{margin:17px 0 11px}
+.actions{justify-content:flex-start;gap:6px}
+button,a,select,input {font:inherit}
+button,select{cursor:pointer;border-radius:5px;background:var(--raised);color:var(--text);border:1px solid var(--line);padding:5px 12px}
+button:hover,select:hover{border-color:var(--new)}
+button[aria-pressed="true"]{background:#20433f;border-color:var(--new);color:var(--new)}
+:focus-visible{outline:2px solid var(--old);outline-offset:3px}
+a{color:var(--new);text-decoration:underline;text-underline-offset:4px}
+small,.note,.facts,footer{color:var(--muted);font-size:13px}
+#sizes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+#sizes button{padding:10px 14px;display:flex;align-items:baseline;gap:10px;justify-content:space-between;flex-wrap:wrap;font-variant-numeric:tabular-nums;text-align:left}
+#sizes strong{color:var(--text);font-size:25px;font-weight:600}
+#sizes span{font-size:14px;color:var(--muted)}
+.old{color:var(--old)}.new{color:var(--new)}
+#pair{position:relative;overflow:hidden;aspect-ratio:16/9;width:min(100%,131.55vh);background:#080c0d;touch-action:pan-y;cursor:ew-resize;--x:50%;border-radius:6px;isolation:isolate;margin:auto}
+summary{cursor:pointer;color:var(--new)}
+#cost .facts{margin-top:9px;padding-bottom:6px}
+#pair img,#clip{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+#pair img{transform-origin:var(--u,50%) var(--v,50%);transform:scale(var(--zoom,1))}
+#clip{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#seam{position:absolute;left:var(--x);top:0;bottom:0;width:2px;background:#fff;box-shadow:0 0 3px #000;pointer-events:none}
+#seam:before{content:'‹  ›';position:absolute;top:50%;left:1px;transform:translate(-50%,-50%);width:36px;height:36px;border:1px solid #fff;text-align:center;line-height:32px;border-radius:50%;background:#10191bd9;font-size:21px}
+#pair span,#loading{position:absolute;top:12px;left:12px;background:#081212d9;padding:4px 10px;border-radius:4px;font-weight:600;pointer-events:none}
+#pair span.new{left:auto;right:12px}
+#loading{left:50%;transform:translateX(-50%);color:white}
+.controls{margin:10px 0;gap:13px}
+input[type=range]{accent-color:var(--new);flex:1;min-width:120px}
+.facts{padding-bottom:13px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td,th{padding:9px 13px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:450;font-size:13px}
+td:first-child,th:first-child{text-align:left;padding-left:3px}
+tr.focus{background:#1b2e31}
+td strong{font-size:17px}
+#graph{display:block;width:100%;height:auto;background:var(--raised);border-radius:6px}
+.chip{font:13px 'Consolas', monospace}
+#cost{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#cost article{padding:16px 20px;background:var(--raised);border-radius:6px}
+p{margin:9px 0}
+footer{padding:20px 0 0;margin-top:22px;border-top:1px solid var(--line)}
+@media(max-width:720px){#sizes{gap:5px}#sizes button{padding:6px;font-size:13px;gap:4px}#sizes span{font-size:11px}#sizes strong{font-size:18px}#cost{grid-template-columns:1fr}header b{font-size:20px}button,select{padding:5px 9px}td,th{padding:7px}#pair span{font-size:11px}#pair{max-height:none}}
+</style>
+</head>
+<body><main>
+<header><b>Alder Creek</b><span>{{BEFORE}} &nbsp;→&nbsp; {{AFTER}}　/　原生分辨率</span><span id="gpu"></span></header>
+<div class="bar"><h1>桤木溪 · 主街实测</h1><small>默认启动上限为 60 帧/秒　·　下方为后台不限帧提交速度</small></div>
+<div id="sizes" aria-label="主街每秒提交帧数"></div>
+<div class="bar">
+<div class="actions"><button id="prev" aria-label="上一机位">←</button><select id="where" aria-label="机位"></select><button id="next" aria-label="下一机位">→</button><small id="index"></small></div>
+<div class="actions"><button id="day">午后</button><button id="blue">蓝调</button><button id="repeat">午后复测 · 双倍停留</button><button id="zoom" title="Z 切换放大">局部放大 ×3</button></div>
+</div>
+<div id="pair">
+<img id="after" alt="{{AFTER}} 新版原图" draggable="false"><div id="clip"><img id="before" alt="{{BEFORE}} 基线原图" draggable="false"></div>
+<div id="seam"></div><span class="old">{{BEFORE}}</span><span class="new">{{AFTER}}</span><div id="loading" role="status">载入原图…</div>
+</div>
+<div class="controls"><a id="left" class="old" target="_blank" rel="noopener">{{BEFORE}} 原图</a><input id="split" type="range" min="0" max="100" value="50" step=".1" aria-label="新旧版本分界"><a id="right" target="_blank" rel="noopener">{{AFTER}} 原图</a></div>
+<div class="facts"><span id="delta"></span><span>拖动分界 · ← → 切机位 · Z 放大 · 空格切时段</span></div>
+<section><div class="bar"><h2>速度与慢帧</h2><div class="actions"><button id="street">主街</button><button id="district">跨街区 · 异步加载</button></div></div>
+<div class="scroll"><table><thead><tr><th>分辨率</th><th>版本</th><th>平均帧/秒</th><th>中位数 ms</th><th>P95 ms</th><th>P99 ms</th><th>最慢 ms</th><th>超过 33.3 ms</th><th>超过 50 ms</th><th>平均 50</th></tr></thead><tbody id="stats"></tbody></table></div>
+<p class="note" id="method"></p>
+<div id="rerun" hidden><h2 id="rerunTitle">4K 主街复跑</h2><p id="again"></p><p id="merged" class="note"></p></div>
+<div id="cost"></div>
+</section>
+<section><div class="bar"><h2 id="chartTitle">主街逐帧间隔</h2><div class="actions"><span class="old">━ {{BEFORE}}</span><span class="new">━ {{AFTER}}</span><button id="one">第一对</button><button id="two">第二对</button><button hidden id="more">显示复跑曲线</button></div></div>
+<svg id="graph" viewBox="0 0 1200 244" role="img" aria-label="主街原始提交间隔折线图"></svg>
+<p class="note" id="tail"></p>
+<details><summary>按主街相机关键帧展开 GPU 耗时</summary>
+<div class="scroll"><table><thead><tr><th>帧号</th><th>旧版间隔</th><th>新版间隔</th><th>新版 GPU</th><th>主绘制</th><th>GI 探针</th><th>局部阴影</th><th>新版超过 20 ms</th></tr></thead><tbody id="parts"></tbody></table></div>
+<p class="note">各区间均取两轮的平均耗时，单位为毫秒，最后一列为两轮合计帧数。GPU 时间戳按提交帧归属。CPU 提交与 GPU 渲染会重叠，当前帧的等待可能来自更早提交的工作。</p>
+</details></section>
+<section hidden id="cadence">
+<div class="bar"><h2 id="cadenceTitle"></h2><a href="cadence.json">逐帧记录与统计</a></div>
+<p class="note">主街使用启动器默认 60 Hz。每版两轮，共 960 个间隔。短帧指间隔小于 15.67 ms，突变指相邻两帧的间隔相差超过 4 ms。连续慢帧按超过 20 ms 计算。</p>
+<div class="scroll"><table><thead><tr><th>版本</th><th>平均帧/秒</th><th>P95 ms</th><th>P99 ms</th><th>最慢 ms</th><th>最慢连续 60 帧均速</th><th>短帧</th><th>突变</th><th>超过 20 ms</th><th>超过 25 ms</th><th>最长连续慢帧</th></tr></thead><tbody id="pacedRows"></tbody></table></div>
+<div id="shuttle" hidden>
+<h2>4K 连续跨区 · 五次往返</h2>
+<p id="tripStats"></p>
+<div class="scroll"><table><thead><tr><th>往返</th><th>帧号</th><th>平均帧/秒</th><th>P95 ms</th><th>最慢 60 帧均速</th><th>对应相机帧</th><th>最慢帧号</th><th>最慢 ms</th><th>超过 33.3 ms</th><th>超过 50 ms</th><th>峰值显存 MiB</th></tr></thead><tbody id="tripRows"></tbody></table></div>
+<p class="note">同一进程 60 Hz 上限，仅第一趟跳过 120 帧预热。相机帧对应 1,536 帧的单程路线，帧号递减代表返程。入区时维持异步加载。显存按采样帧的 DXGI 本地用量计算。<a href="../trips/timing.json">完整时间戳</a></p>
+</div>
+<p id="uncappedBody"></p><p id="cacheBody" class="note"></p>
+<p class="note">本节分位数取全部间隔排序后的对应名次。跨街区的旧版只保留前 600 帧的独立时间戳，无法计算完整连续段。所有提交间隔均含卡顿，未跨轮次计算相邻差值。</p>
+</section>
+<section hidden id="opaqueStats">
+<div class="bar"><h2 id="opaqueTitle"></h2><a href="forward.json">同版本画面对照</a></div>
+<p id="opaqueBody"></p><p id="opaqueControl" class="note"></p>
+<div id="boardMonitor" hidden><a href="adapter.json">显卡遥测</a><p id="boardNote" class="note"></p></div>
+</section>
+<section hidden id="extremes">
+<div class="bar"><h2 id="slowTitle"></h2><a href="extremes.json">慢帧数据</a></div>
+<div class="scroll"><table><thead><tr><th>新版轮次</th><th>最慢提交帧</th><th>间隔 ms</th><th>栅栏等待 ms</th><th>等待目标帧</th><th>目标帧 GPU ms</th><th>当帧 GPU ms</th><th>Present ms</th><th>最长 GPU 帧</th><th>全帧 ms</th></tr></thead><tbody id="slowRows"></tbody></table></div>
+<p id="slowFocus"></p><p id="slowHint" class="note"></p>
+<div id="queueReplay" hidden>
+<div class="bar"><h2>4K 跨街区 · 独立复测</h2><a href="../hitch/replay.json">显卡采样与复测记录</a></div>
+<p id="queuePeak"></p><p id="queueWindow" class="note"></p>
+</div>
+</section>
+<section hidden id="transition">
+<div class="bar"><h2>跨区长帧 · 1440p</h2><div class="actions"><a href="../crossing/transitions.json">短回放记录</a> · <a href="../release-case/release.json">同版本对照</a></div></div>
+<p class="note">在同一条 597 帧路线记录每帧 CPU 耗时。先比较两个版本，再固定使用新版程序，交替验证两种资源释放方式。短回放与上表的整段路线独立计时。</p>
+<div id="costCross" class="scroll"><table><thead><tr><th>测试</th><th>进入附近最慢 ms</th><th>退出附近最慢 ms</th><th>退出附近提交峰值 ms</th><th>随后 30 帧最慢 ms</th></tr></thead><tbody id="crossTable"></tbody></table></div>
+<p id="warmTable"></p><p class="note" id="releaseInfo"></p>
+<div id="replayInfo" hidden><div class="bar"><h2>4K 跨区异常帧</h2><a href="../spike/replay.json">定点复测</a></div>
+<p id="spikeNote"></p><p id="spikeFollow" class="note"></p></div>
+</section>
+<section><div class="bar"><h2>画面与验证范围</h2><a href="results.json">完整记录</a></div>
+<p id="integrity"></p><p id="visual"></p><p id="motion"></p>
+<p class="note">同一台电脑以隐藏窗口运行 D3D12，测量相邻两次 Present 返回的时间差，包含卡顿。被遮挡的交换链可能没有送显，实际前台流畅度还会受窗口模式、桌面合成和同步策略影响。相机路线不含玩家临时输入。帧间对照独立采集，计时期间关闭截图与验证层。</p>
+</section>
+<footer><span id="version"></span><div class="actions"><a href="4k/receipt.json">4K 验证层</a> · <a href="resize/resize.json">窗口变化</a> · <a href="switches/switches.json">F6 切灯</a> · <a href="visual.json">像素数据</a> · <a href="../../{{PREVIOUS_PATH}}/checked/index.html">上版画廊</a></div></footer>
+</main>
+<script>
+'use strict';
+const report=/*NATIVE_DATA*/null;
+const $=id=>document.getElementById(id), heights=['1080','1440','2160'];
+const on=(id,v)=>$(id).setAttribute('aria-pressed',String(v)), fmt=(n,d=2)=>n==null?'—':Number(n).toFixed(d);
+let height='2160', slot=0, lighting='day', route='street', second=false, zoom=false, generation=0;
+const set=(id,v)=>$(id).textContent=v;
+const size=h=>report.street[h].resolution.replace('x',' × ');
+function showImages(){
+ const current=++generation, name=report.views[slot][0], key=lighting;
+ const path=v=>'../'+(key==='repeat'?'settled':'plates')+'/'+v+'/'+height+'/'+(key==='blue'?'blue':'day')+'/'+name+'.png';
+ const x=report.photos[height][key][name];
+ $('where').selectedIndex=slot;
+ set('index',(slot+1)+' / '+report.views.length);
+ for(const b of ['day','blue','repeat'])on(b,key===b);
+ set('delta',size(height)+'　平均通道差 '+fmt(x.meanAbs8bit,4)+' / 255　·　任一通道差超过 8 的像素 '+fmt(x.over8*100,4)+'%');
+ $('loading').hidden=false; set('loading','载入原图…');
+ $('right').href=path('new');$('left').href=path('base');
+ const load=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src});
+ Promise.all([load(path('base')),load(path('new'))]).then(([a,b])=>{
+  if(generation!==current)return;
+  if([a,b].some(im=>im.naturalHeight!==Number(height)||im.naturalWidth!==Number(report.street[height].resolution.split('x')[0])))throw Error();
+  $('before').src=a.src;$('after').src=b.src;$('loading').hidden=true;
+ }).catch(()=>{if(generation===current)set('loading','原图缺失或尺寸不符')});
+}
+function split(x){$('split').value=x;$('pair').style.setProperty('--x',x+'%')}
+function flip(i){slot=(i+report.views.length)%report.views.length;showImages()}
+function setZoom(v){zoom=v;on('zoom',zoom);$('pair').style.setProperty('--zoom',zoom?3:1)}
+function pointer(e){
+ const r=$('pair').getBoundingClientRect(), clip=p=>Math.min(100,Math.max(0,p*100));
+ const x=clip((e.clientX-r.left)/r.width),y=clip((e.clientY-r.top)/r.height);
+ if(e.buttons===1||e.type==='pointerdown'){split(x);return}
+ if(zoom){$('pair').style.setProperty('--u',x+'%');$('pair').style.setProperty('--v',y+'%')}
+}
+let repeated=false;
+function graph(){
+ const canRepeat=!!report.repeat;
+ $('more').hidden=!canRepeat;
+ if(!canRepeat) repeated=false;
+ on('more',repeated);
+ const row=(repeated?report.repeat:report).street[height], a=row.curves[second?3:0], b=row.curves[second?2:1];
+ const top=Math.max(40,Math.ceil(Math.max(...a,...b)/10)*10),x=i=>57+i*1120/(a.length-1),y=t=>208-t*188/top;
+ const line=(v,c)=>'<polyline fill="none" stroke="'+c+'" stroke-width="1.6" points="'+v.map((t,i)=>fmt(x(i),1)+','+fmt(y(t),2)).join(' ')+'"/>';
+ let content='';
+ for(const t of new Set([0,20,top,Math.floor(top/20)*10])){
+  const yy=y(t);
+  content+='<path stroke="'+(t===20?'#dcece6':'#405255')+'" stroke-dasharray="4 5" d="M57 '+yy+' H1177"/><text x="43" y="'+(yy+5)+'" text-anchor="end" fill="#bcc9c4">'+t+'</text>';
+ }
+ for(const f of [121,200,280,360,440,520,600])content+='<text x="'+x(f-121)+'" y="231" text-anchor="middle" fill="#bcc9c4">'+f+'</text>';
+ $('graph').innerHTML=content+line(a,'#f4be7c')+line(b,'#8ee0cd');
+ set('chartTitle','主街逐帧间隔 · '+size(height)+(repeated?' 复跑':'')+' · ms');
+ on('one',!second);on('two',second);
+ $('parts').innerHTML=[...row.sceneCosts.sections,row.sceneCosts.overall].map(v=>{
+  const r=v.after;
+  return '<tr><td>'+v.first+' – '+v.last+'</td>'+[v.before.interval,r.interval,r.gpu,r.base,r.probes,r.local].map(n=>'<td>'+fmt(n)+'</td>').join('')+'<td>'+r.over20ms+'</td></tr>';
+ }).join('');
+ set('tail','虚线标出 20 ms 的目标。所选组每版两轮合计 '+row.after.intervals+' 帧，超过 20 ms 的帧由 '+row.before.over20ms+' 帧变为 '+row.after.over20ms+' 帧。最慢 1% 的平均间隔折算速度由 '+fmt(row.before.slowestOnePercentPerSecond,1)+' 变为 '+fmt(row.after.slowestOnePercentPerSecond,1)+' 帧/秒。');
+}
+function results(){
+ const group=(report.combined||report)[route], r=group[height];let rows='';
+ for(const h of heights){
+  on('res'+h,h===height);
+  for(const [id,v] of [['{{BEFORE}}',group[h].before],['{{AFTER}}',group[h].after]]){
+   const tag=v.meanAtLeast50===null?'—':v.meanAtLeast50?'达到':'未达到';
+   rows+='<tr class="'+(height===h?'focus':'')+'"><td>'+size(h)+'</td><td class="'+(id==='{{AFTER}}'?'new':'old')+'">'+id+'</td><td><strong>'+fmt(v.submissionsPerSecond,1)+'</strong></td>'+
+    [v.p50Ms,v.p95Ms,v.p99Ms,v.maxMs].map(t=>'<td>'+fmt(t)+'</td>').join('')+'<td>'+v.over33_33ms+'</td><td>'+v.over50ms+'</td><td>'+tag+'</td></tr>';
+  }
+ }
+ $('stats').innerHTML=rows;
+ if(report.extremes){
+  $('extremes').hidden=false;
+  const views=report.extremes[route][height];
+  set('slowTitle',size(height)+(route==='street'?' 主街':' 跨街区')+' · {{AFTER}} 每轮最慢帧');
+  $('slowRows').innerHTML=views.map((v,i)=>{
+   const w=v.worstInterval, t=w.waitTarget, g=v.worstGpu;
+   const label=(i<2?'首组':'复跑')+' · '+(i%2+1);
+   return '<tr><td><a href="../'+v.path+'/timing.json">'+label+'</a></td>'+
+    [w.frame,fmt(w.intervalMs),fmt(w.fenceWaitMs),t?t.frame:w.waitFence?'未配对':'—',fmt(t?.gpuMs),fmt(w.submitted.gpuMs),
+      fmt(w.phases.find(p=>p.name==='Present')?.ms),g.frame,fmt(g.gpuMs)].map(x=>'<td>'+x+'</td>').join('')+'</tr>';
+  }).join('');
+  const peak=views.map(x=>x.worstGpu).reduce((a,b)=>a.gpuMs>=b.gpuMs?a:b);
+  set('slowFocus','四轮中耗时最长的 GPU 帧为 '+fmt(peak.gpuMs)+' ms。该帧耗时排在前面的通道有 '+
+      peak.passes.map(p=>p.name+' '+fmt(p.ms)+' ms').join('、')+'。');
+  const sum=k=>views.reduce((n,v)=>n+v[k],0);
+  set('slowHint','每轮保留预热后最慢的 16 个提交间隔和 16 个 GPU 帧。'+
+      (route==='district'?'其中 '+sum('lateIntervals')+' 个间隔和 '+sum('lateGpu')+' 个 GPU 帧发生在第 600 帧之后。':'')+
+      '实际等待的 '+sum('waits')+' 个间隔中，'+sum('linked')+' 个已通过栅栏值匹配到更早提交的 GPU 帧。等待时长与目标帧 GPU 时长可能重叠。两列峰值独立统计。');
+ }
+ $('rerun').hidden=!report.repeat;
+ if(report.repeat){
+  set('rerunTitle',size(height)+(route==='street'?' · 主街分组结果':' · 跨街区分组结果'));
+  const summary=(label,data)=>label+'　平均 '+fmt(data.before.submissionsPerSecond)+' → '+fmt(data.after.submissionsPerSecond)+' 帧/秒，P95 '+fmt(data.before.p95Ms)+' → '+fmt(data.after.p95Ms)+' ms，最慢 '+fmt(data.before.maxMs)+' → '+fmt(data.after.maxMs)+' ms。';
+  set('again',summary('首组',report[route][height]));
+  set('merged',summary('复跑',report.repeat[route][height])+' 上表合计八轮，保留所有慢帧。');
+ }
+ on('street',route==='street');on('district',route==='district');
+ const n=route==='street'?'主街等待分区就绪，每轮 600 帧，百分位取自逐帧记录。':'从商铺穿过餐馆和路口进入影院，每轮 1,536 帧。跨区异步加载，百分位取自引擎直方图。'+(r.before.submissionsPerSecond==null?'旧版没有保存长路线的完整平均值，表中留空。':'');
+ set('method',n+' 每组按 {{BEFORE}}、{{AFTER}}、{{AFTER}}、{{BEFORE}} 交替运行，每轮预热 120 帧。'+(report.repeat?'表格汇总两组共八轮。':'')+'平均速度用总帧数除以总用时，百分位取每版各轮均值，慢帧数为合计。');
+ const item=(k,v)=>'<div class="facts"><span>'+k+'</span><strong>'+fmt(v[0])+' → '+fmt(v[2])+' ms</strong></div>';
+ const list=(title,vals)=>'<article><h2>'+title+'</h2>'+vals.map(p=>item(p[0],p[1])).join('')+'</article>';
+ const g=r.gpuPasses,c=r.cpu;
+ $('cost').innerHTML=list('GPU · 中位数',[['整帧',[r.before.gpuP50Ms,0,r.after.gpuP50Ms]],[r.opaqueMean?'不透明表面绘制':'不透明主绘制',g.SwapChainSceneBasePass],['GI 探针追踪',g['DiffuseGI.TraceProbes']],['局部阴影',g['LocalShadow.RenderFaces']]])+
+ list('CPU · 中位数',[['提交前关键路径',c.cpuCriticalToSubmit],['命令录制',c.commandRecording],['等待 GPU 栅栏',c.fenceWait],['场景流送',c.streamPump]]);
+ if(report.stability){
+  const {paced,uncapped}=report.stability, pair=paced.sizes[height], {before:a,after:b}=uncapped[route][height];
+  $('cadence').hidden=false;
+  set('cadenceTitle',size(height)+' · 主街默认帧率控制');
+  $('pacedRows').innerHTML=[['{{BEFORE}}',pair.before],['{{AFTER}}',pair.after]].map(([v,t])=>
+   '<tr><td>'+v+'</td>'+[fmt(t.submissionsPerSecond),fmt(t.p95Ms),fmt(t.p99Ms),fmt(t.maxMs),
+    fmt(t.slowest60PerSecond),t.short,t.adjacentOver4Ms,t.over20ms,t.over25ms,t.longestOver20ms].map(n=>'<td>'+n+'</td>').join('')+'</tr>').join('');
+  const trips=report.stability.roundTrip;
+  $('shuttle').hidden=height!=='2160';
+  const duration=trips.timingStats;
+  set('tripStats','连续提交 '+trips.frames.toLocaleString('zh-CN')+' 帧。预热后平均每秒 '+fmt(duration.submissionsPerSecond)+
+   ' 帧，P95 为 '+fmt(duration.p95Ms)+' ms，最慢帧为第 '+trips.worstFrame+' 帧。');
+  $('tripRows').innerHTML=trips.trips.map((v,i)=>'<tr><td>'+(i+1)+'</td>'+
+   [v.first+' – '+v.last,fmt(v.submissionsPerSecond),fmt(v.p95Ms),fmt(v.slowest60PerSecond),
+    trips.windows[i].firstCamera+' → '+trips.windows[i].lastCamera,v.worstFrame,fmt(v.maxMs),v.over33_33ms,
+    v.over50ms,fmt(v.peakDxgiBytes/1048576,1)].map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('');
+  const p=a.timing, t=b.timing, metric=k=>(p?p[k]+' → ':'')+t[k];
+  set('uncappedBody',(route==='street'?'主街':'跨街区')+'不限帧，四轮共 '+t.intervals+' 个间隔。超过 20 ms 的帧数为 '+
+    metric('over20ms')+'，超过 25 ms 的帧数为 '+metric('over25ms')+'，最长连续慢帧为 '+metric('longestOver20ms')+
+    '。相邻突变 '+metric('adjacentOver4Ms')+' 次。最慢的连续 60 帧折算为每秒 '+(p?fmt(p.slowest60PerSecond)+' → ':'')+fmt(t.slowest60PerSecond)+' 帧。');
+  set('cacheBody','局部阴影 GPU 均值由 '+fmt(a.localGpuMs)+' 变为 '+fmt(b.localGpuMs)+' ms，含缓存填充。'+
+    '在新版 '+b.featureSamples+' 个采样帧中，静态深度恢复了 '+b.stationaryRestores+' 个灯面。平均每帧 '+fmt(b.feedbackTextures,1)+
+    ' 张虚拟纹理共用 '+fmt(b.feedbackBlocks,1)+' 块反馈缓冲。第 600 帧后资源计数为抽样，提交间隔有完整记录。');
+ }
+ if(r.opaqueMean){
+  const {before:a,after:b}=r.opaqueMean;
+  const control=report.surfaceControl;
+  $('opaqueStats').hidden=false;
+  set('opaqueTitle',size(height)+' · 不透明绘制总成本');
+  set('opaqueBody','按所有有效帧计算，GPU 平均耗时从 '+fmt(a.opaqueMs)+' ms 变为 '+fmt(b.opaqueMs)+
+      ' ms。新版其中表面绘制 '+fmt(b.rasterMs)+' ms，独立光照 '+fmt(b.resolveMs)+' ms。'+
+      b.frames+' 帧中有 '+b.resolvedFrames+' 帧使用了独立光照，其余帧在绘制时直接完成光照。');
+  set('opaqueControl','同一程序在原生 4K 下分别使用前向和延迟光照。12 个机位各停留 128 帧，单图平均通道差最大为 '+
+      fmt(control.peak,4)+' / 255。实测本地显存峰值分别为 '+fmt(control.forward.peakLocalBytes/1073741824,2)+
+      ' 和 '+fmt(control.deferred.peakLocalBytes/1073741824,2)+' GiB。');
+ }
+ if(report.telemetry){
+  const runs=report.telemetry.samples.filter(t=>t.route===route && t.version==='after' && t.height===height);
+  $('boardMonitor').hidden=!runs.length;
+  if(runs.length){
+  const h=runs.reduce((x,y)=>x.intervalMs>=y.intervalMs?x:y);
+  const samples=h.insideInterval;
+  const range=key=>{const values=samples.map(v=>v[key]);return fmt(Math.min(...values),0)+'–'+fmt(Math.max(...values),0)};
+  set('boardNote',size(height)+' 新旧版本同样每约 '+report.telemetry.periodMs+' 毫秒采样。'+
+    '新版第 '+h.slowFrame+' 帧的 '+fmt(h.intervalMs)+' 毫秒间隔内'+(samples.length?
+     '取得 '+samples.length+' 个读数，核心频率 '+range('graphicsMHz')+' MHz，显卡功耗 '+range('watts')+' W。读数仅描述同一时段。':
+     '没有可对齐的采样点。'));
+  }
+ }
+ const d=report.motion[height], q=report.quality[height];
+ set('visual',size(height)+' 的首轮 24 组原图对照中，单张平均通道差最大为 '+fmt(q.maxMean,4)+' / 255，差值超过 8 的像素占比最高为 '+fmt(q.maxOver8*100,4)+'%。午后双倍停留的 12 组原图中，单张平均通道差最大为 '+fmt(q.repeatMax,4)+' / 255。局部像素存在差异，可放大查看。');
+ set('motion','在药房、面包店和影院的 6 个取样区域固定相机 11 帧，再用 17 帧平移 64 mm。静止时平均帧间通道差由 '+fmt(d.holdBefore,4)+' 变为 '+fmt(d.holdAfter,4)+'。移动时的边缘强度为旧版的 '+fmt(d.low*100,2)+'% 至 '+fmt(d.high*100,2)+'%。');
+}
+function select(h){height=h;results();showImages();graph()}
+for(const h of heights){
+ const b=document.createElement('button'),r=(report.combined||report).street[h];
+ b.id='res'+h;b.innerHTML='<b>'+size(h)+'</b><span>{{BEFORE}} '+fmt(r.before.submissionsPerSecond,1)+' →</span><strong>'+fmt(r.after.submissionsPerSecond,1)+'</strong><span>帧/秒</span>';
+ b.onclick=()=>select(h);$('sizes').append(b);
+}
+for(const [name,title] of report.views)$('where').add(new Option(title,name));
+for(const name of ['street','district'])$(name).onclick=()=>{route=name;results()};
+for(const name of ['day','blue','repeat'])$(name).onclick=()=>{lighting=name;showImages()};
+for(const name of ['one','two'])$(name).onclick=()=>{second=name==='two';graph()};
+$('more').onclick=()=>{repeated=!repeated;graph()};
+$('where').onchange=e=>flip(e.target.selectedIndex);
+$('prev').onclick=()=>flip(slot-1);$('next').onclick=()=>flip(slot+1);
+$('zoom').onclick=()=>setZoom(!zoom);
+$('split').oninput=e=>split(Number(e.target.value));
+$('pair').onpointerdown=e=>{$('pair').setPointerCapture(e.pointerId);pointer(e)};
+$('pair').onpointermove=pointer;
+$('pair').ondblclick=e=>{setZoom(!zoom);pointer(e)};
+document.onkeydown=e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||/INPUT|SELECT/.test(e.target.tagName))return;
+ if(e.key==='ArrowLeft')flip(slot-1);else if(e.key==='ArrowRight')flip(slot+1);
+ else if(e.key==='z'||e.key==='Z')setZoom(!zoom);else if(e.key===' '&&e.target.tagName!=='BUTTON'){lighting=lighting==='blue'?'day':'blue';showImages()}else return;
+ e.preventDefault();
+};
+set('gpu',report.adapter+' · D3D12');
+set('integrity',report.assets.toLocaleString('zh-CN')+' 项资源清单一致。VG、VT、VSM、GI 保持开启，几何误差、探针密度、阴影和纹理页预算均相同。首轮 72 组对照每个机位停留 64 帧。另有 36 组午后复测，独立运行，每机位停留 128 帧，观察纹理流送的影响。数据来自渲染原图。');
+if(report.queueReplay){
+ const q=report.queueReplay, samples=report.extremes.district['2160'];
+ const w=samples.find(s=>s.path===q.source).worstInterval;
+ const link=w.waitTarget?'目标为第 '+w.waitTarget.frame+' 帧，GPU 耗时 '+fmt(w.waitTarget.gpuMs)+' ms。':'';
+ $('queueReplay').hidden=false;
+ set('queuePeak','第 '+w.frame+' 帧间隔 '+fmt(w.intervalMs)+' ms，CPU 等待栅栏 '+fmt(w.fenceWaitMs)+
+     ' ms。'+link+'第 '+w.frame+' 帧自身的 GPU 耗时为 '+fmt(w.submitted.gpuMs)+' ms。');
+ set('queueWindow','沿相同路线完整复测 '+q.windows.length+' 轮。第 '+(q.frame-q.radius)+' 至 '+(q.frame+q.radius)+
+     ' 帧之间，各轮最慢间隔分别为 '+q.windows.map(v=>fmt(v.peakMs)).join('、')+' ms。正式成绩保留原长帧，复测单独记录。显卡遥测仅覆盖复测。');
+}
+if(report.lifetime){
+ const t=report.lifetime;
+ if(report.replay){
+  $('replayInfo').hidden=false;
+  const spike=report.replay.originalPeak, cases=report.replay.cases;
+  set('spikeNote','第 '+spike.frame+' 帧提交间隔 '+fmt(spike.presentIntervalMs)+' ms，CPU 等待 GPU 栅栏 '+fmt(spike.fenceWaitMs)+' ms。该帧保留在上表统计中。');
+  set('spikeFollow','新版两次短回放在原路线第 750 至 805 帧的最慢间隔为 '+fmt(cases[2].windowWorstMs)+' 和 '+fmt(cases[3].windowWorstMs)+' ms。另跑完整路线最慢 '+fmt(cases[5].maxMs)+' ms。这些复测未加入上表。');
+ }
+ $('transition').hidden=false;
+ $('crossTable').innerHTML=[['{{BEFORE}}',t.before],['{{AFTER}}',t.after],['{{AFTER}} 同步释放 · 两轮均值',t.inline],['{{AFTER}} 后台释放 · 两轮均值',t.worker]].map(([label,v])=>
+  '<tr><td>'+label+'</td>'+['enterWorstMs','leaveWorstMs','leaveSubmitMs','next30WorstMs'].map(k=>'<td>'+fmt(v[k])+'</td>').join('')+'</tr>').join('');
+ set('warmTable','新分区可见的第一帧，现场创建的几何表从 '+t.before.entryTables+' 张变为 '+t.after.entryTables+' 张。新版预热了 '+t.after.geometryPrimed+' 张，实际使用 '+t.after.geometryAdopted+' 张，上传 '+fmt(t.after.geometryBytes/1048576)+' MiB。');
+ set('releaseInfo','退出附近记录分区变化前 1 帧至后 4 帧，再检查接下来的 30 帧。只在 GPU 栅栏完成后释放原生资源。表内的提交峰值和最慢帧可能出现在不同帧。');
+}
+set('version','{{AFTER}}　'+report.id.slice(0,12)+'　·　驱动 '+report.driver);
+select(height);
+</script></body></html>

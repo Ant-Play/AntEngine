@@ -3,7 +3,9 @@
 #include "AssetRegistry.h"
 #include "SceneDocument.h"
 
+#include <cstddef>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -35,6 +37,12 @@ namespace Ant::Game
         Ant::Asset::AssetType m_Type = Ant::Asset::AssetType::Unknown;
         RuntimeFile m_File;
         std::vector<Ant::Asset::AssetId> m_Dependencies;
+        struct VirtualFiles final
+        {
+            RuntimeFile m_Index;
+            RuntimeFile m_Pages;
+        };
+        std::optional<VirtualFiles> m_Virtual;
     };
 
     struct RuntimeManifest final
@@ -47,6 +55,7 @@ namespace Ant::Game
         std::vector<RuntimeFile> m_Files;
         std::uint64_t m_MetadataBytes = 0;
         std::uint64_t m_IndexOpenMicroseconds = 0;
+        std::string m_VerifiedManifestHash;
         [[nodiscard]] int GetFormatVersion() const noexcept
         {
             return m_DeferredScenes.empty() && m_Files.empty() ? RuntimePackageVersion : RuntimeStreamingManifestVersion;
@@ -59,10 +68,12 @@ namespace Ant::Game
         const std::filesystem::path& root, std::string_view relativePath);
     [[nodiscard]] std::string ComputeContentSha256(std::string_view bytes);
     [[nodiscard]] std::string ReadPackageFile(
-        const std::filesystem::path& root, const RuntimeFile& file);
+        const std::filesystem::path& root, const RuntimeFile& file,
+        std::size_t maxBytes = std::numeric_limits<std::size_t>::max());
     [[nodiscard]] int ReadCookedAssetVersion(Ant::Asset::AssetType type, std::string_view bytes);
     [[nodiscard]] std::string MakeCookedAssetPath(
         Ant::Asset::AssetId id, Ant::Asset::AssetType type);
+    [[nodiscard]] bool IsProjectShaderPackageFile(std::string_view path) noexcept;
 
     [[nodiscard]] RuntimeManifest ReadRuntimePackage(const std::filesystem::path& root);
     void VerifyPrivateManagedRuntime(const std::filesystem::path& root, const RuntimeManifest& manifest);

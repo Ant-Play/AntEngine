@@ -101,12 +101,15 @@ namespace Ant::Game
         return { &m_Registry, &m_Catalog };
     }
 
-    GameInstance::GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest, bool validateAll)
+    GameInstance::GameInstance(const std::filesystem::path& root, const RuntimeManifest& manifest, bool validateAll,
+                               unsigned assetWorkers, std::optional<float> skinGICell)
         : m_Registry(LoadRegistry(root, manifest))
-        , m_Stream(root, manifest, m_Registry, CreateLoader(m_Services.Get()))
+        , m_Stream(root, manifest, m_Registry, CreateLoader(m_Services.Get()), assetWorkers, skinGICell)
         , m_Assets(m_Registry, m_Stream)
         , m_Scenes(manifest.m_DeferredScenes.begin(), manifest.m_DeferredScenes.end())
     {
+        const auto regions = std::ranges::find(manifest.m_Files, "Game/regions.json", &RuntimeFile::m_Path);
+        if (regions != manifest.m_Files.end()) LoadRegionLayout(ReadPackageFile(root, *regions));
         m_Scenes.insert(manifest.m_StartupScene);
         const auto gameplay = std::ranges::find(manifest.m_Files, GameplayConfigPath, &RuntimeFile::m_Path);
         if (gameplay != manifest.m_Files.end())
@@ -121,7 +124,7 @@ namespace Ant::Game
         m_World.SetTypeRegistry(services.m_TypeRegistry);
         if (!m_World.SetActorTypeCatalog(services.m_ActorTypeCatalog))
             throw std::runtime_error("could not set the runtime world actor catalog");
-        m_ActiveTicket = m_Stream.Request(manifest.m_StartupScene);
+        m_ActiveTicket = m_Stream.Request(manifest.m_StartupScene, StreamPriority::Interactive);
         std::string error;
         if (m_Stream.Wait(m_ActiveTicket, error) != StreamRequestState::Ready)
             throw std::runtime_error(error);
@@ -130,6 +133,7 @@ namespace Ant::Game
         {
             for (const auto id : manifest.m_DeferredScenes)
             {
+                if (m_Regions.contains(id)) continue;
                 const auto ticket = m_Stream.Request(id);
                 const auto state = m_Stream.Wait(ticket, error);
                 if (state == StreamRequestState::Ready && m_VerifiedGameplay)
@@ -142,6 +146,14 @@ namespace Ant::Game
                 m_Stream.Release(ticket);
                 if (state != StreamRequestState::Ready) throw std::runtime_error(error);
             }
+            for (auto& [id, region] : m_Regions)
+            {
+                region.m_Ticket = m_Stream.Request(id);
+                if (m_Stream.Wait(region.m_Ticket, error) != StreamRequestState::Ready)
+                    throw std::runtime_error(error);
+                InstallRegion(id, region);
+            }
+            for (auto& [id, region] : m_Regions) UnloadRegion(region);
             for (const auto& file : manifest.m_Files) (void)ReadPackageFile(root, file);
         }
     }
@@ -178,8 +190,12 @@ namespace Ant::Game
         const auto& camera = rooted(definition.m_Camera);
         if (!std::ranges::any_of(camera.m_Components, [](const auto& component) { return component.m_TypeName == "CameraComponent"; }))
             throw std::runtime_error("gameplay camera actor has no camera component " + definition.m_Camera.ToString());
-        for (const auto& collider : definition.m_Colliders) (void)rooted(collider.m_Actor);
-        for (const auto& component : definition.m_Components) (void)rooted(component.m_Actor);
+        if (definition.UseSidecar(scene.m_LegacyGameplayBindingDigest, id.ToString()))
+        {
+            definition.CheckConflicts(scene);
+            for (const auto& collider : definition.m_Colliders) (void)rooted(collider.m_Actor);
+            for (const auto& component : definition.m_Components) (void)rooted(component.m_Actor);
+        }
     }
 
     void GameInstance::InstallScene(StreamRequestId ticket, AssetId sceneId)
@@ -201,6 +217,7 @@ namespace Ant::Game
             const auto document = m_Assets.ResolveSceneDocument(handles.at(sceneId));
             if (!document) throw std::runtime_error("missing decoded scene " + sceneId.ToString());
             ValidateGameplayReferences(sceneId, *document);
+            auto legacyBindingDigest = document->m_LegacyGameplayBindingDigest;
             auto validated = ValidateSceneDocument(SceneDocument(*document), services);
             if (!validated) RequireSceneOperation(validated.GetError());
             auto staging = InstantiateSceneDocument(std::move(validated.GetValue()), services);
@@ -234,7 +251,10 @@ namespace Ant::Game
                 }
                 throw;
             }
+            if (m_ActiveScene.IsPersistent())
+                for (auto& [id, region] : m_Regions) UnloadRegion(region);
             m_ActiveScene = sceneId;
+            m_ActiveLegacyBindingDigest.swap(legacyBindingDigest);
             m_Handles.swap(handles);
             m_Scripts.clear();
             BindComponents();
@@ -245,6 +265,7 @@ namespace Ant::Game
                 if (!activated) throw std::runtime_error(std::string(activated.GetError()));
                 m_World.BeginPlay();
             }
+            m_Stream.Published(ticket);
         }
         catch (...)
         {
@@ -268,7 +289,7 @@ namespace Ant::Game
         if (id == m_ActiveScene || (m_PrefetchTicket && id == m_PrefetchScene)) return Ant::Status::Success();
         try
         {
-            const auto ticket = m_Stream.Request(id);
+            const auto ticket = m_Stream.Request(id, StreamPriority::Prefetch);
             CancelPrefetch();
             m_PrefetchTicket = ticket;
             m_PrefetchScene = id;
@@ -288,7 +309,7 @@ namespace Ant::Game
         if (m_PendingTicket && id == m_PendingScene) return Ant::Status::Success();
         try
         {
-            const auto ticket = id == m_ActiveScene ? 0 : m_Stream.Request(id);
+            const auto ticket = id == m_ActiveScene ? 0 : m_Stream.Request(id, StreamPriority::Interactive);
             m_Stream.Release(m_PendingTicket);
             CancelPrefetch();
             m_PendingTicket = ticket;
@@ -319,13 +340,14 @@ namespace Ant::Game
         return Ant::Status::Failure(error.empty() ? "scene request canceled" : error);
     }
 
-    AssetHandle GameInstance::FindAsset(const AssetReference& reference, AssetType type) const
+    AssetHandle GameInstance::FindAsset(const AssetReference& reference, AssetType type,
+        const std::map<AssetId, AssetHandle>& handles) const
     {
         if (!reference.IsValid())
         {
             return {};
         }
-        return m_Handles.at(ResolveAssetReference(m_Registry, reference, type).m_Id);
+        return handles.at(ResolveAssetReference(m_Registry, reference, type).m_Id);
     }
 
 }

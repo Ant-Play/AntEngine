@@ -15,12 +15,6 @@ public abstract class StationComponent(JsonElement args) : GameComponent
     protected bool GetBool(string name, bool fallback) =>
         args.TryGetProperty(name, out var value) ? value.GetBoolean() : fallback;
 
-    protected bool RequirementMet(GameCall game)
-    {
-        string required = GetString("requires");
-        return required.Length == 0 || game.ReadState($"collected/{required}");
-    }
-
     protected static string[] ReadStateKeys(JsonElement arguments, string field)
     {
         if (!arguments.TryGetProperty(field, out var entries))
@@ -50,6 +44,7 @@ public abstract class StationComponent(JsonElement args) : GameComponent
     }
 }
 
+[Component("RepairStation.Part", "Replacement part")]
 public sealed class Part(JsonElement args) : StationComponent(args)
 {
     public override void OnBeginPlay(GameCall game)
@@ -71,13 +66,35 @@ public sealed class Part(JsonElement args) : StationComponent(args)
     }
 }
 
-public sealed class Door(JsonElement args) : StationComponent(args)
+public abstract class GatedComponent : StationComponent
 {
+    [Field("requires", "Required part")]
+    public ActorReference RequiredPart;
+
+    protected GatedComponent(JsonElement args) : base(args) => RequiredPart = new(GetString("requires"));
+    protected bool RequirementMet(GameCall game) =>
+        string.IsNullOrEmpty(RequiredPart.Id) || game.ReadState($"collected/{RequiredPart.Id}");
+}
+
+[Component("RepairStation.Door", "Pressure door")]
+public sealed class Door : GatedComponent
+{
+    [Field("openX", "Open offset X")] public double OpenX;
+    [Field("openY", "Open offset Y")] public double OpenY;
+    [Field("openZ", "Open offset Z", 2.4)] public double OpenZ;
+
+    public Door(JsonElement args) : base(args)
+    {
+        OpenX = GetNumber("openX", 0);
+        OpenY = GetNumber("openY", 0);
+        OpenZ = GetNumber("openZ", 2.4);
+    }
+
     private static string Key(GameCall game) => $"opened/{game.StableActorId}";
 
     private void MoveDoor(GameCall game)
     {
-        if (!game.Translate(game.Owner, GetNumber("openX", 0), GetNumber("openY", 0), GetNumber("openZ", 2.4))
+        if (!game.Translate(game.Owner, OpenX, OpenY, OpenZ)
             || !game.SetBlocking(game.Owner, false))
             throw new InvalidOperationException("The door needs a root transform and a blocking collider.");
     }
@@ -137,7 +154,8 @@ public sealed class Checkpoint(JsonElement args) : StationComponent(args)
     }
 }
 
-public sealed class ServicePanel(JsonElement args) : StationComponent(args)
+[Component("RepairStation.ServicePanel", "Service panel")]
+public sealed class ServicePanel(JsonElement args) : GatedComponent(args)
 {
     private readonly string[] requiredStates = ReadStateKeys(args, "requiresState");
     private string state = "";
@@ -167,7 +185,8 @@ public sealed class ServicePanel(JsonElement args) : StationComponent(args)
     }
 }
 
-public sealed class Exit(JsonElement args) : StationComponent(args)
+[Component("RepairStation.Exit", "Exit")]
+public sealed class Exit(JsonElement args) : GatedComponent(args)
 {
     private readonly string[] endingRequirements = ReadStateKeys(args, "endingRequires");
 

@@ -6,6 +6,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstddef>
+#include <cstring>
 #include <fstream>
 #include <limits>
 #include <optional>
@@ -87,6 +88,7 @@ namespace Ant::Game
             bool m_Paused = false;
             int m_Volume = 100;
             bool m_ShowVolumeToast = false;
+            GameMenu m_Menu;
         };
 
         constexpr D2D1_COLOR_F PanelFill{0.022f, 0.050f, 0.057f, 0.89f};
@@ -115,7 +117,7 @@ namespace Ant::Game
         ComPtr<ID2D1SolidColorBrush> m_Brush;
         int m_Width = 0;
         int m_Height = 0;
-        UINT m_Dpi = 0;
+        UINT m_Dpi = 0, m_OverrideDpi = 0;
         POINT m_PresentedPosition{};
         HudContent m_Content;
         std::optional<int> m_LastVolume;
@@ -125,6 +127,8 @@ namespace Ant::Game
         bool m_HavePixels = false;
         bool m_Visible = false;
         bool m_PresentationDirty = false;
+        bool m_Composite = false;
+        std::uint64_t m_UpdatedRows = 0;
 
         ~State()
         {
@@ -247,6 +251,10 @@ namespace Ant::Game
             if (centered)
                 (void)format->SetTextAlignment(DWRITE_TEXT_ALIGNMENT_CENTER);
             m_Brush->SetColor(color);
+            ComPtr<IDWriteInlineObject> ellipsis;
+            const DWRITE_TRIMMING trim{DWRITE_TRIMMING_GRANULARITY_CHARACTER,0,0};
+            if (SUCCEEDED(m_Text->CreateEllipsisTrimmingSign(format.Get(),ellipsis.GetAddressOf())))
+                (void)format->SetTrimming(&trim,ellipsis.Get());
             m_Target->DrawText(text.data(), static_cast<UINT32>(text.size()), format.Get(), rect,
                                m_Brush.Get(), D2D1_DRAW_TEXT_OPTIONS_CLIP,
                                DWRITE_MEASURING_MODE_NATURAL);
@@ -342,6 +350,67 @@ namespace Ant::Game
             }
         }
 
+        void DrawMenu(const GameMenu& menu, float width, float height, float dpi)
+        {
+            const auto& page=menu.m_Sections.at(menu.m_Section);
+            const float contentHeight=234.f+50.f*static_cast<float>(page.m_Items.size());
+            const float s=std::min({std::max(dpi,height/950.f),width/720.f,height/(contentHeight+70.f),2.45f});
+            const float left=(width-636*s)*.5f, top=(height-contentHeight*s)*.5f;
+            const auto box=[&](float x,float y,float w,float h) {
+                return D2D1::RectF(left+x*s,top+y*s,left+(x+w)*s,top+(y+h)*s);
+            };
+            const auto cream=D2D1::ColorF(.99f,.937f,.818f,1);
+            const auto bronze=D2D1::ColorF(.976f,.705f,.38f,1);
+            Fill(D2D1::RectF(0,0,width,height),D2D1::ColorF(.026f,.041f,.053f,.65f));
+            Fill(box(5,8,636,contentHeight),D2D1::ColorF(0,0,0,.28f));
+            Fill(box(0,0,636,contentHeight),D2D1::ColorF(.036f,.112f,.115f,.976f));
+            Fill(box(0,0,636,4),bronze);
+            Fill(box(26,19,3,42),bronze);
+            Text(ToWide(menu.m_Title),box(44,12,372,50),25*s,cream,DWRITE_FONT_WEIGHT_BOLD);
+            Text(L"P A U S E",box(488,21,120,32),13*s,bronze,DWRITE_FONT_WEIGHT_BOLD,true);
+            Text(ToWide(menu.m_Description),box(27,66,583,42),14*s,SecondaryText);
+            const float tab=580.f/static_cast<float>(menu.m_Sections.size());
+            for (std::size_t i=0; i<menu.m_Sections.size(); ++i)
+            {
+                const float x=28+tab*static_cast<float>(i);
+                const bool active=i==menu.m_Section;
+                Text(ToWide(menu.m_Sections[i].m_Title),box(x,109,tab,37),16*s,
+                     active?cream:SecondaryText,DWRITE_FONT_WEIGHT_SEMI_BOLD,true);
+                Fill(box(x,149,tab,active?3.f:1.f),active?bronze:PanelEdge);
+            }
+            for (std::size_t i=0; i<page.m_Items.size(); ++i)
+            {
+                const auto& row=page.m_Items[i];
+                const float y=165+50*static_cast<float>(i);
+                const bool focus=i==menu.m_Selected;
+                if (focus)
+                {
+                    Fill(box(26,y,584,46),D2D1::ColorF(.105f,.269f,.254f,1));
+                    Fill(box(26,y,4,46),Accent);
+                }
+                Text(ToWide(row.m_Label),box(46,y,275,46),17*s,focus?cream:StrongText,DWRITE_FONT_WEIGHT_SEMI_BOLD);
+                const auto text=focus && menu.m_bListening ? std::wstring(L"\u6309\u4e0b\u65b0\u6309\u952e") : ToWide(row.m_Value);
+                if (row.m_Percent>=0)
+                {
+                    Fill(box(322,y+21,176,4),PanelEdge);
+                    Fill(box(322,y+21,1.76f*row.m_Percent,4),focus?bronze:Accent);
+                    Text(text,box(507,y,91,46),16*s,cream,DWRITE_FONT_WEIGHT_SEMI_BOLD,true);
+                }
+                else if (!text.empty())
+                {
+                    Fill(box(376,y+6,216,34),D2D1::ColorF(.019f,.055f,.064f,.86f));
+                    Text(text,box(378,y+6,212,34),15*s,focus?bronze:SecondaryText,DWRITE_FONT_WEIGHT_SEMI_BOLD,true);
+                }
+                else
+                    Text(L"Enter",box(493,y,97,46),14*s,focus?bronze:SecondaryText,DWRITE_FONT_WEIGHT_NORMAL,true);
+            }
+            const auto hint=menu.m_bListening ? L"Esc  \u53d6\u6d88\u6539\u952e" :
+                L"Tab  \u5207\u6362\u9875\u7b7e       \u2191 \u2193  \u9009\u62e9       \u2190 \u2192  \u8c03\u6574       Enter  \u786e\u8ba4       Esc  \u8fd4\u56de";
+            Text(menu.m_Message.empty()?std::wstring(hint):ToWide(menu.m_Message),
+                 box(22,contentHeight-52,592,36),14*s,menu.m_Message.empty()?SecondaryText:Warning,
+                 DWRITE_FONT_WEIGHT_NORMAL,true);
+        }
+
         bool Raster(const HudContent& content)
         {
             const float width = static_cast<float>(m_Width);
@@ -405,6 +474,8 @@ namespace Ant::Game
                          15.0f * scale, Warning);
                 }
             }
+            else if (!content.m_Menu.m_Sections.empty())
+                DrawMenu(content.m_Menu,width,height,m_Dpi / 96.f);
             else
             {
                 const float pauseScale = std::min(scale, 1.25f);
@@ -442,9 +513,21 @@ namespace Ant::Game
                 return false;
             }
             const auto stride = static_cast<UINT>(m_Width) * 4u;
-            return SUCCEEDED(m_Bitmap->CopyPixels(nullptr, stride,
-                                                  stride * static_cast<UINT>(m_Height),
-                                                  reinterpret_cast<BYTE*>(m_Pixels)));
+            ComPtr<IWICBitmapLock> locked;
+            if (FAILED(m_Bitmap->Lock(nullptr,WICBitmapLockRead,&locked))) return false;
+            UINT size=0, pitch=0;
+            BYTE* data=nullptr;
+            if (FAILED(locked->GetDataPointer(&size,&data)) || FAILED(locked->GetStride(&pitch)) ||
+                pitch<stride || std::size_t(size)<std::size_t(pitch)*(m_Height-1)+stride) return false;
+            for (int scan=0; scan<m_Height; ++scan)
+            {
+                auto* target=m_Pixels+std::size_t(scan)*stride;
+                const auto* source=data+std::size_t(scan)*pitch;
+                if (m_HavePixels && std::memcmp(target,source,stride)==0) continue;
+                std::memcpy(target,source,stride);
+                ++m_UpdatedRows;
+            }
+            return true;
         }
 
         void Present(POINT position, bool updated)
@@ -484,7 +567,25 @@ namespace Ant::Game
     RuntimeHud::RuntimeHud() = default;
     RuntimeHud::~RuntimeHud() = default;
 
-    void RuntimeHud::Initialize(Ant::Application::IWindow* window)
+    HudSurface RuntimeHud::Surface() const noexcept
+    {
+#if defined(_WIN32)
+        if (m_State && m_State->m_HavePixels && m_State->m_Composite)
+            return {static_cast<std::uint32_t>(m_State->m_Width),static_cast<std::uint32_t>(m_State->m_Height),
+                    m_State->m_Draws,{m_State->m_Pixels,std::size_t(m_State->m_Width)*m_State->m_Height*4}};
+#endif
+        return {};
+    }
+
+    std::uint64_t RuntimeHud::UpdatedRows() const noexcept
+    {
+#if defined(_WIN32)
+        if (m_State) return m_State->m_UpdatedRows;
+#endif
+        return 0;
+    }
+
+    void RuntimeHud::Initialize(Ant::Application::IWindow* window, bool composite, std::uint32_t dpi)
     {
         Shutdown();
         m_FinalDrawCount = 0;
@@ -510,16 +611,20 @@ namespace Ant::Game
             FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER,
                                     IID_PPV_ARGS(state->m_Wic.GetAddressOf()))))
             return;
-        state->m_Overlay = CreateOverlay(state->m_Owner);
+        state->m_Composite=composite;
+        state->m_OverrideDpi=dpi;
+        if (!composite) state->m_Overlay = CreateOverlay(state->m_Owner);
         m_State = std::move(state);
 #else
         (void)window;
+        (void)composite;
+        (void)dpi;
 #endif
     }
 
     void RuntimeHud::Draw(std::string_view zone, std::string_view objective,
                           std::string_view prompt, std::string_view notice, bool paused,
-                          float volume)
+                          float volume, const GameMenu& menu)
     {
 #if defined(_WIN32)
         if (!m_State || !IsWindow(m_State->m_Render))
@@ -529,7 +634,7 @@ namespace Ant::Game
         POINT position{};
         if (!GetClientRect(hud.m_Render, &client) || !ClientToScreen(hud.m_Render, &position))
             return;
-        const auto dpi = GetDpiForWindow(hud.m_Render);
+        const auto dpi = hud.m_OverrideDpi ? hud.m_OverrideDpi : GetDpiForWindow(hud.m_Render);
         if (!hud.Resize(client.right - client.left, client.bottom - client.top, dpi ? dpi : 96u))
         {
             hud.Present(position, false);
@@ -551,6 +656,7 @@ namespace Ant::Game
                              previous.m_Objective != objective || previous.m_Prompt != prompt ||
                              previous.m_Notice != notice || paused != previous.m_Paused ||
                              showVolumeToast != previous.m_ShowVolumeToast ||
+                             (paused && menu!=previous.m_Menu) ||
                              ((paused || showVolumeToast) && percent != previous.m_Volume);
         if (changed)
         {
@@ -560,7 +666,8 @@ namespace Ant::Game
                             std::string(notice),
                             paused,
                             percent,
-                            showVolumeToast};
+                            showVolumeToast,
+                            paused ? menu : GameMenu{}};
             hud.m_HavePixels = hud.Raster(next);
             if (hud.m_HavePixels)
             {
@@ -568,7 +675,7 @@ namespace Ant::Game
                 ++hud.m_Draws;
             }
         }
-        hud.Present(position, changed);
+        if (!hud.m_Composite) hud.Present(position, changed);
 #else
         (void)zone;
         (void)objective;

@@ -4,6 +4,8 @@
 #include "SceneDocument.h"
 #include "SceneMigrationContext.h"
 
+#include <span>
+
 namespace Ant::Editor::SceneEdits
 {
     using Ant::Scene::SceneObjectId;
@@ -20,7 +22,8 @@ namespace Ant::Editor::SceneEdits
                          SceneObjectId& selection);
     Ant::Status AddComponent(SceneDocument& document, SceneValidationServices services,
                              SceneObjectId owner, std::string_view typeName);
-    Ant::Status DuplicateActor(SceneDocument& document, SceneObjectId id, SceneObjectId& selection);
+    Ant::Status DuplicateActors(SceneDocument& document, std::span<const SceneObjectId> ids,
+                                std::vector<SceneObjectId>& copies);
     Ant::Status Remove(SceneDocument& document, SceneValidationServices services, SceneObjectId id,
                        bool actor, SceneObjectId& selection);
     Ant::Status Reparent(SceneDocument& document, SceneObjectId id, SceneObjectId parent);

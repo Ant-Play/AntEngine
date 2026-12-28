@@ -1,6 +1,8 @@
 add_executable(AntEditor
   src/AntEditorDemoScene.h
   src/AntEditorListener.h
+  src/AntEditorMaterialInstanceCommands.cpp
+  src/AntEditorMaterialInstanceCommands.h
   src/AntEditorRunMode.h
   src/AntEditorSceneCommands.cpp
   src/AntEditorSceneCommands.h
@@ -24,6 +26,7 @@ target_link_libraries(AntEditor PRIVATE
   Ant::GameFramework
   Ant::NullRHI
   Ant::Project
+  Ant::ProjectShaderCompiler
   Ant::Renderer
   Ant::Scene
   Ant::Script
@@ -39,6 +42,7 @@ add_custom_target(AntEditorRuntimeTools
 add_dependencies(AntEditor AntEditorRuntimeTools)
 
 if(WIN32)
+  target_sources(AntEditor PRIVATE "${PROJECT_SOURCE_DIR}/programs/Common/BgraPpmCapture.h")
   target_link_libraries(AntEditor PRIVATE
     Ant::D3D12RHI
   )
@@ -150,6 +154,14 @@ endif()
           "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
           -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyViewportManagedPlay.cmake")
       set_tests_properties(AntEditorViewportManagedPlay PROPERTIES TIMEOUT 180)
+      add_test(NAME AntEditorManagedComponentAuthoring
+        COMMAND "${CMAKE_COMMAND}"
+          "-DEDITOR=$<TARGET_FILE:AntEditor>"
+          "-DCOOK=$<TARGET_FILE:AntCook>"
+          "-DFIXTURE=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
+          "-DSCRATCH=${CMAKE_CURRENT_BINARY_DIR}"
+          -P "${CMAKE_CURRENT_SOURCE_DIR}/VerifyManagedComponentAuthoring.cmake")
+      set_tests_properties(AntEditorManagedComponentAuthoring PROPERTIES TIMEOUT 220)
     endif()
     add_test(NAME AntEditorSavedScenePlay
       COMMAND "${CMAKE_COMMAND}"

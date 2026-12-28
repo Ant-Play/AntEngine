@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桤木溪 · R33 画面对照</title>
+<style>
+:root{color-scheme:dark;--fg:#edf2ed;--muted:#adc1c0;--sea:#8cddc6;--line:#364244;--warm:#efbc82}
+*{box-sizing:border-box}body{margin:0;background:#0e1416;color:var(--fg);font:15px/1.65 "Segoe UI","Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}main{margin:auto;max-width:1600px;padding:24px 4vw 50px}h1,h2,p{margin:0}h1{font-size:clamp(21px,3vw,34px)}h2{font-size:20px;margin:18px 0 10px}small,p{color:var(--muted)}a{color:var(--sea)}header,nav,.row,.tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header,.row{justify-content:space-between}nav{padding:14px 0;justify-content:space-between}button,select{border:1px solid var(--line);padding:7px 12px;border-radius:6px;background:#1b2426;color:var(--fg);font:inherit;cursor:pointer}button:hover,button[aria-pressed=true],select:focus{border-color:var(--sea);color:var(--sea)}.panel{border-top:1px solid var(--line);margin:19px 0 8px}
+#pan,.scroller{overflow:auto}#pan{border-radius:8px;max-height:76vh;background:#151d1e}#stage{position:relative;aspect-ratio:16/9;width:min(100%,133vh);margin:auto;--cut:50%;background:#0c1011;isolation:isolate}#stage img{position:absolute;inset:0;width:100%;height:100%;display:block}#stage .a{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}#edge{position:absolute;inset:0 auto 0 var(--cut);width:2px;background:white;box-shadow:0 0 4px #000a}.flag{position:absolute;top:12px;background:#0e1416df;padding:5px 12px;border-radius:5px;pointer-events:none}.before{color:var(--warm)}.after{color:var(--sea)}input{flex:1;min-width:124px;accent-color:var(--sea)}.row{margin:8px 0 4px}table{width:100%;border-collapse:collapse;white-space:nowrap}td,th{padding:8px 12px;text-align:right;border-bottom:1px solid var(--line)}th{font-weight:500;color:var(--muted)}td:first-child,th:first-child{text-align:left}tr:hover{background:#162527}strong{color:var(--fg)}#status{min-height:24px}
+</style>
+<main>
+<header><h1>桤木溪 <small> / R32 与 R33</small></h1><div class="tools"><a href="results.json">验收数据</a><a href="../trips/summary.json">长跑记录</a></div></header>
+<nav><div class="tools"><button id="prev" aria-label="上一张">←</button><select id="view" aria-label="机位"></select><button id="next" aria-label="下一张">→</button></div>
+<div class="tools"><select id="height" aria-label="分辨率"><option>1080</option><option>1440</option><option selected>2160</option></select>
+<select id="time" aria-label="光照"><option value="day">午后</option><option value="blue" selected>蓝调时刻</option></select><button id="zoom">原生像素</button></div></nav>
+<div id="pan"><div id="stage"><img id="new" alt="R33 原图"><img id="old" class="a" alt="R32 原图"><div id="edge"></div><span class="flag before" style="left:12px">R32</span><span class="flag after" style="right:12px">R33</span></div></div>
+<div class="row"><a class="before" id="left">R32 原图</a><input id="cut" type="range" min="0" max="100" value="50" aria-label="左右对照分界线"><a id="right">R33 原图</a></div>
+<p id="status" aria-live="polite"></p>
+<p>拖动滑块对照同一帧。在原生像素模式下可横向滚动。画面直接读取两次打包后的原始渲染结果。</p>
+<div class="panel"><h2>原生 4K · 从餐馆退回街道</h2>
+<p id="return"></p>
+<div class="scroller"><table><thead><tr><th>路线</th><th>版本</th><th>提交/秒</th><th>P95 毫秒</th><th>最长间隔</th><th>超过 25 毫秒</th><th>超过 50 毫秒</th></tr></thead><tbody id="speeds"></tbody></table></div>
+<p>主街和餐馆按 R32、R33、R33、R32 的顺序取消限帧测试。2K 是每版单独连续五次往返。每次启动仅跳过最初的 120 帧，之后保留所有慢帧。P95 取合并间隔排序后的第 95 百分位。</p></div>
+<div class="panel"><h2>R33 原生 4K · 60 Hz 上限连续五次往返</h2>
+<p id="long"></p>
+<div class="scroller"><table><thead><tr><th>往返</th><th>平均提交/秒</th><th>最慢 60 帧均速</th><th>最慢帧号</th><th>最长间隔</th><th>峰值显存 MiB</th><th>临时池分配次数</th></tr></thead><tbody id="longRows"></tbody></table></div>
+<p>窗口隐藏，计时基于两次 Present 返回之间的间隔。没有测量显示器实际送显。显存按 DXGI 本地用量抽样。</p></div>
+<div class="panel"><h2 id="motionTitle"></h2><p>六个区域各观察 11 帧静止画面，再横移 64 毫米。边缘强度比接近 100% 表示与上一版相近。亮度和反差调整也会改变这项读数。</p>
+<div class="scroller"><table><thead><tr><th>区域</th><th>R32 静止平均差</th><th>R33 静止平均差</th><th>静止边缘强度比</th><th>移动边缘强度比</th></tr></thead><tbody id="regions"></tbody></table></div></div>
+</main>
+<script>
+const data=/*DATA*/null;
+const el=id=>document.getElementById(id), f=(n,d=2)=>Number(n).toFixed(d);
+const names={arrival:"主街入口",north:"斑马线",market:"市场橱窗",pot:"窗下花箱",remedy:"药房",aisle:"餐馆卡座",inside:"餐馆门厅",pass:"餐馆吧台",cinema:"影院灯牌",foyer:"售票大厅",parked:"停车位",blades:"街边植被"};
+const regions={bottles:"玻璃瓶",glass:"玻璃",window:"橱窗",door:"门框",lamps:"灯泡",wall:"墙面"};
+const row=(a,c="")=>'<tr class="'+c+'">'+a.map(v=>'<td>'+v+'</td>').join("")+'</tr>';
+const keys=Object.keys(names);
+for(const name of keys)el('view').add(new Option(names[name],name));
+el('view').value='cinema';
+let zoom=false,seq=0;
+function split(){el('stage').style.setProperty('--cut',el('cut').value+'%')}
+function size(){
+ el('zoom').setAttribute('aria-pressed',String(zoom));
+ el('stage').style.width=zoom?data.visual[el('height').value].day.resolution[0]+'px':'';
+}
+async function display(){
+ const id=++seq,h=el('height').value,k=el('time').value,v=el('view').value,group=data.visual[h];
+ const a='../../r32/plates/new/'+h+'/'+k+'/'+v+'.png',b='../gallery/'+h+'/'+k+'/'+v+'.png';
+ el('stage').style.visibility='hidden';el('status').textContent='正在读取两张原图…';
+ el('left').href=el('old').src=a;el('right').href=el('new').src=b;
+ size();split();
+ el('motionTitle').textContent=h+'p · 稳定性与移动细节';
+ el('regions').innerHTML=Object.entries(group.motion.regions).map(([name,r])=>row([regions[name],f(r.before.heldMeanRGB,4),f(r.after.heldMeanRGB,4),f(r.heldEdgeRatio*100)+'%',f(r.dollyEdgeRatio*100)+'%'])).join('');
+ try{
+  await Promise.all([el('old').decode(),el('new').decode()]);
+  if(id!==seq)return;
+  const photo=group[k].photos[v],d=photo.display;
+  el('status').textContent=group[k].resolution.join(' × ')+'　亮度中位数 '+f(d[0].lumaPercentiles[1],1)+' → '+f(d[1].lumaPercentiles[1],1)+'　接近纯白 '+f(d[0].nearWhite*100,3)+'% → '+f(d[1].nearWhite*100,3)+'%　边缘强度比 '+f(photo.edgeRatio*100,2)+'%';
+  el('stage').style.visibility='visible';
+ }catch(err){if(id===seq)el('status').textContent='原图读取失败。请在工程里的 checked 目录打开此页面。'}
+}
+function step(n){el('view').value=keys[(keys.indexOf(el('view').value)+n+keys.length)%keys.length];display()}
+el('prev').onclick=()=>step(-1);el('next').onclick=()=>step(1);
+el('cut').oninput=split;el('zoom').onclick=()=>{zoom=!zoom;size()};
+for(const k of ['height','time','view'])el(k).onchange=display;
+const m=data.measurement,t=m.roundTrip,sp=t.timingStats;
+el('return').textContent='对齐原路线第 '+m.window.firstCamera+' → '+m.window.lastCamera+' 帧。重段 GPU 平均耗时从 '+f(m.diner.before.gpu.Frame)+' 变为 '+f(m.diner.after.gpu.Frame)+' 毫秒。50 帧/秒对应 20 毫秒。';
+for(const [name,source] of [['4K 餐馆重段',k=>m.diner[k].selected],['4K 餐馆全段',k=>m.diner[k].whole],['4K 主街',k=>m.street[k].whole],['2K 跨区',k=>m.stream[k].summary]]){
+ for(const k of ['before','after']){
+ const v=source(k);el('speeds').innerHTML+=row([name,k==='before'?'R32':'R33',f(v.submissionsPerSecond),f(v.p95Ms),f(v.maxMs),v.over25ms,v.over50ms],k)
+ }
+}
+el('long').textContent=sp.intervals+' 个有效间隔，平均每秒提交 '+f(sp.submissionsPerSecond)+' 帧。P95 为 '+f(sp.p95Ms)+' 毫秒，超过 50 毫秒的有 '+sp.over50ms+' 帧。';
+el('longRows').innerHTML=t.trips.map((leg,i)=>row([i+1,f(leg.submissionsPerSecond),f(leg.slowest60PerSecond),leg.worstFrame,f(leg.maxMs),f(leg.peakDxgiBytes/1048576,1),leg.transient.allocations])).join('');
+display();
+</script>
+</html>

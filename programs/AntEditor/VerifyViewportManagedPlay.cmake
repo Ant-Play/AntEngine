@@ -18,7 +18,7 @@ endif()
 
 file(SHA256 "${project}/Content/Scenes/Arrival.antscene" scene_before)
 
-function(play label expected_initial_hit)
+function(play label expected_schema_hit)
   execute_process(COMMAND "${EDITOR}" "--project=${project}/RepairStation.antproject" --smoke-play-viewport
     WORKING_DIRECTORY "${run}" RESULT_VARIABLE code OUTPUT_VARIABLE report ERROR_VARIABLE error TIMEOUT 55)
   file(WRITE "${run}/${label}.json" "${report}")
@@ -28,6 +28,7 @@ function(play label expected_initial_hit)
   endif()
   string(JSON ok GET "${report}" ok)
   string(JSON cache GET "${report}" initialCacheHit)
+  string(JSON schema_cache GET "${report}" schemaBuildCacheHit)
   string(JSON repeated GET "${report}" repeatedCacheHit)
   string(JSON assembly GET "${report}" assembly)
   string(JSON components GET "${report}" managedComponents)
@@ -36,7 +37,7 @@ function(play label expected_initial_hit)
   string(JSON paused GET "${report}" pausedSteps)
   string(JSON stepped GET "${report}" singleStep)
   string(JSON resumed GET "${report}" resumedSteps)
-  if(NOT ok OR NOT cache STREQUAL expected_initial_hit OR NOT repeated OR NOT unchanged OR components LESS 1 OR
+  if(NOT ok OR NOT schema_cache STREQUAL expected_schema_hit OR NOT cache OR NOT repeated OR NOT unchanged OR components LESS 1 OR
       NOT running EQUAL 1 OR NOT paused EQUAL 1 OR NOT stepped EQUAL 2 OR NOT resumed EQUAL 3)
     message(FATAL_ERROR "Unexpected managed Play ${label} receipt\n${report}\nEvidence: ${run}")
   endif()

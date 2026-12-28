@@ -1,6 +1,8 @@
 #include "AssetImporter.h"
 
 #include "AntMeshLoader.h"
+#include "HeightfieldAsset.h"
+#include "IO/NativeIoPath.h"
 #include "TextureAsset.h"
 #include "Templates/SharedPtr.h"
 
@@ -32,9 +34,9 @@ namespace Ant::Asset
             AntMeshLoadResult mesh;
             if (request.m_bHasAuthoritativeContent)
             {
-                auto text = request.ReadText();
-                std::istringstream input(std::move(text.GetValue()));
-                mesh = LoadAntMesh(input);
+                auto content = request.m_AuthoritativeContent;
+                mesh = LoadAntMeshBytes(content.empty() ? std::string_view{} :
+                    std::string_view(reinterpret_cast<const char*>(content.data()), content.size()));
             }
             else
             {
@@ -51,7 +53,7 @@ namespace Ant::Asset
             LoadedAsset loaded;
             loaded.m_Data = request.m_Data;
             loaded.m_Type = AssetType::StaticMesh;
-            loaded.m_StaticMesh = Ant::MakeShared<StaticMeshAsset>(mesh.GetAsset());
+            loaded.m_StaticMesh = Ant::MakeShared<StaticMeshAsset>(mesh.TakeAsset());
             return AssetImportResult{
                 .m_bSuccess = true,
                 .m_LoadedAsset = std::move(loaded),
@@ -146,6 +148,36 @@ namespace Ant::Asset
                 .m_LoadedAsset = std::move(loaded),
             };
         }
+
+        AssetImportResult ImportHeightfield(const AssetImportRequest& request)
+        {
+            std::string source;
+            std::string_view bytes;
+            if (request.m_bHasAuthoritativeContent)
+            {
+                if (!request.m_AuthoritativeContent.empty())
+                    bytes = { reinterpret_cast<const char*>(request.m_AuthoritativeContent.data()),
+                        request.m_AuthoritativeContent.size() };
+            }
+            else
+            {
+                auto read = ReadAssetSourceFile(Ant::Core::ToNativeIoPath(request.m_Data.m_SourceFile),
+                    MaxAntHeightfieldBytes);
+                if (!read)
+                    return { .m_ErrorMessage = std::move(read.GetError()) };
+                source = std::move(read.GetValue());
+                bytes = source;
+            }
+
+            auto heightfield = LoadAntHeightfield(bytes);
+            if (!heightfield)
+                return { .m_ErrorMessage = std::move(heightfield.GetError()) };
+            LoadedAsset loaded;
+            loaded.m_Data = request.m_Data;
+            loaded.m_Type = AssetType::Heightfield;
+            loaded.m_Heightfield = Ant::MakeShared<const HeightfieldAsset>(std::move(heightfield.GetValue()));
+            return { .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
+        }
     }
 
     Ant::Result<std::string, std::string> AssetImportRequest::ReadText() const
@@ -165,7 +197,8 @@ namespace Ant::Asset
         return ReadAssetSourceFile(m_Data.m_SourceFile);
     }
 
-    Ant::Result<std::string, std::string> ReadAssetSourceFile(const std::filesystem::path& source)
+    Ant::Result<std::string, std::string> ReadAssetSourceFile(
+        const std::filesystem::path& source, std::size_t maxBytes)
     {
         using ReadResult = Ant::Result<std::string, std::string>;
         std::ifstream input(source, std::ios::binary | std::ios::ate);
@@ -174,7 +207,8 @@ namespace Ant::Asset
             return ReadResult::Failure("could not open asset file " + source.string());
         }
         const std::streamoff size = input.tellg();
-        if (!std::in_range<std::size_t>(size) || !std::in_range<std::streamsize>(size))
+        if (!std::in_range<std::size_t>(size) || !std::in_range<std::streamsize>(size) ||
+            static_cast<std::size_t>(size) > maxBytes)
         {
             return ReadResult::Failure("invalid asset file size for " + source.string());
         }
@@ -192,6 +226,7 @@ namespace Ant::Asset
         AssetImporter importer;
         importer.Register(AssetType::StaticMesh, ".antmesh", ImportStaticMesh);
         importer.Register(AssetType::Texture, ".anttex", ImportTexture);
+        importer.Register(AssetType::Heightfield, ".antheight", ImportHeightfield);
         return importer;
     }
 

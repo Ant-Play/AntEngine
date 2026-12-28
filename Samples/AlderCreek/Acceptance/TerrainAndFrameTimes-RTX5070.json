@@ -1,0 +1,1419 @@
+{
+  "date": "2026-12-04",
+  "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+  "standardManifest": "22f0816c9d220815b32171d2d76426537025102218e4af05d3b98900eb062833",
+  "portableManifest": "da682ba855e5696f9a0732201c078345e6aecf3a09827987c9db1e831d987d4c",
+  "originalManifest": "0337c77df22f863a89879ab505237165dff2b57d5b9fc67bda6ab0f510a7c5a2",
+  "shaderLibrary": "6d78a91b6c6dfaff536302e202dabb5116efe6121fc2bf12718eb46be86e7cc3",
+  "unchangedRenderAssets": 607,
+  "packageAssetCount": 613,
+  "sourceHeightfields": {
+    "PublicRealm": {
+      "sourceNode": "district.horizon.foothills",
+      "sourceGLBSHA256": "a37e0a71a818ddc35f27d93af2ac2baa15b22bd274405dcc51bd758e91394958",
+      "collisionSHA256": "d303673775fc424069ea6360081f07fdd3f95c48249a000b9ecaa8d267e32966",
+      "samplesXY": [
+        132,
+        137
+      ],
+      "spacingXY": [
+        2.8396946564885495,
+        2.8823529411764706
+      ],
+      "localMinXY": [
+        -162.0,
+        -188.0
+      ],
+      "localMaxXY": [
+        210.0,
+        204.0
+      ],
+      "localHeightRange": [
+        -0.23999999463558197,
+        35.470027923583984
+      ],
+      "sourcePositions": 18084,
+      "sourceTriangles": 35632,
+      "defaultDiagonals": 17816,
+      "alternateDiagonals": 0,
+      "holeCells": 0,
+      "maxAxisErrorMeters": [
+        7.571154867491714e-06,
+        7.180606644396903e-06
+      ],
+      "maxVertexHeightErrorMeters": 0.00027243927117837075,
+      "triangleInteriorProbes": 142528,
+      "maxTriangleHeightErrorMeters": 0.000265009730021859,
+      "perimeterBoxes": 147
+    },
+    "Hillside": {
+      "sourceNode": "district.homes.terrain",
+      "sourceGLBSHA256": "58d7013316b0a6ee6afce1b637e7fbfc971838fffe1d6d95b3ce899cd265586b",
+      "collisionSHA256": "ceb760d4d27f65efbe18347aaa34a39b5500e2e4a93029dabab3827bf5a75da3",
+      "samplesXY": [
+        89,
+        67
+      ],
+      "spacingXY": [
+        0.625,
+        0.5909090909090909
+      ],
+      "localMinXY": [
+        -7.0,
+        -17.0
+      ],
+      "localMaxXY": [
+        48.0,
+        22.0
+      ],
+      "localHeightRange": [
+        -1.100000023841858,
+        3.9148261547088623
+      ],
+      "sourcePositions": 10387,
+      "sourceTriangles": 11616,
+      "defaultDiagonals": 5808,
+      "alternateDiagonals": 0,
+      "holeCells": 0,
+      "maxAxisErrorMeters": [
+        0.0,
+        8.669766558000447e-07
+      ],
+      "maxVertexHeightErrorMeters": 3.8226536466456906e-05,
+      "triangleInteriorProbes": 46464,
+      "maxTriangleHeightErrorMeters": 3.771461151358402e-05,
+      "regionCoverage": {
+        "worldMin": [
+          6.0,
+          13.600000000000001,
+          -0.26000002384185794
+        ],
+        "worldMax": [
+          61.0,
+          52.6,
+          4.754826154708862
+        ],
+        "streamingCenter": [
+          33.5,
+          33.1,
+          2.0
+        ],
+        "loadRadiusMeters": 37,
+        "unloadRadiusMeters": 44,
+        "farthestBoundingCornerMeters": 33.82438568758741,
+        "minimumPrefetchMarginMeters": 3.1756143124125913,
+        "highestTerrainEdgeZ": -0.26000002384185794,
+        "persistentFoothillsMinimumZ": -0.23999999463558197
+      }
+    }
+  },
+  "fieldWalk": {
+    "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+    "manifest": "da682ba855e5696f9a0732201c078345e6aecf3a09827987c9db1e831d987d4c",
+    "route": "48a2b7dbf385d52eba9c9c2e08a04f483bcd2fd1d0721047da75459e8333b296",
+    "frames": 805,
+    "streamMode": "async",
+    "waypoints": [
+      {
+        "name": "South pavement at the west crossing",
+        "feet": [
+          -11.604132668193074,
+          -5.440814856828216,
+          0.024999999999999994
+        ],
+        "goalFeet": [
+          -11.6,
+          -5.6,
+          0.021
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 0,
+        "simulationSeconds": 3.433333333333333
+      },
+      {
+        "name": "Main Street camber",
+        "feet": [
+          -6.6611212708873495,
+          -5.5950859714756565,
+          -0.11194287740839338
+        ],
+        "goalFeet": [
+          -6.5,
+          -5.6,
+          -0.111
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 0,
+        "simulationSeconds": 1.95
+      },
+      {
+        "name": "North curb and Main Street sidewalk",
+        "feet": [
+          -1.2475479885613447,
+          -4.858829573404563,
+          0.022000000000000065
+        ],
+        "goalFeet": [
+          -1.12,
+          -4.842,
+          0.021
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 2,
+        "simulationSeconds": 2.1166666666666667
+      },
+      {
+        "name": "Grass off the sidewalk",
+        "feet": [
+          1.315923690286596,
+          -4.842641752997932,
+          -0.238999994635582
+        ],
+        "goalFeet": [
+          1.4,
+          -4.842,
+          -0.24
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 0,
+        "simulationSeconds": 0.9833333333333333
+      },
+      {
+        "name": "Field at the reported player position",
+        "feet": [
+          6.395089775743422,
+          -4.84208673870156,
+          -0.238999994635582
+        ],
+        "goalFeet": [
+          6.485,
+          -4.842,
+          -0.24
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 0,
+        "simulationSeconds": 1.9333333333333333
+      },
+      {
+        "name": "Return across grass to the north sidewalk",
+        "feet": [
+          -0.9938296497626558,
+          -4.841845225648813,
+          0.02200000000000004
+        ],
+        "goalFeet": [
+          -1.12,
+          -4.842,
+          0.021
+        ],
+        "grounded": true,
+        "activeRegions": [
+          "24f8cadd-6301-4abc-904c-368431c6bf62",
+          "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        ],
+        "stepUps": 2,
+        "simulationSeconds": 3.0
+      }
+    ],
+    "acceptedPresents": 805
+  },
+  "oldWalk": {
+    "completed": 3,
+    "feetAtTimeout": [
+      1.3309387266889634,
+      -4.842332842705706,
+      -218.14729072295455
+    ],
+    "reportedFinalSampleZ": -38.74673971850378
+  },
+  "otherTerrainProbes": {
+    "field": {
+      "completed": 6,
+      "grounded": true,
+      "blockedBy": "Main Street, plaza and delivery lane (ed8e1ed1-259f-479e-879b-f4eeb3cdc712)"
+    },
+    "south": {
+      "completed": 10,
+      "grounded": true,
+      "blockedBy": ""
+    },
+    "north": {
+      "completed": 7,
+      "grounded": true,
+      "blockedBy": ""
+    },
+    "min-x": {
+      "completed": 1,
+      "grounded": true,
+      "blockedBy": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)"
+    },
+    "max-x": {
+      "completed": 1,
+      "grounded": true,
+      "blockedBy": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)"
+    },
+    "min-y": {
+      "completed": 1,
+      "grounded": true,
+      "blockedBy": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)"
+    },
+    "max-y": {
+      "completed": 1,
+      "grounded": true,
+      "blockedBy": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)"
+    }
+  },
+  "asyncNorthWaypoints": [
+    {
+      "name": "North valley before Cedar loads",
+      "feet": [
+        79.0,
+        17.6,
+        3.8008773719333164
+      ],
+      "grounded": true,
+      "activeRegions": []
+    },
+    {
+      "name": "Cedar prefetch while still on persistent terrain",
+      "feet": [
+        64.117350093938,
+        17.600145883799232,
+        0.14867761584181904
+      ],
+      "grounded": true,
+      "activeRegions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ]
+    },
+    {
+      "name": "Approach the north overlap",
+      "feet": [
+        61.59985009393786,
+        17.600145883799232,
+        -0.05905484255480407
+      ],
+      "grounded": true,
+      "activeRegions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ]
+    },
+    {
+      "name": "Cross the north overlap",
+      "feet": [
+        59.11831440042343,
+        17.58092028449157,
+        0.0525093333181203
+      ],
+      "grounded": true,
+      "activeRegions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ]
+    },
+    {
+      "name": "North garden slope",
+      "feet": [
+        53.056460272606124,
+        17.51703268217408,
+        2.239139740443827
+      ],
+      "grounded": true,
+      "activeRegions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ]
+    },
+    {
+      "name": "Return through the same overlap",
+      "feet": [
+        61.881961297775334,
+        17.598665311053747,
+        -0.043836910017546575
+      ],
+      "grounded": true,
+      "activeRegions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ]
+    },
+    {
+      "name": "Return to the valley after Cedar unload",
+      "feet": [
+        78.88954777150494,
+        17.5982823555957,
+        3.7605287357116475
+      ],
+      "grounded": true,
+      "activeRegions": []
+    }
+  ],
+  "cadence": {
+    "executableSHA256": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+    "manifestSHA256": "da682ba855e5696f9a0732201c078345e6aecf3a09827987c9db1e831d987d4c",
+    "routeSHA256": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "presentedPerRun": 600,
+    "warmupFrames": 120,
+    "compactWindow": true,
+    "metric": "CPU steady-clock time between successful Present returns",
+    "onePercentLow": "1000 divided by the mean of the slowest 1% of intervals in milliseconds",
+    "cases": {
+      "1920x1080-capped": {
+        "runs": [
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 59.752148089723825,
+              "onePercentLowFps": 36.67302332404283,
+              "p50Ms": 16.6695,
+              "p95Ms": 17.41865,
+              "p99Ms": 17.64067,
+              "maxMs": 64.961,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 59.503374308211185,
+              "onePercentLowFps": 26.501532671972864,
+              "p50Ms": 16.684,
+              "p95Ms": 17.4182,
+              "p99Ms": 17.676699999999997,
+              "maxMs": 81.759,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 60,
+              "tearingActive": false,
+              "tearingRequested": false,
+              "tearingSupported": true,
+              "uncapped": false,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "1920x1080-capped/run-1/present.csv"
+          },
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 59.75632119172032,
+              "onePercentLowFps": 37.007978920255205,
+              "p50Ms": 16.680500000000002,
+              "p95Ms": 17.412449999999996,
+              "p99Ms": 17.61963,
+              "maxMs": 64.346,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 59.50587473983565,
+              "onePercentLowFps": 26.743807694193475,
+              "p50Ms": 16.68,
+              "p95Ms": 17.4594,
+              "p99Ms": 17.64126,
+              "maxMs": 80.693,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 60,
+              "tearingActive": false,
+              "tearingRequested": false,
+              "tearingSupported": true,
+              "uncapped": false,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "1920x1080-capped/run-2/present.csv"
+          }
+        ],
+        "allRuns": {
+          "intervals": 960,
+          "meanFps": 59.75423456786205,
+          "onePercentLowFps": 36.83797553221665,
+          "p50Ms": 16.673,
+          "p95Ms": 17.41865,
+          "p99Ms": 17.62733,
+          "maxMs": 64.961,
+          "over33_33ms": 2,
+          "over50ms": 2,
+          "over100ms": 0
+        }
+      },
+      "1920x1080-uncapped": {
+        "runs": [
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 194.02100034802518,
+              "onePercentLowFps": 27.078256160303276,
+              "p50Ms": 4.292999999999999,
+              "p95Ms": 8.329199999999995,
+              "p99Ms": 11.175869999999962,
+              "maxMs": 87.56,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 209.59027725049748,
+              "onePercentLowFps": 28.417298556874854,
+              "p50Ms": 3.828,
+              "p95Ms": 8.2299,
+              "p99Ms": 12.476239999999997,
+              "maxMs": 87.56,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 0,
+              "tearingActive": true,
+              "tearingRequested": true,
+              "tearingSupported": true,
+              "uncapped": true,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "1920x1080-uncapped/run-1/present.csv"
+          },
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 191.65341396618356,
+              "onePercentLowFps": 26.691293833777298,
+              "p50Ms": 4.306,
+              "p95Ms": 8.869899999999996,
+              "p99Ms": 12.957389999999947,
+              "maxMs": 87.174,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 207.08314232592744,
+              "onePercentLowFps": 28.20529695476811,
+              "p50Ms": 3.808,
+              "p95Ms": 8.728,
+              "p99Ms": 12.471179999999954,
+              "maxMs": 87.174,
+              "over33_33ms": 2,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 0,
+              "tearingActive": true,
+              "tearingRequested": true,
+              "tearingSupported": true,
+              "uncapped": true,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "1920x1080-uncapped/run-2/present.csv"
+          }
+        ],
+        "allRuns": {
+          "intervals": 960,
+          "meanFps": 192.82994006202696,
+          "onePercentLowFps": 26.883382574729083,
+          "p50Ms": 4.301,
+          "p95Ms": 8.719399999999998,
+          "p99Ms": 12.508149999999993,
+          "maxMs": 87.56,
+          "over33_33ms": 4,
+          "over50ms": 4,
+          "over100ms": 0
+        }
+      },
+      "3840x2126-capped": {
+        "runs": [
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 59.263751597960635,
+              "onePercentLowFps": 33.11938212480708,
+              "p50Ms": 16.703,
+              "p95Ms": 17.752749999999995,
+              "p99Ms": 19.366119999999995,
+              "maxMs": 67.129,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 58.92203562156747,
+              "onePercentLowFps": 21.36546699569486,
+              "p50Ms": 16.706,
+              "p95Ms": 17.6573,
+              "p99Ms": 20.180299999999924,
+              "maxMs": 78.82,
+              "over33_33ms": 4,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 60,
+              "tearingActive": false,
+              "tearingRequested": false,
+              "tearingSupported": true,
+              "uncapped": false,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "3840x2126-capped/run-1/present.csv"
+          },
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 59.2590836767891,
+              "onePercentLowFps": 32.46584593008156,
+              "p50Ms": 16.695999999999998,
+              "p95Ms": 17.97975,
+              "p99Ms": 18.93473,
+              "maxMs": 76.15,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 59.015103925696536,
+              "onePercentLowFps": 21.89054000313764,
+              "p50Ms": 16.701,
+              "p95Ms": 17.943900000000003,
+              "p99Ms": 19.46209999999999,
+              "maxMs": 76.503,
+              "over33_33ms": 3,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 60,
+              "tearingActive": false,
+              "tearingRequested": false,
+              "tearingSupported": true,
+              "uncapped": false,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "3840x2126-capped/run-2/present.csv"
+          }
+        ],
+        "allRuns": {
+          "intervals": 960,
+          "meanFps": 59.26141754545382,
+          "onePercentLowFps": 32.750269370965576,
+          "p50Ms": 16.698500000000003,
+          "p95Ms": 17.9406,
+          "p99Ms": 19.203389999999995,
+          "maxMs": 76.15,
+          "over33_33ms": 2,
+          "over50ms": 2,
+          "over100ms": 0
+        }
+      },
+      "3840x2126-uncapped": {
+        "runs": [
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 95.83458949852555,
+              "onePercentLowFps": 34.13714941147554,
+              "p50Ms": 9.8775,
+              "p95Ms": 16.97125,
+              "p99Ms": 18.430839999999996,
+              "maxMs": 65.52,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 102.451323221268,
+              "onePercentLowFps": 20.86709745630082,
+              "p50Ms": 8.644,
+              "p95Ms": 16.9508,
+              "p99Ms": 20.621979999999954,
+              "maxMs": 83.546,
+              "over33_33ms": 4,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 0,
+              "tearingActive": true,
+              "tearingRequested": true,
+              "tearingSupported": true,
+              "uncapped": true,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "3840x2126-uncapped/run-1/present.csv"
+          },
+          {
+            "steady": {
+              "intervals": 480,
+              "meanFps": 97.32223940905936,
+              "onePercentLowFps": 35.61938549436145,
+              "p50Ms": 9.485,
+              "p95Ms": 16.965149999999998,
+              "p99Ms": 18.385409999999993,
+              "maxMs": 65.017,
+              "over33_33ms": 1,
+              "over50ms": 1,
+              "over100ms": 0
+            },
+            "allAfterFirst": {
+              "intervals": 599,
+              "meanFps": 103.83371766832113,
+              "onePercentLowFps": 21.82603919229104,
+              "p50Ms": 8.5,
+              "p95Ms": 16.926399999999997,
+              "p99Ms": 18.801979999999993,
+              "maxMs": 84.154,
+              "over33_33ms": 3,
+              "over50ms": 2,
+              "over100ms": 0
+            },
+            "acceptedPresentCount": 600,
+            "presentMode": {
+              "presentHz": 0,
+              "tearingActive": true,
+              "tearingRequested": true,
+              "tearingSupported": true,
+              "uncapped": true,
+              "vsync": false,
+              "windowFrameLatency": 0
+            },
+            "csv": "3840x2126-uncapped/run-2/present.csv"
+          }
+        ],
+        "allRuns": {
+          "intervals": 960,
+          "meanFps": 96.57268568337096,
+          "onePercentLowFps": 34.86251965374545,
+          "p50Ms": 9.714500000000001,
+          "p95Ms": 16.97125,
+          "p99Ms": 18.451639999999998,
+          "maxMs": 65.52,
+          "over33_33ms": 2,
+          "over50ms": 2,
+          "over100ms": 0
+        }
+      }
+    }
+  },
+  "profile": {
+    "reported": {
+      "1920x1080-capped-detail-1": {
+        "steady": {
+          "fps": 59.50606470315082,
+          "onePercentLowFps": 28.78703524051345,
+          "p95Ms": 17.38336000000201,
+          "p99Ms": 17.609663000000882,
+          "maxMs": 81.61279999999981,
+          "gpuP95": 8.05,
+          "baseP95": 4.75,
+          "traceGIP95": 3.1
+        },
+        "activationFrames": [
+          {
+            "frame": 42,
+            "activeRegions": 1,
+            "presentIntervalMs": 138.3751,
+            "cpuToSubmitMs": 138.0698,
+            "gpuFrameMs": 3.3399039999999998,
+            "sceneSyncMs": 66.6623,
+            "streamPumpMs": 17.8086,
+            "textureBytes": 261007984,
+            "textureMs": 47.96559999999999,
+            "meshBytes": 9988008,
+            "meshMs": 9.2576,
+            "giMovingBuildMs": 38.7746
+          },
+          {
+            "frame": 134,
+            "activeRegions": 2,
+            "presentIntervalMs": 81.6128,
+            "cpuToSubmitMs": 81.3013,
+            "gpuFrameMs": 3.236192,
+            "sceneSyncMs": 25.5686,
+            "streamPumpMs": 1.7903,
+            "textureBytes": 94661472,
+            "textureMs": 9.6137,
+            "meshBytes": 20665656,
+            "meshMs": 11.675099999999999,
+            "giMovingBuildMs": 34.8013
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      },
+      "1920x1080-uncapped-detail-1": {
+        "steady": {
+          "fps": 153.61714613138258,
+          "onePercentLowFps": 16.921561792467248,
+          "p95Ms": 9.287685000000845,
+          "p99Ms": 14.551419000000731,
+          "maxMs": 135.12859999999964,
+          "gpuP95": 7.7,
+          "baseP95": 4.65,
+          "traceGIP95": 2.85
+        },
+        "activationFrames": [
+          {
+            "frame": 190,
+            "activeRegions": 1,
+            "presentIntervalMs": 135.1286,
+            "cpuToSubmitMs": 134.8715,
+            "gpuFrameMs": 4.450752,
+            "sceneSyncMs": 57.4322,
+            "streamPumpMs": 17.5183,
+            "textureBytes": 261007984,
+            "textureMs": 40.86650000000001,
+            "meshBytes": 9988008,
+            "meshMs": 7.230700000000001,
+            "giMovingBuildMs": 37.2087
+          },
+          {
+            "frame": 406,
+            "activeRegions": 2,
+            "presentIntervalMs": 79.6884,
+            "cpuToSubmitMs": 79.3792,
+            "gpuFrameMs": 4.66784,
+            "sceneSyncMs": 33.2212,
+            "streamPumpMs": 1.8461,
+            "textureBytes": 94661472,
+            "textureMs": 11.7257,
+            "meshBytes": 20665656,
+            "meshMs": 16.937,
+            "giMovingBuildMs": 34.1663
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      },
+      "1920x1080-uncapped-detail-2": {
+        "steady": {
+          "fps": 155.4415319954697,
+          "onePercentLowFps": 17.450100564929453,
+          "p95Ms": 9.154165000000871,
+          "p99Ms": 17.555440000000555,
+          "maxMs": 138.94220000000112,
+          "gpuP95": 7.6000000000000005,
+          "baseP95": 4.45,
+          "traceGIP95": 2.95
+        },
+        "activationFrames": [
+          {
+            "frame": 188,
+            "activeRegions": 1,
+            "presentIntervalMs": 138.9422,
+            "cpuToSubmitMs": 138.678,
+            "gpuFrameMs": 4.862623999999999,
+            "sceneSyncMs": 58.7351,
+            "streamPumpMs": 18.5334,
+            "textureBytes": 261007984,
+            "textureMs": 42.7325,
+            "meshBytes": 9988008,
+            "meshMs": 6.805300000000001,
+            "giMovingBuildMs": 36.902
+          },
+          {
+            "frame": 401,
+            "activeRegions": 2,
+            "presentIntervalMs": 73.7682,
+            "cpuToSubmitMs": 73.4959,
+            "gpuFrameMs": 5.7512,
+            "sceneSyncMs": 27.4811,
+            "streamPumpMs": 1.7232,
+            "textureBytes": 94661472,
+            "textureMs": 11.1389,
+            "meshBytes": 20665656,
+            "meshMs": 11.9044,
+            "giMovingBuildMs": 32.4664
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      },
+      "3840x2126-capped-detail-1": {
+        "steady": {
+          "fps": 58.064763840807046,
+          "onePercentLowFps": 26.565335849602448,
+          "p95Ms": 19.782085000000052,
+          "p99Ms": 21.43302100000174,
+          "maxMs": 84.62410000000055,
+          "gpuP95": 19.450000000000003,
+          "baseP95": 15.850000000000001,
+          "traceGIP95": 3.0500000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 42,
+            "activeRegions": 1,
+            "presentIntervalMs": 133.9864,
+            "cpuToSubmitMs": 133.6697,
+            "gpuFrameMs": 5.226944,
+            "sceneSyncMs": 57.9622,
+            "streamPumpMs": 17.5888,
+            "textureBytes": 261007984,
+            "textureMs": 39.461999999999996,
+            "meshBytes": 9988008,
+            "meshMs": 7.0492,
+            "giMovingBuildMs": 44.1067
+          },
+          {
+            "frame": 132,
+            "activeRegions": 2,
+            "presentIntervalMs": 84.6241,
+            "cpuToSubmitMs": 84.3057,
+            "gpuFrameMs": 6.0181439999999995,
+            "sceneSyncMs": 28.0072,
+            "streamPumpMs": 1.9136,
+            "textureBytes": 94661472,
+            "textureMs": 11.8797,
+            "meshBytes": 20665656,
+            "meshMs": 10.938499999999998,
+            "giMovingBuildMs": 32.4604
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      },
+      "3840x2126-uncapped-detail-1": {
+        "steady": {
+          "fps": 90.88281407121951,
+          "onePercentLowFps": 25.311009023375075,
+          "p95Ms": 17.515994999999503,
+          "p99Ms": 19.677527999998663,
+          "maxMs": 89.63639999999944,
+          "gpuP95": 17.0,
+          "baseP95": 14.200000000000001,
+          "traceGIP95": 2.85
+        },
+        "activationFrames": [
+          {
+            "frame": 110,
+            "activeRegions": 1,
+            "presentIntervalMs": 137.696,
+            "cpuToSubmitMs": 137.3989,
+            "gpuFrameMs": 6.3256,
+            "sceneSyncMs": 65.5727,
+            "streamPumpMs": 17.7933,
+            "textureBytes": 261007984,
+            "textureMs": 45.3506,
+            "meshBytes": 9988008,
+            "meshMs": 9.4956,
+            "giMovingBuildMs": 37.7156
+          },
+          {
+            "frame": 307,
+            "activeRegions": 2,
+            "presentIntervalMs": 89.6364,
+            "cpuToSubmitMs": 89.2523,
+            "gpuFrameMs": 13.401824,
+            "sceneSyncMs": 37.1368,
+            "streamPumpMs": 1.9537,
+            "textureBytes": 94661472,
+            "textureMs": 12.673900000000001,
+            "meshBytes": 20665656,
+            "meshMs": 19.0013,
+            "giMovingBuildMs": 34.6673
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      },
+      "3840x2126-uncapped-detail-2": {
+        "steady": {
+          "fps": 89.70218370435371,
+          "onePercentLowFps": 27.41582792510415,
+          "p95Ms": 17.88374499999946,
+          "p99Ms": 21.48587700000059,
+          "maxMs": 78.4865,
+          "gpuP95": 17.45,
+          "baseP95": 14.3,
+          "traceGIP95": 2.75
+        },
+        "activationFrames": [
+          {
+            "frame": 109,
+            "activeRegions": 1,
+            "presentIntervalMs": 131.2974,
+            "cpuToSubmitMs": 130.94819999999999,
+            "gpuFrameMs": 6.199456,
+            "sceneSyncMs": 58.7965,
+            "streamPumpMs": 17.3269,
+            "textureBytes": 261007984,
+            "textureMs": 39.960499999999996,
+            "meshBytes": 9988008,
+            "meshMs": 7.5623,
+            "giMovingBuildMs": 37.037
+          },
+          {
+            "frame": 300,
+            "activeRegions": 2,
+            "presentIntervalMs": 78.4865,
+            "cpuToSubmitMs": 78.2471,
+            "gpuFrameMs": 13.149216,
+            "sceneSyncMs": 29.0108,
+            "streamPumpMs": 1.7721,
+            "textureBytes": 94661472,
+            "textureMs": 10.2648,
+            "meshBytes": 20665656,
+            "meshMs": 13.633400000000002,
+            "giMovingBuildMs": 32.3201
+          }
+        ],
+        "warmTotal": null,
+        "peakWarmFrame": null
+      }
+    },
+    "revised": {
+      "1920x1080-capped-detail-1": {
+        "steady": {
+          "fps": 59.757749553030706,
+          "onePercentLowFps": 33.129169305957895,
+          "p95Ms": 17.485910000000754,
+          "p99Ms": 17.659538000001962,
+          "maxMs": 64.68240000000037,
+          "gpuP95": 7.8500000000000005,
+          "baseP95": 4.6000000000000005,
+          "traceGIP95": 3.0500000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 41,
+            "activeRegions": 1,
+            "presentIntervalMs": 78.243,
+            "cpuToSubmitMs": 77.929,
+            "gpuFrameMs": 2.9140159999999997,
+            "sceneSyncMs": 15.8846,
+            "streamPumpMs": 18.346,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 6.8612,
+            "giMovingBuildMs": 28.5511
+          },
+          {
+            "frame": 129,
+            "activeRegions": 2,
+            "presentIntervalMs": 64.6824,
+            "cpuToSubmitMs": 64.4233,
+            "gpuFrameMs": 3.300064,
+            "sceneSyncMs": 14.3281,
+            "streamPumpMs": 1.7157,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 10.1202,
+            "giMovingBuildMs": 28.2999
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 59.61369999999998
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 4,
+          "milliseconds": 19.6905
+        }
+      },
+      "1920x1080-uncapped-detail-1": {
+        "steady": {
+          "fps": 168.13004017957678,
+          "onePercentLowFps": 22.666033226591384,
+          "p95Ms": 8.348065000000684,
+          "p99Ms": 15.217464000000023,
+          "maxMs": 91.71899999999907,
+          "gpuP95": 7.0,
+          "baseP95": 4.0,
+          "traceGIP95": 2.8000000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 192,
+            "activeRegions": 1,
+            "presentIntervalMs": 91.719,
+            "cpuToSubmitMs": 91.4015,
+            "gpuFrameMs": 4.52928,
+            "sceneSyncMs": 17.4357,
+            "streamPumpMs": 18.3763,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 6.9472000000000005,
+            "giMovingBuildMs": 29.3913
+          },
+          {
+            "frame": 445,
+            "activeRegions": 2,
+            "presentIntervalMs": 56.2778,
+            "cpuToSubmitMs": 56.039100000000005,
+            "gpuFrameMs": 5.10192,
+            "sceneSyncMs": 14.4063,
+            "streamPumpMs": 1.743,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 9.333099999999998,
+            "giMovingBuildMs": 28.9481
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 63.523900000000005
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 4,
+          "milliseconds": 23.2159
+        }
+      },
+      "1920x1080-uncapped-detail-2": {
+        "steady": {
+          "fps": 167.89738951040076,
+          "onePercentLowFps": 23.1175922565312,
+          "p95Ms": 8.841905000000164,
+          "p99Ms": 15.106415999999886,
+          "maxMs": 88.58020000000019,
+          "gpuP95": 7.2,
+          "baseP95": 4.1000000000000005,
+          "traceGIP95": 2.8000000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 197,
+            "activeRegions": 1,
+            "presentIntervalMs": 88.5802,
+            "cpuToSubmitMs": 88.3271,
+            "gpuFrameMs": 4.4489279999999995,
+            "sceneSyncMs": 16.1548,
+            "streamPumpMs": 17.4709,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 7.0259,
+            "giMovingBuildMs": 29.2452
+          },
+          {
+            "frame": 444,
+            "activeRegions": 2,
+            "presentIntervalMs": 54.1481,
+            "cpuToSubmitMs": 53.8932,
+            "gpuFrameMs": 4.938943999999999,
+            "sceneSyncMs": 14.6668,
+            "streamPumpMs": 1.6447,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 10.5134,
+            "giMovingBuildMs": 28.0279
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 61.6998
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 4,
+          "milliseconds": 22.3386
+        }
+      },
+      "3840x2126-capped-detail-1": {
+        "steady": {
+          "fps": 58.53634051262443,
+          "onePercentLowFps": 29.263365017754463,
+          "p95Ms": 19.4385750000013,
+          "p99Ms": 23.050788999998584,
+          "maxMs": 69.05129999999889,
+          "gpuP95": 18.85,
+          "baseP95": 15.200000000000001,
+          "traceGIP95": 3.0500000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 40,
+            "activeRegions": 1,
+            "presentIntervalMs": 83.8901,
+            "cpuToSubmitMs": 83.61489999999999,
+            "gpuFrameMs": 6.135648,
+            "sceneSyncMs": 19.8114,
+            "streamPumpMs": 18.2454,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 8.084000000000001,
+            "giMovingBuildMs": 30.734
+          },
+          {
+            "frame": 128,
+            "activeRegions": 2,
+            "presentIntervalMs": 69.0513,
+            "cpuToSubmitMs": 68.7464,
+            "gpuFrameMs": 6.584607999999999,
+            "sceneSyncMs": 15.7203,
+            "streamPumpMs": 2.0588,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 10.495700000000001,
+            "giMovingBuildMs": 28.3846
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 64.64670000000001
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 4,
+          "milliseconds": 21.8076
+        }
+      },
+      "3840x2126-uncapped-detail-1": {
+        "steady": {
+          "fps": 95.55709477685119,
+          "onePercentLowFps": 29.10630262055676,
+          "p95Ms": 17.110795000000568,
+          "p99Ms": 20.109472000000025,
+          "maxMs": 66.094,
+          "gpuP95": 16.5,
+          "baseP95": 13.5,
+          "traceGIP95": 2.8000000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 114,
+            "activeRegions": 1,
+            "presentIntervalMs": 83.1373,
+            "cpuToSubmitMs": 82.8988,
+            "gpuFrameMs": 5.44896,
+            "sceneSyncMs": 17.6741,
+            "streamPumpMs": 18.4117,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 8.6672,
+            "giMovingBuildMs": 30.3291
+          },
+          {
+            "frame": 315,
+            "activeRegions": 2,
+            "presentIntervalMs": 66.094,
+            "cpuToSubmitMs": 65.83229999999999,
+            "gpuFrameMs": 14.418847999999999,
+            "sceneSyncMs": 21.9612,
+            "streamPumpMs": 1.664,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 17.641199999999998,
+            "giMovingBuildMs": 29.6701
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 58.23480000000001
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 4,
+          "milliseconds": 22.686
+        }
+      },
+      "3840x2126-uncapped-detail-2": {
+        "steady": {
+          "fps": 95.95261667883167,
+          "onePercentLowFps": 30.677368568950257,
+          "p95Ms": 17.33221499999915,
+          "p99Ms": 19.239533999999328,
+          "maxMs": 62.602,
+          "gpuP95": 16.650000000000002,
+          "baseP95": 13.55,
+          "traceGIP95": 2.8000000000000003
+        },
+        "activationFrames": [
+          {
+            "frame": 114,
+            "activeRegions": 1,
+            "presentIntervalMs": 81.3126,
+            "cpuToSubmitMs": 81.0698,
+            "gpuFrameMs": 5.708895999999999,
+            "sceneSyncMs": 17.1009,
+            "streamPumpMs": 18.5336,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 9988008,
+            "meshMs": 8.113000000000001,
+            "giMovingBuildMs": 30.1359
+          },
+          {
+            "frame": 311,
+            "activeRegions": 2,
+            "presentIntervalMs": 62.602,
+            "cpuToSubmitMs": 62.3392,
+            "gpuFrameMs": 14.189983999999999,
+            "sceneSyncMs": 19.7003,
+            "streamPumpMs": 1.6847,
+            "textureBytes": 0,
+            "textureMs": 0.0,
+            "meshBytes": 20665656,
+            "meshMs": 15.369399999999999,
+            "giMovingBuildMs": 29.0511
+          }
+        ],
+        "warmTotal": {
+          "bytes": 355669456,
+          "items": 47,
+          "milliseconds": 64.32059999999998
+        },
+        "peakWarmFrame": {
+          "bytes": 89478484,
+          "items": 3,
+          "milliseconds": 22.4959
+        }
+      }
+    }
+  },
+  "tests": {
+    "Optimized": [
+      "AntGameplayTests",
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntEditorTests",
+      "AntRHITests",
+      "AntNullRHITests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "ShaderArtifactLineEndings",
+      "AntRenderCoreTests",
+      "AntSceneTests",
+      "AntSerializationTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntDirectionalLightingProof",
+      "AntStreamingCook1000"
+    ],
+    "Debug": [
+      "AntGameplayTests",
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntEditorTests",
+      "AntRHITests",
+      "AntNullRHITests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "ShaderArtifactLineEndings",
+      "AntRenderCoreTests",
+      "AntSceneTests",
+      "AntSerializationTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof",
+      "AntDirectionalLightingProof",
+      "AntStreamingCook1000"
+    ]
+  },
+  "editorVisible": 57,
+  "limits": "Collision uses the published GLB grid triangles. Terrain still renders through the original meshes. Cadence is application-side accepted DXGI presents for the recorded camera route, not display scan-out. Startup-to-first-frame is excluded from interval statistics; one large texture upload and moving GI construction can still hitch.",
+  "packages": {
+    "Stage": {
+      "manifest": "22f0816c9d220815b32171d2d76426537025102218e4af05d3b98900eb062833",
+      "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+      "files": 695
+    },
+    "ReferenceStage": {
+      "manifest": "10c3ff035e37227e31eb0415774352d0bfeb9757ede9c673c0ec6d435b1d5e1a",
+      "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+      "files": 635
+    },
+    "PortableStage": {
+      "manifest": "da682ba855e5696f9a0732201c078345e6aecf3a09827987c9db1e831d987d4c",
+      "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+      "files": 887
+    }
+  },
+  "zip": {
+    "file": "AlderCreek-Win64-da682ba855e5.zip",
+    "sha256": "fdd8bd5177abd3e8573ab53d1e553172277f6850cd815be221ff171c2fcbc839",
+    "bytes": 360856383,
+    "filesVerified": 887
+  },
+  "installedLauncher": {
+    "default": {
+      "exit": 0,
+      "log": "Player-19889-6417/runtime.log",
+      "mode": "uncapped=false vsync=false presentHz=60 windowFrameLatency=0 tearingRequested=false tearingSupported=true tearingActive=false"
+    },
+    "uncapped": {
+      "exit": 0,
+      "log": "Player-19925-26345/runtime.log",
+      "mode": "uncapped=true vsync=false presentHz=0 windowFrameLatency=0 tearingRequested=true tearingSupported=true tearingActive=true"
+    }
+  },
+  "unpackedGrassWaypoints": 6,
+  "unpackedUncappedResize": {
+    "exe": "811c6ab0ede063633b4394c300756d62832d300850bc9c881f93a5a5ed52b7b8",
+    "tearingActive": true,
+    "observations": [
+      {
+        "width": 3840,
+        "height": 2126,
+        "resizedAt": 279,
+        "lastAccepted": 456
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "resizedAt": 464,
+        "lastAccepted": 689
+      }
+    ],
+    "exit": 0
+  }
+}

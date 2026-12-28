@@ -4,6 +4,7 @@
 #include "Misc/Guid.h"
 #include "SceneLifecycle.h"
 #include "PreparedAuthoredPropertyAccess.h"
+#include "PreparedSceneObjectReferenceAccessBridge.h"
 #include "World.h"
 
 namespace Ant::Scene
@@ -141,6 +142,23 @@ namespace Ant::Scene
     bool ActorComponent::IsPreparedAuthoredPropertyClaimed() const noexcept
     {
         return PreparedAuthoredPropertyAccess::IsClaimedComponent(*this);
+    }
+
+    bool ActorComponent::CapturePreparedReferenceAuthorization(
+        const void* target, const Ant::Reflection::FrozenPropertyIdentity& property,
+        SceneObjectId expectedTarget, std::uint64_t& identity, std::uint64_t& context)
+    {
+        return PreparedSceneObjectReferenceAccessBridge::CaptureAuthorization(
+            target, property, expectedTarget, identity, context);
+    }
+
+    bool ActorComponent::ClaimPreparedReferenceAuthorization(
+        const void* target, const Ant::Reflection::FrozenPropertyIdentity& property,
+        SceneObjectId expectedTarget, std::uint64_t identity, std::uint64_t context,
+        PreparedSceneObjectReferenceOperation operation) noexcept
+    {
+        return PreparedSceneObjectReferenceAccessBridge::ClaimOwnerAuthorization(
+            target, property, expectedTarget, identity, context, operation) != nullptr;
     }
 
     void ActorComponent::SetSceneObjectId(SceneObjectId id) noexcept

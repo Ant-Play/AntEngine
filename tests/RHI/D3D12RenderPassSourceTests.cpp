@@ -239,9 +239,13 @@ TEST_CASE("D3D12 command list caches mesh pipelines by pipeline key", "[RHI][D3D
     const std::string commandQueueHeader = ReadD3D12PrivateSource("D3D12CommandQueue.h");
     const std::string commandQueueSource = ReadD3D12PrivateSource("D3D12CommandQueue.cpp");
 
-    CHECK(commandQueueHeader.find("m_MeshPipelineCache") != std::string::npos);
-    CHECK(commandQueueSource.find("m_MeshPipelineCache.find(pipelineKey)") != std::string::npos);
-    CHECK(commandQueueSource.find("m_MeshPipelineCache.emplace") != std::string::npos);
+    CHECK(commandQueueHeader.find("m_ScenePipelines") != std::string::npos);
+    CHECK(commandQueueSource.find("GetMeshPipeline(pipelineKey,") != std::string::npos);
+    CHECK(commandQueueSource.find("m_ScenePipelines->Get(key, context)") != std::string::npos);
+    CHECK(commandQueueSource.find("m_ScenePipelines->Get(*key, {\"precache\", 0})") != std::string::npos);
+    CHECK(commandQueueSource.find("m_ScenePipelines->Warm(request, keys)") != std::string::npos);
+    CHECK(commandQueueSource.find("const auto found = m_Entries.find(key)") != std::string::npos);
+    CHECK(commandQueueSource.find("return {&entry->m_Pipeline, false};") != std::string::npos);
 }
 
 TEST_CASE("D3D12 swap-chain resize synchronizes the GPU before releasing attachments", "[RHI][D3D12][Lifetime][Resize]")

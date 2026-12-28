@@ -1,16 +1,29 @@
 #include "TextureAsset.h"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <limits>
+#include <mutex>
 #include <stdexcept>
 #include <utility>
 
 namespace Ant::Asset
 {
+    struct TextureAsset::TraceAlphaCache
+    {
+        std::mutex m_Mutex;
+        Ant::SharedPtr<const TextureTraceAlpha> m_Alpha;
+        bool m_bReady = false;
+        bool m_bPreparedInBackground = false;
+    };
+
     namespace
     {
         constexpr std::string_view TextureHeader = "ANTTEX 2\n";
+        // ANTTEX 2 wire values are the index in this append-only table.
+        constexpr std::array TextureFormats{TexturePixelFormat::R8G8B8A8Unorm,
+            TexturePixelFormat::R8G8B8A8Srgb, TexturePixelFormat::R16G16B16A16Float};
 
         void ValidateMip(const TextureMip& mip, std::uint32_t bytesPerPixel)
         {
@@ -57,6 +70,8 @@ namespace Ant::Asset
         case TexturePixelFormat::R8G8B8A8Unorm:
         case TexturePixelFormat::R8G8B8A8Srgb:
             return 4;
+        case TexturePixelFormat::R16G16B16A16Float:
+            return 8;
         default:
             return 0;
         }
@@ -74,6 +89,7 @@ namespace Ant::Asset
         : m_Format(format)
         , m_Mips(std::move(mips))
         , m_DebugName(std::move(debugName))
+        , m_TraceAlphaCache(Ant::MakeShared<TraceAlphaCache>())
     {
         const auto bytesPerPixel = GetTexturePixelFormatBytesPerPixel(m_Format);
         if (m_Mips.empty() || bytesPerPixel == 0)
@@ -84,6 +100,16 @@ namespace Ant::Asset
         {
             const auto& mip = m_Mips[index];
             ValidateMip(mip, bytesPerPixel);
+            if (m_Format == TexturePixelFormat::R16G16B16A16Float)
+            {
+                for (std::uint32_t y = 0; y < mip.m_Height; ++y)
+                {
+                    const auto* row = mip.m_Pixels.data() + static_cast<std::size_t>(mip.m_RowPitchInBytes) * y;
+                    for (std::uint32_t byte = 1; byte < mip.m_Width * bytesPerPixel; byte += 2)
+                        if ((row[byte] & 0x7c) == 0x7c)
+                            throw std::invalid_argument("HDR texture components must be finite little-endian binary16 values.");
+                }
+            }
             if (index > 0)
             {
                 const auto& previous = m_Mips[index - 1];
@@ -95,6 +121,46 @@ namespace Ant::Asset
                 }
             }
         }
+    }
+
+    TextureTraceAlphaLookup TextureAsset::GetOrExtractTraceAlpha() const
+    {
+        return PrepareTraceAlpha(false);
+    }
+
+    TextureTraceAlphaLookup TextureAsset::PrepareTraceAlpha(bool background) const
+    {
+        if (GetBytesPerPixel() != 4 || m_Mips.empty())
+            return {};
+        auto& cache = *m_TraceAlphaCache;
+        std::lock_guard lock(cache.m_Mutex);
+        if (cache.m_bReady)
+            return {cache.m_Alpha, 0, cache.m_bPreparedInBackground};
+
+        const auto& mip = m_Mips.front();
+        const auto count = static_cast<std::size_t>(mip.m_Width) * mip.m_Height;
+        auto alpha = Ant::MakeShared<TextureTraceAlpha>();
+        alpha->m_Width = mip.m_Width;
+        alpha->m_Height = mip.m_Height;
+        alpha->m_Texels.resize(count);
+        std::uint8_t commonBits = 0xff;
+        for (std::uint32_t y = 0; y < mip.m_Height; ++y)
+        {
+            const auto* rgba = mip.m_Pixels.data() + static_cast<std::size_t>(y) * mip.m_RowPitchInBytes;
+            auto* destination = alpha->m_Texels.data() + static_cast<std::size_t>(y) * mip.m_Width;
+            for (std::uint32_t x = 0; x < mip.m_Width; ++x)
+            {
+                const auto value = rgba[x * 4 + 3];
+                destination[x] = value;
+                commonBits &= value;
+            }
+        }
+        if (commonBits != 0xff)
+            cache.m_Alpha = std::move(alpha);
+        // An all-opaque texture needs only the material's base alpha and cutoff.
+        cache.m_bReady = true;
+        cache.m_bPreparedInBackground = background;
+        return {cache.m_Alpha, count, false};
     }
 
     std::uint32_t TextureAsset::GetWidth() const noexcept { return m_Mips.front().m_Width; }
@@ -109,7 +175,8 @@ namespace Ant::Asset
     std::string SaveAntTexture(const TextureAsset& texture)
     {
         std::string output(TextureHeader);
-        AppendUInt(output, texture.GetFormat() == TexturePixelFormat::R8G8B8A8Srgb ? 1u : 0u);
+        const auto format = std::find(TextureFormats.begin(), TextureFormats.end(), texture.GetFormat());
+        AppendUInt(output, static_cast<std::uint32_t>(format - TextureFormats.begin()));
         AppendUInt(output, static_cast<std::uint32_t>(texture.GetMips().size()));
         for (const auto& mip : texture.GetMips())
         {
@@ -130,7 +197,7 @@ namespace Ant::Asset
         }
         content.remove_prefix(TextureHeader.size());
         std::uint32_t format = 0, levels = 0;
-        if (!ReadUInt(content, format) || format > 1 || !ReadUInt(content, levels) || levels == 0 || levels > 32)
+        if (!ReadUInt(content, format) || format >= TextureFormats.size() || !ReadUInt(content, levels) || levels == 0 || levels > 32)
         {
             return Result::Failure("Invalid texture header.");
         }
@@ -162,9 +229,7 @@ namespace Ant::Asset
         }
         try
         {
-            const auto pixelFormat = format == 1 ? TexturePixelFormat::R8G8B8A8Srgb :
-                TexturePixelFormat::R8G8B8A8Unorm;
-            return Result::Success(TextureAsset(pixelFormat, std::move(mips), std::move(debugName)));
+            return Result::Success(TextureAsset(TextureFormats[format], std::move(mips), std::move(debugName)));
         }
         catch (const std::invalid_argument& error)
         {

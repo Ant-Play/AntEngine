@@ -1,0 +1,3924 @@
+{
+  "Actors": [
+    {
+      "Components": [
+        {
+          "Id": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -12.449999999999999,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "6c51db37-b5c9-4a5c-8b79-8de036c8bf0b",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/04___Ticket_island__counters_and_aud_ce520360-4141-4257-9e88-e84bc4680347.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "b20f67ea-0090-4f73-b32b-f2c841bb2244",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/Box_office_brass_lettering_9a3a07fa-1426-4e4a-bce2-362eae484151.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "868ade64-0a1e-4972-b804-02084ec72ed2",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                1.77,
+                0.0,
+                0.56999999999999995
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.98499999999999999,
+                1.02,
+                0.56999999999999995
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 2,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "1b516551-c187-4a19-bd4e-88a6885e9dc6",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  2.7999999999999998,
+                  0.0,
+                  3.1400000000000001,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Color",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.769999981,
+                0.519999981,
+                1.0
+              ]
+            },
+            {
+              "Name": "Intensity",
+              "Type": "Float",
+              "Value": 24.0
+            },
+            {
+              "Name": "Range",
+              "Type": "Float",
+              "Value": 5.0
+            },
+            {
+              "Name": "SourceRadius",
+              "Type": "Float",
+              "Value": 0.174999997
+            },
+            {
+              "Name": "Enabled",
+              "Type": "Bool",
+              "Value": true
+            }
+          ],
+          "SiblingOrder": 3,
+          "Type": "PointLightComponent"
+        },
+        {
+          "Id": "b1bd6fe2-eb7b-4cca-b414-187be92ab6e4",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  4.6200000000000001,
+                  2.8900000000000001,
+                  2.8500000000000001,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Color",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.819999993,
+                0.639999986,
+                1.0
+              ]
+            },
+            {
+              "Name": "Intensity",
+              "Type": "Float",
+              "Value": 21.0
+            },
+            {
+              "Name": "Range",
+              "Type": "Float",
+              "Value": 5.3499999
+            },
+            {
+              "Name": "SourceRadius",
+              "Type": "Float",
+              "Value": 0.174999997
+            },
+            {
+              "Name": "Enabled",
+              "Type": "Bool",
+              "Value": true
+            }
+          ],
+          "SiblingOrder": 4,
+          "Type": "PointLightComponent"
+        },
+        {
+          "Id": "2c962cde-edf6-415f-94df-f9275e7ad416",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  6.7000000000000002,
+                  -0.70999999999999996,
+                  3.1600000000000001,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Color",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.720000029,
+                0.479999989,
+                1.0
+              ]
+            },
+            {
+              "Name": "Intensity",
+              "Type": "Float",
+              "Value": 27.0
+            },
+            {
+              "Name": "Range",
+              "Type": "Float",
+              "Value": 5.5
+            },
+            {
+              "Name": "SourceRadius",
+              "Type": "Float",
+              "Value": 0.174999997
+            },
+            {
+              "Name": "Enabled",
+              "Type": "Bool",
+              "Value": true
+            }
+          ],
+          "SiblingOrder": 5,
+          "Type": "PointLightComponent"
+        },
+        {
+          "Id": "3e072ea7-0057-57ef-bee2-3ec643fef7fa",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Dressing/Box_office___runners__pilasters_and__c6d8de40-8c7e-4212-8f10-2bc701f6a870.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 6,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "dc15c6c7-b084-5d31-897b-6e5547acc219",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Dressing/Orpheum_inlaid_fan_7240236f-2e99-4654-aa47-54a1f12c4702.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 7,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "f1ede270-521e-5ff9-bcbe-d47cc526df76",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Dressing/Auditorium_entrance_f5cfaa58-a57e-45d6-bf9d-3f39e710ff91.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 8,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "f912ce28-b375-5717-9eeb-a496569eb9a1",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Dressing/Auditorium_entrance_001_2fad33a8-3a5e-4df4-af4d-2f1a52b1ac16.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 9,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "e0361df4-b90b-5945-b64d-7aa752eca058",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Dressing/Ticket_island___hand_crank_register__1f31b295-2c98-498f-b4b0-76026d0b7b71.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 10,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "cddf24a4-b2c7-516b-9c59-9dbc8a274811",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Harvest/Deco_canopy_with_brass_runners__prog_cb8452ab-3801-4d9c-834a-3e1f3d3458b3.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 11,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "11e52fe5-f195-5e9b-93d7-3c98ea59a90c",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Harvest/POP__CORN_9b5be8a8-59a2-4902-8848-7bc550539ffb.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 12,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "0710417f-21e7-5e4a-97f2-31386b3a60fc",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Harvest/POP__CORN_001_ff897e66-1c72-42b2-9da7-c9db8f3ec5fb.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 13,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "89f69c67-1228-5c61-8130-209f6f0673ed",
+          "Owner": "4c40864c-0866-4fef-8096-c61eed787c9a",
+          "Parent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Harvest/The_gilt_popcorn_warmer_and_hand_fol_125edcdf-ba70-4dad-a316-350fedf82b48.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 14,
+          "Type": "StaticMeshComponent"
+        }
+      ],
+      "Id": "4c40864c-0866-4fef-8096-c61eed787c9a",
+      "Label": "Orpheum ticket lobby",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Orpheum ticket lobby"
+        }
+      ],
+      "RootComponent": "a198aa18-f536-4535-9bbc-4e28e63aad18",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  1.2246467991473532e-16,
+                  0.0,
+                  0.0,
+                  -1.2246467991473532e-16,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -12.550000000000001,
+                  2.79,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "0d2bd8fb-1a67-48b9-8034-377c148e277a",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/02___Clear_storefront_lite_e75ec49a-e947-4e54-814d-07a98e812b34.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "c257ebc8-f89e-4933-9881-fa8296f230cd",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/01___Stiles__kick_plate__hinges_and__87886bec-e757-4594-b3ad-118021a98f44.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "388a4ab8-17aa-4568-b796-16987715ebf7",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/Engraved_push_plate_384796f6-75f1-419e-88c0-a5b650a16fbe.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 2,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "291416fd-73a7-40cd-b780-737fde631e9b",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.66000000000000003,
+                1.1499999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.040000000000000001,
+                0.66000000000000003,
+                1.1499999999999999
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 3,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "a7abff05-dac7-41f2-ab91-1e6e0d8a94e5",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.72999999999999998,
+                1.1899999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.14999999999999999,
+                0.59999999999999998,
+                0.92500000000000004
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 4
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 4,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "b2801ebb-9ee4-4b0c-a817-f339049b7ae3",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.door"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "341dabab-33c8-479a-874b-19b290144da9",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "closed"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "b2801ebb-9ee4-4b0c-a817-f339049b7ae3"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 180.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "8919e53d-0b07-4b8e-aba7-6986a5f944e1",
+          "Owner": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "travel"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "b2801ebb-9ee4-4b0c-a817-f339049b7ae3"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": -94.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        }
+      ],
+      "Id": "462bb59f-b5ec-4043-b2f3-dc711d9707e2",
+      "Label": "Orpheum entrance 1",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Orpheum entrance 1"
+        }
+      ],
+      "RootComponent": "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  1.2246467991473532e-16,
+                  0.0,
+                  0.0,
+                  -1.2246467991473532e-16,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -12.550000000000001,
+                  -1.46,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "12dc06ca-d573-477e-a49a-6686cfe83682",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/02___Clear_storefront_lite_e75ec49a-e947-4e54-814d-07a98e812b34.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "e9f23275-014f-477e-a27e-46898f70f6f4",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/01___Stiles__kick_plate__hinges_and__87886bec-e757-4594-b3ad-118021a98f44.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "6164beba-d97e-43b7-9d22-b3fe581d293f",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/EntryDoor/Engraved_push_plate_384796f6-75f1-419e-88c0-a5b650a16fbe.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 2,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "434dbec1-6358-4173-84ac-6d5457307527",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.66000000000000003,
+                1.1499999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.040000000000000001,
+                0.66000000000000003,
+                1.1499999999999999
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 3,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "85523161-6eb8-45f4-abd2-0fba9a9a0d27",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": "15f2b437-fec6-4501-b71e-077a0420938a",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.72999999999999998,
+                1.1899999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.14999999999999999,
+                0.59999999999999998,
+                0.92500000000000004
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 4
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 4,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "8c00fe86-c70b-4e6e-9638-7551e0aac536",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.door"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "ec46cf64-8886-43f0-a71f-b4b771c60c48",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "closed"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "8c00fe86-c70b-4e6e-9638-7551e0aac536"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 180.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "0b3913d7-9a3e-440e-bf18-0f1f6c945aca",
+          "Owner": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "travel"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "8c00fe86-c70b-4e6e-9638-7551e0aac536"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": -94.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        }
+      ],
+      "Id": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+      "Label": "Orpheum entrance 2",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Orpheum entrance 2"
+        }
+      ],
+      "RootComponent": "15f2b437-fec6-4501-b71e-077a0420938a",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  -11.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "bf9f8810-3361-4554-a305-4eb166238596",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Printworks/03___Map_drawers__typesetter_cabinet_b69ec568-1815-4aeb-816c-1b4213de7813.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "f5ed90fb-8382-40b1-b1d4-5eb0762b17b6",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Printworks/04___Lane_gate_and_double-sided_diam_269096df-9c05-452a-8b36-8407150c35be.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "973c400f-6ac5-48de-b098-497ed1415fe9",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                7.0599999999999996,
+                -1.8400000000000001,
+                1.0
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.035000000000000003,
+                1.825,
+                1.0
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 2,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "52f23413-60b1-49e1-82f2-3e7e87b82150",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                1.3500000000000001,
+                -2.1000000000000001,
+                0.60999999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.40999999999999998,
+                1.355,
+                0.60999999999999999
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 3,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "368615d4-39b8-48c9-88c6-b4fd1bc69d45",
+          "Owner": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+          "Parent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                1.3500000000000001,
+                2.1000000000000001,
+                0.60999999999999999
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.40999999999999998,
+                1.355,
+                0.60999999999999999
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 4,
+          "Type": "BoxColliderComponent"
+        }
+      ],
+      "Id": "3adee2f8-feda-4d53-aaa0-9c93524e0260",
+      "Label": "Creekside print displays",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Creekside print displays"
+        }
+      ],
+      "RootComponent": "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "b5b81518-579e-4770-9a4e-52d43cf58c75",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -13.449999999999999,
+                  -2.3500000000000001,
+                  0.014999999999999999,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "083f3d38-4448-4aeb-b9ab-4d6bc4af5d59",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": "b5b81518-579e-4770-9a4e-52d43cf58c75",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Tess/Tess_c671aaef-5893-4d5e-adb2-a84e739bfcdb.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "bd5f551d-da62-42ce-bec2-9b903d22e66a",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": "b5b81518-579e-4770-9a4e-52d43cf58c75",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.0,
+                0.97999999999999998
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.29999999999999999,
+                0.34000000000000002,
+                0.79000000000000004
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 4
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "460aa515-864f-49df-a708-23bb24e45249",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.resident"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "9a94a7f8-c272-4943-abf7-0ab30cdce199",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "greeting"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "Doors open at seven. There's a seat in the balcony if you like."
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        },
+        {
+          "Id": "99e5b042-21aa-4ae3-b443-a65f62b23139",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "heading"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 176.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "c3d1055d-5a82-4299-b0e4-292fe2f5ba53",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "name"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "Tess"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        },
+        {
+          "Id": "34016c11-cebc-4c26-90d8-6743e55c628d",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "phase"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 6.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "c299ac1b-0c1b-4f42-ab74-90ee10bc0ed1",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "speed"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 1.05
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "f33d7108-d640-4b24-8f73-7ef8d2c9dd92",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "walkX"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": -2.1000000000000001
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "af246cf4-6447-4fd7-803d-54472e65331d",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "walkY"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 0.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "b1f20a4b-ca37-49c4-a2c1-01510dfdece3",
+          "Owner": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "work"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "460aa515-864f-49df-a708-23bb24e45249"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "Welcome"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        }
+      ],
+      "Id": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+      "Label": "Tess",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Tess"
+        }
+      ],
+      "RootComponent": "b5b81518-579e-4770-9a4e-52d43cf58c75",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "aa04ae39-1229-405b-b1c9-912b0875a0cc",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -0.64000000000000001,
+                  -7.2000000000000002,
+                  0.029999999999999999,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "d764f44a-4f72-4aed-a789-0ea90fe67523",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": "aa04ae39-1229-405b-b1c9-912b0875a0cc",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/June/June_d1c9823f-0201-42c6-851b-c4ffe4e269f0.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "29c62300-81a2-441b-9f5c-fdef450653c8",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": "aa04ae39-1229-405b-b1c9-912b0875a0cc",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.0,
+                0.0,
+                0.97999999999999998
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.29999999999999999,
+                0.34000000000000002,
+                0.79000000000000004
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 4
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "7b2efc8e-3dba-4cd5-8649-9a27718c3323",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.resident"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "8936b719-b5d3-43ed-9b17-7348d4f32db1",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "greeting"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "The light catches the brass for about five minutes. Look up."
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        },
+        {
+          "Id": "37aa1ffc-07e9-4b5d-9683-9c60807a2608",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "heading"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 0.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "f6282688-f177-47a9-85aa-5984d8f6f43b",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "name"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "June"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        },
+        {
+          "Id": "e4ed5445-97e9-4ac1-9887-e2374828a42d",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "phase"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 7.5
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "35e68f8f-2249-4078-8f15-4df7e39c2a59",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "speed"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 1.05
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "6e6a322f-6438-49ce-9ac8-49316eeebf81",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "walkX"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": 0.0
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "0e773a4c-8f54-421f-b571-479b9e19603d",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "walkY"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "Double",
+              "Value": -2.3999999999999999
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedNumberField"
+        },
+        {
+          "Id": "eabbc646-0b85-4141-83d8-d7e19d721761",
+          "Owner": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "work"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "7b2efc8e-3dba-4cd5-8649-9a27718c3323"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "FramePhotograph"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        }
+      ],
+      "Id": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+      "Label": "June",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "June"
+        }
+      ],
+      "RootComponent": "aa04ae39-1229-405b-b1c9-912b0875a0cc",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+          "Owner": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -19.530000000000001,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "7e5e8cac-23ca-4012-a707-867ccdeefeaa",
+          "Owner": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+          "Parent": "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/Night_train___coin_theatre_dd1c27a9-9e28-4614-8fab-4ca92d195cc4.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "4d71181d-2a68-4462-9810-c79d84011b4d",
+          "Owner": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+          "Parent": "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                0.084000000000000005,
+                0.0,
+                1.23
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.32050000000000001,
+                1.208,
+                1.24
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 1
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 1,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "8aad00cc-f219-4236-aa51-c049e2459d62",
+          "Owner": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+          "Parent": "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "Center",
+              "Type": "Vector3",
+              "Value": [
+                -0.30099999999999999,
+                0.0,
+                1.254
+              ]
+            },
+            {
+              "Name": "HalfExtents",
+              "Type": "Vector3",
+              "Value": [
+                0.069000000000000006,
+                1.224,
+                0.92349999999999999
+              ]
+            },
+            {
+              "Name": "Kind",
+              "Type": "Int64",
+              "Value": 4
+            },
+            {
+              "Name": "CoordinateSpace",
+              "Type": "Int64",
+              "Value": 0
+            }
+          ],
+          "SiblingOrder": 2,
+          "Type": "BoxColliderComponent"
+        },
+        {
+          "Id": "b31bb9bc-4023-4021-9146-d9f845e004dd",
+          "Owner": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.show"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        }
+      ],
+      "Id": "37f940d8-3829-4c94-b7d5-c3b8e43e5fd7",
+      "Label": "Night Train case",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Night Train case"
+        }
+      ],
+      "RootComponent": "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "3e7050b6-a58f-4695-9066-8e135411abbd",
+          "Owner": "88850565-85b6-4388-8bad-0d07ff65767b",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -19.530000000000001,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "67cbf317-8a96-40fd-b006-74002ec64c4a",
+          "Owner": "88850565-85b6-4388-8bad-0d07ff65767b",
+          "Parent": "3e7050b6-a58f-4695-9066-8e135411abbd",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/Night_train___locomotive_and_coach_518a79e8-b018-4ce4-a32c-94b90e93abf3.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "2a527d35-55f3-41b2-8b24-dca4c6de0c38",
+          "Owner": "88850565-85b6-4388-8bad-0d07ff65767b",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.automaton"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "11254ed7-1ef8-44b5-88f9-ffad8767df61",
+          "Owner": "88850565-85b6-4388-8bad-0d07ff65767b",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "part"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "2a527d35-55f3-41b2-8b24-dca4c6de0c38"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "rail"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        }
+      ],
+      "Id": "88850565-85b6-4388-8bad-0d07ff65767b",
+      "Label": "Night Train rail",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Night Train rail"
+        }
+      ],
+      "RootComponent": "3e7050b6-a58f-4695-9066-8e135411abbd",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "550ee75b-abbd-43b4-a5d5-882187bb2fa3",
+          "Owner": "299cb23b-7350-4fe7-9a17-d3ea9cf5996e",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -19.530000000000001,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "7c529f92-29bd-4a99-9c1f-427420967c91",
+          "Owner": "299cb23b-7350-4fe7-9a17-d3ea9cf5996e",
+          "Parent": "550ee75b-abbd-43b4-a5d5-882187bb2fa3",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/Night_train___moonrise_07337108-7ccf-4a04-9bc3-a55f093e05ac.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "e7e711d0-ec26-4a3b-a71a-e94fb6387c0b",
+          "Owner": "299cb23b-7350-4fe7-9a17-d3ea9cf5996e",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.automaton"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "72336a19-7a3a-462e-9d04-424d425e6be4",
+          "Owner": "299cb23b-7350-4fe7-9a17-d3ea9cf5996e",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "part"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "e7e711d0-ec26-4a3b-a71a-e94fb6387c0b"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "moon"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        }
+      ],
+      "Id": "299cb23b-7350-4fe7-9a17-d3ea9cf5996e",
+      "Label": "Night Train moon",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Night Train moon"
+        }
+      ],
+      "RootComponent": "550ee75b-abbd-43b4-a5d5-882187bb2fa3",
+      "Type": "Actor"
+    },
+    {
+      "Components": [
+        {
+          "Id": "1676f3f8-9b6c-491e-82bf-9da96a9418be",
+          "Owner": "19c935fa-f73a-48c5-9784-6a060ca1be11",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  -1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  -19.530000000000001,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "SceneComponent"
+        },
+        {
+          "Id": "afafe670-ff17-478b-85b0-9220a7517966",
+          "Owner": "19c935fa-f73a-48c5-9784-6a060ca1be11",
+          "Parent": "1676f3f8-9b6c-491e-82bf-9da96a9418be",
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "RelativeTransform",
+              "Type": "Transform",
+              "Value": {
+                "Matrix": [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              }
+            },
+            {
+              "Name": "StaticMesh",
+              "Type": "AssetReference",
+              "Value": "asset://Game/Imported/Orpheum/Night_train___swifts_2fc2e1ec-0da1-4fc2-a63a-9051f2194912.antmesh"
+            },
+            {
+              "Name": "Material",
+              "Type": "AssetReference",
+              "Value": null
+            },
+            {
+              "Name": "MaterialBaseColor",
+              "Type": "LinearColor",
+              "Value": [
+                1.0,
+                0.850000024,
+                0.25,
+                1.0
+              ]
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "StaticMeshComponent"
+        },
+        {
+          "Id": "5cdc980f-5db6-4e05-900e-939b1449bf8a",
+          "Owner": "19c935fa-f73a-48c5-9784-6a060ca1be11",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "TypeId",
+              "Type": "String",
+              "Value": "alder.automaton"
+            },
+            {
+              "Name": "LegacyArguments",
+              "Type": "String",
+              "Value": "{}"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedComponent"
+        },
+        {
+          "Id": "38fe1e04-7f86-497e-9b42-57c590eece78",
+          "Owner": "19c935fa-f73a-48c5-9784-6a060ca1be11",
+          "Parent": null,
+          "Properties": [
+            {
+              "Name": "Active",
+              "Type": "Bool",
+              "Value": true
+            },
+            {
+              "Name": "FieldId",
+              "Type": "String",
+              "Value": "part"
+            },
+            {
+              "Name": "Binding",
+              "Type": "SceneObjectReference",
+              "Value": "5cdc980f-5db6-4e05-900e-939b1449bf8a"
+            },
+            {
+              "Name": "Value",
+              "Type": "String",
+              "Value": "flock"
+            }
+          ],
+          "SiblingOrder": 0,
+          "Type": "ManagedStringField"
+        }
+      ],
+      "Id": "19c935fa-f73a-48c5-9784-6a060ca1be11",
+      "Label": "Night Train flock",
+      "Properties": [
+        {
+          "Name": "DebugLabel",
+          "Type": "String",
+          "Value": "Night Train flock"
+        }
+      ],
+      "RootComponent": "1676f3f8-9b6c-491e-82bf-9da96a9418be",
+      "Type": "Actor"
+    }
+  ],
+  "ComponentOrder": [
+    "a198aa18-f536-4535-9bbc-4e28e63aad18",
+    "6c51db37-b5c9-4a5c-8b79-8de036c8bf0b",
+    "b20f67ea-0090-4f73-b32b-f2c841bb2244",
+    "868ade64-0a1e-4972-b804-02084ec72ed2",
+    "1b516551-c187-4a19-bd4e-88a6885e9dc6",
+    "b1bd6fe2-eb7b-4cca-b414-187be92ab6e4",
+    "2c962cde-edf6-415f-94df-f9275e7ad416",
+    "b04a7700-d13b-4a95-89e8-9bc1d17134a8",
+    "0d2bd8fb-1a67-48b9-8034-377c148e277a",
+    "c257ebc8-f89e-4933-9881-fa8296f230cd",
+    "388a4ab8-17aa-4568-b796-16987715ebf7",
+    "291416fd-73a7-40cd-b780-737fde631e9b",
+    "a7abff05-dac7-41f2-ab91-1e6e0d8a94e5",
+    "b2801ebb-9ee4-4b0c-a817-f339049b7ae3",
+    "341dabab-33c8-479a-874b-19b290144da9",
+    "8919e53d-0b07-4b8e-aba7-6986a5f944e1",
+    "15f2b437-fec6-4501-b71e-077a0420938a",
+    "12dc06ca-d573-477e-a49a-6686cfe83682",
+    "e9f23275-014f-477e-a27e-46898f70f6f4",
+    "6164beba-d97e-43b7-9d22-b3fe581d293f",
+    "434dbec1-6358-4173-84ac-6d5457307527",
+    "85523161-6eb8-45f4-abd2-0fba9a9a0d27",
+    "8c00fe86-c70b-4e6e-9638-7551e0aac536",
+    "ec46cf64-8886-43f0-a71f-b4b771c60c48",
+    "0b3913d7-9a3e-440e-bf18-0f1f6c945aca",
+    "de8e0aa0-5e19-492e-beaa-5053c0dae3b6",
+    "bf9f8810-3361-4554-a305-4eb166238596",
+    "f5ed90fb-8382-40b1-b1d4-5eb0762b17b6",
+    "973c400f-6ac5-48de-b098-497ed1415fe9",
+    "52f23413-60b1-49e1-82f2-3e7e87b82150",
+    "368615d4-39b8-48c9-88c6-b4fd1bc69d45",
+    "b5b81518-579e-4770-9a4e-52d43cf58c75",
+    "083f3d38-4448-4aeb-b9ab-4d6bc4af5d59",
+    "bd5f551d-da62-42ce-bec2-9b903d22e66a",
+    "460aa515-864f-49df-a708-23bb24e45249",
+    "9a94a7f8-c272-4943-abf7-0ab30cdce199",
+    "99e5b042-21aa-4ae3-b443-a65f62b23139",
+    "c3d1055d-5a82-4299-b0e4-292fe2f5ba53",
+    "34016c11-cebc-4c26-90d8-6743e55c628d",
+    "c299ac1b-0c1b-4f42-ab74-90ee10bc0ed1",
+    "f33d7108-d640-4b24-8f73-7ef8d2c9dd92",
+    "af246cf4-6447-4fd7-803d-54472e65331d",
+    "b1f20a4b-ca37-49c4-a2c1-01510dfdece3",
+    "aa04ae39-1229-405b-b1c9-912b0875a0cc",
+    "d764f44a-4f72-4aed-a789-0ea90fe67523",
+    "29c62300-81a2-441b-9f5c-fdef450653c8",
+    "7b2efc8e-3dba-4cd5-8649-9a27718c3323",
+    "8936b719-b5d3-43ed-9b17-7348d4f32db1",
+    "37aa1ffc-07e9-4b5d-9683-9c60807a2608",
+    "f6282688-f177-47a9-85aa-5984d8f6f43b",
+    "e4ed5445-97e9-4ac1-9887-e2374828a42d",
+    "35e68f8f-2249-4078-8f15-4df7e39c2a59",
+    "6e6a322f-6438-49ce-9ac8-49316eeebf81",
+    "0e773a4c-8f54-421f-b571-479b9e19603d",
+    "eabbc646-0b85-4141-83d8-d7e19d721761",
+    "3e072ea7-0057-57ef-bee2-3ec643fef7fa",
+    "dc15c6c7-b084-5d31-897b-6e5547acc219",
+    "f1ede270-521e-5ff9-bcbe-d47cc526df76",
+    "f912ce28-b375-5717-9eeb-a496569eb9a1",
+    "e0361df4-b90b-5945-b64d-7aa752eca058",
+    "cddf24a4-b2c7-516b-9c59-9dbc8a274811",
+    "11e52fe5-f195-5e9b-93d7-3c98ea59a90c",
+    "0710417f-21e7-5e4a-97f2-31386b3a60fc",
+    "89f69c67-1228-5c61-8130-209f6f0673ed",
+    "d8914cf6-0679-4dd4-a936-b31de6d31b2b",
+    "7e5e8cac-23ca-4012-a707-867ccdeefeaa",
+    "4d71181d-2a68-4462-9810-c79d84011b4d",
+    "8aad00cc-f219-4236-aa51-c049e2459d62",
+    "b31bb9bc-4023-4021-9146-d9f845e004dd",
+    "3e7050b6-a58f-4695-9066-8e135411abbd",
+    "67cbf317-8a96-40fd-b006-74002ec64c4a",
+    "2a527d35-55f3-41b2-8b24-dca4c6de0c38",
+    "11254ed7-1ef8-44b5-88f9-ffad8767df61",
+    "550ee75b-abbd-43b4-a5d5-882187bb2fa3",
+    "7c529f92-29bd-4a99-9c1f-427420967c91",
+    "e7e711d0-ec26-4a3b-a71a-e94fb6387c0b",
+    "72336a19-7a3a-462e-9d04-424d425e6be4",
+    "1676f3f8-9b6c-491e-82bf-9da96a9418be",
+    "afafe670-ff17-478b-85b0-9220a7517966",
+    "5cdc980f-5db6-4e05-900e-939b1449bf8a",
+    "38fe1e04-7f86-497e-9b42-57c590eece78"
+  ],
+  "FileVersion": 2,
+  "SceneId": "24f8cadd-6301-4abc-904c-368431c6bf62"
+}

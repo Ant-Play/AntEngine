@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:linear:orpheum.relief.orm",
+      "Id": "ae6b3471-9900-412d-a18d-04f6261c0734",
+      "Type": "Texture",
+      "File": "OrpheumRelief_ORM_ae6b3471-9900-412d-a18d-04f6261c0734.anttex"
+    },
+    {
+      "Key": "mesh:orpheum.relief.valley",
+      "Id": "ca79ffdf-caf0-4db9-9afe-00e0530139e2",
+      "Type": "StaticMesh",
+      "File": "ValleyDedication.antmesh"
+    },
+    {
+      "Key": "texture:srgb:orpheum.relief.albedo",
+      "Id": "31bf1913-1bbb-4bde-ab14-d40b0b77f75f",
+      "Type": "Texture",
+      "File": "ValleyDedication_BaseColor.anttex"
+    },
+    {
+      "Key": "texture:linear:orpheum.relief.normal",
+      "Id": "35f5a9e0-9b44-4bc4-9256-4204bfe9505a",
+      "Type": "Texture",
+      "File": "ValleyDedication_Normal.anttex"
+    },
+    {
+      "Key": "material:orpheum.relief.stone-and-cast-bronze",
+      "Id": "b0c32449-17a2-41fb-b4af-7c22fc55c932",
+      "Type": "Material",
+      "File": "ValleyDedication_Surface.antmat"
+    }
+  ]
+}

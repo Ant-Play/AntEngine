@@ -7,22 +7,50 @@
 
 #include <array>
 #include <cmath>
+#include <format>
 
 namespace Ant::D3D12
 {
-    D3D12ShadowPipeline::D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat, bool skinned)
-        : m_bSkinned(skinned)
+    D3D12ShadowPipeline::D3D12ShadowPipeline(ID3D12Device* device, DXGI_FORMAT depthFormat, bool skinned,
+        bool doubleSided, ShadowCoverage coverage, bool cameraDepth, D3D12PipelineCreationContext context)
+        : m_DepthFormat(depthFormat), m_bDoubleSided(doubleSided), m_bCameraDepth(cameraDepth),
+          m_bSkinned(skinned), m_Coverage(coverage)
     {
-        std::array<D3D12_ROOT_PARAMETER, 3> roots{};
-        for (UINT index = 0; index < roots.size(); ++index)
+        std::array<D3D12_ROOT_PARAMETER, 5> roots{};
+        UINT rootCount = skinned ? 3u : 2u;
+        for (UINT index = 0; index < rootCount; ++index)
         {
             roots[index].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
             roots[index].Descriptor.ShaderRegister = index;
             roots[index].ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX;
         }
-        roots[2].Descriptor.ShaderRegister = 3;
+        if (skinned) roots[2].Descriptor.ShaderRegister = 3;
+        if (coverage != ShadowCoverage::Opaque) roots[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+        const bool virtualTexture = coverage == ShadowCoverage::VirtualTextured;
+        const bool textured = virtualTexture || coverage == ShadowCoverage::Textured;
+        const std::array textureRanges{
+            D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 1, 0, 0, 0},
+            D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_SRV, 2, 10, 0, 1},
+            D3D12_DESCRIPTOR_RANGE{D3D12_DESCRIPTOR_RANGE_TYPE_UAV, 1, 2, 0, 3},
+        };
+        const D3D12_DESCRIPTOR_RANGE samplerRange{D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER, 1, 0, 0, 0};
+        if (textured)
+        {
+            const std::array tables{
+                D3D12_ROOT_DESCRIPTOR_TABLE{virtualTexture ? (cameraDepth ? 2u : 3u) : 1u,
+                    textureRanges.data()},
+                D3D12_ROOT_DESCRIPTOR_TABLE{1, &samplerRange},
+            };
+            for (const auto& table : tables)
+            {
+                auto& root = roots[rootCount++];
+                root.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+                root.DescriptorTable = table;
+                root.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL;
+            }
+        }
         D3D12_ROOT_SIGNATURE_DESC rootDesc{};
-        rootDesc.NumParameters = skinned ? 3u : 2u;
+        rootDesc.NumParameters = rootCount;
         rootDesc.pParameters = roots.data();
         rootDesc.Flags = D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT;
         ComPtr<ID3DBlob> signature;
@@ -36,26 +64,39 @@ namespace Ant::D3D12
 
         using Ant::Render::BuiltinShader;
         using Ant::Render::PackedSkinnedMeshVertex;
+        using Ant::Render::PackedStaticMeshVertex;
+        const bool sm6 = SupportsShaderModel6(device);
         const auto vertexShader = Ant::Render::LoadBuiltinShaderBytecode(
-            skinned ? BuiltinShader::SkinnedShadowVertex : BuiltinShader::ShadowVertex, SupportsShaderModel6(device));
-        const std::array<D3D12_INPUT_ELEMENT_DESC, 3> elements{{
-            {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-            {"BLENDINDICES", 0, DXGI_FORMAT_R16G16B16A16_UINT, 0,
+            textured ? (skinned ? BuiltinShader::SkinnedShadowAlphaVertex : BuiltinShader::ShadowAlphaVertex) :
+                (skinned ? BuiltinShader::SkinnedShadowVertex : BuiltinShader::ShadowVertex), sm6);
+        const auto pixelShader = coverage == ShadowCoverage::Opaque ? std::vector<std::uint8_t>{} :
+            Ant::Render::LoadBuiltinShaderBytecode(virtualTexture ? (cameraDepth
+            ? BuiltinShader::CameraDepthPixelVirtualTextured : BuiltinShader::ShadowPixelVirtualTextured) :
+            textured ? BuiltinShader::ShadowPixelTextured : BuiltinShader::ShadowPixelConstant,
+            sm6 && (!virtualTexture || cameraDepth || SupportsWaveOperations(device)));
+        std::vector<D3D12_INPUT_ELEMENT_DESC> elements{{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+            D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0}};
+        if (textured)
+            elements.push_back({"TEXCOORD", 0, DXGI_FORMAT_R32G32_FLOAT, 0,
+                static_cast<UINT>(offsetof(PackedStaticMeshVertex, m_UV)), D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0});
+        if (skinned)
+        {
+            elements.push_back({"BLENDINDICES", 0, DXGI_FORMAT_R16G16B16A16_UINT, 0,
                 static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Joints)),
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-            {"BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0});
+            elements.push_back({"BLENDWEIGHT", 0, DXGI_FORMAT_R32G32B32A32_FLOAT, 0,
                 static_cast<UINT>(offsetof(PackedSkinnedMeshVertex, m_Weights)),
-                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
-        }};
+                D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0});
+        }
         D3D12_GRAPHICS_PIPELINE_STATE_DESC pipeline{};
         pipeline.pRootSignature = m_RootSignature.Get();
         pipeline.VS = {vertexShader.data(), vertexShader.size()};
-        pipeline.InputLayout = {elements.data(), skinned ? 3u : 1u};
+        pipeline.PS = {pixelShader.data(), pixelShader.size()};
+        pipeline.InputLayout = {elements.data(), static_cast<UINT>(elements.size())};
         pipeline.RasterizerState.FillMode = D3D12_FILL_MODE_SOLID;
-        pipeline.RasterizerState.CullMode = D3D12_CULL_MODE_NONE;
+        pipeline.RasterizerState.CullMode = doubleSided ? D3D12_CULL_MODE_NONE : D3D12_CULL_MODE_BACK;
         pipeline.RasterizerState.DepthClipEnable = TRUE;
-        pipeline.RasterizerState.SlopeScaledDepthBias = 1.0f;
+        pipeline.RasterizerState.SlopeScaledDepthBias = cameraDepth ? D3D12_DEFAULT_SLOPE_SCALED_DEPTH_BIAS : 1.0f;
         pipeline.DepthStencilState.DepthEnable = TRUE;
         pipeline.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL;
         pipeline.DepthStencilState.DepthFunc = D3D12_COMPARISON_FUNC_LESS_EQUAL;
@@ -79,7 +120,10 @@ namespace Ant::D3D12
         pipeline.SampleMask = UINT_MAX;
         pipeline.SampleDesc.Count = 1;
         pipeline.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-        ThrowIfFailed(device->CreateGraphicsPipelineState(&pipeline, IID_PPV_ARGS(&m_PipelineState)),
+        const auto name = std::format("{}[ds={},skinned={},doubleSided={},coverage={}]",
+            cameraDepth ? "CameraDepth" : "Shadow", static_cast<unsigned>(depthFormat), skinned, doubleSided,
+            static_cast<unsigned>(coverage));
+        ThrowIfFailed(CreateGraphicsPipelineTimed(*device, pipeline, m_PipelineState, name, context),
                       "Create D3D12 shadow depth PSO");
     }
 
@@ -89,7 +133,10 @@ namespace Ant::D3D12
         const Ant::RHI::DrawMeshDesc& draw,
         const D3D12MeshUniformGpuBindings& uniform,
         const D3D12Buffer& vertices,
-        const D3D12Buffer& indices) const
+        const D3D12Buffer& indices,
+        D3D12_GPU_DESCRIPTOR_HANDLE alphaTexture, D3D12_GPU_DESCRIPTOR_HANDLE alphaSampler,
+        ID3D12CommandSignature* signature, ID3D12Resource* arguments,
+        std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const
     {
         const D3D12_VIEWPORT nativeViewport{
             viewport.m_X, viewport.m_Y, viewport.m_Width, viewport.m_Height,
@@ -105,17 +152,29 @@ namespace Ant::D3D12
             indices.GetNativeResource()->GetGPUVirtualAddress(),
             static_cast<UINT>(indices.GetDesc().m_SizeInBytes), DXGI_FORMAT_R32_UINT};
 
-        commands.SetPipelineState(m_PipelineState.Get());
-        commands.SetGraphicsRootSignature(m_RootSignature.Get());
+        if (bindPipeline)
+        {
+            commands.SetPipelineState(m_PipelineState.Get());
+            commands.SetGraphicsRootSignature(m_RootSignature.Get());
+            commands.RSSetViewports(1, &nativeViewport);
+            commands.RSSetScissorRects(1, &scissor);
+            commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        }
         commands.SetGraphicsRootConstantBufferView(0, uniform.m_PrimitiveConstantBuffer);
         commands.SetGraphicsRootConstantBufferView(1, uniform.m_ViewConstantBuffer);
         if (m_bSkinned)
             commands.SetGraphicsRootConstantBufferView(2, uniform.m_SkinConstantBuffer);
-        commands.RSSetViewports(1, &nativeViewport);
-        commands.RSSetScissorRects(1, &scissor);
-        commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        if (m_Coverage == ShadowCoverage::Textured || m_Coverage == ShadowCoverage::VirtualTextured)
+        {
+            const auto root = m_bSkinned ? 3u : 2u;
+            commands.SetGraphicsRootDescriptorTable(root, alphaTexture);
+            commands.SetGraphicsRootDescriptorTable(root + 1u, alphaSampler);
+        }
         commands.IASetVertexBuffers(0, 1, &vertexView);
         commands.IASetIndexBuffer(&indexView);
-        commands.DrawIndexedInstanced(draw.m_IndexCount, 1, draw.m_StartIndex, draw.m_BaseVertex, 0);
+        if (signature)
+            commands.ExecuteIndirect(signature, indirectCount, arguments, indirectOffset, nullptr, 0);
+        else
+            commands.DrawIndexedInstanced(draw.m_IndexCount, 1, draw.m_StartIndex, draw.m_BaseVertex, 0);
     }
 }

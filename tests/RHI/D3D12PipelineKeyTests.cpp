@@ -69,3 +69,41 @@ TEST_CASE("D3D12 mesh pipeline key builds depth-stencil state", "[RHI][D3D12][De
     CHECK(noDepthState.DepthEnable == FALSE);
     CHECK(noDepthState.DepthWriteMask == D3D12_DEPTH_WRITE_MASK_ZERO);
 }
+
+TEST_CASE("Only opaque virtual-textured depth-writing draws use early depth", "[RHI][D3D12][Depth][VirtualTexture]")
+{
+    using namespace Ant::D3D12;
+    const D3D12MeshPipelineKey opaque{
+        .m_RenderTargetFormat = DXGI_FORMAT_R16G16B16A16_FLOAT,
+        .m_DepthStencilFormat = DXGI_FORMAT_D24_UNORM_S8_UINT,
+        .m_bDepthEnabled = true,
+        .m_bDepthWriteEnabled = true,
+        .m_bTextured = true,
+        .m_bVirtualTexture = true,
+    };
+    CHECK(CanUseEarlyVirtualTextureDepth(opaque, false, true));
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(opaque, true, true));
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(opaque, false, false));
+
+    auto key = opaque;
+    key.m_bEarlyVirtualTextureDepth = true;
+    CHECK_FALSE(key == opaque);
+    key = opaque;
+    key.m_bBlendEnabled = true;
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, false, true));
+    key = opaque;
+    key.m_bDepthEnabled = false;
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, false, true));
+    key = opaque;
+    key.m_bDepthWriteEnabled = false;
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, false, true));
+    key.m_DepthFunc = D3D12_COMPARISON_FUNC_EQUAL;
+    CHECK(CanUseEarlyVirtualTextureDepth(key, false, true));
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, true, true));
+    key = opaque;
+    key.m_bVirtualTexture = false;
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, false, true));
+    key = opaque;
+    key.m_bTextured = false;
+    CHECK_FALSE(CanUseEarlyVirtualTextureDepth(key, false, true));
+}

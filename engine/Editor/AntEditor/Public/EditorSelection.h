@@ -16,6 +16,8 @@ namespace Ant::Editor
     {
     public:
         void SetSelectedActor(Ant::Scene::ActorHandle handle) noexcept;
+        void SetSelectedActors(Ant::Scene::ActorHandle primary,
+                               std::vector<Ant::Scene::ActorHandle> additional) noexcept;
         void ToggleSelectedActor(Ant::Scene::ActorHandle handle);
         [[nodiscard]] std::span<const Ant::Scene::ActorHandle> GetAdditionalActors() const noexcept;
         void Clear() noexcept;

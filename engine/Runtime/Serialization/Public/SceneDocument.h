@@ -72,5 +72,8 @@ namespace Ant::Serialization
         bool m_bRequiresV2Save = false;
         SerializationDiagnostics m_Diagnostics;
         SceneRecordSource m_Source;
+        // An exact v1 sidecar binding list already incorporated into this scene.
+        // Empty for newly authored scenes and old scenes awaiting migration.
+        std::string m_LegacyGameplayBindingDigest;
     };
 }

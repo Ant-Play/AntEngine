@@ -27,6 +27,8 @@ namespace Ant::Application
     public:
         virtual ~IEngineLoopListener() = default;
         virtual Ant::Status OnInit(EngineLoop&) { return Ant::Status::Success(); }
+        // Lets a windowed listener wait for a frame before the real delta and input are sampled.
+        virtual void OnBeforeTick(EngineLoop&) {}
         virtual Ant::Status Tick(EngineLoop&, double) { return Ant::Status::Success(); }
         virtual void OnExit(EngineLoop&) {}
         virtual NativeWindowMessageResult OnRawWindowMessage(
@@ -73,6 +75,7 @@ namespace Ant::Application
 
         void RequestExit() noexcept;
         bool IsExitRequested() const noexcept;
+        void PumpPendingMessages();
         IWindow* GetMainWindow() const noexcept;
         [[nodiscard]] CloseRequestResult RequestClose(CloseReason reason);
         [[nodiscard]] CloseResolutionStatus ResolveDeferredClose(

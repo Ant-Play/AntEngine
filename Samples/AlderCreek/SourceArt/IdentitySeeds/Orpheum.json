@@ -1,0 +1,527 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:orpheum.shell",
+      "Id": "8a226e6a-92ca-4ab5-b619-ffb2389746cf",
+      "Type": "StaticMesh",
+      "File": "01___Ceramic_front_and_masonry_shell_8a226e6a-92ca-4ab5-b619-ffb2389746cf.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.crown",
+      "Id": "24c19f84-ae9b-4402-94de-324f22d7fd49",
+      "Type": "StaticMesh",
+      "File": "02___Stepped_crown_and_carved_sunbur_24c19f84-ae9b-4402-94de-324f22d7fd49.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.marquee",
+      "Id": "09bf3bbc-9b6f-4f9c-9bf7-4d85dfdf05d5",
+      "Type": "StaticMesh",
+      "File": "03___Riveted_marquee_and_soffit_09bf3bbc-9b6f-4f9c-9bf7-4d85dfdf05d5.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.lobby",
+      "Id": "ce520360-4141-4257-9e88-e84bc4680347",
+      "Type": "StaticMesh",
+      "File": "04___Ticket_island__counters_and_aud_ce520360-4141-4257-9e88-e84bc4680347.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.cases",
+      "Id": "644e71bb-0926-4e05-b441-7dac0e9a3247",
+      "Type": "StaticMesh",
+      "File": "05___Brass_poster_cases_and_illustra_644e71bb-0926-4e05-b441-7dac0e9a3247.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.service",
+      "Id": "88553d18-e71c-410b-b9a4-6782febb01dd",
+      "Type": "StaticMesh",
+      "File": "06___Alley_service_exit__grilles_and_88553d18-e71c-410b-b9a4-6782febb01dd.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.glass",
+      "Id": "7b0f724d-f7e4-4247-b772-7ece26711387",
+      "Type": "StaticMesh",
+      "File": "07___Brass_lobby_fanlights_and_sidel_7b0f724d-f7e4-4247-b772-7ece26711387.antmesh"
+    },
+    {
+      "Key": "material:alder.material.admission.manila.stock",
+      "Id": "8c5a1491-4be3-492d-9896-6a155f33bf85",
+      "Type": "Material",
+      "File": "Admission_Manila_stock_8c5a1491-4be3-492d-9896-6a155f33bf85.antmat"
+    },
+    {
+      "Key": "material:alder.material.admission.light.cream",
+      "Id": "84d480bf-7dc5-4725-9fba-41c230556c61",
+      "Type": "Material",
+      "File": "Admission_light_cream_84d480bf-7dc5-4725-9fba-41c230556c61.antmat"
+    },
+    {
+      "Key": "material:alder.material.amber.lamp.filament",
+      "Id": "847475b0-e18e-4b5b-9f73-286859adddba",
+      "Type": "Material",
+      "File": "Amber_lamp_filament_847475b0-e18e-4b5b-9f73-286859adddba.antmat"
+    },
+    {
+      "Key": "material:alder.material.block.print.ticket.ink",
+      "Id": "48db7280-ee92-4708-85dd-c88acdd184a7",
+      "Type": "Material",
+      "File": "Block_print_ticket_ink_48db7280-ee92-4708-85dd-c88acdd184a7.antmat"
+    },
+    {
+      "Key": "material:alder.material.bottle.green.enamel",
+      "Id": "60b521be-33d8-4410-b2d1-1af8b46ec193",
+      "Type": "Material",
+      "File": "Bottle_green_enamel_60b521be-33d8-4410-b2d1-1af8b46ec193.antmat"
+    },
+    {
+      "Key": "mesh:orpheum.ticket",
+      "Id": "9a3a07fa-1426-4e4a-bce2-362eae484151",
+      "Type": "StaticMesh",
+      "File": "Box_office_brass_lettering_9a3a07fa-1426-4e4a-bce2-362eae484151.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.brushed.champagne.brass",
+      "Id": "62397185-132a-4fa2-8435-6ec6e43cdb8b",
+      "Type": "Texture",
+      "File": "Brushed_champagne_brass_ORM_62397185-132a-4fa2-8435-6ec6e43cdb8b.anttex"
+    },
+    {
+      "Key": "material:alder.material.brushed.champagne.brass",
+      "Id": "e1315b25-f1f5-4692-9946-18cf7e1e9928",
+      "Type": "Material",
+      "File": "Brushed_champagne_brass_e1315b25-f1f5-4692-9946-18cf7e1e9928.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.fired.foothill.brick",
+      "Id": "9a6caeaf-b021-461f-ae5d-c77789cf5a79",
+      "Type": "Texture",
+      "File": "Fired_foothill_brick_ORM_9a6caeaf-b021-461f-ae5d-c77789cf5a79.anttex"
+    },
+    {
+      "Key": "material:alder.material.fired.foothill.brick",
+      "Id": "adfcf8a6-bfc3-4490-b253-b4581526a573",
+      "Type": "Material",
+      "File": "Fired_foothill_brick_adfcf8a6-bfc3-4490-b253-b4581526a573.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.honed.lobby.terrazzo",
+      "Id": "429e743c-688b-4558-8447-f5aeaeb016e4",
+      "Type": "Texture",
+      "File": "Honed_lobby_terrazzo_ORM_429e743c-688b-4558-8447-f5aeaeb016e4.anttex"
+    },
+    {
+      "Key": "material:alder.material.honed.lobby.terrazzo",
+      "Id": "d4635d3d-47a8-462c-9e70-4a1856cfeb06",
+      "Type": "Material",
+      "File": "Honed_lobby_terrazzo_d4635d3d-47a8-462c-9e70-4a1856cfeb06.antmat"
+    },
+    {
+      "Key": "material:alder.material.ivory.faience.with.mortar",
+      "Id": "12b8f4dc-1c99-48a5-a9e7-ce4636ec81ae",
+      "Type": "Material",
+      "File": "Ivory_faience_with_mortar_12b8f4dc-1c99-48a5-a9e7-ce4636ec81ae.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.ivory.faience.with.mortar",
+      "Id": "e4189ca0-b7f4-49bd-a4c3-e7f7cefae19a",
+      "Type": "Texture",
+      "File": "Ivory_faience_with_mortar_ORM_e4189ca0-b7f4-49bd-a4c3-e7f7cefae19a.anttex"
+    },
+    {
+      "Key": "material:alder.material.letter.board.ink",
+      "Id": "73a6b6fe-79f7-41eb-90f3-e4e804640f75",
+      "Type": "Material",
+      "File": "Letter_board_ink_73a6b6fe-79f7-41eb-90f3-e4e804640f75.antmat"
+    },
+    {
+      "Key": "material:alder.material.longwaywest",
+      "Id": "3d22f230-9ec8-4986-942f-85edcdc9a95c",
+      "Type": "Material",
+      "File": "LongWayWest_3d22f230-9ec8-4986-942f-85edcdc9a95c.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder.illustration.LongWayWest",
+      "Id": "50741297-84ae-458c-a0c4-e3247480b1a8",
+      "Type": "Texture",
+      "File": "LongWayWest_50741297-84ae-458c-a0c4-e3247480b1a8.anttex"
+    },
+    {
+      "Key": "mesh:orpheum.poster.matinee",
+      "Id": "9f2a013a-7a41-4b24-9efd-eb5d2b05cb9e",
+      "Type": "StaticMesh",
+      "File": "MATINEE_poster_type_9f2a013a-7a41-4b24-9efd-eb5d2b05cb9e.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.bill.secondary",
+      "Id": "6a03ecf3-8c86-47b3-8379-1048f6420b22",
+      "Type": "StaticMesh",
+      "File": "Marquee_lower_line_6a03ecf3-8c86-47b3-8379-1048f6420b22.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.bill.primary",
+      "Id": "3d7e5792-3539-4b7d-ad9e-cfffe738a3f6",
+      "Type": "StaticMesh",
+      "File": "Marquee_upper_line_3d7e5792-3539-4b7d-ad9e-cfffe738a3f6.antmesh"
+    },
+    {
+      "Key": "material:alder.material.merlot.auditorium.velvet",
+      "Id": "0bad3166-6d80-4a8d-9b4c-8b68368f6f5b",
+      "Type": "Material",
+      "File": "Merlot_auditorium_velvet_0bad3166-6d80-4a8d-9b4c-8b68368f6f5b.antmat"
+    },
+    {
+      "Key": "material:alder.material.midnight.blue.poster",
+      "Id": "0472f616-42e7-424d-8381-80d3d905d0a7",
+      "Type": "Material",
+      "File": "Midnight_blue_poster_0472f616-42e7-424d-8381-80d3d905d0a7.antmat"
+    },
+    {
+      "Key": "mesh:orpheum.theatre.case",
+      "Id": "dd1c27a9-9e28-4614-8fab-4ca92d195cc4",
+      "Type": "StaticMesh",
+      "File": "Night_train___coin_theatre_dd1c27a9-9e28-4614-8fab-4ca92d195cc4.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.theatre.rail",
+      "Id": "518a79e8-b018-4ce4-a32c-94b90e93abf3",
+      "Type": "StaticMesh",
+      "File": "Night_train___locomotive_and_coach_518a79e8-b018-4ce4-a32c-94b90e93abf3.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.theatre.moon",
+      "Id": "07337108-7ccf-4a04-9bc3-a55f093e05ac",
+      "Type": "StaticMesh",
+      "File": "Night_train___moonrise_07337108-7ccf-4a04-9bc3-a55f093e05ac.antmesh"
+    },
+    {
+      "Key": "mesh:orpheum.theatre.flock",
+      "Id": "2fc2e1ec-0da1-4fc2-a63a-9051f2194912",
+      "Type": "StaticMesh",
+      "File": "Night_train___swifts_2fc2e1ec-0da1-4fc2-a63a-9051f2194912.antmesh"
+    },
+    {
+      "Key": "material:alder.material.night.train.alpenglow",
+      "Id": "aaf46183-21fb-4ef5-8f44-98979c15ad0d",
+      "Type": "Material",
+      "File": "Night_train_alpenglow_aaf46183-21fb-4ef5-8f44-98979c15ad0d.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.apricot",
+      "Id": "fbf27349-10c9-4515-89b2-7b8ef4f27e10",
+      "Type": "Material",
+      "File": "Night_train_apricot_fbf27349-10c9-4515-89b2-7b8ef4f27e10.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.carving",
+      "Id": "3fd0df97-6877-4a8e-a747-cae56a3a5a0d",
+      "Type": "Material",
+      "File": "Night_train_carving_3fd0df97-6877-4a8e-a747-cae56a3a5a0d.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.coal",
+      "Id": "29dfa8f8-e870-4eb4-a697-e8e2200354d8",
+      "Type": "Material",
+      "File": "Night_train_coal_29dfa8f8-e870-4eb4-a697-e8e2200354d8.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.embankment",
+      "Id": "c9717f30-b7c6-4136-ba42-a6289837dcfc",
+      "Type": "Material",
+      "File": "Night_train_embankment_c9717f30-b7c6-4136-ba42-a6289837dcfc.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.illuminated.panes",
+      "Id": "1d774c35-46e1-40e0-8570-07a428891af2",
+      "Type": "Material",
+      "File": "Night_train_illuminated_panes_1d774c35-46e1-40e0-8570-07a428891af2.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.moon",
+      "Id": "1a6568aa-b8e3-43ce-8b2d-70884f5d5e19",
+      "Type": "Material",
+      "File": "Night_train_moon_1a6568aa-b8e3-43ce-8b2d-70884f5d5e19.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.peaks",
+      "Id": "726f83dc-d013-4f8c-aa31-f9f91e0cc99e",
+      "Type": "Material",
+      "File": "Night_train_peaks_726f83dc-d013-4f8c-aa31-f9f91e0cc99e.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.ruby",
+      "Id": "af94b975-1d84-444f-aaea-b38f61849bf1",
+      "Type": "Material",
+      "File": "Night_train_ruby_af94b975-1d84-444f-aaea-b38f61849bf1.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.sky",
+      "Id": "a1e1f8cd-7175-4c12-8ea8-c502c744b0b0",
+      "Type": "Material",
+      "File": "Night_train_sky_a1e1f8cd-7175-4c12-8ea8-c502c744b0b0.antmat"
+    },
+    {
+      "Key": "material:alder.material.night.train.steam",
+      "Id": "d2a9d47e-4b0a-489f-89cf-c149e71b2e1d",
+      "Type": "Material",
+      "File": "Night_train_steam_d2a9d47e-4b0a-489f-89cf-c149e71b2e1d.antmat"
+    },
+    {
+      "Key": "mesh:orpheum.name",
+      "Id": "6ad5051e-0793-4064-8559-9c899df2142f",
+      "Type": "StaticMesh",
+      "File": "Orpheum_channel_letters_6ad5051e-0793-4064-8559-9c899df2142f.antmesh"
+    },
+    {
+      "Key": "material:alder.material.oxide.red.lacquer",
+      "Id": "8e700f85-4d5d-435c-a5b4-87e0f5d83ac8",
+      "Type": "Material",
+      "File": "Oxide_red_lacquer_8e700f85-4d5d-435c-a5b4-87e0f5d83ac8.antmat"
+    },
+    {
+      "Key": "material:alder.material.pale.green.plate.glass",
+      "Id": "8bf092cd-4c8d-43f0-9463-bba8a09eb9a1",
+      "Type": "Material",
+      "File": "Pale_green_plate_glass_8bf092cd-4c8d-43f0-9463-bba8a09eb9a1.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.pale.green.plate.glass",
+      "Id": "a544cb50-415d-4b2e-9e99-d862f63859f3",
+      "Type": "Texture",
+      "File": "Pale_green_plate_glass_ORM_a544cb50-415d-4b2e-9e99-d862f63859f3.anttex"
+    },
+    {
+      "Key": "material:alder.material.patinated.bronze",
+      "Id": "77fb3720-9380-4d97-a68e-7cda214f8374",
+      "Type": "Material",
+      "File": "Patinated_bronze_77fb3720-9380-4d97-a68e-7cda214f8374.antmat"
+    },
+    {
+      "Key": "material:promenade.orpheum.aged.brass",
+      "Id": "64984a6f-dcc0-4559-acde-b1de0fb695d8",
+      "Type": "Material",
+      "File": "Promenade_aged_brass_64984a6f-dcc0-4559-acde-b1de0fb695d8.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.orpheum.aged.brass",
+      "Id": "b7d2cdbb-e026-4f6c-bec7-1adc783a6705",
+      "Type": "Texture",
+      "File": "Promenade_aged_brass_ORM_b7d2cdbb-e026-4f6c-bec7-1adc783a6705.anttex"
+    },
+    {
+      "Key": "material:promenade.orpheum.blackened.metal",
+      "Id": "5286434c-0017-42cb-9845-2731d0fc31ab",
+      "Type": "Material",
+      "File": "Promenade_blackened_metal_5286434c-0017-42cb-9845-2731d0fc31ab.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.orpheum.blackened.metal",
+      "Id": "a474790d-829a-42c3-bc46-5d1de0cb0f5d",
+      "Type": "Texture",
+      "File": "Promenade_blackened_metal_ORM_a474790d-829a-42c3-bc46-5d1de0cb0f5d.anttex"
+    },
+    {
+      "Key": "material:promenade.orpheum.oat.enamel",
+      "Id": "5910e930-3b8b-416a-968c-ced4b6f6b978",
+      "Type": "Material",
+      "File": "Promenade_oat_enamel_5910e930-3b8b-416a-968c-ced4b6f6b978.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.orpheum.oat.enamel",
+      "Id": "fa0eed80-4c88-454a-8c5d-7406876e0714",
+      "Type": "Texture",
+      "File": "Promenade_oat_enamel_ORM_fa0eed80-4c88-454a-8c5d-7406876e0714.anttex"
+    },
+    {
+      "Key": "material:promenade.orpheum.opal.diffuser",
+      "Id": "fbd35a52-ac88-412a-955a-3fccdf9b38db",
+      "Type": "Material",
+      "File": "Promenade_opal_diffuser_fbd35a52-ac88-412a-955a-3fccdf9b38db.antmat"
+    },
+    {
+      "Key": "texture:srgb:promenade.letterpress.orpheum",
+      "Id": "d28c8043-4f94-4a17-afac-2bcc209d3f9a",
+      "Type": "Texture",
+      "File": "Promenade_orpheum_printing_d28c8043-4f94-4a17-afac-2bcc209d3f9a.anttex"
+    },
+    {
+      "Key": "material:promenade.orpheum.screen.print",
+      "Id": "2a801d4f-4d2b-4fa0-bba6-b5320cbb5eb1",
+      "Type": "Material",
+      "File": "Promenade_screen_print_2a801d4f-4d2b-4fa0-bba6-b5320cbb5eb1.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.orpheum.teal.enamel",
+      "Id": "7c22112a-c1da-4b8c-aea6-463b09055b91",
+      "Type": "Texture",
+      "File": "Promenade_teal_enamel_ORM_7c22112a-c1da-4b8c-aea6-463b09055b91.anttex"
+    },
+    {
+      "Key": "material:promenade.orpheum.teal.enamel",
+      "Id": "fbf2ea89-2ff0-4083-90b7-de8f0dc27aee",
+      "Type": "Material",
+      "File": "Promenade_teal_enamel_fbf2ea89-2ff0-4083-90b7-de8f0dc27aee.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.tea.rose.lobby.plaster",
+      "Id": "f7f6d5a2-24ac-44e2-8e8e-4cec209b33a4",
+      "Type": "Texture",
+      "File": "Tea_rose_lobby_plaster_ORM_f7f6d5a2-24ac-44e2-8e8e-4cec209b33a4.anttex"
+    },
+    {
+      "Key": "material:alder.material.tea.rose.lobby.plaster",
+      "Id": "b5674dc1-969d-4a37-8c21-ac08cf93218f",
+      "Type": "Material",
+      "File": "Tea_rose_lobby_plaster_b5674dc1-969d-4a37-8c21-ac08cf93218f.antmat"
+    },
+    {
+      "Key": "material:alder.material.ticket.office.lacquer",
+      "Id": "6a9e82dd-1fc7-4c2a-b1a7-7ba548ad1678",
+      "Type": "Material",
+      "File": "Ticket_office_lacquer_6a9e82dd-1fc7-4c2a-b1a7-7ba548ad1678.antmat"
+    },
+    {
+      "Key": "mesh:orpheum.poster.westward",
+      "Id": "01592a6c-7086-4ad1-90e9-2ee051597f5e",
+      "Type": "StaticMesh",
+      "File": "WESTWARD_poster_type_01592a6c-7086-4ad1-90e9-2ee051597f5e.antmesh"
+    },
+    {
+      "Key": "material:alder.material.warm.marquee.opal",
+      "Id": "441cee80-d98f-4d89-a9f8-7397f2761e60",
+      "Type": "Material",
+      "File": "Warm_marquee_opal_441cee80-d98f-4d89-a9f8-7397f2761e60.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brick-color",
+      "Id": "6485e568-0707-4b3a-b0ce-0fed6b7f3e52",
+      "Type": "Texture",
+      "File": "brick-color_6485e568-0707-4b3a-b0ce-0fed6b7f3e52.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brick-normal",
+      "Id": "b2286911-ff16-46e2-9223-4dac2454d78c",
+      "Type": "Texture",
+      "File": "brick-normal_b2286911-ff16-46e2-9223-4dac2454d78c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brushed-color",
+      "Id": "2e7409e0-6135-490b-b8da-add22019b681",
+      "Type": "Texture",
+      "File": "brushed-color_2e7409e0-6135-490b-b8da-add22019b681.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brushed-normal",
+      "Id": "953ad154-3907-411b-898e-1f8b6e933dc6",
+      "Type": "Texture",
+      "File": "brushed-normal_953ad154-3907-411b-898e-1f8b6e933dc6.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.ceramic-31-1024-Albedo",
+      "Id": "8a90b6bf-cf2e-43d4-880f-211d5fcb2b35",
+      "Type": "Texture",
+      "File": "ceramic-31-1024-Albedo_8a90b6bf-cf2e-43d4-880f-211d5fcb2b35.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.ceramic-31-1024-Normal",
+      "Id": "ecd4c36b-f4ce-4193-81c9-b0a905e582dc",
+      "Type": "Texture",
+      "File": "ceramic-31-1024-Normal_ecd4c36b-f4ce-4193-81c9-b0a905e582dc.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.plaster-color",
+      "Id": "45d65da6-c822-43f6-8e2b-eb2e0c4f62c4",
+      "Type": "Texture",
+      "File": "plaster-color_45d65da6-c822-43f6-8e2b-eb2e0c4f62c4.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.plaster-normal",
+      "Id": "27026a87-affa-430c-a3e6-5a0d48bf67f6",
+      "Type": "Texture",
+      "File": "plaster-normal_27026a87-affa-430c-a3e6-5a0d48bf67f6.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-brass-color",
+      "Id": "caa59eb8-e91a-41d1-b3a9-6675b7fc5679",
+      "Type": "Texture",
+      "File": "silver_walk-brass-color_caa59eb8-e91a-41d1-b3a9-6675b7fc5679.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-brass-normal",
+      "Id": "61b142ae-2f84-47e6-b4e1-145dd02dae44",
+      "Type": "Texture",
+      "File": "silver_walk-brass-normal_61b142ae-2f84-47e6-b4e1-145dd02dae44.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-iron-color",
+      "Id": "6e010a43-b4e2-4149-a76c-31a68141ebf2",
+      "Type": "Texture",
+      "File": "silver_walk-iron-color_6e010a43-b4e2-4149-a76c-31a68141ebf2.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-iron-normal",
+      "Id": "0a2fe004-8eeb-4f7b-bda1-336469399e0f",
+      "Type": "Texture",
+      "File": "silver_walk-iron-normal_0a2fe004-8eeb-4f7b-bda1-336469399e0f.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-paint-color",
+      "Id": "48a6108f-f82f-4c9e-b6aa-a4aafe8c2498",
+      "Type": "Texture",
+      "File": "silver_walk-paint-color_48a6108f-f82f-4c9e-b6aa-a4aafe8c2498.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-paint-normal",
+      "Id": "93cfe8e9-053e-43bd-a5f1-4ce3100b235e",
+      "Type": "Texture",
+      "File": "silver_walk-paint-normal_93cfe8e9-053e-43bd-a5f1-4ce3100b235e.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-window-color",
+      "Id": "b0524002-ed50-49d3-af61-0602dfdf5fd9",
+      "Type": "Texture",
+      "File": "silver_walk-window-color_b0524002-ed50-49d3-af61-0602dfdf5fd9.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-window-normal",
+      "Id": "b57b534b-30f3-4cae-84e7-0409563657e9",
+      "Type": "Texture",
+      "File": "silver_walk-window-normal_b57b534b-30f3-4cae-84e7-0409563657e9.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.terrazzo-color",
+      "Id": "444e078c-325a-429c-a55a-3e02d41f6e04",
+      "Type": "Texture",
+      "File": "terrazzo-color_444e078c-325a-429c-a55a-3e02d41f6e04.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.terrazzo-normal",
+      "Id": "95134f37-2958-4e1e-9a8c-1424be80d650",
+      "Type": "Texture",
+      "File": "terrazzo-normal_95134f37-2958-4e1e-9a8c-1424be80d650.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.brick-93-2048-Albedo",
+      "Id": "1856dabe-cb86-4eb1-9509-5e644fb05767",
+      "Type": "Texture",
+      "File": "brick-93-2048-Albedo_1856dabe-cb86-4eb1-9509-5e644fb05767.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.brick-93-2048-Normal",
+      "Id": "12b0f9fe-4677-4734-b150-0fb1c5c2ae42",
+      "Type": "Texture",
+      "File": "brick-93-2048-Normal_12b0f9fe-4677-4734-b150-0fb1c5c2ae42.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.terrazzo-28-1024-Albedo",
+      "Id": "12502ab1-570a-4397-961f-7d41ff5b9954",
+      "Type": "Texture",
+      "File": "terrazzo-28-1024-Albedo_12502ab1-570a-4397-961f-7d41ff5b9954.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.terrazzo-28-1024-Normal",
+      "Id": "2703a3bf-7f16-47c1-87b3-d2d477a9166c",
+      "Type": "Texture",
+      "File": "terrazzo-28-1024-Normal_2703a3bf-7f16-47c1-87b3-d2d477a9166c.anttex"
+    }
+  ]
+}

@@ -2,6 +2,8 @@
 
 #include "Actor.h"
 #include "EditorContext.h"
+#include "HeightfieldColliderComponent.h"
+#include "SkyLightComponent.h"
 #include "StaticMeshComponent.h"
 
 namespace Ant::Editor
@@ -24,10 +26,10 @@ namespace Ant::Editor
         using namespace Ant::Asset;
         using namespace Ant::Serialization;
 
-        class BindRenderAssets final : public ISceneStagingEnrichment
+        class BindSceneAssets final : public ISceneStagingEnrichment
         {
           public:
-            explicit BindRenderAssets(std::span<const AssetAcquisitionRecord> assets)
+            explicit BindSceneAssets(std::span<const AssetAcquisitionRecord> assets)
                 : m_Assets(assets)
             {
             }
@@ -42,9 +44,36 @@ namespace Ant::Editor
                     if (!result.IsResolved() || !result.m_Component ||
                         !result.m_Component->GetOwner())
                         continue;
-                    auto* mesh = dynamic_cast<Ant::Scene::StaticMeshComponent*>(
-                        world.ResolveComponent(result.m_Component->GetOwner()->GetHandle(),
-                                               result.m_Component->GetHandle()));
+                    auto* component = world.ResolveComponent(result.m_Component->GetOwner()->GetHandle(),
+                                                             result.m_Component->GetHandle());
+                    if (auto* sky = dynamic_cast<Ant::Scene::SkyLightComponent*>(component))
+                    {
+                        const auto& reference = sky->GetEnvironmentReference();
+                        const auto handle = Find(reference, AssetType::Texture);
+                        if (reference.IsValid() && !handle.IsValid())
+                        {
+                            SceneOperationFailure failure(SceneOperationStatus::ResolvedValidationFailed);
+                            failure.m_Diagnostics.AddError("sky environment texture is missing from the prepared asset dependencies");
+                            return Result::Failure(std::move(failure));
+                        }
+                        sky->SetLoadedEnvironmentHandle(handle);
+                        continue;
+                    }
+                    if (auto* collider = dynamic_cast<Ant::Scene::HeightfieldColliderComponent*>(component))
+                    {
+                        const auto& reference = collider->GetHeightfieldReference();
+                        const auto handle = Find(reference, AssetType::Heightfield);
+                        if (reference.IsValid() && !handle.IsValid())
+                        {
+                            SceneOperationFailure failure(SceneOperationStatus::ResolvedValidationFailed);
+                            failure.m_Diagnostics.AddError(
+                                "heightfield is missing from the prepared asset dependencies");
+                            return Result::Failure(std::move(failure));
+                        }
+                        collider->SetLoadedHeightfieldHandle(handle);
+                        continue;
+                    }
+                    auto* mesh = dynamic_cast<Ant::Scene::StaticMeshComponent*>(component);
                     if (!mesh)
                         continue;
                     const auto meshHandle =
@@ -95,7 +124,7 @@ namespace Ant::Editor
         auto staged = Ant::Serialization::InstantiateSceneDocument(std::move(document), services);
         if (!staged)
             return Result::Failure(DescribeSceneFailure(staged.GetError()));
-        BindRenderAssets enrichment(dependencies);
+        BindSceneAssets enrichment(dependencies);
         auto enriched = staged.GetValue().Enrich(enrichment);
         if (!enriched)
             return Result::Failure(DescribeSceneFailure(enriched.GetError()));

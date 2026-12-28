@@ -1,0 +1,10 @@
+Content/Imported/
+Intermediate/
+Saved/
+PlayerData/
+
+# Downloaded from the release pinned in Dependencies.json by Setup.bat.
+/SourceArt/**/*.blend
+/SourceArt/Published/*.glb.gz
+/SourceArt/Environment/Dome.anttex
+/Content/Environment/ValleySky.anttex

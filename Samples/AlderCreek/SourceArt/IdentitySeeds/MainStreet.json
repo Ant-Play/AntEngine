@@ -1,0 +1,2609 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.aged.copper.coping",
+      "Id": "20616733-fb3e-4a17-b9cd-f4b2fbef13f3",
+      "Type": "Material",
+      "File": "Aged_copper_coping_20616733-fb3e-4a17-b9cd-f4b2fbef13f3.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.aged.copper.coping",
+      "Id": "0c2ce40b-ca5e-4f20-9f9c-fb0d02c88ae0",
+      "Type": "Texture",
+      "File": "Aged_copper_coping_ORM_0c2ce40b-ca5e-4f20-9f9c-fb0d02c88ae0.anttex"
+    },
+    {
+      "Key": "material:alder.material.aged.utility.poles",
+      "Id": "4088b459-f1e6-44b8-b566-806abd7fce7c",
+      "Type": "Material",
+      "File": "Aged_utility_poles_4088b459-f1e6-44b8-b566-806abd7fce7c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.aged.utility.poles",
+      "Id": "0fc2a557-f92f-4542-a9d6-07df9f134066",
+      "Type": "Texture",
+      "File": "Aged_utility_poles_ORM_0fc2a557-f92f-4542-a9d6-07df9f134066.anttex"
+    },
+    {
+      "Key": "material:alder.material.amber.flasher.lens",
+      "Id": "d7a43372-2053-4126-bbb5-5b590454d155",
+      "Type": "Material",
+      "File": "Amber_flasher_lens_d7a43372-2053-4126-bbb5-5b590454d155.antmat"
+    },
+    {
+      "Key": "material:alder.material.amber.milkglass",
+      "Id": "60114b53-e5ed-4c27-baef-95a0e0c21f5d",
+      "Type": "Material",
+      "File": "Amber_milkglass_60114b53-e5ed-4c27-baef-95a0e0c21f5d.antmat"
+    },
+    {
+      "Key": "material:alder.material.anther",
+      "Id": "d9ce6e17-fa21-4458-9912-76dbe96aa5b5",
+      "Type": "Material",
+      "File": "Anther_d9ce6e17-fa21-4458-9912-76dbe96aa5b5.antmat"
+    },
+    {
+      "Key": "material:alder.material.awning.brackets",
+      "Id": "66722468-32cd-4e2d-a627-16302dfe636c",
+      "Type": "Material",
+      "File": "Awning_brackets_66722468-32cd-4e2d-a627-16302dfe636c.antmat"
+    },
+    {
+      "Key": "material:alder.material.awning.claret",
+      "Id": "e830cb63-c79a-4cec-920e-45f2b822a413",
+      "Type": "Material",
+      "File": "Awning_claret_e830cb63-c79a-4cec-920e-45f2b822a413.antmat"
+    },
+    {
+      "Key": "material:alder.material.baked.lacquer.butter",
+      "Id": "213cc52b-f3b5-4ec9-a59e-ca9a6f651fd9",
+      "Type": "Material",
+      "File": "Baked_lacquer_butter_213cc52b-f3b5-4ec9-a59e-ca9a6f651fd9.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.baked.lacquer.butter",
+      "Id": "69cc8612-0a0c-4cd6-85ce-60394f49585b",
+      "Type": "Texture",
+      "File": "Baked_lacquer_butter_ORM_69cc8612-0a0c-4cd6-85ce-60394f49585b.anttex"
+    },
+    {
+      "Key": "material:alder.material.baked.lacquer.delivery",
+      "Id": "663ba145-4cec-4a44-af2d-7885f6e0cfe0",
+      "Type": "Material",
+      "File": "Baked_lacquer_delivery_663ba145-4cec-4a44-af2d-7885f6e0cfe0.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.baked.lacquer.delivery",
+      "Id": "09bb739d-2680-463b-bf33-b37a18b60b78",
+      "Type": "Texture",
+      "File": "Baked_lacquer_delivery_ORM_09bb739d-2680-463b-bf33-b37a18b60b78.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.baked.lacquer.harbor",
+      "Id": "cd496d98-a1dc-453e-809a-4b214fa1cc21",
+      "Type": "Texture",
+      "File": "Baked_lacquer_harbor_ORM_cd496d98-a1dc-453e-809a-4b214fa1cc21.anttex"
+    },
+    {
+      "Key": "material:alder.material.baked.lacquer.harbor",
+      "Id": "e311be43-30cd-4d44-9cc3-d1b7a0dc12d1",
+      "Type": "Material",
+      "File": "Baked_lacquer_harbor_e311be43-30cd-4d44-9cc3-d1b7a0dc12d1.antmat"
+    },
+    {
+      "Key": "material:alder.material.baked.lacquer.merlot",
+      "Id": "5baaef0b-36f2-4be9-9d1e-cdd4eab26732",
+      "Type": "Material",
+      "File": "Baked_lacquer_merlot_5baaef0b-36f2-4be9-9d1e-cdd4eab26732.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.baked.lacquer.merlot",
+      "Id": "646f8401-d39a-41da-a1d8-754daaa3a207",
+      "Type": "Texture",
+      "File": "Baked_lacquer_merlot_ORM_646f8401-d39a-41da-a1d8-754daaa3a207.anttex"
+    },
+    {
+      "Key": "material:alder.material.baked.lacquer.pear",
+      "Id": "7df222f6-11d2-477e-91c8-db170c363cf6",
+      "Type": "Material",
+      "File": "Baked_lacquer_pear_7df222f6-11d2-477e-91c8-db170c363cf6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.baked.lacquer.pear",
+      "Id": "a8ab842a-07b6-4bee-9af8-b827d6d31ebc",
+      "Type": "Texture",
+      "File": "Baked_lacquer_pear_ORM_a8ab842a-07b6-4bee-9af8-b827d6d31ebc.anttex"
+    },
+    {
+      "Key": "material:alder.material.barn.lettering",
+      "Id": "50e211c1-9836-4a65-bdec-5e731fdf2cc9",
+      "Type": "Material",
+      "File": "Barn_lettering_50e211c1-9836-4a65-bdec-5e731fdf2cc9.antmat"
+    },
+    {
+      "Key": "material:alder.material.barn.weatherboards",
+      "Id": "3469b6a5-e293-4a55-8b19-a9e1fe3d75d2",
+      "Type": "Material",
+      "File": "Barn_weatherboards_3469b6a5-e293-4a55-8b19-a9e1fe3d75d2.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.barn.weatherboards",
+      "Id": "3c09c901-3d5b-494b-b08b-ca6fe262e214",
+      "Type": "Texture",
+      "File": "Barn_weatherboards_ORM_3c09c901-3d5b-494b-b08b-ca6fe262e214.anttex"
+    },
+    {
+      "Key": "material:alder.material.binding.twine",
+      "Id": "52ab4d63-32c2-4470-941a-4bb79ded66c3",
+      "Type": "Material",
+      "File": "Binding_twine_52ab4d63-32c2-4470-941a-4bb79ded66c3.antmat"
+    },
+    {
+      "Key": "material:alder.material.black.loam",
+      "Id": "ba929328-81ae-4166-b44b-65180f01a800",
+      "Type": "Material",
+      "File": "Black_loam_ba929328-81ae-4166-b44b-65180f01a800.antmat"
+    },
+    {
+      "Key": "material:alder.material.blackened.lamp.castings",
+      "Id": "9f8e98ba-4fc3-4093-987f-8560ccdcee01",
+      "Type": "Material",
+      "File": "Blackened_lamp_castings_9f8e98ba-4fc3-4093-987f-8560ccdcee01.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.blackened.lamp.castings",
+      "Id": "4147bfe6-5e28-40c8-bc77-45627576ffa8",
+      "Type": "Texture",
+      "File": "Blackened_lamp_castings_ORM_4147bfe6-5e28-40c8-bc77-45627576ffa8.anttex"
+    },
+    {
+      "Key": "material:alder.material.cabin.carpet",
+      "Id": "c088ff25-ae88-4d5d-b38e-9e5fb99edd01",
+      "Type": "Material",
+      "File": "Cabin_carpet_c088ff25-ae88-4d5d-b38e-9e5fb99edd01.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.amber",
+      "Id": "42a992f7-9bec-4b74-bdd1-8fca16312bd5",
+      "Type": "Material",
+      "File": "Canyon_amber_42a992f7-9bec-4b74-bdd1-8fca16312bd5.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.diffuser",
+      "Id": "77fe5d0a-90c9-4722-9202-71daa74148a6",
+      "Type": "Material",
+      "File": "Canyon_diffuser_77fe5d0a-90c9-4722-9202-71daa74148a6.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.forged.spokes",
+      "Id": "c6fad284-810d-4fe7-b54a-158060e6f595",
+      "Type": "Material",
+      "File": "Canyon_forged_spokes_c6fad284-810d-4fe7-b54a-158060e6f595.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.ivory",
+      "Id": "5cec7b42-3db6-49b8-829d-05f092575061",
+      "Type": "Material",
+      "File": "Canyon_ivory_5cec7b42-3db6-49b8-829d-05f092575061.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.pinstriping",
+      "Id": "5b8e36d6-22dc-4d00-b063-476e81f3ecf3",
+      "Type": "Material",
+      "File": "Canyon_pinstriping_5b8e36d6-22dc-4d00-b063-476e81f3ecf3.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.plate.background",
+      "Id": "10c1de25-8642-4c2d-a722-704de3b44d5b",
+      "Type": "Material",
+      "File": "Canyon_plate_background_10c1de25-8642-4c2d-a722-704de3b44d5b.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.polished.nickel",
+      "Id": "cc00bee9-1fef-45e9-a5b0-70724e5b048e",
+      "Type": "Material",
+      "File": "Canyon_polished_nickel_cc00bee9-1fef-45e9-a5b0-70724e5b048e.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.rotor",
+      "Id": "f6297bd4-c0b9-460e-b23f-e417e9437e1e",
+      "Type": "Material",
+      "File": "Canyon_rotor_f6297bd4-c0b9-460e-b23f-e417e9437e1e.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.side.glass",
+      "Id": "facca48b-c3c1-47ee-8485-fc99ec319a4d",
+      "Type": "Material",
+      "File": "Canyon_side_glass_facca48b-c3c1-47ee-8485-fc99ec319a4d.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.signal.polycarbonate",
+      "Id": "b44a0cdd-5277-43b3-919f-6b6ac97cb919",
+      "Type": "Material",
+      "File": "Canyon_signal_polycarbonate_b44a0cdd-5277-43b3-919f-6b6ac97cb919.antmat"
+    },
+    {
+      "Key": "material:alder.material.canyon.windscreen",
+      "Id": "c49c7723-339c-420e-af5b-168fb948b673",
+      "Type": "Material",
+      "File": "Canyon_windscreen_c49c7723-339c-420e-af5b-168fb948b673.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.cast.iron.mullions",
+      "Id": "d7c656e6-5ac6-4400-8467-4617f5ca6324",
+      "Type": "Texture",
+      "File": "Cast_iron_mullions_ORM_d7c656e6-5ac6-4400-8467-4617f5ca6324.anttex"
+    },
+    {
+      "Key": "material:alder.material.cast.iron.mullions",
+      "Id": "cfc17313-87ad-458c-a382-0537809b87cc",
+      "Type": "Material",
+      "File": "Cast_iron_mullions_cfc17313-87ad-458c-a382-0537809b87cc.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.chestnut.upholstery",
+      "Id": "c3c5e257-1583-4a00-9eae-85eba2d74aa8",
+      "Type": "Texture",
+      "File": "Chestnut_upholstery_ORM_c3c5e257-1583-4a00-9eae-85eba2d74aa8.anttex"
+    },
+    {
+      "Key": "material:alder.material.chestnut.upholstery",
+      "Id": "f65d6537-b109-4370-b863-09a5d91f58a7",
+      "Type": "Material",
+      "File": "Chestnut_upholstery_f65d6537-b109-4370-b863-09a5d91f58a7.antmat"
+    },
+    {
+      "Key": "material:alder.material.cider.apple.0",
+      "Id": "c0ef9c38-359d-4d78-95ff-eceda2e394c6",
+      "Type": "Material",
+      "File": "Cider_apple_0_c0ef9c38-359d-4d78-95ff-eceda2e394c6.antmat"
+    },
+    {
+      "Key": "material:alder.material.cider.apple.1",
+      "Id": "38e1804a-1992-4d02-a49d-4062e9688bb8",
+      "Type": "Material",
+      "File": "Cider_apple_1_38e1804a-1992-4d02-a49d-4062e9688bb8.antmat"
+    },
+    {
+      "Key": "material:alder.material.cider.apple.2",
+      "Id": "b8299843-9d36-4228-b7dd-a48ef9749f04",
+      "Type": "Material",
+      "File": "Cider_apple_2_b8299843-9d36-4228-b7dd-a48ef9749f04.antmat"
+    },
+    {
+      "Key": "material:alder.material.cider.apple.3",
+      "Id": "3538a7d2-7a5c-4d95-8c5c-410e97d020a8",
+      "Type": "Material",
+      "File": "Cider_apple_3_3538a7d2-7a5c-4d95-8c5c-410e97d020a8.antmat"
+    },
+    {
+      "Key": "material:alder.material.claret.press.enamel",
+      "Id": "07041d99-6bca-4911-a3f9-5eef08a8bb5d",
+      "Type": "Material",
+      "File": "Claret_press_enamel_07041d99-6bca-4911-a3f9-5eef08a8bb5d.antmat"
+    },
+    {
+      "Key": "material:alder.material.coach.green.duck",
+      "Id": "f4e0d9d1-a66f-42c2-818a-657431be09aa",
+      "Type": "Material",
+      "File": "Coach_green_duck_f4e0d9d1-a66f-42c2-818a-657431be09aa.antmat"
+    },
+    {
+      "Key": "material:alder.material.coin.slot.zinc",
+      "Id": "c52041c3-dc8f-4455-8309-6c3c6249ba76",
+      "Type": "Material",
+      "File": "Coin_slot_zinc_c52041c3-dc8f-4455-8309-6c3c6249ba76.antmat"
+    },
+    {
+      "Key": "material:alder.material.county.road.ochre",
+      "Id": "6ca7dda1-16a1-4955-9751-c2fb7938c0d8",
+      "Type": "Material",
+      "File": "County_road_ochre_6ca7dda1-16a1-4955-9751-c2fb7938c0d8.antmat"
+    },
+    {
+      "Key": "material:alder.material.cream.vitreous.lettering",
+      "Id": "a1dd95e6-4dc4-4c6b-844a-3f2c619b6c45",
+      "Type": "Material",
+      "File": "Cream_vitreous_lettering_a1dd95e6-4dc4-4c6b-844a-3f2c619b6c45.antmat"
+    },
+    {
+      "Key": "material:alder.material.curved.laminated.glazing",
+      "Id": "2046dde5-71ac-4da4-9d27-3e745c074938",
+      "Type": "Material",
+      "File": "Curved_laminated_glazing_2046dde5-71ac-4da4-9d27-3e745c074938.antmat"
+    },
+    {
+      "Key": "material:alder.material.cypress.ironwork",
+      "Id": "50e123e3-e85d-488c-860b-3c5a6f8e229e",
+      "Type": "Material",
+      "File": "Cypress_ironwork_50e123e3-e85d-488c-860b-3c5a6f8e229e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.cypress.ironwork",
+      "Id": "beaa24b9-e331-42f1-bc25-04b6809787ea",
+      "Type": "Texture",
+      "File": "Cypress_ironwork_ORM_beaa24b9-e331-42f1-bc25-04b6809787ea.anttex"
+    },
+    {
+      "Key": "mesh:street.menu.heading.15",
+      "Id": "5105cefe-0fb5-42c2-9bb6-e7d31978ee70",
+      "Type": "StaticMesh",
+      "File": "Daily_chalk_special_001_5105cefe-0fb5-42c2-9bb6-e7d31978ee70.antmesh"
+    },
+    {
+      "Key": "mesh:street.menu.heading.0",
+      "Id": "a7e5f067-bda3-43e9-a6a4-a8455864683d",
+      "Type": "StaticMesh",
+      "File": "Daily_chalk_special_a7e5f067-bda3-43e9-a6a4-a8455864683d.antmesh"
+    },
+    {
+      "Key": "material:alder.material.dashboard.satin.black",
+      "Id": "313ae35b-60b0-44b1-9012-561a9758a7d0",
+      "Type": "Material",
+      "File": "Dashboard_satin_black_313ae35b-60b0-44b1-9012-561a9758a7d0.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.dashboard.satin.black",
+      "Id": "2e2c1f0f-6cd9-41ec-87f0-fab61c31c245",
+      "Type": "Texture",
+      "File": "Dashboard_satin_black_ORM_2e2c1f0f-6cd9-41ec-87f0-fab61c31c245.anttex"
+    },
+    {
+      "Key": "material:alder.material.delivery.van.cream.lettering",
+      "Id": "e0e765a3-7f64-4e86-8932-1bc0ffba1d08",
+      "Type": "Material",
+      "File": "Delivery_van_cream_lettering_e0e765a3-7f64-4e86-8932-1bc0ffba1d08.antmat"
+    },
+    {
+      "Key": "mesh:street.elevator.name",
+      "Id": "f9c00ca9-9d66-47c7-a1e6-c45df8ac1767",
+      "Type": "StaticMesh",
+      "File": "Elevator_name_f9c00ca9-9d66-47c7-a1e6-c45df8ac1767.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.letter.0",
+      "Id": "8aa0cac8-4b96-48e5-bbe9-8504b438cf36",
+      "Type": "StaticMesh",
+      "File": "Enamel_letter_D_8aa0cac8-4b96-48e5-bbe9-8504b438cf36.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.letter.3",
+      "Id": "82e72146-6949-48c3-88e5-ff84e78ad23b",
+      "Type": "StaticMesh",
+      "File": "Enamel_letter_E_82e72146-6949-48c3-88e5-ff84e78ad23b.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.letter.1",
+      "Id": "f9ec6db2-8392-4d44-a768-6c645ee4dd69",
+      "Type": "StaticMesh",
+      "File": "Enamel_letter_I_f9ec6db2-8392-4d44-a768-6c645ee4dd69.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.letter.2",
+      "Id": "3f94d42d-2f1a-4a9d-96eb-b116a9d8737e",
+      "Type": "StaticMesh",
+      "File": "Enamel_letter_N_3f94d42d-2f1a-4a9d-96eb-b116a9d8737e.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.letter.4",
+      "Id": "bce1f29e-018d-4177-a137-2331e97679e2",
+      "Type": "StaticMesh",
+      "File": "Enamel_letter_R_bce1f29e-018d-4177-a137-2331e97679e2.antmesh"
+    },
+    {
+      "Key": "material:alder.material.factory.window",
+      "Id": "f9388122-dbba-4237-9d97-8d09b7f903a0",
+      "Type": "Material",
+      "File": "Factory_window_f9388122-dbba-4237-9d97-8d09b7f903a0.antmat"
+    },
+    {
+      "Key": "material:alder.material.faded.print.on.craft.paper",
+      "Id": "2922e34b-6eba-475e-a301-e2655f2c4cda",
+      "Type": "Material",
+      "File": "Faded_print_on_craft_paper_2922e34b-6eba-475e-a301-e2655f2c4cda.antmat"
+    },
+    {
+      "Key": "mesh:street.feedmill",
+      "Id": "eb154b20-7ad2-4ee5-9353-2c3f8686abdf",
+      "Type": "StaticMesh",
+      "File": "Feed_mill_silos__head_house_and_elev_eb154b20-7ad2-4ee5-9353-2c3f8686abdf.antmesh"
+    },
+    {
+      "Key": "material:alder.material.fire.hydrant.oxide.red",
+      "Id": "cb37226a-b86d-42c3-a8ed-cc5d19fb50dc",
+      "Type": "Material",
+      "File": "Fire_hydrant_oxide_red_cb37226a-b86d-42c3-a8ed-cc5d19fb50dc.antmat"
+    },
+    {
+      "Key": "mesh:street.fittings",
+      "Id": "9d4776d2-3870-442f-8aad-8cf9430a648b",
+      "Type": "StaticMesh",
+      "File": "Fireplugs__letter_post_and_parking_m_9d4776d2-3870-442f-8aad-8cf9430a648b.antmesh"
+    },
+    {
+      "Key": "material:alder.material.flocked.weather.seal",
+      "Id": "3f3d294b-72b5-48a1-9fec-25b8da8e10af",
+      "Type": "Material",
+      "File": "Flocked_weather_seal_3f3d294b-72b5-48a1-9fec-25b8da8e10af.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.flocked.weather.seal",
+      "Id": "789c9899-4f27-4812-a1e3-6c6ffa77079c",
+      "Type": "Texture",
+      "File": "Flocked_weather_seal_ORM_789c9899-4f27-4812-a1e3-6c6ffa77079c.anttex"
+    },
+    {
+      "Key": "material:alder.material.flower.petals.0",
+      "Id": "ac59db27-b7c9-45e5-880e-97874cbe6ca8",
+      "Type": "Material",
+      "File": "Flower_petals_0_ac59db27-b7c9-45e5-880e-97874cbe6ca8.antmat"
+    },
+    {
+      "Key": "material:alder.material.flower.petals.1",
+      "Id": "99388324-2ed8-4256-9edf-275618d3f6be",
+      "Type": "Material",
+      "File": "Flower_petals_1_99388324-2ed8-4256-9edf-275618d3f6be.antmat"
+    },
+    {
+      "Key": "material:alder.material.flower.petals.2",
+      "Id": "325dc5e1-d80c-4da5-b9b1-629f3aaa0177",
+      "Type": "Material",
+      "File": "Flower_petals_2_325dc5e1-d80c-4da5-b9b1-629f3aaa0177.antmat"
+    },
+    {
+      "Key": "material:alder.material.flower.petals.3",
+      "Id": "c93ce310-6811-439f-8ec3-fe488fa17fba",
+      "Type": "Material",
+      "File": "Flower_petals_3_c93ce310-6811-439f-8ec3-fe488fa17fba.antmat"
+    },
+    {
+      "Key": "material:alder.material.flower.petals.4",
+      "Id": "469c2638-acbc-45fc-8e8f-dcb1d2e77b43",
+      "Type": "Material",
+      "File": "Flower_petals_4_469c2638-acbc-45fc-8e8f-dcb1d2e77b43.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.forest.bark",
+      "Id": "e1d3e452-6343-4410-83b6-2ba1b669195f",
+      "Type": "Texture",
+      "File": "Forest_bark_ORM_e1d3e452-6343-4410-83b6-2ba1b669195f.anttex"
+    },
+    {
+      "Key": "material:alder.material.forest.bark",
+      "Id": "d0670554-f695-4134-b992-09d7783398fc",
+      "Type": "Material",
+      "File": "Forest_bark_d0670554-f695-4134-b992-09d7783398fc.antmat"
+    },
+    {
+      "Key": "material:alder.material.fountain.pen.blue",
+      "Id": "c5cd60ce-f884-42f7-92be-c1496cc66e50",
+      "Type": "Material",
+      "File": "Fountain_pen_blue_c5cd60ce-f884-42f7-92be-c1496cc66e50.antmat"
+    },
+    {
+      "Key": "mesh:street.depot.0",
+      "Id": "3c36eaa5-38a2-41ad-b15b-9d68ac345497",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_1_3c36eaa5-38a2-41ad-b15b-9d68ac345497.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.1",
+      "Id": "a12c6dca-b6ab-4722-bec4-41b1a10209e1",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_2_a12c6dca-b6ab-4722-bec4-41b1a10209e1.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.2",
+      "Id": "54314714-a869-4b8d-ba6e-acdb849c9929",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_3_54314714-a869-4b8d-ba6e-acdb849c9929.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.3",
+      "Id": "d3b1c94c-b6ef-48f3-9eda-5c0b4657c752",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_4_d3b1c94c-b6ef-48f3-9eda-5c0b4657c752.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.4",
+      "Id": "48058a3d-4add-48c5-94f4-cdd1dd0c504d",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_5_48058a3d-4add-48c5-94f4-cdd1dd0c504d.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.5",
+      "Id": "79b5af72-5cef-4239-8668-1c6a8d57f6cc",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_6_79b5af72-5cef-4239-8668-1c6a8d57f6cc.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.6",
+      "Id": "690b8995-ab7a-43a5-8e5b-8d80a3acf371",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_7_690b8995-ab7a-43a5-8e5b-8d80a3acf371.antmesh"
+    },
+    {
+      "Key": "mesh:street.depot.7",
+      "Id": "90ee11b4-0d7d-4fd1-b8b2-18e8377c8b75",
+      "Type": "StaticMesh",
+      "File": "Gabled_rail_workshops_8_90ee11b4-0d7d-4fd1-b8b2-18e8377c8b75.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.galvanized.roof.seams",
+      "Id": "518b455d-38b3-4bcd-8580-ec5d8de05b2f",
+      "Type": "Texture",
+      "File": "Galvanized_roof_seams_ORM_518b455d-38b3-4bcd-8580-ec5d8de05b2f.anttex"
+    },
+    {
+      "Key": "material:alder.material.galvanized.roof.seams",
+      "Id": "c808d6af-6cc6-4e9e-8ffe-4bb6dd757449",
+      "Type": "Material",
+      "File": "Galvanized_roof_seams_c808d6af-6cc6-4e9e-8ffe-4bb6dd757449.antmat"
+    },
+    {
+      "Key": "material:alder.material.gauge.lettering",
+      "Id": "2b323a91-16da-429c-979d-6a324e6ac067",
+      "Type": "Material",
+      "File": "Gauge_lettering_2b323a91-16da-429c-979d-6a324e6ac067.antmat"
+    },
+    {
+      "Key": "mesh:street.bakery.window.2",
+      "Id": "7a5fb38f-5f55-4c55-8733-6fe1ae495664",
+      "Type": "StaticMesh",
+      "File": "Gilded_shop_window_001_7a5fb38f-5f55-4c55-8733-6fe1ae495664.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.window.0",
+      "Id": "9ce4987d-2054-49a5-8a6d-f6077522aeb5",
+      "Type": "StaticMesh",
+      "File": "Gilded_shop_window_9ce4987d-2054-49a5-8a6d-f6077522aeb5.antmesh"
+    },
+    {
+      "Key": "material:alder.material.gold.pollen",
+      "Id": "71c2ba7a-ddcd-4f97-a5a2-86391377f364",
+      "Type": "Material",
+      "File": "Gold_pollen_71c2ba7a-ddcd-4f97-a5a2-86391377f364.antmat"
+    },
+    {
+      "Key": "material:alder.material.graphite.slate",
+      "Id": "854b8498-827e-4b80-a8fd-d9cdba72d490",
+      "Type": "Material",
+      "File": "Graphite_slate_854b8498-827e-4b80-a8fd-d9cdba72d490.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.graphite.slate",
+      "Id": "74fc0b82-b83d-4124-b61b-6cb5bb1e1813",
+      "Type": "Texture",
+      "File": "Graphite_slate_ORM_74fc0b82-b83d-4124-b61b-6cb5bb1e1813.anttex"
+    },
+    {
+      "Key": "material:alder.material.graphite.wheelhouse",
+      "Id": "1d43586c-d5fd-47c9-9515-271eae7454d4",
+      "Type": "Material",
+      "File": "Graphite_wheelhouse_1d43586c-d5fd-47c9-9515-271eae7454d4.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.hand-painted.gilt",
+      "Id": "a329555d-4121-4432-a968-60ea0c3a84fc",
+      "Type": "Texture",
+      "File": "Hand-painted_gilt_ORM_a329555d-4121-4432-a968-60ea0c3a84fc.anttex"
+    },
+    {
+      "Key": "material:alder.material.hand-painted.gilt",
+      "Id": "d8b715e1-9bb3-4980-95ae-ee208ec8d82a",
+      "Type": "Material",
+      "File": "Hand-painted_gilt_d8b715e1-9bb3-4980-95ae-ee208ec8d82a.antmat"
+    },
+    {
+      "Key": "material:alder.material.hay.loft.filler",
+      "Id": "1454e767-eb2e-49d9-b446-1bbab7e19d2e",
+      "Type": "Material",
+      "File": "Hay_loft_filler_1454e767-eb2e-49d9-b446-1bbab7e19d2e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.hay.loft.filler",
+      "Id": "be7c01e7-d020-48ab-b5ed-f454c213fe57",
+      "Type": "Texture",
+      "File": "Hay_loft_filler_ORM_be7c01e7-d020-48ab-b5ed-f454c213fe57.anttex"
+    },
+    {
+      "Key": "material:alder.material.hot.rolled.cargo.fittings",
+      "Id": "66ae2cf0-2bea-4c6b-b4b9-46ca0a2c40c2",
+      "Type": "Material",
+      "File": "Hot_rolled_cargo_fittings_66ae2cf0-2bea-4c6b-b4b9-46ca0a2c40c2.antmat"
+    },
+    {
+      "Key": "material:alder.material.hub.steel",
+      "Id": "44f07a64-91ac-4ef0-a2bc-cc05856042be",
+      "Type": "Material",
+      "File": "Hub_steel_44f07a64-91ac-4ef0-a2bc-cc05856042be.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.hub.steel",
+      "Id": "f2501489-7651-4919-8309-bb87803c47e7",
+      "Type": "Texture",
+      "File": "Hub_steel_ORM_f2501489-7651-4919-8309-bb87803c47e7.anttex"
+    },
+    {
+      "Key": "material:alder.material.indiana.limestone",
+      "Id": "4319f38c-ed39-4aaf-8b56-ed8e9241b217",
+      "Type": "Material",
+      "File": "Indiana_limestone_4319f38c-ed39-4aaf-8b56-ed8e9241b217.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.indiana.limestone",
+      "Id": "56e4f02e-d730-4fe4-8543-2e57509c20ed",
+      "Type": "Texture",
+      "File": "Indiana_limestone_ORM_56e4f02e-d730-4fe4-8543-2e57509c20ed.anttex"
+    },
+    {
+      "Key": "material:alder.material.lens.prisms",
+      "Id": "6fd97b50-520f-404f-8bb3-82ad65853e83",
+      "Type": "Material",
+      "File": "Lens_prisms_6fd97b50-520f-404f-8bb3-82ad65853e83.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lens.prisms",
+      "Id": "426dfe8c-f043-4bf8-84b7-29e3b4aee481",
+      "Type": "Texture",
+      "File": "Lens_prisms_ORM_426dfe8c-f043-4bf8-84b7-29e3b4aee481.anttex"
+    },
+    {
+      "Key": "material:alder.material.letterpress",
+      "Id": "0c75a152-ad7d-48d9-a703-212fa742021b",
+      "Type": "Material",
+      "File": "Letterpress_0c75a152-ad7d-48d9-a703-212fa742021b.antmat"
+    },
+    {
+      "Key": "material:alder.material.limestone.salts.and.dust",
+      "Id": "4fdb0eb5-7e59-46ab-a823-58d85c47d87b",
+      "Type": "Material",
+      "File": "Limestone_salts_and_dust_4fdb0eb5-7e59-46ab-a823-58d85c47d87b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.limestone.salts.and.dust",
+      "Id": "ee20df3d-b9b1-4f72-b9c4-2a369d9986a4",
+      "Type": "Texture",
+      "File": "Limestone_salts_and_dust_ORM_ee20df3d-b9b1-4f72-b9c4-2a369d9986a4.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.lower.sill.butter",
+      "Id": "298fb0a0-98b3-4d8a-b36c-8d17151f05b8",
+      "Type": "Texture",
+      "File": "Lower_sill_butter_ORM_298fb0a0-98b3-4d8a-b36c-8d17151f05b8.anttex"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.butter",
+      "Id": "e71b47f8-313e-450b-8e2a-4cffd25983e0",
+      "Type": "Material",
+      "File": "Lower_sill_butter_e71b47f8-313e-450b-8e2a-4cffd25983e0.antmat"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.delivery",
+      "Id": "11936e27-f090-4118-be37-f78c9c29b550",
+      "Type": "Material",
+      "File": "Lower_sill_delivery_11936e27-f090-4118-be37-f78c9c29b550.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lower.sill.delivery",
+      "Id": "cb59c50d-0e61-49b4-a4a0-ad4f45ef893a",
+      "Type": "Texture",
+      "File": "Lower_sill_delivery_ORM_cb59c50d-0e61-49b4-a4a0-ad4f45ef893a.anttex"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.harbor",
+      "Id": "83ec1e2e-9c6c-4ea8-a264-26386ea30f94",
+      "Type": "Material",
+      "File": "Lower_sill_harbor_83ec1e2e-9c6c-4ea8-a264-26386ea30f94.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lower.sill.harbor",
+      "Id": "24a92a7b-fef1-4927-8b56-680f68b5d07f",
+      "Type": "Texture",
+      "File": "Lower_sill_harbor_ORM_24a92a7b-fef1-4927-8b56-680f68b5d07f.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.lower.sill.merlot",
+      "Id": "f1815a7d-629d-4ecd-bf1d-e059bb8d1f10",
+      "Type": "Texture",
+      "File": "Lower_sill_merlot_ORM_f1815a7d-629d-4ecd-bf1d-e059bb8d1f10.anttex"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.merlot",
+      "Id": "a1dc5edf-f513-43ce-87cd-6dd67aca8ec1",
+      "Type": "Material",
+      "File": "Lower_sill_merlot_a1dc5edf-f513-43ce-87cd-6dd67aca8ec1.antmat"
+    },
+    {
+      "Key": "material:alder.material.lower.sill.pear",
+      "Id": "8ca4956f-65e5-45d1-a676-1dc8f55c548b",
+      "Type": "Material",
+      "File": "Lower_sill_pear_8ca4956f-65e5-45d1-a676-1dc8f55c548b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lower.sill.pear",
+      "Id": "64221a24-69bf-421b-bfa7-92fdb34b2001",
+      "Type": "Texture",
+      "File": "Lower_sill_pear_ORM_64221a24-69bf-421b-bfa7-92fdb34b2001.anttex"
+    },
+    {
+      "Key": "mesh:street.market.produce",
+      "Id": "be79bb18-ae0b-4a49-8c9b-4e17f3558239",
+      "Type": "StaticMesh",
+      "File": "Market___fresh_orchard_produce_be79bb18-ae0b-4a49-8c9b-4e17f3558239.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.stall",
+      "Id": "55d08ac9-ee3b-4236-8f2c-23965aec623c",
+      "Type": "StaticMesh",
+      "File": "Market___orchard_boxes__handcart_whe_55d08ac9-ee3b-4236-8f2c-23965aec623c.antmesh"
+    },
+    {
+      "Key": "material:alder.material.market.display.glazing",
+      "Id": "49b938f4-fe10-4308-a7b0-41a4ecf30434",
+      "Type": "Material",
+      "File": "Market_display_glazing_49b938f4-fe10-4308-a7b0-41a4ecf30434.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.market.display.glazing",
+      "Id": "0d1e0190-3965-4245-b127-1af015a3b477",
+      "Type": "Texture",
+      "File": "Market_display_glazing_ORM_0d1e0190-3965-4245-b127-1af015a3b477.anttex"
+    },
+    {
+      "Key": "material:alder.material.meter.ink",
+      "Id": "a14034e8-baf8-4725-a044-d544361812ae",
+      "Type": "Material",
+      "File": "Meter_ink_a14034e8-baf8-4725-a044-d544361812ae.antmat"
+    },
+    {
+      "Key": "material:alder.material.municipal.sage",
+      "Id": "5c0d5622-c81b-4e5f-a52b-eedc9f57020b",
+      "Type": "Material",
+      "File": "Municipal_sage_5c0d5622-c81b-4e5f-a52b-eedc9f57020b.antmat"
+    },
+    {
+      "Key": "material:alder.material.news.stock",
+      "Id": "119fe49a-8ff4-4334-aba7-3dcb7322a378",
+      "Type": "Material",
+      "File": "News_stock_119fe49a-8ff4-4334-aba7-3dcb7322a378.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.oatmeal.canvas",
+      "Id": "f2dee0f1-3038-4e50-b6b2-1a662eafce90",
+      "Type": "Texture",
+      "File": "Oatmeal_canvas_ORM_f2dee0f1-3038-4e50-b6b2-1a662eafce90.anttex"
+    },
+    {
+      "Key": "material:alder.material.oatmeal.canvas",
+      "Id": "fe3e2970-dfdb-4f5c-bb1a-0d705ccda199",
+      "Type": "Material",
+      "File": "Oatmeal_canvas_fe3e2970-dfdb-4f5c-bb1a-0d705ccda199.antmat"
+    },
+    {
+      "Key": "material:alder.material.orchard.foliage.cuttings",
+      "Id": "6378dbcf-42f0-4444-a605-a0407e77c954",
+      "Type": "Material",
+      "File": "Orchard_foliage_cuttings_6378dbcf-42f0-4444-a605-a0407e77c954.antmat"
+    },
+    {
+      "Key": "material:alder.material.outlying.roadbed",
+      "Id": "76e2c19b-2e7c-4bd3-82c4-f86e679af54a",
+      "Type": "Material",
+      "File": "Outlying_roadbed_76e2c19b-2e7c-4bd3-82c4-f86e679af54a.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.outlying.roadbed",
+      "Id": "314c73cc-57d2-4a9a-abef-fcb5294a9a85",
+      "Type": "Texture",
+      "File": "Outlying_roadbed_ORM_314c73cc-57d2-4a9a-abef-fcb5294a9a85.anttex"
+    },
+    {
+      "Key": "mesh:street.auto.delivery",
+      "Id": "d5d0b2fa-b84a-490e-a029-429b1b9ae8f1",
+      "Type": "StaticMesh",
+      "File": "Parked_delivery_truck_delivery_d5d0b2fa-b84a-490e-a029-429b1b9ae8f1.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.harbor",
+      "Id": "f18fbc61-26c9-45be-bb44-ff7bf7c9baf6",
+      "Type": "StaticMesh",
+      "File": "Parked_delivery_truck_harbor_f18fbc61-26c9-45be-bb44-ff7bf7c9baf6.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.butter",
+      "Id": "2cafc609-4651-44db-a299-79182736e77a",
+      "Type": "StaticMesh",
+      "File": "Parked_touring_coupe_butter_2cafc609-4651-44db-a299-79182736e77a.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.merlot",
+      "Id": "3d982228-526c-4e68-821c-fbcaca47f683",
+      "Type": "StaticMesh",
+      "File": "Parked_touring_coupe_merlot_3d982228-526c-4e68-821c-fbcaca47f683.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.pear",
+      "Id": "2953be05-ee60-4bd9-b10a-1f971773df74",
+      "Type": "StaticMesh",
+      "File": "Parked_touring_coupe_pear_2953be05-ee60-4bd9-b10a-1f971773df74.antmesh"
+    },
+    {
+      "Key": "material:alder.material.patinated.bracket",
+      "Id": "246d8207-d726-47b8-89b9-cd1fc3c2b256",
+      "Type": "Material",
+      "File": "Patinated_bracket_246d8207-d726-47b8-89b9-cd1fc3c2b256.antmat"
+    },
+    {
+      "Key": "material:alder.material.patinated.road.barrier",
+      "Id": "36c2c918-304f-429f-848b-ed2679973645",
+      "Type": "Material",
+      "File": "Patinated_road_barrier_36c2c918-304f-429f-848b-ed2679973645.antmat"
+    },
+    {
+      "Key": "material:alder.material.pearl.white.hardtop",
+      "Id": "3914c237-6ecf-4ffe-b694-2329b60a773c",
+      "Type": "Material",
+      "File": "Pearl_white_hardtop_3914c237-6ecf-4ffe-b694-2329b60a773c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.pearl.white.hardtop",
+      "Id": "0a84d1c6-3fbc-4bab-bbe6-71c6f8abba05",
+      "Type": "Texture",
+      "File": "Pearl_white_hardtop_ORM_0a84d1c6-3fbc-4bab-bbe6-71c6f8abba05.anttex"
+    },
+    {
+      "Key": "material:alder.material.pelargonium.0",
+      "Id": "8e099b18-1de9-4497-b034-d65f8bbfb94e",
+      "Type": "Material",
+      "File": "Pelargonium_0_8e099b18-1de9-4497-b034-d65f8bbfb94e.antmat"
+    },
+    {
+      "Key": "material:alder.material.pelargonium.1",
+      "Id": "add3f8c8-0864-471a-9ff4-1b7a6eb566e2",
+      "Type": "Material",
+      "File": "Pelargonium_1_add3f8c8-0864-471a-9ff4-1b7a6eb566e2.antmat"
+    },
+    {
+      "Key": "material:alder.material.pelargonium.2",
+      "Id": "f116db1a-fee9-414e-9261-27e37e4a5f55",
+      "Type": "Material",
+      "File": "Pelargonium_2_f116db1a-fee9-414e-9261-27e37e4a5f55.antmat"
+    },
+    {
+      "Key": "material:alder.material.pelargonium.3",
+      "Id": "dd0f76fb-d5de-4f84-87c8-5ba63641a546",
+      "Type": "Material",
+      "File": "Pelargonium_3_dd0f76fb-d5de-4f84-87c8-5ba63641a546.antmat"
+    },
+    {
+      "Key": "material:alder.material.petal.0",
+      "Id": "1f830741-ffea-438d-adb0-53cbc2712c4c",
+      "Type": "Material",
+      "File": "Petal_0_1f830741-ffea-438d-adb0-53cbc2712c4c.antmat"
+    },
+    {
+      "Key": "material:alder.material.petal.1",
+      "Id": "21ec6bf1-8fce-40c8-83fd-1e6c681f8251",
+      "Type": "Material",
+      "File": "Petal_1_21ec6bf1-8fce-40c8-83fd-1e6c681f8251.antmat"
+    },
+    {
+      "Key": "material:alder.material.petal.2",
+      "Id": "587d2454-d094-4087-8a25-6ae2545f184c",
+      "Type": "Material",
+      "File": "Petal_2_587d2454-d094-4087-8a25-6ae2545f184c.antmat"
+    },
+    {
+      "Key": "material:alder.material.petal.3",
+      "Id": "142caa1a-7afc-4a70-a273-28b470989ac7",
+      "Type": "Material",
+      "File": "Petal_3_142caa1a-7afc-4a70-a273-28b470989ac7.antmat"
+    },
+    {
+      "Key": "mesh:street.pine-belt.01",
+      "Id": "af053b49-a570-4f5c-8131-73afb021ed80",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_001_af053b49-a570-4f5c-8131-73afb021ed80.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.02",
+      "Id": "6f5b4a29-9167-4da7-8d7d-912d1b557296",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_002_6f5b4a29-9167-4da7-8d7d-912d1b557296.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.03",
+      "Id": "3ccbff42-1bcb-4327-ba53-8c74d5ef3753",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_003_3ccbff42-1bcb-4327-ba53-8c74d5ef3753.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.04",
+      "Id": "5a1fa095-540f-492e-b30f-727fe1cf2ac8",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_004_5a1fa095-540f-492e-b30f-727fe1cf2ac8.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.05",
+      "Id": "78b2ddff-04c5-4877-88af-93d825600415",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_005_78b2ddff-04c5-4877-88af-93d825600415.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.06",
+      "Id": "84509e28-c52f-4312-9f0f-97b5f0757d05",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_006_84509e28-c52f-4312-9f0f-97b5f0757d05.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.07",
+      "Id": "ddd1568e-6d8f-4c9b-8461-b1bedd1ec891",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_007_ddd1568e-6d8f-4c9b-8461-b1bedd1ec891.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.08",
+      "Id": "21e2ca7d-0f5d-4389-876f-7b6563e48ad5",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_008_21e2ca7d-0f5d-4389-876f-7b6563e48ad5.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.09",
+      "Id": "e2e19fec-156a-4e8d-aadd-a4a64a80cd89",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_009_e2e19fec-156a-4e8d-aadd-a4a64a80cd89.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.10",
+      "Id": "0eec32e0-dd78-4ac8-a4cf-45de7c0f308e",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_010_0eec32e0-dd78-4ac8-a4cf-45de7c0f308e.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.11",
+      "Id": "54f779cd-a964-4b05-a16b-92b1ceabec13",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_011_54f779cd-a964-4b05-a16b-92b1ceabec13.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.12",
+      "Id": "d9077ae8-a2be-4346-849e-c8569d33b285",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_012_d9077ae8-a2be-4346-849e-c8569d33b285.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.13",
+      "Id": "7d4977a6-dd8d-4947-8466-e19d4a3e3979",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_013_7d4977a6-dd8d-4947-8466-e19d4a3e3979.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.15",
+      "Id": "1bd7dfe4-24d0-4d8a-b003-354ba87055b9",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_015_1bd7dfe4-24d0-4d8a-b003-354ba87055b9.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.16",
+      "Id": "36dff3bf-d146-4f9e-8be7-e01da7741fb6",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_016_36dff3bf-d146-4f9e-8be7-e01da7741fb6.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.17",
+      "Id": "8f122993-f0e0-4ec7-873e-7fe538b732b8",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_017_8f122993-f0e0-4ec7-873e-7fe538b732b8.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.18",
+      "Id": "b5028b77-adb1-4005-892c-de686c80f585",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_018_b5028b77-adb1-4005-892c-de686c80f585.antmesh"
+    },
+    {
+      "Key": "mesh:street.pine-belt.00",
+      "Id": "fd68bf43-66e8-4e8c-aa9a-e4725276d11f",
+      "Type": "StaticMesh",
+      "File": "Pine_belt_and_orchard_windbreak_fd68bf43-66e8-4e8c-aa9a-e4725276d11f.antmesh"
+    },
+    {
+      "Key": "material:alder.material.plant.foliage.0",
+      "Id": "d253a51c-a1bb-4085-b9b5-cc9f6ee88479",
+      "Type": "Material",
+      "File": "Plant_foliage_0_d253a51c-a1bb-4085-b9b5-cc9f6ee88479.antmat"
+    },
+    {
+      "Key": "material:alder.material.plant.foliage.1",
+      "Id": "95814a83-f37d-4154-900c-047f7472e0ee",
+      "Type": "Material",
+      "File": "Plant_foliage_1_95814a83-f37d-4154-900c-047f7472e0ee.antmat"
+    },
+    {
+      "Key": "material:alder.material.plant.foliage.2",
+      "Id": "02cb5737-c099-4c80-be10-2af8568e9e69",
+      "Type": "Material",
+      "File": "Plant_foliage_2_02cb5737-c099-4c80-be10-2af8568e9e69.antmat"
+    },
+    {
+      "Key": "material:alder.material.plant.foliage.3",
+      "Id": "935372ac-8843-4e28-8ea4-a4fbf6535972",
+      "Type": "Material",
+      "File": "Plant_foliage_3_935372ac-8843-4e28-8ea4-a4fbf6535972.antmat"
+    },
+    {
+      "Key": "mesh:street.garden.0",
+      "Id": "3576249e-63b1-4cfb-beaa-e14b3cddfb80",
+      "Type": "StaticMesh",
+      "File": "Planted_trough_1_3576249e-63b1-4cfb-beaa-e14b3cddfb80.antmesh"
+    },
+    {
+      "Key": "mesh:street.garden.1",
+      "Id": "770e7931-386a-46bc-8fbe-47ba4a2a9a97",
+      "Type": "StaticMesh",
+      "File": "Planted_trough_2_770e7931-386a-46bc-8fbe-47ba4a2a9a97.antmesh"
+    },
+    {
+      "Key": "mesh:street.garden.2",
+      "Id": "951e3178-8bee-4049-bd40-082682266f3b",
+      "Type": "StaticMesh",
+      "File": "Planted_trough_3_951e3178-8bee-4049-bd40-082682266f3b.antmesh"
+    },
+    {
+      "Key": "mesh:street.garden.3",
+      "Id": "15b333ad-f500-4f21-bd4e-d0ebf46c2a1f",
+      "Type": "StaticMesh",
+      "File": "Planted_trough_4_15b333ad-f500-4f21-bd4e-d0ebf46c2a1f.antmesh"
+    },
+    {
+      "Key": "mesh:street.garden.4",
+      "Id": "a068b6a5-8340-4dd9-b23a-d24c3e5c3137",
+      "Type": "StaticMesh",
+      "File": "Planted_trough_5_a068b6a5-8340-4dd9-b23a-d24c3e5c3137.antmesh"
+    },
+    {
+      "Key": "mesh:street.utility",
+      "Id": "010f73ae-95e0-4892-858a-4bd170dfb51c",
+      "Type": "StaticMesh",
+      "File": "Pole-top_insulators_and_sagging_cond_010f73ae-95e0-4892-858a-4bd170dfb51c.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.porcelain.whitewall.compound",
+      "Id": "508d1e9f-ba25-4796-a862-8b1b39c9649a",
+      "Type": "Texture",
+      "File": "Porcelain_whitewall_compound_ORM_508d1e9f-ba25-4796-a862-8b1b39c9649a.anttex"
+    },
+    {
+      "Key": "material:alder.material.porcelain.whitewall.compound",
+      "Id": "e246735f-a093-414f-952b-5cad1a7ae6ce",
+      "Type": "Material",
+      "File": "Porcelain_whitewall_compound_e246735f-a093-414f-952b-5cad1a7ae6ce.antmat"
+    },
+    {
+      "Key": "material:alder.material.printing.ink",
+      "Id": "0754b92b-e5ec-4783-b7d7-073d7af3b0d9",
+      "Type": "Material",
+      "File": "Printing_ink_0754b92b-e5ec-4783-b7d7-073d7af3b0d9.antmat"
+    },
+    {
+      "Key": "material:promenade.mainstreet.aged.brass",
+      "Id": "31026370-9446-49a2-9dc2-c6f4f65d7ff2",
+      "Type": "Material",
+      "File": "Promenade_aged_brass_31026370-9446-49a2-9dc2-c6f4f65d7ff2.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.mainstreet.aged.brass",
+      "Id": "5b35c549-c429-4334-9cce-1fcd597ff116",
+      "Type": "Texture",
+      "File": "Promenade_aged_brass_ORM_5b35c549-c429-4334-9cce-1fcd597ff116.anttex"
+    },
+    {
+      "Key": "material:promenade.mainstreet.blackened.metal",
+      "Id": "7d2984c8-6463-4819-8b4e-dd6a67c20627",
+      "Type": "Material",
+      "File": "Promenade_blackened_metal_7d2984c8-6463-4819-8b4e-dd6a67c20627.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.mainstreet.blackened.metal",
+      "Id": "46675163-18ad-448b-8422-ee53386af1cf",
+      "Type": "Texture",
+      "File": "Promenade_blackened_metal_ORM_46675163-18ad-448b-8422-ee53386af1cf.anttex"
+    },
+    {
+      "Key": "texture:srgb:promenade.letterpress.north",
+      "Id": "2fb2ea84-d037-4c7b-a651-ee9c15030376",
+      "Type": "Texture",
+      "File": "Promenade_north_printing_2fb2ea84-d037-4c7b-a651-ee9c15030376.anttex"
+    },
+    {
+      "Key": "texture:orm:promenade.mainstreet.oak",
+      "Id": "923f219e-2de8-4b67-9e67-f43fcc30eb6e",
+      "Type": "Texture",
+      "File": "Promenade_oak_ORM_923f219e-2de8-4b67-9e67-f43fcc30eb6e.anttex"
+    },
+    {
+      "Key": "material:promenade.mainstreet.oak",
+      "Id": "cb53387b-c8be-48ac-99c4-a70469f58176",
+      "Type": "Material",
+      "File": "Promenade_oak_cb53387b-c8be-48ac-99c4-a70469f58176.antmat"
+    },
+    {
+      "Key": "material:promenade.mainstreet.oat.enamel",
+      "Id": "114a3bd9-2fed-4c02-82e3-ac42ca8535c1",
+      "Type": "Material",
+      "File": "Promenade_oat_enamel_114a3bd9-2fed-4c02-82e3-ac42ca8535c1.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.mainstreet.oat.enamel",
+      "Id": "1d08a188-f5f8-436b-bfaa-02e11b74a8ba",
+      "Type": "Texture",
+      "File": "Promenade_oat_enamel_ORM_1d08a188-f5f8-436b-bfaa-02e11b74a8ba.anttex"
+    },
+    {
+      "Key": "material:promenade.mainstreet.opal.diffuser",
+      "Id": "006e97a6-4c91-4ec4-82f9-839ca760d5fa",
+      "Type": "Material",
+      "File": "Promenade_opal_diffuser_006e97a6-4c91-4ec4-82f9-839ca760d5fa.antmat"
+    },
+    {
+      "Key": "material:promenade.mainstreet.paper",
+      "Id": "57265998-4621-48ca-a479-88212eab7490",
+      "Type": "Material",
+      "File": "Promenade_paper_57265998-4621-48ca-a479-88212eab7490.antmat"
+    },
+    {
+      "Key": "material:promenade.mainstreet.screen.print",
+      "Id": "09f56674-8682-413f-a811-94aeac775cd7",
+      "Type": "Material",
+      "File": "Promenade_screen_print_09f56674-8682-413f-a811-94aeac775cd7.antmat"
+    },
+    {
+      "Key": "texture:orm:promenade.mainstreet.teal.enamel",
+      "Id": "b7b610b4-d19f-4118-b48d-188981713308",
+      "Type": "Texture",
+      "File": "Promenade_teal_enamel_ORM_b7b610b4-d19f-4118-b48d-188981713308.anttex"
+    },
+    {
+      "Key": "material:promenade.mainstreet.teal.enamel",
+      "Id": "a192f283-bf57-4778-a384-39265802725c",
+      "Type": "Material",
+      "File": "Promenade_teal_enamel_a192f283-bf57-4778-a384-39265802725c.antmat"
+    },
+    {
+      "Key": "material:alder.material.raised.sidewall.casting",
+      "Id": "580e0473-fa23-469e-a98c-0244e119c10a",
+      "Type": "Material",
+      "File": "Raised_sidewall_casting_580e0473-fa23-469e-a98c-0244e119c10a.antmat"
+    },
+    {
+      "Key": "material:alder.material.reading.lamp",
+      "Id": "cd8a1f86-7874-4c93-8ec9-2abc307dd600",
+      "Type": "Material",
+      "File": "Reading_lamp_cd8a1f86-7874-4c93-8ec9-2abc307dd600.antmat"
+    },
+    {
+      "Key": "material:alder.material.recess.graphite",
+      "Id": "0738be0d-9233-48f7-81e9-a01aa9fe7d5f",
+      "Type": "Material",
+      "File": "Recess_graphite_0738be0d-9233-48f7-81e9-a01aa9fe7d5f.antmat"
+    },
+    {
+      "Key": "mesh:street.redbird.eaves",
+      "Id": "a289c4d6-5948-4cc0-be7b-55b361ca2d3a",
+      "Type": "StaticMesh",
+      "File": "Redbird___architectural_neon_and_cur_a289c4d6-5948-4cc0-be7b-55b361ca2d3a.antmesh"
+    },
+    {
+      "Key": "mesh:street.redbird.sign",
+      "Id": "d2207eb4-4211-408e-a383-cd16d2a5432b",
+      "Type": "StaticMesh",
+      "File": "Redbird___double_return_sign_and_sta_d2207eb4-4211-408e-a383-cd16d2a5432b.antmesh"
+    },
+    {
+      "Key": "mesh:street.delivery",
+      "Id": "d1f34056-9cd0-4c9c-99cf-985e384eaca0",
+      "Type": "StaticMesh",
+      "File": "Redbird___service_hatch__conduit_and_d1f34056-9cd0-4c9c-99cf-985e384eaca0.antmesh"
+    },
+    {
+      "Key": "material:alder.material.redbird.cherry.enamel",
+      "Id": "b1ffea2a-bd34-4fdc-a802-2375da4d9455",
+      "Type": "Material",
+      "File": "Redbird_cherry_enamel_b1ffea2a-bd34-4fdc-a802-2375da4d9455.antmat"
+    },
+    {
+      "Key": "material:alder.material.redbird.lit.cream.tube",
+      "Id": "dcdecc71-9051-49c2-a7ee-fc1d9a7c4a72",
+      "Type": "Material",
+      "File": "Redbird_lit_cream_tube_dcdecc71-9051-49c2-a7ee-fc1d9a7c4a72.antmat"
+    },
+    {
+      "Key": "material:alder.material.redbird.orange.neon",
+      "Id": "387e63ce-3cd5-4f31-9a4b-7f118f22c56b",
+      "Type": "Material",
+      "File": "Redbird_orange_neon_387e63ce-3cd5-4f31-9a4b-7f118f22c56b.antmat"
+    },
+    {
+      "Key": "material:alder.material.redbird.polished.trim",
+      "Id": "6cf13968-3b24-4cd5-adea-2c4bad3ef48b",
+      "Type": "Material",
+      "File": "Redbird_polished_trim_6cf13968-3b24-4cd5-adea-2c4bad3ef48b.antmat"
+    },
+    {
+      "Key": "material:alder.material.redbird.teal.lacquer",
+      "Id": "ef06cc03-2498-4d85-b7e5-150ff0f3fca7",
+      "Type": "Material",
+      "File": "Redbird_teal_lacquer_ef06cc03-2498-4d85-b7e5-150ff0f3fca7.antmat"
+    },
+    {
+      "Key": "material:alder.material.redbird.warm.ivory",
+      "Id": "f4a794b0-9431-4e33-9093-dad163e3a42a",
+      "Type": "Material",
+      "File": "Redbird_warm_ivory_f4a794b0-9431-4e33-9093-dad163e3a42a.antmat"
+    },
+    {
+      "Key": "mesh:street.south.awnings",
+      "Id": "824f0b74-2e39-49a9-85c8-70bafc87fa25",
+      "Type": "StaticMesh",
+      "File": "Ribbed_fabric_and_folding_window_sta_824f0b74-2e39-49a9-85c8-70bafc87fa25.antmesh"
+    },
+    {
+      "Key": "material:alder.material.roadside.decomposed.granite",
+      "Id": "1c434686-7942-48a8-8493-1e134d0dae57",
+      "Type": "Material",
+      "File": "Roadside_decomposed_granite_1c434686-7942-48a8-8493-1e134d0dae57.antmat"
+    },
+    {
+      "Key": "material:alder.material.ruby.brake.lens",
+      "Id": "f5a4462d-591e-4445-b9cf-bf0635ff14d4",
+      "Type": "Material",
+      "File": "Ruby_brake_lens_f5a4462d-591e-4445-b9cf-bf0635ff14d4.antmat"
+    },
+    {
+      "Key": "material:alder.material.rusticated.brick",
+      "Id": "1b3b4bf8-2f1e-45bd-9b1f-99d233ea1b4f",
+      "Type": "Material",
+      "File": "Rusticated_brick_1b3b4bf8-2f1e-45bd-9b1f-99d233ea1b4f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.rusticated.brick",
+      "Id": "62231c90-6a29-4745-8653-1117b8bcbc2e",
+      "Type": "Texture",
+      "File": "Rusticated_brick_ORM_62231c90-6a29-4745-8653-1117b8bcbc2e.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.salvaged.fir",
+      "Id": "b518e3d9-f7b9-4073-9259-57218b5a6389",
+      "Type": "Texture",
+      "File": "Salvaged_fir_ORM_b518e3d9-f7b9-4073-9259-57218b5a6389.anttex"
+    },
+    {
+      "Key": "material:alder.material.salvaged.fir",
+      "Id": "e52f27e4-e684-42df-ba3a-c4c9f61894c4",
+      "Type": "Material",
+      "File": "Salvaged_fir_e52f27e4-e684-42df-ba3a-c4c9f61894c4.antmat"
+    },
+    {
+      "Key": "material:alder.material.sash.reflection.0",
+      "Id": "63c8e8d2-fe28-4234-b16c-bc8f190642fb",
+      "Type": "Material",
+      "File": "Sash_reflection_0_63c8e8d2-fe28-4234-b16c-bc8f190642fb.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.sash.reflection.0",
+      "Id": "f9e40b19-6445-4ec9-9571-52955b75634c",
+      "Type": "Texture",
+      "File": "Sash_reflection_0_ORM_f9e40b19-6445-4ec9-9571-52955b75634c.anttex"
+    },
+    {
+      "Key": "material:alder.material.sash.reflection.1",
+      "Id": "422344a1-45f9-4cb3-b401-632de198658f",
+      "Type": "Material",
+      "File": "Sash_reflection_1_422344a1-45f9-4cb3-b401-632de198658f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.sash.reflection.1",
+      "Id": "b0537f22-c3d8-4a35-b548-f68e45df70d8",
+      "Type": "Texture",
+      "File": "Sash_reflection_1_ORM_b0537f22-c3d8-4a35-b548-f68e45df70d8.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.sash.reflection.2",
+      "Id": "1f05aa4a-f2ca-4850-aa32-017e92c90028",
+      "Type": "Texture",
+      "File": "Sash_reflection_2_ORM_1f05aa4a-f2ca-4850-aa32-017e92c90028.anttex"
+    },
+    {
+      "Key": "material:alder.material.sash.reflection.2",
+      "Id": "ef8f00ff-9a90-4dc4-b1e1-bb4ac8141309",
+      "Type": "Material",
+      "File": "Sash_reflection_2_ef8f00ff-9a90-4dc4-b1e1-bb4ac8141309.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.sash.reflection.3",
+      "Id": "9a82be0d-6ec8-4384-a6ac-f2a98a13f6c7",
+      "Type": "Texture",
+      "File": "Sash_reflection_3_ORM_9a82be0d-6ec8-4384-a6ac-f2a98a13f6c7.anttex"
+    },
+    {
+      "Key": "material:alder.material.sash.reflection.3",
+      "Id": "e5a89442-5129-4da6-8142-4d65d08956e0",
+      "Type": "Material",
+      "File": "Sash_reflection_3_e5a89442-5129-4da6-8142-4d65d08956e0.antmat"
+    },
+    {
+      "Key": "material:alder.material.satin.gold",
+      "Id": "76c8a88f-78c4-42ac-ad9f-080d1e3fd3c7",
+      "Type": "Material",
+      "File": "Satin_gold_76c8a88f-78c4-42ac-ad9f-080d1e3fd3c7.antmat"
+    },
+    {
+      "Key": "material:alder.material.scuffed.tin",
+      "Id": "2a9fb04d-7ddc-49ce-959d-c57da2e2dbe6",
+      "Type": "Material",
+      "File": "Scuffed_tin_2a9fb04d-7ddc-49ce-959d-c57da2e2dbe6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.scuffed.tin",
+      "Id": "4d2ae098-9891-49ea-a9f9-9833c80da9ad",
+      "Type": "Texture",
+      "File": "Scuffed_tin_ORM_4d2ae098-9891-49ea-a9f9-9833c80da9ad.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.sealed.beam.lens",
+      "Id": "ab9045e8-000a-410a-9dbf-5f0a5021c122",
+      "Type": "Texture",
+      "File": "Sealed_beam_lens_ORM_ab9045e8-000a-410a-9dbf-5f0a5021c122.anttex"
+    },
+    {
+      "Key": "material:alder.material.sealed.beam.lens",
+      "Id": "d448ec9b-1652-4a98-8407-dc8b049e936e",
+      "Type": "Material",
+      "File": "Sealed_beam_lens_d448ec9b-1652-4a98-8407-dc8b049e936e.antmat"
+    },
+    {
+      "Key": "material:alder.material.ship.blue.cotton",
+      "Id": "19b02a4a-63f8-4b59-aa3f-cfee112c64b6",
+      "Type": "Material",
+      "File": "Ship_blue_cotton_19b02a4a-63f8-4b59-aa3f-cfee112c64b6.antmat"
+    },
+    {
+      "Key": "mesh:street.menu",
+      "Id": "4638639d-13fb-4c33-ab3f-13d54fa03f18",
+      "Type": "StaticMesh",
+      "File": "Sidewalk___standing_menu_and_chalk_r_4638639d-13fb-4c33-ab3f-13d54fa03f18.antmesh"
+    },
+    {
+      "Key": "material:alder.material.sierra.spruce.bough",
+      "Id": "21816645-90ea-4a0d-a8a1-37aea2743d8e",
+      "Type": "Material",
+      "File": "Sierra_spruce_bough_21816645-90ea-4a0d-a8a1-37aea2743d8e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.sierra.spruce.bough",
+      "Id": "fb856109-b448-43eb-8c1b-24d8fcdb492f",
+      "Type": "Texture",
+      "File": "Sierra_spruce_bough_ORM_fb856109-b448-43eb-8c1b-24d8fcdb492f.anttex"
+    },
+    {
+      "Key": "material:alder.material.sign.lettering.glazeware",
+      "Id": "7fe373b4-dd9a-4ba6-9094-1f39e9fc475f",
+      "Type": "Material",
+      "File": "Sign_lettering_glazeware_7fe373b4-dd9a-4ba6-9094-1f39e9fc475f.antmat"
+    },
+    {
+      "Key": "mesh:street.pavement.detail",
+      "Id": "761cfb35-2b85-467e-b8f8-0d37b3ceafef",
+      "Type": "StaticMesh",
+      "File": "Stamped_drain_covers__curb_boxes_and_761cfb35-2b85-467e-b8f8-0d37b3ceafef.antmesh"
+    },
+    {
+      "Key": "material:alder.material.store.recess",
+      "Id": "f78716e0-1345-431a-b0ac-9a0ad5a8c13b",
+      "Type": "Material",
+      "File": "Store_recess_f78716e0-1345-431a-b0ac-9a0ad5a8c13b.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.bronze.clips",
+      "Id": "57f7d323-e1dc-4f3e-9730-5a67af1c9644",
+      "Type": "Material",
+      "File": "Study_bronze_clips_57f7d323-e1dc-4f3e-9730-5a67af1c9644.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.price.board",
+      "Id": "f7cea354-bc48-438c-ba88-4cb2f5ab38b6",
+      "Type": "Material",
+      "File": "Study_price_board_f7cea354-bc48-438c-ba88-4cb2f5ab38b6.antmat"
+    },
+    {
+      "Key": "material:alder.material.suspended.line.jacket",
+      "Id": "d0f2a16d-d4f8-4680-bbae-55a65ca39a91",
+      "Type": "Material",
+      "File": "Suspended_line_jacket_d0f2a16d-d4f8-4680-bbae-55a65ca39a91.antmat"
+    },
+    {
+      "Key": "material:alder.material.tread.face",
+      "Id": "5c51d6f3-e336-4d09-93c8-704833b4900f",
+      "Type": "Material",
+      "File": "Tread_face_5c51d6f3-e336-4d09-93c8-704833b4900f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.tread.face",
+      "Id": "600f364f-8de2-4ba4-8b0e-ab150576b71c",
+      "Type": "Texture",
+      "File": "Tread_face_ORM_600f364f-8de2-4ba4-8b0e-ab150576b71c.anttex"
+    },
+    {
+      "Key": "material:alder.material.truck.bed.manila.cord",
+      "Id": "c4cfb3d9-f5bb-4c92-974b-d4342c0d6ccd",
+      "Type": "Material",
+      "File": "Truck_bed_manila_cord_c4cfb3d9-f5bb-4c92-974b-d4342c0d6ccd.antmat"
+    },
+    {
+      "Key": "mesh:street.approach.1",
+      "Id": "353b1d73-66bf-4d6b-a198-af541ca2d2fc",
+      "Type": "StaticMesh",
+      "File": "Two_lane_county_road_into_the_orchar_353b1d73-66bf-4d6b-a198-af541ca2d2fc.antmesh"
+    },
+    {
+      "Key": "mesh:street.approach.-1",
+      "Id": "43ad1dcd-2ec9-43ff-aa06-62d9cd18aa81",
+      "Type": "StaticMesh",
+      "File": "Two_lane_county_road_into_the_orchar_43ad1dcd-2ec9-43ff-aa06-62d9cd18aa81.antmesh"
+    },
+    {
+      "Key": "material:alder.material.unbleached.sailcloth",
+      "Id": "1eb0c4a2-e211-4af0-98f7-e1cb50b2c257",
+      "Type": "Material",
+      "File": "Unbleached_sailcloth_1eb0c4a2-e211-4af0-98f7-e1cb50b2c257.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.unbleached.sailcloth",
+      "Id": "9d829a81-8400-4efc-8b93-4090769d1d05",
+      "Type": "Texture",
+      "File": "Unbleached_sailcloth_ORM_9d829a81-8400-4efc-8b93-4090769d1d05.anttex"
+    },
+    {
+      "Key": "material:alder.material.unlit.wall",
+      "Id": "1e1a1691-23a0-4353-82d7-fe14e4462025",
+      "Type": "Material",
+      "File": "Unlit_wall_1e1a1691-23a0-4353-82d7-fe14e4462025.antmat"
+    },
+    {
+      "Key": "material:alder.material.upstairs.flax",
+      "Id": "6cb0835c-7da0-46c1-b6f9-f001dd260c1e",
+      "Type": "Material",
+      "File": "Upstairs_flax_6cb0835c-7da0-46c1-b6f9-f001dd260c1e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.upstairs.rolled.glass",
+      "Id": "f505c652-d56a-4ec9-9b72-bbfe32adec5f",
+      "Type": "Texture",
+      "File": "Upstairs_rolled_glass_ORM_f505c652-d56a-4ec9-9b72-bbfe32adec5f.anttex"
+    },
+    {
+      "Key": "material:alder.material.upstairs.rolled.glass",
+      "Id": "b180a067-9a19-4a7d-bd84-26f7bb1b6fee",
+      "Type": "Material",
+      "File": "Upstairs_rolled_glass_b180a067-9a19-4a7d-bd84-26f7bb1b6fee.antmat"
+    },
+    {
+      "Key": "material:alder.material.vehicle.nickel",
+      "Id": "96221ec9-2c9f-40e9-9032-e7ce099637fb",
+      "Type": "Material",
+      "File": "Vehicle_nickel_96221ec9-2c9f-40e9-9032-e7ce099637fb.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.vehicle.nickel",
+      "Id": "63283ed8-4542-4a31-b6eb-9ef1a9338ed8",
+      "Type": "Texture",
+      "File": "Vehicle_nickel_ORM_63283ed8-4542-4a31-b6eb-9ef1a9338ed8.anttex"
+    },
+    {
+      "Key": "material:alder.material.vitreous.meter.type",
+      "Id": "218dfe4d-18cf-40ea-9f70-692aad1df0a1",
+      "Type": "Material",
+      "File": "Vitreous_meter_type_218dfe4d-18cf-40ea-9f70-692aad1df0a1.antmat"
+    },
+    {
+      "Key": "material:alder.material.vulcanized.sidewalls",
+      "Id": "68d9cabe-69ed-4670-90bb-7ea1053b1971",
+      "Type": "Material",
+      "File": "Vulcanized_sidewalls_68d9cabe-69ed-4670-90bb-7ea1053b1971.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.vulcanized.sidewalls",
+      "Id": "de1d3140-01e4-40bd-b48a-a4d61cf87818",
+      "Type": "Texture",
+      "File": "Vulcanized_sidewalls_ORM_de1d3140-01e4-40bd-b48a-a4d61cf87818.anttex"
+    },
+    {
+      "Key": "material:walk.mainstreet.brushed.nickel",
+      "Id": "94d3e994-7da3-4e4f-a3e9-d91a040ebea4",
+      "Type": "Material",
+      "File": "Walk_brushed_nickel_94d3e994-7da3-4e4f-a3e9-d91a040ebea4.antmat"
+    },
+    {
+      "Key": "texture:orm:walk.mainstreet.brushed.nickel",
+      "Id": "d581a1b3-1470-4d56-bab4-a1dc44fe1f5d",
+      "Type": "Texture",
+      "File": "Walk_brushed_nickel_ORM_d581a1b3-1470-4d56-bab4-a1dc44fe1f5d.anttex"
+    },
+    {
+      "Key": "material:walk.mainstreet.cherry.enamel",
+      "Id": "0e1a689e-e229-42ac-a0d3-eb5c9cb77b78",
+      "Type": "Material",
+      "File": "Walk_cherry_enamel_0e1a689e-e229-42ac-a0d3-eb5c9cb77b78.antmat"
+    },
+    {
+      "Key": "texture:orm:walk.mainstreet.cherry.enamel",
+      "Id": "32d608e4-82d4-45cf-ac2d-533dc3cc016a",
+      "Type": "Texture",
+      "File": "Walk_cherry_enamel_ORM_32d608e4-82d4-45cf-ac2d-533dc3cc016a.anttex"
+    },
+    {
+      "Key": "texture:orm:walk.mainstreet.ink.blue",
+      "Id": "dd3a795e-bb07-4d8c-8e35-486c49aa4dcf",
+      "Type": "Texture",
+      "File": "Walk_ink_blue_ORM_dd3a795e-bb07-4d8c-8e35-486c49aa4dcf.anttex"
+    },
+    {
+      "Key": "material:walk.mainstreet.ink.blue",
+      "Id": "e525a322-fe9b-426d-96e8-3dbf197e7e05",
+      "Type": "Material",
+      "File": "Walk_ink_blue_e525a322-fe9b-426d-96e8-3dbf197e7e05.antmat"
+    },
+    {
+      "Key": "mesh:street.delivery.0.99",
+      "Id": "afdb52d2-ab45-41fe-a50f-5eb848424d3f",
+      "Type": "StaticMesh",
+      "File": "Wall_lettering_DELIVERIES___6_-_9__A_afdb52d2-ab45-41fe-a50f-5eb848424d3f.antmesh"
+    },
+    {
+      "Key": "mesh:street.delivery.1.49",
+      "Id": "1fd00bbe-2e9a-4109-b49b-727636f8a76a",
+      "Type": "StaticMesh",
+      "File": "Wall_lettering_HOME__MADE__PIES_1fd00bbe-2e9a-4109-b49b-727636f8a76a.antmesh"
+    },
+    {
+      "Key": "mesh:street.delivery.2.31",
+      "Id": "eac82d7c-19bc-4833-b860-d2ea17e7b7ea",
+      "Type": "StaticMesh",
+      "File": "Wall_lettering_Redbird_eac82d7c-19bc-4833-b860-d2ea17e7b7ea.antmesh"
+    },
+    {
+      "Key": "material:alder.material.warm.shadow.reveal",
+      "Id": "7638b310-9adc-4dcf-9bd0-c49871967190",
+      "Type": "Material",
+      "File": "Warm_shadow_reveal_7638b310-9adc-4dcf-9bd0-c49871967190.antmat"
+    },
+    {
+      "Key": "material:alder.material.warmed.brass.script",
+      "Id": "a968db72-da9b-45ad-a838-1e8dc8337103",
+      "Type": "Material",
+      "File": "Warmed_brass_script_a968db72-da9b-45ad-a838-1e8dc8337103.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.weathered.zinc.downpipe",
+      "Id": "2bd9cad6-c591-400b-866b-a4dea309cccd",
+      "Type": "Texture",
+      "File": "Weathered_zinc_downpipe_ORM_2bd9cad6-c591-400b-866b-a4dea309cccd.anttex"
+    },
+    {
+      "Key": "material:alder.material.weathered.zinc.downpipe",
+      "Id": "d182d874-c87c-4514-ac58-9ddbc6be834d",
+      "Type": "Material",
+      "File": "Weathered_zinc_downpipe_d182d874-c87c-4514-ac58-9ddbc6be834d.antmat"
+    },
+    {
+      "Key": "material:alder.material.wheat.bolsters",
+      "Id": "60cbeb05-7e57-4ff8-b1b6-09ca37e6b717",
+      "Type": "Material",
+      "File": "Wheat_bolsters_60cbeb05-7e57-4ff8-b1b6-09ca37e6b717.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.wheat.bolsters",
+      "Id": "c6f30e75-c88a-429a-a085-41b3379cd5c5",
+      "Type": "Texture",
+      "File": "Wheat_bolsters_ORM_c6f30e75-c88a-429a-a085-41b3379cd5c5.anttex"
+    },
+    {
+      "Key": "material:alder.material.wild.oat.0",
+      "Id": "7bdf459a-24df-411c-a3a9-6cb59a1924eb",
+      "Type": "Material",
+      "File": "Wild_oat_0_7bdf459a-24df-411c-a3a9-6cb59a1924eb.antmat"
+    },
+    {
+      "Key": "material:alder.material.wild.oat.1",
+      "Id": "1dd8bb27-ff23-453f-920e-8ca2da6518c4",
+      "Type": "Material",
+      "File": "Wild_oat_1_1dd8bb27-ff23-453f-920e-8ca2da6518c4.antmat"
+    },
+    {
+      "Key": "material:alder.material.wild.oat.2",
+      "Id": "fcd792c7-85d0-43c5-9978-0c91fd396ea0",
+      "Type": "Material",
+      "File": "Wild_oat_2_fcd792c7-85d0-43c5-9978-0c91fd396ea0.antmat"
+    },
+    {
+      "Key": "material:alder.material.window.frame.aged.enamel",
+      "Id": "2aa78980-3aa8-4a01-9999-9be5f706a88f",
+      "Type": "Material",
+      "File": "Window_frame_aged_enamel_2aa78980-3aa8-4a01-9999-9be5f706a88f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.window.frame.aged.enamel",
+      "Id": "66f075f1-5900-455e-b36f-a42e8f1da9fd",
+      "Type": "Texture",
+      "File": "Window_frame_aged_enamel_ORM_66f075f1-5900-455e-b36f-a42e8f1da9fd.anttex"
+    },
+    {
+      "Key": "material:alder.material.worn.traffic.reflector",
+      "Id": "b2e7cad1-bdbf-407d-b935-c348e85095b7",
+      "Type": "Material",
+      "File": "Worn_traffic_reflector_b2e7cad1-bdbf-407d-b935-c348e85095b7.antmat"
+    },
+    {
+      "Key": "mesh:street.bakery.joinery",
+      "Id": "d9c8f7a3-3da8-418c-a329-087f3ad86b0d",
+      "Type": "StaticMesh",
+      "File": "bakery___fanlights_and_recessed_sash_d9c8f7a3-3da8-418c-a329-087f3ad86b0d.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.store",
+      "Id": "f795f873-781c-4e07-806a-233b20762b0d",
+      "Type": "StaticMesh",
+      "File": "bakery___parapet__pilasters_and_wind_f795f873-781c-4e07-806a-233b20762b0d.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.glazing",
+      "Id": "36068be0-d92b-4960-a0bb-1237042ea700",
+      "Type": "StaticMesh",
+      "File": "bakery___plate_glass_36068be0-d92b-4960-a0bb-1237042ea700.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.stock",
+      "Id": "95661fad-cdf7-4095-93da-49ceccc32969",
+      "Type": "StaticMesh",
+      "File": "bakery___shop_display_and_flowers_95661fad-cdf7-4095-93da-49ceccc32969.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.sign",
+      "Id": "f7d4f100-7d25-4d65-b44e-07595d8dd92a",
+      "Type": "StaticMesh",
+      "File": "bakery___shop_sign_f7d4f100-7d25-4d65-b44e-07595d8dd92a.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.awning",
+      "Id": "7f8e37d5-51f5-478d-818f-3ffdf7c96fd5",
+      "Type": "StaticMesh",
+      "File": "bakery___striped_scalloped_canopy_7f8e37d5-51f5-478d-818f-3ffdf7c96fd5.antmesh"
+    },
+    {
+      "Key": "mesh:street.bakery.notice",
+      "Id": "c6c0872c-642c-43e3-afd6-a0dde0331f67",
+      "Type": "StaticMesh",
+      "File": "bakery_door_notice_c6c0872c-642c-43e3-afd6-a0dde0331f67.antmesh"
+    },
+    {
+      "Key": "material:alder.material.bakery.limewash",
+      "Id": "5a8c97a2-66ab-4abf-af02-440852e468cb",
+      "Type": "Material",
+      "File": "bakery_limewash_5a8c97a2-66ab-4abf-af02-440852e468cb.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.bakery.limewash",
+      "Id": "c492fff8-000c-4d9d-b213-ecd2298a5bc8",
+      "Type": "Texture",
+      "File": "bakery_limewash_ORM_c492fff8-000c-4d9d-b213-ecd2298a5bc8.anttex"
+    },
+    {
+      "Key": "material:alder.material.bakery.painted.millwork",
+      "Id": "4e95adc1-52b3-4b5e-a608-1fe97c421213",
+      "Type": "Material",
+      "File": "bakery_painted_millwork_4e95adc1-52b3-4b5e-a608-1fe97c421213.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.bakery.painted.millwork",
+      "Id": "f7a6c412-d89e-494f-904b-ce3fd00ff626",
+      "Type": "Texture",
+      "File": "bakery_painted_millwork_ORM_f7a6c412-d89e-494f-904b-ce3fd00ff626.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.bakery.spandrel",
+      "Id": "628d86f8-67bb-416f-8555-91fac40c8034",
+      "Type": "Texture",
+      "File": "bakery_spandrel_ORM_628d86f8-67bb-416f-8555-91fac40c8034.anttex"
+    },
+    {
+      "Key": "material:alder.material.bakery.spandrel",
+      "Id": "d82eca99-a1fd-44a7-b545-484778942a62",
+      "Type": "Material",
+      "File": "bakery_spandrel_d82eca99-a1fd-44a7-b545-484778942a62.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.bakery.striped.duck",
+      "Id": "6c6ed0c0-fbed-41a1-8a25-53dca57e9ca5",
+      "Type": "Texture",
+      "File": "bakery_striped_duck_ORM_6c6ed0c0-fbed-41a1-8a25-53dca57e9ca5.anttex"
+    },
+    {
+      "Key": "material:alder.material.bakery.striped.duck",
+      "Id": "d91b8d69-8f59-4f94-95bb-6eceaaeb519e",
+      "Type": "Material",
+      "File": "bakery_striped_duck_d91b8d69-8f59-4f94-95bb-6eceaaeb519e.antmat"
+    },
+    {
+      "Key": "mesh:street.barber.joinery",
+      "Id": "29e57e95-86a1-4958-8312-fb44a0cdb512",
+      "Type": "StaticMesh",
+      "File": "barber___fanlights_and_recessed_sash_29e57e95-86a1-4958-8312-fb44a0cdb512.antmesh"
+    },
+    {
+      "Key": "mesh:street.barber.store",
+      "Id": "bc17bb13-1cc9-4516-befe-74b105b74801",
+      "Type": "StaticMesh",
+      "File": "barber___parapet__pilasters_and_wind_bc17bb13-1cc9-4516-befe-74b105b74801.antmesh"
+    },
+    {
+      "Key": "mesh:street.barber.glazing",
+      "Id": "d84d804e-6f43-4567-8304-b5c75e697f06",
+      "Type": "StaticMesh",
+      "File": "barber___plate_glass_d84d804e-6f43-4567-8304-b5c75e697f06.antmesh"
+    },
+    {
+      "Key": "mesh:street.barber.stock",
+      "Id": "718b8852-0cac-4fd7-bcbe-5917fbf99fa4",
+      "Type": "StaticMesh",
+      "File": "barber___shop_display_and_flowers_718b8852-0cac-4fd7-bcbe-5917fbf99fa4.antmesh"
+    },
+    {
+      "Key": "mesh:street.barber.sign",
+      "Id": "c6cfae9a-b053-4356-88d7-c6b9505cc5bf",
+      "Type": "StaticMesh",
+      "File": "barber___shop_sign_c6cfae9a-b053-4356-88d7-c6b9505cc5bf.antmesh"
+    },
+    {
+      "Key": "mesh:street.barber.awning",
+      "Id": "c0967663-9719-4d15-932b-423157efc3b3",
+      "Type": "StaticMesh",
+      "File": "barber___striped_scalloped_canopy_c0967663-9719-4d15-932b-423157efc3b3.antmesh"
+    },
+    {
+      "Key": "material:alder.material.barber.limewash",
+      "Id": "4b36fdf7-03d1-406d-b9ff-22717816c412",
+      "Type": "Material",
+      "File": "barber_limewash_4b36fdf7-03d1-406d-b9ff-22717816c412.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.barber.limewash",
+      "Id": "dc9d492b-b018-4c28-ae5a-1280de47de20",
+      "Type": "Texture",
+      "File": "barber_limewash_ORM_dc9d492b-b018-4c28-ae5a-1280de47de20.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.barber.painted.millwork",
+      "Id": "5ffd7efb-8e90-4a45-801a-0f323072e23e",
+      "Type": "Texture",
+      "File": "barber_painted_millwork_ORM_5ffd7efb-8e90-4a45-801a-0f323072e23e.anttex"
+    },
+    {
+      "Key": "material:alder.material.barber.painted.millwork",
+      "Id": "c1cbbbb0-cb84-4fc8-b567-dc07b098deb7",
+      "Type": "Material",
+      "File": "barber_painted_millwork_c1cbbbb0-cb84-4fc8-b567-dc07b098deb7.antmat"
+    },
+    {
+      "Key": "material:alder.material.barber.spandrel",
+      "Id": "89520aad-0ac0-49df-9b98-081e1c080bed",
+      "Type": "Material",
+      "File": "barber_spandrel_89520aad-0ac0-49df-9b98-081e1c080bed.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.barber.spandrel",
+      "Id": "ce62967f-e668-4898-bcfe-9076d945a34c",
+      "Type": "Texture",
+      "File": "barber_spandrel_ORM_ce62967f-e668-4898-bcfe-9076d945a34c.anttex"
+    },
+    {
+      "Key": "material:alder.material.barber.striped.duck",
+      "Id": "0a1a3062-1701-4287-ab7a-5f2bec77aef5",
+      "Type": "Material",
+      "File": "barber_striped_duck_0a1a3062-1701-4287-ab7a-5f2bec77aef5.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.barber.striped.duck",
+      "Id": "894e35bc-6389-4e2e-9eb0-046d1491abca",
+      "Type": "Texture",
+      "File": "barber_striped_duck_ORM_894e35bc-6389-4e2e-9eb0-046d1491abca.anttex"
+    },
+    {
+      "Key": "mesh:street.books.joinery",
+      "Id": "539c5cb8-681f-42d9-bfa5-ee3345e4e6ea",
+      "Type": "StaticMesh",
+      "File": "books___fanlights_and_recessed_sashe_539c5cb8-681f-42d9-bfa5-ee3345e4e6ea.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.store",
+      "Id": "b765ea61-1106-48ca-bf72-6b464b74bae1",
+      "Type": "StaticMesh",
+      "File": "books___parapet__pilasters_and_windo_b765ea61-1106-48ca-bf72-6b464b74bae1.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.glazing",
+      "Id": "fce55547-9b02-4ecd-ab9a-12e592746136",
+      "Type": "StaticMesh",
+      "File": "books___plate_glass_fce55547-9b02-4ecd-ab9a-12e592746136.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.stock",
+      "Id": "5c1614e1-3f18-4def-b1dc-fc9c8883ae41",
+      "Type": "StaticMesh",
+      "File": "books___shop_display_and_flowers_5c1614e1-3f18-4def-b1dc-fc9c8883ae41.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.sign",
+      "Id": "4ca5cfb8-d3e1-4a69-9835-586d3f7f0fbc",
+      "Type": "StaticMesh",
+      "File": "books___shop_sign_4ca5cfb8-d3e1-4a69-9835-586d3f7f0fbc.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.awning",
+      "Id": "52807c4b-ef51-4d7f-91cf-17a7c042dabd",
+      "Type": "StaticMesh",
+      "File": "books___striped_scalloped_canopy_52807c4b-ef51-4d7f-91cf-17a7c042dabd.antmesh"
+    },
+    {
+      "Key": "mesh:street.books.notice",
+      "Id": "81e02873-c465-485e-9d47-e1b27c075ae9",
+      "Type": "StaticMesh",
+      "File": "books_door_notice_81e02873-c465-485e-9d47-e1b27c075ae9.antmesh"
+    },
+    {
+      "Key": "material:alder.material.books.limewash",
+      "Id": "733bd9e3-7de8-4e85-a96b-988cd4c7b632",
+      "Type": "Material",
+      "File": "books_limewash_733bd9e3-7de8-4e85-a96b-988cd4c7b632.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.books.limewash",
+      "Id": "1bec29ac-2bce-4a20-a120-3f17e720f9f7",
+      "Type": "Texture",
+      "File": "books_limewash_ORM_1bec29ac-2bce-4a20-a120-3f17e720f9f7.anttex"
+    },
+    {
+      "Key": "material:alder.material.books.painted.millwork",
+      "Id": "6cc33a4a-2f42-4d49-b60a-d2d7ddc126a6",
+      "Type": "Material",
+      "File": "books_painted_millwork_6cc33a4a-2f42-4d49-b60a-d2d7ddc126a6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.books.painted.millwork",
+      "Id": "c0ba2d6e-2b89-4785-8fb6-42b7cfecd173",
+      "Type": "Texture",
+      "File": "books_painted_millwork_ORM_c0ba2d6e-2b89-4785-8fb6-42b7cfecd173.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.books.spandrel",
+      "Id": "a1137962-c84b-4e49-b2e9-f71343a5d768",
+      "Type": "Texture",
+      "File": "books_spandrel_ORM_a1137962-c84b-4e49-b2e9-f71343a5d768.anttex"
+    },
+    {
+      "Key": "material:alder.material.books.spandrel",
+      "Id": "b7ed2b8d-7902-4c1b-b939-30d27b5776ce",
+      "Type": "Material",
+      "File": "books_spandrel_b7ed2b8d-7902-4c1b-b939-30d27b5776ce.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.books.striped.duck",
+      "Id": "1d3744b1-86f6-4b92-8a71-e68ddd99aa45",
+      "Type": "Texture",
+      "File": "books_striped_duck_ORM_1d3744b1-86f6-4b92-8a71-e68ddd99aa45.anttex"
+    },
+    {
+      "Key": "material:alder.material.books.striped.duck",
+      "Id": "e5ff9a33-e845-414a-a734-25f3dbdb886f",
+      "Type": "Material",
+      "File": "books_striped_duck_e5ff9a33-e845-414a-a734-25f3dbdb886f.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brushed-color",
+      "Id": "b398e9a2-a78a-4c02-80ce-6dd3c3563b4d",
+      "Type": "Texture",
+      "File": "brushed-color_b398e9a2-a78a-4c02-80ce-6dd3c3563b4d.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brushed-normal",
+      "Id": "62240fc4-9882-4b38-b17d-dc9f12d6fb03",
+      "Type": "Texture",
+      "File": "brushed-normal_62240fc4-9882-4b38-b17d-dc9f12d6fb03.anttex"
+    },
+    {
+      "Key": "mesh:street.auto.butter.plate.1",
+      "Id": "3adec2b4-afca-4a6c-ab54-672e461242dc",
+      "Type": "StaticMesh",
+      "File": "butter_plate_001_3adec2b4-afca-4a6c-ab54-672e461242dc.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.butter.plate.-1",
+      "Id": "c33eef7e-e183-41ac-997b-05e9bc033500",
+      "Type": "StaticMesh",
+      "File": "butter_plate_c33eef7e-e183-41ac-997b-05e9bc033500.antmesh"
+    },
+    {
+      "Key": "texture:srgb:silver.map.chrome-color",
+      "Id": "93ba9c01-4dff-4906-ae4c-e39fefb9295e",
+      "Type": "Texture",
+      "File": "chrome-color_93ba9c01-4dff-4906-ae4c-e39fefb9295e.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.chrome-normal",
+      "Id": "27c228a7-7a5c-4c12-814e-e0e4c4ead563",
+      "Type": "Texture",
+      "File": "chrome-normal_27c228a7-7a5c-4c12-814e-e0e4c4ead563.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.concrete-color",
+      "Id": "0f82885c-0b75-4f06-a857-0a1f664c9599",
+      "Type": "Texture",
+      "File": "concrete-color_0f82885c-0b75-4f06-a857-0a1f664c9599.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.concrete-normal",
+      "Id": "64ad9ab7-6749-4755-b9c5-722e0362e3a7",
+      "Type": "Texture",
+      "File": "concrete-normal_64ad9ab7-6749-4755-b9c5-722e0362e3a7.anttex"
+    },
+    {
+      "Key": "mesh:street.auto.delivery.plate.1",
+      "Id": "cb7ad6ab-2042-4132-b991-f52a53b07bf9",
+      "Type": "StaticMesh",
+      "File": "delivery_plate_001_cb7ad6ab-2042-4132-b991-f52a53b07bf9.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.delivery.plate.-1",
+      "Id": "620c5751-ac74-4235-a786-1ef498e70fe2",
+      "Type": "StaticMesh",
+      "File": "delivery_plate_620c5751-ac74-4235-a786-1ef498e70fe2.antmesh"
+    },
+    {
+      "Key": "texture:srgb:silver.map.fabric-color",
+      "Id": "27bf3cca-48e0-400e-94eb-a9d0a4de6319",
+      "Type": "Texture",
+      "File": "fabric-color_27bf3cca-48e0-400e-94eb-a9d0a4de6319.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.fabric-normal",
+      "Id": "4ccbbfa7-72e8-4d04-9374-593b4b427cf7",
+      "Type": "Texture",
+      "File": "fabric-normal_4ccbbfa7-72e8-4d04-9374-593b4b427cf7.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.ft-cotton-diffuse",
+      "Id": "9809d1f7-fefd-42cc-8d91-aaaf1022e317",
+      "Type": "Texture",
+      "File": "ft-cotton-diffuse_9809d1f7-fefd-42cc-8d91-aaaf1022e317.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-cotton-normal",
+      "Id": "657350da-005d-4419-a648-0d537fb6b072",
+      "Type": "Texture",
+      "File": "ft-cotton-normal_657350da-005d-4419-a648-0d537fb6b072.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.ft-iron-diffuse",
+      "Id": "e36f76f7-95c7-497d-8065-705bcb8c965c",
+      "Type": "Texture",
+      "File": "ft-iron-diffuse_e36f76f7-95c7-497d-8065-705bcb8c965c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-iron-normal",
+      "Id": "9eb58309-2ba6-4ab7-818b-45b0b22f44bb",
+      "Type": "Texture",
+      "File": "ft-iron-normal_9eb58309-2ba6-4ab7-818b-45b0b22f44bb.anttex"
+    },
+    {
+      "Key": "texture:mask:766d6bf5844b7b56dc129f356f94ee5055ca4de09ab0c697f0bbd10a7958d20a:silver.map.ft-salt-diffuse",
+      "Id": "f3eac38b-7934-4d32-912f-b44b9652f452",
+      "Type": "Texture",
+      "File": "ft-salt-diffuse_f3eac38b-7934-4d32-912f-b44b9652f452.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-salt-normal",
+      "Id": "36eade5b-a753-415e-b057-59d5f48554b1",
+      "Type": "Texture",
+      "File": "ft-salt-normal_36eade5b-a753-415e-b057-59d5f48554b1.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.gloss-color",
+      "Id": "4e713ee1-a7f3-495a-bfc1-1c228e23e375",
+      "Type": "Texture",
+      "File": "gloss-color_4e713ee1-a7f3-495a-bfc1-1c228e23e375.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.gloss-normal",
+      "Id": "f76a8b8a-a40a-4930-86c4-bc1867ea6fd5",
+      "Type": "Texture",
+      "File": "gloss-normal_f76a8b8a-a40a-4930-86c4-bc1867ea6fd5.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.grain-color",
+      "Id": "eb532224-a1bb-407e-a4e5-7fff9b3d0a30",
+      "Type": "Texture",
+      "File": "grain-color_eb532224-a1bb-407e-a4e5-7fff9b3d0a30.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.grain-normal",
+      "Id": "d9d90ab5-438f-4a18-a14a-0afc1315f7c7",
+      "Type": "Texture",
+      "File": "grain-normal_d9d90ab5-438f-4a18-a14a-0afc1315f7c7.anttex"
+    },
+    {
+      "Key": "mesh:street.auto.harbor.plate.1",
+      "Id": "3a218033-1040-4031-afec-875e76345694",
+      "Type": "StaticMesh",
+      "File": "harbor_plate_001_3a218033-1040-4031-afec-875e76345694.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.harbor.plate.-1",
+      "Id": "54a150c4-b3ff-442a-862d-e1afbaf664f3",
+      "Type": "StaticMesh",
+      "File": "harbor_plate_54a150c4-b3ff-442a-862d-e1afbaf664f3.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.joinery",
+      "Id": "e48894c4-8311-4aa9-9baa-3ed0b650b07b",
+      "Type": "StaticMesh",
+      "File": "hotel___fanlights_and_recessed_sashe_e48894c4-8311-4aa9-9baa-3ed0b650b07b.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.store",
+      "Id": "50286da2-042f-4aec-b893-5bc836f15954",
+      "Type": "StaticMesh",
+      "File": "hotel___parapet__pilasters_and_windo_50286da2-042f-4aec-b893-5bc836f15954.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.glazing",
+      "Id": "ec55fd33-e174-4430-b2de-99bfe69e85c3",
+      "Type": "StaticMesh",
+      "File": "hotel___plate_glass_ec55fd33-e174-4430-b2de-99bfe69e85c3.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.stock",
+      "Id": "f4971347-d6eb-4566-a860-31a9e2f63b5d",
+      "Type": "StaticMesh",
+      "File": "hotel___shop_display_and_flowers_f4971347-d6eb-4566-a860-31a9e2f63b5d.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.sign",
+      "Id": "f1857255-6e2c-4618-8b3d-9d506029abcc",
+      "Type": "StaticMesh",
+      "File": "hotel___shop_sign_f1857255-6e2c-4618-8b3d-9d506029abcc.antmesh"
+    },
+    {
+      "Key": "mesh:street.hotel.awning",
+      "Id": "2eab59f9-7234-4a2d-bdb3-e2bc5fda900b",
+      "Type": "StaticMesh",
+      "File": "hotel___striped_scalloped_canopy_2eab59f9-7234-4a2d-bdb3-e2bc5fda900b.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.hotel.painted.millwork",
+      "Id": "a7f80538-ba15-47d2-a7dd-7e9967ccc893",
+      "Type": "Texture",
+      "File": "hotel_painted_millwork_ORM_a7f80538-ba15-47d2-a7dd-7e9967ccc893.anttex"
+    },
+    {
+      "Key": "material:alder.material.hotel.painted.millwork",
+      "Id": "b14f6ec6-e4f1-44cb-a11c-5921b417233e",
+      "Type": "Material",
+      "File": "hotel_painted_millwork_b14f6ec6-e4f1-44cb-a11c-5921b417233e.antmat"
+    },
+    {
+      "Key": "material:alder.material.hotel.spandrel",
+      "Id": "187e0064-d549-4f58-854c-c2b5367f5758",
+      "Type": "Material",
+      "File": "hotel_spandrel_187e0064-d549-4f58-854c-c2b5367f5758.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.hotel.spandrel",
+      "Id": "bbded0ea-43df-4ed5-800b-edafdc928cb7",
+      "Type": "Texture",
+      "File": "hotel_spandrel_ORM_bbded0ea-43df-4ed5-800b-edafdc928cb7.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.hotel.striped.duck",
+      "Id": "1844b109-d33f-43ab-8f73-95eb26bf2ed4",
+      "Type": "Texture",
+      "File": "hotel_striped_duck_ORM_1844b109-d33f-43ab-8f73-95eb26bf2ed4.anttex"
+    },
+    {
+      "Key": "material:alder.material.hotel.striped.duck",
+      "Id": "bf29e2b3-bb39-4830-bb6a-81b26c351254",
+      "Type": "Material",
+      "File": "hotel_striped_duck_bf29e2b3-bb39-4830-bb6a-81b26c351254.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.leather-color",
+      "Id": "708fd9af-d4d2-408b-a09c-c7fb875f4cf3",
+      "Type": "Texture",
+      "File": "leather-color_708fd9af-d4d2-408b-a09c-c7fb875f4cf3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.leather-normal",
+      "Id": "a8b63584-1af0-4393-ba91-9e4bf81940d9",
+      "Type": "Texture",
+      "File": "leather-normal_a8b63584-1af0-4393-ba91-9e4bf81940d9.anttex"
+    },
+    {
+      "Key": "mesh:street.market.joinery",
+      "Id": "c6c44e17-8633-4b4f-a2d9-bca13a978daf",
+      "Type": "StaticMesh",
+      "File": "market___fanlights_and_recessed_sash_c6c44e17-8633-4b4f-a2d9-bca13a978daf.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.store",
+      "Id": "73a08a7d-8518-43dc-ae3b-5966d38ea459",
+      "Type": "StaticMesh",
+      "File": "market___parapet__pilasters_and_wind_73a08a7d-8518-43dc-ae3b-5966d38ea459.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.glazing",
+      "Id": "dbe3cd31-7df5-400a-9cc5-ced253b49a8b",
+      "Type": "StaticMesh",
+      "File": "market___plate_glass_dbe3cd31-7df5-400a-9cc5-ced253b49a8b.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.stock",
+      "Id": "789b5ec7-35f2-4068-9413-8f5e3df51197",
+      "Type": "StaticMesh",
+      "File": "market___shop_display_and_flowers_789b5ec7-35f2-4068-9413-8f5e3df51197.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.sign",
+      "Id": "e5c24397-bd34-4bda-9849-1d4ee6e1c047",
+      "Type": "StaticMesh",
+      "File": "market___shop_sign_e5c24397-bd34-4bda-9849-1d4ee6e1c047.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.awning",
+      "Id": "521edd4f-af14-4bd4-ad6a-d5cc38a6cf0a",
+      "Type": "StaticMesh",
+      "File": "market___striped_scalloped_canopy_521edd4f-af14-4bd4-ad6a-d5cc38a6cf0a.antmesh"
+    },
+    {
+      "Key": "mesh:street.market.notice",
+      "Id": "5938a3cc-622e-4720-aa92-52ced75b7e99",
+      "Type": "StaticMesh",
+      "File": "market_door_notice_5938a3cc-622e-4720-aa92-52ced75b7e99.antmesh"
+    },
+    {
+      "Key": "material:alder.material.market.painted.millwork",
+      "Id": "6b731baf-200b-4513-86fb-8f6b470f6a6d",
+      "Type": "Material",
+      "File": "market_painted_millwork_6b731baf-200b-4513-86fb-8f6b470f6a6d.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.market.painted.millwork",
+      "Id": "2d318e96-57ef-4f14-95a4-b5de35026144",
+      "Type": "Texture",
+      "File": "market_painted_millwork_ORM_2d318e96-57ef-4f14-95a4-b5de35026144.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.market.spandrel",
+      "Id": "715c6129-5583-4698-b3a4-81056bb06020",
+      "Type": "Texture",
+      "File": "market_spandrel_ORM_715c6129-5583-4698-b3a4-81056bb06020.anttex"
+    },
+    {
+      "Key": "material:alder.material.market.spandrel",
+      "Id": "e89385da-1c7f-47dd-ab86-6ef76f6e5579",
+      "Type": "Material",
+      "File": "market_spandrel_e89385da-1c7f-47dd-ab86-6ef76f6e5579.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.market.striped.duck",
+      "Id": "b74b7c29-ab46-4d16-8a3c-096dd170abfb",
+      "Type": "Texture",
+      "File": "market_striped_duck_ORM_b74b7c29-ab46-4d16-8a3c-096dd170abfb.anttex"
+    },
+    {
+      "Key": "material:alder.material.market.striped.duck",
+      "Id": "c7db39f2-96b4-439e-b5e9-29f8183a6e42",
+      "Type": "Material",
+      "File": "market_striped_duck_c7db39f2-96b4-439e-b5e9-29f8183a6e42.antmat"
+    },
+    {
+      "Key": "mesh:street.auto.merlot.plate.1",
+      "Id": "311deccc-41b8-401d-9c48-f6219ddfe3e7",
+      "Type": "StaticMesh",
+      "File": "merlot_plate_001_311deccc-41b8-401d-9c48-f6219ddfe3e7.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.merlot.plate.-1",
+      "Id": "f8a43520-4ee3-4177-8ae1-9825ad6a33cd",
+      "Type": "StaticMesh",
+      "File": "merlot_plate_f8a43520-4ee3-4177-8ae1-9825ad6a33cd.antmesh"
+    },
+    {
+      "Key": "texture:srgb:silver.map.nickel-color",
+      "Id": "c23d3861-4f79-4d29-89b9-f362ab6d7d48",
+      "Type": "Texture",
+      "File": "nickel-color_c23d3861-4f79-4d29-89b9-f362ab6d7d48.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.nickel-normal",
+      "Id": "5a42dd4b-596d-49e0-b554-8f5d6a14dd0d",
+      "Type": "Texture",
+      "File": "nickel-normal_5a42dd4b-596d-49e0-b554-8f5d6a14dd0d.anttex"
+    },
+    {
+      "Key": "mesh:street.auto.pear.plate.1",
+      "Id": "85904daa-0bee-4224-8cd4-877cc5b73bcb",
+      "Type": "StaticMesh",
+      "File": "pear_plate_001_85904daa-0bee-4224-8cd4-877cc5b73bcb.antmesh"
+    },
+    {
+      "Key": "mesh:street.auto.pear.plate.-1",
+      "Id": "d047a8ec-141e-414b-8775-24f6a5467475",
+      "Type": "StaticMesh",
+      "File": "pear_plate_d047a8ec-141e-414b-8775-24f6a5467475.antmesh"
+    },
+    {
+      "Key": "texture:srgb:silver.map.plaster-color",
+      "Id": "052e5af4-13dc-4ef3-8221-77df17046ade",
+      "Type": "Texture",
+      "File": "plaster-color_052e5af4-13dc-4ef3-8221-77df17046ade.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.plaster-normal",
+      "Id": "62653e0d-43d9-4c4c-a27d-ed6371633633",
+      "Type": "Texture",
+      "File": "plaster-normal_62653e0d-43d9-4c4c-a27d-ed6371633633.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.reflector-color",
+      "Id": "6b282e89-cd1f-4aaa-9b0d-4eb714cddd00",
+      "Type": "Texture",
+      "File": "reflector-color_6b282e89-cd1f-4aaa-9b0d-4eb714cddd00.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.reflector-normal",
+      "Id": "ab8fa000-be11-4304-9ec1-fd7f8ff78a61",
+      "Type": "Texture",
+      "File": "reflector-normal_ab8fa000-be11-4304-9ec1-fd7f8ff78a61.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.rubber-color",
+      "Id": "0aca4605-2473-49c7-b7a3-723f5ed4bb32",
+      "Type": "Texture",
+      "File": "rubber-color_0aca4605-2473-49c7-b7a3-723f5ed4bb32.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.rubber-normal",
+      "Id": "7f5a4ef6-f311-4770-a6d0-7676b6bbfd28",
+      "Type": "Texture",
+      "File": "rubber-normal_7f5a4ef6-f311-4770-a6d0-7676b6bbfd28.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.rustbrick-color",
+      "Id": "7e2a41ab-5f29-47f0-9326-5961d0b37655",
+      "Type": "Texture",
+      "File": "rustbrick-color_7e2a41ab-5f29-47f0-9326-5961d0b37655.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.rustbrick-normal",
+      "Id": "cbbfd953-eb38-4823-9cae-c2c99bfd6d20",
+      "Type": "Texture",
+      "File": "rustbrick-normal_cbbfd953-eb38-4823-9cae-c2c99bfd6d20.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.sidewall-color",
+      "Id": "05002003-0516-4ac9-8e73-39d7d30e7a00",
+      "Type": "Texture",
+      "File": "sidewall-color_05002003-0516-4ac9-8e73-39d7d30e7a00.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.sidewall-normal",
+      "Id": "d76d0d1b-e284-40ce-8a6a-d4da06cf9f31",
+      "Type": "Texture",
+      "File": "sidewall-normal_d76d0d1b-e284-40ce-8a6a-d4da06cf9f31.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.bark-color",
+      "Id": "70436c01-fdf3-40b1-b1db-7c46963c0894",
+      "Type": "Texture",
+      "File": "silver_bark-color_70436c01-fdf3-40b1-b1db-7c46963c0894.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bark-normal",
+      "Id": "8eb686af-d372-41c1-b777-49fa3ed47a7f",
+      "Type": "Texture",
+      "File": "silver_bark-normal_8eb686af-d372-41c1-b777-49fa3ed47a7f.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.silver-fir-normal",
+      "Id": "b56b473c-12c7-452a-8a12-bde942e210d5",
+      "Type": "Texture",
+      "File": "silver_silver-fir-normal_b56b473c-12c7-452a-8a12-bde942e210d5.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-brass-color",
+      "Id": "840cdd43-32b9-4768-b7e0-d875929d62fb",
+      "Type": "Texture",
+      "File": "silver_walk-brass-color_840cdd43-32b9-4768-b7e0-d875929d62fb.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-brass-normal",
+      "Id": "c7f429a5-3ae9-42e7-8539-5c8303c32cac",
+      "Type": "Texture",
+      "File": "silver_walk-brass-normal_c7f429a5-3ae9-42e7-8539-5c8303c32cac.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-iron-color",
+      "Id": "6d0a92ca-3a21-4913-93c5-e44c8cad0dbd",
+      "Type": "Texture",
+      "File": "silver_walk-iron-color_6d0a92ca-3a21-4913-93c5-e44c8cad0dbd.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-iron-normal",
+      "Id": "5c4e1af3-7f53-41ea-b724-6dc20ef672dd",
+      "Type": "Texture",
+      "File": "silver_walk-iron-normal_5c4e1af3-7f53-41ea-b724-6dc20ef672dd.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-nickel-color",
+      "Id": "b6a6ae7f-b662-4d19-bf7a-f18d2d148696",
+      "Type": "Texture",
+      "File": "silver_walk-nickel-color_b6a6ae7f-b662-4d19-bf7a-f18d2d148696.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-nickel-normal",
+      "Id": "8340efed-4198-44bd-8682-21c05b0e8048",
+      "Type": "Texture",
+      "File": "silver_walk-nickel-normal_8340efed-4198-44bd-8682-21c05b0e8048.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-paint-color",
+      "Id": "7cdc92cc-7877-441e-8175-bd272880ffaa",
+      "Type": "Texture",
+      "File": "silver_walk-paint-color_7cdc92cc-7877-441e-8175-bd272880ffaa.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-paint-normal",
+      "Id": "7a263e70-2a34-4133-baae-b0ff27e93de7",
+      "Type": "Texture",
+      "File": "silver_walk-paint-normal_7a263e70-2a34-4133-baae-b0ff27e93de7.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-window-color",
+      "Id": "b2d2a76d-8d9f-446f-9d61-2dc07ab0fd9f",
+      "Type": "Texture",
+      "File": "silver_walk-window-color_b2d2a76d-8d9f-446f-9d61-2dc07ab0fd9f.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-window-normal",
+      "Id": "888415ce-7290-475e-a164-910889e1ef24",
+      "Type": "Texture",
+      "File": "silver_walk-window-normal_888415ce-7290-475e-a164-910889e1ef24.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-wood-color",
+      "Id": "cd6f0a18-0044-42da-b676-41eb2befe4cd",
+      "Type": "Texture",
+      "File": "silver_walk-wood-color_cd6f0a18-0044-42da-b676-41eb2befe4cd.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-wood-normal",
+      "Id": "3f5de983-5089-4f57-af61-12af5b3bc6b2",
+      "Type": "Texture",
+      "File": "silver_walk-wood-normal_3f5de983-5089-4f57-af61-12af5b3bc6b2.anttex"
+    },
+    {
+      "Key": "texture:mask:7d8dc9649f2f42d6d164982cd0a2cea5e2c54f2165861404d326f754f201e2ed:alder.map.spruce",
+      "Id": "2230ff78-f2fc-4e29-89e2-92177a528b6c",
+      "Type": "Texture",
+      "File": "spruce-needles-v1_2230ff78-f2fc-4e29-89e2-92177a528b6c.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-clay-v2-color",
+      "Id": "f09568ae-f748-4d08-a76d-d87f58b39a32",
+      "Type": "Texture",
+      "File": "street-clay-v2-color_f09568ae-f748-4d08-a76d-d87f58b39a32.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-clay-v2-normal",
+      "Id": "495ac7ae-66a6-45e8-9658-72a74cec0aa3",
+      "Type": "Texture",
+      "File": "street-clay-v2-normal_495ac7ae-66a6-45e8-9658-72a74cec0aa3.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-concrete-v2-color",
+      "Id": "d4754c0c-07b3-485f-8ac8-5c05174778b5",
+      "Type": "Texture",
+      "File": "street-concrete-v2-color_d4754c0c-07b3-485f-8ac8-5c05174778b5.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-concrete-v2-normal",
+      "Id": "b7594ce3-b83f-4f05-88be-21752b9728fd",
+      "Type": "Texture",
+      "File": "street-concrete-v2-normal_b7594ce3-b83f-4f05-88be-21752b9728fd.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-timber-v2-color",
+      "Id": "1671e2b1-d967-4c20-8748-e56afabbd48b",
+      "Type": "Texture",
+      "File": "street-timber-v2-color_1671e2b1-d967-4c20-8748-e56afabbd48b.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-timber-v2-normal",
+      "Id": "6dcd073b-a056-44bd-bdad-4084077bda16",
+      "Type": "Texture",
+      "File": "street-timber-v2-normal_6dcd073b-a056-44bd-bdad-4084077bda16.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.timber-color",
+      "Id": "605a775d-16e8-4d3e-8778-9136ebf5d4cb",
+      "Type": "Texture",
+      "File": "timber-color_605a775d-16e8-4d3e-8778-9136ebf5d4cb.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.timber-normal",
+      "Id": "0ba400ef-6052-4666-941b-4322d614f2c8",
+      "Type": "Texture",
+      "File": "timber-normal_0ba400ef-6052-4666-941b-4322d614f2c8.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.touring-lacquer",
+      "Id": "ad01ea21-6fbf-4e07-b1f2-4fec13a655d3",
+      "Type": "Texture",
+      "File": "touring-lacquer_ad01ea21-6fbf-4e07-b1f2-4fec13a655d3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.touring-normal",
+      "Id": "ce617621-350e-4286-8b24-469d5331347d",
+      "Type": "Texture",
+      "File": "touring-normal_ce617621-350e-4286-8b24-469d5331347d.anttex"
+    },
+    {
+      "Key": "material:alder.material.geranium.0",
+      "Id": "0310908e-e52d-49b2-949d-e951e6a95bec",
+      "Type": "Material",
+      "File": "Geranium_0_0310908e-e52d-49b2-949d-e951e6a95bec.antmat"
+    },
+    {
+      "Key": "material:alder.material.geranium.1",
+      "Id": "4e41bf6e-280e-42bb-928b-2929a3ab333d",
+      "Type": "Material",
+      "File": "Geranium_1_4e41bf6e-280e-42bb-928b-2929a3ab333d.antmat"
+    },
+    {
+      "Key": "material:alder.material.geranium.2",
+      "Id": "258a9bc1-7cea-4a6d-af86-7452f1548a9d",
+      "Type": "Material",
+      "File": "Geranium_2_258a9bc1-7cea-4a6d-af86-7452f1548a9d.antmat"
+    },
+    {
+      "Key": "material:alder.material.window.herbs.0",
+      "Id": "42c0dfb6-c959-4467-a1e3-a0b6014efa6c",
+      "Type": "Material",
+      "File": "Window_herbs_0_42c0dfb6-c959-4467-a1e3-a0b6014efa6c.antmat"
+    },
+    {
+      "Key": "material:alder.material.window.herbs.1",
+      "Id": "ffb1765c-b18c-4220-911a-017cdb6f4861",
+      "Type": "Material",
+      "File": "Window_herbs_1_ffb1765c-b18c-4220-911a-017cdb6f4861.antmat"
+    },
+    {
+      "Key": "material:alder.material.window.herbs.2",
+      "Id": "687b98ea-587d-4dd1-ad61-e43ca0d1885e",
+      "Type": "Material",
+      "File": "Window_herbs_2_687b98ea-587d-4dd1-ad61-e43ca0d1885e.antmat"
+    },
+    {
+      "Key": "material:alder.material.lamplight.through.linen",
+      "Id": "c936ac83-c927-4207-bed6-e96daace5a4f",
+      "Type": "Material",
+      "File": "Lamplight_through_linen_c936ac83-c927-4207-bed6-e96daace5a4f.antmat"
+    },
+    {
+      "Key": "texture:srgb:silver.map.glaze-color",
+      "Id": "f072bc68-12b1-4787-b732-c423cfe77a82",
+      "Type": "Texture",
+      "File": "glaze-color_f072bc68-12b1-4787-b732-c423cfe77a82.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.glaze-normal",
+      "Id": "45f72472-83d3-410f-ab0f-9374acf41342",
+      "Type": "Texture",
+      "File": "glaze-normal_45f72472-83d3-410f-ab0f-9374acf41342.anttex"
+    },
+    {
+      "Key": "material:alder.material.brioche",
+      "Id": "5a2a6e11-ef75-4b93-9815-2b816a56c524",
+      "Type": "Material",
+      "File": "Brioche_5a2a6e11-ef75-4b93-9815-2b816a56c524.antmat"
+    },
+    {
+      "Key": "material:alder.material.cherry.preserve",
+      "Id": "d09d631f-c3c6-44eb-89b2-a4ebce2f4c69",
+      "Type": "Material",
+      "File": "Cherry_preserve_d09d631f-c3c6-44eb-89b2-a4ebce2f4c69.antmat"
+    },
+    {
+      "Key": "material:alder.material.dark.chocolate",
+      "Id": "c79bc38c-5dc5-4d72-82cd-4601dee46e98",
+      "Type": "Material",
+      "File": "Dark_chocolate_c79bc38c-5dc5-4d72-82cd-4601dee46e98.antmat"
+    },
+    {
+      "Key": "material:alder.material.golden.crust",
+      "Id": "f21fd896-91ad-403e-a443-cb227351aeda",
+      "Type": "Material",
+      "File": "Golden_crust_f21fd896-91ad-403e-a443-cb227351aeda.antmat"
+    },
+    {
+      "Key": "material:alder.material.market.bartlett",
+      "Id": "81aad964-a7c5-4ce3-afd7-588b63eb1bd4",
+      "Type": "Material",
+      "File": "Market_Bartlett_81aad964-a7c5-4ce3-afd7-588b63eb1bd4.antmat"
+    },
+    {
+      "Key": "material:alder.material.market.gala",
+      "Id": "bedf1e63-2168-48f5-858d-459e4cc3ab8a",
+      "Type": "Material",
+      "File": "Market_Gala_bedf1e63-2168-48f5-858d-459e4cc3ab8a.antmat"
+    },
+    {
+      "Key": "material:alder.material.market.granny.smith",
+      "Id": "b45f6203-5d71-4b0a-9aa6-3bbdec5db0bc",
+      "Type": "Material",
+      "File": "Market_Granny_Smith_b45f6203-5d71-4b0a-9aa6-3bbdec5db0bc.antmat"
+    },
+    {
+      "Key": "material:alder.material.market.lemons",
+      "Id": "72c8e43c-c19a-4fe2-b0ef-18bfdcebe1e6",
+      "Type": "Material",
+      "File": "Market_lemons_72c8e43c-c19a-4fe2-b0ef-18bfdcebe1e6.antmat"
+    },
+    {
+      "Key": "material:alder.material.market.peaches",
+      "Id": "1d7b49bc-c052-4a8f-b289-016ae6ca6c95",
+      "Type": "Material",
+      "File": "Market_peaches_1d7b49bc-c052-4a8f-b289-016ae6ca6c95.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder.image.brick-311-1024-Albedo",
+      "Id": "4f43e045-3d96-4f62-95b4-28b1066a3b26",
+      "Type": "Texture",
+      "File": "brick-311-1024-Albedo_4f43e045-3d96-4f62-95b4-28b1066a3b26.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.brick-311-1024-Normal",
+      "Id": "8de6ef4f-2002-4521-891e-fee535746d09",
+      "Type": "Texture",
+      "File": "brick-311-1024-Normal_8de6ef4f-2002-4521-891e-fee535746d09.anttex"
+    },
+    {
+      "Key": "material:alder.material.smoke.blue.safety.glazing",
+      "Id": "f9425e63-5e93-4277-bb32-6a61abac1318",
+      "Type": "Material",
+      "File": "Smoke_blue_safety_glazing_f9425e63-5e93-4277-bb32-6a61abac1318.antmat"
+    },
+    {
+      "Key": "material:alder.material.curved.tinted.automotive.glass",
+      "Id": "14d92b89-a23a-4a4c-ac7e-b6b8cae27bfb",
+      "Type": "Material",
+      "File": "Curved_tinted_automotive_glass_14d92b89-a23a-4a4c-ac7e-b6b8cae27bfb.antmat"
+    },
+    {
+      "Key": "material:alder.material.pale.green.plate.glass",
+      "Id": "b20267a5-00e6-44c3-b21b-2f31f128648e",
+      "Type": "Material",
+      "File": "Pale_green_plate_glass_b20267a5-00e6-44c3-b21b-2f31f128648e.antmat"
+    }
+  ]
+}

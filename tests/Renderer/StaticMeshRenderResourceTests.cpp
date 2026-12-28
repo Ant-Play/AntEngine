@@ -1,10 +1,16 @@
 #include "RHIDevice.h"
 #include "AssetImporter.h"
+#include "AntMeshLoader.h"
 #include "AssetManager.h"
 #include "AssetRegistry.h"
 #include "CameraComponent.h"
 #include "DirectionalLightComponent.h"
+#include "GameInstance.h"
 #include "MaterialAsset.h"
+#include "MaterialRenderResource.h"
+#include "MeshShaderLayout.h"
+#include "PackageAssetStream.h"
+#include "SceneAssetServices.h"
 #include "SceneRenderer.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshComponent.h"
@@ -17,6 +23,7 @@
 #include <catch_amalgamated.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -25,6 +32,8 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <limits>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -535,6 +544,86 @@ TEST_CASE("StaticMeshRenderResource rejects invalid assets before creating RHI b
     CHECK(device.m_CreateBufferCount == 0);
 }
 
+TEST_CASE("StaticMesh byte packing reuses immutable mesh inspection across copy and reload", "[Renderer][Mesh]")
+{
+    using namespace Ant::Asset;
+    using namespace Ant::Math;
+    MeshSkeleton skeleton;
+    skeleton.m_Joints.push_back({"Root", -1, Transform::Identity(), Matrix4x4::Identity()});
+    skeleton.m_Joints.push_back({"Child", 0, Transform::Identity(), Matrix4x4::Identity()});
+    const std::vector<StaticMeshVertex> vertices{
+        {{8.8, -9.6, 5.7}, {.25, .75}, {0, 0, 1}, {1, 0, 0, -1}},
+        {{12.4, -10.8, 5.75}, {.75, .25}, {0, 1, 0}, {0, 0, -1, 1}},
+        {{10.4, -6.9, 4.4}, {.5, 1}, {1, 0, 0}, {0, 1, 0, 0}},
+    };
+    const std::vector<MeshSkinVertex> skin{
+        {{0, 1, 0, 1}, {.125f, .375f, .25f, .25f}},
+        {{1, 0, 1, 0}, {.625f, .125f, .125f, .125f}},
+        {{1, 1, 0, 0}, {.75f, .25f, 0, 0}},
+    };
+    const StaticMeshAsset native(vertices, {0, 1, 2}, {}, skin, skeleton);
+    REQUIRE(native.Validate().IsValid());
+    REQUIRE(native.CanPackRenderVertices());
+    auto encoded = SaveAntMesh(native);
+    REQUIRE(encoded.HasValue());
+    std::istringstream file(encoded.GetValue());
+    const auto snapshot = LoadAntMesh(file);
+    REQUIRE(snapshot.IsValid());
+    auto copied = snapshot.GetAsset();
+    auto loaded = std::move(copied);
+    CHECK_FALSE(copied.CanPackRenderVertices());
+    CHECK_FALSE(copied.Validate().IsValid());
+    REQUIRE(loaded.Validate().IsValid());
+    REQUIRE(loaded.CanPackRenderVertices());
+
+    TestDevice device;
+    Ant::Render::StaticMeshRenderResource draw;
+    REQUIRE(draw.Init(device, loaded, "Immutable skeletal draw"));
+    const auto& mesh = draw.GetRenderMesh();
+    REQUIRE(mesh.m_VertexStrideInBytes == sizeof(Ant::Render::PackedSkinnedMeshVertex));
+    const auto* buffer = dynamic_cast<const TestBuffer*>(mesh.m_VertexBuffer);
+    REQUIRE(buffer);
+    REQUIRE(buffer->GetBytes().size() == vertices.size() * sizeof(Ant::Render::PackedSkinnedMeshVertex));
+    for (std::size_t i = 0; i < vertices.size(); ++i)
+    {
+        Ant::Render::PackedSkinnedMeshVertex packed{};
+        std::memcpy(&packed, buffer->GetBytes().data() + i * sizeof(packed), sizeof(packed));
+        const auto& v = vertices[i];
+        const std::array positions{v.m_Position.X(), v.m_Position.Y(), v.m_Position.Z()};
+        const std::array normals{v.m_Normal.X(), v.m_Normal.Y(), v.m_Normal.Z()};
+        const std::array tangents{v.m_Tangent.X(), v.m_Tangent.Y(), v.m_Tangent.Z(), v.m_Tangent.W()};
+        for (std::size_t axis = 0; axis < positions.size(); ++axis)
+        {
+            CHECK(packed.m_Surface.m_Position[axis] == static_cast<float>(positions[axis]));
+            CHECK(packed.m_Surface.m_Normal[axis] == static_cast<float>(normals[axis]));
+        }
+        CHECK(packed.m_Surface.m_UV[0] == static_cast<float>(v.m_UV.X()));
+        CHECK(packed.m_Surface.m_UV[1] == static_cast<float>(v.m_UV.Y()));
+        for (std::size_t axis = 0; axis < tangents.size(); ++axis)
+        {
+            CHECK(packed.m_Surface.m_Tangent[axis] == static_cast<float>(tangents[axis]));
+            CHECK(packed.m_Joints[axis] == skin[i].m_Joints[axis]);
+            CHECK(packed.m_Weights[axis] == skin[i].m_Weights[axis]);
+        }
+    }
+    const auto expected = Bounds::FromBox(Box({8.8, -10.8, 4.4}, {12.4, -6.9, 5.75}));
+    CHECK(draw.GetLocalBounds().Origin().IsNearlyEqual(expected.Origin()));
+    CHECK(draw.GetLocalBounds().BoxExtent().IsNearlyEqual(expected.BoxExtent()));
+    CHECK(draw.GetLocalBounds().SphereRadius() == Catch::Approx(expected.SphereRadius()));
+
+    auto overflowVertices = vertices;
+    overflowVertices[0].m_UV = {2.0 * std::numeric_limits<float>::max(), .75};
+    const StaticMeshAsset overflow(std::move(overflowVertices), {0, 1, 2});
+    CHECK(overflow.Validate().IsValid());
+    CHECK_FALSE(overflow.CanPackRenderVertices());
+    CHECK_FALSE(draw.Init(device, overflow, "Unrepresentable vertex"));
+    const StaticMeshAsset invalid(vertices, {0, 1, 3});
+    CHECK_FALSE(invalid.Validate().IsValid());
+    CHECK_FALSE(draw.Init(device, invalid, "Out-of-range index"));
+    CHECK(device.m_CreateBufferCount == 2);
+    CHECK(draw.GetRenderMesh().m_VertexBuffer == buffer);
+}
+
 TEST_CASE("StaticMeshRenderResource preserves the previous mesh when reinitialization throws", "[Renderer]")
 {
     Ant::Asset::StaticMeshAsset asset(
@@ -979,6 +1068,270 @@ TEST_CASE("SceneRenderer binds textured material resources without rebuilding me
     CHECK(device.m_CreateBufferCount == 2);
 }
 
+TEST_CASE("SceneRenderer reuses verified sampled payloads across region materials", "[Renderer][Material][Streaming]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    namespace fs = std::filesystem;
+    struct Stage
+    {
+        fs::path m_Root = fs::absolute("TextureReuse-" + Guid::NewGuid().ToString());
+        ~Stage()
+        {
+            std::error_code ignored;
+            fs::remove_all(m_Root, ignored);
+        }
+    } stage;
+    fs::create_directories(stage.m_Root);
+    Game::RuntimeManifest manifest;
+    std::vector<AssetData> entries;
+    const auto stageTexture = [&](const char* name, TexturePixelFormat format, std::uint8_t first) {
+        const auto id = AssetId::Persistent(Guid::NewGuid()).GetValue();
+        const auto path = AssetPath::Parse("asset://Game/Textures/" + std::string(name) + ".anttex").GetValue();
+        const auto rel = Game::MakeCookedAssetPath(id, AssetType::Texture);
+        const auto file = stage.m_Root / rel;
+        fs::create_directories(file.parent_path());
+        const auto bytes = SaveAntTexture(TextureAsset(2, 1, format, 8,
+            {first, 20, 30, 255, 40, 50, 60, 255}));
+        std::ofstream(file, std::ios::binary).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        entries.push_back({.m_Id = id, .m_Path = path, .m_Type = AssetType::Texture,
+            .m_SourceFile = file, .m_DisplayName = name, .m_bPackageEntry = true});
+        manifest.m_Assets.push_back({.m_Id = id, .m_LogicalPath = path, .m_Type = AssetType::Texture,
+            .m_File = {rel, Game::ComputeContentSha256(bytes), 2}});
+        return id;
+    };
+    const auto originalId = stageTexture("Original", TexturePixelFormat::R8G8B8A8Srgb, 10);
+    const auto aliasId = stageTexture("Alias", TexturePixelFormat::R8G8B8A8Srgb, 10);
+    const auto linearId = stageTexture("Linear", TexturePixelFormat::R8G8B8A8Unorm, 10);
+    const auto changedId = stageTexture("Changed", TexturePixelFormat::R8G8B8A8Srgb, 99);
+    REQUIRE(originalId != aliasId);
+    auto registry = AssetRegistry::FromRuntimeEntries(std::move(entries));
+    REQUIRE(registry);
+    Game::PackageAssetStream stream(stage.m_Root, manifest, registry.GetValue(), AssetImporter::CreateDefault());
+    const auto obtain = [&](AssetId id) {
+        const auto ticket = stream.Request(id);
+        std::string error;
+        REQUIRE(stream.Wait(ticket, error) == Game::StreamRequestState::Ready);
+        auto decoded = stream.Import(*registry.GetValue().FindById(id));
+        REQUIRE(decoded.IsValid());
+        auto texture = decoded.m_LoadedAsset.m_Texture;
+        stream.Release(ticket);
+        return texture;
+    };
+    const auto original = obtain(originalId);
+    const auto alias = obtain(aliasId);
+    const auto linear = obtain(linearId);
+    const auto changed = obtain(changedId);
+    CHECK(original != alias);
+    REQUIRE_FALSE(original->GetVerifiedNativePayloadSha256().empty());
+    CHECK(original->GetVerifiedNativePayloadSha256() == alias->GetVerifiedNativePayloadSha256());
+    CHECK(original->GetVerifiedNativePayloadSha256() != linear->GetVerifiedNativePayloadSha256());
+    CHECK(original->GetVerifiedNativePayloadSha256() != changed->GetVerifiedNativePayloadSha256());
+
+    RendererAssetLibrary library;
+    library.RegisterStaticMesh("Meshes/Card.antmesh", MakeShared<StaticMeshAsset>(
+        std::vector<StaticMeshVertex>{{{0, 0, .5}}, {{.5, 0, .5}}, {{0, .5, .5}}},
+        std::vector<std::uint32_t>{0, 1, 2}));
+    library.RegisterTexture("Textures/Original.anttex", original);
+    library.RegisterTexture("Textures/Alias.anttex", alias);
+    library.RegisterTexture("Textures/Linear.anttex", linear);
+    library.RegisterTexture("Textures/Changed.anttex", changed);
+    for (const std::string name : {"Original", "Alias", "Linear"})
+        library.RegisterMaterial("Materials/" + name + ".antmat", MakeShared<MaterialAsset>(
+            Math::LinearColor(1, 1, 1, 1), AssetReference("asset://Game/Textures/" + name + ".anttex")));
+    const auto mesh = library.Load("Meshes/Card.antmesh");
+    const auto originalMaterial = library.Load("Materials/Original.antmat");
+    const auto aliasMaterial = library.Load("Materials/Alias.antmat");
+    const auto linearMaterial = library.Load("Materials/Linear.antmat");
+    const auto changedTexture = library.Load("Textures/Changed.anttex");
+    Scene::World world;
+    const auto place = [&](const char* name, AssetHandle material) {
+        auto handle = world.SpawnActor(name);
+        auto& component = world.ResolveActor(handle)->AddComponent<Scene::StaticMeshComponent>();
+        component.SetLoadedStaticMeshHandle(mesh);
+        component.SetLoadedMaterialHandle(material);
+        return handle;
+    };
+    const auto first = place("Startup material", originalMaterial);
+    TestDevice device;
+    Render::SceneRenderer renderer;
+    renderer.SetAssetManager(&library.GetManager());
+    REQUIRE(renderer.Build(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureUploadBytes == 8);
+    const auto second = place("Additive alias", aliasMaterial);
+    const auto third = place("Additive linear", linearMaterial);
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(device.m_CreateTextureCount == 2);
+    const auto& joined = renderer.GetLastSyncStats();
+    CHECK(joined.m_TextureUploads == 1);
+    CHECK(joined.m_TextureContentReuses == 1);
+    CHECK(joined.m_TextureUploadBytes == 8);
+    CHECK(joined.m_TextureReusedBytes == 8);
+    TestCommandList drawn;
+    renderer.Draw(drawn);
+    REQUIRE(drawn.m_MaterialBindings.size() == 3);
+    CHECK(drawn.m_MaterialBindings[0].m_BaseColor.m_View == drawn.m_MaterialBindings[1].m_BaseColor.m_View);
+    CHECK(drawn.m_MaterialBindings[0].m_BaseColor.m_View != drawn.m_MaterialBindings[2].m_BaseColor.m_View);
+
+    REQUIRE(library.GetManager().ResolveMaterial(aliasMaterial));
+    library.GetManager().ResolveMaterial(aliasMaterial)->SetLoadedAlbedoTextureHandle(changedTexture);
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureUploads == 1);
+    CHECK(renderer.GetLastSyncStats().m_TextureContentReuses == 0);
+    REQUIRE(world.DestroyActor(first));
+    REQUIRE(world.DestroyActor(second));
+    REQUIRE(world.DestroyActor(third));
+    REQUIRE(renderer.SyncWorld(device, world));
+    TestCommandList empty;
+    renderer.Draw(empty);
+    place("Return after all draw owners retired", originalMaterial);
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureUploads == 1);
+
+    const std::array<SharedPtr<const TextureAsset>, 1> pendingTextures{linear};
+    renderer.BeginStreamedTextureWarmup(device, world);
+    const auto beforeWarm = device.m_CreateTextureCount;
+    REQUIRE(renderer.WarmStreamedTextures(device, pendingTextures));
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureWarmup.m_Bytes == 8);
+    CHECK(device.m_CreateTextureCount == beforeWarm + 1);
+
+    renderer.BeginStreamedTextureWarmup(device, world);
+    REQUIRE(renderer.WarmStreamedTextures(device, pendingTextures));
+    place("Publish prewarmed material", linearMaterial);
+    renderer.MarkStreamedTexturesPublished(pendingTextures);
+    // A newly suspended surface may skip several syncs after publication.
+    renderer.BeginStreamedTextureWarmup(device, world);
+    renderer.BeginStreamedTextureWarmup(device, world);
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureWarmup.m_Uploads == 0);
+    CHECK(renderer.GetLastSyncStats().m_TextureUploads == 0);
+    CHECK(renderer.GetLastSyncStats().m_TextureReuses == 1);
+    CHECK(device.m_CreateTextureCount == beforeWarm + 1);
+
+    const std::array<SharedPtr<const TextureAsset>, 1> canceledTextures{changed};
+    renderer.BeginStreamedTextureWarmup(device, world);
+    REQUIRE(renderer.WarmStreamedTextures(device, canceledTextures));
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureWarmup.m_Uploads == 1);
+    renderer.BeginStreamedTextureWarmup(device, world);
+    // With no further warm request, synchronization can retire the canceled lease.
+    REQUIRE(renderer.SyncWorld(device, world));
+    place("Material requested again after cancellation", aliasMaterial);
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_TextureUploads == 1);
+}
+
+TEST_CASE("Package workers share exact effective MASK alpha without preparing other texture slots",
+    "[Renderer][Material][Streaming][TraceAlpha]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    namespace fs = std::filesystem;
+    struct Stage
+    {
+        fs::path m_Root = fs::absolute("TraceAlpha-" + Guid::NewGuid().ToString());
+        ~Stage() { std::error_code ignored; fs::remove_all(m_Root, ignored); }
+    } stage;
+    Game::RuntimeManifest manifest;
+    std::vector<AssetData> entries;
+    const auto append = [&](const std::string& pathText, AssetType type, int version, const std::string& bytes,
+        std::vector<AssetId> dependencies = {}) {
+        const auto id = AssetId::Persistent(Guid::NewGuid()).GetValue();
+        const auto path = AssetPath::Parse(pathText).GetValue();
+        const auto rel = Game::MakeCookedAssetPath(id, type);
+        const auto file = stage.m_Root / rel;
+        fs::create_directories(file.parent_path());
+        std::ofstream(file, std::ios::binary).write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        entries.push_back({.m_Id = id, .m_Path = path, .m_Type = type, .m_SourceFile = file, .m_bPackageEntry = true});
+        std::ranges::sort(dependencies);
+        manifest.m_Assets.push_back({.m_Id = id, .m_LogicalPath = path, .m_Type = type,
+            .m_File = {rel, Game::ComputeContentSha256(bytes), version}, .m_Dependencies = std::move(dependencies)});
+        return id;
+    };
+    const auto texture = [&](std::string name, std::array<std::uint8_t, 4> values, std::uint8_t red) {
+        std::vector<std::uint8_t> rgba;
+        for (const auto value : values)
+            rgba.insert(rgba.end(), {red, 15, 20, value});
+        return append("asset://Game/" + name + ".anttex", AssetType::Texture, 2,
+            SaveAntTexture(TextureAsset(2, 2, TexturePixelFormat::R8G8B8A8Srgb, 8, std::move(rgba))));
+    };
+    const std::array<std::uint8_t, 4> alpha{0, 177, 255, 14};
+    const auto base = texture("Base", alpha, 12);
+    const auto alias = texture("Alias", alpha, 12);
+    const auto normal = texture("Normal", alpha, 32);
+    const auto opaque = texture("Opaque", {255, 255, 255, 255}, 12);
+    const auto unused = texture("Unmasked", alpha, 52);
+    const auto parent = append("asset://Game/Base.antmat", AssetType::Material, 3,
+        "AntMaterial 3\nAlphaMode = MASK\nAlbedoTexture = asset://Game/Base.anttex\n"
+        "NormalTexture = asset://Game/Normal.anttex\n", {base, normal});
+    const auto instance = [&](const std::string& name, const std::string& overrides, AssetId dependency) {
+        return append("asset://Game/" + name + ".antmat", AssetType::Material, 4,
+            "AntMaterial 4\nParent = asset://Game/Base.antmat\n" + overrides, {parent, dependency});
+    };
+    const auto masked = instance("Masked", "Override.AlbedoTexture = asset://Game/Alias.anttex\n", alias);
+    const auto unmasked = instance("Unmasked", "Override.AlbedoTexture = asset://Game/Unmasked.anttex\n"
+        "Override.AlphaMode = OPAQUE\n", unused);
+    const auto allOpaque = instance("AllOpaque", "Override.AlbedoTexture = asset://Game/Opaque.anttex\n", opaque);
+
+    auto registry = AssetRegistry::FromRuntimeEntries(std::move(entries));
+    REQUIRE(registry);
+    const Game::RuntimeSceneServices services;
+    Game::PackageAssetStream stream(stage.m_Root, manifest, registry.GetValue(),
+        Serialization::CreateRuntimeAssetImporter(services.Get()));
+    const auto maskedRequest = stream.Request(masked);
+    const auto unmaskedRequest = stream.Request(unmasked);
+    const auto opaqueRequest = stream.Request(allOpaque);
+    std::string error;
+    for (const auto ticket : {maskedRequest, unmaskedRequest, opaqueRequest})
+    {
+        const auto result = stream.Wait(ticket, error);
+        INFO(error);
+        REQUIRE(result == Game::StreamRequestState::Ready);
+    }
+    const auto stats = stream.GetStats();
+    CHECK(stats.m_TraceAlphaPreparedTextures == 2);
+    CHECK(stats.m_TraceAlphaPrepareBytes == 8);
+    const auto read = [&](AssetId id) {
+        auto result = stream.Import(*registry.GetValue().FindById(id));
+        REQUIRE(result.IsValid());
+        return std::move(result.m_LoadedAsset);
+    };
+    const auto baseTexture = read(base).m_Texture;
+    const auto aliasTexture = read(alias).m_Texture;
+    const auto prepared = baseTexture->GetOrExtractTraceAlpha();
+    REQUIRE(prepared.m_Alpha);
+    CHECK(prepared.m_Alpha->m_Width == 2);
+    CHECK(prepared.m_Alpha->m_Height == 2);
+    CHECK(std::ranges::equal(prepared.m_Alpha->GetTexels(), alpha));
+    CHECK(prepared.m_bReusedBackgroundPreparation);
+    CHECK(prepared.m_ExtractedBytes == 0);
+    const auto opaqueResult = read(opaque).m_Texture->GetOrExtractTraceAlpha();
+    CHECK_FALSE(opaqueResult.m_Alpha);
+    CHECK(opaqueResult.m_bReusedBackgroundPreparation);
+    CHECK(read(normal).m_Texture->GetOrExtractTraceAlpha().m_ExtractedBytes == 4);
+    CHECK(read(unused).m_Texture->GetOrExtractTraceAlpha().m_ExtractedBytes == 4);
+
+    TestDevice device;
+    Render::MaterialRenderResource render;
+    const auto inherited = read(masked).m_Material->WithResolvedParent(*read(parent).m_Material);
+    REQUIRE(render.Init(device, inherited, aliasTexture.Get(), 5, "Cooked mask"));
+    CHECK(render.ShareTraceAlpha().Get() == prepared.m_Alpha.Get());
+    CHECK(render.GetTraceAlphaInitStats().m_bReusedBackgroundPreparation);
+    CHECK(render.GetTraceAlphaInitStats().m_ExtractedBytes == 0);
+
+    const TextureAsset editor(2, 2, TexturePixelFormat::R8G8B8A8Unorm, 12,
+        {1, 2, 3, 42, 4, 5, 6, 51, 9, 9, 9, 9, 7, 8, 9, 62, 10, 11, 12, 73, 9, 9, 9, 9});
+    Render::MaterialRenderResource first, second;
+    REQUIRE(first.Init(device, *read(parent).m_Material, &editor, 6, "Local source"));
+    REQUIRE(second.Init(device, *read(parent).m_Material, &editor, 7, "Local source again"));
+    CHECK(std::ranges::equal(first.GetTraceAlpha().GetTexels(), std::array<std::uint8_t, 4>{42, 51, 62, 73}));
+    CHECK(first.GetTraceAlphaInitStats().m_ExtractedBytes == 4);
+    CHECK(second.GetTraceAlphaInitStats().m_ExtractedBytes == 0);
+    CHECK_FALSE(second.GetTraceAlphaInitStats().m_bReusedBackgroundPreparation);
+    CHECK(first.ShareTraceAlpha().Get() == second.ShareTraceAlpha().Get());
+}
+
 TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uniforms", "[Renderer][Lighting]")
 {
     auto mesh = Ant::MakeShared<Ant::Asset::StaticMeshAsset>(
@@ -1135,4 +1488,30 @@ TEST_CASE("SceneRenderer SyncWorld removes inactive and destroyed mesh primitive
     TestCommandList commandList;
     sceneRenderer.Draw(commandList);
     CHECK(commandList.m_DrawMeshCount == 0);
+}
+
+TEST_CASE("GI transport integrates the ORM blue channel before averaging the diffuse response", "[Renderer][GI]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    TestDevice device;
+    const TextureAsset orm(2, 1, TexturePixelFormat::R8G8B8A8Unorm, 8,
+        {255, 170, 0, 255, 255, 170, 255, 255});
+    const TextureAsset albedo(2, 1, TexturePixelFormat::R8G8B8A8Srgb, 8,
+        {255, 0, 0, 255, 0, 255, 0, 255});
+    MaterialSurfaceParameters parameters;
+    parameters.m_Metallic = 1;
+    MaterialAsset finish({1, 1, 1, 1}, {}, {}, "Two finishes", parameters);
+    Render::MaterialRenderResource material;
+    REQUIRE(material.Init(device, finish, Render::MaterialTextureSet{&albedo, nullptr, &orm}, 1, "Patch"));
+    CHECK(material.GetBinding().m_Metallic == 1);
+    CHECK(material.GetDiffuseTraceColor().R() == Catch::Approx(.5f));
+    CHECK(material.GetDiffuseTraceColor().G() == 0);
+    CHECK(material.TracePatch(.25, .5, .1).R() > .8f);
+    CHECK(material.TracePatch(-.25, .5, .1).R() < .2f);
+    CHECK(material.TracePatch(.25, .5, 2).R() == Catch::Approx(.5f));
+    CHECK(material.TracePatch(.5, .5, .04).R() == Catch::Approx(.5f).margin(.001f));
+    CHECK(material.TracePatch(-1.e-5, .5, .16).R() == Catch::Approx(
+        material.TracePatch(1.e-5, .5, .16).R()).margin(.001f));
+    CHECK(material.TracePatch(.171, .44, .9).R() == Catch::Approx(.5f).margin(.085f));
 }

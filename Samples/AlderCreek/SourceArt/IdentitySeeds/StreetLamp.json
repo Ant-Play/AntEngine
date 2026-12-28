@@ -1,0 +1,47 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.frosted.lantern.glass",
+      "Id": "6df7d917-b4ea-4e6d-a85b-c76cebf6a6a6",
+      "Type": "Material",
+      "File": "Frosted_lantern_glass_6df7d917-b4ea-4e6d-a85b-c76cebf6a6a6.antmat"
+    },
+    {
+      "Key": "material:alder.material.lantern.filament",
+      "Id": "6b1c91f5-d279-4a74-a3c3-6ee643463d10",
+      "Type": "Material",
+      "File": "Lantern_filament_6b1c91f5-d279-4a74-a3c3-6ee643463d10.antmat"
+    },
+    {
+      "Key": "mesh:polyhaven.street_lamp_02",
+      "Id": "c65757e5-d53b-48fd-b274-5006b8c68542",
+      "Type": "StaticMesh",
+      "File": "Ornate_cast_wall_lantern_c65757e5-d53b-48fd-b274-5006b8c68542.antmesh"
+    },
+    {
+      "Key": "material:polyhaven.street_lamp_02.iron",
+      "Id": "6645dc4e-9e48-46ff-bcef-d9482641a8a4",
+      "Type": "Material",
+      "File": "street_lamp_02_6645dc4e-9e48-46ff-bcef-d9482641a8a4.antmat"
+    },
+    {
+      "Key": "texture:orm:polyhaven.street_lamp_02.iron",
+      "Id": "78467f2d-0feb-4b64-ad1e-68ca166694f8",
+      "Type": "Texture",
+      "File": "street_lamp_02_ORM_78467f2d-0feb-4b64-ad1e-68ca166694f8.anttex"
+    },
+    {
+      "Key": "texture:srgb:polyhaven.street_lamp_02_diff_2k",
+      "Id": "f0da6028-4040-4928-8369-189d1d819af5",
+      "Type": "Texture",
+      "File": "street_lamp_02_diff_2k_f0da6028-4040-4928-8369-189d1d819af5.anttex"
+    },
+    {
+      "Key": "texture:linear:polyhaven.street_lamp_02_nor_gl_2k",
+      "Id": "7b4ac965-9045-44ac-b53e-e62545b72a21",
+      "Type": "Texture",
+      "File": "street_lamp_02_nor_gl_2k_7b4ac965-9045-44ac-b53e-e62545b72a21.anttex"
+    }
+  ]
+}

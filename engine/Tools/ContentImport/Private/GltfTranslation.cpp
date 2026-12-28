@@ -138,6 +138,17 @@ namespace Ant::ContentImport::Detail
             return result;
         }
 
+        std::optional<bool> ImportFlag(const Value& object, std::string_view name)
+        {
+            const auto* extras = Find(object, "extras");
+            if (!extras || extras->GetType() != ValueType::Object) return {};
+            const auto* flag = Find(*extras, name);
+            if (!flag) return {};
+            if (flag->GetType() != ValueType::Bool)
+                Fail("extras." + std::string(name) + " must be a boolean.");
+            return flag->GetBool();
+        }
+
         std::string PersistentId(const Value& object)
         {
             const auto* extras = Find(object, "extras");
@@ -326,11 +337,14 @@ namespace Ant::ContentImport::Detail
 
             [[nodiscard]] TranslatedContent Translate()
             {
-                if (String(Need(m_Root, "asset"), "version") != "2.0" ||
-                    !Array(m_Root, "extensionsRequired").empty())
+                if (String(Need(m_Root, "asset"), "version") != "2.0")
+                    Fail("Only glTF 2.0 is supported.");
+                for (const auto& extension : Array(m_Root, "extensionsRequired"))
                 {
-                    Fail("Only glTF 2.0 core features are supported. Required extensions are "
-                         "unsupported.");
+                    const auto name = String(extension);
+                    if (name != "KHR_materials_specular" && name != "KHR_materials_clearcoat" &&
+                        name != "KHR_materials_emissive_strength")
+                        Fail("Unsupported glTF extensionsRequired entry '" + name + "'.");
                 }
                 ReadBuffers();
                 ReadNodes();
@@ -406,7 +420,7 @@ namespace Ant::ContentImport::Detail
             }
 
             Accessor ReadAccessor(std::size_t index, std::string_view type,
-                                  bool bInterleaved = true) const
+                                  bool bInterleaved = true, std::size_t maxCount = MaxElements) const
             {
                 const auto& value = At(Array(m_Root, "accessors"), index, "accessors");
                 if (String(value, "type") != type || Find(value, "sparse") != nullptr)
@@ -448,7 +462,7 @@ namespace Ant::ContentImport::Detail
                     }
                     bNormalized = field->GetBool();
                 }
-                if (count == 0 || count > MaxElements || offset > view.m_Bytes.size() ||
+                if (count == 0 || count > maxCount || offset > view.m_Bytes.size() ||
                     offset % bytes != 0 || (view.m_Offset + offset) % bytes != 0 ||
                     stride < elementSize || stride % bytes != 0 ||
                     (!bInterleaved && view.m_Stride != 0) ||
@@ -692,8 +706,10 @@ namespace Ant::ContentImport::Detail
                 const Vector3 tangent = ((b.m_Position - a.m_Position) * v.Y() -
                                          (c.m_Position - a.m_Position) * u.Y()) /
                                         determinant;
-                const Vector3 bitangent = ((c.m_Position - a.m_Position) * u.X() -
-                                           (b.m_Position - a.m_Position) * v.X()) /
+                // The image V coordinate grows down. glTF's tangent-space +Y is
+                // up, so use -dP/dV to match an authored TANGENT and its normal map.
+                const Vector3 bitangent = ((b.m_Position - a.m_Position) * v.X() -
+                                           (c.m_Position - a.m_Position) * u.X()) /
                                           determinant;
                 for (std::size_t corner = 0; corner < 3; ++corner)
                 {
@@ -750,6 +766,9 @@ namespace Ant::ContentImport::Detail
                 Fail("Mesh has no primitives or uses unsupported morph weights.");
             }
             TranslatedMesh result;
+            result.m_VirtualGeometry = ImportFlag(node, "antVirtualGeometry");
+            if (!result.m_VirtualGeometry.has_value())
+                result.m_VirtualGeometry = ImportFlag(mesh, "antVirtualGeometry");
             std::vector<std::uint16_t> remap;
             const auto skinIndex = Index(node, "skin");
             if (skinIndex != NoIndex)
@@ -795,12 +814,13 @@ namespace Ant::ContentImport::Detail
                 Fail("Only TRIANGLES without morph targets are supported.");
             }
             const auto& attributes = Need(primitive, "attributes");
-            const auto positions = ReadAccessor(Index(attributes, "POSITION"), "VEC3");
+            const auto vertexLimit = remap.empty() ? MaxNativeMeshVertices : MaxElements;
+            const auto positions = ReadAccessor(Index(attributes, "POSITION"), "VEC3", true, vertexLimit);
             RequireFloat(positions);
             const auto findAttribute = [&](std::string_view name,
                                            std::string_view type) -> std::optional<Accessor> {
                 const auto index = Index(attributes, name);
-                return index == NoIndex ? std::nullopt : std::optional(ReadAccessor(index, type));
+                return index == NoIndex ? std::nullopt : std::optional(ReadAccessor(index, type, true, vertexLimit));
             };
             const auto uv = findAttribute("TEXCOORD_0", "VEC2");
             const auto normals = findAttribute("NORMAL", "VEC3");
@@ -905,7 +925,7 @@ namespace Ant::ContentImport::Detail
 
             if (const auto index = Index(primitive, "indices"); index != NoIndex)
             {
-                const auto accessor = ReadAccessor(index, "SCALAR", false);
+                const auto accessor = ReadAccessor(index, "SCALAR", false, MaxNativeMeshIndices);
                 if (accessor.m_ComponentType == 5126 || accessor.m_bNormalized)
                 {
                     Fail("Unsupported glTF index type.");
@@ -941,14 +961,18 @@ namespace Ant::ContentImport::Detail
             }
             if (!normals)
             {
+                if (geometry.m_Indices.size() > vertexLimit - result.m_Vertices.size())
+                {
+                    Fail("Flat-shaded glTF mesh exceeds the generated vertex limit.");
+                }
                 GenerateFlatNormals(geometry);
             }
             if (!tangents && uv)
             {
                 GenerateTangents(geometry);
             }
-            if (geometry.m_Vertices.size() > MaxElements - result.m_Vertices.size() ||
-                geometry.m_Indices.size() > MaxElements - result.m_Indices.size())
+            if (geometry.m_Vertices.size() > vertexLimit - result.m_Vertices.size() ||
+                geometry.m_Indices.size() > MaxNativeMeshIndices - result.m_Indices.size())
             {
                 Fail("Imported mesh exceeds native vertex or index limits.");
             }
@@ -1164,19 +1188,19 @@ namespace Ant::ContentImport::Detail
             const auto& source = At(Array(m_Root, "images"), index, "images");
             const auto uri = String(source, "uri");
             const auto mime = String(source, "mimeType");
-            if ((!mime.empty() && mime != "image/png") ||
+            if ((!mime.empty() && mime != "image/png" && mime != "image/jpeg") ||
                 (!uri.empty() && Find(source, "bufferView")))
             {
-                Fail("Only PNG glTF images from either URI or buffer view are supported.");
+                Fail("Expected a PNG or JPEG glTF image with exactly one source.");
             }
             std::string bytes;
             std::string identity;
             if (uri.empty())
             {
                 const auto view = ReadView(Index(source, "bufferView"));
-                if (mime != "image/png" || view.m_Stride != 0)
+                if (mime.empty() || view.m_Stride != 0)
                 {
-                    Fail("Embedded PNG requires image/png mime type and no byte stride.");
+                    Fail("An embedded glTF image needs a MIME type and no byte stride.");
                 }
                 bytes.assign(view.m_Bytes);
             }
@@ -1192,8 +1216,16 @@ namespace Ant::ContentImport::Detail
             {
                 identity = Digest(bytes);
             }
-            auto result =
-                TranslatedImage{MakeIdentity(source, "image", index, identity), DecodePng(bytes)};
+            const auto declared = !mime.empty() ? mime : uri.starts_with("data:image/png;") ? "image/png" :
+                uri.starts_with("data:image/jpeg;") ? "image/jpeg" : "";
+            TextureMip image;
+            try { image = DecodeSourceImage(bytes, declared); }
+            catch (const std::runtime_error& error)
+            {
+                Fail("glTF image " + std::to_string(index) + " '" + String(source, "name") + "': " + error.what());
+            }
+            auto result = TranslatedImage{MakeIdentity(source, "image", index, identity),
+                std::move(image), ImportFlag(source, "antVirtualTexture")};
             if (!Find(source, "name") && !uri.empty() && !uri.starts_with("data:"))
             {
                 result.m_Identity.m_Name = PathText(Utf8Path(uri).stem());
@@ -1262,13 +1294,113 @@ namespace Ant::ContentImport::Detail
             }
             const auto& source = At(Array(m_Root, "materials"), index, "materials");
             const auto* doubleSided = Find(source, "doubleSided");
-            if (String(source, "alphaMode", "OPAQUE") != "OPAQUE" ||
-                Find(source, "emissiveTexture") || Find(source, "extensions") ||
-                (doubleSided &&
-                 (doubleSided->GetType() != ValueType::Bool || doubleSided->GetBool())))
+            const auto alphaMode = String(source, "alphaMode", "OPAQUE");
+            const bool thinGlass = ImportFlag(source, "antThinGlass").value_or(false);
+            if (thinGlass && alphaMode != "BLEND")
+                Fail("extras.antThinGlass requires glTF alphaMode BLEND.");
+            if (alphaMode != "OPAQUE" && alphaMode != "MASK" && !(thinGlass && alphaMode == "BLEND"))
+                Fail("Unsupported glTF alphaMode '" + alphaMode + "'. BLEND requires extras.antThinGlass.");
+            if (doubleSided && doubleSided->GetType() != ValueType::Bool)
+                Fail("glTF doubleSided must be a boolean.");
+            const auto materialPath = "materials[" + std::to_string(index) + "]";
+            if (Find(source, "emissiveTexture"))
+                Fail("Unsupported glTF " + materialPath + ".emissiveTexture.");
+            float emissionScale = 1.0f;
+            if (const auto* extensions = Find(source, "extensions"))
             {
-                Fail("Only opaque single-sided core PBR material and emissive factor are "
-                     "supported.");
+                const auto isNumber = [](const Value& value) {
+                    return value.GetType() == ValueType::Number || value.IsUnsignedInteger() ||
+                        value.GetType() == ValueType::Integer;
+                };
+                if (extensions->GetType() != ValueType::Object)
+                    Fail("Expected object at glTF " + materialPath + ".extensions.");
+                for (const auto& [name, extension] : extensions->GetObject())
+                {
+                    const auto path = materialPath + ".extensions." + name;
+                    const bool clearcoat = name == "KHR_materials_clearcoat";
+                    const bool emission = name == "KHR_materials_emissive_strength";
+                    if (name != "KHR_materials_specular" && !clearcoat && !emission)
+                        Fail("Unsupported glTF " + path + ".");
+                    if (extension.GetType() != ValueType::Object)
+                        Fail("Expected object at glTF " + path + ".");
+                    if (clearcoat && thinGlass)
+                        Fail("Unsupported glTF clearcoat on extras.antThinGlass at " + path + ".");
+                    for (const auto& [property, value] : extension.GetObject())
+                    {
+                        const auto propertyPath = path + "." + property;
+                        if (emission)
+                        {
+                            if (property == "extras")
+                                continue;
+                            if (property != "emissiveStrength")
+                                Fail("Unsupported glTF " + propertyPath + ".");
+                            if (!isNumber(value))
+                                Fail("Expected glTF number at " + propertyPath + ".");
+                            const double strength = Number(value);
+                            if (!std::isfinite(strength) || strength < 0 || strength > std::numeric_limits<float>::max())
+                                Fail("Expected finite nonnegative float32 value at glTF " + propertyPath + ".");
+                            emissionScale = static_cast<float>(strength);
+                            continue;
+                        }
+                        if ((!clearcoat && property == "specularFactor") ||
+                            (clearcoat && (property == "clearcoatFactor" || property == "clearcoatRoughnessFactor")))
+                        {
+                            if (!isNumber(value))
+                                Fail("Expected glTF number at " + propertyPath + ".");
+                            const auto factor = Number(value);
+                            if (factor < 0 || factor > 1)
+                                Fail("Expected glTF [0, 1] at " + propertyPath + ".");
+                            auto& surface = document.m_Surface;
+                            auto& destination = !clearcoat ? surface.m_SpecularFactor : property == "clearcoatFactor" ?
+                                surface.m_ClearcoatFactor : surface.m_ClearcoatRoughness;
+                            destination = static_cast<float>(factor);
+                        }
+                        else if (!clearcoat && property == "specularColorFactor")
+                        {
+                            if (value.GetType() != ValueType::Array || value.GetArray().size() != 3 ||
+                                !std::all_of(value.GetArray().begin(), value.GetArray().end(), isNumber))
+                                Fail("Expected three glTF numbers at " + propertyPath + ".");
+                            const auto color = Numbers(value, 3);
+                            if (std::any_of(color.begin(), color.end(), [](double channel) {
+                                    return channel < 0 || channel > std::numeric_limits<float>::max();
+                                }))
+                                Fail("Expected finite nonnegative float32 values at glTF " + propertyPath + ".");
+                            document.m_Surface.m_SpecularColor = LinearColor(static_cast<float>(color[0]),
+                                static_cast<float>(color[1]), static_cast<float>(color[2]), 1.0f);
+                        }
+                        else if (property != "extras")
+                            Fail("Unsupported glTF " + propertyPath + ".");
+                    }
+                }
+            }
+            document.m_Surface.m_bAlphaMasked = alphaMode == "MASK";
+            document.m_Surface.m_AlphaCutoff = MaterialNumber(source, "alphaCutoff", 0.5f, false);
+            document.m_Surface.m_bDoubleSided = doubleSided && doubleSided->GetBool();
+            document.m_Surface.m_bThinGlass = thinGlass;
+            if (const auto* extras = Find(source, "extras"); extras && extras->GetType() == ValueType::Object)
+            {
+                auto& surface = document.m_Surface;
+                surface.m_DiffuseWrap = MaterialNumber(*extras, "antDiffuseWrap", 0);
+                surface.m_FabricSheen = MaterialNumber(*extras, "antFabricSheen", 0);
+                surface.m_FiberAnisotropy = MaterialNumber(*extras, "antFiberAnisotropy", 0);
+                surface.m_IrisDepth = MaterialNumber(*extras, "antIrisDepth", 0);
+                surface.m_GlassThickness = MaterialNumber(*extras, "antGlassThickness", 0);
+                surface.m_GlassIor = MaterialNumber(*extras, "antGlassIor", 1.5f, false);
+                surface.m_SurfaceRipple = MaterialNumber(*extras, "antSurfaceRipple", 0);
+                surface.m_VaporDensity = MaterialNumber(*extras, "antVaporDensity", 0);
+                surface.m_PortraitResponse = MaterialNumber(*extras, "antPortraitResponse", 0);
+                if (surface.m_GlassIor < 1 || surface.m_GlassIor > 2.5f)
+                    Fail("antGlassIor must be in [1, 2.5].");
+                if (!thinGlass && (surface.m_GlassThickness > 0 || surface.m_VaporDensity > 0 || surface.m_GlassIor != 1.5f))
+                    Fail("Transmission and vapor require antThinGlass.");
+                if (surface.m_VaporDensity > 0 && surface.m_GlassThickness > 0)
+                    Fail("Vapor and refractive surfaces cannot share the same material.");
+                if (thinGlass && surface.m_PortraitResponse > 0)
+                    Fail("Portrait response requires opaque or masked material coverage.");
+                if (thinGlass && (surface.m_FiberAnisotropy > 0 || surface.m_IrisDepth > 0))
+                    Fail("Iris and fiber shading require an opaque or masked surface at " + materialPath + ".");
+                if (thinGlass && (surface.m_DiffuseWrap > 0 || surface.m_FabricSheen > 0))
+                    Fail("Diffuse wrap and fabric sheen require an opaque or masked material at " + materialPath + ".");
             }
             if (const auto* pbr = Find(source, "pbrMetallicRoughness"))
             {
@@ -1298,9 +1430,8 @@ namespace Ant::ContentImport::Detail
                 {
                     Fail("glTF emissiveFactor lies outside [0, 1].");
                 }
-                document.m_Surface.m_Emissive =
-                    LinearColor(static_cast<float>(color[0]), static_cast<float>(color[1]),
-                                static_cast<float>(color[2]), 1);
+                document.m_Surface.m_Emissive = LinearColor(static_cast<float>(color[0] * emissionScale),
+                    static_cast<float>(color[1] * emissionScale), static_cast<float>(color[2] * emissionScale), 1);
             }
             if (const auto* normal = Find(source, "normalTexture"))
             {

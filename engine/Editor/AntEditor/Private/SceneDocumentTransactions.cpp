@@ -40,6 +40,35 @@ namespace Ant::Editor
             selection.Clear();
     }
 
+    std::vector<SceneObjectId> EditorSceneDocument::Impl::AdditionalSelection() const
+    {
+        std::vector<Id> result;
+        const auto& world = m_Context.GetWorld();
+        const auto selected = m_Context.GetSelection().GetAdditionalActors();
+        result.reserve(selected.size());
+        for (auto handle : selected)
+            if (const auto* actor = world.ResolveActor(handle))
+                result.push_back(actor->GetSceneObjectId());
+        return result;
+    }
+
+    void EditorSceneDocument::Impl::RestoreSelection(Id primary, std::span<const Id> additional,
+                                                      std::vector<Ant::Scene::ActorHandle> handles) noexcept
+    {
+        if (additional.empty())
+        {
+            RestoreSelection(primary);
+            return;
+        }
+        const auto& objects = m_Context.GetWorld().GetSceneObjectRegistry();
+        const auto actor = objects.ResolveActor(primary);
+        for (const auto id : additional)
+            if (const auto found = objects.ResolveActor(id); found.IsResolved())
+                handles.push_back(found.m_Actor->GetHandle());
+        m_Context.GetSelection().SetSelectedActors(
+            actor.IsResolved() ? actor.m_Actor->GetHandle() : Ant::Scene::ActorHandle{}, std::move(handles));
+    }
+
     void EditorSceneDocument::Impl::ClearHistory() noexcept
     {
         m_History.clear();
@@ -51,10 +80,12 @@ namespace Ant::Editor
     {
         auto captured = CaptureSceneDocument(m_Context.GetWorld(), m_SceneId, Services());
         const auto* snapshot = Snapshot();
-        if (!captured || !snapshot || snapshot->m_PrefabInstances.empty())
+        if (!captured || !snapshot ||
+            (snapshot->m_PrefabInstances.empty() && snapshot->m_LegacyGameplayBindingDigest.empty()))
             return captured;
         Document draft = captured.GetValue().GetDocument();
         draft.m_PrefabInstances = snapshot->m_PrefabInstances;
+        draft.m_LegacyGameplayBindingDigest = snapshot->m_LegacyGameplayBindingDigest;
         return ValidateSceneDocument(std::move(draft), Services());
     }
 
@@ -68,7 +99,12 @@ namespace Ant::Editor
         if (m_WorldRevision == world.GetMutationRevision())
         {
             if (m_ImageInvalid)
-                return m_ContentVersion != m_CleanVersion;
+            {
+                if (m_TracksCleanProperties)
+                    return !m_CleanTransforms.empty() || !m_CleanManagedScalars.empty();
+                return m_ContentVersion != m_CleanVersion ||
+                    (m_Group && (m_Group->m_HasGenericEdit || !m_Group->m_Transforms.empty()));
+            }
             return m_ImageDigest != *m_CleanDigest;
         }
         auto captured = CaptureWithPrefabInstances();
@@ -117,6 +153,9 @@ namespace Ant::Editor
         m_Snapshot = std::move(snapshot);
         m_Working.reset();
         m_Index.reset();
+        m_CleanTransforms.clear();
+        m_CleanManagedScalars.clear();
+        m_TracksCleanProperties = false;
         m_ImageInvalid = false;
     }
 
@@ -127,8 +166,15 @@ namespace Ant::Editor
             asset = (m_Prefab->m_Before ? m_Prefab->m_Before->capacity() : 0) + m_Prefab->m_After.capacity() +
                     m_Prefab->m_Asset.GetPath().capacity() +
                     m_Prefab->m_Path.native().capacity() * sizeof(std::filesystem::path::value_type);
-        return sizeof(Change) + m_Removed.capacity() + m_Inserted.capacity() +
-               m_Property.m_Name.capacity() + asset + (m_Actor ? m_Actor->m_Bytes : 0);
+        const auto extra = [](const Ant::Reflection::PropertyValue& value) {
+            return value.GetType() == Ant::Reflection::PropertyValueType::String ? value.AsString().capacity() : 0;
+        };
+        const auto scalar = m_ManagedScalar
+            ? sizeof(ManagedScalarPatch) + extra(m_ManagedScalar->m_Before) + extra(m_ManagedScalar->m_After) : 0;
+        return sizeof(Change) + scalar + m_Removed.capacity() + m_Inserted.capacity() +
+               m_Property.m_Name.capacity() + asset + (m_Actor ? m_Actor->m_Bytes : 0) +
+               m_Transforms.capacity() * sizeof(TransformPatch) +
+               (m_AdditionalBefore.capacity() + m_AdditionalAfter.capacity()) * sizeof(Id);
     }
 
     Ant::Status EditorSceneDocument::Impl::ApplyToWorld(Validated&& validated,
@@ -267,7 +313,8 @@ namespace Ant::Editor
     }
 
     Ant::Status EditorSceneDocument::Impl::Apply(const Edit& edit, PropertyTarget property,
-                                                std::optional<PrefabChange> prefab)
+                                                std::optional<PrefabChange> prefab,
+                                                const std::vector<Id>* groupSelection)
     {
         if (prefab && prefab->m_Before && m_Group)
             return Ant::Status::Failure("finish the scene transaction before changing a prefab asset");
@@ -308,6 +355,13 @@ namespace Ant::Editor
         MakePatch(*change, m_Group ? m_Group->m_Start : m_Image, next);
         change->m_SelectionBefore = before;
         change->m_SelectionAfter = after;
+        std::vector<Ant::Scene::ActorHandle> selectionHandles;
+        if (groupSelection)
+        {
+            change->m_AdditionalBefore = AdditionalSelection();
+            change->m_AdditionalAfter.assign(groupSelection->begin(), groupSelection->end() - 1);
+            selectionHandles.reserve(change->m_AdditionalAfter.size());
+        }
         change->m_Property = std::move(property);
         const bool writesAsset = prefab && prefab->m_Before.has_value();
         if (writesAsset)
@@ -322,10 +376,19 @@ namespace Ant::Editor
         if (!result)
             return result;
 
+        if (m_Group)
+        {
+            m_Group->m_HasGenericEdit = true;
+            m_Group->m_Transforms.clear();
+        }
         if (!m_Group && (writesAsset || next != m_Image))
             AppendHistory(std::move(change));
         AcceptImage(next, std::move(nextSnapshot));
-        RestoreSelection(after);
+        if (groupSelection)
+            RestoreSelection(after, std::span(*groupSelection).first(groupSelection->size() - 1),
+                             std::move(selectionHandles));
+        else
+            RestoreSelection(after);
         return Ant::Status::Success();
     }
 
@@ -339,7 +402,20 @@ namespace Ant::Editor
             return synced;
         if (redo ? m_Cursor == m_History.size() : m_Cursor == 0)
             return Ant::Status::Failure(redo ? "nothing to redo" : "nothing to undo");
-        const auto& change = *m_History[redo ? m_Cursor : m_Cursor - 1];
+        auto& change = *m_History[redo ? m_Cursor : m_Cursor - 1];
+        if (!change.m_Transforms.empty() || change.m_ManagedScalar)
+        {
+            const auto applied = change.m_ManagedScalar ? ApplyManagedScalar(*change.m_ManagedScalar, redo, false)
+                                                       : ApplyTransformPatch(change.m_Transforms, redo);
+            if (!applied)
+                return applied;
+            m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
+            m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
+            const auto selected = redo ? change.m_SelectionAfter : change.m_SelectionBefore;
+            if (Selection() != selected)
+                RestoreSelection(selected);
+            return Ant::Status::Success();
+        }
         if (change.m_Actor)
         {
             const auto source = ValidateActorPatchSource(*change.m_Actor);
@@ -367,6 +443,9 @@ namespace Ant::Editor
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto snapshot = validated.GetValue().GetDocumentSnapshot();
+        const auto& additional = redo ? change.m_AdditionalAfter : change.m_AdditionalBefore;
+        std::vector<Ant::Scene::ActorHandle> selectionHandles;
+        selectionHandles.reserve(additional.size());
         auto result = ApplyToWorld(std::move(validated.GetValue()), candidate, change.m_Property,
             change.m_Prefab ? &*change.m_Prefab : nullptr, !redo);
         if (!result)
@@ -374,7 +453,8 @@ namespace Ant::Editor
         m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
         m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
         AcceptImage(candidate, std::move(snapshot));
-        RestoreSelection(redo ? change.m_SelectionAfter : change.m_SelectionBefore);
+        RestoreSelection(redo ? change.m_SelectionAfter : change.m_SelectionBefore, additional,
+                         std::move(selectionHandles));
         return Ant::Status::Success();
     }
 } // namespace Ant::Editor

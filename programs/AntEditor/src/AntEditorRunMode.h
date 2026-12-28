@@ -32,6 +32,8 @@ namespace Ant::Editor
         std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
         std::optional<std::string> m_SceneCommands;
         std::optional<std::string> m_PlaySmokeScene;
+        std::optional<std::string> m_ViewportCapture;
+        std::optional<Ant::Render::ScreenAntialiasing> m_ScreenAntialiasing;
     };
 
     inline bool HasArgument(int argc, char** argv, std::string_view argument)
@@ -184,9 +186,36 @@ namespace Ant::Editor
         mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
         constexpr std::string_view prefix = "--scene-commands=";
         constexpr std::string_view playSmokePrefix = "--smoke-play-saved=";
+        constexpr std::string_view capturePrefix = "--viewport-capture=";
+        constexpr std::string_view aaPrefix = "--aa=";
         for (int index = 1; index < argc; ++index)
         {
             const std::string_view arg(argv[index]);
+            if (arg == "--aa" || arg.starts_with(aaPrefix))
+            {
+                if (mode.m_ScreenAntialiasing || !arg.starts_with(aaPrefix))
+                {
+                    mode.m_ErrorMessage = "Specify --aa=off or --aa=spatial once";
+                    break;
+                }
+                mode.m_ScreenAntialiasing = Ant::Render::ParseScreenAntialiasing(arg.substr(aaPrefix.size()));
+                if (!mode.m_ScreenAntialiasing)
+                {
+                    mode.m_ErrorMessage = "--aa needs off or spatial";
+                    break;
+                }
+                continue;
+            }
+            if (arg == "--viewport-capture" || arg.starts_with(capturePrefix))
+            {
+                if (mode.m_ViewportCapture || !arg.starts_with(capturePrefix) || arg.size() == capturePrefix.size())
+                {
+                    mode.m_ErrorMessage = "Specify --viewport-capture=<file.ppm> once";
+                    break;
+                }
+                mode.m_ViewportCapture.emplace(arg.substr(capturePrefix.size()));
+                continue;
+            }
             if (arg == "--smoke-play-saved" || arg.starts_with(playSmokePrefix))
             {
                 if (mode.m_PlaySmokeScene || !arg.starts_with(playSmokePrefix) || arg.size() == playSmokePrefix.size())
@@ -222,6 +251,12 @@ namespace Ant::Editor
             mode.m_bEnableRenderer = false;
             mode.m_bEnableDebugUI = false;
             mode.m_MaxFrames = 0;
+        }
+        if (mode.m_ViewportCapture && mode.m_ErrorMessage.empty() &&
+            (!mode.m_bEnableRenderer || !mode.m_bEnableDebugUI ||
+                mode.m_RHIBackend != Ant::RHI::RHIBackendType::D3D12 || mode.m_MaxFrames == 0))
+        {
+            mode.m_ErrorMessage = "--viewport-capture requires a rendered editor viewport, --rhi=d3d12 and a positive --max-frames";
         }
         return mode;
     }

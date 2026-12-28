@@ -1,0 +1,72 @@
+{
+  "source": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "sets": {
+    "asphalt_01": {
+      "url": "https://polyhaven.com/a/asphalt_01",
+      "files": {
+        "diff": {
+          "file": "asphalt_01_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_01/asphalt_01_diff_2k.jpg",
+          "sha256": "10fe1dafe34fec51397dbe9011f798c68c4e3fc16abfd4d7aea0123122db8993",
+          "bytes": 3118607
+        },
+        "nor_gl": {
+          "file": "asphalt_01_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_nor_gl_2k.png",
+          "sha256": "079b635831819468a078f341ff445f2b6427d26b07536d797d91ac9fa00ccc6d",
+          "bytes": 23437377
+        },
+        "arm": {
+          "file": "asphalt_01_arm_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_arm_2k.png",
+          "sha256": "f6bbc9db9c994f631a0832cea49efe3a8f4e1a544f6fb19dfe2b7bbf0622a8bd",
+          "bytes": 17511322
+        },
+        "disp": {
+          "file": "asphalt_01_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_disp_2k.png",
+          "sha256": "54e12532bba6a5b9d99e53716c7b6c895fb6f43270e0c10b92cac37ace36f5f4",
+          "bytes": 6737693
+        }
+      },
+      "artists": [
+        "Charlotte Baglioni",
+        "Dario Barresi"
+      ]
+    },
+    "road_damaged_clean": {
+      "url": "https://polyhaven.com/a/road_damaged_clean",
+      "files": {
+        "diff": {
+          "file": "road_damaged_clean_diff_2k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/road_damaged_clean/road_damaged_clean_diff_2k.jpg",
+          "sha256": "752e227a57359a86f4499f70bc4685e7e8fd453170c95f1c012c5e1210bca739",
+          "bytes": 3421266
+        },
+        "nor_gl": {
+          "file": "road_damaged_clean_nor_gl_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_nor_gl_2k.png",
+          "sha256": "bc3a40dd9c0c807dcd6af666ceff58165500ce1653358dcaff244a05cc97a6da",
+          "bytes": 22586297
+        },
+        "arm": {
+          "file": "road_damaged_clean_arm_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_arm_2k.png",
+          "sha256": "a2e24b61ccb48734f2e3a799ed69ad867d57893b6dabd2ef40261be67a719e15",
+          "bytes": 17625566
+        },
+        "disp": {
+          "file": "road_damaged_clean_disp_2k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_disp_2k.png",
+          "sha256": "65b127d99de6f45f74f1eb3e8e7409fbac222d9db425f41c0b31881d01a935a7",
+          "bytes": 6315788
+        }
+      },
+      "artists": [
+        "Dimitrios Savva"
+      ]
+    }
+  }
+}

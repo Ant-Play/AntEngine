@@ -16,6 +16,7 @@
 #include <windows.h>
 #include <wrl/client.h>
 #include <xaudio2.h>
+#include <xaudio2fx.h>
 #endif
 
 namespace Ant::Audio
@@ -155,7 +156,7 @@ namespace Ant::Audio
         class StreamingVoice final : public IXAudio2VoiceCallback
         {
           public:
-            StreamingVoice(IXAudio2& device, Wave&& source, float gain, std::atomic_uint64_t& bytes,
+            StreamingVoice(IXAudio2& device, const XAUDIO2_VOICE_SENDS* sends, Wave&& source, float gain, std::atomic_uint64_t& bytes,
                            std::atomic_uint64_t& loops)
                 : m_Source(std::move(source)), m_Bytes(bytes), m_Loops(loops)
             {
@@ -165,7 +166,7 @@ namespace Ant::Audio
                     throw std::runtime_error("cannot create audio stream signal");
                 try
                 {
-                    Check(device.CreateSourceVoice(&m_Voice, &format, 0, 1.0f, this),
+                    Check(device.CreateSourceVoice(&m_Voice, &format, 0, 1.0f, this, sends),
                           "create ambient voice");
                     Check(m_Voice->SetVolume(gain), "ambient gain");
                     Check(m_Voice->Start(), "start ambient stream");
@@ -188,6 +189,14 @@ namespace Ant::Audio
                 m_Voice->DestroyVoice();
                 CloseHandle(m_Wake);
             }
+            void Gain(float gain) { Check(m_Voice->SetVolume(gain),"ambient bus"); }
+            std::uint64_t Samples() const
+            {
+                XAUDIO2_VOICE_STATE playback{};
+                m_Voice->GetState(&playback);
+                return playback.SamplesPlayed;
+            }
+            std::uint64_t Starves() const { return m_Starved.load(); }
             void Verify() const
             {
                 if (m_Failed.load())
@@ -206,7 +215,10 @@ namespace Ant::Audio
             void STDMETHODCALLTYPE OnLoopEnd(void*) override {}
             void STDMETHODCALLTYPE OnStreamEnd() override {}
             void STDMETHODCALLTYPE OnVoiceProcessingPassEnd() override {}
-            void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32) override {}
+            void STDMETHODCALLTYPE OnVoiceProcessingPassStart(UINT32 required) override
+            {
+                if (required && m_Primed.load() && !m_Stop.load()) ++m_Starved;
+            }
 
           private:
             void Feed()
@@ -246,6 +258,7 @@ namespace Ant::Audio
                     }
                     remaining -= n;
                     m_Bytes.fetch_add(n);
+                    m_Primed.store(true);
                     slot = (slot + 1) % m_Blocks.size();
                 }
             }
@@ -255,13 +268,17 @@ namespace Ant::Audio
             std::array<std::array<BYTE, 8192>, 3> m_Blocks{};
             IXAudio2SourceVoice* m_Voice = nullptr;
             HANDLE m_Wake = nullptr;
-            std::atomic_bool m_Stop = false, m_Failed = false;
+            std::atomic_bool m_Stop = false, m_Failed = false, m_Primed = false;
+            std::atomic_uint64_t m_Starved=0;
             std::thread m_Thread;
         };
 #endif
     } // namespace
 
     struct AudioDevice::Impl
+#if defined(_WIN32)
+        final : IXAudio2EngineCallback
+#endif
     {
         struct Effect
         {
@@ -275,31 +292,65 @@ namespace Ant::Audio
         float m_Volume = 1;
         std::atomic_uint64_t m_Bytes = 0, m_Loops = 0;
         std::uint64_t m_Played = 0;
+        AudioPlaybackStats m_Counters;
+        std::filesystem::path m_AmbientFile;
+        std::string m_AmbientDigest;
+        float m_AmbientGain=0;
 #if defined(_WIN32)
         struct Voice
         {
             IXAudio2SourceVoice* m_Voice;
             std::optional<Vector3> m_Emitter;
             float m_Range;
+            float m_Gain;
+            MixBus m_Bus;
+            int m_Priority;
+            std::string m_Owner;
         };
         Microsoft::WRL::ComPtr<IXAudio2> m_Device;
         IXAudio2MasteringVoice* m_Master = nullptr;
+        IXAudio2SubmixVoice* m_Meter = nullptr;
+        XAUDIO2_SEND_DESCRIPTOR m_Output{};
+        XAUDIO2_VOICE_SENDS m_Sends{};
+        bool m_MeterRequested=false;
+        const XAUDIO2_VOICE_SENDS* Sends() const noexcept { return m_Meter ? &m_Sends : nullptr; }
+        void EnableMeter() noexcept
+        {
+            m_MeterRequested=true;
+            Microsoft::WRL::ComPtr<IUnknown> meter;
+            if (!m_Device || FAILED(XAudio2CreateVolumeMeter(meter.GetAddressOf()))) return;
+            XAUDIO2_EFFECT_DESCRIPTOR fx{meter.Get(), TRUE, 2};
+            const XAUDIO2_EFFECT_CHAIN chain{1, &fx};
+            if (SUCCEEDED(m_Device->CreateSubmixVoice(&m_Meter,2,48000,0,0,nullptr,&chain)))
+            {
+                m_Output={0,m_Meter};
+                m_Sends={1,&m_Output};
+            }
+        }
         Ant::UniquePtr<StreamingVoice> m_Ambient;
         std::vector<Voice> m_Voices;
         bool m_Uninitialize = false;
+        std::atomic<bool> m_Reopen=false;
+        bool m_Registered=false;
+        void STDMETHODCALLTYPE OnProcessingPassStart() override {}
+        void STDMETHODCALLTYPE OnProcessingPassEnd() override {}
+        void STDMETHODCALLTYPE OnCriticalError(HRESULT) override { m_Reopen.store(true); }
         Impl()
         {
             m_Uninitialize = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
             if (SUCCEEDED(XAudio2Create(&m_Device)) &&
                 FAILED(m_Device->CreateMasteringVoice(&m_Master, 2, 48000)))
                 m_Device.Reset();
+            if (m_Device) m_Registered=SUCCEEDED(m_Device->RegisterForCallbacks(this));
             m_Voices.reserve(16);
         }
         ~Impl()
         {
+            if (m_Device && m_Registered) m_Device->UnregisterForCallbacks(this);
             m_Ambient.Reset();
             for (auto& v : m_Voices)
                 v.m_Voice->DestroyVoice();
+            if (m_Meter) m_Meter->DestroyVoice();
             if (m_Master)
                 m_Master->DestroyVoice();
             m_Device.Reset();
@@ -311,12 +362,19 @@ namespace Ant::Audio
             if (!voice.m_Emitter)
                 return;
             const auto gains = SpatialStereoMix(m_Listener, m_Yaw, *voice.m_Emitter, voice.m_Range);
-            Check(voice.m_Voice->SetOutputMatrix(m_Master, 1, 2, gains.data()), "spatial audio");
+            Check(voice.m_Voice->SetOutputMatrix(m_Meter ? static_cast<IXAudio2Voice*>(m_Meter) : m_Master, 1, 2, gains.data()), "spatial audio");
         }
 #endif
     };
 
-    AudioDevice::AudioDevice() : m_Impl(Ant::MakeUnique<Impl>()) {}
+    AudioDevice::AudioDevice(bool meter) : m_Impl(Ant::MakeUnique<Impl>())
+    {
+#if defined(_WIN32)
+        if (meter) m_Impl->EnableMeter();
+#else
+        (void)meter;
+#endif
+    }
     AudioDevice::~AudioDevice() = default;
 
     void AudioDevice::RegisterEffect(std::string key, const std::filesystem::path& path,
@@ -341,6 +399,14 @@ namespace Ant::Audio
                                  float gain)
     {
 #if defined(_WIN32)
+        if (m_Impl->m_Ambient)
+        {
+            m_Impl->m_Counters.m_StreamSamples+=m_Impl->m_Ambient->Samples();
+            m_Impl->m_Counters.m_Starved+=m_Impl->m_Ambient->Starves();
+        }
+        m_Impl->m_AmbientFile=file;
+        m_Impl->m_AmbientDigest=digest;
+        m_Impl->m_AmbientGain=std::clamp(gain,0.f,1.f);
         m_Impl->m_Ambient.Reset();
         for (auto& voice : m_Impl->m_Voices)
             voice.m_Voice->DestroyVoice();
@@ -352,7 +418,7 @@ namespace Ant::Audio
 #if defined(_WIN32)
         if (m_Impl->m_Device)
             m_Impl->m_Ambient = Ant::MakeUnique<StreamingVoice>(
-                *m_Impl->m_Device.Get(), std::move(source), std::clamp(gain, 0.0f, 1.0f),
+                *m_Impl->m_Device.Get(), m_Impl->Sends(), std::move(source), m_Impl->m_AmbientGain*float(m_Impl->m_Counters.m_Gains[0]),
                 m_Impl->m_Bytes, m_Impl->m_Loops);
 #else
         (void)gain;
@@ -360,7 +426,7 @@ namespace Ant::Audio
     }
 
     void AudioDevice::Play(std::string_view key, std::optional<Vector3> position, float gain,
-                           float range)
+                           float range, MixBus bus, int priority, std::string owner)
     {
         const auto found = m_Impl->m_Effects.find(key);
         if (found == m_Impl->m_Effects.end())
@@ -370,24 +436,31 @@ namespace Ant::Audio
             return;
         if (m_Impl->m_Voices.size() >= 16)
         {
-            m_Impl->m_Voices.front().m_Voice->DestroyVoice();
-            m_Impl->m_Voices.erase(m_Impl->m_Voices.begin());
+            const auto victim=std::ranges::min_element(m_Impl->m_Voices,{},&Impl::Voice::m_Priority);
+            if (victim->m_Priority>priority)
+            {
+                ++m_Impl->m_Counters.m_Declined;
+                return;
+            }
+            victim->m_Voice->DestroyVoice();
+            m_Impl->m_Voices.erase(victim);
+            ++m_Impl->m_Counters.m_Stolen;
         }
         const auto format = Format(found->second.m_Wave);
         IXAudio2SourceVoice* voice = nullptr;
-        Check(m_Impl->m_Device->CreateSourceVoice(&voice, &format), "create event voice");
+        Check(m_Impl->m_Device->CreateSourceVoice(&voice, &format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, nullptr, m_Impl->Sends()), "create event voice");
         try
         {
-            Impl::Voice active{voice, position, range};
+            Impl::Voice active{voice, position, range,std::clamp(gain,0.f,1.f),bus,priority,std::move(owner)};
             XAUDIO2_BUFFER buf{};
             buf.Flags = XAUDIO2_END_OF_STREAM;
             buf.pAudioData = found->second.m_Bytes.data();
             buf.AudioBytes = static_cast<UINT32>(found->second.m_Bytes.size());
-            Check(voice->SetVolume(std::clamp(gain, 0.0f, 1.0f)), "cue gain");
+            Check(voice->SetVolume(active.m_Gain*float(m_Impl->m_Counters.m_Gains.at(static_cast<std::size_t>(bus)))), "cue gain");
             m_Impl->Pan(active);
             Check(voice->SubmitSourceBuffer(&buf), "queue cue");
             Check(voice->Start(), "start cue");
-            m_Impl->m_Voices.push_back(active);
+            m_Impl->m_Voices.push_back(std::move(active));
             ++m_Impl->m_Played;
         }
         catch (...)
@@ -402,8 +475,68 @@ namespace Ant::Audio
 #endif
     }
 
+    void AudioDevice::SetGains(std::array<double,3> gains)
+    {
+        for (auto& value:gains)
+        {
+            if (!std::isfinite(value)) throw std::invalid_argument("non-finite bus volume");
+            value=std::clamp(value,0.,1.);
+        }
+        if (gains==m_Impl->m_Counters.m_Gains) return;
+        m_Impl->m_Counters.m_Gains=gains;
+#if defined(_WIN32)
+        if (m_Impl->m_Ambient) m_Impl->m_Ambient->Gain(m_Impl->m_AmbientGain*float(gains[0]));
+        for (const auto& voice : m_Impl->m_Voices)
+            Check(voice.m_Voice->SetVolume(voice.m_Gain*float(gains[static_cast<std::size_t>(voice.m_Bus)])),"cue bus");
+#endif
+    }
+
+    void AudioDevice::TrackEmitters(const std::function<std::optional<Vector3>(std::string_view)>& resolve)
+    {
+#if defined(_WIN32)
+        std::erase_if(m_Impl->m_Voices,[&](Impl::Voice& voice) {
+            if (voice.m_Owner.empty()) return false;
+            voice.m_Emitter=resolve(voice.m_Owner);
+            if (voice.m_Emitter) return false;
+            voice.m_Voice->DestroyVoice();
+            ++m_Impl->m_Counters.m_StoppedEmitters;
+            return true;
+        });
+#else
+        (void)resolve;
+#endif
+    }
+
+    void AudioDevice::Reopen()
+    {
+#if defined(_WIN32)
+        // No engine calls inside XAudio's critical-error callback. Restore the current
+        // mixer state on the game thread. One-shots are never replayed on device changes.
+        const auto previous=GetStats();
+        const auto ambient=m_Impl->m_AmbientFile;
+        const auto digest=m_Impl->m_AmbientDigest;
+        const auto gain=m_Impl->m_AmbientGain;
+        const auto paused=m_Impl->m_Paused;
+        const auto volume=m_Impl->m_Volume;
+        auto next=Ant::MakeUnique<Impl>();
+        if (m_Impl->m_MeterRequested) next->EnableMeter();
+        next->m_Counters=previous;
+        ++next->m_Counters.m_Restarts;
+        next->m_Bytes=previous.m_StreamBytes;
+        next->m_Loops=previous.m_Loops;
+        next->m_Played=previous.m_OneShots;
+        next->m_Effects=std::move(m_Impl->m_Effects);
+        m_Impl=std::move(next);
+        Update({},0,paused,volume);
+        SetAmbient(ambient,digest,gain);
+#endif
+    }
+
     void AudioDevice::Update(const Vector3& listener, double yaw, bool paused, float volume)
     {
+#if defined(_WIN32)
+        if (m_Impl->m_Reopen.exchange(false)) Reopen();
+#endif
         m_Impl->m_Listener = listener;
         m_Impl->m_Yaw = yaw;
 #if defined(_WIN32)
@@ -438,9 +571,28 @@ namespace Ant::Audio
 
     AudioPlaybackStats AudioDevice::GetStats() const noexcept
     {
-        AudioPlaybackStats s{};
+        AudioPlaybackStats s=m_Impl->m_Counters;
 #if defined(_WIN32)
         s.m_bDevice = m_Impl->m_Master != nullptr;
+        s.m_Peak={};
+        s.m_Rms={};
+        s.m_bMetered=false;
+        if (m_Impl->m_Meter)
+        {
+            XAUDIO2FX_VOLUMEMETER_LEVELS levels{s.m_Peak.data(),s.m_Rms.data(),2};
+            s.m_bMetered=SUCCEEDED(m_Impl->m_Meter->GetEffectParameters(0,&levels,sizeof(levels)));
+        }
+        if (m_Impl->m_Ambient)
+        {
+            s.m_StreamSamples+=m_Impl->m_Ambient->Samples();
+            s.m_Starved+=m_Impl->m_Ambient->Starves();
+        }
+        if (m_Impl->m_Device)
+        {
+            XAUDIO2_PERFORMANCE_DATA counters{};
+            m_Impl->m_Device->GetPerformanceData(&counters);
+            s.m_Glitches+=counters.GlitchesSinceEngineStarted;
+        }
         s.m_ActiveVoices = static_cast<std::uint32_t>(m_Impl->m_Voices.size());
 #endif
         s.m_OneShots = m_Impl->m_Played;

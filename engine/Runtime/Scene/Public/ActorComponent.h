@@ -3,6 +3,8 @@
 #include "ActorHandle.h"
 #include "Identifiers/SceneObjectId.h"
 
+#include <string>
+
 namespace Ant::Reflection
 {
     class FrozenPropertyIdentity;
@@ -23,6 +25,13 @@ namespace Ant::Scene
     class WorldAuthoringSnapshot;
     class WorldAuthoringSnapshotTestAccess;
 
+    enum class PreparedSceneObjectReferenceOperation : std::uint8_t
+    {
+        ValidateExpected,
+        ApplyNull,
+        RestoreExpected,
+    };
+
     class ActorComponent
     {
     public:
@@ -41,6 +50,7 @@ namespace Ant::Scene
 
         bool IsActive() const noexcept;
         void SetActive(bool bActive) noexcept;
+        [[nodiscard]] virtual std::string GetAuthoringDiagnostic() const { return {}; }
 
     protected:
         [[nodiscard]] bool IsRegistered() const noexcept { return m_bRegistered; }
@@ -65,6 +75,13 @@ namespace Ant::Scene
             std::uint64_t candidateAssociation) noexcept;
         [[nodiscard]] bool IsPreparedAuthoredPropertyClaimed()
             const noexcept;
+        static bool CapturePreparedReferenceAuthorization(
+            const void* target, const Ant::Reflection::FrozenPropertyIdentity& property,
+            SceneObjectId expectedTarget, std::uint64_t& identity, std::uint64_t& context);
+        static bool ClaimPreparedReferenceAuthorization(
+            const void* target, const Ant::Reflection::FrozenPropertyIdentity& property,
+            SceneObjectId expectedTarget, std::uint64_t identity, std::uint64_t context,
+            PreparedSceneObjectReferenceOperation operation) noexcept;
 
     private:
         friend class Actor;

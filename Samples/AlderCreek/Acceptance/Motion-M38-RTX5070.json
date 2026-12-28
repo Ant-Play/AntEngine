@@ -1,0 +1,1855 @@
+{
+  "manifest": "3ac347ff632e0f81ac8f9c27b38320da0e280f48956fee0698f65c5622b59c77",
+  "assets": {
+    "sources": {
+      "Nora": {
+        "skeleton": "d38185b4422c7d84fe32a633d0d32e68b9f5adf162f688f33c247f77dd21b6af",
+        "joints": 64,
+        "clips": {
+          "Idle": {
+            "keys": 1853,
+            "stored": 1097,
+            "maxLocalMeters": 1.4937372772517997e-05,
+            "maxRadians": 0.00011834149857270071,
+            "maxScale": 0.0,
+            "sha256": "4664d0b1a4add276f142c3df3da1841e99a25d18a4730c2ef73bf9e71873a9f5"
+          },
+          "ServeTray": {
+            "keys": 7530,
+            "stored": 3148,
+            "maxLocalMeters": 1.4943253855226037e-05,
+            "maxRadians": 0.0001185704451049118,
+            "maxScale": 0.0,
+            "sha256": "d948e75b6eecc6eb5a070b61a049f1cdac5383ec70c2d22d4eb4747beeb1040c"
+          },
+          "Talk": {
+            "keys": 1853,
+            "stored": 1239,
+            "maxLocalMeters": 1.4821880059313977e-05,
+            "maxRadians": 0.00011826321580126805,
+            "maxScale": 0.0,
+            "sha256": "9d5e239bf138c33acc6a8a0c067f877850b9f28cecbd289c3aa5f67a67156d50"
+          },
+          "WalkInPlace": {
+            "keys": 1218,
+            "stored": 1079,
+            "maxLocalMeters": 1.4083995325149127e-05,
+            "maxRadians": 0.00011065064918039043,
+            "maxScale": 0.0,
+            "sha256": "b8112e9f79404ce65337e77a2414555c25790af268deb1d8cefdbc12c1228612"
+          }
+        },
+        "binding": "f7f1ac8836c39b78122db1f10561235688ac80d1ac53794afd3f58c2e6e38985"
+      },
+      "June": {
+        "skeleton": "1b14ec93cf4f762e679202c51f8be5ac331e082b40edb5a38ba6ad730fe88d55",
+        "joints": 63,
+        "clips": {
+          "FramePhotograph": {
+            "keys": 1788,
+            "stored": 1205,
+            "maxLocalMeters": 1.4233402907848358e-05,
+            "maxRadians": 0.0001189113634446777,
+            "maxScale": 0.0,
+            "sha256": "a0144573a2ec0bb5604489bf00f55f29d7134a7ed9e9bd72a5c03850f6a056ab"
+          },
+          "Idle": {
+            "keys": 1788,
+            "stored": 1076,
+            "maxLocalMeters": 1.4806227490843314e-05,
+            "maxRadians": 0.00011906390341528877,
+            "maxScale": 0.0,
+            "sha256": "2d51a4cf4105255b868153a404df300aa104fa2af763ae658851f4bc432ad5e0"
+          },
+          "Talk": {
+            "keys": 1788,
+            "stored": 1211,
+            "maxLocalMeters": 1.4938851339635224e-05,
+            "maxRadians": 0.00011883813853749746,
+            "maxScale": 0.0,
+            "sha256": "4514fadfcb935761cade5f5fe886db94ac6cc8e0cde395c0347cd847e30e82d6"
+          },
+          "WalkInPlace": {
+            "keys": 1177,
+            "stored": 1056,
+            "maxLocalMeters": 1.410509485031221e-05,
+            "maxRadians": 9.623700586285018e-05,
+            "maxScale": 0.0,
+            "sha256": "5b6b3356b49cb69034f95b46791847669b35c17248c2e3865f4798a199f4f0ae"
+          }
+        },
+        "binding": "6f0ca06ffcf1824f22b44074f3b18ade3d347778dcc574cd5cfee4b45a36b699"
+      },
+      "Tess": {
+        "skeleton": "39e951aa1c1850210b25ec6b55a6f3ef97b44e572e15508df8c1a76aca3dc1f8",
+        "joints": 63,
+        "clips": {
+          "Idle": {
+            "keys": 1788,
+            "stored": 1064,
+            "maxLocalMeters": 1.490365925726364e-05,
+            "maxRadians": 0.00011976615289926664,
+            "maxScale": 0.0,
+            "sha256": "b6b03a7e79d035e210783b2844cb22145775c964b34ea9f6a7c1b9e8b6479be9"
+          },
+          "Talk": {
+            "keys": 1788,
+            "stored": 1204,
+            "maxLocalMeters": 1.4819212477139512e-05,
+            "maxRadians": 0.0001197823445064074,
+            "maxScale": 0.0,
+            "sha256": "087af502d9cfb518cca5c24edf4827ca849e3bd628fba5bc4b90356c83513d7e"
+          },
+          "WalkInPlace": {
+            "keys": 1177,
+            "stored": 1063,
+            "maxLocalMeters": 1.3889869457123069e-05,
+            "maxRadians": 0.00010964913531129265,
+            "maxScale": 0.0,
+            "sha256": "9c62f6a2cde9dd07473427823cd08e23ba5626fc787b824eb75520072bcf79b5"
+          },
+          "Welcome": {
+            "keys": 2673,
+            "stored": 1966,
+            "maxLocalMeters": 1.446214854769587e-05,
+            "maxRadians": 0.00011976841103124162,
+            "maxScale": 0.0,
+            "sha256": "67846492b325265570fa01d9b0e894c3134102d4c42bcdb575a58e0f12492100"
+          }
+        },
+        "binding": "510c20028027dc9ee48c42ed97cdc5f380435a9dcf73a809d8e2cfc04eeb6d25"
+      },
+      "Jean": {
+        "skeleton": "6423e6961b9984b0d3b87dd4547b6090c54cbacded8c7c88f155b28e1def25b4",
+        "joints": 63,
+        "clips": {
+          "Idle": {
+            "keys": 1788,
+            "stored": 1076,
+            "maxLocalMeters": 1.4806227490843314e-05,
+            "maxRadians": 0.00011906390341528877,
+            "maxScale": 0.0,
+            "sha256": "5674c7e4397224b365a4f507b07972fa89f5ae25867b21240ab8d61f2dc819b4"
+          },
+          "WalkInPlace": {
+            "keys": 1177,
+            "stored": 1056,
+            "maxLocalMeters": 1.410509485031221e-05,
+            "maxRadians": 9.623700586285018e-05,
+            "maxScale": 0.0,
+            "sha256": "1226216cfafefd2ba3b00fb906019eaf46413b5bd8f24d1d0bc9b9a0fbf9cdd5"
+          }
+        },
+        "binding": "59694fa0be62c6583ce1e2f1fafe2fa775b9ca1f062be763d12c627b4736576d"
+      },
+      "Iris": {
+        "skeleton": "db321520a2de9c02eef49b3f527aa03997eef197a2bec24353b9154048cca87a",
+        "joints": 63,
+        "clips": {
+          "Idle": {
+            "keys": 1788,
+            "stored": 1064,
+            "maxLocalMeters": 1.490365925726364e-05,
+            "maxRadians": 0.00011976615289926664,
+            "maxScale": 0.0,
+            "sha256": "7e92b25f447b4e4995623d293dc6b3016ddd77567b25e9fe2183317c9058926b"
+          },
+          "WalkInPlace": {
+            "keys": 1177,
+            "stored": 1063,
+            "maxLocalMeters": 1.3889869457123069e-05,
+            "maxRadians": 0.00010964913531129265,
+            "maxScale": 0.0,
+            "sha256": "ff600f2b1e42f02b4c512b60f48d0b3720ed4e0d72f749eddc21b5f81066db1a"
+          }
+        },
+        "binding": "522a888d8d106ae3167f570cc4f0f7a05cdddf4937a1b90f317d432482a3c6a3"
+      },
+      "T07": {
+        "skeleton": "62fd2554021fb027f774e45213068e7c595d24d87aa39f53a1ca038da89e3dfc",
+        "joints": 11,
+        "clips": {
+          "Idle": {
+            "keys": 35,
+            "stored": 32,
+            "maxLocalMeters": 0.0,
+            "maxRadians": 0.0,
+            "maxScale": 0.0,
+            "sha256": "7f92d01f9711013a60c12e327d85952585c7d170a1c7642b8ad3569cc2d574fa"
+          },
+          "Service Walk": {
+            "keys": 55,
+            "stored": 53,
+            "maxLocalMeters": 0.0,
+            "maxRadians": 0.0,
+            "maxScale": 0.0,
+            "sha256": "fce51cb150abc7b7f6b7104831e4e3d6783443733baa0ca9ed10d4f8783e5392"
+          }
+        },
+        "binding": "14cbaa111706f4b6eabddaf79e4ecfd01dd5cea01635870a1ae423a2bcdb6f22"
+      }
+    },
+    "readbacks": [
+      {
+        "skin": "Nora.antskin",
+        "joints": 64,
+        "poses": 132,
+        "gpuVertices": 8192,
+        "maxJointMeters": 4.41132e-05,
+        "maxSkinMeters": 3.42024e-05,
+        "maxGpuMeters": 2.48709e-07
+      },
+      {
+        "skin": "June.antskin",
+        "joints": 63,
+        "poses": 132,
+        "gpuVertices": 8192,
+        "maxJointMeters": 5.20909e-05,
+        "maxSkinMeters": 6.41431e-05,
+        "maxGpuMeters": 1.83795e-07
+      },
+      {
+        "skin": "Tess.antskin",
+        "joints": 63,
+        "poses": 132,
+        "gpuVertices": 8192,
+        "maxJointMeters": 9.85909e-05,
+        "maxSkinMeters": 6.05044e-05,
+        "maxGpuMeters": 2.35505e-07
+      },
+      {
+        "skin": "Jean.antskin",
+        "joints": 63,
+        "poses": 66,
+        "gpuVertices": 4096,
+        "maxJointMeters": 5.20909e-05,
+        "maxSkinMeters": 5.36685e-05,
+        "maxGpuMeters": 2.45849e-07
+      },
+      {
+        "skin": "Iris.antskin",
+        "joints": 63,
+        "poses": 66,
+        "gpuVertices": 4096,
+        "maxJointMeters": 9.85909e-05,
+        "maxSkinMeters": 9.67582e-05,
+        "maxGpuMeters": 2.18094e-07
+      },
+      {
+        "skin": "T07.antskin",
+        "joints": 11,
+        "poses": 66,
+        "gpuVertices": 4096,
+        "maxJointMeters": 5.83712e-08,
+        "maxSkinMeters": 2.34729e-07,
+        "maxGpuMeters": 1.25723e-07
+      }
+    ],
+    "controller": {
+      "events": 10,
+      "samples": 45,
+      "skipped": 135,
+      "interruptionMeters": 4.93422e-06,
+      "footErrorMeters": 3.35087e-08
+    }
+  },
+  "view": {
+    "animation": {
+      "activeSkins": 5,
+      "feetAdjusted": 1976,
+      "joints": 316,
+      "markers": 29,
+      "maxCorrectionMeters": 0.045873361060560336,
+      "resumed": 1,
+      "samples": 1775,
+      "skipped": 865,
+      "totalSampleMs": 58.674699999999966
+    },
+    "shots": {
+      "90": "fa053b132a52c7324e643cac5317e676593fe817f9d01eb46864aed4a4af4d26",
+      "185": "45028231a506f92b97c1bf476f6d6573b81f7eea09d88f5a6aedd887fdef549b",
+      "330": "e0459243dad9113d5b4a73d2a80cce4b7e5312bb47a14e35ce47f42c9e2bf99d",
+      "445": "354137a4c895d1b6e38dbfaba55d90bf9d7439ddc9e35f005929f3b076fb80be",
+      "590": "1deaae51b1b2a612693056442142dbc4c4d7e9b26e5cb69b9524cdbe0d2ee00d"
+    },
+    "regionChanges": 4,
+    "peakSkinnedSections": 48
+  },
+  "playback": {
+    "animation": {
+      "activeSkins": 5,
+      "feetAdjusted": 10776,
+      "joints": 316,
+      "markers": 244,
+      "maxCorrectionMeters": 0.04593411866123326,
+      "resumed": 2,
+      "samples": 8608,
+      "skipped": 10102,
+      "totalSampleMs": 207.83470000000037
+    },
+    "restored": {
+      "activeSkins": 5,
+      "feetAdjusted": 5755,
+      "joints": 316,
+      "markers": 111,
+      "maxCorrectionMeters": 0.04593411866123326,
+      "resumed": 2,
+      "samples": 3960,
+      "skipped": 4058,
+      "totalSampleMs": 100.63559999999985
+    },
+    "recording": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+    "comparisons": {
+      "30": {
+        "markers": 244,
+        "sameSchedule": true,
+        "endpointMeters": 0.0
+      },
+      "120": {
+        "markers": 244,
+        "sameSchedule": true,
+        "endpointMeters": 0.0
+      }
+    },
+    "markerTimelineHash": "1176756f2ec88444b3e640e855b9e23c55406a2c624d5afaa16a08ae24da61b1"
+  },
+  "version": 1,
+  "note": "Recorded with the first M38 cook before the inspection-camera distance correction. The animated scene uses a separate player and route.",
+  "cameraRetest": {
+    "manifest": "d63a3ba224541382e2d107116afbc273ec4435ff45645c26061f108091074315",
+    "assets": {
+      "sources": {
+        "Nora": {
+          "skeleton": "d38185b4422c7d84fe32a633d0d32e68b9f5adf162f688f33c247f77dd21b6af",
+          "joints": 64,
+          "clips": {
+            "Idle": {
+              "keys": 1853,
+              "stored": 1097,
+              "maxLocalMeters": 1.4937372772517997e-05,
+              "maxRadians": 0.00011834149857270071,
+              "maxScale": 0.0,
+              "sha256": "4664d0b1a4add276f142c3df3da1841e99a25d18a4730c2ef73bf9e71873a9f5"
+            },
+            "ServeTray": {
+              "keys": 7530,
+              "stored": 3148,
+              "maxLocalMeters": 1.4943253855226037e-05,
+              "maxRadians": 0.0001185704451049118,
+              "maxScale": 0.0,
+              "sha256": "d948e75b6eecc6eb5a070b61a049f1cdac5383ec70c2d22d4eb4747beeb1040c"
+            },
+            "Talk": {
+              "keys": 1853,
+              "stored": 1239,
+              "maxLocalMeters": 1.4821880059313977e-05,
+              "maxRadians": 0.00011826321580126805,
+              "maxScale": 0.0,
+              "sha256": "9d5e239bf138c33acc6a8a0c067f877850b9f28cecbd289c3aa5f67a67156d50"
+            },
+            "WalkInPlace": {
+              "keys": 1218,
+              "stored": 1079,
+              "maxLocalMeters": 1.4083995325149127e-05,
+              "maxRadians": 0.00011065064918039043,
+              "maxScale": 0.0,
+              "sha256": "b8112e9f79404ce65337e77a2414555c25790af268deb1d8cefdbc12c1228612"
+            }
+          },
+          "binding": "f7f1ac8836c39b78122db1f10561235688ac80d1ac53794afd3f58c2e6e38985"
+        },
+        "June": {
+          "skeleton": "1b14ec93cf4f762e679202c51f8be5ac331e082b40edb5a38ba6ad730fe88d55",
+          "joints": 63,
+          "clips": {
+            "FramePhotograph": {
+              "keys": 1788,
+              "stored": 1205,
+              "maxLocalMeters": 1.4233402907848358e-05,
+              "maxRadians": 0.0001189113634446777,
+              "maxScale": 0.0,
+              "sha256": "a0144573a2ec0bb5604489bf00f55f29d7134a7ed9e9bd72a5c03850f6a056ab"
+            },
+            "Idle": {
+              "keys": 1788,
+              "stored": 1076,
+              "maxLocalMeters": 1.4806227490843314e-05,
+              "maxRadians": 0.00011906390341528877,
+              "maxScale": 0.0,
+              "sha256": "2d51a4cf4105255b868153a404df300aa104fa2af763ae658851f4bc432ad5e0"
+            },
+            "Talk": {
+              "keys": 1788,
+              "stored": 1211,
+              "maxLocalMeters": 1.4938851339635224e-05,
+              "maxRadians": 0.00011883813853749746,
+              "maxScale": 0.0,
+              "sha256": "4514fadfcb935761cade5f5fe886db94ac6cc8e0cde395c0347cd847e30e82d6"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1056,
+              "maxLocalMeters": 1.410509485031221e-05,
+              "maxRadians": 9.623700586285018e-05,
+              "maxScale": 0.0,
+              "sha256": "5b6b3356b49cb69034f95b46791847669b35c17248c2e3865f4798a199f4f0ae"
+            }
+          },
+          "binding": "6f0ca06ffcf1824f22b44074f3b18ade3d347778dcc574cd5cfee4b45a36b699"
+        },
+        "Tess": {
+          "skeleton": "39e951aa1c1850210b25ec6b55a6f3ef97b44e572e15508df8c1a76aca3dc1f8",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1064,
+              "maxLocalMeters": 1.490365925726364e-05,
+              "maxRadians": 0.00011976615289926664,
+              "maxScale": 0.0,
+              "sha256": "b6b03a7e79d035e210783b2844cb22145775c964b34ea9f6a7c1b9e8b6479be9"
+            },
+            "Talk": {
+              "keys": 1788,
+              "stored": 1204,
+              "maxLocalMeters": 1.4819212477139512e-05,
+              "maxRadians": 0.0001197823445064074,
+              "maxScale": 0.0,
+              "sha256": "087af502d9cfb518cca5c24edf4827ca849e3bd628fba5bc4b90356c83513d7e"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1063,
+              "maxLocalMeters": 1.3889869457123069e-05,
+              "maxRadians": 0.00010964913531129265,
+              "maxScale": 0.0,
+              "sha256": "9c62f6a2cde9dd07473427823cd08e23ba5626fc787b824eb75520072bcf79b5"
+            },
+            "Welcome": {
+              "keys": 2673,
+              "stored": 1966,
+              "maxLocalMeters": 1.446214854769587e-05,
+              "maxRadians": 0.00011976841103124162,
+              "maxScale": 0.0,
+              "sha256": "67846492b325265570fa01d9b0e894c3134102d4c42bcdb575a58e0f12492100"
+            }
+          },
+          "binding": "510c20028027dc9ee48c42ed97cdc5f380435a9dcf73a809d8e2cfc04eeb6d25"
+        },
+        "Jean": {
+          "skeleton": "6423e6961b9984b0d3b87dd4547b6090c54cbacded8c7c88f155b28e1def25b4",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1076,
+              "maxLocalMeters": 1.4806227490843314e-05,
+              "maxRadians": 0.00011906390341528877,
+              "maxScale": 0.0,
+              "sha256": "5674c7e4397224b365a4f507b07972fa89f5ae25867b21240ab8d61f2dc819b4"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1056,
+              "maxLocalMeters": 1.410509485031221e-05,
+              "maxRadians": 9.623700586285018e-05,
+              "maxScale": 0.0,
+              "sha256": "1226216cfafefd2ba3b00fb906019eaf46413b5bd8f24d1d0bc9b9a0fbf9cdd5"
+            }
+          },
+          "binding": "59694fa0be62c6583ce1e2f1fafe2fa775b9ca1f062be763d12c627b4736576d"
+        },
+        "Iris": {
+          "skeleton": "db321520a2de9c02eef49b3f527aa03997eef197a2bec24353b9154048cca87a",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1064,
+              "maxLocalMeters": 1.490365925726364e-05,
+              "maxRadians": 0.00011976615289926664,
+              "maxScale": 0.0,
+              "sha256": "7e92b25f447b4e4995623d293dc6b3016ddd77567b25e9fe2183317c9058926b"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1063,
+              "maxLocalMeters": 1.3889869457123069e-05,
+              "maxRadians": 0.00010964913531129265,
+              "maxScale": 0.0,
+              "sha256": "ff600f2b1e42f02b4c512b60f48d0b3720ed4e0d72f749eddc21b5f81066db1a"
+            }
+          },
+          "binding": "522a888d8d106ae3167f570cc4f0f7a05cdddf4937a1b90f317d432482a3c6a3"
+        },
+        "T07": {
+          "skeleton": "62fd2554021fb027f774e45213068e7c595d24d87aa39f53a1ca038da89e3dfc",
+          "joints": 11,
+          "clips": {
+            "Idle": {
+              "keys": 35,
+              "stored": 32,
+              "maxLocalMeters": 0.0,
+              "maxRadians": 0.0,
+              "maxScale": 0.0,
+              "sha256": "7f92d01f9711013a60c12e327d85952585c7d170a1c7642b8ad3569cc2d574fa"
+            },
+            "Service Walk": {
+              "keys": 55,
+              "stored": 53,
+              "maxLocalMeters": 0.0,
+              "maxRadians": 0.0,
+              "maxScale": 0.0,
+              "sha256": "fce51cb150abc7b7f6b7104831e4e3d6783443733baa0ca9ed10d4f8783e5392"
+            }
+          },
+          "binding": "14cbaa111706f4b6eabddaf79e4ecfd01dd5cea01635870a1ae423a2bcdb6f22"
+        }
+      },
+      "readbacks": [
+        {
+          "skin": "Nora.antskin",
+          "joints": 64,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 4.41132e-05,
+          "maxSkinMeters": 3.42024e-05,
+          "maxGpuMeters": 2.48709e-07
+        },
+        {
+          "skin": "June.antskin",
+          "joints": 63,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 5.20909e-05,
+          "maxSkinMeters": 6.41431e-05,
+          "maxGpuMeters": 1.83795e-07
+        },
+        {
+          "skin": "Tess.antskin",
+          "joints": 63,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 9.85909e-05,
+          "maxSkinMeters": 6.05044e-05,
+          "maxGpuMeters": 2.35505e-07
+        },
+        {
+          "skin": "Jean.antskin",
+          "joints": 63,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 5.20909e-05,
+          "maxSkinMeters": 5.36685e-05,
+          "maxGpuMeters": 2.45849e-07
+        },
+        {
+          "skin": "Iris.antskin",
+          "joints": 63,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 9.85909e-05,
+          "maxSkinMeters": 9.67582e-05,
+          "maxGpuMeters": 2.18094e-07
+        },
+        {
+          "skin": "T07.antskin",
+          "joints": 11,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 5.83712e-08,
+          "maxSkinMeters": 2.34729e-07,
+          "maxGpuMeters": 1.25723e-07
+        }
+      ],
+      "controller": {
+        "events": 10,
+        "samples": 45,
+        "skipped": 135,
+        "interruptionMeters": 4.93422e-06,
+        "footErrorMeters": 3.35087e-08
+      }
+    },
+    "view": {
+      "animation": {
+        "activeSkins": 5,
+        "feetAdjusted": 1507,
+        "joints": 316,
+        "markers": 29,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 1,
+        "samples": 1595,
+        "skipped": 1045,
+        "totalSampleMs": 51.19990000000008
+      },
+      "shots": {
+        "90": "88b76c4b7632a14f69d396ffd25cd4e987ba2dda87d0ea76cedb73c875fbebcb",
+        "185": "befeb2f597c2124cf6080ce8a8e46fe6c6b4e31ae9db1a1d9175f4edcc94ac90",
+        "330": "4d4157aef118a04cf5841b336081e65846aad142240d233998c0c23e0cf20cd9",
+        "445": "8fecab851c9162b9b36b8aacf18121b2243f0887a761f6004ca61b14f76390eb",
+        "590": "8efc7044f5047e66c01341484886a1cf8be26fc093cda696e7a63f68818046ff"
+      },
+      "regionChanges": 4,
+      "peakSkinnedSections": 48
+    },
+    "playback": {
+      "animation": {
+        "activeSkins": 5,
+        "feetAdjusted": 10776,
+        "joints": 316,
+        "markers": 244,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 2,
+        "samples": 8608,
+        "skipped": 10102,
+        "totalSampleMs": 223.5082000000005
+      },
+      "restored": {
+        "activeSkins": 5,
+        "feetAdjusted": 5755,
+        "joints": 316,
+        "markers": 111,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 2,
+        "samples": 3960,
+        "skipped": 4058,
+        "totalSampleMs": 107.86540000000002
+      },
+      "recording": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "markers": [
+        [
+          20,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          20,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          56,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          56,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          92,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          92,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          128,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          128,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          164,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          164,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          200,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          217,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          253,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          289,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          306,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          325,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          342,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          343,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          378,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          379,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          414,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          415,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          451,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          487,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          523,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          559,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          559,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          564,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          595,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          595,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          600,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          619,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          631,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          631,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          636,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          646,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          655,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          667,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          667,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          672,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          682,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          691,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          703,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          703,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          718,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          739,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          739,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          754,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          775,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          775,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          811,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          811,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          847,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          847,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          883,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1001,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1037,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1039,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1073,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1075,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1109,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1111,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1148,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1184,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1202,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1202,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1220,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1238,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1238,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1256,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1274,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1274,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1292,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1310,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1310,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1328,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1346,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1348,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1364,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1369,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1382,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1384,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1400,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1405,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1418,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1420,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1436,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1441,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1443,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1454,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1456,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1472,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1479,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1490,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1508,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1515,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1544,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1551,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1580,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1616,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1785,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1790,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1821,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1826,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1845,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1857,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1881,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1881,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1917,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1917,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1953,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1953,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1989,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1989,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2025,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2025,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2061,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2061,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2097,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2097,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2133,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2133,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2169,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2205,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2241,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2277,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2313,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2349,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2488,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2524,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2560,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2596,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2614,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2632,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2650,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2668,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2686,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2704,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2722,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2740,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2758,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2776,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2794,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2830,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2866,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2902,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2938,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2974,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3010,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3046,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3082,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3131,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3167,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3203,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3239,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3275,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3311,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3347,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3347,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3383,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3383,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3419,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3419,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3455,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3491,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3527,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3563,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3599,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3635,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3671,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3707,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3743,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3774,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3779,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3783,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          3810,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3815,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3819,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          3846,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3882,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3918,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3954,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3990,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4026,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4040,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4062,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4076,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4080,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4112,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4116,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4138,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4152,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4174,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4188,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4210,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4224,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4246,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4260,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4296,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4332,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4368,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4370,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4404,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4406,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4417,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4440,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4442,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4453,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4476,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4485,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4489,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4512,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4521,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4525,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4557,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4561,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4566,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4593,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4597,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4633,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4669,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4705,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4790,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4826,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4834,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4862,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4870,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4906,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4942,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4978,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4996,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          5014,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5032,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          5050,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          5060,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          5086,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5096,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          5120,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          5122,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          5132,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          5156,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          5158,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5168,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          5192,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ]
+      ],
+      "comparisons": {
+        "30": {
+          "markers": 244,
+          "sameSchedule": true,
+          "endpointMeters": 0.0
+        },
+        "120": {
+          "markers": 244,
+          "sameSchedule": true,
+          "endpointMeters": 0.0
+        }
+      }
+    }
+  }
+}

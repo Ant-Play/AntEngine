@@ -1,6 +1,7 @@
 #include "EditorSceneDocumentImpl.h"
 
 #include "Actor.h"
+#include "HeightfieldColliderComponent.h"
 #include "SceneComponent.h"
 #include "StaticMeshComponent.h"
 
@@ -103,6 +104,7 @@ namespace Ant::Editor
             target.m_bRequiresV2Save = source.m_bRequiresV2Save;
             target.m_ComponentOrder = source.m_ComponentOrder;
             target.m_PrefabInstances = source.m_PrefabInstances;
+            target.m_LegacyGameplayBindingDigest = source.m_LegacyGameplayBindingDigest;
             target.m_Actors.reserve(source.m_Actors.size() + 1);
             for (const auto& actor : source.m_Actors)
             {
@@ -147,7 +149,8 @@ namespace Ant::Editor
                 actor.m_Label.capacity() + actor.m_TypeName.capacity() + rows(actor.m_Properties) +
                 actor.m_Components.capacity() * sizeof(SceneComponentRecord) +
                 instance.m_Asset.ToSerializedString().size() +
-                instance.m_Mapping.size() * (sizeof(SceneObjectId) * 2 + 4 * sizeof(void*));
+                instance.m_Mapping.size() * (sizeof(SceneObjectId) * 2 + 4 * sizeof(void*)) +
+                instance.m_LocalComponents.size() * (sizeof(SceneObjectId) + 4 * sizeof(void*));
             for (const auto& key : instance.m_Overrides)
                 bytes += sizeof(key) + key.m_Property.capacity() + 4 * sizeof(void*);
             for (auto& part : actor.m_Components)
@@ -176,8 +179,22 @@ namespace Ant::Editor
         auto bytes = WriteSceneDocument(validated.GetValue());
         if (!bytes)
             return Ant::Status::Failure(DescribeSceneFailure(bytes.GetError()));
-        AcceptImage(bytes.GetValue(), validated.GetValue().GetDocumentSnapshot());
+        m_Image.swap(bytes.GetValue());
+        m_ImageDigest = Ant::IO::AtomicFileWriter::ComputeFingerprint(m_Image);
+        m_ImageInvalid = false;
         return Ant::Status::Success();
+    }
+
+    EditorSceneDocument::Impl::Document& EditorSceneDocument::Impl::WorkingDocument()
+    {
+        if (!m_Working)
+        {
+            // Start an editable image once per structural document revision.
+            EditTimer timer(m_Timing.m_DocumentCopyMs);
+            m_Working.emplace(CopyAuthoringState(*m_Snapshot));
+            m_Snapshot.Reset();
+        }
+        return *m_Working;
     }
 
     void EditorSceneDocument::Impl::RebuildIndex()
@@ -189,6 +206,7 @@ namespace Ant::Editor
         const auto& doc = *Snapshot();
         index.m_Actors.reserve(doc.m_Actors.size());
         index.m_Components.reserve(doc.m_ComponentOrder.size());
+        index.m_ComponentRows.reserve(doc.m_ComponentOrder.size());
         index.m_Instances.reserve(doc.m_PrefabInstances.size());
         const auto& registry = m_Context.GetAssetRegistry();
         std::unordered_map<std::string_view, const Ant::Asset::AssetData*> resolvedAssets;
@@ -196,6 +214,8 @@ namespace Ant::Editor
         {
             const auto& actor = doc.m_Actors[i];
             index.m_Actors.emplace(actor.m_Id, i);
+            for (std::size_t j = 0; j < actor.m_Components.size(); ++j)
+                index.m_ComponentRows.emplace(actor.m_Components[j].m_Id, std::pair{i, j});
             index.m_HasObjectReferences |= AnyProperty(actor, [](const auto& property) {
                 return property.m_DeclaredType == PropertyValueType::SceneObjectReference;
             });
@@ -327,18 +347,13 @@ namespace Ant::Editor
         auto& world = m_Context.GetWorld();
         std::optional<SceneActorRecord> actor;
         std::optional<PrefabInstance> instance;
+        auto& doc = WorkingDocument();
         {
             EditTimer timer(m_Timing.m_DocumentCopyMs);
-            if (!m_Working)
-            {
-                m_Working.emplace(CopyAuthoringState(*m_Snapshot));
-                m_Snapshot.Reset();
-            }
             if (insert)
             {
                 actor = patch.m_Actor;
                 instance = patch.m_Instance;
-                auto& doc = *m_Working;
                 const auto reserve = [](auto& list, std::size_t append) {
                     const auto needed = list.size() + append;
                     if (needed > list.capacity())
@@ -354,7 +369,6 @@ namespace Ant::Editor
             }
         }
 
-        auto& doc = *m_Working;
         if (insert ? patch.m_ActorIndex > doc.m_Actors.size() ||
                          patch.m_InstanceIndex > doc.m_PrefabInstances.size()
                    : patch.m_ActorIndex >= doc.m_Actors.size() ||
@@ -457,7 +471,19 @@ namespace Ant::Editor
                 staged = write(part.m_Id, part.m_TypeName, part.m_Properties);
                 if (!staged)
                     return staged;
-                if (dynamic_cast<const StaticMeshComponent*>(batch.ResolveComponent(part.m_Id)))
+                const auto* component = batch.ResolveComponent(part.m_Id);
+                if (const auto* heightfield = dynamic_cast<const HeightfieldColliderComponent*>(component))
+                {
+                    const auto handle = FindBinding(m_Context.GetAssetRegistry(), m_Ledger.GetDependencies(),
+                        part, "Heightfield");
+                    if (heightfield->GetHeightfieldReference().IsValid() &&
+                        !m_Context.GetAssetManager().ResolveHeightfield(handle))
+                        return Ant::Status::Failure("prefab heightfield is missing from the active asset ledger");
+                    const auto bound = batch.BindProvisionalHeightfieldAsset(part.m_Id, handle);
+                    if (!bound)
+                        return MutationError("bind prefab heightfield dependency", bound.GetError());
+                }
+                if (dynamic_cast<const StaticMeshComponent*>(component))
                 {
                     const auto& registry = m_Context.GetAssetRegistry();
                     const auto dependencies = m_Ledger.GetDependencies();
@@ -519,6 +545,9 @@ namespace Ant::Editor
                 doc.m_ComponentOrder.erase(doc.m_ComponentOrder.begin() + component->first);
         }
         m_Index.reset();
+        m_CleanTransforms.clear();
+        m_CleanManagedScalars.clear();
+        m_TracksCleanProperties = false;
         m_ImageInvalid = true;
         m_WorldRevision = committed.m_ResultMutationRevision;
         return Ant::Status::Success();

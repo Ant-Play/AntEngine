@@ -1,0 +1,133 @@
+{
+  "version": 2,
+  "assembly": "Game/AlderCreek.Game.dll",
+  "saveSlot": "AlderCreek",
+  "scenes": [
+    {
+      "id": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "player": "7f599580-61b1-4389-a73f-45492cffa182",
+      "camera": "c884aa59-9be0-497d-a4d5-a8179db8ee2b",
+      "eyeHeight": 1.6,
+      "acceleration": 22.0,
+      "stepHeight": 0.29,
+      "radius": 0.25,
+      "height": 1.77,
+      "yaw": 42,
+      "pitch": 2,
+      "interactionDistance": 2.6,
+      "walkSpeed": 2.65
+    }
+  ],
+  "skins": [
+    "Iris.antskin",
+    "Jean.antskin",
+    "June.antskin",
+    "Nora.antskin",
+    "Tess.antskin"
+  ],
+  "menu": {
+    "title": "桤木溪  /  Alder Creek",
+    "description": "游戏已暂停。按 Tab 切换页面，调整音量或重新分配按键。",
+    "sections": [
+      {
+        "label": "声音",
+        "items": [
+          {
+            "label": "总音量",
+            "action": "volume"
+          },
+          {
+            "label": "山谷环境声",
+            "action": "ambient"
+          },
+          {
+            "label": "脚步与场景音效",
+            "action": "effects"
+          },
+          {
+            "label": "交互提示",
+            "action": "interface"
+          },
+          {
+            "label": "回到街区",
+            "action": "continue"
+          }
+        ]
+      },
+      {
+        "label": "键鼠",
+        "items": [
+          {
+            "label": "前进",
+            "action": "forward"
+          },
+          {
+            "label": "后退",
+            "action": "backward"
+          },
+          {
+            "label": "向左移动",
+            "action": "left"
+          },
+          {
+            "label": "向右移动",
+            "action": "right"
+          },
+          {
+            "label": "交互",
+            "action": "interact"
+          },
+          {
+            "label": "向左看",
+            "action": "lookLeft"
+          },
+          {
+            "label": "向右看",
+            "action": "lookRight"
+          },
+          {
+            "label": "恢复默认按键与分组音量",
+            "action": "reset"
+          },
+          {
+            "label": "回到街区",
+            "action": "continue"
+          }
+        ]
+      }
+    ]
+  },
+  "actions": [
+    {
+      "context": "game",
+      "action": "Inspect",
+      "input": "I",
+      "priority": 20,
+      "axis": false
+    },
+    {
+      "context": "game",
+      "action": "Zoom",
+      "input": "Wheel",
+      "priority": 10,
+      "axis": true,
+      "scale": 0.008333333333333333
+    },
+    {
+      "context": "game",
+      "action": "Zoom",
+      "input": "Z",
+      "priority": 10,
+      "axis": true,
+      "scale": -1
+    },
+    {
+      "context": "game",
+      "action": "Zoom",
+      "input": "X",
+      "priority": 10,
+      "axis": true,
+      "scale": 1
+    }
+  ]
+}

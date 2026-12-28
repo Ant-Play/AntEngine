@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.ChipSeal-base",
+      "Id": "8b083b73-4f0c-43d9-804f-d0dc03fbee57",
+      "Type": "Texture",
+      "File": "ChipSeal-base_8b083b73-4f0c-43d9-804f-d0dc03fbee57.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.ChipSeal-normals",
+      "Id": "d5e18306-ebd5-472a-8c52-019cda0cec65",
+      "Type": "Texture",
+      "File": "ChipSeal-normals_d5e18306-ebd5-472a-8c52-019cda0cec65.anttex"
+    },
+    {
+      "Key": "mesh:alder.pavement.chipseal",
+      "Id": "9fa8134d-e79a-49f4-ad21-289a377f3514",
+      "Type": "StaticMesh",
+      "File": "ChipSeal_9fa8134d-e79a-49f4-ad21-289a377f3514.antmesh"
+    },
+    {
+      "Key": "material:alder.material.chipseal.|.mineral.composite",
+      "Id": "3db75192-2348-4669-93fc-87485d3ec71c",
+      "Type": "Material",
+      "File": "ChipSeal___mineral_composite_3db75192-2348-4669-93fc-87485d3ec71c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.chipseal.|.mineral.composite",
+      "Id": "68f85e13-a2a1-426f-a69a-9623ae6a63b5",
+      "Type": "Texture",
+      "File": "ChipSeal___mineral_composite_ORM_68f85e13-a2a1-426f-a69a-9623ae6a63b5.anttex"
+    }
+  ]
+}

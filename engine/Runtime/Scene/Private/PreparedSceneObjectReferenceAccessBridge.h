@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ActorComponent.h"
 #include "FrozenPropertyIdentity.h"
 #include "Identifiers/SceneObjectId.h"
 
@@ -7,13 +8,6 @@
 
 namespace Ant::Scene
 {
-    enum class PreparedSceneObjectReferenceOperation : std::uint8_t
-    {
-        ValidateExpected,
-        ApplyNull,
-        RestoreExpected,
-    };
-
     class PreparedSceneObjectReferenceAccessBridge final
     {
     public:

@@ -409,7 +409,7 @@ namespace Ant::Editor
                         : "<Unregistered Component>",
                     .m_TypeName = typeName,
                     .m_Diagnostics = componentType != nullptr
-                        ? std::string{}
+                        ? component.GetAuthoringDiagnostic()
                         : "unregistered dynamic component type",
                     .m_bActive = component.IsActive(),
                 });

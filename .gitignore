@@ -1,4 +1,5 @@
 .worktrees/
+/NEXT_CHAT_HANDOFF.md
 
 # Build output
 build/
@@ -34,6 +35,8 @@ compile_commands.json
 *.exp
 
 # Project-local reusable cook and play products
+__pycache__/
+*.blend1
 **/Saved/DerivedData/
 **/Saved/PlaySessions/
 

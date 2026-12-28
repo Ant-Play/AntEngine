@@ -1,0 +1,521 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.avena.gold",
+      "Id": "ff0d98a1-1de1-4c1b-b4ee-61f8c5ad84bc",
+      "Type": "Material",
+      "File": "Avena_gold_ff0d98a1-1de1-4c1b-b4ee-61f8c5ad84bc.antmat"
+    },
+    {
+      "Key": "material:alder.material.avena.olive",
+      "Id": "64cd420f-8505-42d1-85b4-d7dd3dd3f8d9",
+      "Type": "Material",
+      "File": "Avena_olive_64cd420f-8505-42d1-85b4-d7dd3dd3f8d9.antmat"
+    },
+    {
+      "Key": "material:alder.material.barley.stems",
+      "Id": "45d9f606-af2a-47a0-a954-5a0bad4257c7",
+      "Type": "Material",
+      "File": "Barley_stems_45d9f606-af2a-47a0-a954-5a0bad4257c7.antmat"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs",
+      "Id": "ff84b9e1-2ed8-4014-80eb-a70a7d1b5d6c",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_ff84b9e1-2ed8-4014-80eb-a70a7d1b5d6c.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.7",
+      "Id": "6b6aa7c3-a194-4496-ac2f-c40657b92ac4",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_6b6aa7c3-a194-4496-ac2f-c40657b92ac4.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.5",
+      "Id": "74b4adb9-f603-4e1c-83f1-a322eebe349f",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_74b4adb9-f603-4e1c-83f1-a322eebe349f.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.6",
+      "Id": "8d414828-2649-40a0-8936-f906981d50fa",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_8d414828-2649-40a0-8936-f906981d50fa.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.10",
+      "Id": "951f8726-504b-4394-8a6c-f1b4dd9cd79a",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_951f8726-504b-4394-8a6c-f1b4dd9cd79a.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.1",
+      "Id": "9d6f293d-7c8a-4643-8b62-3afc6dab5080",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_9d6f293d-7c8a-4643-8b62-3afc6dab5080.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.2",
+      "Id": "d0c93dbb-2a50-4391-a64d-f58056b0ae9f",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_d0c93dbb-2a50-4391-a64d-f58056b0ae9f.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.9",
+      "Id": "de00a4cb-4390-4cb5-a636-37d9e0f08d94",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_de00a4cb-4390-4cb5-a636-37d9e0f08d94.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.3",
+      "Id": "e0e64200-ec7e-42b2-a10f-89799be5ee28",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_e0e64200-ec7e-42b2-a10f-89799be5ee28.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.8",
+      "Id": "eddc5239-aa21-45d3-aa75-deda300931d7",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_eddc5239-aa21-45d3-aa75-deda300931d7.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.4",
+      "Id": "f825a066-dddc-48fd-9397-f7c632bf112d",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_f825a066-dddc-48fd-9397-f7c632bf112d.antmesh"
+    },
+    {
+      "Key": "mesh:silver.garden.shrubs.zone.11",
+      "Id": "ffb775ce-d710-4ae8-ab8b-f9b30ff4baaf",
+      "Type": "StaticMesh",
+      "File": "Cedar_Heights___bankside_shrubs_zone_ffb775ce-d710-4ae8-ab8b-f9b30ff4baaf.antmesh"
+    },
+    {
+      "Key": "mesh:silver.shop.plants",
+      "Id": "c845ec54-c256-49f5-a163-99af2d4fdfbc",
+      "Type": "StaticMesh",
+      "File": "Counter_succulents_c845ec54-c256-49f5-a163-99af2d4fdfbc.antmesh"
+    },
+    {
+      "Key": "mesh:silver.shop.hydrants",
+      "Id": "4e2fe0e3-ede7-4280-ba38-0b83ff5de4c1",
+      "Type": "StaticMesh",
+      "File": "Enamelled_hydrants_and_cast_brass_ca_4e2fe0e3-ede7-4280-ba38-0b83ff5de4c1.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.grates.zone.2",
+      "Id": "4ade9c36-725a-4ebc-a9aa-7b04b42c293d",
+      "Type": "StaticMesh",
+      "File": "Leaf_litter__groundcover_and_gazania_4ade9c36-725a-4ebc-a9aa-7b04b42c293d.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.grates",
+      "Id": "52a33e04-bdbd-4c0d-9da2-8836336fcd24",
+      "Type": "StaticMesh",
+      "File": "Leaf_litter__groundcover_and_gazania_52a33e04-bdbd-4c0d-9da2-8836336fcd24.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.grates.zone.1",
+      "Id": "732402dc-b992-4459-bf0c-dc6a94bfd72f",
+      "Type": "StaticMesh",
+      "File": "Leaf_litter__groundcover_and_gazania_732402dc-b992-4459-bf0c-dc6a94bfd72f.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.grates.zone.4",
+      "Id": "a02b30c5-7d65-4989-9648-19d149da2218",
+      "Type": "StaticMesh",
+      "File": "Leaf_litter__groundcover_and_gazania_a02b30c5-7d65-4989-9648-19d149da2218.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.grates.zone.3",
+      "Id": "c7ece416-bb19-470d-bbf4-355e787fc876",
+      "Type": "StaticMesh",
+      "File": "Leaf_litter__groundcover_and_gazania_c7ece416-bb19-470d-bbf4-355e787fc876.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane",
+      "Id": "ac500ba9-e319-4903-8632-bba0ecaa3ae9",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_ac500ba9-e319-4903-8632-bba0ecaa3ae9.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane.zone.1",
+      "Id": "08106fc9-c2f8-48b1-bae4-12a21592a8bc",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_zo_08106fc9-c2f8-48b1-bae4-12a21592a8bc.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane.zone.2",
+      "Id": "323b577a-0a38-4d73-b95a-cc6d9d385530",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_zo_323b577a-0a38-4d73-b95a-cc6d9d385530.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane.zone.5",
+      "Id": "5204e742-0f71-4574-a522-86e85f82906a",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_zo_5204e742-0f71-4574-a522-86e85f82906a.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane.zone.4",
+      "Id": "e3518ee1-91c6-4293-8644-eaaec4270650",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_zo_e3518ee1-91c6-4293-8644-eaaec4270650.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.lane.zone.3",
+      "Id": "e8a35aba-7d01-4c99-b32f-7b7b3e515f7e",
+      "Type": "StaticMesh",
+      "File": "Orchard_fence___shrub_understorey_zo_e8a35aba-7d01-4c99-b32f-7b7b3e515f7e.antmesh"
+    },
+    {
+      "Key": "material:promenade.canopy.midrib",
+      "Id": "7f89aad8-2e51-4aa9-9007-241c26514aa8",
+      "Type": "Material",
+      "File": "Promenade_midrib_7f89aad8-2e51-4aa9-9007-241c26514aa8.antmat"
+    },
+    {
+      "Key": "mesh:silver.trees.seeds.zone.2",
+      "Id": "062dc213-4325-4deb-8106-29f5b8529ad9",
+      "Type": "StaticMesh",
+      "File": "Seeds_and_dry_fallen_leaves___toe_of_062dc213-4325-4deb-8106-29f5b8529ad9.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.seeds.zone.1",
+      "Id": "1801cb76-1b14-4732-bf2a-c704a7b313fe",
+      "Type": "StaticMesh",
+      "File": "Seeds_and_dry_fallen_leaves___toe_of_1801cb76-1b14-4732-bf2a-c704a7b313fe.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.seeds",
+      "Id": "330fd01a-0786-4064-8e71-115a0f088611",
+      "Type": "StaticMesh",
+      "File": "Seeds_and_dry_fallen_leaves___toe_of_330fd01a-0786-4064-8e71-115a0f088611.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.seeds.zone.3",
+      "Id": "399e8b39-b641-48c7-b63e-2c954dc1bf31",
+      "Type": "StaticMesh",
+      "File": "Seeds_and_dry_fallen_leaves___toe_of_399e8b39-b641-48c7-b63e-2c954dc1bf31.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.seeds.zone.4",
+      "Id": "bb8bbc65-9175-49aa-9e59-18ab9d1bf35d",
+      "Type": "StaticMesh",
+      "File": "Seeds_and_dry_fallen_leaves___toe_of_bb8bbc65-9175-49aa-9e59-18ab9d1bf35d.antmesh"
+    },
+    {
+      "Key": "material:alder.material.study.dry.leaf.0",
+      "Id": "32518575-26e6-41a4-830e-6d55f0710701",
+      "Type": "Material",
+      "File": "Study_dry_leaf_0_32518575-26e6-41a4-830e-6d55f0710701.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.dry.leaf.1",
+      "Id": "97dac14c-87c3-4078-963c-eac042ef5d9a",
+      "Type": "Material",
+      "File": "Study_dry_leaf_1_97dac14c-87c3-4078-963c-eac042ef5d9a.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.dry.leaf.2",
+      "Id": "d2722083-5533-41bf-a18e-0dbde3ceed57",
+      "Type": "Material",
+      "File": "Study_dry_leaf_2_d2722083-5533-41bf-a18e-0dbde3ceed57.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.dry.leaf.3",
+      "Id": "43b1bcce-7b06-4f2c-ab97-b4030be4e3e5",
+      "Type": "Material",
+      "File": "Study_dry_leaf_3_43b1bcce-7b06-4f2c-ab97-b4030be4e3e5.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.fire_hydrant.0",
+      "Id": "2f6a4103-1f69-490d-9ffc-d1a69f572bd8",
+      "Type": "Material",
+      "File": "Study_fire_hydrant_0_2f6a4103-1f69-490d-9ffc-d1a69f572bd8.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.fire_hydrant.0",
+      "Id": "0c0bb889-c3d0-4000-b669-46472da8bb9d",
+      "Type": "Texture",
+      "File": "Study_fire_hydrant_0_ORM_0c0bb889-c3d0-4000-b669-46472da8bb9d.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.fire_hydrant.1",
+      "Id": "e1b57a60-80c9-48d6-8704-a65c0791f39a",
+      "Type": "Texture",
+      "File": "Study_fire_hydrant_1_ORM_e1b57a60-80c9-48d6-8704-a65c0791f39a.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.fire_hydrant.1",
+      "Id": "ee6c4fbc-475c-4600-9f77-811fbb849f62",
+      "Type": "Material",
+      "File": "Study_fire_hydrant_1_ee6c4fbc-475c-4600-9f77-811fbb849f62.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.flower_gazania.0",
+      "Id": "18dba9bd-0e08-44c3-924d-7ee83e60d623",
+      "Type": "Texture",
+      "File": "Study_flower_gazania_0_ORM_18dba9bd-0e08-44c3-924d-7ee83e60d623.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.flower_gazania.0",
+      "Id": "c79e9a24-053d-4864-9226-e98bdd220418",
+      "Type": "Material",
+      "File": "Study_flower_gazania_0_c79e9a24-053d-4864-9226-e98bdd220418.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.incense.cedar",
+      "Id": "3349eef6-be77-4dee-b044-291959bf0c9c",
+      "Type": "Material",
+      "File": "Study_incense_cedar_3349eef6-be77-4dee-b044-291959bf0c9c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.incense.cedar",
+      "Id": "7a49df4e-c8c0-4c13-aa72-06c4dc10a6aa",
+      "Type": "Texture",
+      "File": "Study_incense_cedar_ORM_7a49df4e-c8c0-4c13-aa72-06c4dc10a6aa.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.potted_plant_02.0",
+      "Id": "93d10236-3fcd-444a-be56-f03774497034",
+      "Type": "Material",
+      "File": "Study_potted_plant_02_0_93d10236-3fcd-444a-be56-f03774497034.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.potted_plant_02.0",
+      "Id": "be871921-47bb-40cc-980b-434da2d631a7",
+      "Type": "Texture",
+      "File": "Study_potted_plant_02_0_ORM_be871921-47bb-40cc-980b-434da2d631a7.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.potted_plant_02.1",
+      "Id": "3397b91f-358f-4ea3-bada-6a356e3a35e0",
+      "Type": "Texture",
+      "File": "Study_potted_plant_02_1_ORM_3397b91f-358f-4ea3-bada-6a356e3a35e0.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.potted_plant_02.1",
+      "Id": "ccfd3aba-147b-4b95-8d66-f63f18325dbb",
+      "Type": "Material",
+      "File": "Study_potted_plant_02_1_ccfd3aba-147b-4b95-8d66-f63f18325dbb.antmat"
+    },
+    {
+      "Key": "material:alder.material.study.shrub_02.0",
+      "Id": "6f6342af-5ab0-432f-bcf4-fbc7743f67d0",
+      "Type": "Material",
+      "File": "Study_shrub_02_0_6f6342af-5ab0-432f-bcf4-fbc7743f67d0.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.shrub_02.0",
+      "Id": "336521fa-5e02-47ca-82a1-db8c049945b0",
+      "Type": "Texture",
+      "File": "Study_shrub_02_0_ORM_336521fa-5e02-47ca-82a1-db8c049945b0.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.study.snag.bark",
+      "Id": "d7fdf1c9-c641-4321-8bf0-e1dfbe7af865",
+      "Type": "Texture",
+      "File": "Study_snag_bark_ORM_d7fdf1c9-c641-4321-8bf0-e1dfbe7af865.anttex"
+    },
+    {
+      "Key": "material:alder.material.study.snag.bark",
+      "Id": "eeb89ccd-6ac5-4d80-96cb-492de01f9218",
+      "Type": "Material",
+      "File": "Study_snag_bark_eeb89ccd-6ac5-4d80-96cb-492de01f9218.antmat"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.0",
+      "Id": "dde63bc3-2d6f-46cf-98c6-cb43e2947f60",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_0_dde63bc3-2d6f-46cf-98c6-cb43e2947f60.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.0.zone.1",
+      "Id": "62f258a3-6ce1-482a-b1eb-9d01dd607611",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_0_zone_1_62f258a3-6ce1-482a-b1eb-9d01dd607611.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.0.zone.2",
+      "Id": "0832a379-d354-4ff3-aaba-4b05db35317c",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_0_zone_2_0832a379-d354-4ff3-aaba-4b05db35317c.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.0.zone.3",
+      "Id": "41d7ad30-2253-469b-8af1-700f927fe6e4",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_0_zone_3_41d7ad30-2253-469b-8af1-700f927fe6e4.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.0.zone.4",
+      "Id": "b72f60fc-05fe-4976-89d9-faa7a887b8fd",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_0_zone_4_b72f60fc-05fe-4976-89d9-faa7a887b8fd.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.1",
+      "Id": "45de124a-6b8f-4035-bdf0-bcabbe3c3e19",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_1_45de124a-6b8f-4035-bdf0-bcabbe3c3e19.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.1.zone.1",
+      "Id": "63788574-3ed9-47f2-90ae-cfaa404611b2",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_1_zone_1_63788574-3ed9-47f2-90ae-cfaa404611b2.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.1.zone.2",
+      "Id": "870db3ed-d7fd-4557-a32f-21f29d050485",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_1_zone_2_870db3ed-d7fd-4557-a32f-21f29d050485.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.1.zone.3",
+      "Id": "de6d3bcf-1f54-4ae0-bbbc-d68d60a9b644",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_1_zone_3_de6d3bcf-1f54-4ae0-bbbc-d68d60a9b644.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.1.zone.4",
+      "Id": "2729e1d1-124e-47ca-be6a-cf0cb907e447",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_1_zone_4_2729e1d1-124e-47ca-be6a-cf0cb907e447.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.2",
+      "Id": "adc10752-aa78-432b-bde3-471816ea70ee",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_2_adc10752-aa78-432b-bde3-471816ea70ee.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.2.zone.1",
+      "Id": "5b436e00-9d3f-400e-b133-a343d7909ff7",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_2_zone_1_5b436e00-9d3f-400e-b133-a343d7909ff7.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.2.zone.2",
+      "Id": "8c3db3ce-f152-465e-bf13-9974e11ebd13",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_2_zone_2_8c3db3ce-f152-465e-bf13-9974e11ebd13.antmesh"
+    },
+    {
+      "Key": "mesh:silver.trees.pine.2.zone.3",
+      "Id": "07d9ee5c-55bb-4f4f-88ca-4e5c806d4d0c",
+      "Type": "StaticMesh",
+      "File": "Windbreak___foothill_cedars_2_zone_3_07d9ee5c-55bb-4f4f-88ca-4e5c806d4d0c.antmesh"
+    },
+    {
+      "Key": "texture:mask:e39c08e8e60133e075c9458ce36f6acc0c0e6e4df0f508f396d79dc92d4c7c57:foxtail.grass.gold",
+      "Id": "39bd0c4e-a93c-4025-a8b3-1673785181fe",
+      "Type": "Texture",
+      "File": "avena-gold_39bd0c4e-a93c-4025-a8b3-1673785181fe.anttex"
+    },
+    {
+      "Key": "texture:mask:eaf19b9aa7d27f8400c3ee6adab7b0f865bd128b4f4cbbe2a33aed5b3e5ff660:foxtail.grass.olive",
+      "Id": "3a59e5d8-f7ef-4f91-9683-5130800e804d",
+      "Type": "Texture",
+      "File": "avena-olive_3a59e5d8-f7ef-4f91-9683-5130800e804d.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.bark-color",
+      "Id": "dc62022d-cb22-4494-aa51-276271e20fc1",
+      "Type": "Texture",
+      "File": "silver_bark-color_dc62022d-cb22-4494-aa51-276271e20fc1.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bark-normal",
+      "Id": "e8186c85-b7ad-4b15-8e19-58da44527279",
+      "Type": "Texture",
+      "File": "silver_bark-normal_e8186c85-b7ad-4b15-8e19-58da44527279.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.fire_hydrant.0.color",
+      "Id": "042dcc8e-4f89-44b1-a3d6-b192ceef6635",
+      "Type": "Texture",
+      "File": "silver_capture_fire_hydrant_0_color_042dcc8e-4f89-44b1-a3d6-b192ceef6635.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.fire_hydrant.0.norm",
+      "Id": "60bebef8-8932-4fd1-a88a-df5c2093d0bf",
+      "Type": "Texture",
+      "File": "silver_capture_fire_hydrant_0_norm_60bebef8-8932-4fd1-a88a-df5c2093d0bf.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.fire_hydrant.1.color",
+      "Id": "217f9e31-d76b-4074-88b9-87a9aba2256e",
+      "Type": "Texture",
+      "File": "silver_capture_fire_hydrant_1_color_217f9e31-d76b-4074-88b9-87a9aba2256e.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.fire_hydrant.1.norm",
+      "Id": "249b10c2-62ed-4e7c-b8e3-89d66b341294",
+      "Type": "Texture",
+      "File": "silver_capture_fire_hydrant_1_norm_249b10c2-62ed-4e7c-b8e3-89d66b341294.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.flower_gazania.0.color",
+      "Id": "256cda4a-6b8a-4cfa-99d8-85cc56ba8e57",
+      "Type": "Texture",
+      "File": "silver_capture_flower_gazania_0_colo_256cda4a-6b8a-4cfa-99d8-85cc56ba8e57.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.flower_gazania.0.norm",
+      "Id": "698b0a47-d87f-4dc6-82ac-b0c93dd8a86c",
+      "Type": "Texture",
+      "File": "silver_capture_flower_gazania_0_norm_698b0a47-d87f-4dc6-82ac-b0c93dd8a86c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.capture.potted_plant_02.0.color",
+      "Id": "079499e4-1f44-45cf-b0eb-d033bb558e7f",
+      "Type": "Texture",
+      "File": "silver_capture_potted_plant_02_0_col_079499e4-1f44-45cf-b0eb-d033bb558e7f.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.potted_plant_02.0.norm",
+      "Id": "132554ce-c568-4621-ab85-f9a5d41fecfd",
+      "Type": "Texture",
+      "File": "silver_capture_potted_plant_02_0_nor_132554ce-c568-4621-ab85-f9a5d41fecfd.anttex"
+    },
+    {
+      "Key": "texture:mask:752e95b35d8ba5c4af17d20172391c57adf1d1e0b15ce8c682a31f87f4074a27:silver.map.capture.potted_plant_02.1.color",
+      "Id": "4d5e6c49-43dd-494c-b95f-a6a1570722d3",
+      "Type": "Texture",
+      "File": "silver_capture_potted_plant_02_1_col_4d5e6c49-43dd-494c-b95f-a6a1570722d3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.potted_plant_02.1.norm",
+      "Id": "b0362e21-0f31-4e6e-9f92-3a8be676c1f8",
+      "Type": "Texture",
+      "File": "silver_capture_potted_plant_02_1_nor_b0362e21-0f31-4e6e-9f92-3a8be676c1f8.anttex"
+    },
+    {
+      "Key": "texture:mask:c1270640f968ef0836d144caf3d74962f5835a60ea127453773b615737e0a7f0:silver.map.capture.shrub_02.0.color",
+      "Id": "d4ca4a5c-7c72-42da-be1a-5398ad04d0df",
+      "Type": "Texture",
+      "File": "silver_capture_shrub_02_0_color_d4ca4a5c-7c72-42da-be1a-5398ad04d0df.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.capture.shrub_02.0.norm",
+      "Id": "13a2e706-fc63-4a9e-bbf6-2bb63b328af6",
+      "Type": "Texture",
+      "File": "silver_capture_shrub_02_0_norm_13a2e706-fc63-4a9e-bbf6-2bb63b328af6.anttex"
+    },
+    {
+      "Key": "texture:mask:b3933d08faf7b144096340e2c66a32eddade08bf0fd4c3dbf0aad81cace35629:silver.map.needle-color",
+      "Id": "c72a3d8c-5cdf-4e35-a56c-942801e15881",
+      "Type": "Texture",
+      "File": "silver_needle-color_c72a3d8c-5cdf-4e35-a56c-942801e15881.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.needle-normals",
+      "Id": "c969f0d8-61c1-4a0f-8790-9601addd784e",
+      "Type": "Texture",
+      "File": "silver_needle-normals_c969f0d8-61c1-4a0f-8790-9601addd784e.anttex"
+    }
+  ]
+}

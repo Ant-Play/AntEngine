@@ -17,6 +17,8 @@ namespace Ant::Serialization
         Ant::Asset::MaterialSurfaceParameters m_Surface;
         Ant::Asset::AssetReference m_NormalTexture;
         Ant::Asset::AssetReference m_OrmTexture;
+        Ant::Asset::AssetReference m_Parent;
+        Ant::Asset::MaterialOverride m_Overrides = Ant::Asset::MaterialOverride::None;
     };
 
     struct MaterialAssetLoadResult

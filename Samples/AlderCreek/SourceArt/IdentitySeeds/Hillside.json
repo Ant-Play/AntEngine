@@ -1,0 +1,1433 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.alder.walk.lightly.brushed.concrete",
+      "Id": "6590c629-aca9-4f52-a5f3-d2bca07b5f33",
+      "Type": "Material",
+      "File": "Alder_Walk_lightly_brushed_concrete_6590c629-aca9-4f52-a5f3-d2bca07b5f33.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.walk.lightly.brushed.concrete",
+      "Id": "d46264b2-e5f4-4ea7-9f1b-a7482fa82bb0",
+      "Type": "Texture",
+      "File": "Alder_Walk_lightly_brushed_concrete__d46264b2-e5f4-4ea7-9f1b-a7482fa82bb0.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.walk.natural.cut.stone",
+      "Id": "d4c97237-77ca-4363-8f06-b18451bf3ffd",
+      "Type": "Texture",
+      "File": "Alder_Walk_natural_cut_stone_ORM_d4c97237-77ca-4363-8f06-b18451bf3ffd.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.walk.natural.cut.stone",
+      "Id": "f77e1eb0-3d5a-4e06-9396-acb34cfb42e2",
+      "Type": "Material",
+      "File": "Alder_Walk_natural_cut_stone_f77e1eb0-3d5a-4e06-9396-acb34cfb42e2.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.wayfinding",
+      "Id": "01c6c421-8c73-4107-b696-1059014f0025",
+      "Type": "StaticMesh",
+      "File": "Alder_Walk_neighborhood_blade_01c6c421-8c73-4107-b696-1059014f0025.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.wayfinding.label",
+      "Id": "96e79c2b-e946-48a3-a36a-2cdf6d84b472",
+      "Type": "StaticMesh",
+      "File": "Alder_Walk_sign_face_96e79c2b-e946-48a3-a36a-2cdf6d84b472.antmesh"
+    },
+    {
+      "Key": "material:alder.material.alder.walk.standing.curb",
+      "Id": "2c932e12-9077-4af5-952e-bc584be1ec55",
+      "Type": "Material",
+      "File": "Alder_Walk_standing_curb_2c932e12-9077-4af5-952e-bc584be1ec55.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.walk.standing.curb",
+      "Id": "97baf420-7b0d-42c4-8171-f1c9db524956",
+      "Type": "Texture",
+      "File": "Alder_Walk_standing_curb_ORM_97baf420-7b0d-42c4-8171-f1c9db524956.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.walk.wall.seat.cap",
+      "Id": "63a85bb7-92d8-4f03-b342-201811f55931",
+      "Type": "Material",
+      "File": "Alder_Walk_wall_seat_cap_63a85bb7-92d8-4f03-b342-201811f55931.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.branch.silver.bark",
+      "Id": "95c77180-bc9f-4c1e-8061-eee38e9d221e",
+      "Type": "Material",
+      "File": "Alder_branch_silver_bark_95c77180-bc9f-4c1e-8061-eee38e9d221e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.branch.silver.bark",
+      "Id": "22938039-aaae-44e8-9ba1-45e7c9e61a42",
+      "Type": "Texture",
+      "File": "Alder_branch_silver_bark_ORM_22938039-aaae-44e8-9ba1-45e7c9e61a42.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.catkin",
+      "Id": "d321ca25-bd76-4df1-9040-6738621a5ada",
+      "Type": "Material",
+      "File": "Alder_catkin_d321ca25-bd76-4df1-9040-6738621a5ada.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.0",
+      "Id": "b9042468-e379-4b6e-81c9-d4ad3225c1b0",
+      "Type": "Material",
+      "File": "Alder_leaf_0_b9042468-e379-4b6e-81c9-d4ad3225c1b0.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.1",
+      "Id": "8adb7fad-27aa-4319-96db-64c1a41a4295",
+      "Type": "Material",
+      "File": "Alder_leaf_1_8adb7fad-27aa-4319-96db-64c1a41a4295.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.2",
+      "Id": "a8636a62-00d4-4ea5-93d2-c4520729149e",
+      "Type": "Material",
+      "File": "Alder_leaf_2_a8636a62-00d4-4ea5-93d2-c4520729149e.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.ridged.gray.bark",
+      "Id": "27f6a633-b23d-4188-9370-a930a9691943",
+      "Type": "Material",
+      "File": "Alder_ridged_gray_bark_27f6a633-b23d-4188-9370-a930a9691943.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.ridged.gray.bark",
+      "Id": "85d9b771-1d3f-447f-971b-0a295e467dc5",
+      "Type": "Texture",
+      "File": "Alder_ridged_gray_bark_ORM_85d9b771-1d3f-447f-971b-0a295e467dc5.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.street.branch.leaf.spray",
+      "Id": "088d9093-b227-4461-8daa-54cd6066e8a6",
+      "Type": "Texture",
+      "File": "Alder_street_branch_leaf_spray_ORM_088d9093-b227-4461-8daa-54cd6066e8a6.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.street.branch.leaf.spray",
+      "Id": "e58a59a9-4183-41eb-9b40-31d5d14c73eb",
+      "Type": "Material",
+      "File": "Alder_street_branch_leaf_spray_e58a59a9-4183-41eb-9b40-31d5d14c73eb.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.alder.04.trunk",
+      "Id": "087bdd35-3dbd-4b31-b9db-594bcdb9d756",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_087bdd35-3dbd-4b31-b9db-594bcdb9d756.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.03.trunk",
+      "Id": "57c0211e-1728-4b6e-892c-fe8a2a4b1218",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_57c0211e-1728-4b6e-892c-fe8a2a4b1218.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.06.trunk",
+      "Id": "5f38d332-4cfe-427b-869e-2ee0b00808e3",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_5f38d332-4cfe-427b-869e-2ee0b00808e3.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.01.trunk",
+      "Id": "7cfda267-e08d-4281-bc5e-597b2fb8a922",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_7cfda267-e08d-4281-bc5e-597b2fb8a922.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.02.trunk",
+      "Id": "844b6194-7f1f-4408-b073-f3633097611f",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_844b6194-7f1f-4408-b073-f3633097611f.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.05.trunk",
+      "Id": "b24e6569-f7e4-4133-92f5-e373c89b4c58",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_b24e6569-f7e4-4133-92f5-e373c89b4c58.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.00.trunk",
+      "Id": "e6a202db-98a2-431a-be6d-5c6da3df9d8a",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_e6a202db-98a2-431a-be6d-5c6da3df9d8a.antmesh"
+    },
+    {
+      "Key": "material:alder.material.bedside.rice.paper",
+      "Id": "2b8693a8-532c-426f-a30b-87ef744d5ea7",
+      "Type": "Material",
+      "File": "Bedside_rice_paper_2b8693a8-532c-426f-a30b-87ef744d5ea7.antmat"
+    },
+    {
+      "Key": "material:alder.material.blue.sage.0",
+      "Id": "b13b38cc-74c3-4abb-8515-01279d4c05f5",
+      "Type": "Material",
+      "File": "Blue_sage_0_b13b38cc-74c3-4abb-8515-01279d4c05f5.antmat"
+    },
+    {
+      "Key": "material:alder.material.blue.sage.1",
+      "Id": "aa32c092-1c19-40cb-91bc-a492bef9ca9b",
+      "Type": "Material",
+      "File": "Blue_sage_1_aa32c092-1c19-40cb-91bc-a492bef9ca9b.antmat"
+    },
+    {
+      "Key": "material:alder.material.blue.sage.2",
+      "Id": "08ecbfc4-c4d3-40b8-bd18-a3b9b93bc658",
+      "Type": "Material",
+      "File": "Blue_sage_2_08ecbfc4-c4d3-40b8-bd18-a3b9b93bc658.antmat"
+    },
+    {
+      "Key": "material:alder.material.blue.sage.3",
+      "Id": "686e5d2c-c364-415a-b5ed-9120200991c3",
+      "Type": "Material",
+      "File": "Blue_sage_3_686e5d2c-c364-415a-b5ed-9120200991c3.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.cedar.soil.and.swept.leaves",
+      "Id": "ae042d5a-f945-4c90-a7f3-e7b629a07334",
+      "Type": "Texture",
+      "File": "Cedar_soil_and_swept_leaves_ORM_ae042d5a-f945-4c90-a7f3-e7b629a07334.anttex"
+    },
+    {
+      "Key": "material:alder.material.cedar.soil.and.swept.leaves",
+      "Id": "fba14fb1-643b-4635-8904-8fc53f0fa4ed",
+      "Type": "Material",
+      "File": "Cedar_soil_and_swept_leaves_fba14fb1-643b-4635-8904-8fc53f0fa4ed.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.route",
+      "Id": "6b50e186-5416-4fba-846f-2b3dcdf41773",
+      "Type": "StaticMesh",
+      "File": "Continuous_accessible_grade_with_flu_6b50e186-5416-4fba-846f-2b3dcdf41773.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.route_rails",
+      "Id": "2b783e3d-498b-4fd5-933b-b276bd48396a",
+      "Type": "StaticMesh",
+      "File": "Continuous_safety_rails_with_open_tu_2b783e3d-498b-4fd5-933b-b276bd48396a.antmesh"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.blue.gray.reflected.glass",
+      "Id": "274a3886-ccfd-44e2-b54a-e3b2e44a98cb",
+      "Type": "Material",
+      "File": "Copper_Cottage_blue_gray_reflected_g_274a3886-ccfd-44e2-b54a-e3b2e44a98cb.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.brass.latch.and.plate",
+      "Id": "ad5d9780-4605-4ae3-8aa1-34a95ac2680b",
+      "Type": "Material",
+      "File": "Copper_Cottage_brass_latch_and_plate_ad5d9780-4605-4ae3-8aa1-34a95ac2680b.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.dark.shingle.felt",
+      "Id": "7d743758-20c3-47b8-9b08-ad5756d03208",
+      "Type": "Material",
+      "File": "Copper_Cottage_dark_shingle_felt_7d743758-20c3-47b8-9b08-ad5756d03208.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.door.and.sash.accent",
+      "Id": "177cda14-3962-4aa8-8fe5-e1f95add33ab",
+      "Type": "Material",
+      "File": "Copper_Cottage_door_and_sash_accent_177cda14-3962-4aa8-8fe5-e1f95add33ab.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.garden.mulch",
+      "Id": "12414d3e-c83e-4e7c-9c36-5ceff6bb9b3c",
+      "Type": "Material",
+      "File": "Copper_Cottage_garden_mulch_12414d3e-c83e-4e7c-9c36-5ceff6bb9b3c.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.lighter.shingle.course",
+      "Id": "b6b58e55-7fb1-4920-9541-22d2ab515707",
+      "Type": "Material",
+      "File": "Copper_Cottage_lighter_shingle_cours_b6b58e55-7fb1-4920-9541-22d2ab515707.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.oiled.deck.boards",
+      "Id": "38e225ab-b0e0-4c92-8955-6997fbb62689",
+      "Type": "Material",
+      "File": "Copper_Cottage_oiled_deck_boards_38e225ab-b0e0-4c92-8955-6997fbb62689.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.painted.clapboard",
+      "Id": "37e02440-50d0-419c-b7f5-113d833ac720",
+      "Type": "Material",
+      "File": "Copper_Cottage_painted_clapboard_37e02440-50d0-419c-b7f5-113d833ac720.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.copper.cottage.painted.clapboard",
+      "Id": "22dbcbe8-9d1e-4448-bb7d-e221ba0363cb",
+      "Type": "Texture",
+      "File": "Copper_Cottage_painted_clapboard_ORM_22dbcbe8-9d1e-4448-bb7d-e221ba0363cb.anttex"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.smoked.fired.brick",
+      "Id": "f1edc6b5-b005-4208-bd46-b204bb4a54d2",
+      "Type": "Material",
+      "File": "Copper_Cottage_smoked_fired_brick_f1edc6b5-b005-4208-bd46-b204bb4a54d2.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.split.footing.stone",
+      "Id": "34f0a60a-3bab-4698-9037-b8894268a87f",
+      "Type": "Material",
+      "File": "Copper_Cottage_split_footing_stone_34f0a60a-3bab-4698-9037-b8894268a87f.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.stone.asphalt.shingle",
+      "Id": "3823f89d-c36a-4a87-a425-36920850cd78",
+      "Type": "Material",
+      "File": "Copper_Cottage_stone_asphalt_shingle_3823f89d-c36a-4a87-a425-36920850cd78.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.copper.cottage.stone.asphalt.shingle",
+      "Id": "7361ad7b-8a64-479c-8d83-3ae6c45bef4b",
+      "Type": "Texture",
+      "File": "Copper_Cottage_stone_asphalt_shingle_7361ad7b-8a64-479c-8d83-3ae6c45bef4b.anttex"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.unlit.window.pocket",
+      "Id": "a5e00c2f-fc33-452c-9ae4-769840f4563d",
+      "Type": "Material",
+      "File": "Copper_Cottage_unlit_window_pocket_a5e00c2f-fc33-452c-9ae4-769840f4563d.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.warm.ivory.joinery",
+      "Id": "04b7b5f8-4cb5-4474-9d31-8c957c959e80",
+      "Type": "Material",
+      "File": "Copper_Cottage_warm_ivory_joinery_04b7b5f8-4cb5-4474-9d31-8c957c959e80.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.weather.in.the.lap",
+      "Id": "fa60c573-44ec-4dd4-8b9f-da1a48e0bdad",
+      "Type": "Material",
+      "File": "Copper_Cottage_weather_in_the_lap_fa60c573-44ec-4dd4-8b9f-da1a48e0bdad.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.weathered.deck.endgrain",
+      "Id": "c584fe26-6336-4b67-8d86-96f6586aef5f",
+      "Type": "Material",
+      "File": "Copper_Cottage_weathered_deck_endgra_c584fe26-6336-4b67-8d86-96f6586aef5f.antmat"
+    },
+    {
+      "Key": "material:alder.material.curtain.poles",
+      "Id": "6936b515-3ed2-42d5-aad2-ccc6756aeb03",
+      "Type": "Material",
+      "File": "Curtain_poles_6936b515-3ed2-42d5-aad2-ccc6756aeb03.antmat"
+    },
+    {
+      "Key": "material:alder.material.deep.sea.shade",
+      "Id": "5b524851-338b-485b-8103-6cd41f16aa73",
+      "Type": "Material",
+      "File": "Deep_sea_shade_5b524851-338b-485b-8103-6cd41f16aa73.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.alder.01.leaves",
+      "Id": "b0088325-9240-4bd2-a67d-2d572b95cf1a",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_001_b0088325-9240-4bd2-a67d-2d572b95cf1a.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.02.leaves",
+      "Id": "6daeb6de-c219-4b25-8713-5e9657076efd",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_002_6daeb6de-c219-4b25-8713-5e9657076efd.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.03.leaves",
+      "Id": "49bcf1c7-b192-4e5b-a7d1-c6c8f24c8531",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_003_49bcf1c7-b192-4e5b-a7d1-c6c8f24c8531.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.04.leaves",
+      "Id": "ca952042-2b50-45ef-84eb-feb2cc15cc57",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_004_ca952042-2b50-45ef-84eb-feb2cc15cc57.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.05.leaves",
+      "Id": "128a3c75-03d5-41d3-be04-b5183d1ed80a",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_005_128a3c75-03d5-41d3-be04-b5183d1ed80a.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.06.leaves",
+      "Id": "934fadb7-37c7-402c-9486-03595c87c38a",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_006_934fadb7-37c7-402c-9486-03595c87c38a.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.alder.00.leaves",
+      "Id": "13fd2a77-ba85-4553-b739-4d3edded5550",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_13fd2a77-ba85-4553-b739-4d3edded5550.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.number",
+      "Id": "808be809-0887-4cbf-a661-c82b00d78978",
+      "Type": "StaticMesh",
+      "File": "Enamel_house_number_001_808be809-0887-4cbf-a661-c82b00d78978.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.number",
+      "Id": "35f39f50-1056-4d81-837e-f2e65e721518",
+      "Type": "StaticMesh",
+      "File": "Enamel_house_number_002_35f39f50-1056-4d81-837e-f2e65e721518.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.number",
+      "Id": "6fd8f1b1-5450-4f70-8b40-4898b5ed9cf9",
+      "Type": "StaticMesh",
+      "File": "Enamel_house_number_003_6fd8f1b1-5450-4f70-8b40-4898b5ed9cf9.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.number",
+      "Id": "f0d93057-2909-4156-aedf-251821ab0c44",
+      "Type": "StaticMesh",
+      "File": "Enamel_house_number_f0d93057-2909-4156-aedf-251821ab0c44.antmesh"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.blue.gray.reflected.glass",
+      "Id": "a7f80f89-6e33-4273-b3b4-4462e241e7aa",
+      "Type": "Material",
+      "File": "Fern_Craftsman_blue_gray_reflected_g_a7f80f89-6e33-4273-b3b4-4462e241e7aa.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.brass.latch.and.plate",
+      "Id": "e3e08fcb-e8d0-4d9a-b5aa-83699d6c17d2",
+      "Type": "Material",
+      "File": "Fern_Craftsman_brass_latch_and_plate_e3e08fcb-e8d0-4d9a-b5aa-83699d6c17d2.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.dark.shingle.felt",
+      "Id": "ebe83ee3-322e-49b4-8c02-108601d955c4",
+      "Type": "Material",
+      "File": "Fern_Craftsman_dark_shingle_felt_ebe83ee3-322e-49b4-8c02-108601d955c4.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.door.and.sash.accent",
+      "Id": "2cc1fcf5-7378-44e6-adef-de459730d1b4",
+      "Type": "Material",
+      "File": "Fern_Craftsman_door_and_sash_accent_2cc1fcf5-7378-44e6-adef-de459730d1b4.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.garden.mulch",
+      "Id": "53d3a7df-8f76-4370-9380-c505cd7e891a",
+      "Type": "Material",
+      "File": "Fern_Craftsman_garden_mulch_53d3a7df-8f76-4370-9380-c505cd7e891a.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.lighter.shingle.course",
+      "Id": "1a06cbc4-7f61-4b5a-a0cb-540b4ccf86c8",
+      "Type": "Material",
+      "File": "Fern_Craftsman_lighter_shingle_cours_1a06cbc4-7f61-4b5a-a0cb-540b4ccf86c8.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.oiled.deck.boards",
+      "Id": "5ff50bc3-eb11-4d1d-9124-43f3467e7922",
+      "Type": "Material",
+      "File": "Fern_Craftsman_oiled_deck_boards_5ff50bc3-eb11-4d1d-9124-43f3467e7922.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.fern.craftsman.painted.clapboard",
+      "Id": "08ad6b3d-df29-47a8-8519-eae85556b0b2",
+      "Type": "Texture",
+      "File": "Fern_Craftsman_painted_clapboard_ORM_08ad6b3d-df29-47a8-8519-eae85556b0b2.anttex"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.painted.clapboard",
+      "Id": "ed2acf1f-40bf-457c-ad36-fc3dd776072b",
+      "Type": "Material",
+      "File": "Fern_Craftsman_painted_clapboard_ed2acf1f-40bf-457c-ad36-fc3dd776072b.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.smoked.fired.brick",
+      "Id": "9a5e751b-c0a1-47c0-bf4c-52d40698260b",
+      "Type": "Material",
+      "File": "Fern_Craftsman_smoked_fired_brick_9a5e751b-c0a1-47c0-bf4c-52d40698260b.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.split.footing.stone",
+      "Id": "a19ad3b2-2869-4bc2-b449-e74a92e89438",
+      "Type": "Material",
+      "File": "Fern_Craftsman_split_footing_stone_a19ad3b2-2869-4bc2-b449-e74a92e89438.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.stone.asphalt.shingle",
+      "Id": "6fca6f43-2a62-4ec1-8f93-014daf7b7a5b",
+      "Type": "Material",
+      "File": "Fern_Craftsman_stone_asphalt_shingle_6fca6f43-2a62-4ec1-8f93-014daf7b7a5b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.fern.craftsman.stone.asphalt.shingle",
+      "Id": "c2a052db-212d-4d1a-9463-7f612026f8b3",
+      "Type": "Texture",
+      "File": "Fern_Craftsman_stone_asphalt_shingle_c2a052db-212d-4d1a-9463-7f612026f8b3.anttex"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.unlit.window.pocket",
+      "Id": "347151ff-208e-4c39-b181-cf3e1fd9a522",
+      "Type": "Material",
+      "File": "Fern_Craftsman_unlit_window_pocket_347151ff-208e-4c39-b181-cf3e1fd9a522.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.warm.ivory.joinery",
+      "Id": "0187ca1d-b74f-4547-aac8-15fd839620f2",
+      "Type": "Material",
+      "File": "Fern_Craftsman_warm_ivory_joinery_0187ca1d-b74f-4547-aac8-15fd839620f2.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.weather.in.the.lap",
+      "Id": "59394434-16a8-40d6-9058-4c822f21daf9",
+      "Type": "Material",
+      "File": "Fern_Craftsman_weather_in_the_lap_59394434-16a8-40d6-9058-4c822f21daf9.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.weathered.deck.endgrain",
+      "Id": "563642fd-e260-4055-a706-d885270659d1",
+      "Type": "Material",
+      "File": "Fern_Craftsman_weathered_deck_endgra_563642fd-e260-4055-a706-d885270659d1.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.lark.foundation",
+      "Id": "4af61a5c-a922-4e6a-9395-abf83c8c8fef",
+      "Type": "StaticMesh",
+      "File": "Floor_slab_and_narrow_stem_walls_001_4af61a5c-a922-4e6a-9395-abf83c8c8fef.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.foundation",
+      "Id": "90ce2578-126c-43f3-8c96-1dd226753fc5",
+      "Type": "StaticMesh",
+      "File": "Floor_slab_and_narrow_stem_walls_002_90ce2578-126c-43f3-8c96-1dd226753fc5.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.foundation",
+      "Id": "d54ef5bb-c796-4104-a21c-fb1b681af762",
+      "Type": "StaticMesh",
+      "File": "Floor_slab_and_narrow_stem_walls_003_d54ef5bb-c796-4104-a21c-fb1b681af762.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.foundation",
+      "Id": "d7146908-ab68-4d13-aa96-bb8935399d6f",
+      "Type": "StaticMesh",
+      "File": "Floor_slab_and_narrow_stem_walls_d7146908-ab68-4d13-aa96-bb8935399d6f.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_deck",
+      "Id": "b3d9c4e3-39bd-4fae-b143-aabcc55ddc6b",
+      "Type": "StaticMesh",
+      "File": "Flush_accessible_roof_terrace_and_ti_b3d9c4e3-39bd-4fae-b143-aabcc55ddc6b.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.siding",
+      "Id": "3f647bda-294d-4848-9b75-634d27987f22",
+      "Type": "StaticMesh",
+      "File": "Four_cut-out_elevations_with_individ_3f647bda-294d-4848-9b75-634d27987f22.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.siding",
+      "Id": "53287182-253f-4421-89e9-2f90c11f2678",
+      "Type": "StaticMesh",
+      "File": "Four_cut-out_elevations_with_individ_53287182-253f-4421-89e9-2f90c11f2678.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.siding",
+      "Id": "d69d6c4d-89ff-4429-a533-c15111578099",
+      "Type": "StaticMesh",
+      "File": "Four_cut-out_elevations_with_individ_d69d6c4d-89ff-4429-a533-c15111578099.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.siding",
+      "Id": "f43c75c0-34c1-4ee3-abfb-b00fe2081d8d",
+      "Type": "StaticMesh",
+      "File": "Four_cut-out_elevations_with_individ_f43c75c0-34c1-4ee3-abfb-b00fe2081d8d.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.porches",
+      "Id": "0ec8721f-02d5-4112-9a7f-bf39b928e104",
+      "Type": "StaticMesh",
+      "File": "Front_and_rear_porches_with_spaced_t_0ec8721f-02d5-4112-9a7f-bf39b928e104.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.porches",
+      "Id": "a07841f6-c935-4d0e-a42b-018ab3f01fc0",
+      "Type": "StaticMesh",
+      "File": "Front_and_rear_porches_with_spaced_t_a07841f6-c935-4d0e-a42b-018ab3f01fc0.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.porches",
+      "Id": "a563a9a6-f6d7-40f2-8a00-1ba00c3b6de6",
+      "Type": "StaticMesh",
+      "File": "Front_and_rear_porches_with_spaced_t_a563a9a6-f6d7-40f2-8a00-1ba00c3b6de6.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.porches",
+      "Id": "e932476f-9f9a-4b42-9dbf-baeed860c86e",
+      "Type": "StaticMesh",
+      "File": "Front_and_rear_porches_with_spaced_t_e932476f-9f9a-4b42-9dbf-baeed860c86e.antmesh"
+    },
+    {
+      "Key": "material:alder.material.garden.room.dark.olive",
+      "Id": "34bac010-e505-4155-91fe-4cd2c4b74320",
+      "Type": "Material",
+      "File": "Garden_room_dark_olive_34bac010-e505-4155-91fe-4cd2c4b74320.antmat"
+    },
+    {
+      "Key": "material:alder.material.garden.storm.glass",
+      "Id": "a0cedec3-f13f-4ba5-972f-6450d663ee2e",
+      "Type": "Material",
+      "File": "Garden_storm_glass_a0cedec3-f13f-4ba5-972f-6450d663ee2e.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.lark.insets",
+      "Id": "887ba115-94f6-4da4-95aa-4669bb512525",
+      "Type": "StaticMesh",
+      "File": "Glass_and_raised_door_panels_001_887ba115-94f6-4da4-95aa-4669bb512525.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.insets",
+      "Id": "740e03a2-a03b-4d97-9403-9635e81089f7",
+      "Type": "StaticMesh",
+      "File": "Glass_and_raised_door_panels_002_740e03a2-a03b-4d97-9403-9635e81089f7.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.insets",
+      "Id": "21552520-393f-4598-b68d-8ed540826345",
+      "Type": "StaticMesh",
+      "File": "Glass_and_raised_door_panels_003_21552520-393f-4598-b68d-8ed540826345.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.insets",
+      "Id": "c103e7da-2189-467a-8ef7-f42de9f61ffe",
+      "Type": "StaticMesh",
+      "File": "Glass_and_raised_door_panels_c103e7da-2189-467a-8ef7-f42de9f61ffe.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.terrain",
+      "Id": "55a4423f-0744-462b-989e-fead3a301783",
+      "Type": "StaticMesh",
+      "File": "Graded_foothill_and_fitted_garden_sl_55a4423f-0744-462b-989e-fead3a301783.antmesh"
+    },
+    {
+      "Key": "material:alder.material.hillside.dry.foothill.bare.soil",
+      "Id": "fc732823-ba78-4f26-aa63-02013de66cbc",
+      "Type": "Material",
+      "File": "Hillside_dry_foothill_bare_soil_fc732823-ba78-4f26-aa63-02013de66cbc.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.dry.foothill.grass",
+      "Id": "26dc6817-3539-4160-b120-ab1fa03db8cf",
+      "Type": "Material",
+      "File": "Hillside_dry_foothill_grass_26dc6817-3539-4160-b120-ab1fa03db8cf.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.hillside.dry.foothill.grass",
+      "Id": "6603cc41-c2ec-44af-b77f-9411dd0fa7cb",
+      "Type": "Texture",
+      "File": "Hillside_dry_foothill_grass_ORM_6603cc41-c2ec-44af-b77f-9411dd0fa7cb.anttex"
+    },
+    {
+      "Key": "material:alder.material.hillside.flower.0",
+      "Id": "e938d526-0303-4b43-b831-270b65ad9c59",
+      "Type": "Material",
+      "File": "Hillside_flower_0_e938d526-0303-4b43-b831-270b65ad9c59.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.flower.1",
+      "Id": "a984b839-7b1b-4bf5-920d-43a95375dc69",
+      "Type": "Material",
+      "File": "Hillside_flower_1_a984b839-7b1b-4bf5-920d-43a95375dc69.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.green.painted.railing",
+      "Id": "d3ec3ce6-5665-4657-a535-b4ac88ad1f0b",
+      "Type": "Material",
+      "File": "Hillside_green_painted_railing_d3ec3ce6-5665-4657-a535-b4ac88ad1f0b.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.wayfinding.bronze",
+      "Id": "2ca61ab9-fb9d-45a4-8a46-9853adc1942d",
+      "Type": "Material",
+      "File": "Hillside_wayfinding_bronze_2ca61ab9-fb9d-45a4-8a46-9853adc1942d.antmat"
+    },
+    {
+      "Key": "material:alder.material.hollow.blades.brook",
+      "Id": "81c27369-1794-40e6-beec-e39ff1693731",
+      "Type": "Material",
+      "File": "Hollow_blades_brook_81c27369-1794-40e6-beec-e39ff1693731.antmat"
+    },
+    {
+      "Key": "material:alder.material.hollow.blades.dry",
+      "Id": "c4540b59-1399-4215-bc2c-132156b3522b",
+      "Type": "Material",
+      "File": "Hollow_blades_dry_c4540b59-1399-4215-bc2c-132156b3522b.antmat"
+    },
+    {
+      "Key": "material:alder.material.hollow.blades.spring",
+      "Id": "1af9110b-c9f1-4c50-8808-87c530a64e30",
+      "Type": "Material",
+      "File": "Hollow_blades_spring_1af9110b-c9f1-4c50-8808-87c530a64e30.antmat"
+    },
+    {
+      "Key": "material:alder.material.house.interior.walnut",
+      "Id": "adf7b17b-dba1-4a9f-bebb-01cc3c4f47d7",
+      "Type": "Material",
+      "File": "House_interior_walnut_adf7b17b-dba1-4a9f-bebb-01cc3c4f47d7.antmat"
+    },
+    {
+      "Key": "material:alder.material.interior.ochre.chalk",
+      "Id": "5627ab73-c706-4d03-a03e-6442f77de5d4",
+      "Type": "Material",
+      "File": "Interior_ochre_chalk_5627ab73-c706-4d03-a03e-6442f77de5d4.antmat"
+    },
+    {
+      "Key": "material:alder.material.iron.shale",
+      "Id": "3a047f0f-7129-4070-9b1c-674652bd5949",
+      "Type": "Material",
+      "File": "Iron_shale_3a047f0f-7129-4070-9b1c-674652bd5949.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.blue.gray.reflected.glass",
+      "Id": "6cf2744f-0c5d-4d4f-a4eb-1f2fe1707f1e",
+      "Type": "Material",
+      "File": "Lark_Bungalow_blue_gray_reflected_gl_6cf2744f-0c5d-4d4f-a4eb-1f2fe1707f1e.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.brass.latch.and.plate",
+      "Id": "b9e0f111-aa01-4fd7-81e3-0f742e346f67",
+      "Type": "Material",
+      "File": "Lark_Bungalow_brass_latch_and_plate_b9e0f111-aa01-4fd7-81e3-0f742e346f67.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.dark.shingle.felt",
+      "Id": "8929232f-fee4-4730-9943-1c3c6a9ab5aa",
+      "Type": "Material",
+      "File": "Lark_Bungalow_dark_shingle_felt_8929232f-fee4-4730-9943-1c3c6a9ab5aa.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.door.and.sash.accent",
+      "Id": "bde1cc8e-a86b-44c1-b939-2f11ea701e71",
+      "Type": "Material",
+      "File": "Lark_Bungalow_door_and_sash_accent_bde1cc8e-a86b-44c1-b939-2f11ea701e71.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.garden.mulch",
+      "Id": "b7fadc20-3322-4cde-89da-246a0fc227f1",
+      "Type": "Material",
+      "File": "Lark_Bungalow_garden_mulch_b7fadc20-3322-4cde-89da-246a0fc227f1.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.lighter.shingle.course",
+      "Id": "1d6e199b-9119-4cd0-b1ed-284c48ce4eb5",
+      "Type": "Material",
+      "File": "Lark_Bungalow_lighter_shingle_course_1d6e199b-9119-4cd0-b1ed-284c48ce4eb5.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.oiled.deck.boards",
+      "Id": "f81b3960-5de1-464d-b393-b40035ffe6ee",
+      "Type": "Material",
+      "File": "Lark_Bungalow_oiled_deck_boards_f81b3960-5de1-464d-b393-b40035ffe6ee.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lark.bungalow.painted.clapboard",
+      "Id": "e86ff792-b310-4ef8-a571-ba733a54989e",
+      "Type": "Texture",
+      "File": "Lark_Bungalow_painted_clapboard_ORM_e86ff792-b310-4ef8-a571-ba733a54989e.anttex"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.painted.clapboard",
+      "Id": "f5ade580-9283-494c-bec4-1b603fe0b377",
+      "Type": "Material",
+      "File": "Lark_Bungalow_painted_clapboard_f5ade580-9283-494c-bec4-1b603fe0b377.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.split.footing.stone",
+      "Id": "a0bb32cf-d838-4bac-a68a-764188906894",
+      "Type": "Material",
+      "File": "Lark_Bungalow_split_footing_stone_a0bb32cf-d838-4bac-a68a-764188906894.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.stone.asphalt.shingle",
+      "Id": "0e392d47-c2fd-47fb-9a29-f73dbea72eb1",
+      "Type": "Material",
+      "File": "Lark_Bungalow_stone_asphalt_shingle_0e392d47-c2fd-47fb-9a29-f73dbea72eb1.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lark.bungalow.stone.asphalt.shingle",
+      "Id": "00d8d0d8-4862-4ec3-8b01-3ad2782b012d",
+      "Type": "Texture",
+      "File": "Lark_Bungalow_stone_asphalt_shingle__00d8d0d8-4862-4ec3-8b01-3ad2782b012d.anttex"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.unlit.window.pocket",
+      "Id": "4b260a53-4f94-434c-b6c3-384a535238ab",
+      "Type": "Material",
+      "File": "Lark_Bungalow_unlit_window_pocket_4b260a53-4f94-434c-b6c3-384a535238ab.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.warm.ivory.joinery",
+      "Id": "b2bfe08a-7b85-4440-96b5-601af5db07b9",
+      "Type": "Material",
+      "File": "Lark_Bungalow_warm_ivory_joinery_b2bfe08a-7b85-4440-96b5-601af5db07b9.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.weather.in.the.lap",
+      "Id": "eb19f4d8-73a3-4f4a-a3c8-7c5a7b67a667",
+      "Type": "Material",
+      "File": "Lark_Bungalow_weather_in_the_lap_eb19f4d8-73a3-4f4a-a3c8-7c5a7b67a667.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.weathered.deck.endgrain",
+      "Id": "10c9ce03-bdd9-4d83-bd1b-2e1b10b29a6a",
+      "Type": "Material",
+      "File": "Lark_Bungalow_weathered_deck_endgrai_10c9ce03-bdd9-4d83-bd1b-2e1b10b29a6a.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.frontage",
+      "Id": "bbfe6e11-a801-4029-8392-45983b88da0c",
+      "Type": "StaticMesh",
+      "File": "Lark_house_lower_garden_grade_bbfe6e11-a801-4029-8392-45983b88da0c.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.roof",
+      "Id": "32cf8aa8-336a-49da-a39c-baf6c22505d2",
+      "Type": "StaticMesh",
+      "File": "Layered_shingle_roofs_and_cap_001_32cf8aa8-336a-49da-a39c-baf6c22505d2.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.roof",
+      "Id": "a7a0c22c-4297-40a1-a07b-193050f0d48a",
+      "Type": "StaticMesh",
+      "File": "Layered_shingle_roofs_and_cap_002_a7a0c22c-4297-40a1-a07b-193050f0d48a.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof",
+      "Id": "d5ab7804-889b-4130-8071-8c225e1ea739",
+      "Type": "StaticMesh",
+      "File": "Layered_shingle_roofs_and_cap_003_d5ab7804-889b-4130-8071-8c225e1ea739.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.roof",
+      "Id": "411aaa91-040a-4953-bde8-1c73b25ad8a3",
+      "Type": "StaticMesh",
+      "File": "Layered_shingle_roofs_and_cap_411aaa91-040a-4953-bde8-1c73b25ad8a3.antmesh"
+    },
+    {
+      "Key": "material:alder.material.live.oak.spring.leaf",
+      "Id": "74070ac9-8ea6-4bba-a32e-e7bc489833ec",
+      "Type": "Material",
+      "File": "Live_oak_spring_leaf_74070ac9-8ea6-4bba-a32e-e7bc489833ec.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.blue.gray.reflected.glass",
+      "Id": "d5d8d844-6b55-4924-88da-f394a43d7fe7",
+      "Type": "Material",
+      "File": "Lookout_House_blue_gray_reflected_gl_d5d8d844-6b55-4924-88da-f394a43d7fe7.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.brass.latch.and.plate",
+      "Id": "c12ba841-6153-4db4-9ab8-f8ccd283fdd5",
+      "Type": "Material",
+      "File": "Lookout_House_brass_latch_and_plate_c12ba841-6153-4db4-9ab8-f8ccd283fdd5.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.dark.shingle.felt",
+      "Id": "16304cbd-56b6-45eb-ae98-886ab676896f",
+      "Type": "Material",
+      "File": "Lookout_House_dark_shingle_felt_16304cbd-56b6-45eb-ae98-886ab676896f.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.door.and.sash.accent",
+      "Id": "466e2c44-25b3-4bea-8141-0141b51d797f",
+      "Type": "Material",
+      "File": "Lookout_House_door_and_sash_accent_466e2c44-25b3-4bea-8141-0141b51d797f.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.lighter.shingle.course",
+      "Id": "83316c80-e6d2-478b-89eb-41ee77ff941f",
+      "Type": "Material",
+      "File": "Lookout_House_lighter_shingle_course_83316c80-e6d2-478b-89eb-41ee77ff941f.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.oiled.deck.boards",
+      "Id": "7a0d9b93-d004-4f90-a03d-0e7b81c24d1a",
+      "Type": "Material",
+      "File": "Lookout_House_oiled_deck_boards_7a0d9b93-d004-4f90-a03d-0e7b81c24d1a.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.painted.clapboard",
+      "Id": "824933aa-4ab4-41ba-b178-da23f4d1c39b",
+      "Type": "Material",
+      "File": "Lookout_House_painted_clapboard_824933aa-4ab4-41ba-b178-da23f4d1c39b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lookout.house.painted.clapboard",
+      "Id": "59a6ea42-f54c-4694-9c65-f8aa85bfe90e",
+      "Type": "Texture",
+      "File": "Lookout_House_painted_clapboard_ORM_59a6ea42-f54c-4694-9c65-f8aa85bfe90e.anttex"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.split.footing.stone",
+      "Id": "97e4fa41-f73b-4f9d-801f-bb7bf78662ae",
+      "Type": "Material",
+      "File": "Lookout_House_split_footing_stone_97e4fa41-f73b-4f9d-801f-bb7bf78662ae.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.lookout.house.stone.asphalt.shingle",
+      "Id": "f13142cf-107f-46b0-82b4-f9de90e7589e",
+      "Type": "Texture",
+      "File": "Lookout_House_stone_asphalt_shingle__f13142cf-107f-46b0-82b4-f9de90e7589e.anttex"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.stone.asphalt.shingle",
+      "Id": "b6ac3f09-c7e7-440b-bbf1-f188e8ab0531",
+      "Type": "Material",
+      "File": "Lookout_House_stone_asphalt_shingle_b6ac3f09-c7e7-440b-bbf1-f188e8ab0531.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.unlit.window.pocket",
+      "Id": "66b21dd7-f1e9-4424-bf9b-e5d44dfcfd9f",
+      "Type": "Material",
+      "File": "Lookout_House_unlit_window_pocket_66b21dd7-f1e9-4424-bf9b-e5d44dfcfd9f.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.warm.ivory.joinery",
+      "Id": "d0af77d8-3d56-487a-80e6-1d598bb91a0f",
+      "Type": "Material",
+      "File": "Lookout_House_warm_ivory_joinery_d0af77d8-3d56-487a-80e6-1d598bb91a0f.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.weather.in.the.lap",
+      "Id": "bf720274-b6a5-4594-a4f0-593702d04ef2",
+      "Type": "Material",
+      "File": "Lookout_House_weather_in_the_lap_bf720274-b6a5-4594-a4f0-593702d04ef2.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.weathered.deck.endgrain",
+      "Id": "781d23e1-e3b4-430a-8924-52c9bafc12b5",
+      "Type": "Material",
+      "File": "Lookout_House_weathered_deck_endgrai_781d23e1-e3b4-430a-8924-52c9bafc12b5.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.lark.porch_flowers.blooms",
+      "Id": "85882e91-3e92-4f93-9810-0d7d0da348e6",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_001_85882e91-3e92-4f93-9810-0d7d0da348e6.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.porch_flowers.blooms",
+      "Id": "124f7340-0b5d-483b-b5bf-4610f45244fb",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_002_124f7340-0b5d-483b-b5bf-4610f45244fb.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_roses.blooms",
+      "Id": "6e320d7b-4d56-4af4-afcb-4e0aaf1a9144",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_003_6e320d7b-4d56-4af4-afcb-4e0aaf1a9144.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_cream.blooms",
+      "Id": "a264cea5-3ff3-4e70-813d-2294a97f65c0",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_004_a264cea5-3ff3-4e70-813d-2294a97f65c0.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.porch_flowers.blooms",
+      "Id": "7abbfb2e-b0a1-4987-a9bf-6424d473c7c7",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_7abbfb2e-b0a1-4987-a9bf-6424d473c7c7.antmesh"
+    },
+    {
+      "Key": "material:alder.material.off.white.blind.slats",
+      "Id": "5b26198a-18a7-4a99-844e-f0289b5383ce",
+      "Type": "Material",
+      "File": "Off_white_blind_slats_5b26198a-18a7-4a99-844e-f0289b5383ce.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.dark.soil",
+      "Id": "4c4b3b5f-01c9-4df7-a3e4-30b62058c1a2",
+      "Type": "Material",
+      "File": "Planter_dark_soil_4c4b3b5f-01c9-4df7-a3e4-30b62058c1a2.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.planter.endgrain",
+      "Id": "749652af-ac23-4a9d-8db8-f576b3955c8c",
+      "Type": "Texture",
+      "File": "Planter_endgrain_ORM_749652af-ac23-4a9d-8db8-f576b3955c8c.anttex"
+    },
+    {
+      "Key": "material:alder.material.planter.endgrain",
+      "Id": "dbc478ed-b85d-4d91-b783-5a4706631298",
+      "Type": "Material",
+      "File": "Planter_endgrain_dbc478ed-b85d-4d91-b783-5a4706631298.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.flower.centers",
+      "Id": "d6a5b534-734f-4b37-86a6-d7f9bcd67e08",
+      "Type": "Material",
+      "File": "Planter_flower_centers_d6a5b534-734f-4b37-86a6-d7f9bcd67e08.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.honey.cedar",
+      "Id": "0f1c85e6-bd66-4e6b-8a97-1b9244501e67",
+      "Type": "Material",
+      "File": "Planter_honey_cedar_0f1c85e6-bd66-4e6b-8a97-1b9244501e67.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.planter.honey.cedar",
+      "Id": "f8ecbea2-93b2-484e-8e7d-ed14f8fec975",
+      "Type": "Texture",
+      "File": "Planter_honey_cedar_ORM_f8ecbea2-93b2-484e-8e7d-ed14f8fec975.anttex"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.apricot",
+      "Id": "f4105d5c-0387-487c-a3ac-335c343eb338",
+      "Type": "Material",
+      "File": "Planter_nasturtium_apricot_f4105d5c-0387-487c-a3ac-335c343eb338.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.cream",
+      "Id": "cf3cfba7-9b3e-4048-9a81-d721cdb3f3b6",
+      "Type": "Material",
+      "File": "Planter_nasturtium_cream_cf3cfba7-9b3e-4048-9a81-d721cdb3f3b6.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.orange",
+      "Id": "47e17615-7086-434f-afe8-c5f80f181781",
+      "Type": "Material",
+      "File": "Planter_nasturtium_orange_47e17615-7086-434f-afe8-c5f80f181781.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.pink",
+      "Id": "67d0dc0b-0240-4abb-9960-5eb6c9b56f93",
+      "Type": "Material",
+      "File": "Planter_nasturtium_pink_67d0dc0b-0240-4abb-9960-5eb6c9b56f93.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.waxed.leaves",
+      "Id": "bcee2c49-6820-4ab0-a215-4502640c6e00",
+      "Type": "Material",
+      "File": "Planter_waxed_leaves_bcee2c49-6820-4ab0-a215-4502640c6e00.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.young.leaves",
+      "Id": "187997f8-a67f-42dd-86b1-d175f199dab0",
+      "Type": "Material",
+      "File": "Planter_young_leaves_187997f8-a67f-42dd-86b1-d175f199dab0.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.lark.rails",
+      "Id": "39f1c8ee-b4d9-4dcb-83dc-f5e2f24cf2b4",
+      "Type": "StaticMesh",
+      "File": "Porch_rails_and_framed_piers_001_39f1c8ee-b4d9-4dcb-83dc-f5e2f24cf2b4.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.rails",
+      "Id": "5174b7db-34a9-4cf0-94cf-2c56351e8904",
+      "Type": "StaticMesh",
+      "File": "Porch_rails_and_framed_piers_002_5174b7db-34a9-4cf0-94cf-2c56351e8904.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.rails",
+      "Id": "e6678853-0d9f-48e7-9792-5dece9ca3e17",
+      "Type": "StaticMesh",
+      "File": "Porch_rails_and_framed_piers_003_e6678853-0d9f-48e7-9792-5dece9ca3e17.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.rails",
+      "Id": "301f6b70-dd4e-4391-9351-699feea487fc",
+      "Type": "StaticMesh",
+      "File": "Porch_rails_and_framed_piers_301f6b70-dd4e-4391-9351-699feea487fc.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.garden",
+      "Id": "3a48232b-ce2c-49e0-8417-70399866c9f0",
+      "Type": "StaticMesh",
+      "File": "Raised_front_herb_bed__pavers__and_p_3a48232b-ce2c-49e0-8417-70399866c9f0.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.garden",
+      "Id": "97ad127d-3a1e-4755-8af8-afe837e423f4",
+      "Type": "StaticMesh",
+      "File": "Raised_front_herb_bed__pavers__and_p_97ad127d-3a1e-4755-8af8-afe837e423f4.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.garden",
+      "Id": "a10ff5d9-e672-446a-8848-56c355a3036f",
+      "Type": "StaticMesh",
+      "File": "Raised_front_herb_bed__pavers__and_p_a10ff5d9-e672-446a-8848-56c355a3036f.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.trim",
+      "Id": "06f38d8e-6477-448f-8705-1d569e427979",
+      "Type": "StaticMesh",
+      "File": "Recessed_casing__sills__doors__and_t_06f38d8e-6477-448f-8705-1d569e427979.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.trim",
+      "Id": "0caa610c-7e28-4022-91c7-e3d02926e687",
+      "Type": "StaticMesh",
+      "File": "Recessed_casing__sills__doors__and_t_0caa610c-7e28-4022-91c7-e3d02926e687.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.trim",
+      "Id": "26406913-df47-415b-aedf-8b0b2bbd7b3b",
+      "Type": "StaticMesh",
+      "File": "Recessed_casing__sills__doors__and_t_26406913-df47-415b-aedf-8b0b2bbd7b3b.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.trim",
+      "Id": "d1a747ee-b66e-4b59-b55f-97f72ab1df79",
+      "Type": "StaticMesh",
+      "File": "Recessed_casing__sills__doors__and_t_d1a747ee-b66e-4b59-b55f-97f72ab1df79.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.retaining",
+      "Id": "0bf0152e-efba-4d30-90e9-72dbc9366ba9",
+      "Type": "StaticMesh",
+      "File": "Retaining_block_courses_follow_the_r_0bf0152e-efba-4d30-90e9-72dbc9366ba9.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.eaves",
+      "Id": "2e2e1880-ab46-46a9-abf9-5782b70a54fa",
+      "Type": "StaticMesh",
+      "File": "Roof_fascia__rafter_tails__and_rainw_2e2e1880-ab46-46a9-abf9-5782b70a54fa.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lark.eaves",
+      "Id": "3ebc8f5d-662f-4be4-8c88-6bc7b1f861c8",
+      "Type": "StaticMesh",
+      "File": "Roof_fascia__rafter_tails__and_rainw_3ebc8f5d-662f-4be4-8c88-6bc7b1f861c8.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.eaves",
+      "Id": "a8af358d-8733-4372-856e-9f53453b7407",
+      "Type": "StaticMesh",
+      "File": "Roof_fascia__rafter_tails__and_rainw_a8af358d-8733-4372-856e-9f53453b7407.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.eaves",
+      "Id": "f3858daf-8cf0-4562-9056-8e5893dfe32a",
+      "Type": "StaticMesh",
+      "File": "Roof_fascia__rafter_tails__and_rainw_f3858daf-8cf0-4562-9056-8e5893dfe32a.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_rail",
+      "Id": "6ccb871e-c138-4a57-baab-b744083d32a6",
+      "Type": "StaticMesh",
+      "File": "Roof_observation_safety_rails_and_ba_6ccb871e-c138-4a57-baab-b744083d32a6.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.sierra.spruce.bough",
+      "Id": "78ea9a10-8c04-4e4a-bf74-2acbf821acc8",
+      "Type": "Texture",
+      "File": "Sierra_spruce_bough_ORM_78ea9a10-8c04-4e4a-bf74-2acbf821acc8.anttex"
+    },
+    {
+      "Key": "material:alder.material.sierra.spruce.bough",
+      "Id": "c436fb3f-9d21-4a50-a909-cb231164209c",
+      "Type": "Material",
+      "File": "Sierra_spruce_bough_c436fb3f-9d21-4a50-a909-cb231164209c.antmat"
+    },
+    {
+      "Key": "mesh:district.homes.lark.porch_flowers.box",
+      "Id": "1d6067c1-f292-4f4a-b966-8d273bf95903",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_001_1d6067c1-f292-4f4a-b966-8d273bf95903.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.copper.porch_flowers.box",
+      "Id": "00686ccd-5dba-47ce-a4d8-ebc50d0ea395",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_002_00686ccd-5dba-47ce-a4d8-ebc50d0ea395.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_roses.box",
+      "Id": "b7542805-d98b-4dd7-b7ac-25e674c00d23",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_003_b7542805-d98b-4dd7-b7ac-25e674c00d23.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.lookout.roof_cream.box",
+      "Id": "7875d0e1-de28-4121-93ae-d912cfa29903",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_004_7875d0e1-de28-4121-93ae-d912cfa29903.antmesh"
+    },
+    {
+      "Key": "mesh:district.homes.fern.porch_flowers.box",
+      "Id": "264543cf-0fb4-4584-afcb-607e327981e2",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_264543cf-0fb4-4584-afcb-607e327981e2.antmesh"
+    },
+    {
+      "Key": "material:alder.material.waterside.fronds",
+      "Id": "a69e8200-d98a-459a-b26b-c9145a38b286",
+      "Type": "Material",
+      "File": "Waterside_fronds_a69e8200-d98a-459a-b26b-c9145a38b286.antmat"
+    },
+    {
+      "Key": "material:alder.material.window.cotton.twill",
+      "Id": "3d75caf5-e783-45eb-b2c5-be685d721bd4",
+      "Type": "Material",
+      "File": "Window_cotton_twill_3d75caf5-e783-45eb-b2c5-be685d721bd4.antmat"
+    },
+    {
+      "Key": "texture:mask:8e629aadfd10d64399e3069a0296423c58af6728881a44b62d759b51730b5eef:alder.district.street.leaf_spray",
+      "Id": "228b52a8-635c-4d78-9849-335e90008134",
+      "Type": "Texture",
+      "File": "alder-street-leaf-spray-v2_228b52a8-635c-4d78-9849-335e90008134.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.ashlar-3487-1024-Albedo",
+      "Id": "b0a9b07d-ebe4-45df-933e-a9d08dd03d0e",
+      "Type": "Texture",
+      "File": "ashlar-3487-1024-Albedo_b0a9b07d-ebe4-45df-933e-a9d08dd03d0e.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.ashlar-3487-1024-Normal",
+      "Id": "bc75569c-c8ff-4af5-8633-842b80aa9b1f",
+      "Type": "Texture",
+      "File": "ashlar-3487-1024-Normal_bc75569c-c8ff-4af5-8633-842b80aa9b1f.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.bark-color",
+      "Id": "803227c1-1209-402a-8224-315f9412d578",
+      "Type": "Texture",
+      "File": "bark-color_803227c1-1209-402a-8224-315f9412d578.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bark-normal",
+      "Id": "95e83ee2-6bbd-4a26-ae72-da6fb3b16d0a",
+      "Type": "Texture",
+      "File": "bark-normal_95e83ee2-6bbd-4a26-ae72-da6fb3b16d0a.anttex"
+    },
+    {
+      "Key": "texture:mask:b254c09e9ca9a36b71ca5b6159e81ae7aeb3249e33ead65618354178f9d49529:alder.juniper.bunchgrass.brook",
+      "Id": "c2fba2b4-12c8-4b53-9f4a-1554c611e0e5",
+      "Type": "Texture",
+      "File": "bunchgrass-brook_c2fba2b4-12c8-4b53-9f4a-1554c611e0e5.anttex"
+    },
+    {
+      "Key": "texture:mask:db2920a1555c373389191559e1bc462f3b751a1795b6f754978f98e7185bf60a:alder.juniper.bunchgrass.dry",
+      "Id": "0b262c5e-0a4a-44f2-b47d-259b5015a284",
+      "Type": "Texture",
+      "File": "bunchgrass-dry_0b262c5e-0a4a-44f2-b47d-259b5015a284.anttex"
+    },
+    {
+      "Key": "texture:mask:e2a6fbb69938c082c14245396c335b1e43d517e43468e7ebaf78f4f719b6fc80:alder.juniper.bunchgrass.spring",
+      "Id": "9d9e46ae-b5b3-44cf-a6dd-33ea602004fd",
+      "Type": "Texture",
+      "File": "bunchgrass-spring_9d9e46ae-b5b3-44cf-a6dd-33ea602004fd.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.cedar-duff-7653-4096-Albedo",
+      "Id": "21360038-680d-477e-afbd-d28d5c9c9e89",
+      "Type": "Texture",
+      "File": "cedar-duff-7653-4096-Albedo_21360038-680d-477e-afbd-d28d5c9c9e89.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.cedar-duff-7653-4096-Normal",
+      "Id": "65b3578c-2a13-4c9a-8ccc-7bb10a6b29bf",
+      "Type": "Texture",
+      "File": "cedar-duff-7653-4096-Normal_65b3578c-2a13-4c9a-8ccc-7bb10a6b29bf.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.concrete-color",
+      "Id": "cf8e128f-73c7-44c1-8819-6773eb287f20",
+      "Type": "Texture",
+      "File": "concrete-color_cf8e128f-73c7-44c1-8819-6773eb287f20.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.concrete-normal",
+      "Id": "dc91b3cb-4ed4-4c88-b6e8-2e8edeca0575",
+      "Type": "Texture",
+      "File": "concrete-normal_dc91b3cb-4ed4-4c88-b6e8-2e8edeca0575.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.glaze-color",
+      "Id": "ae89d1a1-ada0-44fe-9f55-2ac76b3a1555",
+      "Type": "Texture",
+      "File": "glaze-color_ae89d1a1-ada0-44fe-9f55-2ac76b3a1555.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.glaze-normal",
+      "Id": "8f13041e-5344-4aaf-a071-63a5cd2cefb2",
+      "Type": "Texture",
+      "File": "glaze-normal_8f13041e-5344-4aaf-a071-63a5cd2cefb2.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.image.meadow-792-2048-Albedo",
+      "Id": "0809863f-2151-4528-b197-d220fa56b7a2",
+      "Type": "Texture",
+      "File": "meadow-792-2048-Albedo_0809863f-2151-4528-b197-d220fa56b7a2.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.meadow-792-2048-Normal",
+      "Id": "f3b16c52-8a0e-4409-922e-f7fe3994f604",
+      "Type": "Texture",
+      "File": "meadow-792-2048-Normal_f3b16c52-8a0e-4409-922e-f7fe3994f604.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.creek-alder-normal",
+      "Id": "cb880707-6e52-410d-b7f4-9847a8a8144d",
+      "Type": "Texture",
+      "File": "silver_creek-alder-normal_cb880707-6e52-410d-b7f4-9847a8a8144d.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.silver-fir-normal",
+      "Id": "fd1bb85d-f820-4151-bd9a-1d7234b908c2",
+      "Type": "Texture",
+      "File": "silver_silver-fir-normal_fd1bb85d-f820-4151-bd9a-1d7234b908c2.anttex"
+    },
+    {
+      "Key": "texture:mask:7d8dc9649f2f42d6d164982cd0a2cea5e2c54f2165861404d326f754f201e2ed:alder.map.spruce",
+      "Id": "e74494d8-6317-496b-9224-325029e8c2bf",
+      "Type": "Texture",
+      "File": "spruce-needles-v1_e74494d8-6317-496b-9224-325029e8c2bf.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.stone-color",
+      "Id": "d36dd5dc-74ad-4e65-a12f-3a3c574c3ef9",
+      "Type": "Texture",
+      "File": "stone-color_d36dd5dc-74ad-4e65-a12f-3a3c574c3ef9.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.stone-normal",
+      "Id": "8750d904-2cf8-4cbf-b54d-e8b306bdb486",
+      "Type": "Texture",
+      "File": "stone-normal_8750d904-2cf8-4cbf-b54d-e8b306bdb486.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.timber-color",
+      "Id": "cdaad292-9878-438d-9d44-377c21de5278",
+      "Type": "Texture",
+      "File": "timber-color_cdaad292-9878-438d-9d44-377c21de5278.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.timber-normal",
+      "Id": "84efadf5-f369-4a4a-816a-775aff9b541b",
+      "Type": "Texture",
+      "File": "timber-normal_84efadf5-f369-4a4a-816a-775aff9b541b.anttex"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.dark.glass.and.curtain",
+      "Id": "03c02e99-4535-4dec-912e-bf371ce4878a",
+      "Type": "Material",
+      "File": "Copper_Cottage_dark_glass_and_curtai_03c02e99-4535-4dec-912e-bf371ce4878a.antmat"
+    },
+    {
+      "Key": "material:alder.material.copper.cottage.garden.rosemary.leaves",
+      "Id": "9b49def9-e554-429f-9d0d-b3a4971960e1",
+      "Type": "Material",
+      "File": "Copper_Cottage_garden_rosemary_leave_9b49def9-e554-429f-9d0d-b3a4971960e1.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.dark.glass.and.curtain",
+      "Id": "2aa371ee-447e-4a0a-9ebe-64c72d252786",
+      "Type": "Material",
+      "File": "Fern_Craftsman_dark_glass_and_curtai_2aa371ee-447e-4a0a-9ebe-64c72d252786.antmat"
+    },
+    {
+      "Key": "material:alder.material.fern.craftsman.garden.rosemary.leaves",
+      "Id": "8f2899c7-7fa2-4b78-a687-52ba8c6f9605",
+      "Type": "Material",
+      "File": "Fern_Craftsman_garden_rosemary_leave_8f2899c7-7fa2-4b78-a687-52ba8c6f9605.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.dark.glass.and.curtain",
+      "Id": "8b040f17-db65-4a93-844b-493553af6bb3",
+      "Type": "Material",
+      "File": "Lark_Bungalow_dark_glass_and_curtain_8b040f17-db65-4a93-844b-493553af6bb3.antmat"
+    },
+    {
+      "Key": "material:alder.material.lark.bungalow.garden.rosemary.leaves",
+      "Id": "3bb6102d-3f3f-4555-816c-e1eea392d7d5",
+      "Type": "Material",
+      "File": "Lark_Bungalow_garden_rosemary_leaves_3bb6102d-3f3f-4555-816c-e1eea392d7d5.antmat"
+    },
+    {
+      "Key": "material:alder.material.lookout.house.dark.glass.and.curtain",
+      "Id": "15bc127e-4b35-4ffc-b1c3-0e5975245696",
+      "Type": "Material",
+      "File": "Lookout_House_dark_glass_and_curtain_15bc127e-4b35-4ffc-b1c3-0e5975245696.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder.image.cedar-duff-7652-4096-Albedo",
+      "Id": "983cc14d-9c52-4f37-936e-c66cddbb47a1",
+      "Type": "Texture",
+      "File": "cedar-duff-7652-4096-Albedo_983cc14d-9c52-4f37-936e-c66cddbb47a1.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.image.cedar-duff-7652-4096-Normal",
+      "Id": "6cbc81d0-e5f7-4d24-89bb-1d9c7c7b08e8",
+      "Type": "Texture",
+      "File": "cedar-duff-7652-4096-Normal_6cbc81d0-e5f7-4d24-89bb-1d9c7c7b08e8.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-bark-v2-color",
+      "Id": "7c7d60cb-765b-4dbd-93f6-d0521bf7fc8c",
+      "Type": "Texture",
+      "File": "street-bark-v2-color_7c7d60cb-765b-4dbd-93f6-d0521bf7fc8c.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-bark-v2-normal",
+      "Id": "369aba3e-8584-43ca-8e9b-6c45a9da4460",
+      "Type": "Texture",
+      "File": "street-bark-v2-normal_369aba3e-8584-43ca-8e9b-6c45a9da4460.anttex"
+    },
+    {
+      "Key": "material:alder.material.hillside.dry.foothill.cover",
+      "Id": "da2d17bd-126d-4455-a0a3-fdb39ca0010a",
+      "Type": "Material",
+      "File": "Hillside_dry_foothill_cover_da2d17bd-126d-4455-a0a3-fdb39ca0010a.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.dry.foothill.light.grass",
+      "Id": "536db3f4-a98d-4752-8813-c7e3e69d7b04",
+      "Type": "Material",
+      "File": "Hillside_dry_foothill_light_grass_536db3f4-a98d-4752-8813-c7e3e69d7b04.antmat"
+    },
+    {
+      "Key": "material:alder.material.hillside.dry.foothill.shade",
+      "Id": "d04a9598-5f40-4cb9-ac03-efde62df8a39",
+      "Type": "Material",
+      "File": "Hillside_dry_foothill_shade_d04a9598-5f40-4cb9-ac03-efde62df8a39.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.gold.tips",
+      "Id": "6f9943ba-7479-4197-badb-73c7395f1e0d",
+      "Type": "Material",
+      "File": "Alder_foliage_gold_tips_6f9943ba-7479-4197-badb-73c7395f1e0d.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.green",
+      "Id": "e3ac6d60-9618-4b6c-ae05-5f1a04872858",
+      "Type": "Material",
+      "File": "Alder_foliage_green_e3ac6d60-9618-4b6c-ae05-5f1a04872858.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.olive",
+      "Id": "84413f90-74b1-46e9-9de2-2da0cfddb52a",
+      "Type": "Material",
+      "File": "Alder_foliage_olive_84413f90-74b1-46e9-9de2-2da0cfddb52a.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.shade",
+      "Id": "e637dc64-b553-4af9-b998-efad273ec0c9",
+      "Type": "Material",
+      "File": "Alder_foliage_shade_e637dc64-b553-4af9-b998-efad273ec0c9.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.silvery",
+      "Id": "0f71871d-b642-4a98-80b1-bd533468df50",
+      "Type": "Material",
+      "File": "Alder_foliage_silvery_0f71871d-b642-4a98-80b1-bd533468df50.antmat"
+    }
+  ]
+}

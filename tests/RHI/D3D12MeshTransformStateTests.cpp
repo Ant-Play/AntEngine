@@ -12,6 +12,32 @@ TEST_CASE("D3D12 mesh transform state rejects missing uniform data", "[RHI][D3D1
     CHECK_THROWS_AS(state.GetForDraw(), std::runtime_error);
 }
 
+TEST_CASE("D3D12 cached validation expires for each new payload and handles unaligned tails", "[RHI][D3D12]")
+{
+    Ant::D3D12::D3D12MeshTransformState state;
+    Ant::RHI::MeshUniformData data;
+    state.Set(data);
+    REQUIRE_NOTHROW(state.GetForDraw());
+    REQUIRE_NOTHROW(state.GetForDraw());
+    for (const float bad : {std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(),
+                             std::numeric_limits<float>::quiet_NaN()})
+    {
+        for (unsigned i = 0; i < 16; ++i)
+        {
+            const auto old = data.m_View.m_PreviousViewProjection[i];
+            data.m_View.m_PreviousViewProjection[i] = bad;
+            state.Set(data);
+            CHECK_THROWS_AS(state.GetForDraw(), std::runtime_error);
+            data.m_View.m_PreviousViewProjection[i] = old;
+            state.Set(data);
+            CHECK_NOTHROW(state.GetForDraw());
+        }
+        float partial[] = {bad, -1.f, 0.f, std::numeric_limits<float>::max(), 3.f, .1f, bad};
+        CHECK(Ant::D3D12::IsFiniteFloatArray(partial + 1, 5));
+        CHECK_FALSE(Ant::D3D12::IsFiniteFloatArray(partial + 1, 6));
+    }
+}
+
 TEST_CASE("D3D12 mesh transform state rejects non-finite uniform data", "[RHI][D3D12]")
 {
     Ant::D3D12::D3D12MeshTransformState state;

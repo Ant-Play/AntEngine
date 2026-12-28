@@ -61,6 +61,37 @@ namespace Ant::Game
         }
     }
 
+    std::optional<std::string> GameplayInputBindings::NameOf(std::uint32_t code)
+    {
+        if ((code>='A' && code<='Z') || (code>='0' && code<='9'))
+            return std::string(1,static_cast<char>(code));
+        if (code>=0x70 && code<0x70+24) return "F"+std::to_string(code-0x70+1);
+        for (const auto* key : {"Escape","Tab","Space","Enter","Left","Up","Right","Down","NumAdd","NumSubtract","Plus","Minus"})
+            if (KeyCode(key)==code) return key;
+        return {};
+    }
+
+    bool GameplayInputBindings::ValidDeviceInput(std::string_view token)
+    {
+        return KeyCode(token)!=0 || token=="MouseLeft" || token=="MouseRight" || token=="MouseMiddle";
+    }
+
+    std::string GameplayInputBindings::Describe(GameplayBinding binding) const
+    {
+        std::string result;
+        const auto append=[&](const std::string& key) {
+            if (!result.empty()) result+=" / ";
+            result+=key;
+        };
+        for (std::uint32_t code=0; code<m_Keys.size(); ++code)
+            if (m_Keys[code]==binding)
+                if (const auto name=NameOf(code)) append(*name);
+        constexpr const char* buttons[]{"MouseLeft","MouseRight","MouseMiddle"};
+        for (unsigned i=0;i<m_Mouse.size();++i)
+            if (m_Mouse[i]==binding) append(buttons[i]);
+        return result;
+    }
+
     GameplayInputBindings::GameplayInputBindings()
     {
         constexpr std::pair<Binding, std::string_view> defaults[]{
@@ -126,7 +157,12 @@ namespace Ant::Game
         {
             held = pressed;
             if (pressed)
+            {
                 ++m_HeldActions[Index(binding)];
+                const auto feedback = binding == Binding::LookLeft || binding == Binding::LookRight ?
+                    GameplayInputFeedback::Look : GameplayInputFeedback::Movement;
+                return {true, GameplayControl::None, feedback};
+            }
             else
                 --m_HeldActions[Index(binding)];
         }
@@ -157,7 +193,8 @@ namespace Ant::Game
                 static_cast<std::int64_t>(m_LookX) + event.m_Mouse.m_X, -32768, 32767));
             m_LookY = static_cast<int>(std::clamp<std::int64_t>(
                 static_cast<std::int64_t>(m_LookY) + event.m_Mouse.m_Y, -32768, 32767));
-            return {true};
+            return {true, GameplayControl::None, event.m_Mouse.m_X || event.m_Mouse.m_Y ?
+                GameplayInputFeedback::Look : GameplayInputFeedback::None};
         }
         if (event.m_Type == InputEventType::MouseButtonDown)
         {

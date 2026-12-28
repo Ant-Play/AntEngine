@@ -1,0 +1,331 @@
+{
+  "version": 1,
+  "release": "alder-creek-assets-0.2.0",
+  "files": [
+    {
+      "path": "Content/Environment/ValleySky.anttex",
+      "size": 178954353,
+      "sha256": "3e7403ce92154896382ed67aa89c32a41d2e40a2707ecdf18f5552f36028d4b8"
+    },
+    {
+      "path": "SourceArt/Architecture/Dressing.blend",
+      "size": 28007434,
+      "sha256": "cd2cb3c8c782f57ac153d8110e4bcfeb665bd18d9b4b128de68e2a78bd4d4203"
+    },
+    {
+      "path": "SourceArt/Architecture/EntryDoor.blend",
+      "size": 140089,
+      "sha256": "228f7d4ad137a4c1fd39773572da3f014e96722ce2c542b4082c5e0d46b2d0b3"
+    },
+    {
+      "path": "SourceArt/Architecture/FountainGoods.blend",
+      "size": 166864569,
+      "sha256": "ad1578c207b03380744137293917c7272d95c49fd345e3a0f41fb5d3c58eacb7"
+    },
+    {
+      "path": "SourceArt/Architecture/GuestBook.blend",
+      "size": 136663,
+      "sha256": "1cc2bd040adeabc99468f0b351435ddda0974ada2980504143ef0d054aa20490"
+    },
+    {
+      "path": "SourceArt/Architecture/Orpheum.blend",
+      "size": 44220728,
+      "sha256": "b66490b0a9a7dc04d6b3842ddea0a507934a6d31d154af47ad92aa5aee0bba39"
+    },
+    {
+      "path": "SourceArt/Architecture/OrpheumCrest.blend",
+      "size": 26265914,
+      "sha256": "dceff1275afb6b01858019b88044d18741b996bf128e8bfcb648e4e5124ac3e6"
+    },
+    {
+      "path": "SourceArt/Architecture/OrpheumRelief.blend",
+      "size": 91537606,
+      "sha256": "b5183378139b84758dad8522cee77bb26d067064ffd94a41e2b3400fe77c7c69"
+    },
+    {
+      "path": "SourceArt/Architecture/Printworks.blend",
+      "size": 30018471,
+      "sha256": "3caf54d8e21f9f6e990a99140c18e20ce591b28d9c747a4363f9b4eba21cc816"
+    },
+    {
+      "path": "SourceArt/Architecture/Redbird.blend",
+      "size": 210496293,
+      "sha256": "a34f93ed09d773c02f33eddcc38d84c3f4e4ce656b68bda8b6ab8540f5b1a4b2"
+    },
+    {
+      "path": "SourceArt/Architecture/StreetLamp.blend",
+      "size": 5342411,
+      "sha256": "25858ae38ddc36f453f22b9d102977f42f75d7c3806d2d50ba97ab59cfc156d9"
+    },
+    {
+      "path": "SourceArt/Districts/BroomFinish.blend",
+      "size": 40299246,
+      "sha256": "7a13ec4e6df5fe94986684efec0a771ae1d1e305000265076a56878801941a3b"
+    },
+    {
+      "path": "SourceArt/Districts/Canopy.blend",
+      "size": 76133170,
+      "sha256": "2e883c5993a49a0518361aa99a91bf5aed6247d3d1c4ed185ffafe57b76c6ddf"
+    },
+    {
+      "path": "SourceArt/Districts/ChipSeal.blend",
+      "size": 57625404,
+      "sha256": "de4b84785770d93892eb9652d8e23edc33fdc11fcb32add3769762b9cd5052d2"
+    },
+    {
+      "path": "SourceArt/Districts/Foundry.blend",
+      "size": 29842584,
+      "sha256": "ee2aabf5ee510c6313c35bbe321b0778af981057723c60466e6fa3861fc5ca8f"
+    },
+    {
+      "path": "SourceArt/Districts/Harvest.blend",
+      "size": 59955593,
+      "sha256": "58cbf4c940d0419729b2d6df5aa4c84f5426dca8cd640307898542c9218c71ce"
+    },
+    {
+      "path": "SourceArt/Districts/Hillside.blend",
+      "size": 173710870,
+      "sha256": "1a631a87758bcb846bd8ab0e22aa14f12381e7032136b81b4b3478237dda5cfe"
+    },
+    {
+      "path": "SourceArt/Districts/Macadam.blend",
+      "size": 57750781,
+      "sha256": "98b92b0c10d46823cdc559665f8c17d11a2de406dfe821afefa87f8a6b4a3d92"
+    },
+    {
+      "path": "SourceArt/Districts/MainStreet.blend",
+      "size": 123722068,
+      "sha256": "443061136f6efa288c599a35c2b6e5fd251ddbaa89106f219399a9b52b8793f1"
+    },
+    {
+      "path": "SourceArt/Districts/PublicRealm.blend",
+      "size": 127260852,
+      "sha256": "7062ee1520daaf720050eeb8e3841bc658c70a66ac77f70c4aacc8c594df11b9"
+    },
+    {
+      "path": "SourceArt/Districts/RoadMend.blend",
+      "size": 56832954,
+      "sha256": "ae7a5503ea721647a053533baadf6ca8a75909550a2525c15d6ff1f6c56831a3"
+    },
+    {
+      "path": "SourceArt/Districts/ShopGoods.blend",
+      "size": 108832404,
+      "sha256": "2056945db5b1fa7fd3e0796218c9ad45f109cada864f1d744dcce776d22454fa"
+    },
+    {
+      "path": "SourceArt/Districts/SierraFired.blend",
+      "size": 53322489,
+      "sha256": "6b3a352840e75489fa111bf735b56a84709989cc8e6ccdf2cfa4cd40ff15fdbd"
+    },
+    {
+      "path": "SourceArt/Districts/StreetNeighbours.blend",
+      "size": 45376451,
+      "sha256": "4c171bf278065888e4d0b53afe29140b600b2c8ec1bce256028165f6abc9c668"
+    },
+    {
+      "path": "SourceArt/Districts/Terrazzo.blend",
+      "size": 40255495,
+      "sha256": "0ad057935806ed03c43c6e71387758eb8acc66221ad13dd5f24ddefdb5584020"
+    },
+    {
+      "path": "SourceArt/Environment/Dome.anttex",
+      "size": 22369393,
+      "sha256": "a24b227c946c2e2f62f3f5cd91c341d6a59c256b5f90558fa9b0553852aed1e9"
+    },
+    {
+      "path": "SourceArt/Nursery/Nursery.blend",
+      "size": 6520048,
+      "sha256": "6d3b55f5b3e6c0ba1d8f232a92dde7aa74c4986524cbb0efe9124fa09afacece"
+    },
+    {
+      "path": "SourceArt/People/Iris.blend",
+      "size": 25234403,
+      "sha256": "f1ff0ab523bf4512ea8b95a4677c5b8284fd23ed45db0eda17baa146ce5a5b58"
+    },
+    {
+      "path": "SourceArt/People/Jean.blend",
+      "size": 32884395,
+      "sha256": "9b93747c818e99c4a906449884f993ba800f71306fa808a7c7a9e47e95881d6a"
+    },
+    {
+      "path": "SourceArt/People/June.blend",
+      "size": 42380362,
+      "sha256": "53d80600c9f452361535cf7782a575bac21f6afefacc74efab88cbd45aaeb799"
+    },
+    {
+      "path": "SourceArt/People/Nora.blend",
+      "size": 63382328,
+      "sha256": "af42c1f6f70cb5aaeef0d4e1d9bd8d5faf113cdde21ed6b6d3ed074e8b2b8d9f"
+    },
+    {
+      "path": "SourceArt/People/Tess.blend",
+      "size": 34451668,
+      "sha256": "c3249de91e96cf7c05ee761b472fedd53f64893e712f69aa70e91ba35c225077"
+    },
+    {
+      "path": "SourceArt/Published/BroomFinish-1b2308f806577abc.glb.gz",
+      "size": 33675460,
+      "sha256": "7083ccefa871ad2da4d636daa3ded7624e6af2d43b02598721eba4aacea54abb"
+    },
+    {
+      "path": "SourceArt/Published/Canopy-4e496fafec0ce752.glb.gz",
+      "size": 75085649,
+      "sha256": "0ca5996502724717d02b046253aa17f66f8c26bbbdbf90570224aa28988b5f40"
+    },
+    {
+      "path": "SourceArt/Published/ChipSeal-67fc14f11d4dc011.glb.gz",
+      "size": 43663841,
+      "sha256": "721f7e2331f8f8733d6db512ec49e255641db7b998a9b9130176d87b12316111"
+    },
+    {
+      "path": "SourceArt/Published/Dressing-7e665dddbb00f95d.glb.gz",
+      "size": 29365189,
+      "sha256": "81bfec9c14effac7225a5756c645bde333470d0bff26e2c82d121c88b1ee72f1"
+    },
+    {
+      "path": "SourceArt/Published/EntryDoor-0d0944e4315009b5.glb.gz",
+      "size": 205045,
+      "sha256": "12af35fac6e3d291d0711d9de55c2f4d8c6833f064fa50e2c11dc7dbd310c9dc"
+    },
+    {
+      "path": "SourceArt/Published/Foundry-84c0554111faed89.glb.gz",
+      "size": 29551888,
+      "sha256": "31968ba48972f3e4848387cdd14ab32630309b6a6772a75a0fdec3b76184bb40"
+    },
+    {
+      "path": "SourceArt/Published/FountainGoods-b97228dab7eba8d5.glb.gz",
+      "size": 164336699,
+      "sha256": "2a0f8291ce44641accbbf6d1948e0447ae57d638b6d795f38277835c5bb88f89"
+    },
+    {
+      "path": "SourceArt/Published/GuestBook-45305b98fcc55bfb.glb.gz",
+      "size": 476367,
+      "sha256": "544966eaa4becc7e3631de80d403decb9d89d363c5bb229931e408c028cb2c81"
+    },
+    {
+      "path": "SourceArt/Published/Harvest-58f7cc353b1b0b25.glb.gz",
+      "size": 71892309,
+      "sha256": "3a1c944232b9fe4e638d2b3fa139842375450d1853741c08ff17ca3ad0c77ac5"
+    },
+    {
+      "path": "SourceArt/Published/Hillside-41857b3ad34e8cb5.glb.gz",
+      "size": 181955660,
+      "sha256": "ec13ec7c6ffefc7dfded5cd285ccd0c2f4bca370df0b7714aeaff30912fa34ef"
+    },
+    {
+      "path": "SourceArt/Published/Iris-05cf6f988d8087a9.glb.gz",
+      "size": 24362558,
+      "sha256": "2bfe7552f6e25527829943dbff6c0dece0a7107d1b893cd65cff90a46ee46dac"
+    },
+    {
+      "path": "SourceArt/Published/Jean-6c1636c3ee0743ed.glb.gz",
+      "size": 32010880,
+      "sha256": "84319e5f82eaf4f3ec8ebe175bb5c356f5d4c09fbb04b500fd4a2442c029c43e"
+    },
+    {
+      "path": "SourceArt/Published/June-2b39ba1acd95487d.glb.gz",
+      "size": 44205449,
+      "sha256": "b017c07c89a2a6a45a2532e8dab2bc84172ec234780a77fd7f95a43e4e867830"
+    },
+    {
+      "path": "SourceArt/Published/Macadam-e494960e054dec3c.glb.gz",
+      "size": 43853757,
+      "sha256": "d76af4114367f010179008d5eee17ac9258d4de171942e476215e44a026bd5ba"
+    },
+    {
+      "path": "SourceArt/Published/MainStreet-45ada7e73b8d567d.glb.gz",
+      "size": 131771293,
+      "sha256": "a4e02d1662c0920bca2cae1f4aaa06c639d8feee2ce9b2b46a511b27a1bc816f"
+    },
+    {
+      "path": "SourceArt/Published/Nora-8bc276d0aff3553b.glb.gz",
+      "size": 64836672,
+      "sha256": "ce7c244ff8dad6f6ec79d750d4a840792edfd517fef6ed3f6cd2a9a5d656d75d"
+    },
+    {
+      "path": "SourceArt/Published/Nursery-c2f51eeaff56b806.glb.gz",
+      "size": 6618888,
+      "sha256": "f119b682ba7b7c4845c852d395ebdd90e9bb13e912e9f0ce917ad74997d608a6"
+    },
+    {
+      "path": "SourceArt/Published/Orpheum-09ebf0224b0a9804.glb.gz",
+      "size": 45649828,
+      "sha256": "dd5e4e06560c885d2804e6094e161ecd0f8b7d7b15ba9e219fbfb8b0e723841a"
+    },
+    {
+      "path": "SourceArt/Published/OrpheumCrest-5cf4834555457680.glb.gz",
+      "size": 26182150,
+      "sha256": "3cb54be42e907310e9f19bb1bcd2ec62fa6bc6d8a388c34c9981f0b0ae2baba5"
+    },
+    {
+      "path": "SourceArt/Published/OrpheumRelief-f1cb1f8491db550c.glb.gz",
+      "size": 88816520,
+      "sha256": "7fe96961d46260deed7470ddb3f990ffddccf8496013737638acbd3fc0ffbb9a"
+    },
+    {
+      "path": "SourceArt/Published/Printworks-8fbd355a2405e5cb.glb.gz",
+      "size": 30720265,
+      "sha256": "81075e3ca9b3695117f33bf14fda2c0896e53319e7e9e7caeea406372c0ce8bf"
+    },
+    {
+      "path": "SourceArt/Published/PublicRealm-fe62ed032147d545.glb.gz",
+      "size": 155925279,
+      "sha256": "e240e455e4a6152d83d0b86b93d5a03f75e1e2b937e0647aba759449e604bb65"
+    },
+    {
+      "path": "SourceArt/Published/Receiving-ded581592a8333d3.glb.gz",
+      "size": 5626327,
+      "sha256": "94ad41cfbe2cd5c601ed3cc05dae9b041cdfb270ad047ea8ba722ae0b33b3b9c"
+    },
+    {
+      "path": "SourceArt/Published/Redbird-89735cd0d7fe9c6b.glb.gz",
+      "size": 195805465,
+      "sha256": "6909176d00175b9fb03e75f30b442d922dfcdaac25b38df4b67a57119f7a2e35"
+    },
+    {
+      "path": "SourceArt/Published/RoadMend-b54f6cd193f05003.glb.gz",
+      "size": 42770033,
+      "sha256": "6e04817ce184d34ef043400458b312f1519b103168e3b822215e7be5fe805bba"
+    },
+    {
+      "path": "SourceArt/Published/ShopGoods-9aca2e3b1dff98a5.glb.gz",
+      "size": 97352897,
+      "sha256": "b9db815989dc3f282a8895132aceafce520fd67eb09cc422aadbb15f8d7737aa"
+    },
+    {
+      "path": "SourceArt/Published/SierraFired-27b0a18d9d8e6658.glb.gz",
+      "size": 40900015,
+      "sha256": "bb14459a081726f6df4a1b7a969c7eafc141b161b662eeb2fb9add1d025bbd78"
+    },
+    {
+      "path": "SourceArt/Published/StreetLamp-b84fb088abace667.glb.gz",
+      "size": 4976930,
+      "sha256": "408f79acffba0f1ebdd469f493af25856ae9350b847b7f17de7f8dd6335f9f70"
+    },
+    {
+      "path": "SourceArt/Published/StreetNeighbours-443f7a3bba3c02e8.glb.gz",
+      "size": 45292822,
+      "sha256": "039de2beccb8559c6f68845071db35132bc36daee426e1cc1d1f73275284db90"
+    },
+    {
+      "path": "SourceArt/Published/Terrazzo-55bdabfcb94f5efd.glb.gz",
+      "size": 33651520,
+      "sha256": "60a792ab3c27fe0f547b24b8fff043558a7dd21906e55ea8a57c112baa623c77"
+    },
+    {
+      "path": "SourceArt/Published/Tess-e321edb8c228f493.glb.gz",
+      "size": 36225436,
+      "sha256": "a8a5c97f9ad2505a8a5b394fea45bd4b0f820d3b3d1a13534e30df0b8189a9d0"
+    },
+    {
+      "path": "SourceArt/Receiving/Receiving.blend",
+      "size": 3975850,
+      "sha256": "2288edfe43612918dcbae78f6d961025146ab6eea7fbf80fc06d90bfaf844ec8"
+    },
+    {
+      "path": "SourceArt/Reference/RestaurantBounceReference.blend",
+      "size": 88177,
+      "sha256": "f0fce5b47415bed79c3d15d59b5a15e9e02765b89eafc548542a3e17e061c754"
+    }
+  ]
+}

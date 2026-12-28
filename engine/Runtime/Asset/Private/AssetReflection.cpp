@@ -86,15 +86,47 @@ namespace Ant::Asset
         using Ant::Reflection::PropertyTransactionPolicy;
         using Ant::Reflection::PropertyValueType;
         constexpr auto savedReadOnly = PropertyFlags::Serializable | PropertyFlags::ReadOnly;
-        const auto addSurfaceScalar = [&](const char* name, auto field, double maximum)
+        const auto addSurfaceScalar = [&](const char* name, auto field, double maximum, double minimum = 0.0)
         {
             materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, float>(
                 name, PropertyValueType::Float, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
                 [field](const MaterialAsset& asset) { return asset.GetSurfaceParameters().*field; },
-                {.m_DisplayName = name, .m_Category = "Material", .m_MinValue = 0.0, .m_MaxValue = maximum}));
+                {.m_DisplayName = name, .m_Category = "Material", .m_MinValue = minimum, .m_MaxValue = maximum}));
         };
         addSurfaceScalar("Metallic", &MaterialSurfaceParameters::m_Metallic, 1.0);
         addSurfaceScalar("Roughness", &MaterialSurfaceParameters::m_Roughness, 1.0);
+        addSurfaceScalar("SpecularFactor", &MaterialSurfaceParameters::m_SpecularFactor, 1.0);
+        addSurfaceScalar("ClearcoatFactor", &MaterialSurfaceParameters::m_ClearcoatFactor, 1.0);
+        addSurfaceScalar("ClearcoatRoughness", &MaterialSurfaceParameters::m_ClearcoatRoughness, 1.0);
+        addSurfaceScalar("DiffuseWrap", &MaterialSurfaceParameters::m_DiffuseWrap, 1.0);
+        addSurfaceScalar("FabricSheen", &MaterialSurfaceParameters::m_FabricSheen, 1.0);
+        addSurfaceScalar("FiberAnisotropy", &MaterialSurfaceParameters::m_FiberAnisotropy, 1.0);
+        addSurfaceScalar("IrisDepth", &MaterialSurfaceParameters::m_IrisDepth, 1.0);
+        addSurfaceScalar("GlassThickness", &MaterialSurfaceParameters::m_GlassThickness, 1.0);
+        addSurfaceScalar("GlassIor", &MaterialSurfaceParameters::m_GlassIor, 2.5, 1.0);
+        addSurfaceScalar("SurfaceRipple", &MaterialSurfaceParameters::m_SurfaceRipple, 1.0);
+        addSurfaceScalar("VaporDensity", &MaterialSurfaceParameters::m_VaporDensity, 1.0);
+        addSurfaceScalar("PortraitResponse", &MaterialSurfaceParameters::m_PortraitResponse, 1.0);
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, Ant::Math::LinearColor>(
+            "SpecularColor", PropertyValueType::LinearColor, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_SpecularColor; },
+            {.m_DisplayName = "Specular Color", .m_Category = "Material", .m_MinValue = 0.0}));
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, bool>(
+            "AlphaMasked", PropertyValueType::Bool, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_bAlphaMasked; },
+            {.m_DisplayName = "Alpha Masked", .m_Category = "Material"}));
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, float>(
+            "AlphaCutoff", PropertyValueType::Float, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_AlphaCutoff; },
+            {.m_DisplayName = "Alpha Cutoff", .m_Category = "Material", .m_MinValue = 0.0}));
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, bool>(
+            "DoubleSided", PropertyValueType::Bool, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_bDoubleSided; },
+            {.m_DisplayName = "Double Sided", .m_Category = "Material"}));
+        materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, bool>(
+            "ThinGlass", PropertyValueType::Bool, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
+            [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_bThinGlass; },
+            {.m_DisplayName = "Thin Glass", .m_Category = "Material"}));
         materialType.AddProperty(PropertyInfo::CreateReadOnly<MaterialAsset, float>(
             "NormalScale", PropertyValueType::Float, savedReadOnly, PropertyTransactionPolicy::NotTransactional,
             [](const MaterialAsset& asset) { return asset.GetSurfaceParameters().m_NormalScale; },

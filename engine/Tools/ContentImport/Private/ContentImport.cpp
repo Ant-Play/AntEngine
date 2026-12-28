@@ -10,9 +10,11 @@
 #include <array>
 #include <cmath>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <set>
 #include <system_error>
+#include <tuple>
 #include <utility>
 
 namespace Ant::ContentImport::Detail
@@ -132,7 +134,7 @@ namespace Ant::ContentImport::Detail
         {
             constexpr std::string_view Prefixes[] = {"data:application/octet-stream;base64,",
                                                      "data:application/gltf-buffer;base64,",
-                                                     "data:image/png;base64,"};
+                                                     "data:image/png;base64,", "data:image/jpeg;base64,"};
             for (const auto prefix : Prefixes)
             {
                 if (uri.starts_with(prefix))
@@ -244,6 +246,7 @@ namespace Ant::ContentImport
             std::vector<AssetReference> m_Dependencies;
             std::string m_Settings;
             std::map<std::string, std::string> m_UserTags;
+            std::optional<bool> m_Virtual;
         };
 
         struct MaterialProducts final
@@ -301,34 +304,42 @@ namespace Ant::ContentImport
             return source;
         }
 
-        std::string EncodePixels(TextureMip base, bool bSrgb)
+        std::string EncodePixels(TextureMip base, bool bSrgb, std::optional<float> cutoff = {})
         {
             return SaveAntTexture(
                 BuildTexture(std::move(base), bSrgb ? TexturePixelFormat::R8G8B8A8Srgb
-                                                    : TexturePixelFormat::R8G8B8A8Unorm));
+                                                    : TexturePixelFormat::R8G8B8A8Unorm, cutoff));
         }
+
+        using TextureProducts = std::map<std::tuple<std::size_t, bool, std::string>, std::size_t>;
 
         std::optional<std::size_t> AddTexture(
             Plan& plan, const TranslatedContent& content,
-            std::map<std::pair<std::size_t, bool>, std::size_t>& textures,
-            std::optional<std::size_t> index, bool bSrgb)
+            TextureProducts& textures, std::optional<std::size_t> index, bool bSrgb,
+            const TranslatedMaterial* mask = nullptr)
         {
             if (!index)
             {
                 return {};
             }
-            const auto key = std::pair{*index, bSrgb};
+            const std::string variant = mask ? Digest(mask->m_Identity.m_Key) : "";
+            const auto key = std::tuple{*index, bSrgb, variant};
             if (const auto found = textures.find(key); found != textures.end())
             {
                 return found->second;
             }
             const auto& image = content.m_Images.at(*index);
-            auto identity =
-                TextureIdentity(image.m_Identity, bSrgb ? "texture:srgb:" : "texture:linear:");
+            auto identity = TextureIdentity(image.m_Identity,
+                mask ? "texture:mask:" + variant + ":" : bSrgb ? "texture:srgb:" : "texture:linear:");
+            std::optional<float> cutoff;
+            if (mask && mask->m_Document.m_BaseColor.A() > 0.0f)
+                cutoff = mask->m_Document.m_Surface.m_AlphaCutoff / mask->m_Document.m_BaseColor.A();
             const auto product =
                 AddProduct(plan, std::move(identity), AssetType::Texture,
-                           EncodePixels(image.m_Base, bSrgb), bSrgb ? "sRGB" : "Linear");
+                           EncodePixels(image.m_Base, bSrgb, cutoff),
+                           mask ? "sRGB AlphaCoverage" : bSrgb ? "sRGB" : "Linear");
             textures.emplace(key, product);
+            plan.m_Products[product].m_Virtual = image.m_VirtualTexture;
             return product;
         }
 
@@ -366,7 +377,7 @@ namespace Ant::ContentImport
         Plan PlanGltf(const TranslatedContent& content)
         {
             Plan plan;
-            std::map<std::pair<std::size_t, bool>, std::size_t> textures;
+            TextureProducts textures;
             plan.m_Materials.resize(content.m_Materials.size());
             for (std::size_t index = 0; index < content.m_Materials.size(); ++index)
             {
@@ -378,7 +389,8 @@ namespace Ant::ContentImport
                 const auto& texturesUsed = material.m_Textures;
                 auto& outputs = plan.m_Materials[index];
                 outputs.m_Product = AddProduct(plan, material.m_Identity, AssetType::Material);
-                outputs.m_Albedo = AddTexture(plan, content, textures, texturesUsed.m_Albedo, true);
+                outputs.m_Albedo = AddTexture(plan, content, textures, texturesUsed.m_Albedo, true,
+                    material.m_Document.m_Surface.m_bAlphaMasked ? &material : nullptr);
                 outputs.m_Normal =
                     AddTexture(plan, content, textures, texturesUsed.m_Normal, false);
                 if (texturesUsed.m_MetallicRoughness &&
@@ -395,11 +407,20 @@ namespace Ant::ContentImport
                     outputs.m_Orm = AddProduct(plan, std::move(identity), AssetType::Texture,
                                                EncodePixels(PackOrm(texturesUsed, content), false),
                                                "Linear ORM");
+                    for (const auto source : {texturesUsed.m_MetallicRoughness, texturesUsed.m_Occlusion})
+                    {
+                        if (source && content.m_Images.at(*source).m_VirtualTexture.has_value())
+                        {
+                            auto& flag = plan.m_Products[*outputs.m_Orm].m_Virtual;
+                            flag = flag.value_or(false) || *content.m_Images.at(*source).m_VirtualTexture;
+                        }
+                    }
                 }
             }
             for (const auto& mesh : content.m_Meshes)
             {
                 plan.m_Meshes.push_back(AddProduct(plan, mesh.m_Identity, AssetType::StaticMesh));
+                plan.m_Products[plan.m_Meshes.back()].m_Virtual = mesh.m_VirtualGeometry;
             }
             return plan;
         }
@@ -660,6 +681,208 @@ namespace Ant::ContentImport
             return locator.substr(0, locator.rfind(':'));
         }
 
+        struct SeedIdentity final
+        {
+            std::string m_Key;
+            AssetId m_Id;
+            fs::path m_File;
+            AssetType m_Type;
+            std::optional<std::string> m_Fingerprint;
+        };
+
+        constexpr std::string_view LocatorKeyPrefix = "locator:";
+
+        std::string SeedLocatorKind(std::string_view key)
+        {
+            key.remove_prefix(LocatorKeyPrefix.size());
+            return std::string(key.substr(0, key.rfind(':')));
+        }
+
+        bool IsCanonicalSeedFilename(std::string_view filename, AssetType type)
+        {
+            if (filename.empty() || filename.size() > 255 || filename.starts_with('.') ||
+                !std::ranges::all_of(filename, [](unsigned char c) {
+                    return (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+                           (c >= 'a' && c <= 'z') || c == '_' || c == '-' || c == '.';
+                }))
+                return false;
+            if (!IsSafeFilename(Utf8Path(filename), type))
+                return false;
+            const auto first = LowerAscii(std::string(filename.substr(0, filename.find('.'))));
+            return first != "con" && first != "prn" && first != "aux" && first != "nul" &&
+                !(first.size() == 4 && (first.starts_with("com") || first.starts_with("lpt")) &&
+                  first.back() >= '0' && first.back() <= '9');
+        }
+
+        std::array<std::string, 2> GroupFileKeys(const fs::path& file)
+        {
+            return {LowerAscii(PathText(file)), LowerAscii(PathText(Sidecar(file)))};
+        }
+
+        std::vector<SeedIdentity> ReadIdentitySeed(SourceFiles& files, const fs::path& path)
+        {
+            if (path.empty()) return {};
+            const auto canonical = fs::canonical(path);
+            const auto document = ReadJson(files.Read(canonical), canonical);
+            if (Field(document, "FileVersion", ValueType::Integer).GetInteger() != 1 ||
+                document.GetObject().size() != 2)
+                Fail("Unsupported identity seed format. Expected FileVersion 1 and an Assets array.");
+            std::vector<SeedIdentity> result;
+            std::set<std::string> keys, filenames;
+            std::set<AssetId> ids;
+            for (const auto& row : Field(document, "Assets", ValueType::Array).GetArray())
+            {
+                const auto& key = FieldString(row, "Key");
+                const auto& fields = row.GetObject();
+                const bool locator = key.starts_with(LocatorKeyPrefix);
+                if ((locator && !fields.contains("Fingerprint")) || fields.size() != (locator ? 5u : 4u))
+                    Fail("Invalid identity seed fields for " + key + ". A locator key requires Fingerprint.");
+                const auto& idText = FieldString(row, "Id");
+                const auto id = AssetId::Parse(idText);
+                if (!id || !id.GetValue().IsPersistent() || id.GetValue().ToString() != idText)
+                    Fail("Identity seed Id must be a canonical persistent UUID for " + key + ".");
+                const auto assetType = ParseAssetType(FieldString(row, "Type"));
+                auto typedKey = std::string_view(key);
+                if (locator) typedKey.remove_prefix(LocatorKeyPrefix.size());
+                const auto kindEnd = typedKey.find(':');
+                const auto domain = typedKey.substr(0, kindEnd);
+                if (!assetType || kindEnd == std::string_view::npos || kindEnd + 1 == typedKey.size() ||
+                    ((domain == "mesh" ? AssetType::StaticMesh : domain == "material" ? AssetType::Material :
+                      domain == "texture" ? AssetType::Texture : AssetType::Unknown) != assetType.GetValue()) ||
+                    assetType.GetValue() == AssetType::Unknown ||
+                    !std::ranges::all_of(key, [](unsigned char c) { return c >= ' ' && c != 127; }))
+                    Fail("Identity seed Key and Type must agree for " + key + ".");
+                const auto& filename = FieldString(row, "File");
+                if (!IsCanonicalSeedFilename(filename, assetType.GetValue()))
+                    Fail("Invalid identity seed File basename for " + key + ": " + filename);
+                SeedIdentity identity{key, id.GetValue(), Utf8Path(filename), assetType.GetValue(), std::nullopt};
+                if (locator)
+                {
+                    const auto tail = typedKey.substr(typedKey.rfind(':') + 1);
+                    const auto& digest = FieldString(row, "Fingerprint");
+                    if (tail.empty() || !std::ranges::all_of(tail, [](char c) { return c >= '0' && c <= '9'; }) ||
+                        digest.size() != 64 || !std::ranges::all_of(digest, [](char c) {
+                            return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+                        }))
+                        Fail("Invalid guarded locator or Fingerprint for identity seed " + key + ".");
+                    identity.m_Fingerprint = digest;
+                }
+                if (!keys.insert(key).second || !ids.insert(identity.m_Id).second)
+                    Fail("Duplicate identity seed Key or Id for " + key + ".");
+                for (const auto& file : GroupFileKeys(identity.m_File))
+                    if (!filenames.insert(file).second)
+                        Fail("Duplicate identity seed File or sidecar for " + key + ": " + file);
+                result.push_back(std::move(identity));
+            }
+            return result;
+        }
+
+        bool MatchesSeedIdentity(const ImportedAsset& asset, const SeedIdentity& seed)
+        {
+            return asset.m_Id == seed.m_Id && asset.m_File == seed.m_File && asset.m_Type == seed.m_Type;
+        }
+
+        std::vector<std::string> ApplyIdentitySeed(std::vector<Product>& products, const std::vector<Product>& prior,
+            const std::map<std::string, std::string>& mapping, const std::vector<SeedIdentity>& seed)
+        {
+            std::map<AssetId, const Product*> publishedIds;
+            std::map<std::string, const Product*> publishedFiles;
+            std::multimap<std::string, const Product*> publishedKeys;
+            for (const auto& previous : prior)
+            {
+                const auto& asset = previous.m_Asset;
+                publishedIds.emplace(asset.m_Id, &previous);
+                publishedKeys.emplace(asset.m_Key, &previous);
+                for (const auto& file : GroupFileKeys(asset.m_File)) publishedFiles.emplace(file, &previous);
+            }
+            std::map<AssetId, Product*> matchedIds;
+            std::multimap<std::string, Product*> translatedKeys;
+            using Fingerprints = std::pair<std::string, std::string>;
+            std::multimap<Fingerprints, Product*> translatedFingerprints;
+            for (auto& product : products)
+            {
+                if (product.m_Asset.m_Id.IsPersistent()) matchedIds.emplace(product.m_Asset.m_Id, &product);
+                translatedKeys.emplace(product.m_Asset.m_Key, &product);
+                if (!product.m_Identity.m_bPersistent)
+                    translatedFingerprints.emplace(Fingerprints{Kind(product), product.m_Identity.m_Fingerprint}, &product);
+            }
+
+            std::set<const Product*> taken;
+            std::vector<std::string> unused;
+            const auto conflict = [](const SeedIdentity& identity, std::string_view detail) {
+                Fail("Identity seed conflict for " + identity.m_Key + ": " + std::string(detail));
+            };
+            for (const auto& identity : seed)
+            {
+                const auto locator = identity.m_Fingerprint.has_value();
+                const auto legacyKind = locator ? SeedLocatorKind(identity.m_Key) : std::string{};
+                if (const auto owner = publishedIds.find(identity.m_Id); owner != publishedIds.end())
+                {
+                    const auto& old = *owner->second;
+                    const bool sameIdentity = locator ? !old.m_Identity.m_bPersistent && Kind(old) == legacyKind
+                                                     : old.m_Asset.m_Key == identity.m_Key;
+                    if (!sameIdentity || !MatchesSeedIdentity(old.m_Asset, identity))
+                        conflict(identity, "the UUID belongs to another published identity or filename");
+                }
+                if (!locator)
+                {
+                    const auto [first, last] = publishedKeys.equal_range(identity.m_Key);
+                    for (auto previous = first; previous != last; ++previous)
+                        if (!MatchesSeedIdentity(previous->second->m_Asset, identity))
+                            conflict(identity, "the published key has a different UUID, Type, or File");
+                }
+                for (const auto& file : GroupFileKeys(identity.m_File))
+                    if (const auto owner = publishedFiles.find(file); owner != publishedFiles.end() &&
+                        owner->second->m_Asset.m_Id != identity.m_Id)
+                        conflict(identity, "the File or sidecar belongs to a different published UUID");
+
+                Product* selected = nullptr;
+                if (locator)
+                {
+                    if (const auto priorMatch = matchedIds.find(identity.m_Id); priorMatch != matchedIds.end())
+                        selected = priorMatch->second;
+                    else
+                    {
+                        const auto [first, last] = translatedFingerprints.equal_range({legacyKind, *identity.m_Fingerprint});
+                        if (first != last)
+                        {
+                            if (std::next(first) == last) selected = first->second;
+                            else conflict(identity, "the guarded fingerprint matches more than one translated asset");
+                        }
+                    }
+                    if (selected && (selected->m_Identity.m_bPersistent || Kind(*selected) != legacyKind))
+                        conflict(identity, "the existing match has a different source identity kind");
+                }
+                else
+                {
+                    const auto [first, last] = translatedKeys.equal_range(identity.m_Key);
+                    if (first != last)
+                    {
+                        if (!first->second->m_Identity.m_bPersistent || std::next(first) != last)
+                            conflict(identity, "the Key does not select a unique authored identity");
+                        selected = first->second;
+                    }
+                }
+
+                if (!selected)
+                {
+                    unused.push_back(identity.m_Key);
+                    continue;
+                }
+                auto& asset = selected->m_Asset;
+                if (const auto explicitMap = mapping.find(asset.m_Locator);
+                    explicitMap != mapping.end() && explicitMap->second == "new")
+                    conflict(identity, "the same locator is explicitly mapped to 'new'");
+                if (asset.m_Type != identity.m_Type || (asset.m_Id.IsPersistent() && !MatchesSeedIdentity(asset, identity)))
+                    conflict(identity, "the existing reimport match has a different UUID, Type, or File");
+                if (!taken.insert(selected).second)
+                    conflict(identity, "two seed entries select the same translated asset");
+                asset.m_Id = identity.m_Id;
+                asset.m_File = identity.m_File;
+            }
+            return unused;
+        }
+
         void AssignExisting(Product& product, const Product& old)
         {
             product.m_Asset.m_Id = old.m_Asset.m_Id;
@@ -867,8 +1090,10 @@ namespace Ant::ContentImport
         }
 
         void SetProductPaths(std::vector<Product>& products, const fs::path& destination,
-                             const AssetPath& prefix)
+                             const AssetPath& prefix, bool validateSeededGroup)
         {
+            std::set<AssetId> ids;
+            std::set<std::string> files;
             for (auto& product : products)
             {
                 auto& asset = product.m_Asset;
@@ -882,6 +1107,14 @@ namespace Ant::ContentImport
                     asset.m_Id = id.GetValue();
                     asset.m_File = FileStem(asset.m_DisplayName) + "_" + asset.m_Id.ToString() +
                                    Extension(asset.m_Type);
+                }
+                if (validateSeededGroup)
+                {
+                    if (!ids.insert(asset.m_Id).second)
+                        Fail("Duplicate UUID in seeded import output for " + asset.m_Key + ".");
+                    for (const auto& file : GroupFileKeys(asset.m_File))
+                        if (!files.insert(file).second)
+                            Fail("Duplicate File or sidecar in seeded import output: " + file);
                 }
                 auto logicalPath =
                     AssetPath::Parse(prefix.ToString() + "/" + PathText(asset.m_File));
@@ -1017,6 +1250,17 @@ namespace Ant::ContentImport
                 metadata.m_Id = product.m_Asset.m_Id;
                 metadata.m_Type = product.m_Asset.m_Type;
                 metadata.m_Tags = product.m_UserTags;
+                if (product.m_Asset.m_Type == AssetType::Texture || product.m_Asset.m_Type == AssetType::StaticMesh)
+                {
+                    const char* tag = product.m_Asset.m_Type == AssetType::Texture ? "VirtualTexture" : "VirtualGeometry";
+                    if (metadata.m_Tags.erase("AntImportVirtual") != 0)
+                        metadata.m_Tags.erase(tag);
+                    if (product.m_Virtual.has_value())
+                    {
+                        metadata.m_Tags["AntImportVirtual"] = *product.m_Virtual ? "true" : "false";
+                        metadata.m_Tags[tag] = metadata.m_Tags.at("AntImportVirtual");
+                    }
+                }
                 metadata.m_Tags["AntImportVersion"] = std::to_string(ImporterVersion);
                 metadata.m_Tags["AntImportSettings"] = product.m_Settings;
                 metadata.m_Tags["AntImportKey"] = product.m_Asset.m_Key;
@@ -1126,23 +1370,25 @@ namespace Ant::ContentImport
             }
             SourceFiles sources(request.m_Source);
             const auto mapping = ReadMapping(sources, request.m_MappingFile);
+            const auto identitySeed = ReadIdentitySeed(sources, request.m_IdentitySeedFile);
             const auto extension = LowerAscii(PathText(sources.m_Source.extension()));
             Plan plan;
             std::optional<TranslatedContent> translated;
-            if (extension == ".png")
+            if (extension == ".png" || extension == ".jpg" || extension == ".jpeg")
             {
                 const auto& bytes = sources.Read(sources.m_Source);
                 const std::string name = PathText(sources.m_Source.stem());
                 SourceIdentity identity{"texture:source", "texture:source", name, {}, true};
                 AddProduct(plan, std::move(identity), AssetType::Texture,
-                           EncodePixels(DecodePng(bytes), !request.m_bLinearTexture),
+                           EncodePixels(DecodeSourceImage(bytes, extension == ".png" ? "image/png" : "image/jpeg"),
+                                        !request.m_bLinearTexture),
                            request.m_bLinearTexture ? "Linear" : "sRGB");
             }
             else if (extension == ".gltf" || extension == ".glb")
             {
                 if (request.m_bLinearTexture)
                 {
-                    Fail("--linear changes standalone PNG import only. glTF texture color space "
+                    Fail("--linear changes standalone image import only. glTF texture color space "
                          "follows material usage.");
                 }
                 translated = TranslateGltf(sources, extension == ".glb");
@@ -1150,7 +1396,7 @@ namespace Ant::ContentImport
             }
             else
             {
-                Fail("Supported external formats are glTF 2.0 (.gltf/.glb) and PNG.");
+                Fail("Supported external formats are glTF 2.0 (.gltf/.glb), PNG and JPEG.");
             }
             for (const auto& dependency : sources.m_Dependencies)
             {
@@ -1167,7 +1413,10 @@ namespace Ant::ContentImport
             const OwnedDirectory lock(parent / (".antimport-lock-" + lockSuffix));
             const auto prior = ReadPrior(destination);
             MatchProducts(plan.m_Products, prior.m_Products, mapping);
-            SetProductPaths(plan.m_Products, destination, prefix.GetValue());
+            std::optional<std::vector<std::string>> unused;
+            if (!request.m_IdentitySeedFile.empty())
+                unused = ApplyIdentitySeed(plan.m_Products, prior.m_Products, mapping, identitySeed);
+            SetProductPaths(plan.m_Products, destination, prefix.GetValue(), unused.has_value());
             if (translated)
             {
                 EncodeGltf(plan, *translated);
@@ -1192,6 +1441,7 @@ namespace Ant::ContentImport
             }
             result.m_SourceDependencies = sources.m_Dependencies;
             Publish(destination, parent, plan.m_Products, prior, sources, manifest);
+            result.m_UnusedIdentitySeedKeys = std::move(unused);
             result.m_bPublished = true;
         }
         catch (const std::exception& error)
@@ -1216,12 +1466,19 @@ namespace Ant::ContentImport
                 {"SHA256", Value::FromString(source.m_Digest)},
             }));
         }
-        return Ant::Json::Write(Value::FromObject({
+        Value::Object object{
             {"Published", Value::FromBool(result.m_bPublished)},
             {"Error", Value::FromString(result.m_ErrorMessage)},
             {"ImporterVersion", Value::FromInt64(ImporterVersion)},
             {"Assets", Value::FromArray(std::move(assets))},
             {"InputDependencies", Value::FromArray(std::move(dependencies))},
-        }));
+        };
+        if (result.m_UnusedIdentitySeedKeys)
+        {
+            Value::Array keys;
+            for (const auto& key : *result.m_UnusedIdentitySeedKeys) keys.push_back(Value::FromString(key));
+            object.emplace("UnusedIdentitySeedKeys", Value::FromArray(std::move(keys)));
+        }
+        return Ant::Json::Write(Value::FromObject(std::move(object)));
     }
 } // namespace Ant::ContentImport

@@ -1,12 +1,16 @@
 #pragma once
 #include "ActorHandle.h"
 #include "ForwardLightUniformData.h"
+#include "ProjectRenderSettings.h"
 
 #include "Window.h"
 #include "Misc/Result.h"
 #include "RHI.h"
 #include "RenderFrame.h"
+#include "RenderCpuTrace.h"
 #include "RenderCamera.h"
+#include "RenderGraphResource.h"
+#include "RenderGraphTransientPool.h"
 #include "Templates/UniquePtr.h"
 
 #include <array>
@@ -14,12 +18,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace Ant::Render
 {
+    struct SceneSyncStats;
     class SceneRenderer;
     struct SceneRenderStats;
     class RenderGraphBuilder;
@@ -35,6 +43,9 @@ namespace Ant::Scene
 namespace Ant::Asset
 {
     class IRenderAssetResolver;
+    struct ScenePipelineInputs;
+    class StaticMeshAsset;
+    class TextureAsset;
 }
 
 namespace Ant::DebugUI
@@ -81,6 +92,7 @@ namespace Ant::Render
         std::chrono::steady_clock::time_point m_RenderStart;
         std::chrono::steady_clock::time_point m_PresentReturn;
         std::array<RenderTimingSpan, static_cast<std::size_t>(RenderTimingStage::Count)> m_Phases;
+        std::vector<RenderCpuEvent> m_Events;
         std::uint32_t m_RenderWidth = 0;
         std::uint32_t m_RenderHeight = 0;
     };
@@ -99,6 +111,9 @@ namespace Ant::Render
         double m_VideoMemoryQueryMilliseconds = 0;
         std::uint64_t m_SubmittedFenceValue = 0;
         Ant::RHI::VideoMemoryUsage m_RecordedVideoMemory;
+        Ant::RHI::ResourceReleaseStats m_ResourceReleases;
+        RHI::RecordingResourceUsage m_RecordingResources;
+        RenderGraphTransientUsage m_TransientResources;
         std::vector<Ant::RHI::GpuFrameTiming> m_GPU;
         std::optional<RenderCpuTimeline> m_CPUTimeline;
     };
@@ -121,6 +136,7 @@ namespace Ant::Render
         bool m_bPresented = false;
         RenderFrameTiming m_Timing;
         RenderDrawCounts m_DrawCounts;
+        std::optional<std::chrono::steady_clock::time_point> m_PresentReturn;
     };
 
     class IRenderFrameSource
@@ -165,6 +181,7 @@ namespace Ant::Render
         void RequestResize(std::uint32_t width, std::uint32_t height) noexcept;
         [[nodiscard]] bool PrepareFrame(Ant::RHI::IRHISwapChain& swapChain);
         [[nodiscard]] bool IsSuspended() const noexcept;
+        [[nodiscard]] bool HasPendingResize() const noexcept { return m_bHasPendingResize; }
         [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
         void Reset() noexcept;
@@ -193,6 +210,21 @@ namespace Ant::Render
         std::function<Ant::Status(FirstLightFrameStage)> m_FrameStageHook;
         bool m_bCaptureFrameTiming = false;
         std::function<void(std::uint64_t, Ant::RHI::IRHISwapChain&)> m_BeforePresent;
+        ProjectRenderSettings m_RenderSettings;
+        std::filesystem::path m_ProjectShaderRoot;
+        bool m_bDrawProjectOverlays = true;
+        std::function<Ant::Status(const std::filesystem::path&, const std::filesystem::path&)> m_BuildProjectShaders;
+        std::uint32_t m_MaxWindowFrameLatency = 0;
+        bool m_bAllowWindowedTearing = false;
+        // Resolve pass timestamps on normal logged runs without building a CPU event trace.
+        bool m_bCaptureGpuDurations = false;
+    };
+
+    struct EditorViewportCaptureSource
+    {
+        Ant::RHI::IRHITexture* m_Texture = nullptr;
+        std::uint64_t m_Frame = 0;
+        std::string_view m_FrameReport;
     };
 
     class FirstLightRenderer final : public IRenderFrameSource
@@ -203,13 +235,34 @@ namespace Ant::Render
 
         bool Init(Ant::Application::IWindow& window, const FirstLightRendererDesc& desc);
         [[nodiscard]] RenderFrameResult RenderFrame() override;
+        [[nodiscard]] std::uint32_t GetActiveWindowFrameLatency() const noexcept;
+        [[nodiscard]] Ant::RHI::PresentTearingStatus GetPresentTearingStatus() const noexcept;
+        [[nodiscard]] Ant::RHI::FrameOpportunity WaitForFrameOpportunity(std::uint32_t timeoutMilliseconds) noexcept;
         void Resize(std::uint32_t width, std::uint32_t height);
         void SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected) noexcept;
         void SetEditorView(const RenderCamera* camera) noexcept;
         void SetSceneWorld(const Ant::Scene::World* world) noexcept;
+        void BeginStreamedTextureWarmup();
+        [[nodiscard]] bool WarmStreamedTextures(
+            std::span<const Ant::SharedPtr<const Ant::Asset::TextureAsset>> textures);
+        void MarkStreamedTexturesPublished(
+            std::span<const Ant::SharedPtr<const Ant::Asset::TextureAsset>> textures) noexcept;
+        [[nodiscard]] bool WarmStreamedMeshes(
+            std::span<const Ant::SharedPtr<const Ant::Asset::StaticMeshAsset>> meshes);
+        void MarkStreamedMeshesPublished(
+            std::span<const Ant::SharedPtr<const Ant::Asset::StaticMeshAsset>> meshes) noexcept;
+        void EndStreamedMeshWarmup() noexcept;
+        [[nodiscard]] bool SupportsAsyncRegionPipelinePrecache() const noexcept;
+        [[nodiscard]] bool WarmStreamedPipelines(std::uint64_t ticket, const Ant::Asset::ScenePipelineInputs&);
+        [[nodiscard]] Ant::Status ReloadProjectShaders();
         void SetSceneLighting(const SceneLightingOptions& options);
+        void UpdateOverlay(std::uint32_t width, std::uint32_t height, std::uint64_t revision,
+                           std::span<const std::byte> bgra);
+        void SetWorldTimeSeconds(double seconds) noexcept { m_WorldTimeSeconds = seconds; }
+        [[nodiscard]] VirtualRenderingStats GetVirtualRenderingStats() const;
         [[nodiscard]] std::vector<Ant::RHI::GpuFrameTiming> FlushGpuTimings();
         [[nodiscard]] const SceneRenderStats* GetLastSceneRenderStats() const noexcept;
+        [[nodiscard]] const SceneSyncStats* GetLastSceneSyncStats() const noexcept;
         [[nodiscard]] Ant::RHI::VideoMemoryUsage QueryVideoMemoryUsage() const noexcept;
         [[nodiscard]] bool SupportsShaderModel6() const noexcept;
         [[nodiscard]] bool SupportsHdrPostProcess() const noexcept;
@@ -222,8 +275,11 @@ namespace Ant::Render
         [[nodiscard]] Ant::Status Shutdown();
 
         [[nodiscard]] const std::string& GetAdapterName() const noexcept;
+        [[nodiscard]] const std::string& GetInitializationError() const noexcept { return m_InitializationError; }
         [[nodiscard]] std::string GetDriverVersion() const;
         [[nodiscard]] const std::string& GetLastFrameReport() const noexcept { return m_LastFrameReport; }
+        // Borrowed until the next RenderFrame or Shutdown. Empty until a viewport frame finishes successfully.
+        [[nodiscard]] EditorViewportCaptureSource GetLastEditorViewportCaptureSource() const noexcept;
         [[nodiscard]] std::uint64_t GetCompletedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
@@ -236,22 +292,42 @@ namespace Ant::Render
         void ResetEditorViewportTexture();
         void DeclareDemoMeshInputs(Ant::Render::RenderGraphBuilder& graph, Ant::Render::RenderGraphRasterPassDesc& pass) const;
         void DrawSceneContentForCurrentPass(Ant::RHI::IRHIGraphicsEncoder& encoder);
+        void LoadProjectShaderPipelines(const std::filesystem::path& shaderDirectory);
+        void AddProjectRasterPasses(RenderGraphBuilder& graph, RenderGraphTextureHandle color,
+            RenderGraphSwapChainHandle swapChain) const;
 
         FirstLightRendererDesc m_Desc;
         std::optional<RenderCamera> m_EditorView;
         Ant::UniquePtr<Ant::RHI::IRHIDevice> m_Device;
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> m_SwapChain;
         Ant::UniquePtr<Ant::RHI::IRHICommandList> m_CommandList;
+        Ant::UniquePtr<RHI::IRHIPipeline> m_OverlayPipeline;
+        Ant::UniquePtr<RHI::IRHITexture> m_OverlayTexture;
+        std::uint64_t m_OverlayRevision = 0;
         Ant::UniquePtr<Ant::RHI::IRHITexture> m_EditorViewportTexture;
         Ant::UniquePtr<Ant::Render::SceneRenderer> m_SceneRenderer;
         Ant::UniquePtr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
+        struct ProjectRasterPipeline
+        {
+            std::string m_Name;
+            Ant::UniquePtr<RHI::IRHIPipeline> m_Pipeline;
+        };
+        std::vector<ProjectRasterPipeline> m_ProjectRasterPipelines;
+        std::uint64_t m_ProjectShaderManifestHash = 0;
+        RenderGraphTransientPool m_TransientPool{RenderGraphTransientPool::DefaultBudgetBytes,
+            RenderGraphTransientPool::DefaultEntryLimit, RenderGraphTransientMode::Committed,
+            RenderGraphTransientBudgetPolicy::OrderedAttachments};
         Ant::Render::RenderFrame m_RenderFrame;
         FirstLightRenderSurfaceState m_RenderSurface;
         std::string m_AdapterName;
+        std::string m_InitializationError;
         std::string m_LastFrameReport;
+        std::string m_LastEditorViewportFrameReport;
+        std::uint64_t m_LastEditorViewportFrame = 0;
         std::uint32_t m_EditorViewportTextureWidth = 0;
         std::uint32_t m_EditorViewportTextureHeight = 0;
         std::uint32_t m_WindowWidth = 0;
+        double m_WorldTimeSeconds = 0;
         std::uint32_t m_WindowHeight = 0;
         bool m_bInitialized = false;
         bool m_bSceneDrawnThisFrame = false;

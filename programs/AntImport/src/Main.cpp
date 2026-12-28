@@ -12,8 +12,11 @@
 namespace
 {
     constexpr std::string_view Usage =
-        "AntImport --source <asset.gltf|asset.glb|image.png> --destination <directory> "
-        "--asset-prefix <asset://Root/directory> [--map <mapping.json>] [--linear]";
+        "AntImport --source <asset.gltf|asset.glb|image.png|image.jpg> --destination <directory> "
+        "--asset-prefix <asset://Root/directory> [--map <mapping.json>] "
+        "[--identity-seed <seed.json>] [--linear]";
+
+    constexpr std::string_view IdentitySeedPrefix = "--identity-seed=";
 
 #if defined(_WIN32)
     std::string Utf8(const wchar_t* argument)
@@ -83,6 +86,16 @@ namespace
                 else if (flag == "--map" && request.m_MappingFile.empty())
                 {
                     request.m_MappingFile = value();
+                }
+                else if (flag == "--identity-seed" && request.m_IdentitySeedFile.empty())
+                {
+                    request.m_IdentitySeedFile = value();
+                }
+                else if (flag.starts_with(IdentitySeedPrefix) && request.m_IdentitySeedFile.empty())
+                {
+                    if (flag.size() == IdentitySeedPrefix.size())
+                        throw std::invalid_argument("Missing value for --identity-seed.");
+                    request.m_IdentitySeedFile = argv[index] + IdentitySeedPrefix.size();
                 }
                 else
                 {

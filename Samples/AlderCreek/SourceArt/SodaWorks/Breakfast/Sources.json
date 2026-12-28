@@ -1,0 +1,47 @@
+{
+  "provider": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assets": {
+    "carrot_cake": {
+      "name": "Carrot Cake",
+      "authors": {
+        "Greg Zaal": "photography",
+        "James Ray Cock": "processing"
+      },
+      "url": "https://polyhaven.com/a/carrot_cake",
+      "files": {
+        "mesh": {
+          "file": "carrot_cake_1k.gltf",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/carrot_cake/carrot_cake_1k.gltf",
+          "sha256": "b0a743a0283bb2aea67d6d88bfb92b0afc5a2b5199f48ca4b9240330a28a87f6",
+          "bytes": 2682
+        },
+        "textures/carrot_cake_nor_gl_1k.jpg": {
+          "file": "carrot_cake_nor_gl_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_nor_gl_1k.jpg",
+          "sha256": "f85528c98f07a3270f0eccabca5ebc0e3b74e7d02e1d2d262d270baaf1888c80",
+          "bytes": 1212755
+        },
+        "textures/carrot_cake_diff_1k.jpg": {
+          "file": "carrot_cake_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_diff_1k.jpg",
+          "sha256": "1a1b7d88eb89f7243e605760fcbb53c6aa3d1e19d3b28049bb7b8e43158ca667",
+          "bytes": 731484
+        },
+        "carrot_cake.bin": {
+          "file": "carrot_cake.bin",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/carrot_cake/carrot_cake.bin",
+          "sha256": "4390df681a8e7d1c1ec8640addb94e422073ccb88d0b1e73971e13cd48bb12cb",
+          "bytes": 377492
+        },
+        "textures/carrot_cake_arm_1k.jpg": {
+          "file": "carrot_cake_arm_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/carrot_cake/carrot_cake_arm_1k.jpg",
+          "sha256": "26405096b38d90dca735cf4e0f2ee39a337100a887e3d819804d19e86c92e7f7",
+          "bytes": 1038430
+        }
+      }
+    }
+  }
+}

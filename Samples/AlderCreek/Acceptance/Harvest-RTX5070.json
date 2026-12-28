@@ -1,0 +1,3820 @@
+{
+  "date": "2026-12-15",
+  "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+  "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+  "previousStage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+  "packages": {
+    "Stage": {
+      "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+      "assets": 1062,
+      "files": 1236,
+      "mode": "use-asset-tags",
+      "bytes": 5135615763,
+      "shader": "d16701022c39690a78cc62f0ade149e03990bb242eda13c644b8fcc10995d178"
+    },
+    "PortableStage": {
+      "manifest": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856",
+      "assets": 1062,
+      "files": 1428,
+      "mode": "use-asset-tags",
+      "bytes": 5216130108,
+      "shader": "d16701022c39690a78cc62f0ade149e03990bb242eda13c644b8fcc10995d178"
+    },
+    "ReferenceStage": {
+      "manifest": "2d95806f0ab7eebe0661ad14b17e29929959b077a8519b393c53f4e49fa3da23",
+      "assets": 1062,
+      "files": 1084,
+      "mode": "full-resident",
+      "bytes": 4806013174,
+      "shader": "d16701022c39690a78cc62f0ade149e03990bb242eda13c644b8fcc10995d178"
+    }
+  },
+  "tests": {
+    "Debug": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "d5f49f6d52333085223c9c7f45995fd60b5c72f5b55f0cc120fc90fe8527d45c",
+      "buildLog": "248109667c10892dc640377439b72e3debea04dd2d0af38209fb41ce21ba8d0a"
+    },
+    "Optimized": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "e59700e57b9970f90b327bba2c32e2dfba552e2b9a7a51f73d1a65a10efa0690",
+      "buildLog": "ab06b1eebef7eca7f22c1c4023b20f8706b85ae72384ba1241ad1c7ecaf63bcd"
+    }
+  },
+  "density": {
+    "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+    "sourceLibraryTriangles": 15371943,
+    "usedUniqueTriangles": 15367363,
+    "placedTriangles": 296221267,
+    "placedVirtualTriangles": 292629230,
+    "uniqueMeshes": 390,
+    "placements": 631,
+    "virtualTextures": 51,
+    "placedByScene": {
+      "asset://Game/Scenes/CinemaQuarter.antscene": 632834,
+      "asset://Game/Scenes/Startup.antscene": 294222912,
+      "asset://Game/Scenes/DinerInterior.antscene": 687760,
+      "asset://Game/Scenes/CedarHeights.antscene": 677761
+    },
+    "newVirtualAssets": {
+      "alder.pavement.macadam": {
+        "instances": 50,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.broomfinish": {
+        "instances": 64,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.chipseal": {
+        "instances": 42,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.roadmend": {
+        "instances": 4,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.terrazzo": {
+        "instances": 39,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.sierrafired": {
+        "instances": 36,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "street.auto.butter": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277846,
+        "clusters": 4436,
+        "groups": 238,
+        "pages": 11931,
+        "payloadBytes": 56553768
+      },
+      "street.auto.delivery": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 255862,
+        "clusters": 4076,
+        "groups": 208,
+        "pages": 10860,
+        "payloadBytes": 51619152
+      },
+      "street.auto.harbor": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 256132,
+        "clusters": 4076,
+        "groups": 206,
+        "pages": 10902,
+        "payloadBytes": 51908712
+      },
+      "street.auto.merlot": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277232,
+        "clusters": 4436,
+        "groups": 240,
+        "pages": 11973,
+        "payloadBytes": 56576304
+      },
+      "street.auto.pear": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277780,
+        "clusters": 4436,
+        "groups": 237,
+        "pages": 11932,
+        "payloadBytes": 56276208
+      }
+    }
+  },
+  "assetVerification": {
+    "Hillside": {
+      "idsAndFilesVerified": 167,
+      "glb": "0126fb533febe32fe2d40f4f1c5b1fa92a698618a0d663b3203687b425200af6"
+    },
+    "Nora": {
+      "idsAndFilesVerified": 49,
+      "glb": "12db2197723e1f5d630a03bbcce7df8b80064b0de5ca5fd9b0f571fe5d0d06f1"
+    },
+    "June": {
+      "idsAndFilesVerified": 44,
+      "glb": "c26d3cde68be48bf22cdd6e0a2843dea88bd3bca4d5f0e76e9f8ade867f62088"
+    },
+    "Tess": {
+      "idsAndFilesVerified": 34,
+      "glb": "3995b4f6dc94fd4160ee56dc97bdec255fae8cd8e42bc59617af0033c2a75739"
+    },
+    "Harvest": {
+      "idsAndFilesVerified": 69,
+      "glb": "afeda0560d796e086430a6357d0e56e24e18c7a274029ca8a9ce07590e00528d"
+    }
+  },
+  "street": {
+    "manifestSHA256": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+    "layout": {
+      "surveySHA256": "57badd6bba7f992f207e3fcfa4c108ffc53e8c39c81cb3bd855fd500ec5658b9",
+      "colliders": 214,
+      "lamps": 15
+    },
+    "contacts": {
+      "parked-car": {
+        "feet": [
+          -5.250987858037984,
+          0.44,
+          -0.12514807184467988
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "fruit-stand": {
+        "feet": [
+          -0.884,
+          3.4174901254905885,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "bakery": {
+        "feet": [
+          -0.251,
+          1.44,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      }
+    },
+    "wheelClearanceMm": {
+      "pear": [
+        -1.919,
+        -1.5986,
+        -1.5421,
+        -1.2772
+      ],
+      "delivery": [
+        -1.5171,
+        -1.8814,
+        -1.6092,
+        -1.4731
+      ],
+      "butter": [
+        -1.7475,
+        -1.7165,
+        -1.5477,
+        -1.5404
+      ],
+      "harbor": [
+        -1.7176,
+        -1.5374,
+        -1.6668,
+        -1.4963
+      ],
+      "merlot": [
+        -1.7838,
+        -1.5025,
+        -1.5493,
+        -1.5527
+      ]
+    }
+  },
+  "nullRoutes": {
+    "waypoints": 59,
+    "restored": [
+      44.98097550577781,
+      39.99983389906412,
+      5.441
+    ],
+    "probes": [
+      "field",
+      "south",
+      "north",
+      "min-x",
+      "max-x",
+      "min-y",
+      "max-y"
+    ]
+  },
+  "coldStarts": {
+    "refined": {
+      "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+      "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": 79,
+      "cleanTailSamples": 562,
+      "final": {
+        "frame": 1200,
+        "feedback": 1198,
+        "vgFallback": 0,
+        "vtMissing": 0,
+        "vgPages": 11385,
+        "vtPages": 7949,
+        "virtualTriangles": 4832522,
+        "ordinaryTriangles": 979245,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 2745810944
+      },
+      "peakLocalBytes": 2745876480,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "c172619dfd36931bd93a470130ee124ccf01c2edd71001dfb73ea26f1a02f26c"
+        },
+        {
+          "frame": 60,
+          "sha256": "1687fcf5f94bc2fddc8f76c364ba8580762854e86e181275af2e4c9c58a71235"
+        },
+        {
+          "frame": 120,
+          "sha256": "719d2c9feae41e20174ba8d95594042624a5f333f2e6dde5f7c8300667f054a9"
+        },
+        {
+          "frame": 240,
+          "sha256": "8b9410959fb5e56658057069d89325ff0ea34c97b057b5d59bf1164ac62e8068"
+        },
+        {
+          "frame": 480,
+          "sha256": "29fb5c69396616d44da88e69198f2ba3866b736e1e534c2e08564e757e0d6e7e"
+        },
+        {
+          "frame": 720,
+          "sha256": "8a06489ffe2ae68577a7e1ca0bc6f830984dc6740214a164feefe99ab1389024"
+        },
+        {
+          "frame": 960,
+          "sha256": "2716ab7581e4e0a9bc40387cae088b516f45ba4cc44d7f8536010aede84e29fa"
+        },
+        {
+          "frame": 1200,
+          "sha256": "0dab93d4d1466899a2030a8eb1147d9d7e6d2423def5ec7af6661f2cb2d65161"
+        }
+      ]
+    },
+    "previous": {
+      "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+      "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": 415,
+      "cleanTailSamples": 226,
+      "final": {
+        "frame": 1200,
+        "feedback": 1197,
+        "vgFallback": 0,
+        "vtMissing": 0,
+        "vgPages": 10968,
+        "vtPages": 9075,
+        "virtualTriangles": 4832522,
+        "ordinaryTriangles": 767000,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 2746191872
+      },
+      "peakLocalBytes": 2746191872,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "668c0f1294b830eab91a720521ace029b052a6d0ed3fabc08bd47322744ac457"
+        },
+        {
+          "frame": 60,
+          "sha256": "912c1e7d50d79e5f6e84c9c25ea1ea429f75928141a026cf43fef61873981dbb"
+        },
+        {
+          "frame": 120,
+          "sha256": "ebc288325bfcd368b2076d101d59c92ddce22f0f528ff77c93d81ca37dbb8836"
+        },
+        {
+          "frame": 240,
+          "sha256": "d8c061b697cb4d2959ba46902a50a4ff0436a0f519ff4298bd537b183d485e6f"
+        },
+        {
+          "frame": 480,
+          "sha256": "1b06b4f0f8016f52a4015c39ca4f10f17fc3eb5cce50e69a2eff47223cd28f2e"
+        },
+        {
+          "frame": 720,
+          "sha256": "1ce4a4133ac4015681c7b5eb85855d42a2cc513e318116bb33c8e60b58dfee1a"
+        },
+        {
+          "frame": 960,
+          "sha256": "4bc7f67830e6004f5053fedabe318afdf78c44de2b7fbc33c353b7cc08b93780"
+        },
+        {
+          "frame": 1200,
+          "sha256": "8899ab8181c58fed735594bd90a3964c8a314415965fd3ead01b6d46b3f17e2d"
+        }
+      ]
+    }
+  },
+  "harvest": {
+    "fixtureMeshesByScene": {
+      "CinemaQuarter": 4,
+      "Startup": 24,
+      "DinerInterior": 6,
+      "CedarHeights": 7
+    },
+    "lightsByScene": {
+      "CinemaQuarter": 3,
+      "Startup": 33,
+      "DinerInterior": 6,
+      "CedarHeights": 8
+    },
+    "crateColliders": 6,
+    "hillsideVirtualMaps": 6,
+    "characters": {
+      "Nora": {
+        "clips": [
+          "Idle",
+          "ServeTray",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 280522,
+        "glbSHA256": "12db2197723e1f5d630a03bbcce7df8b80064b0de5ca5fd9b0f571fe5d0d06f1"
+      },
+      "June": {
+        "clips": [
+          "FramePhotograph",
+          "Idle",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 217592,
+        "glbSHA256": "c26d3cde68be48bf22cdd6e0a2843dea88bd3bca4d5f0e76e9f8ade867f62088"
+      },
+      "Tess": {
+        "clips": [
+          "Idle",
+          "WalkInPlace",
+          "Welcome"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 235950,
+        "glbSHA256": "3995b4f6dc94fd4160ee56dc97bdec255fae8cd8e42bc59617af0033c2a75739"
+      }
+    }
+  },
+  "rigs": {
+    "Nora": {
+      "assetId": "alder-creek.people.nora.resident",
+      "glbSha256": "12db2197723e1f5d630a03bbcce7df8b80064b0de5ca5fd9b0f571fe5d0d06f1",
+      "blendSha256": "bb2c490e6aa8ac5837796e6abb8945f8949149cbc9582165d5104ac0a5c1e910",
+      "vertices": 178952,
+      "triangles": 280522,
+      "materials": 32,
+      "faceWeights": {
+        "gaze_r": 1081,
+        "gaze_l": 1081,
+        "blink_l": 804,
+        "blink_r": 805
+      },
+      "textures": 16,
+      "joints": 57,
+      "jointsIncludingAncestors": 58,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 19,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "ServeTray": {
+          "seconds": 2.0,
+          "animatedNodes": 19,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 18,
+          "facialControls": [
+            "gaze_l",
+            "gaze_r"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.55782,
+        0.0,
+        -0.10035
+      ],
+      "boundsMax": [
+        0.51178,
+        1.77233,
+        0.48234
+      ]
+    },
+    "June": {
+      "assetId": "alder-creek.people.june.resident",
+      "glbSha256": "c26d3cde68be48bf22cdd6e0a2843dea88bd3bca4d5f0e76e9f8ade867f62088",
+      "blendSha256": "bc2f91dc2197203e7e5c5154d3c2ef8a8c9b7c4b40a1b9ddc46b3c2a00634f2d",
+      "vertices": 131583,
+      "triangles": 217592,
+      "materials": 28,
+      "faceWeights": {
+        "gaze_r": 1081,
+        "gaze_l": 1081,
+        "blink_l": 804,
+        "blink_r": 804
+      },
+      "textures": 15,
+      "joints": 57,
+      "jointsIncludingAncestors": 58,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "FramePhotograph": {
+          "seconds": 2.0,
+          "animatedNodes": 19,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 19,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 18,
+          "facialControls": [
+            "gaze_l",
+            "gaze_r"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.5305,
+        0.0,
+        -0.10552
+      ],
+      "boundsMax": [
+        0.49649,
+        1.66473,
+        0.33364
+      ]
+    },
+    "Tess": {
+      "assetId": "alder-creek.people.tess.resident",
+      "glbSha256": "3995b4f6dc94fd4160ee56dc97bdec255fae8cd8e42bc59617af0033c2a75739",
+      "blendSha256": "c9f984e9bdb73aedcdf60b4f6dd0e1908d2990f8c39efe6e46cb3674d47bcf10",
+      "vertices": 139841,
+      "triangles": 235950,
+      "materials": 22,
+      "faceWeights": {
+        "gaze_r": 1081,
+        "gaze_l": 1081,
+        "blink_l": 723,
+        "blink_r": 723
+      },
+      "textures": 11,
+      "joints": 57,
+      "jointsIncludingAncestors": 58,
+      "maxWeights": 4,
+      "maskMaterials": [
+        "Eyebrows fibers",
+        "Eyelashes fibers",
+        "Layered hair cards"
+      ],
+      "clips": {
+        "Idle": {
+          "seconds": 2.0,
+          "animatedNodes": 19,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "WalkInPlace": {
+          "seconds": 1.2,
+          "animatedNodes": 18,
+          "facialControls": [
+            "gaze_l",
+            "gaze_r"
+          ]
+        },
+        "Welcome": {
+          "seconds": 2.0,
+          "animatedNodes": 34,
+          "facialControls": [
+            "blink_l",
+            "blink_r",
+            "gaze_l",
+            "gaze_r"
+          ]
+        }
+      },
+      "boundsMin": [
+        -0.53709,
+        0.0,
+        -0.11213
+      ],
+      "boundsMax": [
+        0.53709,
+        1.79046,
+        0.3368
+      ]
+    }
+  },
+  "previousPortable": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013",
+  "reflections": {
+    "previous": "8cc20d720ec2db59f540671b78c14d02fc1ef97f5c09fffd0adab5239ff34857",
+    "new": "17cb7302a6b098318c1ce52e83d72660d32c4a9844b539bc68f75996298f1f43",
+    "mips": [
+      [
+        2048,
+        3072
+      ],
+      [
+        1024,
+        1536
+      ],
+      [
+        512,
+        768
+      ],
+      [
+        256,
+        384
+      ],
+      [
+        128,
+        192
+      ],
+      [
+        64,
+        96
+      ],
+      [
+        32,
+        48
+      ],
+      [
+        16,
+        24
+      ]
+    ],
+    "afternoon": {
+      "manifest": "80c96a1acf1c7bfe8bdefe797c79006eaef7e747772aaa4cbbf5e26bf6d56c8f",
+      "position": [
+        -6.32,
+        0.44,
+        1.41
+      ],
+      "frames": [
+        "8cee1d7b31ccaee1e3f606e73b41a0a02508ca19e9935cb4983526b34f4494d0",
+        "6b2a4ff7307ddab2d2ec8b9a108785b999ebb5d79b7f257d3f026a6e812fb3e8",
+        "598c6c242487c8300c4c958b43847023fd1e0b5b1f242d059504e2bd7bf5926e",
+        "e5d96e1cc15be41d9887db32b7f38444fadbc4f8eb1dfde2c0f8d5af1a6beb0f",
+        "936796187f88978f7fe486937c4a1a50425e67784231ae41caca982d91b5dcb8",
+        "c4a3c24e7e9b54cf0576b950377fdb291257ddfcf030ccadccd96dc4d55dc475"
+      ]
+    },
+    "blue-hour": {
+      "manifest": "80c96a1acf1c7bfe8bdefe797c79006eaef7e747772aaa4cbbf5e26bf6d56c8f",
+      "position": [
+        -6.32,
+        0.44,
+        1.41
+      ],
+      "frames": [
+        "c25a253a262c6a2442c4bc15a3bb8dad613b1c3d221bc5aa5a687dfd6cabf4cb",
+        "2c81f2957a9032334671ba5ecfb740cd02f2c718c1a51de1577fe265722c038c",
+        "9822ecb019eb9c3f505ea2ee04cc0f911d2d35996abd599e7a7adbf42e6cf388",
+        "b29f9372c7ca4b1ef9c2bb9baaaab5421831ddf18bf95660e4f6d7e0dfb50b01",
+        "a19a309847ee2a4e244016a4c58e89baabb61b82689362b82acf3b2c4f84cb7d",
+        "cca58f4fb615f24a460bc60f7b28d420c765fee09190f3d24b7f6a6caa14e85a"
+      ]
+    }
+  },
+  "archive": {
+    "sha256": "9aec057313d2449e7e48580696444fb6d3716a84bad9d29ff8ba8eec760b46bc",
+    "bytes": 1465597951,
+    "stage": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856",
+    "executable": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+    "verifiedExtractedFiles": 1428,
+    "inventorySHA256": "63414dfcbf537946932b9e913be002f7018ce784da1cb0ee66d569ebaa7ecbe8",
+    "file": "out/m28-m35/town/AlderCreek-Win64-acf242a7b3e9.zip"
+  },
+  "captures": {
+    "refined": {
+      "town": {
+        "traceSHA256": "610aa5b7b6683476f07d9999260d9b9c76b6b77044554f052fa3ffa7e83fbdd5",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 768,
+        "activeLights": [
+          36,
+          41,
+          42,
+          50
+        ],
+        "feedbackSamples": 766,
+        "peakSelectedVGTriangles": 4455794,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 7773,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3757,
+        "poseUpdateSamples": 751,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+        "shots": 26,
+        "geometryFallbackClusters": {
+          "mean": 370.41122715404697,
+          "peak": 7606,
+          "samplesAtZero": 677
+        },
+        "textureMissingPages": {
+          "mean": 75.43603133159269,
+          "peak": 3772,
+          "samplesAtZero": 601
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1450946.582245431,
+          "peak": 4455794,
+          "samplesAtZero": 8
+        }
+      },
+      "evening": {
+        "traceSHA256": "723b5ed036984bdfebfec3c9dcc73c86ff28bea0bc75da927eabf3295b33a017",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 660,
+        "activeLights": [
+          36,
+          41,
+          42,
+          50
+        ],
+        "feedbackSamples": 658,
+        "peakSelectedVGTriangles": 4455794,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 5238,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3757,
+        "poseUpdateSamples": 598,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+        "shots": 10,
+        "geometryFallbackClusters": {
+          "mean": 253.01215805471125,
+          "peak": 7853,
+          "samplesAtZero": 583
+        },
+        "textureMissingPages": {
+          "mean": 81.06686930091185,
+          "peak": 2508,
+          "samplesAtZero": 472
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1761241.5957446808,
+          "peak": 4455794,
+          "samplesAtZero": 10
+        }
+      },
+      "actors-afternoon": {
+        "traceSHA256": "ab151f52c613306f1d55a92c90c5df3f6c629174e6b234e632ad10b587c3327f",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 710,
+        "activeLights": [
+          42,
+          50
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4253132,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 15058,
+        "peakReusedShadowPages": 250,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1894,
+        "poseUpdateSamples": 709,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "shots": 6,
+        "geometryFallbackClusters": {
+          "mean": 93.59238363892807,
+          "peak": 10855,
+          "samplesAtZero": 593
+        },
+        "textureMissingPages": {
+          "mean": 14.746121297602256,
+          "peak": 1125,
+          "samplesAtZero": 627
+        },
+        "geometrySelectedTriangles": {
+          "mean": 397630.18335684063,
+          "peak": 4253132,
+          "samplesAtZero": 25
+        }
+      },
+      "actors-blue-hour": {
+        "traceSHA256": "20184dd11536f793d3f9201f81eee25214f57c64bd05fe1ed5c4c991d5e93333",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 710,
+        "activeLights": [
+          42,
+          50
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4251198,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 15069,
+        "peakReusedShadowPages": 252,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1965,
+        "poseUpdateSamples": 709,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "shots": 6,
+        "geometryFallbackClusters": {
+          "mean": 87.19887165021157,
+          "peak": 9252,
+          "samplesAtZero": 593
+        },
+        "textureMissingPages": {
+          "mean": 14.675599435825106,
+          "peak": 1125,
+          "samplesAtZero": 627
+        },
+        "geometrySelectedTriangles": {
+          "mean": 397816.9167842031,
+          "peak": 4251198,
+          "samplesAtZero": 25
+        }
+      }
+    },
+    "previous": {
+      "town": {
+        "traceSHA256": "5a01fc01a98b1fa2e46a3bc1c423ccff84a861193eb847d9814fdf8a144895d6",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 768,
+        "activeLights": [
+          23,
+          26,
+          32
+        ],
+        "feedbackSamples": 766,
+        "peakSelectedVGTriangles": 4455794,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 6699,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3757,
+        "poseUpdateSamples": 552,
+        "peakPoseUploadBytes": 5288288,
+        "peakMovingTraceTriangles": 72484,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+        "shots": 26,
+        "geometryFallbackClusters": {
+          "mean": 2410.881201044386,
+          "peak": 12439,
+          "samplesAtZero": 410
+        },
+        "textureMissingPages": {
+          "mean": 301.9895561357702,
+          "peak": 5032,
+          "samplesAtZero": 457
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1398779.3080939949,
+          "peak": 4455794,
+          "samplesAtZero": 8
+        }
+      },
+      "evening": {
+        "traceSHA256": "732a67c41d0010408390f7e3c7510357220ef0ab845771f3d6e539be8fcabc24",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 660,
+        "activeLights": [
+          23,
+          26,
+          32
+        ],
+        "feedbackSamples": 658,
+        "peakSelectedVGTriangles": 4441910,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 5637,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3757,
+        "poseUpdateSamples": 450,
+        "peakPoseUploadBytes": 5288288,
+        "peakMovingTraceTriangles": 72484,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+        "shots": 10,
+        "geometryFallbackClusters": {
+          "mean": 2050.1428571428573,
+          "peak": 12699,
+          "samplesAtZero": 227
+        },
+        "textureMissingPages": {
+          "mean": 328.5866261398176,
+          "peak": 3031,
+          "samplesAtZero": 355
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1708070.9483282676,
+          "peak": 4441910,
+          "samplesAtZero": 10
+        }
+      },
+      "actors-afternoon": {
+        "traceSHA256": "620234e231b788efca31f7b92a96464395ceabc0707377410953c5883853e663",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 710,
+        "activeLights": [
+          32
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4111936,
+        "peakResidentVGPages": 17641,
+        "peakResidentVTPages": 10259,
+        "peakReusedShadowPages": 250,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1853,
+        "poseUpdateSamples": 510,
+        "peakPoseUploadBytes": 5288288,
+        "peakMovingTraceTriangles": 72484,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "shots": 6,
+        "geometryFallbackClusters": {
+          "mean": 488.7306064880113,
+          "peak": 13127,
+          "samplesAtZero": 538
+        },
+        "textureMissingPages": {
+          "mean": 76.80677009873061,
+          "peak": 2488,
+          "samplesAtZero": 562
+        },
+        "geometrySelectedTriangles": {
+          "mean": 377647.74330042314,
+          "peak": 4111936,
+          "samplesAtZero": 25
+        }
+      },
+      "actors-blue-hour": {
+        "traceSHA256": "350211be39726463d707e80393107c8f5e01174035c7431c2c03f52a80102378",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 710,
+        "activeLights": [
+          32
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4180010,
+        "peakResidentVGPages": 18488,
+        "peakResidentVTPages": 10301,
+        "peakReusedShadowPages": 252,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1941,
+        "poseUpdateSamples": 510,
+        "peakPoseUploadBytes": 5288288,
+        "peakMovingTraceTriangles": 72484,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "shots": 6,
+        "geometryFallbackClusters": {
+          "mean": 479.20733427362484,
+          "peak": 13885,
+          "samplesAtZero": 536
+        },
+        "textureMissingPages": {
+          "mean": 79.36671368124118,
+          "peak": 2489,
+          "samplesAtZero": 560
+        },
+        "geometrySelectedTriangles": {
+          "mean": 378006.49929478136,
+          "peak": 4180010,
+          "samplesAtZero": 25
+        }
+      }
+    }
+  },
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "stills": {
+    "town-hilltop": {
+      "name": "住宅区",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2640,
+      "before": {
+        "file": "town-hilltop-before.png",
+        "native": "4f1d7bf4a788f13de067390c2dc1fe3a35871577ebcf82f617d3cb487238e216",
+        "png": "76b5a25b4c3f5c006041fa00841e46b61c2aa3be1cf5964308c95b373260b0a9"
+      },
+      "after": {
+        "file": "town-hilltop-after.png",
+        "native": "6f9afd96b60e1a56fd00607d1d545b8b7078a59cb52114c0a451b75f0b5f210c",
+        "png": "b5dba05197882e29d28b46ee707d375f50e8e7df34949b6f2814ca032c128f63"
+      }
+    },
+    "town-arrival": {
+      "name": "影院门口",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 120,
+      "before": {
+        "file": "town-arrival-before.png",
+        "native": "1c48b70d73a74fd34766e53c4c6a4456b7aef8e020d7a0a27217056287fa6ab8",
+        "png": "9e306c2c985c06ebd4d27fa99707635d8383bb3e1e5ab8f3ae8903d8fee431b7"
+      },
+      "after": {
+        "file": "town-arrival-after.png",
+        "native": "f5e1c4e90e0b394d6d91324550ef12e279db57022f7fe3cc694da1e25066c27e",
+        "png": "de8efdfaa16586430732be72d5ef009799222e09f0a4083a5e5a8ecdadf10fb1"
+      }
+    },
+    "town-valley": {
+      "name": "货站",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1200,
+      "before": {
+        "file": "town-valley-before.png",
+        "native": "943e3d6be27deb250e2be5aa557fa0691d143095de29228f2cdd3240677a76a4",
+        "png": "68addbd73888b87cbf89ab8b459276149342de32606db731aa3141a19b597edb"
+      },
+      "after": {
+        "file": "town-valley-after.png",
+        "native": "2a9568f22055a7a0486f2f73547420127f616e949da9dad622c42f9c97f863a8",
+        "png": "d7a47f1be302c9b7c31009fe55949adbd7bcb87078bd8081843190d72408c12b"
+      }
+    },
+    "town-deliverylane": {
+      "name": "装卸巷",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1320,
+      "before": {
+        "file": "town-deliverylane-before.png",
+        "native": "3601e406d1902bc1ecbd65aa4d094a97b42488a23b4a7ea76f643d78a62a78f6",
+        "png": "cb348ed7e0c42673b69e1c92915dad5f1c2e040fc5e015f40b546efcb4601fcf"
+      },
+      "after": {
+        "file": "town-deliverylane-after.png",
+        "native": "0fd13d069f9f9d134cab220f051989e924ffa9ccf5e171f0e6a3d6ae98398077",
+        "png": "8d5b92b8b56194b8dd86d6338a707e15d8f4a9d1ac95447c8eee412ddf43d216"
+      }
+    },
+    "town-print": {
+      "name": "印刷店",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1080,
+      "before": {
+        "file": "town-print-before.png",
+        "native": "b124d148760f1e04782b3317a96312299f5be883d2cbc43b6d26ce5b9b8e52ec",
+        "png": "2fb498dede712c4e04aa0fb1b83c6edd3f294d0ae6420cb6c7593f4871601c85"
+      },
+      "after": {
+        "file": "town-print-after.png",
+        "native": "ff6982fc328899c4358ec2aeaf542bf310f48a8ca98e66e32215a58b281d2565",
+        "png": "bec3c8cdae00c36da84b5e38b56145423bc77bf24c28496412e4302d0a8c7cb6"
+      }
+    },
+    "town-tables": {
+      "name": "红色卡座",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1800,
+      "before": {
+        "file": "town-tables-before.png",
+        "native": "454e1cf7a6bb7076656cefb7fce8ffc39e854ec446a563320b8f70836487b6b1",
+        "png": "27d8b56415772d4114306d69cb7f7ee793516a5eff4b1b18cddac60fb177cfe2"
+      },
+      "after": {
+        "file": "town-tables-after.png",
+        "native": "fc42dc96df305d014ab6cf6e0786c807602526e59aabd4014db38b85f190e813",
+        "png": "c4e79eec2413f5b2cdd7593cdfd1ca137b34836f4d080d81727cbb66df7c2152"
+      }
+    },
+    "town-lobby": {
+      "name": "售票处",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 3000,
+      "before": {
+        "file": "town-lobby-before.png",
+        "native": "ba3a218332cbc0151c5e64286bd3b16d49261713dc3c1340f6a77b6a97a84577",
+        "png": "21b097f86f85a1aa2d444f5ce85dd9655ab0b6bedd1fd41ac18cb409aae17c28"
+      },
+      "after": {
+        "file": "town-lobby-after.png",
+        "native": "bc1328538aa7f0ad295fa5051e9faa2325d60868ae90c483b22088b9803a02de",
+        "png": "4819c6015e24cf0501c37c5c42c9108318e214d29a406ca228efbd9fe844a756"
+      }
+    },
+    "town-square": {
+      "name": "烘焙坊",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 360,
+      "before": {
+        "file": "town-square-before.png",
+        "native": "5e57d536198ed8eb32f1325dc911ac720468bfeee9ce86436590a19e09899de9",
+        "png": "3bc474904700100f2ea4ded729ebf2f60da043d9a825bd2d90b6ab3ad05b2bc1"
+      },
+      "after": {
+        "file": "town-square-after.png",
+        "native": "6496659ef492a628247d6aa0d22806b7577d669d043ca828b7e792bb003150c3",
+        "png": "b634f1f3aa75fcd52c6b813b95e6c509cc95774f5c401e22ebaa110adc915cb8"
+      }
+    },
+    "town-garden": {
+      "name": "前院",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2160,
+      "before": {
+        "file": "town-garden-before.png",
+        "native": "a1750f08f32b267393e1a54f176b0f9f25a5a6277827cd3d36b4ce9c109c34cd",
+        "png": "2f0ef6c0d5365e1fe190e2a42085bc1ce64439dc7d3499d898137faec95ba067"
+      },
+      "after": {
+        "file": "town-garden-after.png",
+        "native": "efba76b8fbb09dd917b28a63a9e945ba4f712970800a6c19335dadeb4c1bfb59",
+        "png": "5603155feeb806d4bc4bcd6e0ac9df013006957bea01febedb9850efb129cba4"
+      }
+    },
+    "town-block": {
+      "name": "马路对面",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 240,
+      "before": {
+        "file": "town-block-before.png",
+        "native": "00a0696332914f50fa4e76213bc136fc5b952ab5f0e040f62401503c3b0b123f",
+        "png": "9a410757986b83e7835f9e743d9a1fbab0d05caf4808d76e8ec318035dfee41b"
+      },
+      "after": {
+        "file": "town-block-after.png",
+        "native": "9b5702ce87f58a28f0ecc82640096ae5703700ddf38c8f6feb1437f4552901f7",
+        "png": "9ea3152e0516dd69e97bc26e8455a3c89cb6e0f231b1832eed852f52946ea839"
+      }
+    },
+    "town-parked": {
+      "name": "薄荷绿双门轿车",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 480,
+      "before": {
+        "file": "town-parked-before.png",
+        "native": "efab51dda120835b585ddbd2c0f119fdc1062566d38fb2ccdd7c2b5d05de2778",
+        "png": "d5a2437540b7fac3a9d654581ff5da20040c208b7e6c93592f898398ab51a47c"
+      },
+      "after": {
+        "file": "town-parked-after.png",
+        "native": "adf41951d95361ad7938095fd871ecf0a60a0c3eae7752592b50cc2451b79dc2",
+        "png": "f1c51a21856acfe924df1665f316e747290a8cc3a080307f3778738db3cdee29"
+      }
+    },
+    "town-pastry": {
+      "name": "橱窗里的蛋糕",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 600,
+      "before": {
+        "file": "town-pastry-before.png",
+        "native": "86a3188f6a949663adf0cdeb9bdee1f63b23ef68ee8dd98bd11f2d9c2fb2f7ef",
+        "png": "91f2209df0c7008c009ebb18e1d1f33b96c57e53e48a01d433ecfe5a70456615"
+      },
+      "after": {
+        "file": "town-pastry-after.png",
+        "native": "5ca7e185462007c4006655cb0986263a4246236a5e01568bb15ece341da976ac",
+        "png": "4c812ad5cc0aaf1b58bc649da7ce121283c3d70d5a77577ab187d8bd139bbb25"
+      }
+    },
+    "town-ramp": {
+      "name": "过街坡道",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 720,
+      "before": {
+        "file": "town-ramp-before.png",
+        "native": "333ece594d3e6d774831ae9d724258642658b4ba8e2af99859d3b65a9e61744c",
+        "png": "52a769e86c73037f684b65829b5846ef3f37e608196a049ddc5f87b0b549ab7b"
+      },
+      "after": {
+        "file": "town-ramp-after.png",
+        "native": "7a1b2db65e2a7c6820f04d6569c4a1f8c019387b9617ab409cfdd7bb64a41155",
+        "png": "b4f9ab7b1292e043cdf7a3db867faecaab3c59344f3131a60298acf32ecfbc21"
+      }
+    },
+    "town-main": {
+      "name": "向西望",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 840,
+      "before": {
+        "file": "town-main-before.png",
+        "native": "07a44b051df13228cbd531c6b27e5080e2b0737047dc0a16c9d70bec8ac400c2",
+        "png": "51dc91a1f07852fd3cedca192623dc98f63ce5f1180f5c9b754f7f32d6f125fe"
+      },
+      "after": {
+        "file": "town-main-after.png",
+        "native": "aa23b2ae922d3cc18f0504e9c8536408b4b6761c1f22700636b6ee858cf5b0b8",
+        "png": "c157df4c30484763f9a0f8c8248a3f5a9abbf18cb7b683dfc97b836e130fa5da"
+      }
+    },
+    "town-boulevard": {
+      "name": "向东望",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 960,
+      "before": {
+        "file": "town-boulevard-before.png",
+        "native": "9c35a159907a07e4288e94e15184f084082431ec10889017b1cf3749cb9292e5",
+        "png": "c556857c1ffe083682c29a79b2fd6fb18df503b394162d21bc8a139c5e79f869"
+      },
+      "after": {
+        "file": "town-boulevard-after.png",
+        "native": "cca1c6b148b150e5a832f985c7940ff291e3faace461589123d18fd9e08a12f2",
+        "png": "8884fbf4f61d6b932cb0116e6165cc2a6a14c0838ab741b49dccee766d732c34"
+      }
+    },
+    "town-entrance": {
+      "name": "Redbird 门前",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1440,
+      "before": {
+        "file": "town-entrance-before.png",
+        "native": "3ede42c82289ae8756f77ba8bf267943381297fb373e98725206c6cfd0e48bc4",
+        "png": "06788055d4d5bbb455344f8daf45d6d300bd62d7d44ef5120a4fb690a6fbdaf1"
+      },
+      "after": {
+        "file": "town-entrance-after.png",
+        "native": "bda2d70c0af4728c723b20466127447ca390c31d19198370d5e7c862015d5f7c",
+        "png": "a55b089007c01d1bdc716982c41268a1b827f05dd5734c9ef4e5c90c36c21044"
+      }
+    },
+    "town-counter": {
+      "name": "今日特餐",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1560,
+      "before": {
+        "file": "town-counter-before.png",
+        "native": "b17ad8c114b00f02be7442b30e4d5d00f4db5f2d4fb52084f196d718cc0c0c08",
+        "png": "32ac6065d3629fddaef03c96a1efaa07ffeab7ee71ebb6cb5a38cff0fb491aaf"
+      },
+      "after": {
+        "file": "town-counter-after.png",
+        "native": "01354bc2a7d0f199d0d66955f36b9679fd4581699e607184ea150a76ae810f7d",
+        "png": "ee35d1cd70592accbe4932359ad823d8736a354bdf08e4b120089440c69adb0b"
+      }
+    },
+    "town-coffee": {
+      "name": "苏打水吧台",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1680,
+      "before": {
+        "file": "town-coffee-before.png",
+        "native": "28c58edc665002d854c56094e036a854b1b645d84638663ff3b138d8ad279264",
+        "png": "c468e3956a88fa1197f394b634792b2bf71daadb103ddc8f7b30cd77ecb0d3ec"
+      },
+      "after": {
+        "file": "town-coffee-after.png",
+        "native": "ce9bcf25dee849c0dddc33235c82d27703b76e54d3bbc7a49be1b45b62131e95",
+        "png": "b45bc6156d9fd1a0e024f64311463407ca06ddce1f0b674e560b630636e917b1"
+      }
+    },
+    "town-diner": {
+      "name": "Redbird 餐馆",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 1920,
+      "before": {
+        "file": "town-diner-before.png",
+        "native": "1717dcca84ea779a6f8171f35f4dff1d5be8db897eb874555fac922b5ec1756b",
+        "png": "6d4fbdf356b3aa68696b6a082684d32526e3ac148d2c998df8d4152b9046477d"
+      },
+      "after": {
+        "file": "town-diner-after.png",
+        "native": "7d0d74bdec377d98559745160d3406145cf74b1a390af306b24ac098aca9e256",
+        "png": "0c707516b3cf08ebefc0e697501d2f40723ff77c1a8d5a914fdbfbea66b9d026"
+      }
+    },
+    "town-alley": {
+      "name": "后门",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2040,
+      "before": {
+        "file": "town-alley-before.png",
+        "native": "0c80b8e18ed5a16bdeb385387b0bc6c404fdd6be8cf348eae03c496f692e785a",
+        "png": "578575e97cbc57e2e10d8c3b7cf0702a7dd15f46025871cea65918bee7a4c5b4"
+      },
+      "after": {
+        "file": "town-alley-after.png",
+        "native": "55693ebdce47db4be4a10fb1f272fcb701931e3e5b4e8040d470adec32230ddd",
+        "png": "792000129743071275041acf6c71a33fc8e6c147418283304657d2f33c34bc89"
+      }
+    },
+    "town-brook": {
+      "name": "工坊背街",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2280,
+      "before": {
+        "file": "town-brook-before.png",
+        "native": "b1e2ad62413d51b4a4a38fe83a021951224d490824d9af0ec5cca07f82b91017",
+        "png": "577992b9c051ecdb6aff7ccac5b998a9ba04160fc77a146cd9de51fb05d6139e"
+      },
+      "after": {
+        "file": "town-brook-after.png",
+        "native": "f3cef6ef9496f88d270a40908b489a4aef33572cf9d86da62a99d765faf5308b",
+        "png": "dc7a6b7e4c06ffe0cf482660c617206cae57614a7e18556ac2eab1cb11dedbd2"
+      }
+    },
+    "town-hill": {
+      "name": "上山小径",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2400,
+      "before": {
+        "file": "town-hill-before.png",
+        "native": "3a45d4545c62b2b452ade86f8c3cb18587dbaa080c3c856da276927a11ed3812",
+        "png": "45f04312364ba6d8c948d3ef31f013e8481cfb889935aaebea1160860a93d4ae"
+      },
+      "after": {
+        "file": "town-hill-after.png",
+        "native": "456981ae74eaee8c1a1cb0028e541a977ba099a9b84b53a6599f09619cf5176b",
+        "png": "471e5315f5558cd9d4b043ba35c7353d24b5d7bbc86475f14bab385c90bc3a9a"
+      }
+    },
+    "town-terrace": {
+      "name": "花圃",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2520,
+      "before": {
+        "file": "town-terrace-before.png",
+        "native": "febe1ca08855a03b003e861f1756012ad6ee2a15bcdce8147e291fdacf20fda9",
+        "png": "426d49234dfafea1057a254d394a5867e848efca0f95f9eb04c030ca25549f50"
+      },
+      "after": {
+        "file": "town-terrace-after.png",
+        "native": "37804a2919d41fde9aa232c6b36bed87af81b533edfd45412f69e9a757d8f5b3",
+        "png": "e383db330a94442aa41c960f8bade17d34a836c42c3b542ea22b58b421e8f9bc"
+      }
+    },
+    "town-overlook": {
+      "name": "山谷全景",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2760,
+      "before": {
+        "file": "town-overlook-before.png",
+        "native": "a420f11196a529e8a738d38cb2445b5ffcb0f607b49c7fc3159160321bf118b3",
+        "png": "6ee1187aa45a347b0b9816f21005a85598796d86a158022a1ea928b358256c91"
+      },
+      "after": {
+        "file": "town-overlook-after.png",
+        "native": "6874961769c59c720bc968214a13b2852ce25ad39c9a6124b322706b495987bc",
+        "png": "a83a4853d88eef769d0f54e5f91dce84346832baefd49e441dfd524da1a5fb93"
+      }
+    },
+    "town-cinema": {
+      "name": "Orpheum 外墙",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 2880,
+      "before": {
+        "file": "town-cinema-before.png",
+        "native": "83d92f00e0a82e3e35e3b39095b02592adf541980155cb16853cda9f6b0acc28",
+        "png": "c562a9b99d510f197cddf91f72db04310db376d59cbc91d6a1dcaec9296db7dd"
+      },
+      "after": {
+        "file": "town-cinema-after.png",
+        "native": "d5a2aac87f309c63f94b0a094eeae63c82131cc48a24ca3c10617bbec6171b50",
+        "png": "c6c2a73e59dec1aafc07565dc9d038aaed44791b21c34dd9c1205f4941fe5500"
+      }
+    },
+    "town-lounge": {
+      "name": "影院走廊",
+      "group": "town",
+      "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+      "frame": 3120,
+      "before": {
+        "file": "town-lounge-before.png",
+        "native": "0eab9519152699a9f0aaced9f63f48f9a02533b44c27d7b5c228c68da3d2fd11",
+        "png": "59e71834849a91fd8f4a59e0f104f466a512785cd291723b17aeea42cb083295"
+      },
+      "after": {
+        "file": "town-lounge-after.png",
+        "native": "753e1cfd15aa1ef18d098127a0c0b2601fe3f0aed1e52348dba8bed7c0e2924e",
+        "png": "c7feefce754c62c931de7f3ca4a5baa59f6783f332698f71790bd099da400508"
+      }
+    },
+    "actors-afternoon-nora": {
+      "name": "Nora · 餐馆店主",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 452,
+      "before": {
+        "file": "actors-afternoon-nora-before.png",
+        "native": "3690be7b21676df763964f636718d4d083c125ea8367383c3d48548e4d64d749",
+        "png": "b133ba3b44c020cefe94f975064c71a8d17393540ab3ac0e4734dff97869ab1d"
+      },
+      "after": {
+        "file": "actors-afternoon-nora-after.png",
+        "native": "161cf89d6a95de047cbac4b1d96647b3e16ee830c299a8d35763d19fd61cead4",
+        "png": "c6a11b0d74c0236ca0d9e9418258048849029ab98ad6d349fe5045f371b76e8c"
+      }
+    },
+    "actors-afternoon-nora-action": {
+      "name": "Nora · 端咖啡",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 799,
+      "before": {
+        "file": "actors-afternoon-nora-action-before.png",
+        "native": "2f80370aeb77fef8ac6ca683231adbe5c6bb08fff9b069f59eb0d56b79f14acf",
+        "png": "59c1f738bd1e587f9a156ddc7d672f55fa9ad16c038e58d7ce375308e2183b13"
+      },
+      "after": {
+        "file": "actors-afternoon-nora-action-after.png",
+        "native": "cb1bbc5b2c78b9a0cc863762b5b250a1a3ecc63d108322cc7cbb7df3486e2d31",
+        "png": "9493c7767d178a2d69423fa1060d1a61a8c62b821cbf8231be85f0e109a91862"
+      }
+    },
+    "actors-afternoon-june": {
+      "name": "June · 摄影师",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1146,
+      "before": {
+        "file": "actors-afternoon-june-before.png",
+        "native": "d596390ea975bb34abc9abafac7498b305b44f97d363e34a4e6f66da7ea8d429",
+        "png": "40e215cf7ba45d702ab8fa26c3d94a674aa743277c2fad56e1e89e01b96ebdf9"
+      },
+      "after": {
+        "file": "actors-afternoon-june-after.png",
+        "native": "93992d96203211a59f4e688a327bba01fc9ae47a2111ad4713ccd3ff88d40d25",
+        "png": "079360eaa829cbbe02e27094f3f103d62edd9fa54ef33e0783ec11fa6291efe5"
+      }
+    },
+    "actors-afternoon-june-action": {
+      "name": "June · 取景",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1496,
+      "before": {
+        "file": "actors-afternoon-june-action-before.png",
+        "native": "77149657531e652048b54ae5c547cda069a307a408965b35b094193b03ff0640",
+        "png": "c4add5618fd7acd71f8f9c676007e08bba950a44b239d118700f2fa541a959c9"
+      },
+      "after": {
+        "file": "actors-afternoon-june-action-after.png",
+        "native": "f0b12bd9cdfd833f33143a6d871d702942c001da32702984587b68bfa9bcbff6",
+        "png": "42aef5b7c6393d3e6b1c9877ed7165900061e727cd9e3eea8ee2e36c26c74bf3"
+      }
+    },
+    "actors-afternoon-tess": {
+      "name": "Tess · 影院经理",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1918,
+      "before": {
+        "file": "actors-afternoon-tess-before.png",
+        "native": "a35b6e3aab359f5a324e9a491e918f5b56972503f7376597eecc8d5d7287d597",
+        "png": "eef51fc604a26d8b355cbf4259f240ea9011a02ca1886af002b2e85ed97d942f"
+      },
+      "after": {
+        "file": "actors-afternoon-tess-after.png",
+        "native": "717422049db511b451245326839b9b548c6a5d0e8224002764aefb615c2f3626",
+        "png": "a52248a0a3bd4e72904b25ae6b690e2ab0cc373d6a417c3482d8e23f274e6e6a"
+      }
+    },
+    "actors-afternoon-tess-action": {
+      "name": "Tess · 迎宾",
+      "group": "actors-afternoon",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 2250,
+      "before": {
+        "file": "actors-afternoon-tess-action-before.png",
+        "native": "2bce28871db53748c421bb4083ffa4fa58e22c6b317cf25377ff419dd738a29f",
+        "png": "2947539d519daccd83c9137a0d0898a0c050ae8df820d635e1cbd7dabaced804"
+      },
+      "after": {
+        "file": "actors-afternoon-tess-action-after.png",
+        "native": "c168f121313a04f80165dcf0fa78def9e8ab2142e1b4db295b6928f8a6c6804e",
+        "png": "0aaf1e590f33afd704085f3f7a9b1ec74388aaeebde33d3510120d7f7466e303"
+      }
+    },
+    "evening-arrival": {
+      "name": "影院门口",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 150,
+      "before": {
+        "file": "evening-arrival-before.png",
+        "native": "71016b13e8af9861f3ba906688bd840eb3a97e29e3b34389cd0e70f93710822a",
+        "png": "b8f18e49086b279706b9e0c1042989b12bb60fa675b9e0690812e713a187098c"
+      },
+      "after": {
+        "file": "evening-arrival-after.png",
+        "native": "ba20c6198ee923fbbd0e6c1a69ae3010ce28969d800d8901c9a26930534e6259",
+        "png": "11a08b6e61e62037e8dc8091c763e55a24006c426edf2277f5a07caca5c6150e"
+      }
+    },
+    "evening-parked": {
+      "name": "薄荷绿双门轿车",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 300,
+      "before": {
+        "file": "evening-parked-before.png",
+        "native": "96c5d60c37be1739deb40a8a4365583055ec5752fb27d4f341dedf6ff0ccaa16",
+        "png": "cdc47b1cd82eae83c9dd24a4780efc6b5e61581624a3da14c623bac15006d38a"
+      },
+      "after": {
+        "file": "evening-parked-after.png",
+        "native": "88f5e55799ae19145792234fd7345af94d6d5145931aa02f59548260a5ea61ee",
+        "png": "c8256e7f739fbc483f5c49e873cae7c717d3693cb6604f6f5250b2333ba9aae4"
+      }
+    },
+    "evening-square": {
+      "name": "烘焙坊",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 450,
+      "before": {
+        "file": "evening-square-before.png",
+        "native": "53b55a066cac611a527e889fbace5a0dcda61bc7d220133082415495c7a209be",
+        "png": "11ebfae1473c1dab515cc5281e77ca0bf256da91dac65e98426e30dfed6fa60e"
+      },
+      "after": {
+        "file": "evening-square-after.png",
+        "native": "75ed809daf15051964faccbc84232a45016f56220ef4c9586d80d12cb5573c90",
+        "png": "97fa2efeba1a439c0ffa79f2a4d800fce4a3bda5dd0040571be60fcebec317f6"
+      }
+    },
+    "evening-boulevard": {
+      "name": "向东望",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 600,
+      "before": {
+        "file": "evening-boulevard-before.png",
+        "native": "1f9f91bb5aba6d5b7a2633d3b001788c0926e89d3888645a40771310d29e7328",
+        "png": "b580749148b5443f268a220895a87560b72f59083bb3a13f632818d92836fdfa"
+      },
+      "after": {
+        "file": "evening-boulevard-after.png",
+        "native": "731791d38b40e713ccdba014594d22c4caca9ba1cdc3523c1a356a005b245104",
+        "png": "ceb846ac1d2792dd7932a237ab6a9730f797e289157814d1de9f1703581f7240"
+      }
+    },
+    "evening-valley": {
+      "name": "货站",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 750,
+      "before": {
+        "file": "evening-valley-before.png",
+        "native": "8d25a2a92f657b3c476aa88f1c74b7661482a9ebff41893decb22ad2ff1da4f3",
+        "png": "8ec66088d2ffca82918ba158e674e744ba821098e8ef3bcd68e59847aa01149d"
+      },
+      "after": {
+        "file": "evening-valley-after.png",
+        "native": "0c5a8b13c6f87d0cc87682c7c2546502cb5b92a0c70ca9f0c45b45ddd2099367",
+        "png": "cf8d63e2ca4ce791fc98aa336539f13e87f4dc4328a126de69c453b69b779b25"
+      }
+    },
+    "evening-diner": {
+      "name": "Redbird 餐馆",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 900,
+      "before": {
+        "file": "evening-diner-before.png",
+        "native": "68e5f885e1312649af843f78375045c7eb104ea05a3d8aa3599cc972af13669c",
+        "png": "90d5869ecd8e6e779c965a29343c7436625634d075467f6cacfb96df640dd09e"
+      },
+      "after": {
+        "file": "evening-diner-after.png",
+        "native": "b224195ddd5dbbd79030c6b9c1dfa744813a6e15641fdc281c051d1d7835d324",
+        "png": "5975bba8bfaa97b2b3de0c9185d4f3eb60d4607b103e3e686b1e9c2d91c2d33d"
+      }
+    },
+    "evening-tables": {
+      "name": "红色卡座",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 1050,
+      "before": {
+        "file": "evening-tables-before.png",
+        "native": "79454d8b0a96a70ba509fb2f544b5b9aa602173c6ca31141ea63b664acd5044d",
+        "png": "492d7e1c47c6f9ca256a1ab53de15f2652bf24f603aed3c8e1e77a9147b1f8eb"
+      },
+      "after": {
+        "file": "evening-tables-after.png",
+        "native": "20cb8ea266a500b253527ecf2ba05e69853a06cc2ed2563958bfa2da5c30c81b",
+        "png": "4f2c9722ccee98bb72785bc22765fe353836e0229ffd893d401125b0f03bf8e4"
+      }
+    },
+    "evening-lobby": {
+      "name": "售票处",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 1200,
+      "before": {
+        "file": "evening-lobby-before.png",
+        "native": "c0f780ba0c28f97b240f4493b1bab76e976aebff390613ba2db07e8f53b6bf2d",
+        "png": "682f36443966e476b70bddeb600363cb23f30c9376a6adfc7b78089d7324003d"
+      },
+      "after": {
+        "file": "evening-lobby-after.png",
+        "native": "5458b8e1348cc3b19623248bf0b092de5f19ef5a47aa156a2094aff50dc0aceb",
+        "png": "a452544e18b08c16511626d5e87273dc66fa37379ab783e6626d8734234bf792"
+      }
+    },
+    "evening-lounge": {
+      "name": "影院走廊",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 1350,
+      "before": {
+        "file": "evening-lounge-before.png",
+        "native": "78a5ff3839e286472bf98f7d89d97652c984ad97ef1783bd203e03b1c914f62c",
+        "png": "be72de7cec1eec82d191d9f7215c8c92babeff04f88c2a66227a6da99d304fb4"
+      },
+      "after": {
+        "file": "evening-lounge-after.png",
+        "native": "7cf96821dc3dacb4e210a6d892fc4a8a74a6f18760d6f0cb462ef751fe208197",
+        "png": "4e85d368373c485e46e39f7d7f2da65ff19321149e5616ad7a7e9e8053200e3d"
+      }
+    },
+    "evening-hilltop": {
+      "name": "住宅区",
+      "group": "evening",
+      "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+      "frame": 1500,
+      "before": {
+        "file": "evening-hilltop-before.png",
+        "native": "2457a6ae85caa38cdbf54c81402f838335074520d5fabb967bec82b283955c11",
+        "png": "46020e32d7db0b255688c112b748b633f6e4c4d19a668e272b9ca76358bf69a4"
+      },
+      "after": {
+        "file": "evening-hilltop-after.png",
+        "native": "c7cf3d0ba05941fb45ac04c1605f03b79830efddea436002ab1f06325e9a2dfa",
+        "png": "e1d8f50fcd165e18c677d01c2d388f0549b9154feeb300252968c2761ffca7bb"
+      }
+    },
+    "actors-blue-hour-nora": {
+      "name": "Nora · 餐馆店主",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 452,
+      "before": {
+        "file": "actors-blue-hour-nora-before.png",
+        "native": "52245665f064b42b118859d3d872d1a15ec4638a1ff6267cae9837bb791b53fa",
+        "png": "db9ed452a27cb25dcaa847c7c1d8b6b49284c6e62ec863d5e6d21450e6c81c97"
+      },
+      "after": {
+        "file": "actors-blue-hour-nora-after.png",
+        "native": "0fe4cad63e4c591c6311901f10ae793c714be69530532a2364e887dc9fb96a06",
+        "png": "18c4d5bdee6671ec3712befa86aabd3ead3c1c99600e9b47b04d1a343e5319a8"
+      }
+    },
+    "actors-blue-hour-nora-action": {
+      "name": "Nora · 端咖啡",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 799,
+      "before": {
+        "file": "actors-blue-hour-nora-action-before.png",
+        "native": "53c9f081974f17d5468cdc8cccec17a7d05176a6cef6a15fe9435d8cac01f1a8",
+        "png": "0a7f4f35ce8a665d3393f828935fc705dafd87b0f24d62ec3865b6867701b3e3"
+      },
+      "after": {
+        "file": "actors-blue-hour-nora-action-after.png",
+        "native": "23568b4b65ccafc6a3ef7f2a6e4631191c5f0d299f4f32ec12bed970ac797fe7",
+        "png": "3ce46c575f5bbffce9428c7093b8d8f067c4c8f4433a022297581c9e6622ab1c"
+      }
+    },
+    "actors-blue-hour-june": {
+      "name": "June · 摄影师",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1146,
+      "before": {
+        "file": "actors-blue-hour-june-before.png",
+        "native": "77385f2f35ae311119b9e20cb430435758cea2c590ff16e2d34688460be32d45",
+        "png": "0df0b386d2e6cfc243090670efb66816b3f4c10250f6b349a930c956293eaafc"
+      },
+      "after": {
+        "file": "actors-blue-hour-june-after.png",
+        "native": "ca3210fa9666bc0511eb672eba92de7831beeafbeba3a0d1a82eb0081d496efb",
+        "png": "75d017e20cc48dc4d4e53081f5d09bf266a4d62601bf96ba5b88dfa5f1d0421f"
+      }
+    },
+    "actors-blue-hour-june-action": {
+      "name": "June · 取景",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1496,
+      "before": {
+        "file": "actors-blue-hour-june-action-before.png",
+        "native": "b903f4f1a13fec8cd6e9562f61d5b9e1a5cf449ba11c66d83224805bf5fdf2e0",
+        "png": "075e7d225b5656e074859b1ef0163389ddc8a0e05aecada1a900a95d42ad8e4c"
+      },
+      "after": {
+        "file": "actors-blue-hour-june-action-after.png",
+        "native": "1f9f63309fa1f63bb8d76a70b4b99bfd378688be5a1782e2d9f813e2f6c8221c",
+        "png": "843f1bc3599d8aade7f1af7816807ebffb47992a3eb5a2b10568045d4410e3aa"
+      }
+    },
+    "actors-blue-hour-tess": {
+      "name": "Tess · 影院经理",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 1918,
+      "before": {
+        "file": "actors-blue-hour-tess-before.png",
+        "native": "83f7b24b3ba978c5ad514fcf567967ebe385a38fa0dc41f571d1e419ec6dd851",
+        "png": "3657791d27c34ffb2dc477d935fe4b600c495637414b2806f1030cce4134ede1"
+      },
+      "after": {
+        "file": "actors-blue-hour-tess-after.png",
+        "native": "98fca765d5cb012ce84b1ebf9ed5347e459f8b3580a97786d95baa166cb37395",
+        "png": "01870c02778c4ed43055842003ee66bad7679716f9a7a62ce4e34fafeca6d8fd"
+      }
+    },
+    "actors-blue-hour-tess-action": {
+      "name": "Tess · 迎宾",
+      "group": "actors-blue-hour",
+      "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+      "frame": 2250,
+      "before": {
+        "file": "actors-blue-hour-tess-action-before.png",
+        "native": "4754efc47e6f4dba73320691ea12cd77dc45cb7cbc99d318b1d99a5a3d65bd64",
+        "png": "6067d6e32fae0bdec7789927858f9e8a2cc705d7f5aa16d48045849adcec5ea8"
+      },
+      "after": {
+        "file": "actors-blue-hour-tess-action-after.png",
+        "native": "7b6b5ab15e8f1d3980d1206836659aa3dccdfb1d02fa484d8f7e377cff3243a0",
+        "png": "c47ba852c16d224166e67ba067f6814fdec77b77096c13f27d797f756bc98045"
+      }
+    }
+  },
+  "comparison": "dcd7186eaf023577ef9cfc19aed868a14812d21295ed175ded59cbab995babe3",
+  "residentComparison": "1cc0b4d5436c1920cc5a6b84799efefd724067a77a88a47114ff8e433cf74167",
+  "temporal": {
+    "bank/lit": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.00261437908496732,
+          "ceramicEdge": 0.004395604395604396,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.00261437908496732,
+          "ceramicEdge": 0.002197802197802198,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "bank/shadow": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "foyer-lights/lit": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0012809416652241649,
+          "lobbyWall": 0.0008392857142857143
+        },
+        "return": {
+          "foyerFloor": 0.005868097628526917,
+          "lobbyWall": 0.000875
+        }
+      },
+      "active": 42,
+      "direct": 42,
+      "gi": 42,
+      "invalidated": 0
+    },
+    "foyer-lights/gi": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0001557902025272633,
+          "lobbyWall": 0.00023214285714285714
+        },
+        "return": {
+          "foyerFloor": 0.005418037043448156,
+          "lobbyWall": 0.00023214285714285714
+        }
+      },
+      "active": 42,
+      "direct": 42,
+      "gi": 42,
+      "invalidated": 0
+    }
+  },
+  "cadence": {
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "packages": {
+      "new": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856",
+      "previous": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013"
+    },
+    "cases": {
+      "previous": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 67.58638596163176,
+                "onePercentLowFps": 40.31835372098086,
+                "p50Ms": 14.9895,
+                "p95Ms": 20.04729999999999,
+                "p99Ms": 22.53908999999999,
+                "maxMs": 27.888,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 65.93626022080832,
+                "onePercentLowFps": 28.050359745863744,
+                "p50Ms": 15.302,
+                "p95Ms": 20.2856,
+                "p99Ms": 26.01347999999999,
+                "maxMs": 47.894,
+                "over33_33ms": 3,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 3,
+              "prelaunchUsedMiB": 2867
+            },
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 69.6750616406561,
+                "onePercentLowFps": 44.69153899783692,
+                "p50Ms": 14.613,
+                "p95Ms": 19.233199999999982,
+                "p99Ms": 21.297579999999996,
+                "maxMs": 24.268,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 67.1810635087604,
+                "onePercentLowFps": 28.815952511310257,
+                "p50Ms": 14.927,
+                "p95Ms": 19.735000000000003,
+                "p99Ms": 24.297839999999972,
+                "maxMs": 51.913,
+                "over33_33ms": 2,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-2/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 81,
+              "prelaunchUsedMiB": 2897
+            },
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 70.03654302541815,
+                "onePercentLowFps": 43.26120248838436,
+                "p50Ms": 14.5625,
+                "p95Ms": 19.274699999999992,
+                "p99Ms": 21.665029999999994,
+                "maxMs": 25.134,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 67.55637319945066,
+                "onePercentLowFps": 29.69121140142518,
+                "p50Ms": 14.996,
+                "p95Ms": 19.7038,
+                "p99Ms": 25.143139999999992,
+                "maxMs": 44.885,
+                "over33_33ms": 2,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-3/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 77,
+              "prelaunchUsedMiB": 2936
+            }
+          ],
+          "allRuns": {
+            "intervals": 1440,
+            "meanFps": 69.08227886510673,
+            "onePercentLowFps": 42.40282685512368,
+            "p50Ms": 14.719999999999999,
+            "p95Ms": 19.63655,
+            "p99Ms": 22.12706999999997,
+            "maxMs": 27.888,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 25.561328096314234,
+                "onePercentLowFps": 18.911313504190748,
+                "p50Ms": 35.355,
+                "p95Ms": 50.67555,
+                "p99Ms": 52.30676999999999,
+                "maxMs": 53.28,
+                "over33_33ms": 357,
+                "over50ms": 44,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 25.942410015242793,
+                "onePercentLowFps": 16.25778341380936,
+                "p50Ms": 34.735,
+                "p95Ms": 50.6771,
+                "p99Ms": 52.690799999999996,
+                "maxMs": 72.812,
+                "over33_33ms": 448,
+                "over50ms": 50,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 3
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 8
+                }
+              ],
+              "prelaunchGpuPercent": 72,
+              "prelaunchUsedMiB": 2975
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 25.561328096314234,
+            "onePercentLowFps": 18.911313504190748,
+            "p50Ms": 35.355,
+            "p95Ms": 50.67555,
+            "p99Ms": 52.30676999999999,
+            "maxMs": 53.28,
+            "over33_33ms": 357,
+            "over50ms": 44,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 30.27342388829208,
+                "onePercentLowFps": 23.426445645960815,
+                "p50Ms": 33.7505,
+                "p95Ms": 40.789849999999994,
+                "p99Ms": 42.15154,
+                "maxMs": 43.302,
+                "over33_33ms": 244,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 29.912268664306843,
+                "onePercentLowFps": 16.801592790996587,
+                "p50Ms": 33.879,
+                "p95Ms": 40.826600000000006,
+                "p99Ms": 43.42619999999989,
+                "maxMs": 75.04,
+                "over33_33ms": 321,
+                "over50ms": 5,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 6
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 11
+                }
+              ],
+              "prelaunchGpuPercent": 81,
+              "prelaunchUsedMiB": 2946
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 30.27342388829208,
+            "onePercentLowFps": 23.426445645960815,
+            "p50Ms": 33.7505,
+            "p95Ms": 40.789849999999994,
+            "p99Ms": 42.15154,
+            "maxMs": 43.302,
+            "over33_33ms": 244,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 59.13694070314315,
+                "onePercentLowFps": 43.53542477513953,
+                "p50Ms": 16.7105,
+                "p95Ms": 19.517799999999994,
+                "p99Ms": 21.721089999999997,
+                "maxMs": 25.413,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 58.62979717026563,
+                "onePercentLowFps": 30.521303870101328,
+                "p50Ms": 16.707,
+                "p95Ms": 20.1527,
+                "p99Ms": 25.068039999999993,
+                "maxMs": 45.58,
+                "over33_33ms": 2,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 54,
+              "prelaunchUsedMiB": 3271
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 59.13694070314315,
+            "onePercentLowFps": 43.53542477513953,
+            "p50Ms": 16.7105,
+            "p95Ms": 19.517799999999994,
+            "p99Ms": 21.721089999999997,
+            "maxMs": 25.413,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      },
+      "new": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 73.79495150288031,
+                "onePercentLowFps": 41.29091930102732,
+                "p50Ms": 13.669,
+                "p95Ms": 18.414649999999995,
+                "p99Ms": 21.05465999999999,
+                "maxMs": 29.507,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 73.50434608251287,
+                "onePercentLowFps": 31.36025088200706,
+                "p50Ms": 13.601,
+                "p95Ms": 18.5732,
+                "p99Ms": 21.893859999999993,
+                "maxMs": 50.176,
+                "over33_33ms": 2,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 5,
+              "prelaunchUsedMiB": 3367
+            },
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 74.49353706488014,
+                "onePercentLowFps": 42.099590791977505,
+                "p50Ms": 13.4535,
+                "p95Ms": 18.741999999999997,
+                "p99Ms": 20.738089999999996,
+                "maxMs": 32.824,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 74.27278695923614,
+                "onePercentLowFps": 29.628020206309785,
+                "p50Ms": 13.251,
+                "p95Ms": 18.7679,
+                "p99Ms": 22.900119999999994,
+                "maxMs": 51.787,
+                "over33_33ms": 3,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-2/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 75,
+              "prelaunchUsedMiB": 3126
+            },
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 74.00576720776704,
+                "onePercentLowFps": 35.01253448734647,
+                "p50Ms": 13.6065,
+                "p95Ms": 18.59279999999999,
+                "p99Ms": 24.985949999999985,
+                "maxMs": 33.559,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 73.95149374609872,
+                "onePercentLowFps": 28.835063437139564,
+                "p50Ms": 13.419,
+                "p95Ms": 18.832300000000004,
+                "p99Ms": 27.376379999999997,
+                "maxMs": 47.825,
+                "over33_33ms": 4,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-3/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 79,
+              "prelaunchUsedMiB": 2967
+            }
+          ],
+          "allRuns": {
+            "intervals": 1440,
+            "meanFps": 74.09693206283852,
+            "onePercentLowFps": 38.206339705301765,
+            "p50Ms": 13.599,
+            "p95Ms": 18.57245,
+            "p99Ms": 21.449479999999983,
+            "maxMs": 33.559,
+            "over33_33ms": 1,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 34.865591329508526,
+                "onePercentLowFps": 24.493234968501696,
+                "p50Ms": 32.8005,
+                "p95Ms": 34.9707,
+                "p99Ms": 36.27847999999999,
+                "maxMs": 48.584,
+                "over33_33ms": 160,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 33.68270375730279,
+                "onePercentLowFps": 16.88932425813643,
+                "p50Ms": 32.888,
+                "p95Ms": 35.3432,
+                "p99Ms": 48.60029999999999,
+                "maxMs": 73.354,
+                "over33_33ms": 215,
+                "over50ms": 5,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 4
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 9
+                }
+              ],
+              "prelaunchGpuPercent": 55,
+              "prelaunchUsedMiB": 2922
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 34.865591329508526,
+            "onePercentLowFps": 24.493234968501696,
+            "p50Ms": 32.8005,
+            "p95Ms": 34.9707,
+            "p99Ms": 36.27847999999999,
+            "maxMs": 48.584,
+            "over33_33ms": 160,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 49.77551760057117,
+                "onePercentLowFps": 30.721777439155524,
+                "p50Ms": 20.719,
+                "p95Ms": 27.58725,
+                "p99Ms": 29.87218999999999,
+                "maxMs": 40.071,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 48.200895538842154,
+                "onePercentLowFps": 17.943871569729886,
+                "p50Ms": 20.886,
+                "p95Ms": 27.914900000000003,
+                "p99Ms": 40.21093999999987,
+                "maxMs": 72.387,
+                "over33_33ms": 8,
+                "over50ms": 4,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 5
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 10
+                }
+              ],
+              "prelaunchGpuPercent": 87,
+              "prelaunchUsedMiB": 3027
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 49.77551760057117,
+            "onePercentLowFps": 30.721777439155524,
+            "p50Ms": 20.719,
+            "p95Ms": 27.58725,
+            "p99Ms": 29.87218999999999,
+            "maxMs": 40.071,
+            "over33_33ms": 1,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 59.26522968239763,
+                "onePercentLowFps": 44.60820612559886,
+                "p50Ms": 16.7785,
+                "p95Ms": 18.72144999999999,
+                "p99Ms": 20.277150000000002,
+                "maxMs": 30.303,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 58.917781661914226,
+                "onePercentLowFps": 30.59195431601489,
+                "p50Ms": 16.778,
+                "p95Ms": 18.8646,
+                "p99Ms": 22.459639999999958,
+                "maxMs": 48.105,
+                "over33_33ms": 2,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 74,
+              "prelaunchUsedMiB": 3144
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 59.26522968239763,
+            "onePercentLowFps": 44.60820612559886,
+            "p50Ms": 16.7785,
+            "p95Ms": 18.72144999999999,
+            "p99Ms": 20.277150000000002,
+            "maxMs": 30.303,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      }
+    }
+  },
+  "profile": {
+    "new": {
+      "gpuFrame": {
+        "maxMs": 30.921504,
+        "p50Ms": 21.5,
+        "p95Ms": 28.3,
+        "p99Ms": 30.150000000000002,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.015903999999999998,
+          "p50Ms": 0.015903999999999998,
+          "p95Ms": 0.015903999999999998,
+          "p99Ms": 0.015903999999999998,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 3.944064,
+          "p50Ms": 2.7,
+          "p95Ms": 3.4000000000000004,
+          "p99Ms": 3.6,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.831936,
+          "p50Ms": 0.05,
+          "p95Ms": 0.1,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.28060799999999997,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 1.364384,
+          "p50Ms": 0.55,
+          "p95Ms": 0.9,
+          "p99Ms": 1.2000000000000002,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.7454719999999999,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.5,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 2.611456,
+          "p50Ms": 0.75,
+          "p95Ms": 1.3,
+          "p99Ms": 1.85,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 1.661888,
+          "p50Ms": 0.6000000000000001,
+          "p95Ms": 1.0,
+          "p99Ms": 1.3,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 23.560959999999998,
+          "p50Ms": 15.05,
+          "p95Ms": 20.8,
+          "p99Ms": 22.6,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.147232,
+          "p50Ms": 0.147232,
+          "p95Ms": 0.147232,
+          "p99Ms": 0.147232,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 1.996224,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.1,
+          "p99Ms": 1.55,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 1.369696,
+          "p50Ms": 0.35000000000000003,
+          "p95Ms": 0.65,
+          "p99Ms": 1.0,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.627968,
+          "p50Ms": 0.2,
+          "p95Ms": 0.25,
+          "p99Ms": 0.55,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.143584,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.015104,
+          "p50Ms": 0.015104,
+          "p95Ms": 0.015104,
+          "p99Ms": 0.015104,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.7295999999999999,
+          "p50Ms": 0.05,
+          "p95Ms": 0.30000000000000004,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 1.2631679999999998,
+          "p50Ms": 0.55,
+          "p95Ms": 0.8500000000000001,
+          "p99Ms": 1.1500000000000001,
+          "samples": 380
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 1.8422399999999999,
+          "p50Ms": 0.45,
+          "p95Ms": 0.9500000000000001,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.44655999999999996,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.2,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.009056,
+          "p50Ms": 0.009056,
+          "p95Ms": 0.009056,
+          "p99Ms": 0.009056,
+          "samples": 346
+        }
+      },
+      "source": "b0ec697b1a2b73a03d454bd733187c8b2ce95012b8cda8de9f7b2a7e34a9d9d1",
+      "renderFeatures": {
+        "traceSHA256": "b0ec697b1a2b73a03d454bd733187c8b2ce95012b8cda8de9f7b2a7e34a9d9d1",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 600,
+        "activeLights": [
+          42
+        ],
+        "feedbackSamples": 598,
+        "peakSelectedVGTriangles": 8008778,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 21987,
+        "peakReusedShadowPages": 247,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1364,
+        "poseUpdateSamples": 599,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0
+      }
+    },
+    "previous": {
+      "gpuFrame": {
+        "maxMs": 37.469664,
+        "p50Ms": 29.150000000000002,
+        "p95Ms": 35.2,
+        "p99Ms": 36.6,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.015968,
+          "p50Ms": 0.015968,
+          "p95Ms": 0.015968,
+          "p99Ms": 0.015968,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 6.469024,
+          "p50Ms": 4.5,
+          "p95Ms": 5.45,
+          "p99Ms": 6.0,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.38623999999999997,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.35000000000000003,
+          "samples": 320
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.17264,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 1.0429439999999999,
+          "p50Ms": 0.5,
+          "p95Ms": 0.75,
+          "p99Ms": 0.8,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.369312,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 1.692288,
+          "p50Ms": 0.7000000000000001,
+          "p95Ms": 1.2000000000000002,
+          "p99Ms": 1.4500000000000002,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 1.459328,
+          "p50Ms": 0.65,
+          "p95Ms": 1.0,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 28.253216,
+          "p50Ms": 21.900000000000002,
+          "p95Ms": 26.400000000000002,
+          "p99Ms": 27.200000000000003,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.130944,
+          "p50Ms": 0.130944,
+          "p95Ms": 0.130944,
+          "p99Ms": 0.130944,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 1.6719039999999998,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.25,
+          "p99Ms": 1.55,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 0.7505919999999999,
+          "p50Ms": 0.35000000000000003,
+          "p95Ms": 0.55,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.724672,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.2,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.018304,
+          "p50Ms": 0.018304,
+          "p95Ms": 0.018304,
+          "p99Ms": 0.018304,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.014528,
+          "p50Ms": 0.014528,
+          "p95Ms": 0.014528,
+          "p99Ms": 0.014528,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.610432,
+          "p50Ms": 0.05,
+          "p95Ms": 0.2,
+          "p99Ms": 0.4,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 0.17695999999999998,
+          "p50Ms": 0.1,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.17695999999999998,
+          "samples": 468
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 0.765888,
+          "p50Ms": 0.25,
+          "p95Ms": 0.35000000000000003,
+          "p99Ms": 0.6000000000000001,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.30902399999999997,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.007808,
+          "p50Ms": 0.007808,
+          "p95Ms": 0.007808,
+          "p99Ms": 0.007808,
+          "samples": 446
+        }
+      },
+      "source": "1a45771de8f81cea70e57b5361ae7e42faa2192b4e45b109f6b3957d9d77a1ac",
+      "renderFeatures": {
+        "traceSHA256": "1a45771de8f81cea70e57b5361ae7e42faa2192b4e45b109f6b3957d9d77a1ac",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 600,
+        "activeLights": [
+          32
+        ],
+        "feedbackSamples": 598,
+        "peakSelectedVGTriangles": 7767174,
+        "peakResidentVGPages": 9881,
+        "peakResidentVTPages": 12812,
+        "peakReusedShadowPages": 247,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1434,
+        "poseUpdateSamples": 400,
+        "peakPoseUploadBytes": 5288288,
+        "peakMovingTraceTriangles": 72484,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0
+      }
+    }
+  },
+  "controlledLoading": {
+    "stages": {
+      "previous": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013",
+      "new": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856"
+    },
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "waitRegions": {
+      "1920x1080": {
+        "previous": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 69.10351577093394,
+            "onePercentLowFps": 45.04058156398916,
+            "p50Ms": 14.625,
+            "p95Ms": 19.170099999999998,
+            "p99Ms": 21.094689999999996,
+            "maxMs": 24.272,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "allAfterFirst": {
+            "intervals": 599,
+            "meanFps": 67.42720197936548,
+            "onePercentLowFps": 36.02456875589152,
+            "p50Ms": 15.032,
+            "p95Ms": 19.1956,
+            "p99Ms": 21.46511999999999,
+            "maxMs": 41.86,
+            "over33_33ms": 2,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "acceptedPresentCount": 600,
+          "presentMode": {
+            "presentHz": 0,
+            "tearingActive": true,
+            "tearingRequested": true,
+            "tearingSupported": true,
+            "uncapped": true,
+            "vsync": false,
+            "windowFrameLatency": 0
+          },
+          "csv": "1920x1080/run-1/present.csv",
+          "verifiedClientPixels": [
+            1920,
+            1080
+          ],
+          "resizeEvents": [
+            {
+              "pixels": "1920x1080",
+              "presented": 1
+            }
+          ],
+          "initialRegionInfo": [
+            1,
+            2,
+            32
+          ]
+        },
+        "new": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 72.0159083141466,
+            "onePercentLowFps": 45.83875758631438,
+            "p50Ms": 14.317499999999999,
+            "p95Ms": 18.53909999999999,
+            "p99Ms": 20.04342,
+            "maxMs": 26.162,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "allAfterFirst": {
+            "intervals": 599,
+            "meanFps": 69.89467257904808,
+            "onePercentLowFps": 33.98355196085095,
+            "p50Ms": 14.592,
+            "p95Ms": 18.549200000000006,
+            "p99Ms": 21.96451999999998,
+            "maxMs": 39.939,
+            "over33_33ms": 2,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "acceptedPresentCount": 600,
+          "presentMode": {
+            "presentHz": 0,
+            "tearingActive": true,
+            "tearingRequested": true,
+            "tearingSupported": true,
+            "uncapped": true,
+            "vsync": false,
+            "windowFrameLatency": 0
+          },
+          "csv": "1920x1080/run-1/present.csv",
+          "verifiedClientPixels": [
+            1920,
+            1080
+          ],
+          "resizeEvents": [
+            {
+              "pixels": "1920x1080",
+              "presented": 1
+            }
+          ],
+          "initialRegionInfo": [
+            1,
+            2,
+            42
+          ]
+        }
+      },
+      "3840x2126": {
+        "new": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 46.523619460054626,
+            "onePercentLowFps": 31.161579019532077,
+            "p50Ms": 22.1235,
+            "p95Ms": 29.199399999999997,
+            "p99Ms": 30.438869999999998,
+            "maxMs": 33.52,
+            "over33_33ms": 2,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "allAfterFirst": {
+            "intervals": 599,
+            "meanFps": 44.80625223002737,
+            "onePercentLowFps": 15.627604600766794,
+            "p50Ms": 23.194,
+            "p95Ms": 29.202800000000003,
+            "p99Ms": 33.8570399999997,
+            "maxMs": 80.702,
+            "over33_33ms": 8,
+            "over50ms": 6,
+            "over100ms": 0
+          },
+          "acceptedPresentCount": 600,
+          "presentMode": {
+            "presentHz": 0,
+            "tearingActive": true,
+            "tearingRequested": true,
+            "tearingSupported": true,
+            "uncapped": true,
+            "vsync": false,
+            "windowFrameLatency": 0
+          },
+          "csv": "3840x2126/run-1/present.csv",
+          "verifiedClientPixels": [
+            3840,
+            2126
+          ],
+          "resizeEvents": [
+            {
+              "pixels": "3840x2126",
+              "presented": 1
+            },
+            {
+              "pixels": "3846x2143",
+              "presented": 3
+            },
+            {
+              "pixels": "3840x2126",
+              "presented": 8
+            }
+          ],
+          "initialRegionInfo": [
+            1,
+            2,
+            42
+          ]
+        },
+        "previous": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 28.06997353176933,
+            "onePercentLowFps": 22.144078230599572,
+            "p50Ms": 36.7275,
+            "p95Ms": 43.3056,
+            "p99Ms": 44.61338,
+            "maxMs": 46.049,
+            "over33_33ms": 286,
+            "over50ms": 0,
+            "over100ms": 0
+          },
+          "allAfterFirst": {
+            "intervals": 599,
+            "meanFps": 27.617928323407323,
+            "onePercentLowFps": 16.48034718598072,
+            "p50Ms": 37.604,
+            "p95Ms": 43.3181,
+            "p99Ms": 46.13081999999992,
+            "maxMs": 72.821,
+            "over33_33ms": 398,
+            "over50ms": 6,
+            "over100ms": 0
+          },
+          "acceptedPresentCount": 600,
+          "presentMode": {
+            "presentHz": 0,
+            "tearingActive": true,
+            "tearingRequested": true,
+            "tearingSupported": true,
+            "uncapped": true,
+            "vsync": false,
+            "windowFrameLatency": 0
+          },
+          "csv": "3840x2126/run-1/present.csv",
+          "verifiedClientPixels": [
+            3840,
+            2126
+          ],
+          "resizeEvents": [
+            {
+              "pixels": "3840x2126",
+              "presented": 1
+            },
+            {
+              "pixels": "3846x2143",
+              "presented": 4
+            },
+            {
+              "pixels": "3840x2126",
+              "presented": 9
+            }
+          ],
+          "initialRegionInfo": [
+            1,
+            2,
+            32
+          ]
+        }
+      }
+    },
+    "asyncDiner": {
+      "previous": [
+        {
+          "run": 1,
+          "peakFrame": 147,
+          "peakMs": 27.888,
+          "dinerFrame": 147,
+          "dinerIntervalMs": 27.888
+        },
+        {
+          "run": 2,
+          "peakFrame": 461,
+          "peakMs": 24.268,
+          "dinerFrame": 97,
+          "dinerIntervalMs": 30.119
+        },
+        {
+          "run": 3,
+          "peakFrame": 306,
+          "peakMs": 25.134,
+          "dinerFrame": 100,
+          "dinerIntervalMs": 31.195
+        }
+      ],
+      "new": [
+        {
+          "run": 1,
+          "peakFrame": 248,
+          "peakMs": 29.507,
+          "dinerFrame": 248,
+          "dinerIntervalMs": 29.507
+        },
+        {
+          "run": 2,
+          "peakFrame": 288,
+          "peakMs": 32.824,
+          "dinerFrame": 288,
+          "dinerIntervalMs": 32.824
+        },
+        {
+          "run": 3,
+          "peakFrame": 294,
+          "peakMs": 33.559,
+          "dinerFrame": 294,
+          "dinerIntervalMs": 33.559
+        }
+      ]
+    }
+  },
+  "submission": {
+    "previous": {
+      "town": {
+        "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+        "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+        "maxDraws": 2647,
+        "constantRequests": 19411435,
+        "feedbackMs": {
+          "mean": 1.983836684073107,
+          "p95": 3.9545,
+          "samples": 766
+        },
+        "missing": {
+          "mean": 301.9895561357702,
+          "p95": 1788,
+          "samples": 766
+        },
+        "fallback": {
+          "mean": 2410.881201044386,
+          "p95": 11334,
+          "samples": 766
+        },
+        "recordMs": 7.15,
+        "cpuMs": 15.100000000000001,
+        "gpuMs": 13.55
+      },
+      "actors-afternoon": {
+        "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+        "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 2641,
+        "constantRequests": 10284320,
+        "feedbackMs": {
+          "mean": 0.6415212976022567,
+          "p95": 2.4364,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 76.80677009873061,
+          "p95": 542,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 488.7306064880113,
+          "p95": 2772,
+          "samples": 709
+        },
+        "recordMs": 10.3,
+        "cpuMs": 18.0,
+        "gpuMs": 13.05
+      },
+      "evening": {
+        "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+        "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+        "maxDraws": 2998,
+        "constantRequests": 10676994,
+        "feedbackMs": {
+          "mean": 2.6833922492401214,
+          "p95": 3.9298,
+          "samples": 658
+        },
+        "missing": {
+          "mean": 328.5866261398176,
+          "p95": 1896,
+          "samples": 658
+        },
+        "fallback": {
+          "mean": 2050.1428571428573,
+          "p95": 6147,
+          "samples": 658
+        },
+        "recordMs": 8.3,
+        "cpuMs": 15.4,
+        "gpuMs": 14.75
+      },
+      "actors-blue-hour": {
+        "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+        "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 3109,
+        "constantRequests": 11087392,
+        "feedbackMs": {
+          "mean": 0.8132822284908322,
+          "p95": 2.5754,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 79.36671368124118,
+          "p95": 590,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 479.20733427362484,
+          "p95": 2920,
+          "samples": 709
+        },
+        "recordMs": 4.4,
+        "cpuMs": 10.9,
+        "gpuMs": 13.700000000000001
+      }
+    },
+    "firstCandidate": {
+      "town": {
+        "exe": "855e8b9dc1bb4af4cf0e149299f302a788cf1fcbea964761df6980cbef59d121",
+        "stage": "dd16fcd24a0b06d7d7b6039afa6c9cb1b17dcf03b814690ecb78c8a8fa6a1344",
+        "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+        "maxDraws": 2880,
+        "constantRequests": 21604629,
+        "feedbackMs": {
+          "mean": 1.6034109660574412,
+          "p95": 3.1599,
+          "samples": 766
+        },
+        "missing": {
+          "mean": 75.53002610966057,
+          "p95": 505,
+          "samples": 766
+        },
+        "fallback": {
+          "mean": 370.3616187989556,
+          "p95": 3542,
+          "samples": 766
+        },
+        "recordMs": 6.7,
+        "cpuMs": 14.65,
+        "gpuMs": 8.3
+      },
+      "actors-afternoon": {
+        "exe": "855e8b9dc1bb4af4cf0e149299f302a788cf1fcbea964761df6980cbef59d121",
+        "stage": "dd16fcd24a0b06d7d7b6039afa6c9cb1b17dcf03b814690ecb78c8a8fa6a1344",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 2945,
+        "constantRequests": 11860709,
+        "feedbackMs": {
+          "mean": 0.5212887165021156,
+          "p95": 1.6365,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 14.746121297602256,
+          "p95": 15,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 93.5966149506347,
+          "p95": 109,
+          "samples": 709
+        },
+        "recordMs": 11.850000000000001,
+        "cpuMs": 19.5,
+        "gpuMs": 7.65
+      },
+      "evening": {
+        "exe": "855e8b9dc1bb4af4cf0e149299f302a788cf1fcbea964761df6980cbef59d121",
+        "stage": "dd16fcd24a0b06d7d7b6039afa6c9cb1b17dcf03b814690ecb78c8a8fa6a1344",
+        "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+        "maxDraws": 3248,
+        "constantRequests": 11649071,
+        "feedbackMs": {
+          "mean": 1.8470814589665654,
+          "p95": 2.8498,
+          "samples": 658
+        },
+        "missing": {
+          "mean": 81.06686930091185,
+          "p95": 614,
+          "samples": 658
+        },
+        "fallback": {
+          "mean": 253.01215805471125,
+          "p95": 2416,
+          "samples": 658
+        },
+        "recordMs": 8.3,
+        "cpuMs": 15.3,
+        "gpuMs": 9.0
+      },
+      "actors-blue-hour": {
+        "exe": "855e8b9dc1bb4af4cf0e149299f302a788cf1fcbea964761df6980cbef59d121",
+        "stage": "dd16fcd24a0b06d7d7b6039afa6c9cb1b17dcf03b814690ecb78c8a8fa6a1344",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 3396,
+        "constantRequests": 12621235,
+        "feedbackMs": {
+          "mean": 0.6852135401974612,
+          "p95": 1.9477,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 14.675599435825106,
+          "p95": 15,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 87.18758815232722,
+          "p95": 109,
+          "samples": 709
+        },
+        "recordMs": 12.55,
+        "cpuMs": 19.900000000000002,
+        "gpuMs": 7.9
+      }
+    },
+    "final": {
+      "town": {
+        "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+        "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "639d93798e33521a872fb86cc44523e3c808c2a24ea72941f210389a31bb64a6",
+        "maxDraws": 2803,
+        "constantRequests": 17556468,
+        "feedbackMs": {
+          "mean": 0.8015195822454309,
+          "p95": 1.5274,
+          "samples": 766
+        },
+        "missing": {
+          "mean": 75.43603133159269,
+          "p95": 505,
+          "samples": 766
+        },
+        "fallback": {
+          "mean": 370.41122715404697,
+          "p95": 3542,
+          "samples": 766
+        },
+        "recordMs": 6.5,
+        "cpuMs": 14.450000000000001,
+        "gpuMs": 8.450000000000001
+      },
+      "actors-afternoon": {
+        "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+        "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 2637,
+        "constantRequests": 9177931,
+        "feedbackMs": {
+          "mean": 0.32720141043723555,
+          "p95": 0.9104,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 14.746121297602256,
+          "p95": 15,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 93.59238363892807,
+          "p95": 109,
+          "samples": 709
+        },
+        "recordMs": 10.5,
+        "cpuMs": 18.5,
+        "gpuMs": 7.65
+      },
+      "evening": {
+        "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+        "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "d4e1855900071123d7678580446b7c9056911837f66ce8c49d277ef4239d3e56",
+        "maxDraws": 2977,
+        "constantRequests": 9580955,
+        "feedbackMs": {
+          "mean": 1.0325601823708206,
+          "p95": 1.5443,
+          "samples": 658
+        },
+        "missing": {
+          "mean": 81.06686930091185,
+          "p95": 614,
+          "samples": 658
+        },
+        "fallback": {
+          "mean": 253.01215805471125,
+          "p95": 2416,
+          "samples": 658
+        },
+        "recordMs": 8.200000000000001,
+        "cpuMs": 16.05,
+        "gpuMs": 9.1
+      },
+      "actors-blue-hour": {
+        "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+        "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "b0014283b83db7c5aaa19fb0647ff484637b6e6d174720ed5596c4325dc01fe6",
+        "maxDraws": 3052,
+        "constantRequests": 9919989,
+        "feedbackMs": {
+          "mean": 0.4035925246826516,
+          "p95": 0.9432,
+          "samples": 709
+        },
+        "missing": {
+          "mean": 14.675599435825106,
+          "p95": 15,
+          "samples": 709
+        },
+        "fallback": {
+          "mean": 87.19887165021157,
+          "p95": 109,
+          "samples": 709
+        },
+        "recordMs": 11.3,
+        "cpuMs": 18.5,
+        "gpuMs": 7.9
+      }
+    }
+  },
+  "candidatePixelChange": {
+    "town": {
+      "arrival": {
+        "meanChannelCodes": 0.0024906764403292182,
+        "over8Fraction": 4.822530864197531e-06,
+        "peak": 40
+      },
+      "block": {
+        "meanChannelCodes": 0.0017356288580246914,
+        "over8Fraction": 1.109182098765432e-05,
+        "peak": 34
+      },
+      "square": {
+        "meanChannelCodes": 0.0007415444958847737,
+        "over8Fraction": 4.822530864197531e-06,
+        "peak": 20
+      },
+      "parked": {
+        "meanChannelCodes": 0.0033291538065843623,
+        "over8Fraction": 8.680555555555556e-06,
+        "peak": 18
+      },
+      "pastry": {
+        "meanChannelCodes": 0.0008196694958847736,
+        "over8Fraction": 1.4467592592592592e-06,
+        "peak": 18
+      },
+      "ramp": {
+        "meanChannelCodes": 0.004075520833333333,
+        "over8Fraction": 9.645061728395062e-06,
+        "peak": 19
+      },
+      "main": {
+        "meanChannelCodes": 0.0021702996399176953,
+        "over8Fraction": 8.198302469135803e-06,
+        "peak": 27
+      },
+      "boulevard": {
+        "meanChannelCodes": 0.002715888631687243,
+        "over8Fraction": 3.858024691358025e-06,
+        "peak": 20
+      },
+      "print": {
+        "meanChannelCodes": 0.0017729230967078189,
+        "over8Fraction": 4.340277777777778e-06,
+        "peak": 35
+      },
+      "valley": {
+        "meanChannelCodes": 0.0,
+        "over8Fraction": 0.0,
+        "peak": 0
+      },
+      "deliverylane": {
+        "meanChannelCodes": 0.0005285493827160494,
+        "over8Fraction": 0.0,
+        "peak": 7
+      },
+      "entrance": {
+        "meanChannelCodes": 0.00045894418724279834,
+        "over8Fraction": 1.4467592592592592e-06,
+        "peak": 10
+      },
+      "counter": {
+        "meanChannelCodes": 0.00020688657407407407,
+        "over8Fraction": 1.9290123456790124e-06,
+        "peak": 14
+      },
+      "coffee": {
+        "meanChannelCodes": 0.00043354552469135804,
+        "over8Fraction": 4.340277777777778e-06,
+        "peak": 12
+      },
+      "tables": {
+        "meanChannelCodes": 0.00015592849794238684,
+        "over8Fraction": 9.645061728395062e-07,
+        "peak": 19
+      },
+      "diner": {
+        "meanChannelCodes": 0.0016388567386831276,
+        "over8Fraction": 1.3020833333333334e-05,
+        "peak": 21
+      },
+      "alley": {
+        "meanChannelCodes": 0.001977076903292181,
+        "over8Fraction": 9.645061728395062e-07,
+        "peak": 17
+      },
+      "garden": {
+        "meanChannelCodes": 0.0009415187757201646,
+        "over8Fraction": 1.9772376543209878e-05,
+        "peak": 30
+      },
+      "brook": {
+        "meanChannelCodes": 0.0006979809670781893,
+        "over8Fraction": 1.591435185185185e-05,
+        "peak": 34
+      },
+      "hill": {
+        "meanChannelCodes": 0.0008738425925925926,
+        "over8Fraction": 1.2056327160493826e-05,
+        "peak": 54
+      },
+      "terrace": {
+        "meanChannelCodes": 0.002871656378600823,
+        "over8Fraction": 5.4494598765432097e-05,
+        "peak": 48
+      },
+      "hilltop": {
+        "meanChannelCodes": 0.003989197530864197,
+        "over8Fraction": 9.066358024691358e-05,
+        "peak": 42
+      },
+      "overlook": {
+        "meanChannelCodes": 0.0014845357510288066,
+        "over8Fraction": 2.1219135802469135e-05,
+        "peak": 38
+      },
+      "cinema": {
+        "meanChannelCodes": 0.001808127572016461,
+        "over8Fraction": 1.9772376543209878e-05,
+        "peak": 63
+      },
+      "lobby": {
+        "meanChannelCodes": 9.645061728395062e-07,
+        "over8Fraction": 0.0,
+        "peak": 1
+      },
+      "lounge": {
+        "meanChannelCodes": 1.768261316872428e-06,
+        "over8Fraction": 0.0,
+        "peak": 1
+      }
+    },
+    "evening": {
+      "arrival": {
+        "meanChannelCodes": 0.0010961612654320988,
+        "over8Fraction": 1.9290123456790124e-06,
+        "peak": 13
+      },
+      "parked": {
+        "meanChannelCodes": 0.0011998456790123456,
+        "over8Fraction": 9.645061728395062e-07,
+        "peak": 12
+      },
+      "square": {
+        "meanChannelCodes": 0.00018261316872427984,
+        "over8Fraction": 9.645061728395062e-07,
+        "peak": 11
+      },
+      "boulevard": {
+        "meanChannelCodes": 0.0008590534979423868,
+        "over8Fraction": 4.822530864197531e-07,
+        "peak": 18
+      },
+      "valley": {
+        "meanChannelCodes": 0.0,
+        "over8Fraction": 0.0,
+        "peak": 0
+      },
+      "diner": {
+        "meanChannelCodes": 0.0012770061728395062,
+        "over8Fraction": 7.71604938271605e-06,
+        "peak": 60
+      },
+      "tables": {
+        "meanChannelCodes": 0.0004664994855967078,
+        "over8Fraction": 3.858024691358025e-06,
+        "peak": 23
+      },
+      "lobby": {
+        "meanChannelCodes": 1.6075102880658437e-07,
+        "over8Fraction": 0.0,
+        "peak": 1
+      },
+      "lounge": {
+        "meanChannelCodes": 3.69727366255144e-06,
+        "over8Fraction": 4.822530864197531e-07,
+        "peak": 11
+      },
+      "hilltop": {
+        "meanChannelCodes": 3.39184670781893e-05,
+        "over8Fraction": 0.0,
+        "peak": 8
+      }
+    },
+    "actors-afternoon": {
+      "nora": {
+        "meanChannelCodes": 0.0,
+        "over8Fraction": 0.0,
+        "peak": 0
+      },
+      "nora-action": {
+        "meanChannelCodes": 1.286008230452675e-06,
+        "over8Fraction": 0.0,
+        "peak": 1
+      },
+      "june": {
+        "meanChannelCodes": 0.0018176118827160494,
+        "over8Fraction": 7.2337962962962966e-06,
+        "peak": 19
+      },
+      "june-action": {
+        "meanChannelCodes": 0.0006012088477366255,
+        "over8Fraction": 1.4467592592592592e-06,
+        "peak": 13
+      },
+      "tess": {
+        "meanChannelCodes": 0.0,
+        "over8Fraction": 0.0,
+        "peak": 0
+      },
+      "tess-action": {
+        "meanChannelCodes": 0.0001478909465020576,
+        "over8Fraction": 1.9290123456790124e-06,
+        "peak": 15
+      }
+    },
+    "actors-blue-hour": {
+      "nora": {
+        "meanChannelCodes": 0.0014335776748971194,
+        "over8Fraction": 9.645061728395062e-06,
+        "peak": 68
+      },
+      "nora-action": {
+        "meanChannelCodes": 0.0002002957818930041,
+        "over8Fraction": 1.9290123456790124e-06,
+        "peak": 13
+      },
+      "june": {
+        "meanChannelCodes": 0.0016002764917695473,
+        "over8Fraction": 1.0609567901234568e-05,
+        "peak": 17
+      },
+      "june-action": {
+        "meanChannelCodes": 0.0008691808127572016,
+        "over8Fraction": 0.0,
+        "peak": 7
+      },
+      "tess": {
+        "meanChannelCodes": 0.0,
+        "over8Fraction": 0.0,
+        "peak": 0
+      },
+      "tess-action": {
+        "meanChannelCodes": 0.00025125385802469134,
+        "over8Fraction": 3.375771604938272e-06,
+        "peak": 15
+      }
+    }
+  },
+  "resize": {
+    "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+    "f6": [
+      "afternoon",
+      "blue-hour",
+      "afternoon"
+    ],
+    "presents": 1800,
+    "tearingActive": true,
+    "observations": [
+      {
+        "width": 3840,
+        "height": 2126,
+        "resizedAt": 225,
+        "lastAccepted": 294
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "resizedAt": 299,
+        "lastAccepted": 349
+      }
+    ],
+    "exit": 0
+  },
+  "launch": {
+    "path": "G:\\AntEngine\\out\\m28-m35\\town\\PortableStage\\Game\\Play.cmd",
+    "modes": [
+      "default",
+      "uncapped"
+    ],
+    "extractedWalkWaypoints": 6,
+    "extractedWalkPresents": 805
+  }
+}

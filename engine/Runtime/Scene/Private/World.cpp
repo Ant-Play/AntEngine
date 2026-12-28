@@ -1,10 +1,15 @@
 #include "World.h"
 
 #include "ActorTypeCatalog.h"
+#include "BoxColliderComponent.h"
+#include "PropertyValue.h"
+#include "SceneComponent.h"
+#include "SceneReflection.h"
 
 #include <atomic>
 #include <limits>
 #include <stdexcept>
+#include <unordered_map>
 #include <utility>
 
 namespace Ant::Scene
@@ -866,6 +871,81 @@ namespace Ant::Scene
         return m_MutationRevision;
     }
 
+    Ant::Status World::ApplyRelativeTransforms(
+        std::uint64_t expectedRevision, std::span<const WorldRelativeTransformEdit> edits)
+    {
+        if (!CanRunPublicLifecycle() || m_MutationRevision != expectedRevision)
+            return Ant::Status::Failure("the World changed or has another publication in progress");
+
+        std::vector<SceneComponent*> targets;
+        targets.reserve(edits.size());
+        std::unordered_map<const SceneComponent*, const Ant::Math::Transform*> proposed;
+        proposed.reserve(edits.size());
+        using Ant::Reflection::PropertyValue;
+        for (const auto& edit : edits)
+        {
+            const auto found = m_SceneObjectRegistry.ResolveComponent(edit.m_Component);
+            const auto* component = found.IsResolved() ? TryGetSceneComponent(*found.m_Component) : nullptr;
+            if (!component || !component->CanMutateAuthoredProperty() ||
+                !PropertyValue::FromTransform(component->GetRelativeTransform()).IsSemanticallyEqual(
+                    PropertyValue::FromTransform(edit.m_Expected)))
+                return Ant::Status::Failure("the live transform diverged from the document");
+            if (!edit.m_Value.IsValid() || edit.m_Value.ToMatrix().ContainsNaN())
+                return Ant::Status::Failure("relative transform must have a finite matrix and normalized rotation");
+            if (!proposed.emplace(component, &edit.m_Value).second)
+                return Ant::Status::Failure("each transform must address a distinct component");
+            targets.push_back(const_cast<SceneComponent*>(component));
+        }
+
+        struct TransformNode
+        {
+            const SceneComponent* m_Component;
+            Ant::Math::Matrix4x4 m_ParentWorld;
+        };
+        std::vector<TransformNode> pending;
+        for (const auto* target : targets)
+        {
+            if (target->GetAttachChildCount() == 0 && !dynamic_cast<const BoxColliderComponent*>(target))
+                continue;
+            // Visit each affected subtree once. An edited ancestor supplies the final
+            // matrix for nested edits in the same transaction.
+            const auto* parent = target->GetAttachParent();
+            auto* ancestor = parent;
+            while (ancestor && !proposed.contains(ancestor))
+                ancestor = ancestor->GetAttachParent();
+            if (ancestor)
+                continue;
+            pending.push_back({target, parent ? parent->GetWorldTransform().ToMatrixWithScale()
+                                              : Ant::Math::Matrix4x4::Identity()});
+            while (!pending.empty())
+            {
+                const auto node = pending.back();
+                pending.pop_back();
+                const auto next = proposed.find(node.m_Component);
+                const auto& transform = next == proposed.end() ? node.m_Component->GetRelativeTransform()
+                                                                : *next->second;
+                auto worldMatrix = transform.ToMatrixWithScale();
+                if (node.m_Component->GetAttachParent())
+                    worldMatrix = worldMatrix * node.m_ParentWorld;
+                if (const auto* box = dynamic_cast<const BoxColliderComponent*>(node.m_Component);
+                    box && box->GetSettings().m_Space == BoxColliderSpace::ComponentLocal)
+                {
+                    const auto geometry = ResolveBoxCollider(box->GetSettings(), worldMatrix);
+                    if (!geometry)
+                        return Ant::Status::Failure(FormatBoxColliderDiagnostic(
+                            box->GetOwner()->GetSceneObjectId(), box->GetSceneObjectId(), geometry.GetError()));
+                }
+                for (std::size_t child = 0; child < node.m_Component->GetAttachChildCount(); ++child)
+                    pending.push_back({node.m_Component->GetAttachChild(child), worldMatrix});
+            }
+        }
+        // Publishing these built-in values invokes no lifecycle or reflected setters.
+        // All target resolution and validation must succeed before the first write.
+        for (std::size_t i = 0; i < edits.size(); ++i)
+            targets[i]->PublishRelativeTransform(edits[i].m_Value);
+        return Ant::Status::Success();
+    }
+
     const SceneObjectRegistry& World::GetSceneObjectRegistry() const noexcept
     {
         return m_SceneObjectRegistry;
@@ -903,7 +983,10 @@ namespace Ant::Scene
         Ant::UniquePtr<Actor> actor,
         SceneObjectId explicitId,
         bool bHasExplicitId,
-        bool bRestore)
+        bool bRestore,
+        const std::function<void(Actor&)>* beforeActivation,
+        const std::function<void(Actor&)>* validateActivation,
+        bool deferActivation)
     {
         CheckCanSpawnActor();
         if (!actor || (bHasExplicitId && !explicitId.IsValid()))
@@ -949,16 +1032,25 @@ namespace Ant::Scene
                     previousNextFreshGeneration);
                 return {};
             }
-            if (!IsLifecycleDeferred())
+            if (beforeActivation && *beforeActivation)
             {
-                bLifecycleMayHaveObservedHandle =
-                    spawnedActor->GetComponentCount() != 0;
+                bLifecycleMayHaveObservedHandle = true;
+                (*beforeActivation)(*spawnedActor);
+            }
+            if (!deferActivation && !IsLifecycleDeferred())
+            {
+                bLifecycleMayHaveObservedHandle |= spawnedActor->GetComponentCount() != 0;
                 spawnedActor->RegisterComponents();
             }
-            if (m_bHasBegunPlay || m_bBeginPlayTraversalActive)
+            if (!deferActivation && (m_bHasBegunPlay || m_bBeginPlayTraversalActive))
             {
                 bLifecycleMayHaveObservedHandle = true;
                 spawnedActor->DispatchBeginPlay();
+            }
+            if (validateActivation && *validateActivation)
+            {
+                bLifecycleMayHaveObservedHandle = true;
+                (*validateActivation)(*spawnedActor);
             }
             if (bRestore
                 && !m_SceneObjectRegistry.ConsumeReservation(
@@ -999,6 +1091,94 @@ namespace Ant::Scene
 
         AdvanceMutationRevision(handle);
         return handle;
+    }
+
+    ActorHandle World::SpawnStagedActor(World& staging, ActorHandle handle,
+                                       const std::function<void(Actor&)>& beforeActivation,
+                                       const std::function<void(Actor&)>& validateActivation)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (this == &staging || IsLifecycleDeferred() || !staging.IsLifecycleDeferred() ||
+            !staging.CanRebindServices() || staging.m_PublicOperationDepth != 0 ||
+            staging.GetActorCount() != 1 || m_TypeRegistry != staging.m_TypeRegistry ||
+            m_ActorTypeCatalog != staging.m_ActorTypeCatalog)
+            return {};
+        auto* actor = staging.m_PersistentLevel.ResolveActor(handle);
+        if (!actor || actor->IsPendingKill())
+            return {};
+
+        actor->UnregisterComponentIdentities();
+        staging.m_SceneObjectRegistry.UnregisterActor(actor->GetSceneObjectId(), handle);
+        actor->m_bSceneObjectRegistered = false;
+        actor->ResetWorldAndHandle();
+        auto owned = std::move(staging.m_PersistentLevel.m_ActorSlots[handle.m_Index].m_Actor);
+        staging.m_PersistentLevel.m_ActorCount = 0;
+        staging.m_bContentsConsumed = true;
+        return SpawnActorInternal(std::move(owned), {}, false, false,
+                                  &beforeActivation, &validateActivation);
+    }
+
+    std::vector<ActorHandle> World::SpawnStagedActors(
+        World& staging, const std::function<void(Actor&)>& prepare,
+        const std::function<void(Actor&)>& validateActivation)
+    {
+        PublicOperationScope operationScope(*this);
+        CheckCanSpawnActor();
+        if (this == &staging || IsLifecycleDeferred() || !staging.IsLifecycleDeferred() ||
+            !staging.CanRebindServices() || staging.m_PublicOperationDepth != 0 || m_LifecycleCallbackDepth != 0 ||
+            m_TypeRegistry != staging.m_TypeRegistry || m_ActorTypeCatalog != staging.m_ActorTypeCatalog)
+            throw std::runtime_error("invalid staging world for additive publication");
+
+        const auto authoredOrder = staging.m_SceneObjectRegistry.GetActorAuthoredOrderSnapshot();
+        const auto checkIdentity = [&](SceneObjectId id) {
+            if (m_SceneObjectRegistry.m_LiveEntries.contains(id) || m_SceneObjectRegistry.IsReserved(id))
+                throw std::runtime_error("additive scene identity collides with live world: " + id.ToString());
+        };
+        for (const auto id : authoredOrder) checkIdentity(id);
+        for (const auto id : staging.m_SceneObjectRegistry.GetComponentAuthoredOrderSnapshot()) checkIdentity(id);
+
+        std::vector<ActorHandle> published;
+        published.reserve(authoredOrder.size());
+        try
+        {
+            for (const auto id : authoredOrder)
+            {
+                const auto resolved = staging.m_SceneObjectRegistry.ResolveActor(id);
+                if (!resolved.IsResolved())
+                    throw std::runtime_error("additive staged actor is missing: " + id.ToString());
+                const auto handle = resolved.m_Actor->GetHandle();
+                auto& slot = staging.m_PersistentLevel.m_ActorSlots[handle.m_Index];
+                slot.m_Actor->UnregisterComponentIdentities();
+                staging.m_SceneObjectRegistry.UnregisterActor(id, handle);
+                slot.m_Actor->m_bSceneObjectRegistered = false;
+                slot.m_Actor->ResetWorldAndHandle();
+                --staging.m_PersistentLevel.m_ActorCount;
+                auto added = SpawnActorInternal(std::move(slot.m_Actor), {}, false, false, nullptr, nullptr, true);
+                if (!added.IsValid())
+                    throw std::runtime_error("could not attach additive actor: " + id.ToString());
+                published.push_back(added);
+            }
+            staging.m_bContentsConsumed = true;
+
+            for (const auto handle : published)
+                if (prepare) prepare(*m_PersistentLevel.ResolveActor(handle));
+            for (const auto handle : published)
+            {
+                auto& actor = *m_PersistentLevel.ResolveActor(handle);
+                actor.RegisterComponents();
+                if (m_bHasBegunPlay || m_bBeginPlayTraversalActive) actor.DispatchBeginPlay();
+                if (validateActivation) validateActivation(actor);
+            }
+        }
+        catch (...)
+        {
+            for (auto it = published.rbegin(); it != published.rend(); ++it)
+                m_PersistentLevel.RollbackAddedActor(*it);
+            AdvanceMutationRevision();
+            throw;
+        }
+        return published;
     }
 
     void World::RollbackUnpublishedActor(

@@ -2,19 +2,38 @@ add_library(AntRenderer STATIC
   Public/BasePassProcessor.h
   Public/FirstLightRenderer.h
   Public/MaterialRenderResource.h
+  Public/ProjectRenderSettings.h
   Public/RenderScene.h
   Public/SceneRenderer.h
   Public/SceneVisibility.h
   Public/StaticMeshRenderResource.h
+  Public/VirtualRendering.h
   Private/BasePassProcessor.cpp
   Private/FirstLightRenderer.cpp
   Private/MaterialRenderResource.cpp
+  Private/ProjectRenderSettings.cpp
   Private/RenderScene.cpp
   Private/SceneRenderer.cpp
   Private/SceneDrawSubmission.cpp
+  Private/ScreenOcclusion.cpp
+  Private/TemporalLighting.h
+  Private/TemporalLighting.cpp
+  Private/MotionVectors.cpp
   Private/SceneDrawSubmission.h
+  Private/DaylightSky.cpp
+  Private/DaylightSky.h
+  Private/DiffuseGI.cpp
+  Private/DiffuseGI.h
+  Private/DiffuseGIDynamicTrace.inl
+  Private/DiffuseGIStaticTrace.inl
+  Private/DiffuseGIProbeSchedule.cpp
+  Private/DiffuseGIProbeSchedule.h
+  Private/VirtualShadowMap.cpp
+  Private/VirtualShadowMap.h
   Private/SceneVisibility.cpp
   Private/StaticMeshRenderResource.cpp
+  Private/VirtualSceneRendering.cpp
+  Private/VirtualSceneRendering.h
 )
 
 add_library(Ant::Renderer ALIAS AntRenderer)

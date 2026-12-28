@@ -92,13 +92,12 @@ namespace Ant::Application
     {
         ANT_CHECK(m_State == State::Running);
 
+        if (m_Desc.m_Listener != nullptr)
+            m_Desc.m_Listener->OnBeforeTick(*this);
+        if (IsExitRequested())
+            return;
         Ant::Core::App::UpdateTime();
-        m_Application->PumpMessages(static_cast<float>(Ant::Core::App::GetDeltaTime()));
-
-        if (m_Application->ShouldQuit())
-        {
-            RequestExit();
-        }
+        PumpPendingMessages();
 
         if (!IsExitRequested() && m_Desc.m_Listener != nullptr)
         {
@@ -119,6 +118,13 @@ namespace Ant::Application
             m_bMaxFrameCloseIssued = true;
             (void)RequestClose(CloseReason::MaxFrames);
         }
+    }
+
+    void EngineLoop::PumpPendingMessages()
+    {
+        m_Application->PumpMessages(static_cast<float>(Ant::Core::App::GetDeltaTime()));
+        if (m_Application->ShouldQuit())
+            RequestExit();
     }
 
     void EngineLoop::Exit()

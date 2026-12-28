@@ -12,6 +12,8 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -161,6 +163,13 @@ namespace Ant::Scene
         bool m_bAuthoredMutationDuringActivation = false;
     };
 
+    struct WorldRelativeTransformEdit final
+    {
+        SceneObjectId m_Component;
+        Ant::Math::Transform m_Expected;
+        Ant::Math::Transform m_Value;
+    };
+
     class World final
     {
     public:
@@ -173,6 +182,13 @@ namespace Ant::Scene
         World& operator=(World&&) = delete;
 
         ActorHandle SpawnActor(std::string name);
+        // Publish a staged actor hierarchy as a unit. Hooks see its final live handle.
+        ActorHandle SpawnStagedActor(World& staging, ActorHandle actor,
+                                     const std::function<void(Actor&)>& beforeActivation,
+                                     const std::function<void(Actor&)>& validateActivation);
+        [[nodiscard]] std::vector<ActorHandle> SpawnStagedActors(
+            World& staging, const std::function<void(Actor&)>& prepare,
+            const std::function<void(Actor&)>& validateActivation);
         ActorHandle SpawnActorWithId(std::string name, SceneObjectId id);
         ActorHandle RestoreActor(std::string name, SceneObjectId id);
         ActorHandle SpawnActorByType(
@@ -317,6 +333,8 @@ namespace Ant::Scene
         ValidateAuthoringSnapshot(
             const WorldAuthoringSnapshot& snapshot) const noexcept;
         [[nodiscard]] std::uint64_t GetMutationRevision() const noexcept;
+        [[nodiscard]] Ant::Status ApplyRelativeTransforms(
+            std::uint64_t expectedRevision, std::span<const WorldRelativeTransformEdit> edits);
         [[nodiscard]] const WorldChangeJournal& GetChangeJournal() const;
         [[nodiscard]] const SceneObjectRegistry& GetSceneObjectRegistry() const noexcept;
         [[nodiscard]] bool ReserveSceneObjectId(SceneObjectId id) noexcept;
@@ -420,7 +438,10 @@ namespace Ant::Scene
             Ant::UniquePtr<Actor> actor,
             SceneObjectId explicitId = {},
             bool bHasExplicitId = false,
-            bool bRestore = false);
+            bool bRestore = false,
+            const std::function<void(Actor&)>* beforeActivation = nullptr,
+            const std::function<void(Actor&)>* validateActivation = nullptr,
+            bool deferActivation = false);
         void RollbackUnpublishedActor(
             ActorHandle handle,
             bool bReusedSlot,

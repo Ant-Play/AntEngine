@@ -24,6 +24,7 @@ namespace Ant::Asset
             left.m_Dependencies.swap(right.m_Dependencies);
             swap(left.m_bHasPersistentMetadata, right.m_bHasPersistentMetadata);
             left.m_SourceContentError.swap(right.m_SourceContentError);
+            swap(left.m_MaterialSourceDigest, right.m_MaterialSourceDigest);
         }
 
         static_assert(std::is_nothrow_swappable_v<AssetPath>);
@@ -352,6 +353,7 @@ namespace Ant::Asset
                     std::swap(loaded->m_StaticMesh, replacement.m_StaticMesh);
                     std::swap(loaded->m_Material, replacement.m_Material);
                     std::swap(loaded->m_Texture, replacement.m_Texture);
+                    std::swap(loaded->m_Heightfield, replacement.m_Heightfield);
                     loaded->m_MeshSectionMaterials.swap(replacement.m_MeshSectionMaterials);
                     loaded->m_DependentHandles.swap(replacement.m_DependentHandles);
                 }

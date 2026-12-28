@@ -1,0 +1,343 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder-creek.people.june.material.baby-hair",
+      "Id": "2a720399-f923-4758-80fd-05a38e862290",
+      "Type": "Material",
+      "File": "Baby_hair_2a720399-f923-4758-80fd-05a38e862290.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.black-pebble-camera-leather",
+      "Id": "f428fab1-aa34-4274-a195-4c5d91d4b568",
+      "Type": "Material",
+      "File": "Black_pebble_camera_leather_f428fab1-aa34-4274-a195-4c5d91d4b568.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.blue-coated-optical-glass",
+      "Id": "30fa1cdc-90aa-4d09-9350-ddd52db0c974",
+      "Type": "Material",
+      "File": "Blue_coated_optical_glass_30fa1cdc-90aa-4d09-9350-ddd52db0c974.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.june.material.brushed-lock-0",
+      "Id": "175ee859-24ce-458c-b8cd-7cd9cd389f1d",
+      "Type": "Texture",
+      "File": "Brushed_lock_0_ORM_175ee859-24ce-458c-b8cd-7cd9cd389f1d.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.brushed-lock-0",
+      "Id": "d0d51fc3-a26b-4476-82b0-7b006e65ace6",
+      "Type": "Material",
+      "File": "Brushed_lock_0_d0d51fc3-a26b-4476-82b0-7b006e65ace6.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.june.material.brushed-lock-1",
+      "Id": "ab233b2b-6f9e-4260-ba4d-86817068c244",
+      "Type": "Texture",
+      "File": "Brushed_lock_1_ORM_ab233b2b-6f9e-4260-ba4d-86817068c244.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.brushed-lock-1",
+      "Id": "e330c43c-4f8e-42fe-9b4d-bbdacadd104c",
+      "Type": "Material",
+      "File": "Brushed_lock_1_e330c43c-4f8e-42fe-9b4d-bbdacadd104c.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.brushed-lock-2",
+      "Id": "39d45cf8-60b4-462d-8430-31575b74be4f",
+      "Type": "Material",
+      "File": "Brushed_lock_2_39d45cf8-60b4-462d-8430-31575b74be4f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.june.material.brushed-lock-2",
+      "Id": "cb00b2c5-98d6-4fe6-9358-538605257c3a",
+      "Type": "Texture",
+      "File": "Brushed_lock_2_ORM_cb00b2c5-98d6-4fe6-9358-538605257c3a.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.button-eyelets",
+      "Id": "f8cdc7cf-2f3b-4033-a5b7-34cef325a5b1",
+      "Type": "Material",
+      "File": "Button_eyelets_f8cdc7cf-2f3b-4033-a5b7-34cef325a5b1.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.camera-housing-aluminum",
+      "Id": "ac0b4410-dd33-4917-8dca-c70f70c443f0",
+      "Type": "Material",
+      "File": "Camera_housing_aluminum_ac0b4410-dd33-4917-8dca-c70f70c443f0.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.eyebrows-fibers",
+      "Id": "8c5dfbdf-d704-4597-bbd9-762c114ce1cb",
+      "Type": "Material",
+      "File": "Eyebrows_fibers_8c5dfbdf-d704-4597-bbd9-762c114ce1cb.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.eyelashes-fibers",
+      "Id": "a17fdb81-4cce-48a4-b759-2202f43da258",
+      "Type": "Material",
+      "File": "Eyelashes_fibers_a17fdb81-4cce-48a4-b759-2202f43da258.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.june.material.face-neck-and-hands",
+      "Id": "701cec40-2be0-498a-961a-88c0829a65b5",
+      "Type": "Texture",
+      "File": "Face_neck_and_hands_ORM_701cec40-2be0-498a-961a-88c0829a65b5.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.face-neck-and-hands",
+      "Id": "c9f37608-fcfe-4c95-bd6e-8f4430acd240",
+      "Type": "Material",
+      "File": "Face_neck_and_hands_c9f37608-fcfe-4c95-bd6e-8f4430acd240.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.hair-fiber-1",
+      "Id": "2d582925-8490-4650-a21f-49712619196d",
+      "Type": "Material",
+      "File": "Hair_fiber_1_2d582925-8490-4650-a21f-49712619196d.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.hair-fiber-2",
+      "Id": "65d3c224-a301-4a9f-82f5-a09a73cf25d5",
+      "Type": "Material",
+      "File": "Hair_fiber_2_65d3c224-a301-4a9f-82f5-a09a73cf25d5.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.hair-fiber-3",
+      "Id": "30983e3c-0fb9-46d4-8db8-a7ec23ea586a",
+      "Type": "Material",
+      "File": "Hair_fiber_3_30983e3c-0fb9-46d4-8db8-a7ec23ea586a.antmat"
+    },
+    {
+      "Key": "texture:srgb:alder-creek.people.june.skin-colour",
+      "Id": "29314902-46ba-4fc7-8325-d479175816af",
+      "Type": "Texture",
+      "File": "June-complexion_29314902-46ba-4fc7-8325-d479175816af.anttex"
+    },
+    {
+      "Key": "locator:texture:srgb:1",
+      "Id": "564017ee-a226-492f-bdf7-4dc05dbdfcd4",
+      "Type": "Texture",
+      "File": "June-fabric_564017ee-a226-492f-bdf7-4dc05dbdfcd4.anttex",
+      "Fingerprint": "26f1d6337d85b4b4ed2feaf5de678494b346fb04d4c4bdff43efbc50dae3d451"
+    },
+    {
+      "Key": "texture:srgb:alder-creek.people.june.corneal-pigment",
+      "Id": "ddd68970-78d2-43d4-b98d-f21fa79c04ff",
+      "Type": "Texture",
+      "File": "June-iris_ddd68970-78d2-43d4-b98d-f21fa79c04ff.anttex"
+    },
+    {
+      "Key": "locator:texture:srgb:3",
+      "Id": "e755007b-7de9-4677-b175-01adffbd67a6",
+      "Type": "Texture",
+      "File": "June-shirt-lining_e755007b-7de9-4677-b175-01adffbd67a6.anttex",
+      "Fingerprint": "a88583e8ec5fc4d9304117794b1bfee0eb39f3daa77d19a08db31b9eccbeb84b"
+    },
+    {
+      "Key": "mesh:alder-creek.people.june.resident",
+      "Id": "d1c9823f-0201-42c6-851b-c4ffe4e269f0",
+      "Type": "StaticMesh",
+      "File": "June_d1c9823f-0201-42c6-851b-c4ffe4e269f0.antmesh"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.layered-hair-cards",
+      "Id": "0e4f960a-908b-48e4-a1fc-e2e0b5b75b0e",
+      "Type": "Material",
+      "File": "Layered_hair_cards_0e4f960a-908b-48e4-a1fc-e2e0b5b75b0e.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.lens-interior",
+      "Id": "6c72cc9a-7111-4f42-b9d8-c36928019b5a",
+      "Type": "Material",
+      "File": "Lens_interior_6c72cc9a-7111-4f42-b9d8-c36928019b5a.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.lettered-dial-highlights",
+      "Id": "1e63e4f6-6098-4287-9eba-931073bf6fc6",
+      "Type": "Material",
+      "File": "Lettered_dial_highlights_1e63e4f6-6098-4287-9eba-931073bf6fc6.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.lid-margin",
+      "Id": "7bf60068-5e32-4533-951f-f638a6f94666",
+      "Type": "Material",
+      "File": "Lid_margin_7bf60068-5e32-4533-951f-f638a6f94666.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.lid-root",
+      "Id": "d0ea97d8-d1c6-4d59-9e5b-4fdbcba0dd72",
+      "Type": "Material",
+      "File": "Lid_root_d0ea97d8-d1c6-4d59-9e5b-4fdbcba0dd72.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.matched-contrast-stitching",
+      "Id": "5bd80579-ad33-4048-9894-f499d512f72d",
+      "Type": "Material",
+      "File": "Matched_contrast_stitching_5bd80579-ad33-4048-9894-f499d512f72d.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.matte-undercut-scalp",
+      "Id": "c69deb09-9a46-4978-beff-d51e4f15e9ab",
+      "Type": "Material",
+      "File": "Matte_undercut_scalp_c69deb09-9a46-4978-beff-d51e4f15e9ab.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.neckerchief",
+      "Id": "242945be-9a79-4f51-93df-776663b97ca2",
+      "Type": "Material",
+      "File": "Neckerchief_242945be-9a79-4f51-93df-776663b97ca2.antmat"
+    },
+    {
+      "Key": "texture:orm:alder-creek.people.june.material.needle-woven-fabric",
+      "Id": "172b974b-ff9b-4f76-8e36-62c8247b0360",
+      "Type": "Texture",
+      "File": "Needle_woven_fabric_ORM_172b974b-ff9b-4f76-8e36-62c8247b0360.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.needle-woven-fabric",
+      "Id": "d65a5390-0d7d-4c94-bbc0-07bbe71e31a7",
+      "Type": "Material",
+      "File": "Needle_woven_fabric_d65a5390-0d7d-4c94-bbc0-07bbe71e31a7.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.oxidized-brass-fasteners",
+      "Id": "927036e2-a3cb-4fb9-af18-08b4be12d0af",
+      "Type": "Material",
+      "File": "Oxidized_brass_fasteners_927036e2-a3cb-4fb9-af18-08b4be12d0af.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.pearl-enamel",
+      "Id": "d6c9cd28-691c-4640-bb6d-03c3b435824b",
+      "Type": "Material",
+      "File": "Pearl_enamel_d6c9cd28-691c-4640-bb6d-03c3b435824b.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.satin-brass",
+      "Id": "1f4b2f52-9132-4837-b9be-e6c418218478",
+      "Type": "Material",
+      "File": "Satin_brass_1f4b2f52-9132-4837-b9be-e6c418218478.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.sclera-iris-and-pupil",
+      "Id": "336da34d-5b3b-42ef-b241-c4aba4e52cb0",
+      "Type": "Material",
+      "File": "Sclera_iris_and_pupil_336da34d-5b3b-42ef-b241-c4aba4e52cb0.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.tapered-lash",
+      "Id": "68da1d1b-4bd4-47cb-9e70-469495b12f2b",
+      "Type": "Material",
+      "File": "Tapered_lash_68da1d1b-4bd4-47cb-9e70-469495b12f2b.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.tarsal-fold",
+      "Id": "26b3173b-b492-49b2-a872-fcfe38abbec1",
+      "Type": "Material",
+      "File": "Tarsal_fold_26b3173b-b492-49b2-a872-fcfe38abbec1.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.tucked-rust-rib-cotton",
+      "Id": "87108eea-c7c0-4427-9fcc-51a154b7bea3",
+      "Type": "Material",
+      "File": "Tucked_rust_rib_cotton_87108eea-c7c0-4427-9fcc-51a154b7bea3.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.vulcanized-focus-ring",
+      "Id": "0485c344-82b2-405e-a238-d9bf9056a871",
+      "Type": "Material",
+      "File": "Vulcanized_focus_ring_0485c344-82b2-405e-a238-d9bf9056a871.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.waterline-glaze",
+      "Id": "88a3d6dc-c6ff-4055-a479-bf6388d7e592",
+      "Type": "Material",
+      "File": "Waterline_glaze_88a3d6dc-c6ff-4055-a479-bf6388d7e592.antmat"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.woven-braid",
+      "Id": "86f4c7df-bb6e-4f47-9fea-63dbb1fd86ae",
+      "Type": "Material",
+      "File": "Woven_braid_86f4c7df-bb6e-4f47-9fea-63dbb1fd86ae.antmat"
+    },
+    {
+      "Key": "locator:texture:mask:b0755d78c8c4cd6c0d2caff05b054544c90400477ce0a317f1c1de57fd7d825f:11",
+      "Id": "3363f7db-3e85-436e-a5bb-37b512de3d5d",
+      "Type": "Texture",
+      "File": "eyebrow004_3363f7db-3e85-436e-a5bb-37b512de3d5d.anttex",
+      "Fingerprint": "899b2ae3d6d46bef093b8da0fa2e2c21f07f7565b5e13c57139d1288a3a8e27e"
+    },
+    {
+      "Key": "locator:texture:mask:d1e32cc9a1a6427336283bed9e94f5e70c29431538274d1af3298ff22973216d:12",
+      "Id": "5682372d-089d-48cf-a82a-7c8c4fe5c487",
+      "Type": "Texture",
+      "File": "eyelashes02_5682372d-089d-48cf-a82a-7c8c4fe5c487.anttex",
+      "Fingerprint": "6375eb8934d86d49eb2a37589e179614fb557dd92a772ced11e269ad6d72d79d"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.female-casualsuit01",
+      "Id": "c45f1112-3a17-462b-bc38-768d2a367ec8",
+      "Type": "Material",
+      "File": "female_casualsuit01_c45f1112-3a17-462b-bc38-768d2a367ec8.antmat"
+    },
+    {
+      "Key": "locator:texture:srgb:5",
+      "Id": "bce57144-ac16-4fa5-b2bf-bb3a8abba4e7",
+      "Type": "Texture",
+      "File": "female_casualsuit01_diffuse_bce57144-ac16-4fa5-b2bf-bb3a8abba4e7.anttex",
+      "Fingerprint": "414d46afa55fba09ad0913484d57df2ba6b597dc8193595a13a12436137dc21b"
+    },
+    {
+      "Key": "locator:texture:linear:4",
+      "Id": "9cf1b54c-882f-4494-ab1d-5204002afbd1",
+      "Type": "Texture",
+      "File": "female_casualsuit01_normal_9cf1b54c-882f-4494-ab1d-5204002afbd1.anttex",
+      "Fingerprint": "7bff7afbbc3f068e06f69abcddc8c2c9ce667ec181e0f2a918f8af78eba12610"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.june.surface-cuticle-normal",
+      "Id": "0c436c67-6343-48eb-9588-14abc0b78ccd",
+      "Type": "Texture",
+      "File": "june-cuticle-normal_0c436c67-6343-48eb-9588-14abc0b78ccd.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.june.surface-hair-normal",
+      "Id": "c84916ae-851a-46bd-995f-531c9af12cd2",
+      "Type": "Texture",
+      "File": "june-hair-normal_c84916ae-851a-46bd-995f-531c9af12cd2.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.june.surface-skin-normal",
+      "Id": "27e3f3c0-bce8-4700-ac1a-3e807bbd87f2",
+      "Type": "Texture",
+      "File": "june-skin-normal_27e3f3c0-bce8-4700-ac1a-3e807bbd87f2.anttex"
+    },
+    {
+      "Key": "texture:linear:alder-creek.people.june.surface-uniform-normal",
+      "Id": "ae09cc3a-ff48-47c3-b2b1-50f1404234b1",
+      "Type": "Texture",
+      "File": "june-uniform-normal_ae09cc3a-ff48-47c3-b2b1-50f1404234b1.anttex"
+    },
+    {
+      "Key": "material:alder-creek.people.june.material.shoes03",
+      "Id": "b39699a8-5d19-42b8-acf2-c62b6c8ace84",
+      "Type": "Material",
+      "File": "shoes03_b39699a8-5d19-42b8-acf2-c62b6c8ace84.antmat"
+    },
+    {
+      "Key": "locator:texture:srgb:6",
+      "Id": "5348c3b9-87d4-4712-9312-90a2380b3fd7",
+      "Type": "Texture",
+      "File": "shoes03_diffuse_5348c3b9-87d4-4712-9312-90a2380b3fd7.anttex",
+      "Fingerprint": "fe8216fbd0c34ecd3ac0e1a01970a4ccf844417be5fd1d72c527c9209256db93"
+    },
+    {
+      "Key": "locator:texture:mask:e2aed8df45549f56774f572933ed29cbbabfe1a0601cd35ff58ff310dcf26349:14",
+      "Id": "499c23ad-501b-4ad9-a404-eeff4067801e",
+      "Type": "Texture",
+      "File": "short04_diffuse_499c23ad-501b-4ad9-a404-eeff4067801e.anttex",
+      "Fingerprint": "0bef7fc0e403db5a40fabb2111ebfa6f7e8158e204c6e56b8da98e9ef527846e"
+    }
+  ]
+}

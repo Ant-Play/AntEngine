@@ -1,0 +1,1734 @@
+{
+  "packages": {
+    "Stage": {
+      "files": 2517,
+      "manifest": "17b55819f65f14acaf2e2b237c099cb3e30cf74f7565fbaa82c3914f70d13f59",
+      "mode": "use-asset-tags",
+      "player": "088c661cbc516bcd989c15edbf02c6ae69681a113f505a4212dadbad90056aa1",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "1c26bc5105a481982ad120dd21ef94de9da43734ee254311fcc81f92a0547fac",
+      "assets": 1975,
+      "bytes": 9152494697
+    },
+    "PortableStage": {
+      "files": 2709,
+      "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+      "mode": "use-asset-tags",
+      "player": "088c661cbc516bcd989c15edbf02c6ae69681a113f505a4212dadbad90056aa1",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "1c26bc5105a481982ad120dd21ef94de9da43734ee254311fcc81f92a0547fac",
+      "assets": 1975,
+      "bytes": 9233009042
+    },
+    "ReferenceStage": {
+      "files": 2011,
+      "manifest": "49017093f6350a83ee3f9de7168bdd7a6ba026edb91b0ca7779a46ab3b8368eb",
+      "mode": "full-resident",
+      "player": "088c661cbc516bcd989c15edbf02c6ae69681a113f505a4212dadbad90056aa1",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "1c26bc5105a481982ad120dd21ef94de9da43734ee254311fcc81f92a0547fac",
+      "assets": 1975,
+      "bytes": 7183774736
+    }
+  },
+  "assetScope": {
+    "oldAssetCount": 1955,
+    "assetCount": 1975,
+    "differenceByGroup": {
+      "FountainGoods": 35,
+      "Redbird": 22,
+      "DinerInterior": 1,
+      "Environment": 1
+    },
+    "zeroLengthDefaults": 12,
+    "differentPlayerAndShaders": true,
+    "gameCodeUntouched": true
+  },
+  "meshes": {
+    "redbird.counter": "99ba5a6d-9595-4bc7-b798-15cbea456a58",
+    "redbird.bar": "30e2f5cc-7a78-4902-b05a-5dd512b53e43",
+    "silver.counter.seams": "62ae91a6-3f73-46cb-b07c-ca639a951eb0",
+    "silver.counter.syrup": "8a28755a-6403-48a1-911b-9d227dbe83f8",
+    "silver.counter.rail": "6d2e45e9-4ed0-477f-a945-a64f723364a7",
+    "silver.counter.coffee": "fbe3456a-a8e8-45c8-87d1-0cfc9240a8a8",
+    "silver.counter.place": "3f6e6f22-253c-4a4b-a385-0aa9bea6c1ea"
+  },
+  "chairs": 5,
+  "materialMaps": {
+    "Soda Honed vein cut": {
+      "AlbedoTexture": "a66d5d69-c8dd-4f89-b1a1-6173685458ae",
+      "NormalTexture": "4182c162-96d4-4cc6-828f-0e01fd8eba3e",
+      "OrmTexture": "dad177f9-ff5b-4b76-b3c3-dc4daaf29986"
+    },
+    "Soda Porcelain seafoam": {
+      "AlbedoTexture": "8fabc386-6190-4bd2-bcc0-9a00b5d3d4bc",
+      "NormalTexture": "ed7fc4e9-6d60-4ddf-9d45-463f54515eec",
+      "OrmTexture": "220ece57-4def-4c42-b136-584d940cfd73"
+    },
+    "Soda Craquelure": {
+      "AlbedoTexture": "3efcd335-2ef7-4ff3-ba61-56cb3b6780b3",
+      "NormalTexture": "02e4758f-2f5f-426b-95cb-555c436c7da9",
+      "OrmTexture": "63e68737-924a-4d35-a2de-4e8386acd2ba"
+    },
+    "Soda Bottle glaze": {
+      "AlbedoTexture": "aef5100a-7c97-4c89-aa07-17168abaf02a",
+      "NormalTexture": "eddd987f-36e4-4d99-ab3f-b85d1ee0a791",
+      "OrmTexture": "291400f7-8e5b-4a25-bc37-40ef953148e4"
+    },
+    "Soda Scotch finish": {
+      "AlbedoTexture": "0a118a51-02a6-4ecd-9faf-a7f7d132a570",
+      "NormalTexture": "39a25529-7a0e-43b8-98cd-4660514eef2d",
+      "OrmTexture": "0faa420a-0aff-4658-ad7e-5d2e21ead8ff"
+    },
+    "Soda Shellac on white oak": {
+      "AlbedoTexture": "80a0ff25-02e4-4b23-a080-977b80e73762",
+      "NormalTexture": "bc829a84-22b1-4388-9145-b468f3514919",
+      "OrmTexture": "1470ea0f-49c2-4841-98f1-630cdd3ae15d"
+    },
+    "Soda Inlaid red": {
+      "AlbedoTexture": "5d5781b1-66c4-4484-bb3f-3d8199f0e914",
+      "NormalTexture": "2238fc10-9441-4343-aa97-8627123a6718",
+      "OrmTexture": "b43dd4ee-ecbc-4f70-bb52-ed2bcf62f250"
+    },
+    "Soda Oxblood shoulder": {
+      "AlbedoTexture": "76ed3487-4893-45c2-bff5-f02e97c3e8cc",
+      "NormalTexture": "ae99ed22-4bc4-4084-9b30-75ca6f54a24c",
+      "OrmTexture": "3985a6a0-09c4-4f64-aa75-3144458bc951"
+    },
+    "Soda Biscuit inset": {
+      "AlbedoTexture": "920615d0-2480-48ef-864d-e276e2a23fe4",
+      "NormalTexture": "50d8b8ce-d377-41bb-8b14-bde42c2858be",
+      "OrmTexture": "6fa2b8f3-7d8a-49f7-ba08-dfb1939f499f"
+    },
+    "Soda Claret porcelain": {
+      "AlbedoTexture": "c759e024-d750-4342-9733-630e28b90326",
+      "NormalTexture": "67c8e3ec-4498-414a-a02e-7cda2a0ef281",
+      "OrmTexture": "687b2e96-3dba-427b-b7d3-9d8fc66da305"
+    },
+    "Study CashRegister_01 0": {
+      "AlbedoTexture": "373ec41f-92a1-437e-9031-d7a5fc95075d",
+      "NormalTexture": "3dd9c6ed-f217-4c11-afdc-844276339f5c",
+      "OrmTexture": "f3ffaea0-2a25-411d-8bef-f0c0c92f801f"
+    },
+    "Study wooden_cutting_board 0": {
+      "AlbedoTexture": "3b66a985-5e43-4789-af90-c4c18a173889",
+      "NormalTexture": "e66d61e2-a580-4601-bf9d-50e64d692ad1",
+      "OrmTexture": "209714f9-b890-4cff-a655-ffc6938d554b"
+    },
+    "Study vintage_electric_kettle 0": {
+      "AlbedoTexture": "a7648048-b01b-4410-85da-21bb6da4bddb",
+      "NormalTexture": "01b40552-5aea-4635-b2db-2df0e2a0ab01",
+      "OrmTexture": "a4938e25-515c-4707-815b-3155443fa5ce"
+    },
+    "Study food_lime_01 0": {
+      "AlbedoTexture": "d77fbb69-c23e-4b37-8b92-4a0359ea8a71",
+      "NormalTexture": "a418405e-6b81-46e6-8bb5-cf3e97973be9",
+      "OrmTexture": "6dd0a544-8b19-4677-8591-5aaf5c368df7"
+    }
+  },
+  "probeAtlas": {
+    "source": "5081c8e9ab3eec62438942b11d1e4e3acbc2cdb2d3bbdca5012084bd7ed59dd6",
+    "atlas": "8bb89fe11ee473f96ff5cc81f82985f795194706396853202c03dab73ecefa0c",
+    "positions": {
+      "redbird": [
+        4.04,
+        14.0,
+        1.64
+      ],
+      "bakery": [
+        2.739,
+        16.287,
+        1.649
+      ],
+      "fountain": [
+        5.468,
+        16.346,
+        1.684
+      ]
+    },
+    "faces": {
+      "redbird-afternoon": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          4.04,
+          14.0,
+          1.64
+        ],
+        "frames": [
+          "5a57a40f93cb118a8322a73d495efc56a2055326aa09fbf3ddd45496612e83a7",
+          "fe51b969bd54e3ae93b0c75d132cd5b254617d3d9238af27d07dbfc2744c79db",
+          "772bbfe3c4da54573c8a6998739cb5f593a59a7c4d4cb500863b7c6011acc410",
+          "b091987aec5d5d9db3a0af20629e9e8895f3bcd30e852f46dabd80aa78aaf2f3",
+          "1c65299f5d2cf0d2a43165c737fe010db388271e934bf2db1063d168e141a25c",
+          "487b9def53f1e365eb004c719c4d2e353d2507d325427989679bf80b78296deb"
+        ]
+      },
+      "redbird-blue-hour": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          4.04,
+          14.0,
+          1.64
+        ],
+        "frames": [
+          "058048ebc2dd798e4cd50e9bc5bb4574bee0c0caa50f2ddb8ac380af013fa284",
+          "50b0f6cbeeba0ac19ef25d702b445f8ae97f326ba5e87bcd0d3642bec546e403",
+          "2dd6a6c3cc1bda892d8ddd1c3cac7ed608d2e73407c339d7a5260ca90d60ca7e",
+          "8985d497303b0b9b978c9e13c64303c8230717f39a9ffe42213b2a3c38f1a912",
+          "603ac4dfab938e36f364074046e831e1161232b33c1dfafa1b714c4d19c00ebb",
+          "fde146cee6f89194b6518a6da204262925e19bb03719063b3c87ba99c9122d0b"
+        ]
+      },
+      "bakery-afternoon": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          2.739,
+          16.287,
+          1.649
+        ],
+        "frames": [
+          "3934dd9d91123afccb5d0db60e6329316fb659db160e9eb57a64d1ac4a7575a7",
+          "53298fd53bd92317cea24734b4595a6cdecd03fa85daba6d4c90fd9942e099da",
+          "458d642f95a2d44d003f38e2e7b42d28f33586ec61d4a0887991baf8e738ee58",
+          "e0f18f70633c6d2be8b1932e66f33f37c0728d01a166e3aeac47264feae9f79d",
+          "99233b14bc996b821b511284db007f2f91a37d82d817ff64d0d625cfe01ad336",
+          "a510f20898c962baeec2dec900ce02fb91e427e8368d00e9d1b0e8efee81de47"
+        ]
+      },
+      "bakery-blue-hour": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          2.739,
+          16.287,
+          1.649
+        ],
+        "frames": [
+          "863f5d886256825ad1b9fcb01e0912e9aa7f2b9bbb01271da18c326465eed24d",
+          "74c987784eb368c86a4bc89456486e26e3eda968b5b6b7522cd7ba13e6fb65b1",
+          "6213fe96a35765bf32544793df3d46af4d9e9293b53593b3cda7e2f897b086c4",
+          "b36cbb3cb73b755449bcd1379991c1891f1cbcb52529229aa0e89eb69c8b307e",
+          "056620bbe38a4198e93ea4a2a0f2a4203af6699aadeebc112f1a59d158ffa36b",
+          "1644c0e8e5d4a15e03d5016025f7bd8f0bfedbc2dbb6a4908d47d13ad4791388"
+        ]
+      },
+      "fountain-afternoon": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          5.468,
+          16.346,
+          1.684
+        ],
+        "frames": [
+          "567c39ac73b31d9d19b832682b702edbe84c279a90585d26a1866bb8469e6cef",
+          "3f9ac0bf55e3bec0228830441cd16eacd2babdff849d79fa22c37638e2d3420c",
+          "be869e9cf31a249c6cdecdeb285e7518904a6a6baab14967d009c9170895dd84",
+          "ed5c7bff3b126579d72352e16ce80eaebf807bbda1851473c88aea159d1743cb",
+          "c26621afa2c334c6afffe674f7539fbb398b016bbb8ede49f9a5bcb87604d3c4",
+          "6662e813d20d70d16ffaa9430ebb18dbe4817cc93fc90e971bf880ed7b1056ca"
+        ]
+      },
+      "fountain-blue-hour": {
+        "manifest": "39ebed4da4cb8e19c82deaab5aaf8cc43ad177d8863920dc208855b765bc23ea",
+        "position": [
+          5.468,
+          16.346,
+          1.684
+        ],
+        "frames": [
+          "3b65958aa452d04497cbe78c0997b3538778f307678d980ea7c6edb332158bb2",
+          "9add41423448c7834f45638c4dfba98a1cfa73cee5f25fac24bbfcf71d4cf694",
+          "dfb08fd6a82e3871852167222344f035f1079b4fec29ee44afa9b94384bb72e8",
+          "5675237a0daa829a3a33dcb3de01000fd02a3540d308a018622428f3c4adca15",
+          "f098f110c58a57b1d2ab2a62858d54999f735be378b0b6ff36cafa25e30fe54d",
+          "f3a034844fad31422741ddca3ce8f7647aefaa312c0c07dd5621e0a5b055eff1"
+        ]
+      }
+    },
+    "mips": [
+      {
+        "level": 0,
+        "width": 2048,
+        "rows": 5120,
+        "roomBefore": "98ea7aaa8367313a90a731db3311fb88a726b25f1ec60f9c7a2fe675e62c5cb6",
+        "roomAfter": "9557cd0cba2174cbcd8b900fe84598a0b35a400be8f141fa968354474273a7f9",
+        "unchangedSkyAndStreet": "b68f617e23bcd35c8f80dbffd9a6cbd36237d67fd7692ee612377dca8c5c929c",
+        "unchangedTheater": "d35ecd949e9151a12c389b1bc5689512b61ecbd38ce5e916c0c3cb449fb94a0c"
+      },
+      {
+        "level": 1,
+        "width": 1024,
+        "rows": 2560,
+        "roomBefore": "943b53c513997ec2f614a09c1d23c156b1ba82549ac04ab47efb2acdff605b1c",
+        "roomAfter": "da307e890037a10563a0ccea3347d503e036b98d1161bec09ff2a5004810bfc8",
+        "unchangedSkyAndStreet": "e6780be6e5b6a962777efb25c48b7a4df7c099b8238ee65e823bf1fea353f22f",
+        "unchangedTheater": "c4410fae7b27952983ddf468c6da43b49f08a491c26013b6af730c0352086259"
+      },
+      {
+        "level": 2,
+        "width": 512,
+        "rows": 1280,
+        "roomBefore": "6106bbf29469f2e74909884f4fdfc9d752467cea09c2c1353d7d779997887f31",
+        "roomAfter": "bcab01315b08d549db408733322219fd8effcffce4a3b6bc546fbd75fed414c9",
+        "unchangedSkyAndStreet": "5fb04279d1b218a25fe92ef2414d8a5ab2ec731b9f171cbbf580da483164b62b",
+        "unchangedTheater": "126db779dde4f2349d2e641bef56cc0343961a3a4960502d51495fa608dd1c09"
+      },
+      {
+        "level": 3,
+        "width": 256,
+        "rows": 640,
+        "roomBefore": "919af7bb0c83657b462599ce5a28340cd67d0e5316e7ce8fd98f32e1b4a45222",
+        "roomAfter": "61f46f74d3fb5b39e28483c1ca2f6a302513b230c6fd4d11d7d5d0bbfd952726",
+        "unchangedSkyAndStreet": "363ffe1c9bc9f6e7a93a348703b81302478cd409bafd5e029e8b159c0ae84a1f",
+        "unchangedTheater": "39f73d10f7eb894e01d4c05f8af089eccfafe93d18c0bc5b3e81cdf00ae1f527"
+      },
+      {
+        "level": 4,
+        "width": 128,
+        "rows": 320,
+        "roomBefore": "af4e3b0ee05e1ecd283d117a2b8b96f09b22fcd65232bb1d5967aa546bd6c5e0",
+        "roomAfter": "d4974c3681a0b96a1b7cae18122fd6e3bb4dc1d5f6fbd2317ba501d808fea597",
+        "unchangedSkyAndStreet": "489784622c9de25669444dfacee09d9f652ca232cdf6b64c3a49aa837100f703",
+        "unchangedTheater": "4e5bbb271330e7688af7f93437d16beb834fb4e9cd9576b67df9c3d9acae6fac"
+      },
+      {
+        "level": 5,
+        "width": 64,
+        "rows": 160,
+        "roomBefore": "284cbcd2ec6e9aec960678a9cc6c239125a8a1dc66a3c9bf1d8e2af4baba6b1a",
+        "roomAfter": "00bf7d836cf5c19d02a54d5b15960c7ab0ff3586d3709fc262a4ac5dd42a8eb0",
+        "unchangedSkyAndStreet": "adcb3065ca89057f045b88968dfb1ca42bc8010878bf61aa5aa1345e9e5ffc86",
+        "unchangedTheater": "01da8e33e4eddac2f796534e71a93d93c4767fcf983d325544048f263201e8d6"
+      },
+      {
+        "level": 6,
+        "width": 32,
+        "rows": 80,
+        "roomBefore": "3b8cb5f691856ec62fb81ecb3351a3dac3f08c61c0527ad9c30d5cf7444503a5",
+        "roomAfter": "4aecabe4911eb81f2504635e47f89f1878c193a14526d4d624ab77074d37a204",
+        "unchangedSkyAndStreet": "047c10fd6f7885a00a3dcff2e1d0eae5d1a06235cd2db7243c44f7c74462565c",
+        "unchangedTheater": "9d94445abacbf5c0c1033d55d0bdf8c360403e53abda1670cd39995ce7b03151"
+      },
+      {
+        "level": 7,
+        "width": 16,
+        "rows": 40,
+        "roomBefore": "6f752fdbd03ca2c9f0637f0ce81616ece2255456e23beeb098f700b9150edbbb",
+        "roomAfter": "06baa3002c969b5a2c86c9fc078ed4ce19347e2368e8810088d4b3c76041f683",
+        "unchangedSkyAndStreet": "640cc341980ce390ab60857a7450825a2dc2b1cd5a7f91e52898301cb5285338",
+        "unchangedTheater": "bab1e79095fc7973e892bedd8dde2aa482c6b647847fa4f513ec2618d3282317"
+      }
+    ]
+  },
+  "geometryChecks": {
+    "meshIDs": {
+      "Redbird": 15,
+      "FountainGoods": 7
+    },
+    "lampLengths": [
+      1.83,
+      1.83,
+      1.83
+    ],
+    "mips": [
+      {
+        "width": 2048,
+        "height": 5120,
+        "checksum": "5147431476905c458baf893826c666ca27ad855592201fa946d270135fe4af9c"
+      },
+      {
+        "width": 1024,
+        "height": 2560,
+        "checksum": "33972daa1b33ba5e51281a4685f2e28048b6aeacfe4b0a8b032e3c3b634dd9d5"
+      },
+      {
+        "width": 512,
+        "height": 1280,
+        "checksum": "db5d7e11057e7963aeb0c8a8323de8965094368c4d6b78be1fa0122eef20e4c2"
+      },
+      {
+        "width": 256,
+        "height": 640,
+        "checksum": "f2910b4d5ba81927c9af11cbbdaa670aaade1416fa4bed21a4dc37154c77f5f8"
+      },
+      {
+        "width": 128,
+        "height": 320,
+        "checksum": "ab85356fb0364d52ef353570e90b2dbc3b1c24d3eb454bffb282ec5515fb384e"
+      },
+      {
+        "width": 64,
+        "height": 160,
+        "checksum": "65455c3f7978a9d21f69280fb43280a4e0fdf954705a54816a5eb63625e8698b"
+      },
+      {
+        "width": 32,
+        "height": 80,
+        "checksum": "d084802242615c5e93b8b088dc802e1e777b2eb192e3200822aff7a856392a55"
+      },
+      {
+        "width": 16,
+        "height": 40,
+        "checksum": "269e654a0e994b2227b481eeda2abb7089916c8db75d22bbdc787ad3722403d8"
+      }
+    ],
+    "activeBoxes": [
+      [
+        4.04,
+        14.0,
+        1.64,
+        4.11,
+        5.37,
+        1.93
+      ],
+      [
+        -15.47,
+        0.0,
+        1.66,
+        3.24,
+        5.23,
+        2.03
+      ],
+      [
+        2.739,
+        16.287,
+        1.649,
+        2.49,
+        2.75,
+        1.59
+      ],
+      [
+        5.468,
+        16.346,
+        1.684,
+        2.38,
+        2.81,
+        1.64
+      ]
+    ]
+  },
+  "optics": {
+    "Tab top cotton": {
+      "DiffuseWrap": 0.451000005
+    },
+    "Condensed water": {
+      "GlassThickness": 0.0013,
+      "GlassIor": 1.33299994,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.0
+    },
+    "Fresh steam": {
+      "GlassThickness": 0.0,
+      "GlassIor": 1.5,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.133000001
+    },
+    "Redbird pressed flint": {
+      "GlassThickness": 0.00680000009,
+      "GlassIor": 1.50999999,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.0
+    },
+    "Soda Albedo pith": {
+      "DiffuseWrap": 0.209999993
+    },
+    "Soda Black cherry syrup": {
+      "DiffuseWrap": 0.296999991
+    },
+    "Soda Cream and vanilla": {
+      "DiffuseWrap": 0.238000005
+    },
+    "Soda Lime peel": {
+      "DiffuseWrap": 0.143999994
+    },
+    "Soda Lime pulp 0": {
+      "DiffuseWrap": 0.287
+    },
+    "Soda Lime pulp 1": {
+      "DiffuseWrap": 0.287
+    },
+    "Soda Lime pulp 2": {
+      "DiffuseWrap": 0.287
+    },
+    "Soda Lime pulp 3": {
+      "DiffuseWrap": 0.287
+    },
+    "Soda Morning roast": {
+      "GlassThickness": 0.0,
+      "GlassIor": 1.5,
+      "SurfaceRipple": 0.0160000008,
+      "VaporDensity": 0.0
+    },
+    "Soda Strawberry crush": {
+      "DiffuseWrap": 0.229000002
+    },
+    "Study CashRegister_01 pane 1": {
+      "GlassThickness": 0.00300000003,
+      "GlassIor": 1.50999999,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.0
+    },
+    "Study carrot_cake 0": {
+      "DiffuseWrap": 0.130999997
+    },
+    "Study croissant 0": {
+      "DiffuseWrap": 0.0839999989
+    },
+    "Study food_lime_01 0": {
+      "DiffuseWrap": 0.187000006
+    },
+    "Study green bottle glass": {
+      "GlassThickness": 0.00449999981,
+      "GlassIor": 1.50999999,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.0
+    },
+    "Study strawberry_chocolate_cake 0": {
+      "DiffuseWrap": 0.163000003
+    },
+    "Study vintage_electric_kettle pane 1": {
+      "GlassThickness": 0.00200000009,
+      "GlassIor": 1.50999999,
+      "SurfaceRipple": 0.0,
+      "VaporDensity": 0.0
+    },
+    "Warm meniscus": {
+      "GlassThickness": 0.0027999999,
+      "GlassIor": 1.33299994,
+      "SurfaceRipple": 0.0120000001,
+      "VaporDensity": 0.0
+    }
+  },
+  "images": {
+    "bar": {
+      "frame": 64,
+      "left": "6a2c7cc29c8511b417e2892998755fa0f52dabb0ebe525f127cc88d7480cc90c",
+      "right": "5168f3abdb11188f9610a8f90d4fc1b0bb5ea6e54efb46255b5173c99f90af78",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 790080
+    },
+    "seat": {
+      "frame": 128,
+      "left": "45818a537c220a0b81df414f9daee1c930c4dc007da80b67f293d942d29189da",
+      "right": "46bb24933dd2aeae8e27900fa9f24d5ee40c35322c5c2366d190b0b1b99a7c3a",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 227872
+    },
+    "pedestal": {
+      "frame": 192,
+      "left": "26ddf38cf4ee4a57a647203b7249e5931ae9c2ac601f8cb6f11cdcbcfbb83581",
+      "right": "df86ff176996a659ed946dc7205820606a14d1c6e84eae32e029a414eb302f83",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 618745
+    },
+    "malt": {
+      "frame": 256,
+      "left": "3ec913bfb4a6dafc611ae287b9382253764663ba6d8accf238ef96f78b592d0c",
+      "right": "93c4e5822a583cb4db4f1da5312961693a4459ff6ab34958cb3ae28f2848f211",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 172550
+    },
+    "motor": {
+      "frame": 320,
+      "left": "d96862702d376d1a1324770ad7dbb770f5218cbc90b0ad7a2d511204d5695881",
+      "right": "3e9d939182de55cadc98d2e537bc0616a6f9fe765e6df08ae468103c53b4022b",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 379528
+    },
+    "till": {
+      "frame": 384,
+      "left": "6590f4d03e60126f4dfbb0fd24509dae6d6f50b823d9a76443f339912db477d0",
+      "right": "3ce0b6ef179d1b71be5fbb4b2f5187645851b7a9565377bbe1860205ea339b48",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 301856
+    },
+    "pass": {
+      "frame": 448,
+      "left": "00fa9037a4c34db315aceb4596e39c6a46ffec774bd23e11e02f686068bb6702",
+      "right": "f9a8722e800f8112b898011c2df6826f2faf1a7af25502a2a1753e6fb91a3c05",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 827340
+    },
+    "kitchen": {
+      "frame": 512,
+      "left": "0345052a5604cbff768a5895db974bed588c5087340bb728d72cf4ef54dd1b7b",
+      "right": "aa6c8c6520eb308686d29fb698c8abc4401ffc200388e7b8c0f70b2006209e6b",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 177018
+    },
+    "aisle": {
+      "frame": 576,
+      "left": "fbf9bc1f00382b7906cf4bbeaf41496a0bd3d0247b94cd21dfc0d858a0befec0",
+      "right": "ba08a3036c2ece59a129961d26b743467ade9231cd42c09e6f37da90c925c20b",
+      "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+      "missingVT": 0,
+      "selectedVG": 970963
+    },
+    "espresso": {
+      "frame": 64,
+      "left": "02d3224a246c995dc082ac299f3997e19dac977c04e9aa15a7ede23e4432f6d2",
+      "right": "32c39548c62eca0913cc78890d4cf291f71e6fdb21904c3d1e6fb6d6c2680cb0",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 195996
+    },
+    "citrus": {
+      "frame": 128,
+      "left": "4cf67a2a15929204fa8b4530de9158c77624f85922faba5802fe93e9bb543a24",
+      "right": "6dd4bf64eaa6e041be9a39a9c31e8be095fae6e8314420ae0783d6751d285a3d",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 40362
+    },
+    "spoon": {
+      "frame": 192,
+      "left": "061edb30527ef5678f499a64431b76925107f52a90115a63551ce0b367904140",
+      "right": "e82ebbdd47e73305d326860ebd4ad9fc9ab9f6c929301abed83363ba965b0bcc",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 77292
+    },
+    "upholstery": {
+      "frame": 256,
+      "left": "3c201c2d57475b1ae9b38bdadbed5e3091818aae6cbb68b3cd760d10305922c1",
+      "right": "9b74a1be4fbbfdcc6938ed50b530bee4806927dd1697ae2e116b63c60390ae05",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 163098
+    },
+    "plaque": {
+      "frame": 320,
+      "left": "1f8856a0655bb2425f12b897b9a3ce3d9788b6aa96a6487137376a0e5c257db5",
+      "right": "41060af2ad840f1576b430c3546616cbeb7f5cdee598506d91d92bc9a90fc0dd",
+      "route": "95bd3f38bd0b14baf568a0d59ed3db716b782bafdef979c50f184e3c2268352d",
+      "missingVT": 0,
+      "selectedVG": 137043
+    },
+    "sundae": {
+      "frame": 64,
+      "left": "ec95252e68d9ec9fcacbc3857bc8dd0b3a5338b79755ea0031b70b9530a855df",
+      "right": "62b498996601c0e124576be24a70460313213d7b25346d6ad22b24fd7495293f",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 232526
+    },
+    "order": {
+      "frame": 128,
+      "left": "ee8116a2d58d476b44f8bee70ece435870b559256a0e4b33f4d6c1e76c73f1f8",
+      "right": "34bf83a315e5e53803497bd49a4896ba05ba5aa131c10d902e3baa93c06acb83",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 12200
+    },
+    "cloth": {
+      "frame": 192,
+      "left": "e20242fe3ae32ee0349989a1efaa51a1780b9123ceecbeb539a08702731e6d43",
+      "right": "0dc1bb59fb1e9a414ae2ea71fae179a243e5b272f4cb48b06c760cb0e3820e07",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 379130
+    },
+    "cake": {
+      "frame": 256,
+      "left": "27f84bdef42da89381fed3fa8c1d34637c0f22f31fe2cf6415fd36cbbdc4b33c",
+      "right": "bd378d43cb71275345d5d3f6ad3331ad770c9d0c45cbd8c420547b70eadf1a32",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 295298
+    },
+    "lime": {
+      "frame": 320,
+      "left": "324f911fe931a6ee234741ed85110ad148efd2cdfa55c78e3599a8a74f444d3e",
+      "right": "9e60a31a9a30c18d70238ffbcc3e802086ee0a0bc45e07534632b57a483007ca",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 1920
+    },
+    "tickets": {
+      "frame": 384,
+      "left": "4ed3db975cc97016b17db00c9473998d4edfb2663e2c62a43d23cc261966fe11",
+      "right": "fcca13f5df5b8687d6d50baee529200224ff27ae197dbead6948b15622d94f70",
+      "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+      "missingVT": 0,
+      "selectedVG": 274340
+    }
+  },
+  "blueHour": {
+    "stage": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+    "route": "d5c8d1f354e87d3c7cfe35f6a21ba832a0e9a46956465e01145903b836d51724",
+    "resolution": "1920x1080",
+    "preset": "blue-hour",
+    "views": {
+      "bar": {
+        "frame": 64,
+        "sha256": "676a65acb5ea005d2aeeb371d65a80f36cfdeb005231a7abebb9f3e1cf19d979",
+        "quantizedColors": 2362,
+        "luminanceP05": 23,
+        "luminanceP95": 218
+      },
+      "seat": {
+        "frame": 128,
+        "sha256": "7e7275341e62535b2285498c57feff6ba980187b4fed77acf0d7e9664bbe80c0",
+        "quantizedColors": 1177,
+        "luminanceP05": 36,
+        "luminanceP95": 188
+      },
+      "pedestal": {
+        "frame": 192,
+        "sha256": "7710db8ff8d2adfddaa310c975cb7e0f922b0022e04b97c15e3af5d8086c717d",
+        "quantizedColors": 1523,
+        "luminanceP05": 17,
+        "luminanceP95": 176
+      },
+      "malt": {
+        "frame": 256,
+        "sha256": "ec30a6c818cb8c6eb958f726111093459b4b83406f64338eddfb7ad4876a1503",
+        "quantizedColors": 2180,
+        "luminanceP05": 18,
+        "luminanceP95": 217
+      },
+      "motor": {
+        "frame": 320,
+        "sha256": "26d808beda11f119660648328acc1a102ab50dfb7e6f92de2a087ccd15f18498",
+        "quantizedColors": 2159,
+        "luminanceP05": 33,
+        "luminanceP95": 209
+      },
+      "till": {
+        "frame": 384,
+        "sha256": "05241555ce25780790589ae786620c7fdaf31741617154021d9787275322935e",
+        "quantizedColors": 2196,
+        "luminanceP05": 28,
+        "luminanceP95": 219
+      },
+      "pass": {
+        "frame": 448,
+        "sha256": "751220d1aa95cb4bebcddcabda9dbbab3340b828b13e56761b37b26c138f11bd",
+        "quantizedColors": 2481,
+        "luminanceP05": 25,
+        "luminanceP95": 227
+      },
+      "kitchen": {
+        "frame": 512,
+        "sha256": "c6d52c193ddfcd7ebdd29396a224d8c00a97ac318a308abadf36603fa44eb7d3",
+        "quantizedColors": 1460,
+        "luminanceP05": 15,
+        "luminanceP95": 216
+      },
+      "aisle": {
+        "frame": 576,
+        "sha256": "51aba88c1cb3c8f5b1e4aa214df320ca9a4360e3cd4af6258d09d55721df0630",
+        "quantizedColors": 2114,
+        "luminanceP05": 28,
+        "luminanceP95": 210
+      }
+    }
+  },
+  "coverage": {
+    "final": {
+      "traceSHA256": "93a4998a7d1a124ebf8afe86c45dea28d91013ed73cf6a86e77a92f2c2b5d176",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 576,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 573,
+      "peakSelectedVGTriangles": 970963,
+      "peakResidentVGPages": 10374,
+      "peakResidentVTPages": 17064,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1662,
+      "poseUpdateSamples": 575,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "final-service": {
+      "traceSHA256": "15ac8152bcc8eee16226fe653033cba69b40374616f8a3db35067a07187f4078",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 384,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 382,
+      "peakSelectedVGTriangles": 379130,
+      "peakResidentVGPages": 6739,
+      "peakResidentVTPages": 10353,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1618,
+      "poseUpdateSamples": 383,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "final-details": {
+      "traceSHA256": "cb10f60830726b2dbf940a4412a2b8769810db21822a23983c340acd93388e4b",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 320,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 318,
+      "peakSelectedVGTriangles": 195996,
+      "peakResidentVGPages": 5304,
+      "peakResidentVTPages": 10864,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1730,
+      "poseUpdateSamples": 319,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    },
+    "blue": {
+      "traceSHA256": "a3812dce04929aef37419230f0b21bd3c1a4d371712b54ee246ed87e55bd5536",
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "samples": 576,
+      "activeLights": [
+        63
+      ],
+      "feedbackSamples": 574,
+      "peakSelectedVGTriangles": 970963,
+      "peakResidentVGPages": 15356,
+      "peakResidentVTPages": 17068,
+      "peakReusedShadowPages": 244,
+      "peakRenderedShadowPages": 12,
+      "peakSecondaryProbes": 1642,
+      "poseUpdateSamples": 575,
+      "peakPoseUploadBytes": 7265184,
+      "peakMovingTraceTriangles": 596812,
+      "peakPoseAge": 2,
+      "streamFailedPages": 0,
+      "lightCounts": [
+        [
+          63,
+          63
+        ]
+      ]
+    }
+  },
+  "redbirdOcclusionBefore": {
+    "total": 48,
+    "variable": 36
+  },
+  "occlusion": {
+    "total": 52,
+    "variable": 37
+  },
+  "walk": {
+    "route": "0f6964eb5d20e2229fc984bed3d257aff4883aad5bb1615919f25f4d1958ea23",
+    "orders": {
+      "orders": 1,
+      "delivered": 1,
+      "collected": 1,
+      "completed": 1
+    },
+    "laps": [
+      {
+        "beginStep": 0,
+        "endStep": 5123,
+        "meters": 141.6816541415814
+      }
+    ],
+    "presented": 5123,
+    "fixedSteps": 5123,
+    "waypoints": 31
+  },
+  "walk-null": {
+    "route": "0f6964eb5d20e2229fc984bed3d257aff4883aad5bb1615919f25f4d1958ea23",
+    "orders": {
+      "orders": 1,
+      "delivered": 1,
+      "collected": 1,
+      "completed": 1
+    },
+    "laps": [
+      {
+        "beginStep": 0,
+        "endStep": 5123,
+        "meters": 141.6816541415814
+      }
+    ],
+    "presented": 5123,
+    "fixedSteps": 5123,
+    "waypoints": 31
+  },
+  "performance": {
+    "samples": {
+      "original": [
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 33.9755,
+              "p50Ms": 18.75,
+              "p95Ms": 22.400000000000002,
+              "p99Ms": 24.3,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 18.72352,
+              "p50Ms": 14.55,
+              "p95Ms": 17.1,
+              "p99Ms": 17.7,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 33.479800000000004,
+              "p50Ms": 18.35,
+              "p95Ms": 21.950000000000003,
+              "p99Ms": 23.75,
+              "samples": 690
+            }
+          },
+          "localBytes": 5447077888,
+          "gpuPassP50": {
+            "Camera.Film": 0.1,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.028287999999999997,
+            "DiffuseGI.PrepareShading": 0.013855999999999999,
+            "DiffuseGI.PublishMovingGeometry": 0.05,
+            "DiffuseGI.ReduceProbes": 0.016352,
+            "DiffuseGI.TraceProbes": 4.8500000000000005,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.0048,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.75,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.181696,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 5.2,
+            "SwapChainSceneBasePass.DaylightSky": 0.05,
+            "SwapChainSceneBasePass.ThinGlass": 0.1,
+            "SwapChainSceneBasePass.Tonemap": 0.05,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.1,
+            "VirtualGeometry.ReduceDepth": 0.015936,
+            "VirtualGeometry.Select": 0.248032,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.013087999999999999,
+            "VirtualGeometry.UploadGroupArguments": 0.0076159999999999995,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.7000000000000001,
+            "VirtualTexture.ClearFeedback": 0.047008,
+            "VirtualTexture.ResolvePages": 0.01104
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "21b4f5d89a1c3ab43d64ab42401f1d608f7b4fff5a416d846d76872b0211bab1"
+        },
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 30.7934,
+              "p50Ms": 18.45,
+              "p95Ms": 21.700000000000003,
+              "p99Ms": 23.450000000000003,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 18.717727999999997,
+              "p50Ms": 14.450000000000001,
+              "p95Ms": 16.8,
+              "p99Ms": 17.6,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 30.3766,
+              "p50Ms": 18.0,
+              "p95Ms": 21.3,
+              "p99Ms": 22.700000000000003,
+              "samples": 690
+            }
+          },
+          "localBytes": 5464772608,
+          "gpuPassP50": {
+            "Camera.Film": 0.1,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.05,
+            "DiffuseGI.PrepareShading": 0.012799999999999999,
+            "DiffuseGI.PublishMovingGeometry": 0.05,
+            "DiffuseGI.ReduceProbes": 0.015392,
+            "DiffuseGI.TraceProbes": 4.9,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.005056,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.8,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.2,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 5.1000000000000005,
+            "SwapChainSceneBasePass.DaylightSky": 0.035712,
+            "SwapChainSceneBasePass.ThinGlass": 0.1,
+            "SwapChainSceneBasePass.Tonemap": 0.044384,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.1,
+            "VirtualGeometry.ReduceDepth": 0.011264,
+            "VirtualGeometry.Select": 0.25,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.006208,
+            "VirtualGeometry.UploadGroupArguments": 0.00416,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.65,
+            "VirtualTexture.ClearFeedback": 0.043136,
+            "VirtualTexture.ResolvePages": 0.011744
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "ebcc29a9c5cd39f49b75f0f13eca5d906d52f3c14d2f1224a2c34c8574a55248"
+        }
+      ],
+      "revised": [
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 30.105,
+              "p50Ms": 18.55,
+              "p95Ms": 22.05,
+              "p99Ms": 23.6,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 20.629728,
+              "p50Ms": 15.100000000000001,
+              "p95Ms": 17.95,
+              "p99Ms": 18.400000000000002,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 29.7444,
+              "p50Ms": 18.150000000000002,
+              "p95Ms": 21.650000000000002,
+              "p99Ms": 23.200000000000003,
+              "samples": 690
+            }
+          },
+          "localBytes": 5612732416,
+          "gpuPassP50": {
+            "Camera.Film": 0.1,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.05,
+            "DiffuseGI.PrepareShading": 0.012352,
+            "DiffuseGI.PublishMovingGeometry": 0.012896,
+            "DiffuseGI.ReduceProbes": 0.014848,
+            "DiffuseGI.TraceProbes": 4.8500000000000005,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.05,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.8,
+            "Optics.CaptureOpaque": 0.05,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.2,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 5.7,
+            "SwapChainSceneBasePass.DaylightSky": 0.035424,
+            "SwapChainSceneBasePass.ThinGlass": 0.15000000000000002,
+            "SwapChainSceneBasePass.Tonemap": 0.05,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.1,
+            "VirtualGeometry.ReduceDepth": 0.011072,
+            "VirtualGeometry.Select": 0.25,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.007168,
+            "VirtualGeometry.UploadGroupArguments": 0.004032,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.7000000000000001,
+            "VirtualTexture.ClearFeedback": 0.05,
+            "VirtualTexture.ResolvePages": 0.010591999999999999
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "873c99b432e5c058d014c7d4c2c8c2f8ab0c71f6ccc38f0daddcd95205874e62"
+        },
+        {
+          "adapter": "NVIDIA GeForce RTX 5070",
+          "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+          "frames": 810,
+          "metrics": {
+            "presentInterval": {
+              "maxMs": 34.0579,
+              "p50Ms": 18.95,
+              "p95Ms": 22.6,
+              "p99Ms": 24.05,
+              "samples": 690
+            },
+            "gpuFrame": {
+              "maxMs": 20.046976,
+              "p50Ms": 15.15,
+              "p95Ms": 17.95,
+              "p99Ms": 18.6,
+              "samples": 690
+            },
+            "cpuCriticalToSubmit": {
+              "maxMs": 33.602,
+              "p50Ms": 18.5,
+              "p95Ms": 22.1,
+              "p99Ms": 23.6,
+              "samples": 690
+            }
+          },
+          "localBytes": 5612879872,
+          "gpuPassP50": {
+            "Camera.Film": 0.1,
+            "Camera.Meter": 0.05,
+            "Camera.Scatter": 0.0192,
+            "DiffuseGI.PrepareShading": 0.012128,
+            "DiffuseGI.PublishMovingGeometry": 0.05,
+            "DiffuseGI.ReduceProbes": 0.014912,
+            "DiffuseGI.TraceProbes": 4.8500000000000005,
+            "DiffuseGI.UploadMovingGeometry": 0.1,
+            "DiffuseGI.UploadProbeSchedule": 0.05,
+            "DirectionalShadowDepth": 0.9500000000000001,
+            "LocalShadow.RenderFaces": 0.8,
+            "Optics.CaptureOpaque": 0.05,
+            "ScreenOcclusion.CameraDepth": 0.55,
+            "ScreenOcclusion.Horizons": 0.182592,
+            "ScreenOcclusion.Radiance": 0.30000000000000004,
+            "SwapChainSceneBasePass": 5.75,
+            "SwapChainSceneBasePass.DaylightSky": 0.035232,
+            "SwapChainSceneBasePass.ThinGlass": 0.15000000000000002,
+            "SwapChainSceneBasePass.Tonemap": 0.05,
+            "Temporal.ObjectMotion": 0.1,
+            "Temporal.Resolve": 0.1,
+            "VirtualGeometry.ReduceDepth": 0.011104,
+            "VirtualGeometry.Select": 0.25,
+            "VirtualGeometry.TestCoverage": 0.05,
+            "VirtualGeometry.UploadCandidates": 0.017887999999999998,
+            "VirtualGeometry.UploadGroupArguments": 0.004416,
+            "VirtualPages.CopyFeedback": 0.05,
+            "VirtualPages.Upload": 0.30000000000000004,
+            "VirtualShadow.RenderPages": 0.7000000000000001,
+            "VirtualTexture.ClearFeedback": 0.05,
+            "VirtualTexture.ResolvePages": 0.011328
+          },
+          "route": "fcce50267bacc1f8486ee4e95ec50f2e5c07548ff7585d749725861235abc914",
+          "trace": "330ba343d2954a53cd2f55cfbd124bfc5f1f0a996ae6e0f7b8ecfc524641c2f8"
+        }
+      ]
+    },
+    "meanOfRunPercentiles": {
+      "original": {
+        "presentInterval": {
+          "p50Ms": 18.6,
+          "p95Ms": 22.05,
+          "p99Ms": 23.875
+        },
+        "gpuFrame": {
+          "p50Ms": 14.5,
+          "p95Ms": 16.95,
+          "p99Ms": 17.65
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 18.175,
+          "p95Ms": 21.625,
+          "p99Ms": 23.225
+        }
+      },
+      "revised": {
+        "presentInterval": {
+          "p50Ms": 18.75,
+          "p95Ms": 22.325,
+          "p99Ms": 23.825
+        },
+        "gpuFrame": {
+          "p50Ms": 15.125,
+          "p95Ms": 17.95,
+          "p99Ms": 18.5
+        },
+        "cpuCriticalToSubmit": {
+          "p50Ms": 18.325,
+          "p95Ms": 21.875,
+          "p99Ms": 23.4
+        }
+      }
+    }
+  },
+  "geometryGroups": {
+    "Redbird": {
+      "base": {
+        "faces": 391225,
+        "images": 55,
+        "materials": 33,
+        "glb": "62c59059cbca67fa8317177c62354d05c33a5a92d3eece11a69e05a8b0beb3c1"
+      },
+      "final": {
+        "faces": 485847,
+        "images": 67,
+        "materials": 37,
+        "glb": "dd144f157aacf5621368c4fd090ca393590b07f125b5d5cd48c34243215ca881"
+      }
+    },
+    "FountainGoods": {
+      "base": {
+        "faces": 718426,
+        "images": 77,
+        "materials": 71,
+        "glb": "94d9d444c51d5368fb7c861303ed82fb6c135cdf1bbb7c65989b66f0d31132c9"
+      },
+      "final": {
+        "faces": 734465,
+        "images": 77,
+        "materials": 75,
+        "glb": "90f3f58222308c74ad83b17b736693aeef8055da60b4edd80bb04ff5cff3802a"
+      }
+    }
+  },
+  "hidden": {
+    "processes": 31,
+    "samples": 208,
+    "visible": 0,
+    "foreground": 0
+  },
+  "archive": {
+    "file": "AlderCreek-Win64-51b65a0e80a9.zip",
+    "sha256": "26453d509b98d77b1dfc4e6f49c1ddc7151d3b8dc15771cd0708d0116cf20e8a",
+    "bytes": 2960729535,
+    "stage": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+    "executable": "088c661cbc516bcd989c15edbf02c6ae69681a113f505a4212dadbad90056aa1",
+    "verifiedExtractedFiles": 2709,
+    "inventorySHA256": "62a4ae694553ee7d396937771d58c03738d9346dde6eaca207401f1f8b5848f6"
+  },
+  "verification": "passed",
+  "motion": {
+    "bell": {
+      "before": {
+        "frames": 108,
+        "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+        "route": "f6e17d75f14c227cbf87f5b13cff23ce7af2c92d391e64144e1744df36b3703e",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 16,
+          "refractivePackets": null,
+          "opaqueRadianceCopies": null,
+          "ripplePackets": null,
+          "vaporPackets": null
+        },
+        "meanLumaRange": [
+          86.5539321899414,
+          102.31655883789062
+        ],
+        "maxMeanLumaStep": 0.9268875122070312,
+        "meanAbsoluteStep": 9.78434944152832,
+        "p95AbsoluteStep": 13.420660972595215
+      },
+      "final": {
+        "frames": 108,
+        "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+        "route": "f6e17d75f14c227cbf87f5b13cff23ce7af2c92d391e64144e1744df36b3703e",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 19,
+          "refractivePackets": 7,
+          "opaqueRadianceCopies": 1,
+          "ripplePackets": 2,
+          "vaporPackets": 1
+        },
+        "meanLumaRange": [
+          88.27137756347656,
+          102.3323745727539
+        ],
+        "maxMeanLumaStep": 0.7395553588867188,
+        "meanAbsoluteStep": 9.803079605102539,
+        "p95AbsoluteStep": 13.077967643737793
+      }
+    },
+    "chrome": {
+      "before": {
+        "frames": 108,
+        "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+        "route": "d69d283a5453e13a99e7e65e0536091802b1f6be015e130e8162e12d59f655ca",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 9,
+          "refractivePackets": null,
+          "opaqueRadianceCopies": null,
+          "ripplePackets": null,
+          "vaporPackets": null
+        },
+        "meanLumaRange": [
+          77.6118392944336,
+          98.00569152832031
+        ],
+        "maxMeanLumaStep": 1.5594711303710938,
+        "meanAbsoluteStep": 10.798959732055664,
+        "p95AbsoluteStep": 17.0826358795166
+      },
+      "final": {
+        "frames": 108,
+        "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+        "route": "d69d283a5453e13a99e7e65e0536091802b1f6be015e130e8162e12d59f655ca",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 12,
+          "refractivePackets": 7,
+          "opaqueRadianceCopies": 1,
+          "ripplePackets": 2,
+          "vaporPackets": 1
+        },
+        "meanLumaRange": [
+          80.0004653930664,
+          98.73465728759766
+        ],
+        "maxMeanLumaStep": 1.3273239135742188,
+        "meanAbsoluteStep": 10.4840726852417,
+        "p95AbsoluteStep": 15.910379409790039
+      }
+    },
+    "coffee": {
+      "before": {
+        "frames": 108,
+        "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+        "route": "fb29192af66a5bea5c218b72dcbf423bce2dfb8d4f5aedded1e5bc0b783fd5b3",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 5,
+          "refractivePackets": null,
+          "opaqueRadianceCopies": null,
+          "ripplePackets": null,
+          "vaporPackets": null
+        },
+        "meanLumaRange": [
+          104.96299743652344,
+          107.50725555419922
+        ],
+        "maxMeanLumaStep": 0.1304473876953125,
+        "meanAbsoluteStep": 0.07685590535402298,
+        "p95AbsoluteStep": 0.13925541937351227
+      },
+      "final": {
+        "frames": 108,
+        "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+        "route": "fb29192af66a5bea5c218b72dcbf423bce2dfb8d4f5aedded1e5bc0b783fd5b3",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 8,
+          "refractivePackets": 6,
+          "opaqueRadianceCopies": 1,
+          "ripplePackets": 2,
+          "vaporPackets": 1
+        },
+        "meanLumaRange": [
+          104.30577087402344,
+          106.73755645751953
+        ],
+        "maxMeanLumaStep": 0.1097412109375,
+        "meanAbsoluteStep": 0.07215441018342972,
+        "p95AbsoluteStep": 0.10717987269163132
+      }
+    },
+    "window": {
+      "before": {
+        "frames": 108,
+        "manifest": "4076bc1addd8db48632572f190d9de816917f910c6708eb0a894be9909da72f4",
+        "route": "7f40d7d0e35d30f6547eaeec77ea80a35b3fafb4c9422b40ed1f5b060e9c634c",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 17,
+          "refractivePackets": null,
+          "opaqueRadianceCopies": null,
+          "ripplePackets": null,
+          "vaporPackets": null
+        },
+        "meanLumaRange": [
+          58.170101165771484,
+          71.05862426757812
+        ],
+        "maxMeanLumaStep": 0.49486541748046875,
+        "meanAbsoluteStep": 6.149812698364258,
+        "p95AbsoluteStep": 8.325582504272461
+      },
+      "final": {
+        "frames": 108,
+        "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+        "route": "7f40d7d0e35d30f6547eaeec77ea80a35b3fafb4c9422b40ed1f5b060e9c634c",
+        "draw": {
+          "frame": 296,
+          "thinGlassDraws": 20,
+          "refractivePackets": 7,
+          "opaqueRadianceCopies": 1,
+          "ripplePackets": 2,
+          "vaporPackets": 1
+        },
+        "meanLumaRange": [
+          56.72977066040039,
+          67.04267120361328
+        ],
+        "maxMeanLumaStep": 0.3884391784667969,
+        "meanAbsoluteStep": 7.146065711975098,
+        "p95AbsoluteStep": 9.496891021728516
+      }
+    },
+    "outside": {
+      "frames": 18,
+      "manifest": "51b65a0e80a98f410fd98305739bbb343447c61a0e1bd2156e61af85dfdb527d",
+      "route": "dec8a9fac7f6db6db3400914d0f156450bb64cf565180639191c0754dec63fc3",
+      "draw": {
+        "frame": 116,
+        "thinGlassDraws": 5,
+        "refractivePackets": 0,
+        "opaqueRadianceCopies": 0,
+        "ripplePackets": 0,
+        "vaporPackets": 0
+      },
+      "meanLumaRange": [
+        56.4453125,
+        56.52879333496094
+      ],
+      "maxMeanLumaStep": 0.01529693603515625,
+      "meanAbsoluteStep": 0.09215008467435837,
+      "p95AbsoluteStep": 0.10810483992099762
+    }
+  },
+  "glassControl": {
+    "materials": [
+      "asset://Game/Imported/FountainGoods/Warm_meniscus_367f2a9a-4772-4ccd-83a0-01445de3a67b.antmat",
+      "asset://Game/Imported/FountainGoods/Condensed_water_46788145-b178-45a8-acf1-63f7a682d5c2.antmat",
+      "asset://Game/Imported/FountainGoods/Study_green_bottle_glass_55d18079-7010-4dc5-a118-1b436dae2324.antmat",
+      "asset://Game/Imported/FountainGoods/Study_vintage_electric_kettle_pane_1_adecdf4d-0bd1-46a3-b2d1-c58d8d2b775b.antmat",
+      "asset://Game/Imported/FountainGoods/Redbird_pressed_flint_ba45b58c-392b-4696-8081-699b0ea08b62.antmat",
+      "asset://Game/Imported/FountainGoods/Study_CashRegister_01_pane_1_f7e4e6be-f641-415d-ba87-75456b585796.antmat"
+    ],
+    "route": "ee60f58aaf4f9e182cd4d2ae5f5fe99f2605577c664cfe93a56cf846bb2e9086",
+    "views": {
+      "sundae": {
+        "pixelsChangedByAtLeast8": 21964,
+        "p99": 8.0,
+        "meanAbsMaxChannel": 0.42540316358024693
+      },
+      "order": {
+        "pixelsChangedByAtLeast8": 0,
+        "p99": 1.0,
+        "meanAbsMaxChannel": 0.017133005401234566
+      },
+      "cloth": {
+        "pixelsChangedByAtLeast8": 2588,
+        "p99": 1.0,
+        "meanAbsMaxChannel": 0.08184413580246913
+      },
+      "cake": {
+        "pixelsChangedByAtLeast8": 87664,
+        "p99": 27.0,
+        "meanAbsMaxChannel": 1.1029383680555556
+      },
+      "lime": {
+        "pixelsChangedByAtLeast8": 0,
+        "p99": 1.0,
+        "meanAbsMaxChannel": 0.034856770833333335
+      },
+      "tickets": {
+        "pixelsChangedByAtLeast8": 467,
+        "p99": 0.0,
+        "meanAbsMaxChannel": 0.011834008487654321
+      }
+    }
+  },
+  "fixedView": {
+    "before": {
+      "drink": {
+        "meanDeviation": 0.5433362126350403,
+        "p95Deviation": 1.1507691144943237,
+        "maxMeanStep": 0.13516998291015625,
+        "roi": [
+          0.454,
+          0.581,
+          0.544,
+          0.622
+        ]
+      },
+      "steam": {
+        "meanDeviation": 0.8726564645767212,
+        "p95Deviation": 1.5303988456726074,
+        "maxMeanStep": 0.0989837646484375,
+        "roi": [
+          0.454,
+          0.396,
+          0.54,
+          0.532
+        ]
+      },
+      "stone": {
+        "meanDeviation": 0.8184662461280823,
+        "p95Deviation": 0.9844679236412048,
+        "maxMeanStep": 0.1867523193359375,
+        "roi": [
+          0.178,
+          0.457,
+          0.303,
+          0.52
+        ]
+      },
+      "resolution": [
+        1920,
+        1080
+      ]
+    },
+    "final": {
+      "drink": {
+        "meanDeviation": 8.525822639465332,
+        "p95Deviation": 25.49060821533203,
+        "maxMeanStep": 0.29764556884765625,
+        "roi": [
+          0.454,
+          0.581,
+          0.544,
+          0.622
+        ]
+      },
+      "steam": {
+        "meanDeviation": 1.450774908065796,
+        "p95Deviation": 4.718841552734375,
+        "maxMeanStep": 0.1108245849609375,
+        "roi": [
+          0.454,
+          0.396,
+          0.54,
+          0.532
+        ]
+      },
+      "stone": {
+        "meanDeviation": 0.7384487986564636,
+        "p95Deviation": 0.8483750224113464,
+        "maxMeanStep": 0.11853790283203125,
+        "roi": [
+          0.178,
+          0.457,
+          0.303,
+          0.52
+        ]
+      },
+      "resolution": [
+        1920,
+        1080
+      ]
+    }
+  },
+  "nativeControl": {
+    "frame": 116,
+    "thinGlassDraws": 5,
+    "refractivePackets": 0,
+    "opaqueRadianceCopies": 0,
+    "ripplePackets": 0,
+    "vaporPackets": 0
+  },
+  "movie": {
+    "frames": 432,
+    "fps": 30,
+    "seconds": 14.4,
+    "verified": [
+      1,
+      69,
+      130,
+      218,
+      390,
+      432
+    ],
+    "source": "AntRuntime D3D12 1920x1080 fixed simulation steps 2:1",
+    "audio": false,
+    "sha256": "85f819cc2ef6324b478d361c1d2007ef04535c0132deaa56fc4e30cb6d126578",
+    "decodeErrors": {
+      "1": {
+        "meanAbsoluteChannelError": 1.931959867477417,
+        "percentile99": 10.999999046325684
+      },
+      "69": {
+        "meanAbsoluteChannelError": 1.8685897588729858,
+        "percentile99": 11.999999046325684
+      },
+      "130": {
+        "meanAbsoluteChannelError": 1.7302206754684448,
+        "percentile99": 10.999999046325684
+      },
+      "218": {
+        "meanAbsoluteChannelError": 1.0756479501724243,
+        "percentile99": 6.999999523162842
+      },
+      "390": {
+        "meanAbsoluteChannelError": 1.8799772262573242,
+        "percentile99": 11.999999046325684
+      },
+      "432": {
+        "meanAbsoluteChannelError": 1.9535309076309204,
+        "percentile99": 12.999999046325684
+      }
+    },
+    "bytes": 15982532
+  },
+  "nativeTests": {
+    "tests": [
+      {
+        "name": "AntAssetTests",
+        "time": "0.658709",
+        "status": "run"
+      },
+      {
+        "name": "AntContentImportTests",
+        "time": "0.78873",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLineEndings",
+        "time": "87.8207",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLayoutRejects_constant",
+        "time": "46.1696",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLayoutRejects_resource",
+        "time": "47.1266",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLayoutRejects_vertex",
+        "time": "45.1867",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLayoutRejects_permutation",
+        "time": "37.31",
+        "status": "run"
+      },
+      {
+        "name": "ShaderArtifactLayoutRejects_compute",
+        "time": "42.0764",
+        "status": "run"
+      },
+      {
+        "name": "AntRenderCoreTests",
+        "time": "0.0336322",
+        "status": "run"
+      },
+      {
+        "name": "AntSceneTests",
+        "time": "0.0941428",
+        "status": "run"
+      },
+      {
+        "name": "AntSerializationTests",
+        "time": "0.0497328",
+        "status": "run"
+      },
+      {
+        "name": "SceneV2SerializationTests",
+        "time": "0.0498591",
+        "status": "run"
+      },
+      {
+        "name": "AntRendererTests",
+        "time": "0.118695",
+        "status": "run"
+      },
+      {
+        "name": "AntDynamicLightingProof",
+        "time": "13.7437",
+        "status": "run"
+      },
+      {
+        "name": "AntDirectionalLightingProof",
+        "time": "4.15723",
+        "status": "run"
+      }
+    ],
+    "baselineTimeout": 180,
+    "uncachedSeconds": 370.08794840000337,
+    "cachedSeconds": 13.7437
+  },
+  "cycles": {
+    "bar": {
+      "sha256": "4042a6e1ea61fbe40cc7c084b5a8fc45067ba64c9560563b3d10abfed4b17b21",
+      "samples": 20,
+      "engine": "Cycles"
+    },
+    "cake": {
+      "sha256": "9ffc9552d7aa205b434f4be5a720084e8a6784f8512373119a3f374f85aa9c8a",
+      "samples": 20,
+      "engine": "Cycles"
+    },
+    "malt": {
+      "sha256": "a4b50cb669941c2003c6526dfe5e0e1f4df5ea270cd9428b4ede2efb1bb44c51",
+      "samples": 20,
+      "engine": "Cycles"
+    },
+    "aisle": {
+      "sha256": "482e0556df1f13ea65bc03befe79f4b0ef1e003e974752e6b211c790a48bc15d",
+      "samples": 20,
+      "engine": "Cycles"
+    },
+    "spoon": {
+      "sha256": "a7774540103a6c0b261a6bd96b0d2d69a0cc0c14302b48eb1dce4bc010ea3905",
+      "samples": 20,
+      "engine": "Cycles"
+    },
+    "citrus": {
+      "sha256": "16f0eb1324f81605f1e3203fc1c6eca89c021f8a5f4fac37494b5ee10388b45b",
+      "samples": 20,
+      "engine": "Cycles"
+    }
+  },
+  "photographs": {
+    "Wellsboro_Diner_interior.jpg": {
+      "page": "https://commons.wikimedia.org/wiki/File:Wellsboro_Diner_interior.jpg",
+      "author": "Ruhrfisch",
+      "terms": "CC BY-SA 3.0",
+      "license": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "sha256": "ff499f4695e9a6c869edd109ff7c5769480f17b7aac4a0cf45737f43865dd8c7"
+    },
+    "Mayfairdiner10.jpg": {
+      "page": "https://commons.wikimedia.org/wiki/File:Mayfairdiner10.jpg",
+      "author": "Davidt8",
+      "terms": "Public domain",
+      "license": "https://commons.wikimedia.org/wiki/File:Mayfairdiner10.jpg",
+      "sha256": "e36abeec3321ad3e1b35048d0cc1b7a5648b2c65dc566ebb7465b7a0dfcbac96"
+    }
+  },
+  "priorArchiveSHA256": "9a4c892344e6fb7aee63a778f02baf2d522c1a8602f745f1ffb9b8d2a2736f70",
+  "slotPreserved": true,
+  "review": {
+    "resolution": "1920x1080",
+    "lighting": "afternoon",
+    "role": "hidden automated review",
+    "route": "9 room positions and 11 close-ups",
+    "comparison": "Cycles matched camera and Blender inputs, separate descriptive photo references",
+    "timings": "Two uncapped runs per package, 810 frames per run, nine cuts, no captures. Mean of run percentiles."
+  }
+}

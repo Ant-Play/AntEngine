@@ -1343,3 +1343,46 @@ TEST_CASE(
               .ResolveComponent(stagedComponentId)
               .m_Status == Ant::Scene::SceneObjectResolveStatus::NotFound);
 }
+
+TEST_CASE("Bulk world replacement rekeys actor and component rows across empty slots",
+          "[Scene][SceneObjectRegistry][ReplaceContents][M27]")
+{
+    using namespace Ant::Scene;
+    World staging(WorldLifecycleMode::Deferred);
+    struct Row { ActorHandle handle; SceneObjectId actor, first, second; };
+    std::vector<Row> rows;
+    for (int i = 0; i < 7; ++i)
+    {
+        const auto handle = staging.SpawnActor("Staged");
+        auto& actor = RequireActor(staging, handle);
+        const auto first = actor.AddComponent<ActorComponent>().GetSceneObjectId();
+        const auto second = actor.AddComponent<ActorComponent>().GetSceneObjectId();
+        rows.push_back({handle, actor.GetSceneObjectId(), first, second});
+    }
+    REQUIRE(staging.DestroyActor(rows[1].handle));
+    REQUIRE(staging.DestroyActor(rows[3].handle));
+    staging.ProcessPendingDestroy();
+    const auto order = staging.GetSceneObjectRegistry().GetComponentAuthoredOrderSnapshot();
+    World destination;
+    REQUIRE(destination.ReplaceContents(std::move(staging)).m_bPublished);
+    const auto& registry = destination.GetSceneObjectRegistry();
+    CHECK(registry.GetComponentAuthoredOrderSnapshot() == order);
+    for (std::size_t i = 0; i < rows.size(); ++i)
+    {
+        const auto& row = rows[i];
+        const auto actor = registry.ResolveActor(row.actor);
+        if (i == 1 || i == 3)
+        {
+            CHECK_FALSE(actor.IsResolved());
+            CHECK_FALSE(registry.ResolveComponent(row.first).IsResolved());
+            continue;
+        }
+        REQUIRE(actor.IsResolved());
+        const auto published = actor.m_Actor->GetHandle();
+        CHECK(published.m_Index == row.handle.m_Index);
+        CHECK(published != row.handle);
+        CHECK(registry.ResolveComponent(row.first, published).IsResolved());
+        CHECK(registry.ResolveComponent(row.second, published).IsResolved());
+        CHECK_FALSE(registry.ResolveComponent(row.second, row.handle).IsResolved());
+    }
+}

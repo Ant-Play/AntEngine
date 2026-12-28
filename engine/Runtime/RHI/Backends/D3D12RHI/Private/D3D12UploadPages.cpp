@@ -87,8 +87,8 @@ namespace Ant::D3D12
         }
     }
 
-    D3D12UploadPages::Page& D3D12UploadPages::Acquire(
-        D3D12Fence& fence, std::uint64_t size, std::uint64_t alignment)
+    D3D12UploadPages::Page* D3D12UploadPages::Acquire(
+        D3D12Fence& fence, std::uint64_t size, std::uint64_t alignment, bool allowWait)
     {
         for (;;)
         {
@@ -99,38 +99,43 @@ namespace Ant::D3D12
                 if (offset <= page->m_Capacity && size <= page->m_Capacity - offset &&
                     page->m_Fence != std::numeric_limits<std::uint64_t>::max())
                 {
-                    return *page;
+                    return page.get();
                 }
             }
             const auto capacity = std::max(DefaultPageBytes, std::bit_ceil(size));
             if (m_Pages.size() < MaxPages)
             {
                 m_Pages.push_back(CreatePage(capacity));
-                return *m_Pages.back();
+                return m_Pages.back().get();
             }
             auto reuse = std::ranges::min_element(m_Pages, {}, [](const auto& page) { return page->m_Fence; });
             if ((*reuse)->m_Fence == 0)
             {
                 *reuse = CreatePage(capacity);
-                return **reuse;
+                return reuse->get();
             }
             if ((*reuse)->m_Fence == std::numeric_limits<std::uint64_t>::max())
             {
                 throw std::runtime_error("D3D12 upload pages are invalid after queue signal failure");
             }
+            if (!allowWait)
+                return nullptr;
             fence.WaitForValue((*reuse)->m_Fence);
         }
     }
 
     std::uint64_t D3D12UploadPages::Submit(
         ID3D12CommandQueue& queue, D3D12Fence& fence, ID3D12Resource& destination,
-        std::uint64_t size, std::uint64_t alignment, const Record& record)
+        std::uint64_t size, std::uint64_t alignment, const Record& record, bool allowWait)
     {
         if (size == 0 || size > MaxPageBytes || alignment > MaxPageBytes || !std::has_single_bit(alignment) || !record)
         {
             throw std::invalid_argument("D3D12 upload exceeds page limits or has invalid alignment");
         }
-        Page& page = Acquire(fence, size, alignment);
+        auto* available = Acquire(fence, size, alignment, allowWait);
+        if (!available)
+            return 0;
+        auto& page = *available;
         const auto offset = AlignOffset(page.m_Offset, alignment);
         page.m_Destinations.emplace_back(&destination);
         try

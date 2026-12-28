@@ -223,6 +223,8 @@ namespace Ant::Editor
         using namespace StageCommand;
         std::string stage;
         std::string scene;
+        std::string regionRoute, runtimeTimings, runtimeSave;
+        bool waitRegions = false;
         bool run = false;
         bool requested = false;
         try
@@ -253,16 +255,35 @@ namespace Ant::Editor
                     }
                     scene = argument.substr(std::string_view("--runtime-scene=").size());
                 }
+                else if (argument == "--wait-regions")
+                {
+                    requested = true;
+                    if (waitRegions) throw std::runtime_error("duplicate --wait-regions");
+                    waitRegions = true;
+                }
+                else if (argument.starts_with("--region-route=") || argument.starts_with("--runtime-timings=") ||
+                    argument.starts_with("--runtime-save="))
+                {
+                    requested = true;
+                    const auto separator = argument.find('=');
+                    const auto flag = argument.substr(0, separator);
+                    auto& target = flag == "--region-route" ? regionRoute : flag == "--runtime-timings" ? runtimeTimings : runtimeSave;
+                    if (!target.empty() || separator + 1 == argument.size())
+                        throw std::runtime_error("staged runtime option requires one file path");
+                    target = argument.substr(separator + 1);
+                }
             }
             if (!requested)
             {
                 return std::nullopt;
             }
             if (stage.empty() || mode.m_ProjectFile.empty() || !mode.m_ErrorMessage.empty() ||
-                mode.m_SceneCommands || mode.m_PlaySmokeScene)
+                mode.m_SceneCommands || mode.m_PlaySmokeScene ||
+                (!run && (waitRegions || !regionRoute.empty() || !runtimeTimings.empty() || !runtimeSave.empty())))
             {
                 throw std::runtime_error("usage: AntEditor --stage=<new-directory> [--project=<file>] "
-                    "[--runtime-scene=<asset-reference>] [--run-staged] [--rhi=null|d3d12] [--max-frames N]");
+                    "[--runtime-scene=<asset-reference>] [--run-staged] [--rhi=null|d3d12] [--max-frames N] "
+                    "[--region-route=<file>] [--wait-regions] [--runtime-timings=<file>] [--runtime-save=<file>]");
             }
 
             const fs::path stagePath(stage);
@@ -273,8 +294,13 @@ namespace Ant::Editor
                 return cookResult;
             }
 
-            return RunTool(MakeRuntimeInvocation(stageRoot, run, mode.m_MaxFrames,
-                mode.m_RHIBackend, mode.m_bRequireRHIValidation));
+            auto invocation = MakeRuntimeInvocation(stageRoot, run, mode.m_MaxFrames,
+                mode.m_RHIBackend, mode.m_bRequireRHIValidation);
+            if (waitRegions) invocation.m_Arguments.push_back(NativeArgument("--wait-regions"));
+            if (!regionRoute.empty()) invocation.m_Arguments.push_back(NativeArgument("--region-route=" + regionRoute));
+            if (!runtimeTimings.empty()) invocation.m_Arguments.push_back(NativeArgument("--timings=" + runtimeTimings));
+            if (!runtimeSave.empty()) invocation.m_Arguments.push_back(NativeArgument("--save=" + runtimeSave));
+            return RunTool(invocation);
         }
         catch (const std::exception& error)
         {

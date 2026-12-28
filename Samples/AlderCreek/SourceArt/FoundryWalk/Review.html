@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桤木溪 / 沿街光影 · R25</title>
+<style>
+:root{color-scheme:dark;--ink:#efece4;--paper:#101716;--gold:#f3ca85;--faint:#aabdb5;--stroke:#394945}
+*{box-sizing:border-box}body{max-width:1870px;margin:auto;background:var(--paper);color:var(--ink);padding:24px clamp(14px,3.4vw,60px) 58px;font:15px/1.65 "Microsoft YaHei UI",system-ui,sans-serif}
+header,nav,.tools,footer,.group{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px}header,nav,.tools,footer{justify-content:space-between}
+header{border-top:2px solid var(--gold);padding:14px 0;border-bottom:1px solid var(--stroke)}header b{font:italic 29px/1 Georgia,serif}small{color:var(--gold);font:13px/1.6 Consolas,monospace;letter-spacing:.1em}h1{font-size:clamp(22px,2.45vw,36px);font-weight:550;letter-spacing:.05em;margin:0}h2{font-size:19px;margin:20px 0 10px}
+nav{margin:15px 0}button,a{color:var(--gold);font:inherit}a{text-underline-offset:4px}button{background:transparent;color:var(--ink);cursor:pointer;border:1px solid var(--stroke);border-radius:3px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#14201f}button:hover{border-color:var(--gold)}
+#screen{position:relative;background:#151e1b;aspect-ratio:16/9;margin:auto;overflow:hidden;max-height:73vh;max-width:129.77vh;touch-action:pan-y;--x:45%}
+#screen img{width:100%;height:100%;position:absolute;left:0;top:0;object-fit:contain;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}.tag{background:#0d1815db;color:#f7eeda;border-radius:2px;padding:3px 11px;position:absolute;top:13px;font-size:13px;pointer-events:none}#prevTag{left:13px}#nextTag{right:13px}
+#line{position:absolute;left:var(--x);height:100%;border-left:2px solid #faf1d8;box-shadow:0 0 4px #0008;pointer-events:none}
+#line:after{content:'↔';position:absolute;top:50%;left:-17px;background:var(--ink);color:#192521;width:32px;height:32px;line-height:32px;text-align:center;font-size:19px;border-radius:50%}
+#split{appearance:none;position:absolute;width:100%;height:100%;left:0;top:0;margin:0;opacity:0;cursor:ew-resize}#screen:focus-within{outline:2px solid var(--gold)}
+.tools{margin:14px 0}.tools a{font-size:14px}#strip{display:flex;overflow-x:auto;gap:11px;padding-bottom:9px}#strip button{flex:0 0 clamp(108px,9.6vw,174px);padding:0 0 4px;overflow:hidden;font-size:14px}#strip img{width:100%;height:auto;display:block;margin-bottom:4px}
+p{color:var(--faint);margin:8px 0 14px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid var(--stroke);padding:8px;text-align:right}td:first-child,th:first-child{text-align:left}th{color:var(--faint);font-weight:400}tr:last-child{color:var(--gold)}
+footer{align-items:baseline;margin-top:21px;font-size:14px}section{overflow-x:auto}section p{font-size:14px}
+@media(max-width:760px){body{font-size:14px}button{padding:5px 8px}.group{gap:6px}#screen{width:100%}.tag{font-size:11px}table{min-width:670px}}
+#zone{margin:0 0 14px;gap:5px}#zone button{font-size:14px;padding:4px 14px}#ordinal{color:var(--faint);font:14px Consolas,monospace;margin-left:auto}
+</style>
+</head>
+<body>
+<header><b>Alder Creek</b><small>ANT RUNTIME &nbsp; / &nbsp; D3D12 &nbsp; · &nbsp; 1920 × 1080</small></header>
+<nav><h1 id="title">桤木溪主街</h1><div class="group"><button id="day">午后</button><button id="blue">蓝调</button></div></nav>
+<div id="screen">
+<img id="new" draggable="false" alt="新版实机画面">
+<img id="old" draggable="false" alt="旧版实机画面">
+<div class="tag" id="prevTag">R24</div><div class="tag" id="nextTag">R25</div><div id="line"></div>
+<input type="range" min="0" max="100" value="45" id="split" aria-label="左右拖动比较新旧画面">
+</div>
+<div class="tools">
+<div class="group"><button id="before">R24</button><button id="compare">拖动对照</button><button id="after">R25</button></div>
+<div class="group"><a id="original" target="_blank" rel="noopener">旧版原图</a><a id="current" target="_blank" rel="noopener">新版原图</a></div>
+</div>
+<div class="group" id="zone" aria-label="按场景查看">
+<button data-zone="all" aria-pressed="true">全部机位</button><button data-zone="street">街道</button><button data-zone="north">北街</button><button data-zone="south">南街</button><button data-zone="diner">餐馆</button><button data-zone="hall">影院</button><span id="ordinal"></span>
+</div>
+<div id="strip"></div>
+<p id="description"></p>
+<section><h2>实机帧时间</h2>
+<table><thead><tr><th>版本</th><th>帧间隔中位数</th><th>帧间隔 P95</th><th>帧间隔 P99</th><th>GPU 中位数</th><th>主绘制通道中位数</th><th>绘制准备中位数</th></tr></thead><tbody id="metrics"></tbody></table>
+<p>单位为毫秒，越低越好。RTX 5070，关闭帧率上限，按旧、新、新、旧顺序运行同一条 600 帧路线。每轮跳过前 120 帧，表中是两轮对应分位数的均值。隐藏窗口以 Present 调用返回时间计算帧间隔，无法据此确认显示器实际显示了多少帧。</p>
+<table><thead><tr><th>版本</th><th>超过 33.33 毫秒的次数 / 960</th><th>第一轮最大值</th><th>第二轮最大值</th></tr></thead><tbody id="slow"></tbody></table>
+<p>两个版本都使用固定路线和相同的渲染预算。R25 在这条路线加载 85 盏灯，R24 加载 74 盏。R25 的 GPU 帧时间增加，CPU 准备时间缩短。超过 33.33 毫秒的帧可以在分项记录的 longIntervals 中定位。</p>
+<h2>每帧的主要开销</h2>
+<table><thead><tr><th>工作项</th><th>R24 中位数</th><th>R24 P95</th><th>R25 中位数</th><th>R25 P95</th></tr></thead><tbody id="passes"></tbody></table>
+<p>单位为毫秒，取自 600 帧路线。CPU 阶段和 GPU 通道会重叠，数值不能相加。两版的几何像素误差、虚拟纹理页预算、阴影页预算与每帧 GI 探针数已核对。<a href="cadence-costs.json">分项记录</a> · <a href="district-costs.json">街区路线分项记录</a></p>
+<h2>商铺、餐馆与影院</h2>
+<table><thead><tr><th>镜头区段</th><th>R24 中位数</th><th>R24 P95</th><th>R25 中位数</th><th>R25 P95</th></tr></thead><tbody id="district"></tbody></table>
+<p>全程每轮 1,536 帧，前 120 帧预热。第一行按游戏默认方式异步加载街区，第二行强制等待街区加载完成。其余四行独立重放相同区段，每段从首个姿态预热 120 帧后沿原路径移动，使用逐帧时间线。这样可以避开 600 帧的详细时间线长度限制。全程使用引擎统计的 1,416 个间隔，分位数取直方图上界。<a href="live/streaming.json">异步加载记录</a> · <a href="district/district.json">等待加载的记录</a></p>
+<table><thead><tr><th>全程加载方式</th><th>版本</th><th>P99</th><th>第一轮最大值</th><th>第二轮最大值</th></tr></thead><tbody id="tails"></tbody></table>
+<p>每次经过餐馆后墙时，镜头会跨过山坡街区的加载边界。两种模式的最大值同时列出，便于判断等待加载的影响。所有时间单位均为毫秒，数值越小越好。</p>
+<h2>连续帧亮度变化</h2>
+<table><thead><tr><th>区域</th><th>R24 静止</th><th>R25 静止</th><th>R24 横移</th><th>R25 横移</th></tr></thead><tbody id="motion"></tbody></table>
+<p>每列是相邻两帧各像素 RGB 通道绝对差的平均值，通道范围为 0 至 255。镜头先固定 11 帧，再向侧面平移 64 毫米。视差、风、灯光、纹理细节和画面抖动都可能造成变化。<a href="motion-new/continuity.json">查看测量范围</a></p>
+<h2>反射与街景</h2>
+<p>主街 6 个位置和 4 个室内位置分别采集环境光，另有一套整街远景。11 个位置各有午后和蓝调两组，合计 132 张立方体面。车辆和行人不写入静态反射。屏幕空间反射仍会随可见范围变化。</p>
+<p>可单独查看<a href="4k/remedy.png" target="_blank" rel="noopener">药房橱窗 3840 × 2160 原图</a>。固定 4K 路线开启 D3D12 验证，依次经过主街、商铺、餐馆和影院。另一次测试在同一个隐藏窗口里切换五次尺寸，每次从交换链取图核对客户区大小。<a href="4k/receipt.json">4K 记录</a> · <a href="resize/resize.json">窗口测试</a></p>
+<p>机位与拍摄帧固定，人物、车辆和风仍会运动。截图来自同一条路线的两个版本。点击原图可以查看未缩放的画面。</p>
+<h2>本机安装检查</h2>
+<p>从更新后的目录使用默认 60 Hz 目标帧率和独立测试存档启动。未指定相机路线，运行 480 帧后读回<a href="installed-default/start.png" target="_blank" rel="noopener">玩家开场画面</a>。另一次启动按五个机位拍摄，共 180 帧。<a href="installed-default/launch.json">启动记录</a> · <a href="sources.json">源模型检查</a> · <a href="results.json">完整报告</a></p></section>
+<footer><span>左右键换机位，空格键切换版本。动态物体的位置和光照历史可能有少量差别。</span><div class="group"><a href="profiles.json">帧时间记录</a><a href="PortableStage.json">资产检查</a><a href="foundry-walk.json">街道和室内检查</a></div></footer>
+<script>
+const data=/*REVIEW_DATA*/null;
+const views=[
+ [
+  "morning",
+  "靠窗卡座",
+  "暖气格栅、装框和临窗餐具的高光。",
+  "diner"
+ ],
+ [
+  "casework",
+  "餐馆外窗",
+  "从东侧沿着镀铬装饰条看反射与室内的关系。",
+  "diner"
+ ],
+ [
+  "remedy",
+  "药房橱窗",
+  "看下方两排药瓶的瓶盖、标签和秤盘。",
+  "south"
+ ],
+ [
+  "cloth",
+  "路灯布旗",
+  "从沿街方向看布旗、挂杆、灯罩和吊篮的位置。",
+  "street"
+ ],
+ [
+  "cinema",
+  "影院正门",
+  "对照雨棚的反光、招贴画与灯座。",
+  "hall"
+ ],
+ [
+  "theater",
+  "影院灯带",
+  "对照后墙的玻璃灯、装框、拱形压条和护墙。",
+  "hall"
+ ],
+ [
+  "crest",
+  "面包店二层",
+  "沿着铜质护栏、檐口和窗台看交界处的投影。",
+  "north"
+ ],
+ [
+  "pot",
+  "餐馆花箱",
+  "检查花箱包边、铜扣和向外垂挂的花枝。",
+  "street"
+ ],
+ [
+  "apothecary",
+  "药房挑牌",
+  "近看横向的双面挑牌、雨棚结构与建筑交接。",
+  "south"
+ ],
+ [
+  "trust",
+  "银行",
+  "保险柜背后的壁龛与铜质把手。",
+  "south"
+ ],
+ [
+  "sunset",
+  "主街远景",
+  "沿街看店面层次、行道树和道路的衔接。",
+  "street"
+ ],
+ [
+  "southside",
+  "商铺长廊",
+  "沿着路边观察玻璃高光和陈列柜下的灯带。",
+  "south"
+ ],
+ [
+  "apron",
+  "街角花箱",
+  "观察花瓣曲面、茎与圆形叶片的轮廓。",
+  "street"
+ ],
+ [
+  "carpaint",
+  "临街车窗",
+  "观察车窗、车漆清漆层及背后的街道。",
+  "north"
+ ],
+ [
+  "banner",
+  "市场与街灯",
+  "观察挂灯、吊篮与市场窗台的远近关系。",
+  "street"
+ ],
+ [
+  "bake",
+  "面包店",
+  "对照玻璃后的层次和斜射光照到的窗框。",
+  "north"
+ ],
+ [
+  "aisle",
+  "餐馆卡座",
+  "看卡座靠墙的画灯、复古装框和座位上的间接光。",
+  "diner"
+ ],
+ [
+  "register",
+  "面包店侧窗",
+  "观察外墙反射与货架、吊灯的叠加。",
+  "north"
+ ],
+ [
+  "window",
+  "橱窗近景",
+  "留意玻璃表面细微的起伏与反射。",
+  "north"
+ ],
+ [
+  "grocer",
+  "果摊",
+  "检查木箱的连接件、手孔和脚座。",
+  "north"
+ ],
+ [
+  "crown",
+  "两店交界",
+  "检查檐口线脚、柱头、二楼窗框的立体感。",
+  "north"
+ ],
+ [
+  "market",
+  "市场入口",
+  "看菜箱、橱窗和遮阳棚的亮度关系。",
+  "north"
+ ],
+ [
+  "barber",
+  "理发店",
+  "玻璃、理发店转灯和上层护栏。",
+  "north"
+ ],
+ [
+  "gutter",
+  "排水箅",
+  "观察水痕、砂砾和潮湿的沟槽。",
+  "street"
+ ],
+ [
+  "front",
+  "餐馆门前",
+  "看路灯和门前花箱在橱窗里的倒影。",
+  "diner"
+ ],
+ [
+  "dinerGlass",
+  "餐馆弧窗",
+  "观察斜视角下的镀铬高光和弧形玻璃。",
+  "diner"
+ ],
+ [
+  "threshold",
+  "餐馆临街正面",
+  "检查入口和玻璃后的亮度。",
+  "diner"
+ ],
+ [
+  "inside",
+  "临街内侧",
+  "从室内看暖气格栅与玻璃后的街道。",
+  "diner"
+ ],
+ [
+  "redwall",
+  "备餐台",
+  "咖啡机和冷柜的金属材质。",
+  "diner"
+ ],
+ [
+  "brass",
+  "餐馆后墙",
+  "检查壁画下的光照与柜门高光。",
+  "diner"
+ ],
+ [
+  "pass",
+  "吧台",
+  "检查杯碟、墙面和出单夹。",
+  "diner"
+ ],
+ [
+  "counter",
+  "餐馆全景",
+  "看室内局部反射与窗外街景的过渡。",
+  "diner"
+ ],
+ [
+  "bell",
+  "餐馆立牌",
+  "从菜单位置看窗面和门槛。",
+  "diner"
+ ],
+ [
+  "diner",
+  "餐馆远景",
+  "整店照明和街面反光。",
+  "diner"
+ ],
+ [
+  "rearDoor",
+  "餐馆后门",
+  "从室内看门框和门外的明暗关系。",
+  "diner"
+ ],
+ [
+  "orchard",
+  "卸货巷",
+  "观察后巷屋檐下的次级光照。",
+  "diner"
+ ],
+ [
+  "porch",
+  "卸货门",
+  "入口和通道的近景。",
+  "diner"
+ ],
+ [
+  "ceiling",
+  "影院檐底",
+  "灯泡弧面、黄铜底座和压花吊顶。",
+  "hall"
+ ],
+ [
+  "case",
+  "海报灯箱",
+  "观察灯箱周边的局部光影和入口玻璃。",
+  "hall"
+ ],
+ [
+  "foyer",
+  "影院侧墙",
+  "看护墙板、装饰压条和入场灯。",
+  "hall"
+ ],
+ [
+  "hall",
+  "影院门厅",
+  "对照入场门、黄铜、墙面和遮光帘。",
+  "hall"
+ ],
+ [
+  "matinee",
+  "场次牌",
+  "从另一侧看候场区域。",
+  "hall"
+ ],
+ [
+  "blades",
+  "南街挑牌",
+  "仔细看出挑的珐琅标志和固定方式。",
+  "south"
+ ],
+ [
+  "chemist",
+  "药房外观",
+  "门头与陈列柜的照明。",
+  "south"
+ ],
+ [
+  "hardware",
+  "五金铺",
+  "两侧陈列柜中的漆罐、工具和小五金。",
+  "south"
+ ],
+ [
+  "hotel",
+  "旅店",
+  "比较行李、灯罩与前台木作。",
+  "south"
+ ],
+ [
+  "walk",
+  "路口人行道",
+  "路灯、铺面和雨棚阴影。",
+  "street"
+ ],
+ [
+  "cross",
+  "主路向东",
+  "观察道路的细节和街边反射。",
+  "street"
+ ],
+ [
+  "parked",
+  "街边停车位",
+  "留意车漆反射方向与周围建筑的对应。",
+  "street"
+ ],
+ [
+  "arrival",
+  "开场视角",
+  "回到玩家初始位置看整条主街。",
+  "street"
+ ]
+];
+const el=s=>document.getElementById(s);
+let dusk=false,index=0,mode=1;
+let zone='all';
+const list=()=>views.filter(v=>(zone==='all'||v[3]===zone)&&(!dusk||data.night.includes(v[0])));
+const path=(name,before)=>'../runs/'+(before?'old':'new')+(data.details.includes(name)?'-detail':'')+(dusk?'-night':'')+'/'+name+'.png';
+const press=(id,on)=>el(id).setAttribute('aria-pressed',String(on));
+function split(value){
+ const x=Number(value);
+ el('screen').style.setProperty('--x',x+'%');el('split').value=x;
+ el('line').hidden=x===0||x===100;el('prevTag').hidden=x<12;el('nextTag').hidden=x>88;
+ mode=x===100?0:x===0?2:1;
+ ['before','compare','after'].forEach((id,i)=>press(id,i===mode));
+}
+function move(i){
+ const items=list();index=(i+items.length)%items.length;
+ const [name,label,note]=items[index];
+ el('ordinal').textContent=String(index+1).padStart(2,'0')+' / '+items.length;
+ el('title').textContent=label;el('description').textContent=note;
+ el('current').href=el('new').src=path(name,false);
+ el('original').href=el('old').src=path(name,true);
+ [...el('strip').children].forEach((b,j)=>b.setAttribute('aria-pressed',String(j===index)));
+ const strip=el('strip'),item=strip.children[index];
+ strip.scrollLeft=item.offsetLeft-strip.offsetLeft-(strip.clientWidth-item.clientWidth)*.5;
+}
+function setClock(night){
+ const name=list()[index][0];dusk=night;
+ press('day',!dusk);press('blue',dusk);el('strip').replaceChildren();
+ list().forEach(([key,label],i)=>{
+    const b=document.createElement('button'),thumb=new Image();
+    thumb.loading='lazy';thumb.src=path(key,false);thumb.alt='';b.append(thumb,label);b.onclick=()=>move(i);
+    el('strip').append(b);
+ });
+ move(Math.max(0,list().findIndex(v=>v[0]===name)));
+}
+el('split').oninput=e=>split(e.target.value);
+el('before').onclick=()=>split(100);el('after').onclick=()=>split(0);el('compare').onclick=()=>split(45);
+el('day').onclick=()=>setClock(false);el('blue').onclick=()=>setClock(true);
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===el('split'))return;
+ if(e.code==='Space'&&!['BUTTON','A'].includes(e.target.tagName)){e.preventDefault();split(mode===2?100:0)}
+ if(e.key==='ArrowLeft')move(index-1);if(e.key==='ArrowRight')move(index+1);
+});
+for(const [name,cols] of Object.entries(data.metrics)){
+ const tr=el('metrics').insertRow();tr.insertCell().textContent=name;
+ for(const n of cols)tr.insertCell().textContent=n.toFixed(2);
+}
+
+const jobs={
+ cpuCriticalToSubmit:'CPU 提交前耗时',drawPacket:'CPU 绘制准备',commandRecording:'CPU 命令录制',graphCompile:'CPU 渲染图编译',
+ SwapChainSceneBasePass:'GPU 主绘制通道','SwapChainSceneBasePass.ThinGlass':'GPU 薄玻璃',
+ 'DiffuseGI.TraceProbes':'GPU 间接光追踪','LocalShadow.RenderFaces':'GPU 局部光阴影',
+ 'Temporal.Resolve':'GPU 时域重建','VirtualGeometry.Select':'GPU 虚拟几何选择'
+};
+for(const [key,cols] of Object.entries(data.passes)){
+ const tr=el('passes').insertRow();tr.insertCell().textContent=jobs[key]||key;
+ for(const x of cols)tr.insertCell().textContent=x.toFixed(2);
+}
+const areas={live:'全程 · 异步加载',locked:'全程 · 等待加载',storefronts:'北街橱窗',diner:'餐馆内部',crossing:'主街与南街',cinema:'影院入口及门厅'};
+for (const [name,count,...peaks] of data.slow) {
+ const tr=el('slow').insertRow();tr.insertCell().textContent=name;tr.insertCell().textContent=count;
+ for(const n of peaks)tr.insertCell().textContent=n.toFixed(2);
+}
+for (const [mode,name,...cols] of data.tails) {
+ const tr=el('tails').insertRow();tr.insertCell().textContent=areas[mode];tr.insertCell().textContent=name;
+ for(const n of cols)tr.insertCell().textContent=n.toFixed(2);
+}
+for(const [key,cols] of Object.entries(data.district)){
+ const tr=el('district').insertRow();tr.insertCell().textContent=areas[key];
+ for(const x of cols)tr.insertCell().textContent=x.toFixed(2);
+}
+const captions={bottles:'药房货架',glass:'药房玻璃',window:'面包店玻璃',door:'面包店门口',lamps:'影院雨棚',wall:'影院墙面'};
+for(const [key,cols] of Object.entries(data.motion)){
+ const tr=el('motion').insertRow();tr.insertCell().textContent=captions[key];
+ for(const x of cols)tr.insertCell().textContent=x.toFixed(3);
+}
+for(const b of el('zone').children)if(b.dataset.zone)b.onclick=()=>{
+    zone=b.dataset.zone;index=0;
+    for(const other of el('zone').children)if(other.dataset.zone)other.setAttribute('aria-pressed',String(other.dataset.zone===zone));
+    setClock(dusk);
+};
+setClock(false);split(45);
+</script></body></html>

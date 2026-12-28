@@ -1,0 +1,1077 @@
+{
+  "schema": 1,
+  "date": "2026-12-02",
+  "platform": "Windows x64 D3D12",
+  "hardware": {
+    "adapter": "NVIDIA GeForce RTX 5070",
+    "driver": "32.0.15.8129"
+  },
+  "source": {
+    "gitBase": "380a7c1f7365172b661e1c92d938c99713c42097",
+    "treeSha256": "279e5aec2e0a8b78623f33f91750b729ba48212ffa6aecabc0e9c28f84dbca8c",
+    "files": 936,
+    "art": {
+      "groups": 12,
+      "triangles": 1503998,
+      "meshNodes": 230
+    },
+    "restoredNativeAssets": 594
+  },
+  "packages": {
+    "standard": {
+      "manifest": "78053fee3d18f31b332bbbc5c24d6f44115440e162f34de0070d7fb7ee7b32d0",
+      "executable": "254192a921f9df51bed2fadf39a47d8210cafcaa3d4389cb5082b30b4f13a2fc",
+      "files": 680,
+      "bytes": 1419293297
+    },
+    "fullResident": {
+      "manifest": "2b9a7967716e8d8e24bba6b3af54a63ec457ff66ed1c2222b9b1ba49a162ce91",
+      "executable": "254192a921f9df51bed2fadf39a47d8210cafcaa3d4389cb5082b30b4f13a2fc",
+      "files": 620,
+      "bytes": 1281451404
+    },
+    "freshRebuildIdentical": true,
+    "assetTypes": {
+      "Material": 303,
+      "Scene": 4,
+      "StaticMesh": 230,
+      "Texture": 61
+    },
+    "virtualizedAssets": 30,
+    "portable": {
+      "stageManifest": "9580013c222d7933badbf775ad3ea9c33b76719c90be537a8d77b47565f3b391",
+      "executable": "254192a921f9df51bed2fadf39a47d8210cafcaa3d4389cb5082b30b4f13a2fc",
+      "totalFiles": 872,
+      "identicalFiles": 678,
+      "framework": [
+        "10.0.12"
+      ],
+      "frameworkFilesAdded": 192,
+      "bytes": 1499807642
+    }
+  },
+  "archive": {
+    "sha256": "1b66e498b73012e74f915db5a42a79552f3f371de012080730509e3c5900409a",
+    "bytes": 348105800,
+    "verifiedExtractedFiles": 872,
+    "inventorySHA256": "456ad078ad20dfaaaa7d2c1eddeaf5d191cac9b444bbd6fe8e8541342be10a4f"
+  },
+  "tests": {
+    "Debug": {
+      "tests": 84,
+      "passed": 84,
+      "skipped": []
+    },
+    "Optimized": {
+      "tests": 90,
+      "passed": 89,
+      "skipped": [
+        "AntMemoryTrackerNoAllocProbe"
+      ]
+    }
+  },
+  "rendering": {
+    "wireAndTangent": {
+      "frontCoverage": 0.207188,
+      "backCoverage": 0.207188,
+      "singleSidedBackCoverage": 0,
+      "minifiedCoverage": 0.0821995,
+      "opaqueCoverage": 1,
+      "tangentSamples": 35043,
+      "tangentSignAgreement": 1,
+      "opaqueShadowMean": 0,
+      "maskShadowMean": 0.796728,
+      "virtualMaskShadowMean": 0.792621,
+      "shadowQuadUvRepeatsPerMetre": 1
+    },
+    "cyclesRelativeError": {
+      "gi-offscreen-red": 0.033419849853596466,
+      "gi-offscreen-green": 0.033419849853596466,
+      "gi-blocker-away": 0.033419849853596466
+    },
+    "virtualFixture": {
+      "reference_mae": 0.0,
+      "cold_texture_misses": 4.0,
+      "cold_triangles": 176.0,
+      "resolved_triangles": 512.0,
+      "texture_evictions": 2.0,
+      "geometry_evictions": 4.0,
+      "shadow_reference_mae": 24.3519,
+      "shadow_cold_mae": 112.772,
+      "shadow_disabled_mae": 112.772,
+      "shadow_detailed_clusters": 24.0,
+      "shadow_fallback_clusters": 24.0,
+      "shadow_sampled_resident_mask_pages": 4.0,
+      "shadow_invalidated_pages": 4.0,
+      "shadow_reused_pages": 1076.0,
+      "shadow_opposite_reference_mae": 19.195,
+      "shadow_opposite_without_occlusion_mae": 157.791,
+      "feedback_peak_host_bytes": 656.0,
+      "feedback_peak_host_read_ms": 0.018,
+      "feedback_peak_cpu_processing_ms": 0.0106,
+      "gi_proxy_triangles": 176.0,
+      "gi_full_triangles": 512.0,
+      "gi_max_local_error": 0.752689
+    },
+    "captures": {
+      "on": 16,
+      "evening": 16,
+      "no-gi": 16,
+      "no-vt": 16,
+      "no-vsm": 16,
+      "no-vg": 16,
+      "reference": 16,
+      "pressure": 16
+    },
+    "sceneComparisons": {
+      "evening": {
+        "medianRms8bit": 39.05432549498471,
+        "maxRms8bit": 59.56425386674812,
+        "maxView": "alley"
+      },
+      "no-gi": {
+        "medianRms8bit": 2.2347173920544443,
+        "maxRms8bit": 13.573726034204686,
+        "maxView": "tess-action"
+      },
+      "no-vt": {
+        "medianRms8bit": 2.9643871899407728,
+        "maxRms8bit": 7.389412618935328,
+        "maxView": "gate"
+      },
+      "no-vsm": {
+        "medianRms8bit": 2.5156137949745507,
+        "maxRms8bit": 4.814224161376095,
+        "maxView": "overlook"
+      },
+      "no-vg": {
+        "medianRms8bit": 0.02363907369958014,
+        "maxRms8bit": 0.42960468478030495,
+        "maxView": "cinema"
+      },
+      "reference": {
+        "medianRms8bit": 0.5040689272620597,
+        "maxRms8bit": 1.5142194571982006,
+        "maxView": "alley"
+      },
+      "pressure": {
+        "medianRms8bit": 2.3238901746165928,
+        "maxRms8bit": 6.992867862242644,
+        "maxView": "alley"
+      }
+    },
+    "transientHeaps": [
+      {
+        "mode": "committed",
+        "pixelHash": 17719122484956335397,
+        "firstFrameBackingBytes": 9437184,
+        "poolPeakBackingBytes": 18874368,
+        "dxgiLocalPeakBytes": 34914304,
+        "heapAllocations": 0,
+        "recordP95Ms": 2.0422,
+        "gpuPassP95Ms": 0.040992000000000015
+      },
+      {
+        "mode": "placed",
+        "pixelHash": 17719122484956335397,
+        "firstFrameBackingBytes": 9437184,
+        "poolPeakBackingBytes": 18874368,
+        "dxgiLocalPeakBytes": 34914304,
+        "heapAllocations": 2,
+        "recordP95Ms": 1.5444,
+        "gpuPassP95Ms": 0.047647999999999996
+      },
+      {
+        "mode": "aliased",
+        "pixelHash": 17719122484956335397,
+        "firstFrameBackingBytes": 6291456,
+        "poolPeakBackingBytes": 12582912,
+        "dxgiLocalPeakBytes": 28622848,
+        "heapAllocations": 2,
+        "recordP95Ms": 1.2084,
+        "gpuPassP95Ms": 0.04598400000000001
+      }
+    ]
+  },
+  "walk": {
+    "waypoints": 59,
+    "simulationSteps": 5145,
+    "streamMode": "async",
+    "interactions": [
+      "Push theatre door",
+      "Talk to Tess",
+      "Push Redbird front door",
+      "Talk to Nora",
+      "Open delivery door",
+      "Sign lookout register",
+      "Talk to June"
+    ],
+    "restoredFeet": [
+      45.01125521031721,
+      39.999815284209824,
+      5.441
+    ]
+  },
+  "editing": {
+    "viewport": [
+      821,
+      436
+    ],
+    "visiblePrimitives": 57,
+    "changedSceneIds": [
+      "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+    ],
+    "differences": {
+      "diner": {
+        "meanAbsolute8bit": 4.401744466145833,
+        "rms8bit": 20.743285222836267,
+        "p95Absolute8bit": 4,
+        "channelsDifferentOver2": 0.0925703125
+      },
+      "nora": {
+        "meanAbsolute8bit": 49.86443098958333,
+        "rms8bit": 62.706189688581915,
+        "p95Absolute8bit": 120,
+        "channelsDifferentOver2": 0.9694716796875
+      }
+    }
+  },
+  "route1080p": {
+    "frames": 4879,
+    "mode": {
+      "frameReadback": false,
+      "frameReport": false,
+      "histogramAbove1000MsResolutionMs": 10.0,
+      "histogramAbove100MsResolutionMs": 1.0,
+      "histogramQuantile": "upper bound, overflow uses measured maximum",
+      "histogramResolutionMs": 0.05,
+      "lastRenderHeight": 1080,
+      "lastRenderWidth": 1920,
+      "paced": true,
+      "presentHz": 60,
+      "replay": false,
+      "requestedHeight": 1080,
+      "requestedWidth": 1920,
+      "syntheticDeltaHz": 60,
+      "traceFrameLimit": 600,
+      "validation": false,
+      "vsync": false,
+      "vsyncFrameLatencyConfigured": 0,
+      "vsyncFrameLatencyRequested": 0,
+      "warmupFrames": 120
+    },
+    "metrics": {
+      "cpuCriticalToSubmit": {
+        "p50Ms": 3.9000000000000004,
+        "p95Ms": 6.800000000000001,
+        "p99Ms": 8.15,
+        "maxMs": 82.8902
+      },
+      "gpuFrame": {
+        "p50Ms": 6.550000000000001,
+        "p95Ms": 9.25,
+        "p99Ms": 10.4,
+        "maxMs": 11.416063999999999
+      },
+      "presentInterval": {
+        "p50Ms": 16.7,
+        "p95Ms": 17.45,
+        "p99Ms": 17.650000000000002,
+        "maxMs": 83.1036
+      },
+      "commandRecording": {
+        "p50Ms": 1.6,
+        "p95Ms": 2.75,
+        "p99Ms": 3.25,
+        "maxMs": 7.2685
+      },
+      "drawPacket": {
+        "p50Ms": 0.9500000000000001,
+        "p95Ms": 3.1500000000000004,
+        "p99Ms": 3.6500000000000004,
+        "maxMs": 47.4167
+      },
+      "fenceWait": {
+        "p50Ms": 0.0,
+        "p95Ms": 0.0,
+        "p99Ms": 0.0,
+        "maxMs": 0.0
+      }
+    },
+    "misses": {
+      "cpu": 51,
+      "gpu": 0,
+      "presentIntervalOver100Ms": 0,
+      "presentIntervalOver16_67Ms": 2461,
+      "presentIntervalOver33_33Ms": 5,
+      "presentIntervalOver50Ms": 4
+    },
+    "dxgi": {
+      "localBudgetAtPeakBytes": 11625562112,
+      "minimumLocalBudgetBytes": 11625562112,
+      "peakLocalBytes": 858173440,
+      "peakLocalUsageToBudget": 0.07381780181744385,
+      "peakNonLocalBytes": 425897984,
+      "samples": 4879
+    },
+    "firstPresentFromRuntimeStartMs": 4901.6336,
+    "slowestRegionMs": 129.0017,
+    "constantUploads": {
+      "limitBytes": 16777216,
+      "peakCopiedBytes": 215696,
+      "peakReservedBytes": 393216,
+      "peakUsedBytes": 358400,
+      "peakUsedFrame": 2395,
+      "totalCopiedBytes": 509566544,
+      "totalRequests": 7570148,
+      "totalReuses": 5874595
+    },
+    "transferUploads": {
+      "limitBytes": 16777216,
+      "peakCopiedBytes": 9833252,
+      "peakReservedBytes": 10747904,
+      "peakUsedBytes": 10577956,
+      "peakUsedFrame": 134,
+      "totalCopiedBytes": 7779009100,
+      "totalRequests": 75862,
+      "totalReuses": 0
+    }
+  },
+  "liveWindow1080p": {
+    "coldLaunchToFirstControlMs": 5144.397199999999,
+    "firstInputDispatchToPresentMs": 9.361,
+    "steadyInputToPresentMs": [
+      15.4364,
+      15.1508,
+      31.2458,
+      30.9938,
+      30.4773,
+      14.9102,
+      15.319,
+      15.1174
+    ],
+    "renderTiming": {
+      "cpuCriticalToSubmit": {
+        "maxMs": 15.8579,
+        "p95Ms": 13.200000000000001,
+        "p99Ms": 14.25,
+        "samples": 420
+      },
+      "frameStartToPresent": {
+        "maxMs": 32.0424,
+        "p95Ms": 31.35,
+        "p99Ms": 31.650000000000002,
+        "samples": 420
+      },
+      "gpuFrame": {
+        "maxMs": 7.956671999999999,
+        "p95Ms": 6.95,
+        "p99Ms": 7.4,
+        "samples": 420
+      },
+      "presentInterval": {
+        "maxMs": 32.2039,
+        "p95Ms": 31.5,
+        "p99Ms": 31.8,
+        "samples": 420
+      },
+      "windowFrameWait": {
+        "maxMs": 0.0,
+        "p95Ms": 0.0,
+        "p99Ms": 0.0,
+        "samples": 420
+      }
+    },
+    "latency": 0
+  },
+  "dxgiExperiment": {
+    "stage": "6f60d2e2015771a51d94424fa7d79c1f0752cbc51779b108c6d9a2f762aefce3",
+    "summary": {
+      "legacy": {
+        "samples": 32,
+        "inputP50Ms": 15.812750000000001,
+        "inputP95Ms": 31.684,
+        "p95ByRun": {
+          "cpuCriticalToSubmit": [
+            13.3,
+            13.100000000000001
+          ],
+          "gpuFrame": [
+            7.15,
+            6.95
+          ],
+          "presentInterval": [
+            31.650000000000002,
+            31.55
+          ],
+          "frameStartToPresent": [
+            31.5,
+            31.35
+          ],
+          "presentApi": [
+            21.400000000000002,
+            21.200000000000003
+          ],
+          "fenceWait": [
+            6.95,
+            6.75
+          ],
+          "windowFrameWait": [
+            0.0,
+            0.0
+          ]
+        },
+        "intervalOver33ms": [
+          0,
+          0
+        ]
+      },
+      "1": {
+        "samples": 32,
+        "inputP50Ms": 17.1129,
+        "inputP95Ms": 32.1193,
+        "p95ByRun": {
+          "cpuCriticalToSubmit": [
+            7.0,
+            7.050000000000001
+          ],
+          "gpuFrame": [
+            7.0,
+            7.050000000000001
+          ],
+          "presentInterval": [
+            33.5,
+            33.7
+          ],
+          "frameStartToPresent": [
+            33.4,
+            33.6
+          ],
+          "presentApi": [
+            0.15000000000000002,
+            0.15000000000000002
+          ],
+          "fenceWait": [
+            0.0,
+            0.0
+          ],
+          "windowFrameWait": [
+            26.900000000000002,
+            26.900000000000002
+          ]
+        },
+        "intervalOver33ms": [
+          33,
+          26
+        ]
+      },
+      "2": {
+        "samples": 32,
+        "inputP50Ms": 21.61905,
+        "inputP95Ms": 34.224,
+        "p95ByRun": {
+          "cpuCriticalToSubmit": [
+            13.3,
+            13.100000000000001
+          ],
+          "gpuFrame": [
+            7.050000000000001,
+            7.25
+          ],
+          "presentInterval": [
+            33.6,
+            34.050000000000004
+          ],
+          "frameStartToPresent": [
+            33.4,
+            33.95
+          ],
+          "presentApi": [
+            0.15000000000000002,
+            0.15000000000000002
+          ],
+          "fenceWait": [
+            7.0,
+            7.1000000000000005
+          ],
+          "windowFrameWait": [
+            20.900000000000002,
+            21.400000000000002
+          ]
+        },
+        "intervalOver33ms": [
+          27,
+          37
+        ]
+      }
+    }
+  },
+  "realClockExperiment": {
+    "stage": "18107a94088c5f341a78f939b18467bbee8529001bafbbec27520bd9d8492b3e",
+    "summary": {
+      "live": {
+        "p95IntervalByRunMs": [
+          31.450000000000003,
+          31.5
+        ],
+        "p95FrameStartToPresentByRunMs": [
+          31.3,
+          31.35
+        ],
+        "p95CPUByRunMs": [
+          13.350000000000001,
+          13.200000000000001
+        ],
+        "p95GPUByRunMs": [
+          7.15,
+          7.0
+        ],
+        "steadyInputCount": 32,
+        "inputP50Ms": 29.92145,
+        "inputP95Ms": 31.8491
+      },
+      "realtime-paced": {
+        "p95IntervalByRunMs": [
+          17.35,
+          17.3
+        ],
+        "p95FrameStartToPresentByRunMs": [
+          17.25,
+          17.2
+        ],
+        "p95CPUByRunMs": [
+          6.8500000000000005,
+          6.75
+        ],
+        "p95GPUByRunMs": [
+          7.0,
+          6.8500000000000005
+        ],
+        "steadyInputCount": 32,
+        "inputP50Ms": 16.97895,
+        "inputP95Ms": 34.1192
+      }
+    }
+  },
+  "realClock60Window": {
+    "coldLaunchToFirstControlMs": 4773.778899999999,
+    "steadyInputToPresentMs": [
+      33.2006,
+      16.6998,
+      16.1616,
+      16.3613,
+      16.1266,
+      17.0706,
+      16.5595,
+      33.0266,
+      17.5351,
+      16.8182,
+      33.7771,
+      15.8255,
+      17.1199,
+      16.5699,
+      16.6963,
+      33.7526
+    ],
+    "renderTiming": {
+      "cpuCriticalToSubmit": {
+        "maxMs": 76.6854,
+        "p95Ms": 6.75,
+        "p99Ms": 8.55,
+        "samples": 607
+      },
+      "frameStartToPresent": {
+        "maxMs": 76.8068,
+        "p95Ms": 17.45,
+        "p99Ms": 17.55,
+        "samples": 607
+      },
+      "gpuFrame": {
+        "maxMs": 7.692448,
+        "p95Ms": 6.9,
+        "p99Ms": 7.45,
+        "samples": 607
+      },
+      "presentInterval": {
+        "maxMs": 76.912,
+        "p95Ms": 17.55,
+        "p99Ms": 17.75,
+        "samples": 607
+      },
+      "windowFrameWait": {
+        "maxMs": 0.0,
+        "p95Ms": 0.0,
+        "p99Ms": 0.0,
+        "samples": 607
+      }
+    }
+  },
+  "recording": {
+    "normal": {
+      "cpuP95Ms": 6.45,
+      "gpuP95Ms": 9.1,
+      "surfacePipelineBinds": 27
+    },
+    "uncached": {
+      "cpuP95Ms": 6.25,
+      "gpuP95Ms": 9.200000000000001,
+      "surfacePipelineBinds": 152
+    },
+    "placed": {
+      "cpuP95Ms": 6.6000000000000005,
+      "gpuP95Ms": 9.1,
+      "surfacePipelineBinds": 27
+    },
+    "aliased": {
+      "cpuP95Ms": 6.550000000000001,
+      "gpuP95Ms": 9.0,
+      "surfacePipelineBinds": 27
+    },
+    "full-baseline": {
+      "cpuP95Ms": 1.75,
+      "gpuP95Ms": 0.75,
+      "surfacePipelineBinds": 27
+    }
+  },
+  "pageAdmission": {
+    "sourceRouteSHA256": "2d7fbc7ba3473f7a6612257d0186774b9b6cd19c9cda731b1dfa67efac7a1c22",
+    "stageManifest": "78053fee3d18f31b332bbbc5c24d6f44115440e162f34de0070d7fb7ee7b32d0",
+    "executable": "254192a921f9df51bed2fadf39a47d8210cafcaa3d4389cb5082b30b4f13a2fc",
+    "before": [
+      {
+        "firstDetailedGeometryFrame": null,
+        "peakGeometry": 0,
+        "peakTextures": 360,
+        "maxTransferBytes": 2064832,
+        "readFailures": 0
+      },
+      {
+        "firstDetailedGeometryFrame": null,
+        "peakGeometry": 0,
+        "peakTextures": 383,
+        "maxTransferBytes": 2064832,
+        "readFailures": 0
+      }
+    ],
+    "after": [
+      {
+        "firstDetailedGeometryFrame": 4,
+        "peakGeometry": 265,
+        "peakTextures": 384,
+        "maxTransferBytes": 2093356,
+        "readFailures": 0,
+        "peakPendingAndReady": 96,
+        "physicalPools": {
+          "geometry": {
+            "firstResidentFrame": 4,
+            "peakResident": 265,
+            "bytesTransferred": 1062404
+          },
+          "linear": {
+            "firstResidentFrame": 4,
+            "peakResident": 192,
+            "bytesTransferred": 11650784
+          },
+          "srgb": {
+            "firstResidentFrame": 4,
+            "peakResident": 192,
+            "bytesTransferred": 11650784
+          }
+        }
+      },
+      {
+        "firstDetailedGeometryFrame": 251,
+        "peakGeometry": 265,
+        "peakTextures": 384,
+        "maxTransferBytes": 2064832,
+        "readFailures": 0,
+        "peakPendingAndReady": 96,
+        "physicalPools": {
+          "geometry": {
+            "firstResidentFrame": 251,
+            "peakResident": 265,
+            "bytesTransferred": 0
+          },
+          "linear": {
+            "firstResidentFrame": 251,
+            "peakResident": 192,
+            "bytesTransferred": 4572128
+          },
+          "srgb": {
+            "firstResidentFrame": 251,
+            "peakResident": 192,
+            "bytesTransferred": 4572128
+          }
+        }
+      }
+    ]
+  },
+  "skinnedRefit": {
+    "batched": {
+      "movingBuildP50Ms": 1.0044,
+      "movingBuildP95Ms": 2.0213,
+      "batchedFrames": 160
+    },
+    "serial": {
+      "movingBuildP50Ms": 1.8954,
+      "movingBuildP95Ms": 4.4206,
+      "batchedFrames": 0
+    },
+    "validated": {
+      "movingBuildP50Ms": 2.7348999999999997,
+      "movingBuildP95Ms": 6.7456,
+      "batchedFrames": 160
+    }
+  },
+  "sameContentBeforeAfter": {
+    "assets": 598,
+    "gameFiles": 14,
+    "routeSHA256": "846246ff6c3a34e5695e2e94ed47e41e33008fc6aa54f700516c0c8547c00e52",
+    "beforeStage": "1bf0f2ff784b15ad370018bf4dd115c8fa7c237e9012585d086c597300678127",
+    "beforeMaxIntervalMs": 666.6161,
+    "beforeOver100ms": 6,
+    "afterMaxIntervalMs": 83.1036,
+    "afterOver100ms": 0,
+    "medianPixelRms8bit": 0.034719148599675384
+  },
+  "streamSoak": {
+    "null": {
+      "cycles": 48,
+      "frames": 12000,
+      "seconds": 604.6470297999913,
+      "regions": {
+        "activations": 144,
+        "active": [
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "cancellations": 144,
+        "failures": 0,
+        "lastError": "",
+        "peakActive": 2,
+        "unloads": 143
+      },
+      "droppedStreamEvents": 34552,
+      "ownershipRanges": {
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b": {
+          "privateBytes": [
+            354873344,
+            541425664
+          ],
+          "handles": [
+            319,
+            329
+          ],
+          "readyJobs": [
+            463,
+            463
+          ],
+          "leasedJobs": [
+            463,
+            463
+          ],
+          "activeTickets": [
+            2,
+            2
+          ],
+          "managed": [
+            2,
+            2
+          ]
+        },
+        "24f8cadd-6301-4abc-904c-368431c6bf62/61c2bdb7-bc6a-4df6-8a74-318f152fd7a2": {
+          "privateBytes": [
+            313245696,
+            1082769408
+          ],
+          "handles": [
+            319,
+            330
+          ],
+          "readyJobs": [
+            426,
+            426
+          ],
+          "leasedJobs": [
+            426,
+            426
+          ],
+          "activeTickets": [
+            3,
+            3
+          ],
+          "managed": [
+            8,
+            8
+          ]
+        }
+      }
+    },
+    "d3d12": {
+      "cycles": 16,
+      "frames": 4000,
+      "seconds": 205.52593590004835,
+      "regions": {
+        "activations": 48,
+        "active": [
+          "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+        ],
+        "cancellations": 48,
+        "failures": 0,
+        "lastError": "",
+        "peakActive": 2,
+        "unloads": 47
+      },
+      "dxgi": {
+        "localBudgetAtPeakBytes": 11625562112,
+        "minimumLocalBudgetBytes": 11625562112,
+        "peakLocalBytes": 823607296,
+        "peakLocalUsageToBudget": 0.07084451384504374,
+        "peakNonLocalBytes": 427732992,
+        "samples": 4000
+      },
+      "roundTrips": [
+        {
+          "roundTrip": 1,
+          "samples": 250,
+          "peakDxgiLocalBytes": 823607296,
+          "peakStaticArenaBytes": 169869312,
+          "peakPendingStaticChunks": 71,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 1101,
+          "peakTextureUploadBytes": 2064832,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 252,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 140592,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 2,
+          "samples": 250,
+          "peakDxgiLocalBytes": 761880576,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 70,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 2064832,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 3,
+          "samples": 110,
+          "peakDxgiLocalBytes": 761880576,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 20,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 4,
+          "samples": 16,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 64,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 1474880,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 5,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 38,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 6,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 23,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 7,
+          "samples": 16,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 59,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 1474880,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 8,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 38,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 9,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 23,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 10,
+          "samples": 16,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 64,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 1474880,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 11,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 38,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 12,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 20,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 13,
+          "samples": 16,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 59,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 1474880,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 14,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 42,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 15,
+          "samples": 17,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 20,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 0,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        },
+        {
+          "roundTrip": 16,
+          "samples": 16,
+          "peakDxgiLocalBytes": 761864192,
+          "peakStaticArenaBytes": 171966464,
+          "peakPendingStaticChunks": 59,
+          "peakTexturePages": 384,
+          "peakTextureMissing": 714,
+          "peakTextureUploadBytes": 1474880,
+          "peakGeometryPages": 252,
+          "peakGeometryFallbackClusters": 0,
+          "peakGeometrySelectedTriangles": 187854,
+          "peakGeometryUploadBytes": 0,
+          "peakShadowPages": 96
+        }
+      ]
+    }
+  }
+}

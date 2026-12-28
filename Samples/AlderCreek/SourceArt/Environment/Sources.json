@@ -1,0 +1,19 @@
+{
+  "source": "Kloofendal48d.hdr",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "photography": "Greg Zaal",
+  "skyEdit": "Jarod Guest",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assetUrl": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "download": "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/2k/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+  "sourceSHA256": "5244534e9cf5b606f2ff513aa00ddb161b0a4826ffd88a0d3bd03ac29247d198",
+  "capturedSunAzimuthDegreesInAnt": 34.18945,
+  "capturedSunElevationDegrees": 47.90039,
+  "sunlessToSceneLinearMultiplier": 2.3498793,
+  "nativeSHA256": "a24b227c946c2e2f62f3f5cd91c341d6a59c256b5f90558fa9b0553852aed1e9",
+  "build": "BakeSky.py",
+  "output": "../../Content/Environment/ValleySky.anttex",
+  "projection": "Ant +Z up. U=0.5 at +X and U=0.75 at +Y. V=0 at zenith.",
+  "filter": "Linear RGBA16F. Sun disk and circumsolar hotspot removed. Mip 0 is the sky photograph, mips 1-6 are importance-sampled GGX, mip 7 is cosine-weighted diffuse irradiance divided by pi."
+}

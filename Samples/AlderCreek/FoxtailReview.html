@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桤木溪 · 人物、细节和光照</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#11191a;color:#f3efe4;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1860px;margin:auto;padding:22px 3vw 40px}
+header,.tools,.data,.head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{padding-bottom:16px;border-bottom:1px solid #43504c}
+h1,h2,p{margin:0}h1{font:normal 24px Georgia,serif;letter-spacing:.04em}h2{font-size:18px;font-weight:550}
+a{color:#e0c18c;text-decoration:none}a:hover{text-decoration:underline}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:16px 0 12px}
+button,select{background:#233330;color:#f5ecd9;padding:7px 13px;border-radius:5px;border:1px solid #435952;font:inherit;cursor:pointer}
+button:hover,button[aria-pressed=true]{color:#0e201d;background:#edc88e}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #7ce5c2}
+figure{margin:13px 0 8px;position:relative;aspect-ratio:16/9;background:#091010;overflow:hidden;border-radius:4px;--split:50%}
+figure img,figure input{width:100%;height:100%;position:absolute;inset:0;margin:0;object-fit:contain;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+figure input{cursor:ew-resize;opacity:0;z-index:5}
+figure:focus-within{outline:2px solid #edc88e}
+#divider{position:absolute;top:0;bottom:0;left:var(--split);background:#fff;width:2px;box-shadow:0 1px 3px #000}
+#divider:after{content:"‹   ›";font:18px Georgia;position:absolute;top:50%;transform:translate(-50%,-50%);padding:5px 9px;white-space:pre;border:1px solid #faf6e5;border-radius:15px;background:#1019159c}
+.badge{position:absolute;background:#071915cb;padding:4px 10px;top:12px;border-radius:3px;pointer-events:none}
+#left{left:12px}#right{right:12px}figure:fullscreen{background:#090d0e;height:100vh}
+.data,.foot,small{font-size:13px;color:#b3c4bd}small{letter-spacing:.08em}
+.foot{margin-top:20px;max-width:940px}.data b{color:#f0d7ab;font-weight:500}
+@media(max-width:690px){button,select{font-size:13px;padding:5px 9px}main{padding:14px}small{display:none}}
+</style>
+<main>
+<header><div><h1>Alder Creek <small> / FOXTAIL</small></h1><p>人物、街区细节与渲染分项</p></div><a href="index.html">主街与 Cycles 对照 ↗</a></header>
+<nav id="groups" aria-label="对比项目"></nav>
+<div class="head"><h2 id="name"></h2><div class="tools">
+<button id="prev" aria-label="上一个机位">←</button><select id="which" aria-label="选择机位"></select><button id="next" aria-label="下一个机位">→</button>
+<button id="full">全屏</button></div></div>
+<figure id="viewer">
+<img id="new" alt="右侧画面"><img id="old" alt="左侧画面"><div id="divider"></div>
+<div class="badge" id="left"></div><div class="badge" id="right"></div>
+<input type="range" id="split" min="0" max="100" step=".1" aria-label="拖动查看左右画面">
+</figure>
+<div class="data"><span id="frame"></span><span id="stat"></span><span><a target="_blank" id="a">打开左图</a>　<a target="_blank" id="b">打开右图</a></span></div>
+<p class="foot">左右拖动分隔线，方向键换机位。全部图像来自 1920 × 1080 D3D12 帧缓冲。分项对比使用同一版播放器与相机路径，曝光适应、人物与资源流送会影响帧差。相差超过 8 级的比例按像素三个通道中的最大差计算，仅表示差异范围。职业动作比较同段动作内的不同帧。</p>
+</main><script>
+const data=@CAPTURES@, $=id=>document.getElementById(id)
+const groups=[...new Set(data.rows.map(x=>x.group))]
+let group, rows, index=0
+function divider(){
+  $('viewer').style.setProperty('--split',$('split').value+'%')
+}
+function show(n){
+  index=(n+rows.length)%rows.length
+  const row=rows[index]
+  $('which').selectedIndex=index
+  $('name').textContent=group+'　/　'+row.name
+  $('left').textContent=row.a
+  $('right').textContent=row.b
+  $('old').src=$('a').href=row.old
+  $('new').src=$('b').href=row.new
+  $('frame').textContent='帧 '+row.frames.join('  ·  ')+(row.clip?'     '+row.clip:'')
+  $('stat').textContent='平均通道差 '+row.average.toFixed(2)+'　 /　超过 8 级 '+(row.changed*100).toFixed(2)+'%'
+  try{history.replaceState(null,'','#'+groups.indexOf(group)+'-'+index)}catch{}
+}
+function choose(i,n=0){
+  group=groups[i]||groups[0]
+  rows=data.rows.filter(x=>x.group===group)
+  for(const el of $('groups').children)el.setAttribute('aria-pressed',el.textContent===group)
+  $('which').replaceChildren(...rows.map(x=>new Option(x.name+(group==='职业动作'?' · '+x.a:''))))
+  show(n)
+}
+groups.forEach((title,i)=>{const b=document.createElement('button');b.textContent=title;b.onclick=()=>choose(i);$('groups').append(b)})
+$('prev').onclick=()=>show(index-1)
+$('next').onclick=()=>show(index+1)
+$('split').oninput=divider
+$('which').onchange=e=>show(e.target.selectedIndex)
+$('full').onclick=()=>$('viewer').requestFullscreen()
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===$('which')||e.target===$('split'))return
+ if(e.key==='ArrowLeft'||e.key==='ArrowRight')show(index+(e.key==='ArrowLeft'?-1:1))
+})
+let match=location.hash.match(/^#(\d+)-(\d+)$/)
+choose(match?+match[1]:0, match?+match[2]:0)
+</script></html>

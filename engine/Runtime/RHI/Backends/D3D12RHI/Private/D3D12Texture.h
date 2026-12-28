@@ -15,12 +15,17 @@
 
 namespace Ant::D3D12
 {
+    [[nodiscard]] D3D12_RESOURCE_DESC DescribeTexture(const RHI::TextureDesc& desc) noexcept;
     D3D12TextureReadback ReadbackColorResource(ID3D12Device* device, ID3D12CommandQueue* queue,
-        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState);
+        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState, std::uint32_t mip = 0);
 
     class D3D12CommandQueue;
     class D3D12Device;
     class D3D12Texture;
+
+    [[nodiscard]] Ant::UniquePtr<RHI::IRHIStreamedTextureUpload> BeginD3D12StreamedTextureUpload(
+        ID3D12Device* device, std::shared_ptr<D3D12CommandQueue> ownerQueue, D3D12Device& descriptorOwner,
+        const RHI::TextureDesc& desc, const RHI::TextureInitialData& initialData);
 
     class D3D12ShaderVisibleDescriptorLease final
     {
@@ -84,7 +89,9 @@ namespace Ant::D3D12
             std::shared_ptr<D3D12CommandQueue> ownerQueue,
             D3D12Device& descriptorOwner,
             const Ant::RHI::TextureDesc& desc,
-            const Ant::RHI::TextureInitialData* initialData = nullptr);
+            const Ant::RHI::TextureInitialData* initialData = nullptr,
+            D3D12TransientPlacement placement = {},
+            bool deferredInitialUpload = false);
         ~D3D12Texture() override;
 
         D3D12Texture(const D3D12Texture&) = delete;
@@ -96,9 +103,12 @@ namespace Ant::D3D12
         const Ant::RHI::IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept override;
         Ant::RHI::ResourceAccess GetCurrentAccess() const noexcept override;
         void SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept override;
+        Ant::RHI::ResourceAccess GetMipAccess(std::uint32_t mip) const noexcept override;
 
         ID3D12Resource* GetResource() const noexcept;
+        const D3D12TransientPlacement& GetPlacement() const noexcept { return m_Placement; }
         std::shared_ptr<D3D12ResourceAccessState> GetAccessState() const noexcept;
+        std::shared_ptr<D3D12ResourceAccessState> GetMipAccessState(std::uint32_t mip) const noexcept;
         const D3D12CommandQueue* GetOwnerQueue() const noexcept;
         ComPtr<ID3D12Resource> GetResourceRef() const;
         D3D12_CPU_DESCRIPTOR_HANDLE GetRenderTargetView() const;
@@ -112,13 +122,15 @@ namespace Ant::D3D12
         bool HasShaderResourceView() const noexcept;
         D3D12_RESOURCE_STATES GetCurrentState() const noexcept;
         void SetCurrentState(D3D12_RESOURCE_STATES state) noexcept;
-        D3D12TextureReadback ReadbackPixels();
+        D3D12TextureReadback ReadbackPixels(std::uint32_t mip = 0);
 
     private:
         void ValidateDesc() const;
         void ValidateInitialData(const Ant::RHI::TextureInitialData* initialData) const;
-        void CreateResource(bool bNeedsInitialUpload);
+        void CreateResource(bool bNeedsInitialUpload, bool deferredInitialUpload);
         void UploadInitialData(const Ant::RHI::TextureInitialData& initialData);
+        void MarkInitialUploadSubmitted(std::uint64_t fence) noexcept;
+        friend class D3D12StreamedTextureUpload;
         void CreateRenderTargetView();
         void CreateDepthStencilView();
         void CreateShaderResourceView();
@@ -127,6 +139,7 @@ namespace Ant::D3D12
         ComPtr<ID3D12Device> m_Device;
         std::shared_ptr<D3D12CommandQueue> m_OwnerQueue;
         D3D12Device* m_DescriptorOwner = nullptr;
+        D3D12TransientPlacement m_Placement;
         ComPtr<ID3D12Resource> m_Resource;
         ComPtr<ID3D12DescriptorHeap> m_RtvHeap;
         ComPtr<ID3D12DescriptorHeap> m_DsvHeap;
@@ -136,6 +149,7 @@ namespace Ant::D3D12
         std::uint32_t m_RtvDescriptorSize = 0;
         DXGI_FORMAT m_Format = DXGI_FORMAT_UNKNOWN;
         std::shared_ptr<D3D12ResourceAccessState> m_State = std::make_shared<D3D12ResourceAccessState>();
+        std::vector<std::shared_ptr<D3D12ResourceAccessState>> m_AdditionalMipStates;
         std::uint64_t m_UploadFence = 0;
         bool m_bHasRenderTargetView = false;
     };

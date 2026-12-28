@@ -1,0 +1,695 @@
+{
+  "Version": 1,
+  "Waypoints": [
+    {
+      "Name": "Cinema forecourt",
+      "Feet": [
+        -11.6,
+        -2.12,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "RequireRegion": "asset://Game/Scenes/CinemaQuarter.antscene"
+    },
+    {
+      "Name": "Push theatre door",
+      "Feet": [
+        -11.6,
+        -2.12,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "d573fdbf-bebe-460f-840f-8da002ca76e5",
+      "ExpectEvent": {
+        "Name": "SwingDoor",
+        "Value": "open"
+      }
+    },
+    {
+      "Name": "Enter Orpheum lobby",
+      "Feet": [
+        -13.52,
+        -2.14,
+        0
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Talk to Tess",
+      "Feet": [
+        -14.4,
+        -1.96,
+        0
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "8f7469e5-3a22-4571-9725-2fd2fa860748",
+      "ExpectEvent": {
+        "Name": "TownGreeting"
+      }
+    },
+    {
+      "Name": "Leave through open theatre door",
+      "Feet": [
+        -11.56,
+        -2.11,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "South walk",
+      "Feet": [
+        -11.85,
+        8.5,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "East crossing",
+      "Feet": [
+        -6.52,
+        8.5,
+        -0.12
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "North curb",
+      "Feet": [
+        -1.2,
+        8.5,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Redbird approach",
+      "Feet": [
+        -1.2,
+        14,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Push Redbird front door",
+      "Feet": [
+        -1.12,
+        14,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "acbcedc9-491b-4299-8629-47e3e4759b49",
+      "ExpectEvent": {
+        "Name": "SwingDoor",
+        "Value": "open"
+      }
+    },
+    {
+      "Name": "Enter Redbird",
+      "Feet": [
+        1.38,
+        14,
+        0
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Talk to Nora",
+      "Feet": [
+        3.76,
+        14.02,
+        0
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "3d594f36-1eac-4dc8-a54d-14feeae55188",
+      "ExpectEvent": {
+        "Name": "TownGreeting"
+      }
+    },
+    {
+      "Name": "Pass lunch counter",
+      "Feet": [
+        6.69,
+        14.05,
+        0
+      ],
+      "Radius": 0.1,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Behind counter stools",
+      "Feet": [
+        6.779,
+        15.535,
+        0
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Open delivery door",
+      "Feet": [
+        7.41,
+        16.3,
+        0
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "518f6ddf-98d8-4a4c-8abf-ae137676741f",
+      "ExpectEvent": {
+        "Name": "SwingDoor",
+        "Value": "open"
+      }
+    },
+    {
+      "Name": "Back threshold",
+      "Feet": [
+        8.43,
+        16.3,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Delivery alley",
+      "Feet": [
+        11.08,
+        16.3,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Service slope",
+      "Feet": [
+        11.08,
+        22,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Raised landing",
+      "Feet": [
+        11.08,
+        29,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Cedar Heights entrance",
+      "Feet": [
+        11.08,
+        30.6,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 1",
+      "Feet": [
+        13.0,
+        30.6,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 2",
+      "Feet": [
+        21.0,
+        30.6,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 3",
+      "Feet": [
+        22.6,
+        30.6,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 4",
+      "Feet": [
+        22.6,
+        32.2,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 5",
+      "Feet": [
+        22.6,
+        38.4,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 6",
+      "Feet": [
+        22.6,
+        40.0,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 7",
+      "Feet": [
+        24.2,
+        40.0,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 8",
+      "Feet": [
+        32.2,
+        40,
+        4.21
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 9",
+      "Feet": [
+        35.4,
+        40,
+        4.21
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 10",
+      "Feet": [
+        43.1,
+        40,
+        5.44
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Ascent 11",
+      "Feet": [
+        45.2,
+        40,
+        5.44
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Sign lookout register",
+      "Feet": [
+        45.2,
+        40,
+        5.44
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "d785d69f-5dbf-4255-9398-43964d378388",
+      "ExpectEvent": {
+        "Name": "LookoutSigned",
+        "Value": "Cedar Heights"
+      },
+      "Checkpoint": "save"
+    },
+    {
+      "Name": "Descent 1",
+      "Feet": [
+        43.1,
+        40,
+        5.44
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 2",
+      "Feet": [
+        35.4,
+        40,
+        4.21
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 3",
+      "Feet": [
+        32.2,
+        40,
+        4.21
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 4",
+      "Feet": [
+        24.2,
+        40.0,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 5",
+      "Feet": [
+        22.6,
+        40.0,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 6",
+      "Feet": [
+        22.6,
+        38.4,
+        3.01
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 7",
+      "Feet": [
+        22.6,
+        32.2,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 8",
+      "Feet": [
+        22.6,
+        30.6,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 9",
+      "Feet": [
+        21.0,
+        30.6,
+        2.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Descent 10",
+      "Feet": [
+        13.0,
+        30.6,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Service stairs landing",
+      "Feet": [
+        12.55,
+        30.6,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Return stairs high",
+      "Feet": [
+        12.55,
+        29,
+        0.9
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Return stairs low",
+      "Feet": [
+        12.55,
+        24.55,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Alley return",
+      "Feet": [
+        11.08,
+        21.7,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "East side passage",
+      "Feet": [
+        11.08,
+        20.3,
+        0.02
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "East side walk",
+      "Feet": [
+        3.0,
+        20.3,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "North walk return",
+      "Feet": [
+        -1.2,
+        20.3,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "East storefronts",
+      "Feet": [
+        -1.5,
+        10.5,
+        0.021
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Between planter and streetlight",
+      "Feet": [
+        -1.6,
+        6.8,
+        0.021
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Past plaza benches",
+      "Feet": [
+        -0.9,
+        1,
+        0.021
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "West end of plaza",
+      "Feet": [
+        -1.0,
+        -4.6,
+        0.021
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Print shop approach",
+      "Feet": [
+        -1.5,
+        -7.2,
+        0.021
+      ],
+      "Radius": 0.09,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Talk to June",
+      "Feet": [
+        -1.51,
+        -7.74,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16,
+      "Interact": true,
+      "InteractActor": "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+      "ExpectEvent": {
+        "Name": "TownGreeting"
+      }
+    },
+    {
+      "Name": "West crossing approach",
+      "Feet": [
+        -1.2,
+        -5.6,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "West crossing",
+      "Feet": [
+        -6.5,
+        -5.6,
+        -0.12
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "South forecourt",
+      "Feet": [
+        -11.63,
+        -5.6,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    },
+    {
+      "Name": "Complete the circuit",
+      "Feet": [
+        -11.6,
+        -2.12,
+        0.021
+      ],
+      "Radius": 0.22,
+      "HeightTolerance": 0.32,
+      "TimeoutSeconds": 16
+    }
+  ]
+}

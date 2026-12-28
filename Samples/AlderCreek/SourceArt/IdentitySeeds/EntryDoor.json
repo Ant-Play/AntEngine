@@ -1,0 +1,47 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "mesh:door.leaf",
+      "Id": "87886bec-e757-4594-b3ad-118021a98f44",
+      "Type": "StaticMesh",
+      "File": "01___Stiles__kick_plate__hinges_and__87886bec-e757-4594-b3ad-118021a98f44.antmesh"
+    },
+    {
+      "Key": "mesh:door.glass",
+      "Id": "e75ec49a-e947-4e54-814d-07a98e812b34",
+      "Type": "StaticMesh",
+      "File": "02___Clear_storefront_lite_e75ec49a-e947-4e54-814d-07a98e812b34.antmesh"
+    },
+    {
+      "Key": "mesh:door.push",
+      "Id": "384796f6-75f1-419e-88c0-a5b650a16fbe",
+      "Type": "StaticMesh",
+      "File": "Engraved_push_plate_384796f6-75f1-419e-88c0-a5b650a16fbe.antmesh"
+    },
+    {
+      "Key": "material:alder.material.hand.polished.bronze",
+      "Id": "d4e3b0c8-e8e2-48c4-8e0b-3089c769d451",
+      "Type": "Material",
+      "File": "Hand_polished_bronze_d4e3b0c8-e8e2-48c4-8e0b-3089c769d451.antmat"
+    },
+    {
+      "Key": "material:alder.material.pale.green.plate.glass",
+      "Id": "9c249cc7-3f59-4f18-a434-2a0010e70a2a",
+      "Type": "Material",
+      "File": "Pale_green_plate_glass_9c249cc7-3f59-4f18-a434-2a0010e70a2a.antmat"
+    },
+    {
+      "Key": "material:alder.material.satin.nickel.door.rail",
+      "Id": "a83b57fd-3959-486d-89ae-ea5fce64dfbc",
+      "Type": "Material",
+      "File": "Satin_nickel_door_rail_a83b57fd-3959-486d-89ae-ea5fce64dfbc.antmat"
+    },
+    {
+      "Key": "material:alder.material.vulcanized.glazing.gasket",
+      "Id": "424105b2-877f-48d1-9897-6609168215a2",
+      "Type": "Material",
+      "File": "Vulcanized_glazing_gasket_424105b2-877f-48d1-9897-6609168215a2.antmat"
+    }
+  ]
+}

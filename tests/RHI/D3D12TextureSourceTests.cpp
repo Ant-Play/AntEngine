@@ -190,10 +190,17 @@ TEST_CASE("D3D12 transitions reject foreign resources before no-op early outs", 
         commandQueueSource.find("void D3D12CommandList::Transition");
     REQUIRE(transitionBody != std::string::npos);
 
+    // The fast cast is valid only for final native types with identical RTTI.
+    // Keep the checked slow path for other backends and cross-module RTTI.
+    const auto guard = commandQueueSource.find("static_assert(std::is_final_v<Native>)");
+    const auto exact = commandQueueSource.find("&typeid(*resource) == &typeid(Native)", guard);
+    const auto fast = commandQueueSource.find("static_cast<Native*>(resource)", exact);
+    const auto fallback = commandQueueSource.find("dynamic_cast<Native*>(resource)", fast);
+    REQUIRE(fallback < transitionBody);
     const std::size_t textureCast =
-        commandQueueSource.find("dynamic_cast<D3D12Texture*>(desc.m_Resource)", transitionBody);
+        commandQueueSource.find("CheckedResource<D3D12Texture>(desc.m_Resource)", transitionBody);
     const std::size_t bufferCast =
-        commandQueueSource.find("dynamic_cast<D3D12Buffer*>(desc.m_Resource)", transitionBody);
+        commandQueueSource.find("CheckedResource<D3D12Buffer>(desc.m_Resource)", transitionBody);
     const std::size_t foreignThrow =
         commandQueueSource.find("D3D12 transition received a resource from another backend", transitionBody);
     REQUIRE(textureCast != std::string::npos);

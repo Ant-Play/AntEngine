@@ -1,9 +1,10 @@
 function(ant_stage_builtin_shaders target_name)
   add_custom_target(${target_name}BuiltinShaders
-    COMMAND "${CMAKE_COMMAND}" -E make_directory "$<TARGET_FILE_DIR:${target_name}>/Shaders"
-    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-      "${PROJECT_BINARY_DIR}/ShaderArtifacts/$<CONFIG>/AntBuiltin.ashlib"
-      "$<TARGET_FILE_DIR:${target_name}>/Shaders/AntBuiltin.ashlib"
+    COMMAND "${CMAKE_COMMAND}"
+      "-Dshader_source=${PROJECT_BINARY_DIR}/ShaderArtifacts/$<CONFIG>/AntBuiltin.ashlib"
+      "-Dshader_dir=$<TARGET_FILE_DIR:${target_name}>/Shaders"
+      "-Dlock_root=${PROJECT_BINARY_DIR}/ShaderArtifacts/StageLocks"
+      -P "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/StageBuiltinShader.cmake"
     VERBATIM
   )
   add_dependencies(${target_name}BuiltinShaders AntShaderArtifacts)

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redbird · 桤木溪实机对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#141716;color:#f8eddc;font:15px/1.55 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1520px;margin:auto;padding:24px 3%}header,.line,footer{display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+header{margin-bottom:15px}h1{margin:0;font-size:clamp(22px,3vw,35px);line-height:1.2;letter-spacing:.02em}small,.note{font-size:13px;color:#b2bcb7}strong{color:#f3c991}
+nav{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 16px}
+button,a{background:#262e2b;border:1px solid #43504a;color:inherit;font:inherit;cursor:pointer;border-radius:5px;text-decoration:none;padding:6px 12px}
+button[aria-pressed=true]{background:#f3c991;color:#191f1d;border-color:#f3c991}
+button:hover,a:hover{border-color:#f3c991}button:focus-visible,a:focus-visible{outline:3px solid white}
+#frame{margin:0;aspect-ratio:16/9;position:relative;background:black;isolation:isolate;overflow:hidden;--split:38%}
+#frame img{display:block;width:100%;height:100%;position:absolute;inset:0;user-select:none}
+#old{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#frame input{width:100%;height:100%;position:absolute;inset:0;cursor:ew-resize;opacity:0;margin:0}
+#frame:focus-within{outline:1px solid #f3c991}#cursor{position:absolute;pointer-events:none;left:var(--split);height:100%;border-left:2px solid white;box-shadow:1px 0 7px #000}
+#cursor:after{content:'‹  ›';position:absolute;top:48%;line-height:35px;width:35px;text-align:center;background:#fff;border-radius:50%;color:#10211e;left:-18px;font-weight:800}
+.tag{background:#12201ded;color:#fdf5e5;padding:4px 10px;position:absolute;top:12px;font-size:12px;letter-spacing:.04em;pointer-events:none}
+#left{left:12px}#right{right:12px}footer,.line{margin:14px 0}.line button,.line a{font-size:13px}p{margin:6px 0}#neutral{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+</style>
+<main>
+<header><div><small>ALDER CREEK  /  REDBIRD  •  16</small><h1>吧台上的实物</h1></div>
+<div><strong>AntRuntime · D3D12</strong><br><small>1920 × 1080　午后　同机位直出</small></div></header>
+<nav id="views" aria-label="机位"></nav>
+<figure id="frame">
+<img id="latest" alt="重做后的实机画面" draggable="false"><img id="old" alt="先前版本实机画面" draggable="false">
+<span id="left" class="tag">原版　Foundry</span><span id="right" class="tag">新版　Redbird</span>
+<div id="cursor"></div><input id="slider" type="range" value="38" min="0" max="100" aria-label="原版占比">
+</figure>
+<div class="line"><div><button id="before">原版</button> <button id="split">拖动对照</button> <button id="after">新版</button></div>
+<span class="note">按空格键切换整张画面，按 ↑ ↓ 更换机位</span>
+<div><a target="_blank" id="oldlink">原版原图 ↗</a> <a target="_blank" id="newlink">新版原图 ↗</a></div></div>
+<footer><div id="neutral">单独检查造型 · Blender 灰模
+<a href="../clay/final/motor.png">机头</a><a href="../clay/final/rear.png">背面</a>
+<a href="../clay/final/seat.png">座面</a><a href="../clay/final/back.png">支架</a></div><a href="results.json">实测记录</a></footer>
+<p class="note">画面来自两版游戏包的固定相机回放。滑块只裁切原图。灰模使用独立的中性棚灯。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const clips=Object.entries({bar:'吧台全景',seat:'皮革靠背',malt:'奶昔机',motor:'机头特写',till:'收银机',espresso:'双头咖啡机',
+citrus:'备餐台',spoon:'杯碟与茶匙',upholstery:'座面缝线',pedestal:'柱脚',plaque:'木作与铭牌',kitchen:'后吧台',pass:'服务区',aisle:'过道'});
+const extra=new Set(['espresso','citrus','spoon','upholstery','plaque']);
+let active=0;
+function slide(v){
+ $('slider').value=v;$('frame').style.setProperty('--split',v+'%');$('cursor').hidden=v==0||v==100;
+ $('left').hidden=v<12;$('right').hidden=v>88;
+ for(const [id,t] of [['before',v==100],['after',v==0],['split',v>0&&v<100]]) $(id).setAttribute('aria-pressed',t);
+}
+function show(n){
+ active=(n+clips.length)%clips.length;
+ const [name,caption]=clips[active];
+ for(const [node,link,path] of [['old','oldlink',extra.has(name)?'baseline-details':'before'],
+                                ['latest','newlink',extra.has(name)?'final-details':'final']]){
+   const url='../screens/'+path+'/'+name+'.png';$(link).href=url;$(node).src=url;
+ }
+ [...$('views').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===active));
+ document.title=caption+' · Redbird';
+}
+clips.forEach(([k,v],i)=>{const b=document.createElement('button');b.textContent=v;b.onclick=()=>show(i);$('views').appendChild(b)});
+$('before').onclick=()=>slide(100);$('split').onclick=()=>slide(50);$('after').onclick=()=>slide(0);
+$('slider').oninput=e=>slide(Number(e.target.value));
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'){e.preventDefault();slide(Number($('slider').value)===0?100:0)}
+ if(e.code==='ArrowDown'||e.code==='ArrowUp'){e.preventDefault();show(active+(e.code==='ArrowDown'?1:-1))}
+});
+show(0);slide(0);
+</script></html>

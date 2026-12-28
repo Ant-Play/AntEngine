@@ -43,6 +43,10 @@ TEST_CASE("D3D12 frame descriptor allocation rolls over, bounds and reuses pages
     REQUIRE(device != nullptr);
     auto* native = device->GetNativeDevice();
     Ant::D3D12::D3D12FrameDescriptors descriptors(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, 4, 2);
+    descriptors.ReservePages(native, 1);
+    CHECK(descriptors.GetPageCount() == 1u);
+    CHECK(descriptors.GetUsedCount() == 0u);
+    CHECK_THROWS_AS(descriptors.ReservePages(native, 3), std::invalid_argument);
     const auto first = descriptors.Allocate(native, 3);
     const auto second = descriptors.Allocate(native, 4);
     CHECK(first.m_Heap != second.m_Heap);
@@ -84,6 +88,80 @@ TEST_CASE("D3D12 queued uploads survive delayed fences and producer destruction"
     REQUIRE(third != nullptr);
     CHECK(queue.GetUploadPageCount() == 2u);
     queue.WaitForIdle();
+}
+
+TEST_CASE("D3D12 initializes a buffer from separate byte ranges", "[RHI][D3D12][RenderGraph]")
+{
+    using namespace Ant::RHI;
+    auto device = Ant::D3D12::CreateD3D12Device(DeviceDesc{.m_bEnableDebugLayer = true, .m_bRequireValidation = true});
+    REQUIRE(device);
+    const std::array<std::uint8_t, 8> expected{11, 23, 38, 42, 51, 65, 73, 84};
+    Ant::UniquePtr<IRHIBuffer> source;
+    {
+        const std::array<std::uint8_t, 3> prefix{11, 23, 38};
+        const std::array<std::uint8_t, 5> suffix{42, 51, 65, 73, 84};
+        const std::array<std::span<const std::byte>, 3> parts{
+            std::as_bytes(std::span(prefix)), {}, std::as_bytes(std::span(suffix))};
+        const BufferInitialData initial{.m_SizeInBytes = expected.size(), .m_Parts = parts};
+        source = device->CreateBuffer({expected.size(), BufferUsage::Storage, "Split initial buffer"}, &initial);
+    }
+    REQUIRE(source);
+    auto host = device->CreateBuffer({expected.size(), BufferUsage::HostRead, "Split initial buffer readback"});
+    auto commands = device->CreateCommandList();
+    commands->Begin();
+    commands->Transition({source.Get(), source->GetCurrentAccess(), ResourceAccess::CopySource});
+    commands->CopyBuffer(*source, 0, *host, 0, expected.size());
+    commands->End();
+    const auto fence = device->GetGraphicsQueue().Execute(*commands);
+    device->GetGraphicsQueue().WaitForIdle();
+    std::array<std::uint8_t, expected.size()> actual{};
+    REQUIRE(host->ReadBytes(fence, 0, std::as_writable_bytes(std::span(actual))));
+    CHECK(actual == expected);
+    CHECK(device->CheckValidationErrors());
+}
+
+TEST_CASE("D3D12 initial buffers can span the upload pool page limit", "[RHI][D3D12][LargeBuffer]")
+{
+    using namespace Ant::RHI;
+    using Ant::D3D12::D3D12UploadPages;
+    auto device = Ant::D3D12::CreateD3D12Device({.m_bEnableDebugLayer = true, .m_bRequireValidation = true});
+    REQUIRE(device);
+    // Offset the source-part boundaries from the staging-page boundaries.
+    std::vector<std::uint8_t> part(D3D12UploadPages::DefaultPageBytes - 68);
+    for (std::size_t i = 0; i < part.size(); ++i)
+        part[i] = static_cast<std::uint8_t>((i * 13 + i / 251) & 255);
+    const auto span = std::as_bytes(std::span(part));
+    const auto total = D3D12UploadPages::MaxPageBytes + 128;
+    std::vector<std::span<const std::byte>> parts;
+    for (std::uint64_t left = total; left;)
+    {
+        auto current = span.first(static_cast<std::size_t>(std::min<std::uint64_t>(left, span.size())));
+        parts.emplace_back();
+        parts.push_back(current);
+        left -= current.size();
+    }
+    const BufferInitialData initial{.m_SizeInBytes = total, .m_Parts = parts};
+    auto mesh = device->CreateBuffer({total, BufferUsage::Vertex, "Wide mesh buffer"}, &initial);
+    REQUIRE(mesh);
+    const std::array<std::uint64_t, 5> offsets{0, part.size()-4, D3D12UploadPages::DefaultPageBytes-4,
+                                               D3D12UploadPages::MaxPageBytes-4, total-8};
+    std::array<std::uint8_t, offsets.size() * 8> actual{}, expected{};
+    auto output = device->CreateBuffer({actual.size(), BufferUsage::HostRead, "Wide mesh boundary samples"});
+    auto commands = device->CreateCommandList();
+    commands->Begin();
+    commands->Transition({mesh.Get(), mesh->GetCurrentAccess(), ResourceAccess::CopySource});
+    for (std::size_t i = 0; i < offsets.size(); ++i)
+    {
+        commands->CopyBuffer(*mesh, offsets[i], *output, i * 8, 8);
+        for (std::size_t j = 0; j < 8; ++j)
+            expected[i*8+j] = part[(offsets[i]+j) % part.size()];
+    }
+    commands->End();
+    const auto fence = device->GetGraphicsQueue().Execute(*commands);
+    device->GetGraphicsQueue().WaitForIdle();
+    REQUIRE(output->ReadBytes(fence, 0, std::as_writable_bytes(std::span(actual))));
+    CHECK(actual == expected);
+    CHECK(device->CheckValidationErrors().HasValue());
 }
 
 TEST_CASE("D3D12 graph records transient shadow depth and consumes pending uploads explicitly",

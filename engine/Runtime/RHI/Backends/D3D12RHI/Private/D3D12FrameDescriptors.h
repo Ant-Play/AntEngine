@@ -34,6 +34,14 @@ namespace Ant::D3D12
 
         [[nodiscard]] D3D12FrameDescriptorRange Allocate(ID3D12Device* device, std::uint32_t count);
         [[nodiscard]] std::size_t GetPageCount() const noexcept;
+        [[nodiscard]] std::uint32_t GetUsedCount() const noexcept { return m_UsedCount; }
+        [[nodiscard]] std::uint32_t GetCapacity() const noexcept { return static_cast<std::uint32_t>(m_Pages.size()) * m_PageCapacity; }
+        [[nodiscard]] bool CanAppend(const ID3D12DescriptorHeap* page, std::uint32_t count) const noexcept
+        {
+            return page && m_CurrentPage < m_Pages.size() && page == m_Pages[m_CurrentPage].Get() &&
+                count <= m_PageCapacity - m_NextDescriptor;
+        }
+        void ReservePages(ID3D12Device* device, std::size_t count);
         void Reset() noexcept;
 
     private:
@@ -42,6 +50,7 @@ namespace Ant::D3D12
         std::size_t m_MaxPages;
         std::size_t m_CurrentPage = 0;
         std::uint32_t m_NextDescriptor = 0;
+        std::uint32_t m_UsedCount = 0;
         std::vector<ComPtr<ID3D12DescriptorHeap>> m_Pages;
     };
 }

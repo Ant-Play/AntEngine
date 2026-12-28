@@ -1,0 +1,36 @@
+{
+  "Version": 1,
+  "Regions": [
+    {
+      "Scene": "asset://Game/Scenes/CinemaQuarter.antscene",
+      "Origin": [
+        0,
+        0,
+        0
+      ],
+      "LoadRadius": 27,
+      "UnloadRadius": 38
+    },
+    {
+      "Scene": "asset://Game/Scenes/DinerInterior.antscene",
+      "Origin": [
+        0,
+        14,
+        0
+      ],
+      "LoadRadius": 22,
+      "UnloadRadius": 32
+    },
+    {
+      "Scene": "asset://Game/Scenes/CedarHeights.antscene",
+      "Origin": [
+        13,
+        30.6,
+        0.84
+      ],
+      "StreamingCenter": [33.5, 33.1, 2.0],
+      "LoadRadius": 37,
+      "UnloadRadius": 44
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "Dependencies": [],
+  "FileVersion": 1,
+  "Id": "44a31eff-a6c5-496b-bf14-4c2be974bc58",
+  "Tags": {
+    "DisplayName": "Alder Creek foothill ground",
+    "SourceMeshKey": "mesh:district.horizon.foothills"
+  },
+  "Type": "Heightfield"
+}

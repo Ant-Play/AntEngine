@@ -1,9 +1,11 @@
 #include "StaticMeshAsset.h"
+#include "ReliefGrid.h"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
+#include <stdexcept>
 
 namespace Ant::Asset
 {
@@ -149,7 +151,8 @@ namespace Ant::Asset
             return previous.m_Value * (1 - alpha) + next->m_Value * alpha;
         }
 
-        std::vector<Transform> SampleClip(const MeshSkeleton& skeleton, std::size_t index, double time)
+        std::vector<Transform> SampleClip(const MeshSkeleton& skeleton, std::size_t index, double time,
+                                          const MotionSet* set)
         {
             std::vector<Transform> transforms;
             transforms.reserve(skeleton.m_Joints.size());
@@ -161,15 +164,23 @@ namespace Ant::Asset
             {
                 return transforms;
             }
-            const auto& clip = skeleton.m_Clips[index];
+            const auto& clip = set ? set->m_Clips[index] : skeleton.m_Clips[index];
             for (const MeshAnimationTrack& track : clip.m_Tracks)
             {
+                if (track.m_Joint >= transforms.size() || track.m_Keys.empty())
+                    throw std::invalid_argument("motion track does not belong to this mesh");
                 const Vector4 value = SampleTrack(track, std::clamp(time, 0.0, clip.m_Duration));
                 auto& local = transforms[track.m_Joint];
                 switch (track.m_Path)
                 {
                     case MeshAnimationPath::Translation:
-                        local.SetPosition(Vector3(value.X(), value.Y(), value.Z()));
+                        if (set && set->m_bLockPlanarRoot && set->m_Root == track.m_Joint)
+                        {
+                            const auto bind = local.GetPosition();
+                            local.SetPosition(Vector3(bind.X(), bind.Y(), value.Z()));
+                        }
+                        else
+                            local.SetPosition(Vector3(value.X(), value.Y(), value.Z()));
                         break;
                     case MeshAnimationPath::Scale:
                         local.SetScale(Vector3(value.X(), value.Y(), value.Z()));
@@ -180,6 +191,66 @@ namespace Ant::Asset
                 }
             }
             return transforms;
+        }
+
+        void BuildJointSpace(const MeshSkeleton& rig, std::span<const Transform> local,
+                             std::vector<Matrix4x4>& global, std::vector<Quaternion>& rotations)
+        {
+            global.resize(local.size());
+            rotations.resize(local.size());
+            for (std::size_t i=0; i<local.size(); ++i)
+            {
+                const auto parent = rig.m_Joints[i].m_Parent;
+                global[i] = local[i].ToMatrix();
+                rotations[i] = local[i].GetRotation();
+                if (parent >= 0)
+                {
+                    global[i] = global[i] * global[parent];
+                    rotations[i] = (rotations[i] * rotations[parent]).Normalized();
+                }
+            }
+        }
+
+        // Analytic two-link solve in mesh space. Preserve the bend plane and the animated
+        // ankle rotation. A lifted foot fades out before it would be pulled to the floor.
+        double PlantFoot(const MeshSkeleton& rig, std::vector<Transform>& locals,
+                         const MotionSet::Foot& foot, double floor)
+        {
+            if (foot.m_Joint >= locals.size() || !std::isfinite(floor)) return 0;
+            const auto ankle = foot.m_Joint;
+            const int knee = rig.m_Joints[ankle].m_Parent;
+            if (knee < 0) return 0;
+            const int hip = rig.m_Joints[knee].m_Parent;
+            if (hip < 0) return 0;
+            const int parent = rig.m_Joints[hip].m_Parent;
+            std::vector<Matrix4x4> global;
+            std::vector<Quaternion> rotations;
+            BuildJointSpace(rig,locals,global,rotations);
+            const auto a = global[hip].TransformPoint({});
+            const auto b = global[knee].TransformPoint({});
+            const auto c = global[ankle].TransformPoint({});
+            const auto lift = c.Z() - foot.m_AnkleHeight;
+            const auto weight = std::clamp((.09 - lift) / .06, 0., 1.);
+            const auto correction = std::clamp(floor - lift, -.09, .09) * weight;
+            if (std::abs(correction) < 1e-5) return 0;
+            const double first = (b-a).Length(), second = (c-b).Length();
+            if (std::min(first,second) < 1e-4) return 0;
+            const auto offset = c + Vector3(0,0,correction) - a;
+            const double reach = std::clamp(offset.Length(),std::abs(first-second)+1e-6,first+second-1e-6);
+            const auto axis = offset.Normalized();
+            const auto pole = ((b-a)-axis*(b-a).Dot(axis)).Normalized();
+            if (pole.IsNearlyZero() || axis.IsNearlyZero()) return 0;
+            const auto along = (first*first + reach*reach - second*second)/(2*reach);
+            const auto targetKnee = a + axis*along + pole*std::sqrt(std::max(0.,first*first-along*along));
+            const auto targetFoot = a + axis*reach;
+            const auto swing = Quaternion::FindBetween(b-a,targetKnee-a);
+            const auto bend = Quaternion::FindBetween(c-b,targetFoot-targetKnee);
+            const auto thighWorld = (rotations[hip]*swing).Normalized();
+            const auto calfWorld = (rotations[knee]*bend).Normalized();
+            locals[hip].SetRotation(parent < 0 ? thighWorld : (thighWorld*rotations[parent].Inverse()).Normalized());
+            locals[knee].SetRotation((calfWorld*thighWorld.Inverse()).Normalized());
+            locals[ankle].SetRotation((rotations[ankle]*calfWorld.Inverse()).Normalized());
+            return targetFoot.Z()-c.Z();
         }
     }
 
@@ -245,6 +316,7 @@ namespace Ant::Asset
                 m_MaxSkinWeightError = std::max(m_MaxSkinWeightError, std::abs(weightSum - 1));
             }
         }
+        m_Validation = InspectGeometry();
     }
 
     const std::vector<StaticMeshVertex>& StaticMeshAsset::GetVertices() const noexcept
@@ -291,26 +363,60 @@ namespace Ant::Asset
     }
 
     std::optional<MeshSkinPose> StaticMeshAsset::EvaluateSkinPose(
-        std::size_t clipA, double timeA, std::size_t clipB, double timeB, double blend) const
+        std::size_t clipA, double timeA, std::size_t clipB, double timeB, double blend,
+        const PoseControls& controls) const
     {
         using namespace Ant::Math;
+        const auto* set = controls.m_Set;
+        const auto& clips = set ? set->m_Clips : m_Skeleton.m_Clips;
         if (m_JointBindBounds.empty() || !std::isfinite(timeA) || !std::isfinite(timeB) ||
-            !std::isfinite(blend) || (clipA != BindPoseClip && clipA >= m_Skeleton.m_Clips.size()) ||
-            (clipB != BindPoseClip && clipB >= m_Skeleton.m_Clips.size()))
+            !std::isfinite(blend) || (clipA != BindPoseClip && clipA >= clips.size()) ||
+            (clipB != BindPoseClip && clipB >= clips.size()) ||
+            (!controls.m_Interrupted.empty() && controls.m_Interrupted.size() != m_Skeleton.m_Joints.size()))
         {
             return {};
         }
         MeshSkinPose pose;
-        const auto a = SampleClip(m_Skeleton, clipA, timeA);
-        const auto b = SampleClip(m_Skeleton, clipB, timeB);
         const double alpha = std::clamp(blend, 0.0, 1.0);
+        auto a = controls.m_Interrupted.empty() ? SampleClip(m_Skeleton, clipA, timeA, set) :
+                    std::vector<Transform>(controls.m_Interrupted.begin(),controls.m_Interrupted.end());
+        if (alpha > 0)
+        {
+            const auto b = SampleClip(m_Skeleton,clipB,timeB,set);
+            for (std::size_t i = 0; i < a.size(); ++i)
+                a[i] = Transform::Blend(a[i],b[i],alpha);
+        }
+        if (set && set->m_Layer)
+        {
+            const auto& layer = *set->m_Layer;
+            const auto weight = layer.m_Weight * ((clipA == layer.m_During && controls.m_Interrupted.empty() ?
+                1-alpha : 0) + (clipB == layer.m_During ? alpha : 0));
+            if (weight > 0 && layer.m_Clip < clips.size() && layer.m_Joint < a.size())
+            {
+                const auto duration = clips[layer.m_Clip].m_Duration;
+                const auto overlay = SampleClip(m_Skeleton,layer.m_Clip,duration>0 ?
+                    std::fmod(clipB == layer.m_During ? timeB : timeA,duration) : 0,set);
+                std::array<bool, MaxMeshJoints> affected{};
+                for (std::size_t i=0; i<a.size(); ++i)
+                {
+                    const auto parent = m_Skeleton.m_Joints[i].m_Parent;
+                    affected[i] = i == layer.m_Joint || (parent >= 0 && affected[parent]);
+                    if (affected[i]) a[i] = Transform::Blend(a[i],overlay[i],weight);
+                }
+            }
+        }
+        if (set)
+            for (std::size_t i=0; i<std::min(set->m_Feet.size(),controls.m_Floor.size()); ++i)
+                if (controls.m_Floor[i])
+                    pose.m_FootCorrections[i] = PlantFoot(m_Skeleton,a,set->m_Feet[i],*controls.m_Floor[i]);
         std::vector<Matrix4x4> globals;
         globals.reserve(a.size());
         pose.m_Matrices.reserve(a.size());
+        pose.m_JointPositions.reserve(a.size());
         for (std::size_t index = 0; index < a.size(); ++index)
         {
             const auto& joint = m_Skeleton.m_Joints[index];
-            Matrix4x4 global = Transform::Blend(a[index], b[index], alpha).ToMatrix();
+            Matrix4x4 global = a[index].ToMatrix();
             if (joint.m_Parent >= 0)
             {
                 if (static_cast<std::size_t>(joint.m_Parent) >= globals.size())
@@ -320,6 +426,7 @@ namespace Ant::Asset
                 global = global * globals[joint.m_Parent];
             }
             globals.push_back(global);
+            pose.m_JointPositions.push_back(global.TransformPoint({}));
             pose.m_Matrices.push_back(joint.m_InverseBind * global);
             if (!IsFiniteAffine(pose.m_Matrices.back()))
             {
@@ -327,6 +434,7 @@ namespace Ant::Asset
             }
         }
 
+        pose.m_Locals = std::move(a);
         // Nonnegative normalized skin weights make every result a convex combination
         // of joint-transformed vertices, each contained by its transformed influence box.
         std::optional<Box> bounds;
@@ -385,6 +493,14 @@ namespace Ant::Asset
 
     MeshValidationResult StaticMeshAsset::Validate() const
     {
+        // A default-constructed or moved-from asset has no geometry.
+        if (m_Vertices.empty())
+            return MeshValidationResult::Failure("StaticMeshAsset requires at least one vertex.");
+        return m_Validation;
+    }
+
+    MeshValidationResult StaticMeshAsset::InspectGeometry()
+    {
         if (m_Vertices.empty())
         {
             return MeshValidationResult::Failure("StaticMeshAsset requires at least one vertex.");
@@ -400,21 +516,28 @@ namespace Ant::Asset
             return MeshValidationResult::Failure("StaticMeshAsset index buffer must describe a triangle list.");
         }
 
-        for (std::size_t vertexIndex = 0; vertexIndex < m_Vertices.size(); ++vertexIndex)
+        const auto& firstPosition = m_Vertices.front().m_Position;
+        Ant::Math::Box localBox(firstPosition, firstPosition);
+        bool packable = true;
+        const auto fitsFloat = [](double value) noexcept {
+            constexpr auto limit = static_cast<double>(std::numeric_limits<float>::max());
+            return value >= -limit && value <= limit;
+        };
+        for (const auto& vertex : m_Vertices)
         {
-            const Ant::Math::Vector3& position = m_Vertices[vertexIndex].m_Position;
+            const auto& position = vertex.m_Position;
             if (!std::isfinite(position.X()) || !std::isfinite(position.Y()) || !std::isfinite(position.Z()))
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex position is not finite.");
             }
 
-            const Ant::Math::Vector2& uv = m_Vertices[vertexIndex].m_UV;
+            const auto& uv = vertex.m_UV;
             if (!std::isfinite(uv.X()) || !std::isfinite(uv.Y()))
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex UV is not finite.");
             }
 
-            const Ant::Math::Vector3& normal = m_Vertices[vertexIndex].m_Normal;
+            const auto& normal = vertex.m_Normal;
             if (!std::isfinite(normal.X()) || !std::isfinite(normal.Y()) || !std::isfinite(normal.Z()))
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex normal is not finite.");
@@ -423,12 +546,17 @@ namespace Ant::Asset
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex normal must be non-zero.");
             }
-            const auto& tangent = m_Vertices[vertexIndex].m_Tangent;
+            const auto& tangent = vertex.m_Tangent;
             if (!std::isfinite(tangent.X()) || !std::isfinite(tangent.Y()) ||
                 !std::isfinite(tangent.Z()) || (tangent.W() != -1 && tangent.W() != 0 && tangent.W() != 1))
             {
                 return MeshValidationResult::Failure("StaticMeshAsset vertex tangent is invalid.");
             }
+            packable = packable && fitsFloat(position.X()) && fitsFloat(position.Y()) && fitsFloat(position.Z()) &&
+                fitsFloat(uv.X()) && fitsFloat(uv.Y()) && fitsFloat(normal.X()) && fitsFloat(normal.Y()) &&
+                fitsFloat(normal.Z()) && fitsFloat(tangent.X()) && fitsFloat(tangent.Y()) && fitsFloat(tangent.Z());
+            if (packable)
+                localBox.Include(position);
         }
 
         if (m_Vertices.size() > static_cast<std::size_t>(std::numeric_limits<std::uint32_t>::max()))
@@ -458,6 +586,15 @@ namespace Ant::Asset
         {
             return MeshValidationResult::Failure("StaticMeshAsset sections do not cover the triangle list.");
         }
-        return ValidateSkin(m_SkinVertices, m_Skeleton, m_Vertices.size());
+        auto validation = ValidateSkin(m_SkinVertices, m_Skeleton, m_Vertices.size());
+        if (validation.IsValid() && packable)
+        {
+            m_bCanPackRenderVertices = true;
+            m_LocalBounds = Ant::Math::Bounds::FromBox(localBox);
+            if (const auto g = Relief::Recognize(*this, true))
+                m_ReliefCorners = std::array{g->Vertex(0, 0), g->Vertex(g->m_Width, 0),
+                    g->Vertex(g->m_Width, g->m_Height), g->Vertex(0, g->m_Height)};
+        }
+        return validation;
     }
 }

@@ -23,6 +23,7 @@ namespace Ant::Serialization
         using TextResult = Ant::Result<std::string, std::string>;
 
         constexpr std::uint64_t CurrentVersion = 1;
+        constexpr std::uint64_t LocalComponentsVersion = 2;
 
         bool ValuesEqual(const PropertyValue& a, const PropertyValue& b)
         {
@@ -220,8 +221,9 @@ namespace Ant::Serialization
             const auto* asset = Field(item, "Asset");
             const auto* map = Field(item, "Mapping");
             const auto* overrides = Field(item, "Overrides");
+            const auto* local = Field(item, "LocalComponents");
             std::uint64_t version = 0;
-            if (!ReadUInt(Field(item, "FileVersion"), version) || version > CurrentVersion)
+            if (!ReadUInt(Field(item, "FileVersion"), version) || version > LocalComponentsVersion)
                 return Ant::Status::Failure("unsupported prefab instance FileVersion");
             const bool legacy = version == 0;
             if (!asset || asset->GetType() != JsonType::String ||
@@ -229,7 +231,9 @@ namespace Ant::Serialization
                 !ReadId(Field(item, "Actor"), instance.m_Actor) || !map ||
                 map->GetType() != JsonType::Object ||
                 (!legacy && !overrides) || (overrides && overrides->GetType() != JsonType::Array) ||
-                item.GetObject().size() != (overrides ? 6 : 5))
+                (version == LocalComponentsVersion) != (local != nullptr) ||
+                (local && local->GetType() != JsonType::Array) ||
+                item.GetObject().size() != (overrides ? 6u : 5u) + (local ? 1u : 0u))
                 return Ant::Status::Failure("invalid prefab instance fields");
             auto reference = Ant::Asset::AssetReference::Parse(asset->GetString());
             if (!reference || !reference.GetValue().IsPersistent() ||
@@ -258,6 +262,13 @@ namespace Ant::Serialization
                         return Ant::Status::Failure("duplicate prefab property override");
                 }
             }
+            if (local)
+                for (const auto& entry : local->GetArray())
+                {
+                    Id id;
+                    if (!ReadId(&entry, id) || !instance.m_LocalComponents.insert(id).second)
+                        return Ant::Status::Failure("LocalComponents contains an invalid or repeated object ID");
+                }
             migrated |= legacy;
             return Ant::Status::Success();
         }
@@ -345,6 +356,33 @@ namespace Ant::Serialization
             if (const auto mapped = mapping.find(component); mapped != mapping.end())
                 prefab.m_Template.m_ComponentOrder.push_back(mapped->second);
         return PrefabResult::Success(std::move(prefab));
+    }
+
+    Ant::Result<SceneDocument, std::string> ExpandRuntimePrefab(
+        const PrefabDocument& prefab, std::map<Id, Id>& mapping)
+    {
+        using Result = Ant::Result<SceneDocument, std::string>;
+        if (!IsTemplate(prefab))
+            return Result::Failure("invalid prefab template");
+        const auto& actor = prefab.m_Template.m_Actors.front();
+        IdMap reconciled;
+        const auto claim = [&](Id source) {
+            const auto found = mapping.find(source);
+            reconciled.emplace(source, found == mapping.end() ? FreshId() : found->second);
+        };
+        claim(actor.m_Id);
+        for (const auto& component : actor.m_Components)
+            claim(component.m_Id);
+        auto expanded = MapActor(actor, reconciled);
+        if (!expanded)
+            return Result::Failure(expanded.GetError());
+        SceneDocument scene;
+        scene.m_SceneId = prefab.m_Template.m_SceneId;
+        scene.m_Actors.push_back(std::move(expanded.GetValue()));
+        for (const auto id : prefab.m_Template.m_ComponentOrder)
+            scene.m_ComponentOrder.push_back(reconciled.at(id));
+        mapping = std::move(reconciled);
+        return Result::Success(std::move(scene));
     }
 
     Id FindTemplateObject(const PrefabInstance& instance, Id object)
@@ -509,9 +547,40 @@ namespace Ant::Serialization
                 return RefreshResult::Failure(checked.GetError());
 
             std::vector<Id> order;
-            order.reserve(prefab.m_Template.m_ComponentOrder.size());
+            order.reserve(prefab.m_Template.m_ComponentOrder.size() + instance.m_LocalComponents.size());
             for (const Id id : prefab.m_Template.m_ComponentOrder)
                 order.push_back(mapping.at(id));
+            std::unordered_map<Id, std::vector<std::size_t>> localSiblings;
+            std::unordered_map<Id, std::uint64_t> templateChildCount;
+            std::unordered_set<Id> surviving;
+            for (const auto& component : replacement.GetValue().m_Components)
+            {
+                surviving.insert(component.m_Id);
+                if (component.m_ParentId.IsValid())
+                    ++templateChildCount[component.m_ParentId];
+            }
+            auto& parts = replacement.GetValue().m_Components;
+            for (const auto& component : prior.m_Components)
+                if (instance.m_LocalComponents.contains(component.m_Id))
+                {
+                    if (component.m_ParentId.IsValid())
+                    {
+                        if (!surviving.contains(component.m_ParentId) &&
+                            !instance.m_LocalComponents.contains(component.m_ParentId))
+                            return RefreshResult::Failure("prefab revision removed parent of local component " +
+                                                          component.m_Id.ToString());
+                        localSiblings[component.m_ParentId].push_back(parts.size());
+                    }
+                    parts.push_back(component);
+                    order.push_back(component.m_Id);
+                }
+            for (auto& [parent, children] : localSiblings)
+            {
+                std::ranges::sort(children, {}, [&](std::size_t index) { return parts[index].m_SiblingOrder; });
+                auto next = templateChildCount[parent];
+                for (const auto child : children)
+                    parts[child].m_SiblingOrder = next++;
+            }
             const bool orderChanged = !std::ranges::equal(prior.m_Components, order,
                 std::ranges::equal_to{}, &SceneComponentRecord::m_Id);
             return RefreshResult::Success({
@@ -606,10 +675,19 @@ namespace Ant::Serialization
         SceneDocument& scene, PrefabInstance& instance, const PrefabDocument& prefab,
         Id sceneObject, std::string_view name)
     {
-        const Id templateObject = FindTemplateObject(instance, sceneObject);
         auto* actor = FindActor(scene, instance.m_Actor);
-        auto* property = actor ? FindProperty(*actor, sceneObject, name) : nullptr;
-        if (!property || !templateObject.IsValid())
+        if (!actor)
+            return Ant::Status::Failure("expanded prefab actor was not found: " + instance.m_Actor.ToString());
+        return ReconcilePrefabOverride(*actor, instance, prefab, sceneObject, name);
+    }
+
+    Ant::Status ReconcilePrefabOverride(
+        SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
+        Id sceneObject, std::string_view name)
+    {
+        const Id templateObject = FindTemplateObject(instance, sceneObject);
+        auto* property = FindProperty(actor, sceneObject, name);
+        if (actor.m_Id != instance.m_Actor || !property || !templateObject.IsValid())
             return Ant::Status::Failure("prefab property target is missing");
         auto checked = CheckInstanceAsset(instance, prefab);
         if (!checked)
@@ -692,8 +770,21 @@ namespace Ant::Serialization
             for (const auto& [from, to] : instance.m_Mapping)
                 if (!from.IsValid() || allObjects.contains(from) || expected.erase(to) != 1)
                     return Ant::Status::Failure("invalid prefab Mapping for actor " + instance.m_Actor.ToString());
+            if (expected.contains(actor->m_Id) ||
+                (actor->m_RootComponentId.IsValid() && expected.contains(actor->m_RootComponentId)))
+                return Ant::Status::Failure("incomplete prefab Mapping for actor or root " + instance.m_Actor.ToString());
+            for (const Id id : instance.m_LocalComponents)
+            {
+                const auto part = std::ranges::find(actor->m_Components, id, &SceneComponentRecord::m_Id);
+                if (part == actor->m_Components.end() || expected.erase(id) != 1)
+                    return Ant::Status::Failure("invalid local prefab component " + id.ToString());
+            }
             if (!expected.empty())
                 return Ant::Status::Failure("incomplete prefab Mapping for actor " + instance.m_Actor.ToString());
+            for (const auto& part : actor->m_Components)
+                if (instance.m_LocalComponents.contains(part.m_ParentId) &&
+                    !instance.m_LocalComponents.contains(part.m_Id))
+                    return Ant::Status::Failure("a template component cannot attach to a local prefab component");
             for (const auto& key : instance.m_Overrides)
             {
                 const auto mapped = instance.m_Mapping.find(key.m_TemplateObject);
@@ -745,14 +836,22 @@ namespace Ant::Serialization
                     {"Object", Json::FromString(key.m_TemplateObject.ToString())},
                     {"Property", Json::FromString(key.m_Property)},
                 }));
-            entries.push_back(Json::FromObject({
+            Json::Object row{
                 {"Actor", Json::FromString(instance.m_Actor.ToString())},
                 {"Asset", Json::FromString(instance.m_Asset.ToSerializedString())},
-                {"FileVersion", Json::FromUInt64(CurrentVersion)},
+                {"FileVersion", Json::FromUInt64(instance.m_LocalComponents.empty() ? CurrentVersion : LocalComponentsVersion)},
                 {"Mapping", Json::FromObject(std::move(mapping))},
                 {"Overrides", Json::FromArray(std::move(overrides))},
                 {"Revision", Json::FromUInt64(instance.m_Revision)},
-            }));
+            };
+            if (!instance.m_LocalComponents.empty())
+            {
+                Json::Array local;
+                for (const Id id : instance.m_LocalComponents)
+                    local.push_back(Json::FromString(id.ToString()));
+                row.emplace("LocalComponents", Json::FromArray(std::move(local)));
+            }
+            entries.push_back(Json::FromObject(std::move(row)));
         }
         return Json::FromArray(std::move(entries));
     }

@@ -31,10 +31,10 @@ namespace Ant::NullRHI
                 : m_Desc(std::move(desc))
                 , m_State(std::make_shared<NullAccessState>(Ant::RHI::GetDefaultBufferAccess(m_Desc.m_Usage)))
             {
-                if (initialData != nullptr && initialData->m_Data != nullptr)
+                if (initialData != nullptr)
                 {
-                    const auto* begin = static_cast<const std::uint8_t*>(initialData->m_Data);
-                    m_Bytes->assign(begin, begin + initialData->m_SizeInBytes);
+                    m_Bytes->resize(static_cast<std::size_t>(m_Desc.m_SizeInBytes));
+                    initialData->CopyTo(m_Bytes->data());
                 }
             }
 
@@ -100,6 +100,8 @@ namespace Ant::NullRHI
                         ? Ant::RHI::ResourceAccess::ShaderResource
                         : Ant::RHI::ResourceAccess::Unknown))
             {
+                for (std::uint32_t mip = 1; mip < m_Desc.m_MipLevels; ++mip)
+                    m_AdditionalMipStates.push_back(std::make_shared<NullAccessState>(*m_State));
                 if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource))
                 {
                     m_DefaultShaderResourceView =
@@ -125,21 +127,87 @@ namespace Ant::NullRHI
 
             Ant::RHI::ResourceAccess GetCurrentAccess() const noexcept override
             {
+                for (const auto& state : m_AdditionalMipStates)
+                    if (state->m_Access != m_State->m_Access)
+                        return RHI::ResourceAccess::Unknown;
                 return m_State->m_Access;
             }
 
             void SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept override
             {
                 m_State->m_Access = access;
+                for (const auto& state : m_AdditionalMipStates)
+                    state->m_Access = access;
             }
 
             std::shared_ptr<NullAccessState> GetAccessState() const noexcept { return m_State; }
+            std::shared_ptr<NullAccessState> GetMipAccessState(std::uint32_t mip) const noexcept
+            {
+                if (mip == 0) return m_State;
+                return mip < m_Desc.m_MipLevels ? m_AdditionalMipStates[mip - 1] : nullptr;
+            }
+            RHI::ResourceAccess GetMipAccess(std::uint32_t mip) const noexcept override
+            {
+                const auto state = GetMipAccessState(mip);
+                return state ? state->m_Access : RHI::ResourceAccess::Unknown;
+            }
 
         private:
             Ant::RHI::TextureDesc m_Desc;
             Ant::UniquePtr<NullShaderResourceView> m_DefaultShaderResourceView;
             std::shared_ptr<NullAccessState> m_State;
+            std::vector<std::shared_ptr<NullAccessState>> m_AdditionalMipStates;
             std::vector<std::uint8_t> m_Bytes;
+        };
+
+        class NullStreamedTextureUpload final : public RHI::IRHIStreamedTextureUpload
+        {
+        public:
+            explicit NullStreamedTextureUpload(const RHI::TextureDesc& desc)
+                : m_Texture(Ant::MakeUnique<NullTexture>(desc, nullptr))
+            {
+            }
+
+            RHI::StreamedTextureUploadStep Advance(std::uint64_t) override { return {}; }
+            Ant::UniquePtr<RHI::IRHITexture> TakeTexture() override { return std::move(m_Texture); }
+
+        private:
+            Ant::UniquePtr<NullTexture> m_Texture;
+        };
+
+        class NullPipeline final : public RHI::IRHIPipeline
+        {
+        public:
+            NullPipeline(const RHI::IRHIDevice& owner, const RHI::ComputePipelineDesc& desc)
+                : m_Owner(owner), m_Name(desc.m_DebugName), m_Bindings(ReflectShader(desc.m_Shader, RHI::ShaderStage::Compute)),
+                  m_bCompute(true) {}
+
+            NullPipeline(const RHI::IRHIDevice& owner, const RHI::GraphicsPipelineDesc& desc)
+                : m_Owner(owner), m_Name(desc.m_DebugName), m_Color(desc.m_ColorFormat), m_Depth(desc.m_DepthFormat),
+                  m_bCompute(false)
+            {
+                ValidatePipelineDescription(desc);
+                m_Bindings = ReflectShader(desc.m_VertexShader, RHI::ShaderStage::Vertex);
+                if (!desc.m_PixelShader.m_Bytes.empty())
+                {
+                    const auto pixel = ReflectShader(desc.m_PixelShader, RHI::ShaderStage::Pixel);
+                    m_Bindings.insert(m_Bindings.end(), pixel.begin(), pixel.end());
+                }
+            }
+
+            bool IsCompute() const noexcept override { return m_bCompute; }
+            std::span<const RHI::ReflectedShaderBinding> GetBindings() const noexcept override { return m_Bindings; }
+            std::string_view GetDebugName() const noexcept override { return m_Name; }
+            const RHI::IRHIDevice& GetOwner() const noexcept { return m_Owner; }
+            bool HasFormats(RHI::Format color, RHI::Format depth) const noexcept { return m_Color == color && m_Depth == depth; }
+
+        private:
+            const RHI::IRHIDevice& m_Owner;
+            std::string m_Name;
+            std::vector<RHI::ReflectedShaderBinding> m_Bindings;
+            RHI::Format m_Color = RHI::Format::Unknown;
+            RHI::Format m_Depth = RHI::Format::Unknown;
+            bool m_bCompute;
         };
 
         class NullSampler final : public Ant::RHI::IRHISampler
@@ -162,6 +230,8 @@ namespace Ant::NullRHI
         class NullSwapChain final : public Ant::RHI::IRHISwapChain
         {
         public:
+            RHI::Format GetFormat() const noexcept { return m_Desc.m_Format; }
+
             explicit NullSwapChain(Ant::RHI::SwapChainDesc desc)
                 : m_Desc(std::move(desc))
             {
@@ -216,6 +286,8 @@ namespace Ant::NullRHI
         public:
             ~NullCommandList() override { Abandon(); }
 
+            explicit NullCommandList(const RHI::IRHIDevice& owner) : m_Owner(owner) {}
+
             void Begin() override
             {
                 if (m_Phase != Phase::Idle)
@@ -244,6 +316,21 @@ namespace Ant::NullRHI
                     throw std::invalid_argument("NullRHI transition requires a known target access");
                 }
                 ValidateTransitionResource(*desc.m_Resource, desc.m_After);
+                if (auto* texture = dynamic_cast<NullTexture*>(desc.m_Resource))
+                {
+                    const auto count = RHI::GetMipRangeCount(desc.m_TextureRange, texture->GetDesc().m_MipLevels);
+                    const auto first = desc.m_TextureRange.m_FirstMip;
+                    if (!count)
+                        throw std::invalid_argument("NullRHI texture transition has an invalid mip range");
+                    for (auto mip = first; mip < first + count; ++mip)
+                        if (desc.m_Before != RHI::ResourceAccess::Unknown && texture->GetMipAccess(mip) != desc.m_Before)
+                            throw std::invalid_argument("NullRHI transition source does not match the selected mip");
+                    for (auto mip = first; mip < first + count; ++mip)
+                        SetAccess(texture->GetMipAccessState(mip), desc.m_After);
+                    return;
+                }
+                if (desc.m_TextureRange.m_FirstMip || desc.m_TextureRange.m_MipCount)
+                    throw std::invalid_argument("NullRHI buffer transition does not take a texture range");
                 if (desc.m_Before != Ant::RHI::ResourceAccess::Unknown &&
                     desc.m_Resource->GetCurrentAccess() != desc.m_Before)
                 {
@@ -294,6 +381,8 @@ namespace Ant::NullRHI
                 m_CurrentMaterialBinding = {};
                 m_ActiveRenderPass = NullRenderPassKind::SwapChain;
                 m_CurrentSwapChain = &swapChain;
+                m_ProgrammableColor = static_cast<NullSwapChain&>(swapChain).GetFormat();
+                m_ProgrammableDepth = desc.m_DepthAttachment.m_bEnabled ? desc.m_DepthAttachment.m_Format : RHI::Format::Unknown;
                 m_bRecordedRenderPass = true;
             }
 
@@ -355,6 +444,8 @@ namespace Ant::NullRHI
                 }
                 m_bGraphManaged = desc.m_bGraphManaged;
                 m_CurrentTextureRenderTarget = static_cast<NullTexture*>(desc.m_ColorTarget);
+                m_ProgrammableColor = desc.m_ColorTarget ? desc.m_ColorTarget->GetDesc().m_Format : RHI::Format::Unknown;
+                m_ProgrammableDepth = desc.m_DepthAttachment.m_bEnabled ? desc.m_DepthAttachment.m_Format : RHI::Format::Unknown;
                 ResetGraphicsBindings();
                 m_CurrentMaterialBinding = {};
                 m_ActiveRenderPass = NullRenderPassKind::Texture;
@@ -420,6 +511,39 @@ namespace Ant::NullRHI
                         texture.GetCurrentAccess() != Ant::RHI::ResourceAccess::ShaderResource)
                         throw std::invalid_argument("NullRHI environment map requires shader-readable color");
                 }
+            }
+
+            void Dispatch(const RHI::ProgrammableDispatchDesc& desc) override
+            {
+                EnsureRecording();
+                EnsureNoActiveRenderPass();
+                ValidateProgrammableOwner(desc.m_Pipeline, desc.m_Bindings);
+                RHI::ValidateDispatch(desc);
+                m_bRecordedRenderPass = true;
+            }
+
+            void DrawProgrammable(const RHI::ProgrammableDrawDesc& desc) override
+            {
+                EnsureActiveRenderPass();
+                const auto& pipeline = ValidateProgrammableOwner(desc.m_Pipeline, desc.m_Bindings);
+                if (!pipeline.HasFormats(m_ProgrammableColor, m_ProgrammableDepth))
+                    throw std::invalid_argument("NullRHI programmable draw pipeline attachment differs from pass attachments");
+                for (auto* buffer : {desc.m_VertexBuffer, desc.m_IndexBuffer, desc.m_IndirectArguments, desc.m_IndirectCountBuffer})
+                    if (buffer && !dynamic_cast<NullBuffer*>(buffer))
+                        throw std::invalid_argument("NullRHI programmable draw buffer belongs to another backend");
+                RHI::ValidateDraw(desc);
+                ++m_DrawCount;
+            }
+
+            void UnorderedAccessBarrier(RHI::IRHITexture& texture) override
+            {
+                EnsureRecording();
+                EnsureNoActiveRenderPass();
+                const auto& native = ValidateTexture(texture);
+                for (std::uint32_t mip = 0; mip < native.GetDesc().m_MipLevels; ++mip)
+                    if (native.GetMipAccess(mip) == RHI::ResourceAccess::UnorderedAccess)
+                        return;
+                throw std::invalid_argument("NullRHI texture has no UAV mip");
             }
 
             void CopyBuffer(Ant::RHI::IRHIBuffer& source, std::uint64_t sourceOffset,
@@ -579,17 +703,35 @@ namespace Ant::NullRHI
 
             void SetAccess(Ant::RHI::IRHIResource& resource, Ant::RHI::ResourceAccess access)
             {
-                std::shared_ptr<NullAccessState> state;
                 if (auto* texture = dynamic_cast<NullTexture*>(&resource))
                 {
-                    state = texture->GetAccessState();
+                    for (std::uint32_t mip = 0; mip < texture->GetDesc().m_MipLevels; ++mip)
+                        SetAccess(texture->GetMipAccessState(mip), access);
                 }
                 else
                 {
-                    state = static_cast<NullBuffer&>(resource).GetAccessState();
+                    SetAccess(static_cast<NullBuffer&>(resource).GetAccessState(), access);
                 }
+            }
+
+            void SetAccess(std::shared_ptr<NullAccessState> state, RHI::ResourceAccess access)
+            {
                 m_AccessChanges.try_emplace(state.get(), state, state->m_Access);
                 state->m_Access = access;
+            }
+
+            const NullPipeline& ValidateProgrammableOwner(const RHI::IRHIPipeline* pipeline,
+                std::span<const RHI::ShaderBinding> bindings) const
+            {
+                const auto* native = dynamic_cast<const NullPipeline*>(pipeline);
+                if (!native || &native->GetOwner() != &m_Owner)
+                    throw std::invalid_argument("NullRHI programmable pipeline belongs to another device");
+                for (const auto& binding : bindings)
+                    if ((binding.m_Buffer && !dynamic_cast<NullBuffer*>(binding.m_Buffer)) ||
+                        (binding.m_Texture && !dynamic_cast<NullTexture*>(binding.m_Texture)) ||
+                        (binding.m_Sampler && !dynamic_cast<NullSampler*>(binding.m_Sampler)))
+                        throw std::invalid_argument("NullRHI shader binding belongs to another backend");
+                return *native;
             }
 
             void EnsureRecording() const
@@ -708,6 +850,9 @@ namespace Ant::NullRHI
                     case Ant::RHI::ResourceAccess::CopySource:
                     case Ant::RHI::ResourceAccess::CopyDest:
                         return;
+                    case Ant::RHI::ResourceAccess::UnorderedAccess:
+                        if (RHI::HasTextureUsage(usage, RHI::TextureUsage::UnorderedAccess)) return;
+                        throw std::invalid_argument("NullRHI texture lacks UAV usage");
                     default:
                         throw std::invalid_argument("NullRHI texture transition target is not supported");
                     }
@@ -718,10 +863,11 @@ namespace Ant::NullRHI
                     using namespace Ant::RHI;
                     const auto usage = buffer->GetDesc().m_Usage;
                     if ((after == ResourceAccess::VertexOrIndexBuffer && GetDefaultBufferAccess(usage) == after) ||
-                        (after == ResourceAccess::ShaderResource && usage == BufferUsage::Uniform) ||
+                        (after == ResourceAccess::ShaderResource && (usage == BufferUsage::Uniform || usage == BufferUsage::Storage)) ||
                         after == ResourceAccess::CopySource ||
                         (after == ResourceAccess::CopyDest && usage != BufferUsage::Uniform) ||
-                        (after == ResourceAccess::UnorderedAccess && usage == BufferUsage::Storage))
+                        ((after == ResourceAccess::UnorderedAccess || after == ResourceAccess::IndirectArgument) &&
+                            usage == BufferUsage::Storage))
                     {
                         return;
                     }
@@ -733,6 +879,8 @@ namespace Ant::NullRHI
 
             static void ValidateDraw(const Ant::RHI::DrawMeshDesc& desc)
             {
+                if (!Ant::RHI::ValidMeshInstances(desc))
+                    throw std::invalid_argument("NullRHI invalid instance transform count or skin binding");
                 if (desc.m_VertexBuffer == nullptr || desc.m_IndexBuffer == nullptr)
                 {
                     throw std::invalid_argument("NullRHI draw requires vertex and index buffers");
@@ -819,6 +967,9 @@ namespace Ant::NullRHI
                 validate(binding.m_Orm, MaterialBindingFlags::HasOrmTexture);
             }
 
+            const RHI::IRHIDevice& m_Owner;
+            RHI::Format m_ProgrammableColor = RHI::Format::Unknown;
+            RHI::Format m_ProgrammableDepth = RHI::Format::Unknown;
             std::unordered_map<Ant::RHI::IRHISwapChain*, Ant::RHI::ResourceAccess> m_SwapChainStates;
             std::vector<std::function<void()>> m_BufferWork;
             std::unordered_map<NullAccessState*, std::pair<std::shared_ptr<NullAccessState>, Ant::RHI::ResourceAccess>> m_AccessChanges;
@@ -888,7 +1039,17 @@ namespace Ant::NullRHI
 
             Ant::UniquePtr<Ant::RHI::IRHICommandList> CreateCommandList() override
             {
-                return Ant::MakeUnique<NullCommandList>();
+                return Ant::MakeUnique<NullCommandList>(*this);
+            }
+
+            Ant::UniquePtr<RHI::IRHIPipeline> CreateComputePipeline(const RHI::ComputePipelineDesc& desc) override
+            {
+                return Ant::MakeUnique<NullPipeline>(*this, desc);
+            }
+
+            Ant::UniquePtr<RHI::IRHIPipeline> CreateGraphicsPipeline(const RHI::GraphicsPipelineDesc& desc) override
+            {
+                return Ant::MakeUnique<NullPipeline>(*this, desc);
             }
 
             Ant::UniquePtr<Ant::RHI::IRHIBuffer> CreateBuffer(
@@ -905,6 +1066,15 @@ namespace Ant::NullRHI
             {
                 ValidateTextureDesc(desc, initialData);
                 return Ant::MakeUnique<NullTexture>(desc, initialData);
+            }
+
+            Ant::UniquePtr<RHI::IRHIStreamedTextureUpload> BeginStreamedTextureUpload(
+                const RHI::TextureDesc& desc, const RHI::TextureInitialData& initialData) override
+            {
+                if (desc.m_Usage != RHI::TextureUsage::ShaderResource)
+                    throw std::invalid_argument("NullRHI streamed textures must be sampled");
+                ValidateTextureDesc(desc, &initialData);
+                return Ant::MakeUnique<NullStreamedTextureUpload>(desc);
             }
 
             Ant::UniquePtr<Ant::RHI::IRHISampler> CreateSampler(
@@ -947,7 +1117,7 @@ namespace Ant::NullRHI
                 {
                     return;
                 }
-                if (initialData->m_Data == nullptr || initialData->m_SizeInBytes != desc.m_SizeInBytes)
+                if (!initialData->HasValidSource() || !initialData->Fits(desc))
                 {
                     throw std::invalid_argument("NullRHI buffer initial data must match the buffer size");
                 }
@@ -969,6 +1139,9 @@ namespace Ant::NullRHI
                 {
                     throw std::invalid_argument("NullRHI texture usage cannot be none");
                 }
+                if (RHI::HasTextureUsage(desc.m_Usage, RHI::TextureUsage::UnorderedAccess) &&
+                    desc.m_Format != RHI::Format::R8G8B8A8Unorm && desc.m_Format != RHI::Format::R16G16B16A16Float)
+                    throw std::invalid_argument("NullRHI texture format does not support programmable UAV stores");
                 const Ant::RHI::FormatInfo formatInfo = Ant::RHI::GetFormatInfo(desc.m_Format);
                 if (formatInfo.m_bIsDepthStencil != Ant::RHI::HasTextureUsage(desc.m_Usage, Ant::RHI::TextureUsage::DepthStencil) ||
                     (formatInfo.m_bIsDepthStencil && Ant::RHI::HasTextureUsage(desc.m_Usage, Ant::RHI::TextureUsage::RenderTarget)))

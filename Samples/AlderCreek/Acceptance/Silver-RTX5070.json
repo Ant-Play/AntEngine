@@ -1,0 +1,3102 @@
+{
+  "date": "2026-12-16",
+  "stage": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+  "exe": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+  "previousStage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+  "packages": {
+    "Stage": {
+      "manifest": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+      "assets": 1418,
+      "files": 1846,
+      "mode": "use-asset-tags",
+      "bytes": 7236205456,
+      "shader": "449ce1fe412e75244c0b87369c32e5b284027a428f94171dfdf38f98da5b27b0"
+    },
+    "PortableStage": {
+      "manifest": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+      "assets": 1418,
+      "files": 2038,
+      "mode": "use-asset-tags",
+      "bytes": 7316719801,
+      "shader": "449ce1fe412e75244c0b87369c32e5b284027a428f94171dfdf38f98da5b27b0"
+    },
+    "ReferenceStage": {
+      "manifest": "022dec39dbc833daba2a69686f62f66a93d0749cda66adcd1e9021a3cd58c53e",
+      "assets": 1418,
+      "files": 1440,
+      "mode": "full-resident",
+      "bytes": 6603954062,
+      "shader": "449ce1fe412e75244c0b87369c32e5b284027a428f94171dfdf38f98da5b27b0"
+    }
+  },
+  "tests": {
+    "Debug": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "928c11ca6a4db0dc37c67b3f2c3fad57651b5faa4b26bd05e253086349bca8c6",
+      "buildLog": "0ed792b0e781dde94609a6658a59fe4b29b94e69b4b957f4a685f30963aa3def"
+    },
+    "Optimized": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "d9acbcd39a8265c2b015f33baa5ad12da8308d435d4ac53d2f4f115277db0917",
+      "buildLog": "68427096a8d7a048b5b0afd443420f42d979292541b58c5b431d90717195fb49"
+    }
+  },
+  "density": {
+    "stage": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+    "sourceLibraryTriangles": 18427986,
+    "usedUniqueTriangles": 18423406,
+    "placedTriangles": 299277310,
+    "placedVirtualTriangles": 293875442,
+    "uniqueMeshes": 418,
+    "placements": 659,
+    "virtualTextures": 172,
+    "placedByScene": {
+      "asset://Game/Scenes/CinemaQuarter.antscene": 632834,
+      "asset://Game/Scenes/Startup.antscene": 296719589,
+      "asset://Game/Scenes/DinerInterior.antscene": 1007028,
+      "asset://Game/Scenes/CedarHeights.antscene": 917859
+    },
+    "newVirtualAssets": {
+      "alder.pavement.macadam": {
+        "instances": 50,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.broomfinish": {
+        "instances": 64,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.chipseal": {
+        "instances": 42,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.roadmend": {
+        "instances": 4,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.terrazzo": {
+        "instances": 39,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.sierrafired": {
+        "instances": 36,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "street.auto.butter": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 278944,
+        "clusters": 4436,
+        "groups": 235,
+        "pages": 11895,
+        "payloadBytes": 56616048
+      },
+      "street.auto.delivery": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 257314,
+        "clusters": 4076,
+        "groups": 205,
+        "pages": 10797,
+        "payloadBytes": 51646944
+      },
+      "street.auto.harbor": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 258058,
+        "clusters": 4076,
+        "groups": 203,
+        "pages": 10816,
+        "payloadBytes": 51885024
+      },
+      "street.auto.merlot": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 278122,
+        "clusters": 4436,
+        "groups": 238,
+        "pages": 11931,
+        "payloadBytes": 56625336
+      },
+      "street.auto.pear": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 278882,
+        "clusters": 4436,
+        "groups": 233,
+        "pages": 11894,
+        "payloadBytes": 56335032
+      }
+    }
+  },
+  "assetVerification": {
+    "Redbird": {
+      "idsAndFilesVerified": 62,
+      "glb": "97caa1a636826161a73f0e646e84fd8920012bed394a8476b2a9d5ed29c92fb5"
+    },
+    "Dressing": {
+      "idsAndFilesVerified": 52,
+      "glb": "2b5ec870749968d96e44e245a8b41583ecb37ed180c3ad08c001cc05e433168d"
+    },
+    "MainStreet": {
+      "idsAndFilesVerified": 318,
+      "glb": "337cd1822a3a49860e1db29841190164261aca9ce3f4f0faafe2f1fc53ac05aa"
+    },
+    "PublicRealm": {
+      "idsAndFilesVerified": 162,
+      "glb": "1bb53f15a439b15e2ef765ec4ef8c0348a742710bf9a3054dc80569afe74901f"
+    },
+    "Hillside": {
+      "idsAndFilesVerified": 188,
+      "glb": "acb87edf53bded30450398af3d7fa6a3c2e8170a242eb722231ed8e0a9cd0188"
+    },
+    "Harvest": {
+      "idsAndFilesVerified": 79,
+      "glb": "a6b70dfd1c2e685ed544b2a08c8f96086a87ce6393f4fbb26c24aa49c11a5a1d"
+    },
+    "StreetNeighbours": {
+      "idsAndFilesVerified": 109,
+      "glb": "22f07c1e03ca0194d80d46600a9510610e1c664a1aa3c8c7042d2d5016126aae"
+    },
+    "Printworks": {
+      "idsAndFilesVerified": 29,
+      "glb": "8fbd355a2405e5cb1e886af3b1f1baf300fd793527f4db966acb94e3ad7ee1c1"
+    },
+    "Orpheum": {
+      "idsAndFilesVerified": 44,
+      "glb": "b2e407298cbda26bf4b7f7c7a78a8ce35556826218b7a1910493c50b22108e01"
+    },
+    "Macadam": {
+      "idsAndFilesVerified": 5,
+      "glb": "b9199bb5835287ff86b42763ff191b85e837d0e945a124a2e7515d751ec59783"
+    },
+    "ChipSeal": {
+      "idsAndFilesVerified": 5,
+      "glb": "cf988d238479a4b36cc7f3a9232bf10ce12a747c699089455b33de0260353d61"
+    },
+    "RoadMend": {
+      "idsAndFilesVerified": 5,
+      "glb": "e90ad9718d46db7652912287f1a986307fd69a99b901eb5f38040d5fad1e73a7"
+    },
+    "Terrazzo": {
+      "idsAndFilesVerified": 5,
+      "glb": "05a0e3d655b1aa37182040faa1c702faf7fc5cb10cba0c78185b26d929a9a040"
+    },
+    "BroomFinish": {
+      "idsAndFilesVerified": 5,
+      "glb": "4a825155ec6027835147cfdb407b360e0e30c109072e1ae2c0eff96135d6e1cd"
+    },
+    "SierraFired": {
+      "idsAndFilesVerified": 5,
+      "glb": "27b0a18d9d8e665895acfde187f25124723ea67d8d46aee827f4a01dc4d02d80"
+    },
+    "FountainGoods": {
+      "idsAndFilesVerified": 59,
+      "glb": "2700fdd85a9d47301752e9d5d556789d4d565b89634d979af4015abdc1502b16"
+    },
+    "ShopGoods": {
+      "idsAndFilesVerified": 81,
+      "glb": "eef5250be32e4486a02811dd72ac81e4404196fac1521fa513c441fdb13d9ef9"
+    },
+    "Canopy": {
+      "idsAndFilesVerified": 45,
+      "glb": "e6259b6532c00245cef1d7d2474d930bf6a611bbfa031b984735c6c200250764"
+    }
+  },
+  "street": {
+    "manifestSHA256": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+    "layout": {
+      "surveySHA256": "57badd6bba7f992f207e3fcfa4c108ffc53e8c39c81cb3bd855fd500ec5658b9",
+      "colliders": 214,
+      "lamps": 15
+    },
+    "contacts": {
+      "parked-car": {
+        "feet": [
+          -5.250987858037984,
+          0.44,
+          -0.12514807184467988
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "fruit-stand": {
+        "feet": [
+          -0.884,
+          3.4174901254905885,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "bakery": {
+        "feet": [
+          -0.251,
+          1.44,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      }
+    },
+    "wheelClearanceMm": {
+      "pear": [
+        -1.919,
+        -1.5986,
+        -1.5421,
+        -1.2772
+      ],
+      "delivery": [
+        -1.5171,
+        -1.8814,
+        -1.6092,
+        -1.4731
+      ],
+      "butter": [
+        -1.7475,
+        -1.7165,
+        -1.5477,
+        -1.5404
+      ],
+      "harbor": [
+        -1.7176,
+        -1.5374,
+        -1.6668,
+        -1.4963
+      ],
+      "merlot": [
+        -1.7838,
+        -1.5025,
+        -1.5493,
+        -1.5527
+      ]
+    }
+  },
+  "legacyRestore": {
+    "previous": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+    "current": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+    "checkpoint": "b241d82d747fcee30f427cce98ce977ec592037a4abcd400f8b8faf8549533f1",
+    "restoredFeet": [
+      44.98097550577781,
+      39.99983389906412,
+      5.441
+    ],
+    "grounded": true,
+    "saveUnchanged": true
+  },
+  "nullRoutes": {
+    "waypoints": 59,
+    "restored": [
+      44.98097550577781,
+      39.99983389906412,
+      5.441
+    ],
+    "probes": [
+      "field",
+      "south",
+      "north",
+      "min-x",
+      "max-x",
+      "min-y",
+      "max-y"
+    ]
+  },
+  "coldStarts": {
+    "refined": {
+      "stage": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+      "exe": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": 113,
+      "cleanTailSamples": 528,
+      "final": {
+        "frame": 1200,
+        "feedback": 1198,
+        "vgFallback": 0,
+        "vtMissing": 0,
+        "vgPages": 17869,
+        "vtPages": 10156,
+        "virtualTriangles": 5473684,
+        "ordinaryTriangles": 1897485,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 3586318336
+      },
+      "peakLocalBytes": 3586318336,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "174c542f750ad6b4a123bc5caa73236d75d86d2d95e4252c6b0c5e8f0cf71838"
+        },
+        {
+          "frame": 60,
+          "sha256": "351443c2e9999a54ff9e3b295abb6b1bd030cdf5dee100c3f74f7643fc089a6d"
+        },
+        {
+          "frame": 120,
+          "sha256": "f23faf01008527db3288643e0f5d23d9a82b23a36419b766ec118bf21cf587ab"
+        },
+        {
+          "frame": 240,
+          "sha256": "2d4c7aa2141f337bb1c6fb1cc5812e39dcb6449c7bbc4d014efca38d73fef17e"
+        },
+        {
+          "frame": 480,
+          "sha256": "446c2f852e66c20a398a40df4d6440bb25a4e9e075d41f3136f75ea7a6cf2832"
+        },
+        {
+          "frame": 720,
+          "sha256": "6aa5be91b150a9dc1f6c3fbec8266e0e6a8660074842b8751729066388bd7742"
+        },
+        {
+          "frame": 960,
+          "sha256": "9e9a1d0047d6d39200ec4cab1891f482d34b481b2afc34b0b8ab1685b5c3d8b3"
+        },
+        {
+          "frame": 1200,
+          "sha256": "03ec22accca82b426abde6103917d9c8c518b680ade7c47651b2bf8df18bc804"
+        }
+      ]
+    },
+    "previous": {
+      "stage": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+      "exe": "13ffcda2fa69657092d4ba4d8ee010f0ecf63264ea4e71fb0b44105198298acd",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": 127,
+      "cleanTailSamples": 514,
+      "final": {
+        "frame": 1200,
+        "feedback": 1198,
+        "vgFallback": 0,
+        "vtMissing": 0,
+        "vgPages": 11273,
+        "vtPages": 7947,
+        "virtualTriangles": 4832522,
+        "ordinaryTriangles": 979245,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 2739884032
+      },
+      "peakLocalBytes": 2739884032,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "c172619dfd36931bd93a470130ee124ccf01c2edd71001dfb73ea26f1a02f26c"
+        },
+        {
+          "frame": 60,
+          "sha256": "e47fdeed23c87f07928af45c9846399d9f397715554e6cddd0192b8e4a9ab87f"
+        },
+        {
+          "frame": 120,
+          "sha256": "7039d0b5c7782e1d7b20902574b20ae8450a6356c86d8894ce3a8cbb5720f810"
+        },
+        {
+          "frame": 240,
+          "sha256": "a676343cb0d0a150f8353e660fc69fdd37517cca908c1a6db6ec98cdaba846cf"
+        },
+        {
+          "frame": 480,
+          "sha256": "621fa1e4b9cb5b3a72db9cd1392a34a6f439e01bfab533023fba33dc4794bc75"
+        },
+        {
+          "frame": 720,
+          "sha256": "14166f9af6fca86d8035484f3719f348e0ca38d625d6f17e3bcc9724f544c909"
+        },
+        {
+          "frame": 960,
+          "sha256": "440e5be1d3d921cf72dd78f6e87223c7568fc989b69bb448111ca56fb617ae89"
+        },
+        {
+          "frame": 1200,
+          "sha256": "2cb7049d4677eda4c5a390e50089660ecad2f244d626cd603291cd0efeb8f80e"
+        }
+      ]
+    }
+  },
+  "harvest": {
+    "fixtureMeshesByScene": {
+      "CinemaQuarter": 4,
+      "Startup": 24,
+      "DinerInterior": 6,
+      "CedarHeights": 7
+    },
+    "lightsByScene": {
+      "CinemaQuarter": 3,
+      "Startup": 39,
+      "DinerInterior": 6,
+      "CedarHeights": 8
+    },
+    "crateColliders": 6,
+    "trunkColliders": 14,
+    "studyMeshesByScene": {
+      "Startup": 20,
+      "DinerInterior": 7,
+      "CedarHeights": 1
+    },
+    "hillsideVirtualMaps": 14,
+    "characters": {
+      "Nora": {
+        "clips": [
+          "Idle",
+          "ServeTray",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 280522,
+        "glbSHA256": "12db2197723e1f5d630a03bbcce7df8b80064b0de5ca5fd9b0f571fe5d0d06f1"
+      },
+      "June": {
+        "clips": [
+          "FramePhotograph",
+          "Idle",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 217592,
+        "glbSHA256": "c26d3cde68be48bf22cdd6e0a2843dea88bd3bca4d5f0e76e9f8ade867f62088"
+      },
+      "Tess": {
+        "clips": [
+          "Idle",
+          "WalkInPlace",
+          "Welcome"
+        ],
+        "skins": [
+          {
+            "joints": 57,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 235950,
+        "glbSHA256": "3995b4f6dc94fd4160ee56dc97bdec255fae8cd8e42bc59617af0033c2a75739"
+      }
+    }
+  },
+  "previousPortable": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856",
+  "reflections": {
+    "previous": "17cb7302a6b098318c1ce52e83d72660d32c4a9844b539bc68f75996298f1f43",
+    "new": "800c511bacae72ae260aa65fd6a01eb02cb731d1216259e3f44dd3f6223bd094",
+    "mips": [
+      [
+        2048,
+        4096
+      ],
+      [
+        1024,
+        2048
+      ],
+      [
+        512,
+        1024
+      ],
+      [
+        256,
+        512
+      ],
+      [
+        128,
+        256
+      ],
+      [
+        64,
+        128
+      ],
+      [
+        32,
+        64
+      ],
+      [
+        16,
+        32
+      ]
+    ],
+    "afternoon": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        -6.32,
+        0.44,
+        1.41
+      ],
+      "frames": [
+        "a120a8f4ad6e510d3852c63590c1a224cf04bd915c4861236b4a886fa3bd6f67",
+        "3559b73a84ee64588afc8704f0ae4c381bb28a484d53b909e81482f7dac6950d",
+        "99a8e0e0af24f9b77f4ef9a5a08f4476b9e540fc044152eeed36f9312b0a439a",
+        "811d5281ac8f61842bd8cabe8dc9c37855728c47fa81c2d6d63f6f8a03120aed",
+        "92154ae6462f5232dbaf8156e5a8743e5582d86ecf74b21ed288f2b23f64addd",
+        "8e4b2788d68250fcc9b392540b2b5451bb68d06889bcdd12f379a4d1400b9839"
+      ]
+    },
+    "blue-hour": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        -6.32,
+        0.44,
+        1.41
+      ],
+      "frames": [
+        "96d5792c21decd569854d2a501012ea090227073bcb9e8386be9b76d230f4135",
+        "c9b49bc42890f5990d41e1c93cd77d6247b4c1c30443f8764e6c17ab9907598c",
+        "5b4e32ad8224873d3631e858565666fdf628789bb65a39d42ec9264d166dc6cc",
+        "1a29eac13d085894153bd9c5b3924aa6723c76110699c058797d869eabf1c1c7",
+        "886650121efe1f5cade0a9e48505cca3e24340173d620633c6c10f43a55edc06",
+        "ac7615380e70097f0fe8caba418c0b2dab814705841f061e17d37144f0814df6"
+      ]
+    },
+    "redbird-afternoon": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        4.04,
+        14.0,
+        1.64
+      ],
+      "frames": [
+        "917c9bfc1e4d20d0606af786b3ea8928f7fededa8524161edb4fc003d2ac703e",
+        "1349b26624fa4f8dc3cd980cb2debc2b3e3389d6ac890c58d61d3bc4379aa470",
+        "106b1ae05398845ceec8dad457cd0d86f8595542431862d7f118cb9342170818",
+        "9ef25ee0e634047b084087adf66dff83730a9bd13c720da862fa771d3f19717a",
+        "41085ebcffcfc11a3e09ba38dd2452e0e70e65ae223e0981139581676c04b095",
+        "b7fb089197f2d7aba0df1de7b0f13a58d7472d7035dd19ef58871e1e0ebf61a8"
+      ]
+    },
+    "redbird-blue-hour": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        4.04,
+        14.0,
+        1.64
+      ],
+      "frames": [
+        "d87598c59d4aab16b5dc8da847cdbacdca594b1bcf0ebc01f366de2f13a17155",
+        "68b5c95be92fc28da7e77bf48803980e64dc2c168d3585986c560a30a4b52605",
+        "5fced5a01f231de70290d1ad4b08976d0d945916d79a981fac3c7c18795042e6",
+        "d89e09035e38a35b75135d2365c36a7706855d408918f4bba289932250c6d578",
+        "64601da5dee552b5844e3e34558c507da2ee43dfe8d70454618122ac5dbf267d",
+        "7b4991ffe3197518408a79a11827eea523dc831cc731100a7c1d1511df2a84fe"
+      ]
+    },
+    "orpheum-afternoon": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        -15.47,
+        0.0,
+        1.66
+      ],
+      "frames": [
+        "151088ad4cb35d3d425c295b8258d7758743ef5033d58bf5bc48f30cb6712828",
+        "acafc7bbdd72402a4efcd26f306f9db535d1eec56532a85aa0fde3fdccb53c7f",
+        "09d5c6ad4c45ea1730cd4feee3bbb8a1d6ec94ebeb6e8582ba51a048ba604601",
+        "b36b43631fb339658deddb25457ad796dd8acfecaee3cb629abe477ae54cf133",
+        "2c2d841bb53bbe90309a4871e0c03ba885477fccc152b1bf5d200f4e5fdc592e",
+        "7eb7a82c7879779de6f5458e5dac6a3668acd8d95bf6ebc9b8348ee23dae0411"
+      ]
+    },
+    "orpheum-blue-hour": {
+      "manifest": "16cf4d163dd376189f6c31a119a1482384e77f19e1861fedc6fe6e4eb343f422",
+      "position": [
+        -15.47,
+        0.0,
+        1.66
+      ],
+      "frames": [
+        "46b2bfc4cd03603fee5e14ecd06ab6ca983ba06f2b61c4afae40ace2e390fdca",
+        "739a450e0d126c0277880e2fc3f07773841aff480260c2864edd67c55e1d0331",
+        "ad9b4d745dce58e8c6d2673bdee3f76a82a12081d008cb228f5675c8c412fd6e",
+        "aacfcef2afb39216216880f8d01e0b03e3010c388c76647ac81cd33b3dfc541b",
+        "a89931506005bd6f2cde6c0ea2bdbf71cf790dc2a14243e89ff80dc1195a2909",
+        "ce50fb21f719245184ed614054c114dabadc032b9c639b9faebbb445c3f18f5a"
+      ]
+    }
+  },
+  "archive": {
+    "sha256": "6a1ef472890646773c9b89821e63d7a2f07e40551cb037f2c44241a5f8766836",
+    "bytes": 2168572696,
+    "stage": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+    "executable": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+    "verifiedExtractedFiles": 2038,
+    "inventorySHA256": "fef38ec758aa00d3c5ae67da82f544d40d6e54c223655e2aa080d1e111af6407",
+    "file": "out/m28-m35/town/AlderCreek-Win64-06007a248a9e.zip"
+  },
+  "captures": {
+    "refined": {
+      "day": {
+        "traceSHA256": "42b41418ad875cf2ef733658205a5410dd52e38868ba087fd9e4d0bd5e625d5b",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 679,
+        "activeLights": [
+          48,
+          56
+        ],
+        "feedbackSamples": 677,
+        "peakSelectedVGTriangles": 5109862,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 12013,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 2128,
+        "poseUpdateSamples": 678,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+        "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+        "shots": 13,
+        "geometryFallbackClusters": {
+          "mean": 1336.8271787296899,
+          "peak": 12278,
+          "samplesAtZero": 499
+        },
+        "textureMissingPages": {
+          "mean": 242.9586410635155,
+          "peak": 5147,
+          "samplesAtZero": 554
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1965928.8508124077,
+          "peak": 5109862,
+          "samplesAtZero": 9
+        },
+        "historySamples": 674,
+        "localShadowBytes": 129792000,
+        "reusedLocalFaces": 228,
+        "renderedLocalFaces": 219
+      },
+      "tour": {
+        "traceSHA256": "63e06c43a39544392b862bff2377a6752ba6a62735b36c9c675aa8074f040cf6",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 711,
+        "activeLights": [
+          47,
+          48,
+          56
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4861792,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 13720,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3616,
+        "poseUpdateSamples": 702,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+        "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+        "shots": 18,
+        "geometryFallbackClusters": {
+          "mean": 1735.2383638928068,
+          "peak": 16859,
+          "samplesAtZero": 498
+        },
+        "textureMissingPages": {
+          "mean": 231.47249647390692,
+          "peak": 3922,
+          "samplesAtZero": 581
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1907234.0084626235,
+          "peak": 4861792,
+          "samplesAtZero": 0
+        },
+        "historySamples": 707,
+        "localShadowBytes": 129792000,
+        "reusedLocalFaces": 276,
+        "renderedLocalFaces": 247
+      },
+      "dusk": {
+        "traceSHA256": "636ea1f82e859fed5e71c2bb39e0e1f4ea40d14480f52c1cb481bb2c7a6224ce",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 678,
+        "activeLights": [
+          48,
+          56
+        ],
+        "feedbackSamples": 676,
+        "peakSelectedVGTriangles": 5109862,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 9593,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 2289,
+        "poseUpdateSamples": 677,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+        "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+        "shots": 12,
+        "geometryFallbackClusters": {
+          "mean": 928.6775147928994,
+          "peak": 12278,
+          "samplesAtZero": 543
+        },
+        "textureMissingPages": {
+          "mean": 195.70118343195267,
+          "peak": 4047,
+          "samplesAtZero": 574
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1980320.198224852,
+          "peak": 5109862,
+          "samplesAtZero": 10
+        },
+        "historySamples": 672,
+        "localShadowBytes": 129792000,
+        "reusedLocalFaces": 228,
+        "renderedLocalFaces": 219
+      }
+    },
+    "previous": {
+      "day": {
+        "traceSHA256": "d34837a176aafab2fcc2429a5401ee8af951378b435971daa6182deccf6f58a0",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 679,
+        "activeLights": [
+          42,
+          50
+        ],
+        "feedbackSamples": 677,
+        "peakSelectedVGTriangles": 4455794,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 7521,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 2127,
+        "poseUpdateSamples": 678,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+        "shots": 13,
+        "geometryFallbackClusters": {
+          "mean": 902.3397341211225,
+          "peak": 11776,
+          "samplesAtZero": 502
+        },
+        "textureMissingPages": {
+          "mean": 179.5096011816839,
+          "peak": 3734,
+          "samplesAtZero": 452
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1491078.221565731,
+          "peak": 4455794,
+          "samplesAtZero": 9
+        }
+      },
+      "tour": {
+        "traceSHA256": "4b1da0d9dbf881388a2b5347ebd82eecbd0881f84547f85f998ff6d7721b8a97",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 711,
+        "activeLights": [
+          41,
+          42,
+          50
+        ],
+        "feedbackSamples": 709,
+        "peakSelectedVGTriangles": 4137814,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 8154,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3616,
+        "poseUpdateSamples": 702,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+        "shots": 18,
+        "geometryFallbackClusters": {
+          "mean": 2538.5105782792666,
+          "peak": 14442,
+          "samplesAtZero": 373
+        },
+        "textureMissingPages": {
+          "mean": 278.82510578279266,
+          "peak": 2621,
+          "samplesAtZero": 484
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1481370.1269393512,
+          "peak": 4137814,
+          "samplesAtZero": 0
+        }
+      },
+      "dusk": {
+        "traceSHA256": "e88328b17c6b7b6aac88a5000ece8852a1b64ccbf459c871bf0f69a239c3a1a7",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 678,
+        "activeLights": [
+          42,
+          50
+        ],
+        "feedbackSamples": 676,
+        "peakSelectedVGTriangles": 4455794,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 4875,
+        "peakReusedShadowPages": 256,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 2257,
+        "poseUpdateSamples": 677,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0,
+        "manifest": "e3c932359422e4a5d7402f7f623485f4bad84f023d991f6ac0df568ff1a86352",
+        "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+        "shots": 12,
+        "geometryFallbackClusters": {
+          "mean": 799.4363905325444,
+          "peak": 11776,
+          "samplesAtZero": 539
+        },
+        "textureMissingPages": {
+          "mean": 125.72189349112426,
+          "peak": 2508,
+          "samplesAtZero": 463
+        },
+        "geometrySelectedTriangles": {
+          "mean": 1522445.8520710059,
+          "peak": 4455794,
+          "samplesAtZero": 10
+        }
+      }
+    }
+  },
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "glazing": {
+    "virtualSource": [
+      -2.26,
+      0.738,
+      2.19
+    ],
+    "planeY": 0.119,
+    "light": [
+      -2.26,
+      -0.5,
+      2.19
+    ],
+    "views": {
+      "window": {
+        "ppm": "a6af9536c58ecc96e75dcbb5800f107286ba72134a67b862103ac6ce5e63eadd",
+        "predicted": [
+          958.6935454934451,
+          109.70928988306201
+        ],
+        "brightCenter": [
+          958.6735257361973,
+          109.55888510301955
+        ],
+        "errorPixels": 0.1517313037572665
+      },
+      "square": {
+        "ppm": "42f7814b7dbef05790f36576ec93d41dcb2d609f1da29788ab5a150b7b966443",
+        "predicted": [
+          368.00017942957777,
+          485.8067381142265
+        ],
+        "brightCenter": [
+          367.96518167690374,
+          485.81325390364833
+        ],
+        "errorPixels": 0.03559913206838307
+      }
+    }
+  },
+  "textureSeams": {
+    "stage": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+    "route": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+    "samples": 639,
+    "lateSamples": 16,
+    "phaseCounts": {
+      "0": 2,
+      "1": 2,
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 2
+    },
+    "lateMisses": [],
+    "cleanTail": 528,
+    "passed": true
+  },
+  "seamComparison": {
+    "old": "c8619c0d3e9b94b651acb7dfac6770603239087e6f7153f720f471734f0fe844",
+    "new": "2a0e68590ba42137ed2a85b24addf3ed73eeed98402bb1b1142d3492943eb06b",
+    "route": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+    "exe": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+    "results": {
+      "withoutGuard": {
+        "samples": 440,
+        "flagged": 55,
+        "lastMiss": 1125
+      },
+      "withGuard": {
+        "samples": 440,
+        "flagged": 0,
+        "lastMiss": 93
+      }
+    },
+    "delta": {
+      "240": {
+        "mean": 0.007665653935185185,
+        "maximum": 38,
+        "changedOver8": 35
+      },
+      "480": {
+        "mean": 0.007676685474537037,
+        "maximum": 38,
+        "changedOver8": 34
+      },
+      "720": {
+        "mean": 0.007659776475694445,
+        "maximum": 38,
+        "changedOver8": 33
+      },
+      "960": {
+        "mean": 0.0076605902777777775,
+        "maximum": 38,
+        "changedOver8": 33
+      },
+      "1200": {
+        "mean": 0.007671169704861111,
+        "maximum": 38,
+        "changedOver8": 33
+      }
+    }
+  },
+  "stills": [
+    {
+      "id": "day-arrival",
+      "label": "从影院望向主街",
+      "group": "午后街区",
+      "frame": 138,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 138,
+        "vg": 1974706,
+        "ordinary": 2930051,
+        "vt": 4355,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 33,
+        "history": true
+      },
+      "hashes": {
+        "old": "2b414776bb13f2806c53ce22f8d3c7a0e8b56571d22a7a1b8caa3337c7099a4b",
+        "new": "187569ea9d50548a7cb0f22b2486f653abc001e0ecb247152c697cc5d362ce7c",
+        "reference": "b1311eaa124a751a50fd602c0ec94e326b9dced93917b9c9a7811a95ee2b9a81"
+      }
+    },
+    {
+      "id": "day-parked",
+      "label": "绿车与面包店",
+      "group": "午后街区",
+      "frame": 276,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 276,
+        "vg": 2214806,
+        "ordinary": 2937593,
+        "vt": 7482,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 243,
+        "local": 34,
+        "history": true
+      },
+      "hashes": {
+        "old": "11f839d23defc86d305ce592ac29323398724f587f3bf5e3440e66b65b145942",
+        "new": "e786374782c989da86f7d5c59b721bc8ea1bbddbe423183a9ad51717e2d21f9a",
+        "reference": "7d597eb578b324bf5d7d63330db654f70c2426b156ed42267b317ff332c8ebc1"
+      }
+    },
+    {
+      "id": "day-square",
+      "label": "Marigold 门前",
+      "group": "午后街区",
+      "frame": 414,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 414,
+        "vg": 1881702,
+        "ordinary": 2929219,
+        "vt": 8194,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 242,
+        "local": 34,
+        "history": true
+      },
+      "hashes": {
+        "old": "db7a540ca232e225c29f939401e1b7ef08985d44716ad6c1950ad7f32e1bd9b0",
+        "new": "367f2a974f37589b29583a8d3e9e384ae6bf7381e80b31a42e15a780f801dc60",
+        "reference": "e2e45475695eb410452a365e8567a61aae38250f67c4d1bfe97a7a40755b9d45"
+      }
+    },
+    {
+      "id": "day-window",
+      "label": "玻璃糕点柜",
+      "group": "午后街区",
+      "frame": 552,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 552,
+        "vg": 2289434,
+        "ordinary": 1463796,
+        "vt": 3451,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 14,
+        "history": true
+      },
+      "hashes": {
+        "old": "fc4140ceae3c1fc621ccfde2afbff81438ad1341d7649ad8e32bbaf9b244ef3d",
+        "new": "45558b716fabe1d03074654c79adbc97e317662fd12161466e3fff1d44dbca46",
+        "reference": "c83ef5fac4ca2e52deec28fef3a6ff9a1085b83a2d35caa2e87575f238502d36"
+      }
+    },
+    {
+      "id": "day-market",
+      "label": "水果摊",
+      "group": "午后街区",
+      "frame": 690,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 690,
+        "vg": 2091744,
+        "ordinary": 2616487,
+        "vt": 5733,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 25,
+        "history": true
+      },
+      "hashes": {
+        "old": "f9cb0b7afc161023ac8e808367280dd3737bcdd5134c3052da2f9c346a9bed91",
+        "new": "802965847799ae4eaafb7b66af87a6acefdfc2c4766078351cdf9a504714c425",
+        "reference": "95c3109e886ac51c6c6ca56a6984a66662ffb1f6cc11fac9538b0ede138f499a"
+      }
+    },
+    {
+      "id": "day-coffee",
+      "label": "Redbird 咖啡吧",
+      "group": "午后街区",
+      "frame": 828,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 825,
+        "vg": 2071216,
+        "ordinary": 1359324,
+        "vt": 4320,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 13,
+        "history": true
+      },
+      "hashes": {
+        "old": "a6224aa130efe4b1ebc0728098a2a878576bf145cf1dfc9b47ab415c75292053",
+        "new": "183226cc45ffc3e4ba1e60229e0b539108e764a722abfe9d0f0728592d2c7387",
+        "reference": "52b4eeed92f020f7df925acbc3657ed15d5f698ca67cd425758fbe17c981dc69"
+      }
+    },
+    {
+      "id": "day-tables",
+      "label": "靠窗的卡座",
+      "group": "午后街区",
+      "frame": 966,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 960,
+        "vg": 5109862,
+        "ordinary": 3104279,
+        "vt": 4569,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 1,
+        "local": 38,
+        "history": true
+      },
+      "hashes": {
+        "old": "dc8486e3786ec7eddff324193403ff42b2cdd7f4f04d4371480cfdb3b260cf30",
+        "new": "a20f65bca752313d3649c05a7be67a33ddd807e23380302a6cd1e78fd70e8725",
+        "reference": "a3980bcb28692933fccd11d0066aeb39c31eee4be58d2b8684454b272a101d16"
+      }
+    },
+    {
+      "id": "day-lane",
+      "label": "后巷电线杆",
+      "group": "午后街区",
+      "frame": 1104,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1095,
+        "vg": 2207556,
+        "ordinary": 2993939,
+        "vt": 5041,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 218,
+        "local": 38,
+        "history": true
+      },
+      "hashes": {
+        "old": "4acad608a0be44f91ccfbf3292222737c045777c95bea99ea6c42bea8d648941",
+        "new": "61f94e93332ee30a7b7d9c8c9b138b87c70ed30fb620f00b81e17e11fcd9524e",
+        "reference": "f2f1327b2e532d690fdea674b67a3026d2e08b00e6a4ce8482102660eaaed261"
+      }
+    },
+    {
+      "id": "day-print",
+      "label": "印刷店街角",
+      "group": "午后街区",
+      "frame": 1242,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1230,
+        "vg": 764570,
+        "ordinary": 1627910,
+        "vt": 5586,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 16,
+        "history": true
+      },
+      "hashes": {
+        "old": "717ee1631576674b5863b22e8f5fdcbed562309d6ba04e4e541ba1e136305234",
+        "new": "19f5af11df73f2e186a0ba552de1cc64e54685731acab3e4c2b943d0223deeee",
+        "reference": "74025cae17e71ce9a4646cde95785d493390f7a808c5a6227d523eadf3bd0959"
+      }
+    },
+    {
+      "id": "day-road",
+      "label": "路面与车底",
+      "group": "午后街区",
+      "frame": 1380,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1380,
+        "vg": 1609450,
+        "ordinary": 2089041,
+        "vt": 10903,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 237,
+        "local": 30,
+        "history": true
+      },
+      "hashes": {
+        "old": "d0f7baf84125e77232022feec96021db8abb2f74130372063dcda5a32747ecbe",
+        "new": "38e3e70f82d301e47d9b045e971e0f36224703806a529dcd0c2714227c203290",
+        "reference": "e4839eb638f7668b86983fa6f9c795fdfce3d605ce2c69731ad3682e6e7b8f40"
+      }
+    },
+    {
+      "id": "day-garden",
+      "label": "山坡花园",
+      "group": "午后街区",
+      "frame": 1518,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1515,
+        "vg": 10244,
+        "ordinary": 1341709,
+        "vt": 1164,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 256,
+        "local": 7,
+        "history": true
+      },
+      "hashes": {
+        "old": "1e7d489f5ae82e1fcb838b84a493a5e7362297cb50e4a8c3583de2aa48e9e4b0",
+        "new": "c18b092d4a222282b3863b607d13a0152cf8b441001dacbfc6c10130d300713d",
+        "reference": "d11b01a3adf4de792753088ca9cfbf62eba332cb36ca6863432cf7bc99ec9eeb"
+      }
+    },
+    {
+      "id": "day-valley",
+      "label": "车站货栈",
+      "group": "午后街区",
+      "frame": 1656,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1650,
+        "vg": 0,
+        "ordinary": 682632,
+        "vt": 442,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 256,
+        "local": 5,
+        "history": true
+      },
+      "hashes": {
+        "old": "5192f0406977252e9e1ea80662a535884242eceaf806d4bd0f73a21876e2ff30",
+        "new": "4df87684c8211f5bf5033dec3b56bf4171337a0755fc70d5e6b144c01f1c6e8f",
+        "reference": "86a6ef36bfb21c2ff116f11f69a7869194134692aec805d5e21a909912408a80"
+      }
+    },
+    {
+      "id": "day-lobby",
+      "label": "Orpheum 售票厅",
+      "group": "午后街区",
+      "frame": 1794,
+      "preset": "afternoon",
+      "route": "8c624179cd374f499978bb90f163aeb0d99cbd8cac56b758b682a384232218af",
+      "sample": {
+        "frame": 1785,
+        "vg": 2496,
+        "ordinary": 781686,
+        "vt": 627,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 7,
+        "history": true
+      },
+      "hashes": {
+        "old": "63395b16041f57e2c08a3c7b2d40f29236f12126f4a2d4c238502c96d57d0353",
+        "new": "0b483854fedc9f81a076b921023f334c1eb0e6c50ecd4816c0f3f51944c4c453",
+        "reference": "584ab2546ce0974b2fb8b03c19bdd6973b3d9af1be0ead1f4f109e11e53cb575"
+      }
+    },
+    {
+      "id": "tour-block",
+      "label": "马路对面",
+      "group": "步行近看",
+      "frame": 126,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 126,
+        "vg": 2841424,
+        "ordinary": 3071821,
+        "vt": 4208,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 37,
+        "history": true
+      },
+      "hashes": {
+        "old": "0904b3ebed9457cc476f56967b37a2696872871750f7c53877758dcf23b6cf47",
+        "new": "f73d2464284e1cad4f953d0a01c9e19fc524c6db866eccca7be876b210cf3640",
+        "reference": "53d0eded325b74c2347a72ab799d956f50100909cd874b7801ef8f1d05bb302f"
+      }
+    },
+    {
+      "id": "tour-nose",
+      "label": "车头镀铬",
+      "group": "步行近看",
+      "frame": 252,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 252,
+        "vg": 1994152,
+        "ordinary": 2916003,
+        "vt": 6271,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 243,
+        "local": 34,
+        "history": true
+      },
+      "hashes": {
+        "old": "7c080d8092f89c538b0b7893f6b0778cf97af2da509e7c7047fb3ebfc18b6a84",
+        "new": "d6f1fbb43e7cb302327352c130acec901b25f5d1414600d27f7d4686d055448c",
+        "reference": "c221cb0f543eaf5c2059abc20e52b50d71e3bba0d4158377c641d8cce57a28fe"
+      }
+    },
+    {
+      "id": "tour-wheel",
+      "label": "轮毂与胎壁",
+      "group": "步行近看",
+      "frame": 378,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 378,
+        "vg": 1741504,
+        "ordinary": 1833239,
+        "vt": 7714,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 22,
+        "history": true
+      },
+      "hashes": {
+        "old": "95cc7ebf5a326261d6852218f58818d4c49617d4013a7d936fa1a83e30bcaf64",
+        "new": "0796b94e009e66a3c68ec8797b91d8a1101babe375c805c674a6f3287a9c0304",
+        "reference": "6faa4cb323a457319e743f4ee353b2f8362a7edf39ea8e6c9e211827af5e54ba"
+      }
+    },
+    {
+      "id": "tour-cabin",
+      "label": "驾驶室",
+      "group": "步行近看",
+      "frame": 504,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 504,
+        "vg": 1498076,
+        "ordinary": 1621195,
+        "vt": 9342,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 23,
+        "history": true
+      },
+      "hashes": {
+        "old": "67457b5c99b75ac3ed738fdbcbcbcbb8403ec7b31fc5819dd70dd8aa293ca426",
+        "new": "a30529c1f4c7623e21c98f98ddb056cdb18ba12fab0d55935f19bde21a91a22a",
+        "reference": "74eaaffb09d8a04a358fa7fad404a26c0e8c8bdf7a98ad681103e94b92e3a446"
+      }
+    },
+    {
+      "id": "tour-rear",
+      "label": "尾灯与腰线",
+      "group": "步行近看",
+      "frame": 630,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 630,
+        "vg": 1606352,
+        "ordinary": 2038836,
+        "vt": 11198,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 237,
+        "local": 22,
+        "history": true
+      },
+      "hashes": {
+        "old": "bd9ea0695761175cbd4ecd2f2aa17bb57fd0ee9ee8889ea80607674fd2e2985f",
+        "new": "216e1374027c8a638de71e3094b46ffd6d3b6d79135ec6f17f4ea341ee285674",
+        "reference": "cb76abc9c43cf662e8508a530dd99dd82137a0f4791e01ecf44f9975885e04e7"
+      }
+    },
+    {
+      "id": "tour-delivery",
+      "label": "红色皮卡",
+      "group": "步行近看",
+      "frame": 756,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 750,
+        "vg": 2268740,
+        "ordinary": 1034004,
+        "vt": 10669,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 256,
+        "local": 12,
+        "history": true
+      },
+      "hashes": {
+        "old": "5844bb366f718d90432c79927bf16ffce09833c23d9faee78228d908d5926944",
+        "new": "6fc75285eba459bde9d175d595f72f7d55ebb4268228e3a6cbfec35c2ceadd7f",
+        "reference": "293b096ca928d5d847943fc13d411c360252116b4c09df359b473198f1d064f6"
+      }
+    },
+    {
+      "id": "tour-fruit",
+      "label": "果摊价牌",
+      "group": "步行近看",
+      "frame": 882,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 870,
+        "vg": 1671038,
+        "ordinary": 1639653,
+        "vt": 3774,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 22,
+        "history": true
+      },
+      "hashes": {
+        "old": "59e5eb951e05391c5e892f5612692f68875af6d8e04be775a9d8f26e0d4fb46f",
+        "new": "a89aa57278d0c0cdae304dac7044334f65c06dccdd416e48b7687989e83064b6",
+        "reference": "3904bac4cc45cc5428938e2af9f4c88c012c6eda6186f1534966bd7a20f8de6a"
+      }
+    },
+    {
+      "id": "tour-pastry",
+      "label": "面包房",
+      "group": "步行近看",
+      "frame": 1008,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1005,
+        "vg": 870226,
+        "ordinary": 1851072,
+        "vt": 6096,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 247,
+        "local": 16,
+        "history": true
+      },
+      "hashes": {
+        "old": "dc08b7ef0ebcb43670f32e7284b6ac364385ba7c7112349aaaf29f4ec7b1d2fa",
+        "new": "7f3dacdc8bf30ab6af45c2fd400ffd7ccbbb6036960e34374afa01d6dff922e3",
+        "reference": "a2d4ae69996445dd2cd1569a7cc528bf61caa2815047862b8c3d2d8972eca411"
+      }
+    },
+    {
+      "id": "tour-steps",
+      "label": "店门与铺砖",
+      "group": "步行近看",
+      "frame": 1134,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1125,
+        "vg": 447742,
+        "ordinary": 1981523,
+        "vt": 6848,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 243,
+        "local": 21,
+        "history": true
+      },
+      "hashes": {
+        "old": "1c20a6c70a7a5a137374bdadc6ad6d604e4c234d045cc99ce82a2e9d60850715",
+        "new": "36aff5bb9c1fcdfb16833399fbc7eca107b02dc8b2545b8500d66ddf6a1a49f4",
+        "reference": "ab15416d890498834a147c087d8558afd477e1ac15d002f27a4b16a9cd665616"
+      }
+    },
+    {
+      "id": "tour-street",
+      "label": "沿街天际线",
+      "group": "步行近看",
+      "frame": 1260,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1260,
+        "vg": 1551290,
+        "ordinary": 2784619,
+        "vt": 8611,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 30,
+        "history": true
+      },
+      "hashes": {
+        "old": "cbd2bf52a5617e1537d60fe91215bf4e1a29cf8026f9904f1b7c72b6d3efb828",
+        "new": "c03b924e04738f0afa12a46aa13f5123799766df8441a1395ac359edf13f7841",
+        "reference": "1059ae10fcd9fbc3909a806e172b0fae1cb565ce956c1da93c5e66fd09bda4a6"
+      }
+    },
+    {
+      "id": "tour-eastshop",
+      "label": "市场门前",
+      "group": "步行近看",
+      "frame": 1386,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1380,
+        "vg": 1743912,
+        "ordinary": 2099013,
+        "vt": 9266,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 187,
+        "local": 24,
+        "history": true
+      },
+      "hashes": {
+        "old": "ed5c75b13887804ea865abc1ed4fe7c06ce6ce34b536856e72e6853ab65e90e6",
+        "new": "3b6f19a5be4e1c5b0b20d690826bacac0b6e4dbc220028c655477d16a6f3f2f1",
+        "reference": "9b4511836e8cf1564639790927f32e1e880221fcb5afbec95e085f7324501c11"
+      }
+    },
+    {
+      "id": "tour-entrance",
+      "label": "餐馆入口",
+      "group": "步行近看",
+      "frame": 1512,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1500,
+        "vg": 1797632,
+        "ordinary": 2221865,
+        "vt": 7116,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 29,
+        "history": true
+      },
+      "hashes": {
+        "old": "e883c31d28a5f6f3f0e7697240d7e2e047be4ab5450bead663c414d855d09913",
+        "new": "0018f87379589d4413b13854f183950ebeea3d80ab773c3920ad335d5d4eff0f",
+        "reference": "f14641f9d45fd512f0dc215b08eae396ef838f7d3bf5a7c66d74af78daec5bc8"
+      }
+    },
+    {
+      "id": "tour-diner",
+      "label": "Redbird 门面",
+      "group": "步行近看",
+      "frame": 1638,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1635,
+        "vg": 1595396,
+        "ordinary": 2667785,
+        "vt": 8963,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 23,
+        "history": true
+      },
+      "hashes": {
+        "old": "7942e279c55ca365567f585c522b8e20a794e45510b2dafcf790426a7c8e11c6",
+        "new": "5b149727f994c57dee26959b08e4693aa0db540105779fdc5ad4c6f4006e4d09",
+        "reference": "ba7f13929de523acbeb2fd5d1a228643e5deab08e94e53d4faccad29a63d307c"
+      }
+    },
+    {
+      "id": "tour-counter",
+      "label": "餐馆黑板",
+      "group": "步行近看",
+      "frame": 1764,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1755,
+        "vg": 1986050,
+        "ordinary": 1722240,
+        "vt": 5093,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 117,
+        "local": 16,
+        "history": true
+      },
+      "hashes": {
+        "old": "2e199c888afa80f411275e870ed7c2ef05ba79ddbf6cbcb7b1aab943a9ece926",
+        "new": "829000b56b7b06a71eb759353a05ead9e1496a454dd70de9944dcf4d8878b173",
+        "reference": "e1af1bad9281ee3419ad80d90e55ae013fcf9bece0b1c7bc4b8e25204dc1d360"
+      }
+    },
+    {
+      "id": "tour-close",
+      "label": "玻璃糖浆瓶",
+      "group": "步行近看",
+      "frame": 1890,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 1890,
+        "vg": 2311040,
+        "ordinary": 2178993,
+        "vt": 6120,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 254,
+        "local": 23,
+        "history": true
+      },
+      "hashes": {
+        "old": "a815a86ddb37ce0b9517c17ad04b762592649a943aeb2a34a3cc24b7fd668949",
+        "new": "0ad3dabedec8eb96c3882ce5c5b7d343e23f2fd0f56b48ba0f1c138c3b1fde7f",
+        "reference": "59030f7d1bc59d60b94915fc1c998fdbe71549d9cfe5daa4f6c7a3ac77aff2e1"
+      }
+    },
+    {
+      "id": "tour-breakfast",
+      "label": "早餐桌",
+      "group": "步行近看",
+      "frame": 2016,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 2010,
+        "vg": 4861792,
+        "ordinary": 2982525,
+        "vt": 6775,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 35,
+        "history": true
+      },
+      "hashes": {
+        "old": "a132b4af6574d2840e7c0330d8b99c829481c722719f44a0d7154c7163f94f30",
+        "new": "1afa03409e54799b52038010d717ae34f6f5d93941796b76ea9bd838c846a985",
+        "reference": "13610007957c3a5d5ae0fccf388348088f514061125dbd0096df9a9c521b4470"
+      }
+    },
+    {
+      "id": "tour-hilltop",
+      "label": "山顶住宅",
+      "group": "步行近看",
+      "frame": 2142,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 2130,
+        "vg": 3450052,
+        "ordinary": 3390082,
+        "vt": 8650,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 256,
+        "local": 46,
+        "history": true
+      },
+      "hashes": {
+        "old": "109e45205b177e6583f0747463ab1a01c3a13c1d76e52580874127824c435446",
+        "new": "f2866a6a7503df400ecbc26fecc1bc8bd59b74f29de4bc30105f8943dabef44d",
+        "reference": "135df0e8549d80aff51ada252a3e29eae4e3984af78a2c8f0b536ae7292c8fba"
+      }
+    },
+    {
+      "id": "tour-main",
+      "label": "向西看主街",
+      "group": "步行近看",
+      "frame": 2268,
+      "preset": "afternoon",
+      "route": "75445334bc69120d1d73229307aa3329b840617559bafbb2551c516ac852a65d",
+      "sample": {
+        "frame": 2265,
+        "vg": 1521926,
+        "ordinary": 1816394,
+        "vt": 7815,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 251,
+        "local": 21,
+        "history": true
+      },
+      "hashes": {
+        "old": "88b27f1d266e0f207e19e001fdcc1bd92a4f8a6a19c777f31140cda6abbdf7cf",
+        "new": "32b03ded5986ef068ba8dc5d52d07f3aa6cb917eb1f98a20346cd4ef1c1030b4",
+        "reference": "5c459a57baabda6e2d634681ebba90af607df69f9373d5b6cd5f29384b8f0f5c"
+      }
+    },
+    {
+      "id": "dusk-arrival",
+      "label": "从影院望向主街",
+      "group": "蓝调时刻",
+      "frame": 148,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 148,
+        "vg": 1974706,
+        "ordinary": 2930051,
+        "vt": 4355,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 252,
+        "local": 33,
+        "history": true
+      },
+      "hashes": {
+        "old": "610b67a332c9d6e1fb5c3aee2bb547d55d38dbc50c23ec2ba23db3d4d07a673b",
+        "new": "c25e2014b6e152af08b6e71c71e1e8c5c32883ed7ce70d0b78cfd80ee8a5ac92",
+        "reference": "7ac353ae52e10d2829f3d8091237bae9d86b2bb17f90d48f672b05307160de9d"
+      }
+    },
+    {
+      "id": "dusk-parked",
+      "label": "绿车与面包店",
+      "group": "蓝调时刻",
+      "frame": 296,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 296,
+        "vg": 2214806,
+        "ordinary": 2937593,
+        "vt": 7480,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 234,
+        "local": 34,
+        "history": true
+      },
+      "hashes": {
+        "old": "0c82d2f6db74564e01f3c4a3921adaa03e19d11ae6303d0e28a835f00e6512a3",
+        "new": "067f69743b55bd5042b5cf559371292f2f125d94ffea59c869c8c4272566b35d",
+        "reference": "52bded4e64e44b5970ce981fbc1f47f2c2577db1e498312e69749892e2a8cd27"
+      }
+    },
+    {
+      "id": "dusk-square",
+      "label": "Marigold 门前",
+      "group": "蓝调时刻",
+      "frame": 444,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 444,
+        "vg": 1881702,
+        "ordinary": 2929219,
+        "vt": 8192,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 212,
+        "local": 34,
+        "history": true
+      },
+      "hashes": {
+        "old": "e266f5f90ad203049ee8b367800bbcb16954abd29b25e96010ba35c869a38fdb",
+        "new": "a3655ee29a513388b649b4b1bbbb99df106894651c56e5108551f84d86672bbe",
+        "reference": "ca5277ddcae7d7c6353d93c200f30822233cc1d348500ff74a1289baa38d3ebe"
+      }
+    },
+    {
+      "id": "dusk-window",
+      "label": "玻璃糕点柜",
+      "group": "蓝调时刻",
+      "frame": 592,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 592,
+        "vg": 2289434,
+        "ordinary": 1463796,
+        "vt": 3459,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 14,
+        "history": true
+      },
+      "hashes": {
+        "old": "9d235df6c3a9a124c7341590d1c1a84bb122b4a192509a83cb79e5ba19de7e3e",
+        "new": "35cd47f2704125b230db8ab728b518d0526f7079670f88a70892381beeda5210",
+        "reference": "2ab8579bc2d4563c06a729411c3c6a2cb824281cb7de464c107700cd5e2acb24"
+      }
+    },
+    {
+      "id": "dusk-coffee",
+      "label": "Redbird 咖啡吧",
+      "group": "蓝调时刻",
+      "frame": 740,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 735,
+        "vg": 2071216,
+        "ordinary": 1359324,
+        "vt": 3522,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 13,
+        "history": true
+      },
+      "hashes": {
+        "old": "7c22e69ae5385e166f5b6ea4535874d87b14e30aa347fcca8306f6c17d048747",
+        "new": "563c14c8165f285b3409778da173ab443c5c83e785801949a37204a9cf945301",
+        "reference": "2958ec179a2eb02934ff5bcbfd75b7caa9a729c839aea34dc7d0a53d09aa4ebd"
+      }
+    },
+    {
+      "id": "dusk-counter",
+      "label": "餐馆黑板",
+      "group": "蓝调时刻",
+      "frame": 888,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 885,
+        "vg": 1986050,
+        "ordinary": 1722240,
+        "vt": 3337,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 247,
+        "local": 16,
+        "history": true
+      },
+      "hashes": {
+        "old": "388a015a119b9c08e266d0d856933855e6a5f334bad0144b822bd73b84b03c6f",
+        "new": "08044957a921f574b8c9fd8053e2191708d921922677a5949dff4982f0c6b633",
+        "reference": "c5c1ecd4c265060d0e7ec13b7c4fe214a4b9786881b2e64e5b72dc28d837be67"
+      }
+    },
+    {
+      "id": "dusk-tables",
+      "label": "靠窗的卡座",
+      "group": "蓝调时刻",
+      "frame": 1036,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1035,
+        "vg": 5109862,
+        "ordinary": 3104279,
+        "vt": 3814,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 241,
+        "local": 38,
+        "history": true
+      },
+      "hashes": {
+        "old": "8095e7ca9fcb2f4557942a9409b9da05d50ec1a5e1a3a17c856a7f1b1922367c",
+        "new": "f98b869963b1eae77ecc43671f2c040ac98c81616873331bc010ff0d576f2a89",
+        "reference": "2ecf4acd00d75e10fa971e953edfe54c86f757641f1eacaeb9140e70af7e5c5b"
+      }
+    },
+    {
+      "id": "dusk-print",
+      "label": "印刷店街角",
+      "group": "蓝调时刻",
+      "frame": 1184,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1170,
+        "vg": 764570,
+        "ordinary": 1627910,
+        "vt": 5216,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 244,
+        "local": 16,
+        "history": true
+      },
+      "hashes": {
+        "old": "6eacfb3b7f3469126bd8fd27f564b3ee7c1db2cf1914a7f4b134fe51d150b69c",
+        "new": "bd44a62ba1d3d325e7742374edefc9551b9c40d9ffcb0897998a56e02dd149b9",
+        "reference": "6c63346a9318af76ca8b8d71b90450ddb5b80b9ece5e3aebde86b0c5cb1c67fd"
+      }
+    },
+    {
+      "id": "dusk-market",
+      "label": "水果摊",
+      "group": "蓝调时刻",
+      "frame": 1332,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1320,
+        "vg": 2091744,
+        "ordinary": 2616487,
+        "vt": 5672,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 25,
+        "history": true
+      },
+      "hashes": {
+        "old": "22dcff5a707bb258d6656773bb24da512ed970282a8625d37ff1a2c0f6219d74",
+        "new": "6b196769a06253a7318de75bcb7fd23538dcf2a7b630fb06a9e74106ebd07506",
+        "reference": "4bb1b2bac0d19bf2496f852e201ccc40d7d557f64e83da9198547804495a1aad"
+      }
+    },
+    {
+      "id": "dusk-valley",
+      "label": "车站货栈",
+      "group": "蓝调时刻",
+      "frame": 1480,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1470,
+        "vg": 0,
+        "ordinary": 682632,
+        "vt": 2342,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 5,
+        "history": true
+      },
+      "hashes": {
+        "old": "a7b64c6e5e332d61b74acc0d57bb53dee7b298dedb6ce751d395a8dab1886f48",
+        "new": "79bfe3c33e65712c5e36c7384960767c7b3f9481e3f1aa7d5c0ab70ecc9252d6",
+        "reference": "0ad0f7f2ae90077e019e6f6eb5706f664760e7fa76fbe39db0e2df3fb1fd62ab"
+      }
+    },
+    {
+      "id": "dusk-garden",
+      "label": "山坡花园",
+      "group": "蓝调时刻",
+      "frame": 1628,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1620,
+        "vg": 10244,
+        "ordinary": 1341709,
+        "vt": 1164,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 256,
+        "local": 7,
+        "history": true
+      },
+      "hashes": {
+        "old": "2d30199e29f9c1e3f89b628ee1742a0b225e2c749a8290a2e4bb32484878febe",
+        "new": "e0cff16a322d06ab0bdaaa9833eec2a343bf479dd0fc1d5438c8ec1d9ece8561",
+        "reference": "ab60e51ef7c02debad049aa539b7cce6837334bf592f6c37baae081e93ea380c"
+      }
+    },
+    {
+      "id": "dusk-lobby",
+      "label": "Orpheum 售票厅",
+      "group": "蓝调时刻",
+      "frame": 1776,
+      "preset": "blue-hour",
+      "route": "d4b16c1cb266e9fa3cd4cead2ef4c38be1d587538636fe09a032b61c30d7cded",
+      "sample": {
+        "frame": 1770,
+        "vg": 2496,
+        "ordinary": 781686,
+        "vt": 303,
+        "miss": 0,
+        "fallback": 0,
+        "vsm": 250,
+        "local": 7,
+        "history": true
+      },
+      "hashes": {
+        "old": "564d74b07feaaaefe97a50c666cca159ef610966b3068e132ada0c837cbad8dc",
+        "new": "b845dac07b9c2411923d754ea1e41930300e68d529d5aa47527fdbb6c37ad1f5",
+        "reference": "2ac401574b64bf9f3ba43447156f82af0bf8d8e1317ee66b7390121f50b14c48"
+      }
+    }
+  ],
+  "comparison": "39ef5966f1c64fd84c26d9e7518df13c5bdeb8cb9cc5cb5c038e89b442ccba25",
+  "switches": {
+    "ALL": {
+      "settingsDifference": {},
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "ff9fcd8b89f1af20044b7c1b0298ba8e3d559b28ccdb7a61d789d4ea181f8660"
+        },
+        "parked": {
+          "sha256": "69c6528983c769bc6d629c36ff4b3f1f2f9c15118e43076081c6b176112aaaec"
+        },
+        "arrival": {
+          "sha256": "b1616c1454c3d6ac770b153bd92d4011c815ffd7b8bf849c0a5f43a11aff645e"
+        }
+      }
+    },
+    "Shadow": {
+      "settingsDifference": {
+        "LocalShadowResolution": 0
+      },
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "b1a8ec72a937163012617921a0667f5f5b4a8fc22d929362d4487590bfc06dab",
+          "changedOver8": 0.10321566358024692,
+          "averageChannelDelta": 2.671785300925926,
+          "p99": 40.0
+        },
+        "parked": {
+          "sha256": "f02ef09e1135b0da462408f9ed9a26d94a9308c2ec52c2effd5ccd50423850f7",
+          "changedOver8": 0.026584201388888888,
+          "averageChannelDelta": 0.5971981095679012,
+          "p99": 13.0
+        },
+        "arrival": {
+          "sha256": "0c041c5c752faa8d49000dc424548b78781a3f9f066a24fb8e8c533151d27b76",
+          "changedOver8": 0.026121238425925924,
+          "averageChannelDelta": 0.6002062435699589,
+          "p99": 11.0
+        }
+      }
+    },
+    "SSR": {
+      "settingsDifference": {
+        "ScreenReflections": false
+      },
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "84527578795c97416a770b008d5a4ac451ef46d68d9f44ef4f30d92b4b67464a",
+          "changedOver8": 0.03335551697530864,
+          "averageChannelDelta": 0.971735307355967,
+          "p99": 14.0
+        },
+        "parked": {
+          "sha256": "ad934acafcc9b659ebc1aca168c6ff2d191315e091ba821631918a99def31f82",
+          "changedOver8": 0.03147617669753086,
+          "averageChannelDelta": 0.5939671746399177,
+          "p99": 13.0
+        },
+        "arrival": {
+          "sha256": "7b0b12567bcec9cdf8a8b64dbcbaafe406ca941231475e939b8f9c5807dc31fd",
+          "changedOver8": 0.007884837962962963,
+          "averageChannelDelta": 0.15868473508230452,
+          "p99": 5.0
+        }
+      }
+    },
+    "AA": {
+      "settingsDifference": {
+        "TemporalAA": false
+      },
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "746617f2ce5fb66e2d35f3b6a022187ffd20a2a8f453911e6ad7e637d3ce004e",
+          "changedOver8": 0.03963927469135802,
+          "averageChannelDelta": 1.3225176826131688,
+          "p99": 17.0
+        },
+        "parked": {
+          "sha256": "64f760de555e50b0838bc2064091d6ce91859676ca563a313ae22ee411eb8a88",
+          "changedOver8": 0.07702064043209876,
+          "averageChannelDelta": 2.1857691936728396,
+          "p99": 28.0
+        },
+        "arrival": {
+          "sha256": "0c4374c23d2552f7b301927797fa835a2d2a92364205236dceb1a97b6bb12000",
+          "changedOver8": 0.08137152777777777,
+          "averageChannelDelta": 2.17615435313786,
+          "p99": 30.0
+        }
+      }
+    },
+    "GI": {
+      "settingsDifference": {
+        "DiffuseGI": false
+      },
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "2e5fd530357b6ee26b023e6fd3c0b7011086faad6e529fc408e7a29b45ebb02f",
+          "changedOver8": 0.4722140239197531,
+          "averageChannelDelta": 8.058983731995884,
+          "p99": 37.0
+        },
+        "parked": {
+          "sha256": "ed46e82d2879d0b0d3386ae07ddc56515fe83130d9918a7e923fe163fad4ec17",
+          "changedOver8": 0.06475742669753086,
+          "averageChannelDelta": 1.5517134452160495,
+          "p99": 15.0
+        },
+        "arrival": {
+          "sha256": "bddad65413fecbf164ec11c856117b715ffa0fa0c8b08aec469daf5028569a25",
+          "changedOver8": 0.14048225308641976,
+          "averageChannelDelta": 2.226889146090535,
+          "p99": 19.0
+        }
+      }
+    },
+    "OFF": {
+      "settingsDifference": {
+        "TemporalAA": false,
+        "ScreenReflections": false,
+        "LocalShadowResolution": 0
+      },
+      "route": "370c3d44229178b4d90e29cb6bcfd7f60ca06faaca4f0da98afbdfd6e7b83e03",
+      "samples": 420,
+      "images": {
+        "coffee": {
+          "sha256": "8a8539a3480476d9287a4c275204c9ae647f62162c260140680ccde8fc46e281",
+          "changedOver8": 0.16679880401234567,
+          "averageChannelDelta": 4.324509548611111,
+          "p99": 48.0
+        },
+        "parked": {
+          "sha256": "534d05ddad0d852446a35c2c5269e1f8e5eea1a230cfa6363874154d20017ed7",
+          "changedOver8": 0.123828125,
+          "averageChannelDelta": 2.971182806069959,
+          "p99": 33.0
+        },
+        "arrival": {
+          "sha256": "e23c63adff950e236a134b13e19ac5b7afe07ad5ce2f1cfaca69abbbf278c191",
+          "changedOver8": 0.10688946759259259,
+          "averageChannelDelta": 2.623126929012346,
+          "p99": 33.0
+        }
+      }
+    }
+  },
+  "gallery": "8017d10ba130dfc6f8b38fe4fd189fc4cd08f897b6d47c2c1a2de8767f5ebc29",
+  "temporal": {
+    "bank/lit": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.002197802197802198,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.002197802197802198,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.00065359477124183,
+          "ceramicEdge": 0.0032967032967032967,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "bank/shadow": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "foyer-lights/lit": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 8.655011251514627e-06,
+          "lobbyWall": 0.004178571428571428
+        },
+        "return": {
+          "foyerFloor": 0.005132421672148174,
+          "lobbyWall": 0.0037142857142857142
+        }
+      },
+      "active": 48,
+      "direct": 48,
+      "gi": 48,
+      "invalidated": 0
+    },
+    "foyer-lights/gi": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 8.655011251514627e-06,
+          "lobbyWall": 0.00025
+        },
+        "return": {
+          "foyerFloor": 0.0,
+          "lobbyWall": 0.00025
+        }
+      },
+      "active": 48,
+      "direct": 48,
+      "gi": 48,
+      "invalidated": 0
+    }
+  },
+  "displayCadence": {
+    "status": "NOT_MEASURED",
+    "reason": "Windows session locked, no S_OK Present intervals",
+    "accepted": 0
+  },
+  "backgroundCadence": {
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "packages": {
+      "new": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+      "previous": "acf242a7b3e902feb47a70d553395573be21934bf8bd6ed99c7efe48c6784856"
+    },
+    "metric": "CPU time between returns from D3D12 Present in hidden windows, including occlusion; not display FPS",
+    "cases": {
+      "1920x1080": {
+        "previous": {
+          "steady": {
+            "intervals": 1440,
+            "meanFps": 70.64137873408305,
+            "onePercentLowFps": 26.80712647798858,
+            "p50Ms": 14.0379,
+            "p95Ms": 20.03195,
+            "p99Ms": 24.727863999999975,
+            "maxMs": 57.907,
+            "over33_33ms": 10,
+            "over50ms": 2,
+            "over100ms": 0
+          },
+          "runs": [
+            {
+              "timing": "89382ee7a4fa5ddb9deb186b8dab9e9d12ea288bdc094ea1202d9f77ede6c89c",
+              "cpu": "9395407f19ce7914c87ea5a634685818ee049734dcc42670e1c9cf534cccc34b",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 16453.5443,
+              "gpu": {
+                "maxMs": 11.786976,
+                "p50Ms": 8.700000000000001,
+                "p95Ms": 10.55,
+                "p99Ms": 11.350000000000001,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 66.8235200302666,
+                "onePercentLowFps": 25.604968592945525,
+                "p50Ms": 14.8609,
+                "p95Ms": 20.854564999999997,
+                "p99Ms": 24.493910999999947,
+                "maxMs": 57.907,
+                "over33_33ms": 4,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            },
+            {
+              "timing": "2e12b80eaa35441932ef8b28f7311f25f7770f6b9bef4eda03d78410ac6f0b4c",
+              "cpu": "7d8a690d78c4cc5d9e2bde6ebe78aec177d5ab9a8568e1fd0902f506e0879fab",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 15596.9774,
+              "gpu": {
+                "maxMs": 11.501631999999999,
+                "p50Ms": 8.85,
+                "p95Ms": 10.600000000000001,
+                "p99Ms": 11.3,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 75.00335054029992,
+                "onePercentLowFps": 28.965340652681814,
+                "p50Ms": 13.27975,
+                "p95Ms": 19.179249999999996,
+                "p99Ms": 24.318554999999993,
+                "maxMs": 47.107099999999996,
+                "over33_33ms": 3,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            },
+            {
+              "timing": "3969881993767e0820706fa37b96c5d7c571d9b69169ae4cd5721d102448a01f",
+              "cpu": "e8de855e7807500d01f8859c18ea0ef8cae8ff0349a4afd5066570dc32dec4e2",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 15674.6908,
+              "gpu": {
+                "maxMs": 11.499711999999999,
+                "p50Ms": 8.8,
+                "p95Ms": 10.4,
+                "p99Ms": 11.200000000000001,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 70.56914634003267,
+                "onePercentLowFps": 26.123902534854512,
+                "p50Ms": 14.207699999999999,
+                "p95Ms": 19.670435,
+                "p99Ms": 25.731519999999914,
+                "maxMs": 52.9039,
+                "over33_33ms": 3,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            }
+          ]
+        },
+        "new": {
+          "steady": {
+            "intervals": 1440,
+            "meanFps": 52.276897774457744,
+            "onePercentLowFps": 22.327375893281097,
+            "p50Ms": 18.93075,
+            "p95Ms": 26.21174,
+            "p99Ms": 32.57752799999998,
+            "maxMs": 62.0721,
+            "over33_33ms": 14,
+            "over50ms": 4,
+            "over100ms": 0
+          },
+          "runs": [
+            {
+              "timing": "1039be4a673a04dbb87ea127072e5e26efc4d0e288976027d818cf478c82feff",
+              "cpu": "006a281e3de93a6768d66ebcf034c1974ba2ddc5f20e3c660cc1d76f5175fa7f",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 28441.0824,
+              "gpu": {
+                "maxMs": 15.536192,
+                "p50Ms": 11.950000000000001,
+                "p95Ms": 14.55,
+                "p99Ms": 15.100000000000001,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 52.639331127811154,
+                "onePercentLowFps": 22.990936972645382,
+                "p50Ms": 18.83845,
+                "p95Ms": 26.06823999999999,
+                "p99Ms": 30.49649799999995,
+                "maxMs": 60.8945,
+                "over33_33ms": 4,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            },
+            {
+              "timing": "bab72a286e600ff613f3bbb959b40f77529b5914b9b8caca978fbe9910ba857f",
+              "cpu": "c22fd2e3af218252fecda0079dab9458183433a78bd43fda10b7c97e492d349a",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 26150.6941,
+              "gpu": {
+                "maxMs": 20.025216,
+                "p50Ms": 11.950000000000001,
+                "p95Ms": 14.65,
+                "p99Ms": 15.600000000000001,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 52.38370751452141,
+                "onePercentLowFps": 21.94986825689072,
+                "p50Ms": 18.889400000000002,
+                "p95Ms": 26.178309999999996,
+                "p99Ms": 30.969613999999986,
+                "maxMs": 62.0721,
+                "over33_33ms": 4,
+                "over50ms": 2,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            },
+            {
+              "timing": "8972bf7c2022e2e5cd700b52ce2e4a5df132da3f1cf244da62a89af041ba0a4f",
+              "cpu": "d91419d9285b9a0887d9a4222c2e8c411ac5558430605abd24541c41fea49737",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 25295.3579,
+              "gpu": {
+                "maxMs": 20.973152,
+                "p50Ms": 11.9,
+                "p95Ms": 14.65,
+                "p99Ms": 15.3,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 51.81449448089816,
+                "onePercentLowFps": 22.275554850657997,
+                "p50Ms": 19.1157,
+                "p95Ms": 26.229995,
+                "p99Ms": 33.72895099999997,
+                "maxMs": 60.982800000000005,
+                "over33_33ms": 6,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            }
+          ]
+        }
+      },
+      "3840x2126": {
+        "previous": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 49.4582181918537,
+            "onePercentLowFps": 21.41433089852391,
+            "p50Ms": 20.8188,
+            "p95Ms": 27.567265,
+            "p99Ms": 32.75843899999991,
+            "maxMs": 65.791,
+            "over33_33ms": 5,
+            "over50ms": 1,
+            "over100ms": 0
+          },
+          "runs": [
+            {
+              "timing": "30b67e2f41c79face50279530e717b446fe07fb3bc13b1daacddd351bece661d",
+              "cpu": "e3dab775a89a8b637c3293dc1ba46e2dcdf43968460a33834ea68d918aa46885",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 16118.4108,
+              "gpu": {
+                "maxMs": 27.002495999999997,
+                "p50Ms": 19.450000000000003,
+                "p95Ms": 24.200000000000003,
+                "p99Ms": 26.150000000000002,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 49.4582181918537,
+                "onePercentLowFps": 21.41433089852391,
+                "p50Ms": 20.8188,
+                "p95Ms": 27.567265,
+                "p99Ms": 32.75843899999991,
+                "maxMs": 65.791,
+                "over33_33ms": 5,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            }
+          ]
+        },
+        "new": {
+          "steady": {
+            "intervals": 480,
+            "meanFps": 38.96439457976048,
+            "onePercentLowFps": 16.92687218823494,
+            "p50Ms": 26.5094,
+            "p95Ms": 34.72893999999999,
+            "p99Ms": 41.06240099999999,
+            "maxMs": 75.0333,
+            "over33_33ms": 51,
+            "over50ms": 3,
+            "over100ms": 0
+          },
+          "runs": [
+            {
+              "timing": "f5b1883292414f0afec4a25d4fa287687c45833c881e33ab6878d3d530eec2ef",
+              "cpu": "48fae1fbe6948dafebc260d81218fe60a553d5066694302ee665385fa7bfd167",
+              "adapter": "NVIDIA GeForce RTX 5070",
+              "startupMs": 26363.3326,
+              "gpu": {
+                "maxMs": 34.479487999999996,
+                "p50Ms": 24.150000000000002,
+                "p95Ms": 29.85,
+                "p99Ms": 31.25,
+                "samples": 480
+              },
+              "steady": {
+                "intervals": 480,
+                "meanFps": 38.96439457976048,
+                "onePercentLowFps": 16.92687218823494,
+                "p50Ms": 26.5094,
+                "p95Ms": 34.72893999999999,
+                "p99Ms": 41.06240099999999,
+                "maxMs": 75.0333,
+                "over33_33ms": 51,
+                "over50ms": 3,
+                "over100ms": 0
+              },
+              "accepted": 0,
+              "sessionAtEnd": "locked"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "profile": {
+    "previous": {
+      "gpuFrame": {
+        "maxMs": 27.427968,
+        "p50Ms": 19.5,
+        "p95Ms": 24.450000000000003,
+        "p99Ms": 26.200000000000003,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.014688,
+          "p50Ms": 0.014688,
+          "p95Ms": 0.014688,
+          "p99Ms": 0.014688,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 3.920992,
+          "p50Ms": 2.7,
+          "p95Ms": 3.4000000000000004,
+          "p99Ms": 3.6500000000000004,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.194464,
+          "p50Ms": 0.05,
+          "p95Ms": 0.1,
+          "p99Ms": 0.1,
+          "samples": 480
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.00448,
+          "p50Ms": 0.00448,
+          "p95Ms": 0.00448,
+          "p99Ms": 0.00448,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 0.732096,
+          "p50Ms": 0.55,
+          "p95Ms": 0.55,
+          "p99Ms": 0.732096,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.16588799999999998,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 1.6496,
+          "p50Ms": 0.7000000000000001,
+          "p95Ms": 1.1500000000000001,
+          "p99Ms": 1.35,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 0.815456,
+          "p50Ms": 0.6000000000000001,
+          "p95Ms": 0.7000000000000001,
+          "p99Ms": 0.8,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 20.329856,
+          "p50Ms": 13.200000000000001,
+          "p95Ms": 17.6,
+          "p99Ms": 19.450000000000003,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.14790399999999998,
+          "p50Ms": 0.14790399999999998,
+          "p95Ms": 0.14790399999999998,
+          "p99Ms": 0.14790399999999998,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 1.276832,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.8500000000000001,
+          "p99Ms": 1.1500000000000001,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 0.541696,
+          "p50Ms": 0.35000000000000003,
+          "p95Ms": 0.4,
+          "p99Ms": 0.45,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.263808,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.25,
+          "p99Ms": 0.25,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.017952,
+          "p50Ms": 0.017952,
+          "p95Ms": 0.017952,
+          "p99Ms": 0.017952,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.015583999999999999,
+          "p50Ms": 0.015583999999999999,
+          "p95Ms": 0.015583999999999999,
+          "p99Ms": 0.015583999999999999,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.192352,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 1.2110079999999999,
+          "p50Ms": 0.4,
+          "p95Ms": 0.7000000000000001,
+          "p99Ms": 0.8500000000000001,
+          "samples": 342
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 0.6880959999999999,
+          "p50Ms": 0.4,
+          "p95Ms": 0.55,
+          "p99Ms": 0.65,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.01952,
+          "p50Ms": 0.01952,
+          "p95Ms": 0.01952,
+          "p99Ms": 0.01952,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.011776,
+          "p50Ms": 0.011776,
+          "p95Ms": 0.011776,
+          "p99Ms": 0.011776,
+          "samples": 328
+        }
+      },
+      "source": "696103b3f2c8d35f148e0f8e46baa04c38a7c0f55a97326098b74990c6aebcd6",
+      "renderFeatures": {
+        "traceSHA256": "696103b3f2c8d35f148e0f8e46baa04c38a7c0f55a97326098b74990c6aebcd6",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 600,
+        "activeLights": [
+          42
+        ],
+        "feedbackSamples": 598,
+        "peakSelectedVGTriangles": 7918564,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 21602,
+        "peakReusedShadowPages": 250,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1364,
+        "poseUpdateSamples": 599,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0
+      },
+      "steady": {
+        "intervals": 480,
+        "meanFps": 49.96125868689676,
+        "onePercentLowFps": 21.410837138039092,
+        "p50Ms": 20.811100000000003,
+        "p95Ms": 27.08168,
+        "p99Ms": 33.584571999999994,
+        "maxMs": 71.0325,
+        "over33_33ms": 6,
+        "over50ms": 1,
+        "over100ms": 0
+      }
+    },
+    "new": {
+      "gpuFrame": {
+        "maxMs": 32.498432,
+        "p50Ms": 24.55,
+        "p95Ms": 30.200000000000003,
+        "p99Ms": 31.35,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.017887999999999998,
+          "p50Ms": 0.017887999999999998,
+          "p95Ms": 0.017887999999999998,
+          "p99Ms": 0.017887999999999998,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 3.844896,
+          "p50Ms": 2.95,
+          "p95Ms": 3.5500000000000003,
+          "p99Ms": 3.75,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.195712,
+          "p50Ms": 0.05,
+          "p95Ms": 0.1,
+          "p99Ms": 0.1,
+          "samples": 480
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.00464,
+          "p50Ms": 0.00464,
+          "p95Ms": 0.00464,
+          "p99Ms": 0.00464,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 1.027648,
+          "p50Ms": 0.7000000000000001,
+          "p95Ms": 0.75,
+          "p99Ms": 0.9,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.176608,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "LocalShadow.RenderFaces": {
+          "maxMs": 2.0436479999999997,
+          "p50Ms": 0.25,
+          "p95Ms": 0.65,
+          "p99Ms": 1.1500000000000001,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 1.65488,
+          "p50Ms": 0.8,
+          "p95Ms": 1.35,
+          "p99Ms": 1.5,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 0.94624,
+          "p50Ms": 0.6000000000000001,
+          "p95Ms": 0.7000000000000001,
+          "p99Ms": 0.8,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 23.6512,
+          "p50Ms": 16.650000000000002,
+          "p95Ms": 21.55,
+          "p99Ms": 22.75,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.14288,
+          "p50Ms": 0.14288,
+          "p95Ms": 0.14288,
+          "p99Ms": 0.14288,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 2.024672,
+          "p50Ms": 0.25,
+          "p95Ms": 1.35,
+          "p99Ms": 1.7000000000000002,
+          "samples": 476
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 0.346592,
+          "p50Ms": 0.2,
+          "p95Ms": 0.2,
+          "p99Ms": 0.2,
+          "samples": 480
+        },
+        "Temporal.Resolve": {
+          "maxMs": 0.461472,
+          "p50Ms": 0.30000000000000004,
+          "p95Ms": 0.30000000000000004,
+          "p99Ms": 0.45,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.4104,
+          "p50Ms": 0.2,
+          "p95Ms": 0.25,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.020256,
+          "p50Ms": 0.020256,
+          "p95Ms": 0.020256,
+          "p99Ms": 0.020256,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.014943999999999999,
+          "p50Ms": 0.014943999999999999,
+          "p95Ms": 0.014943999999999999,
+          "p99Ms": 0.014943999999999999,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.242272,
+          "p50Ms": 0.1,
+          "p95Ms": 0.1,
+          "p99Ms": 0.242272,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 1.288608,
+          "p50Ms": 0.5,
+          "p95Ms": 0.65,
+          "p99Ms": 0.75,
+          "samples": 382
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 1.059712,
+          "p50Ms": 0.65,
+          "p95Ms": 0.8500000000000001,
+          "p99Ms": 0.9,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.184,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.1,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.01392,
+          "p50Ms": 0.01392,
+          "p95Ms": 0.01392,
+          "p99Ms": 0.01392,
+          "samples": 375
+        }
+      },
+      "source": "d363e3faa7ce0785c3d1e51765c44cf741f4c90ad10073091089407d96cc2b68",
+      "renderFeatures": {
+        "traceSHA256": "d363e3faa7ce0785c3d1e51765c44cf741f4c90ad10073091089407d96cc2b68",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 600,
+        "activeLights": [
+          48
+        ],
+        "feedbackSamples": 598,
+        "peakSelectedVGTriangles": 8549692,
+        "peakResidentVGPages": 24576,
+        "peakResidentVTPages": 24576,
+        "peakReusedShadowPages": 244,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 1160,
+        "poseUpdateSamples": 599,
+        "peakPoseUploadBytes": 2845120,
+        "peakMovingTraceTriangles": 190222,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0
+      },
+      "steady": {
+        "intervals": 480,
+        "meanFps": 39.93435225112065,
+        "onePercentLowFps": 19.079090461599513,
+        "p50Ms": 25.572499999999998,
+        "p95Ms": 34.438469999999995,
+        "p99Ms": 39.538676999999964,
+        "maxMs": 74.795,
+        "over33_33ms": 41,
+        "over50ms": 3,
+        "over100ms": 0
+      }
+    }
+  },
+  "guided": {
+    "afternoon": {
+      "route": "3823e245856d62916a2b4625427b11305f289958d952bb08f6912ebce48d0210",
+      "manifest": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+      "frames": 2700,
+      "stills": {
+        "62": "5b1510b79b920287643064176a5c8d91c42b039a9a6f64178fe020f545dedffd",
+        "155": "4a2540b1ccd12c1711c9c1838508b8d5f8d03d2544134576b23084e32bacef1c",
+        "280": "f2eb6e69da18ee2e6135ca71fd321b0c8769fc76c8d08bdf2fcfa71f98590d4a",
+        "362": "4aecff1546ea68cdb9a825beefff32207529336fc483a606c7e63283d4cfe522",
+        "455": "9102568118a653145ec794d324bd2f6ad538b6b2343e909b167a794a0abc9edc",
+        "580": "92dbf85b4305dfa8de040aa386bb94dc23d7945383a5dc8d452a0d580e6621fa",
+        "662": "afb998bee4825c7c3b4c9c2dea473c85503672c1ab77f4dea38b2c23216041b8",
+        "755": "534c8da90f393870845586fbbcaa99f53731f3cfe02ce005731dcd09ed805c65",
+        "880": "e941fc734f4b121db5dd9e2cd88dcae5ab6d2940af246a5b6159a7e1be3acd14",
+        "962": "ad587841d6ce0c07fabb2f4708a1d5e52334685629c689f94cd1440ef314aec8",
+        "1055": "51fda2dec2ed442bf528a01420ce709dcb681e8831bfe90050608589f5613c2f",
+        "1180": "477ca64387d64507e26a215fbf218b03492174edc4c9e3cfe137a8c1ab95beb4",
+        "1262": "57eef3d8fa481a28fbe03945e5a4bae91d57ea770a3f50474fe2dab85ea85945",
+        "1355": "445ae218aea8e5332f3c2d63dad1a2c8e0fe9b4ab3176e3c3c5e75c8fdb90b42",
+        "1480": "547b9577636354eea4a32403c6ed406db13f4cc8ca3358464a9b6fe6712a4695",
+        "1562": "4362f16dc63791253f13e8b10e76740f4451acb7395ba86c42ea4b6bc2ed67d5",
+        "1655": "9547bc672c36d76fbe2814839d3277b31cb7e15f039d5fe6071dc9d1ca1d5861",
+        "1780": "f68727485d1dfb1a28c7808a8f2b34b9f8ee81e4becfde28d1fbd92933daddfa",
+        "1862": "d90b5a1c27efe448df2a9743794494f33b0cb2c9f476d58f736880653340c2cf",
+        "1955": "e3b6eacd78f1b6e1a5941646cc0b2b4f86b602c71db563805b7d6bd4cb0fd3c0",
+        "2080": "4639646c51e783e5e7b324c5d1f8f11e663ee07c0442677daee9b989434fc79f",
+        "2162": "eed214533c2e852aefee5dea3a25f40e43b0e633ce6423f203ccf6bc14bcba65",
+        "2255": "389f1654408f49e9959e6849cd04aa0fb805ce97b9b344cfb57997f52a8bcd4c",
+        "2380": "ed4aa9e13bf852296aa0e8177d3c1d65d83ff075d9e231ca99f034bbed70f60b",
+        "2462": "cdf84f15628d055299c18152c6086b765b104617cae85ba8d6b8f90a114f8ee1",
+        "2555": "0867d7a44f36112995a0acbe3f3b4b3f117bc504482dcd6e80518bb1b661d3a3",
+        "2680": "79f342f5cc355b6127fa60359d8065747180f3c919ebf39277daffbde6e421f3"
+      }
+    },
+    "blue-hour": {
+      "route": "3823e245856d62916a2b4625427b11305f289958d952bb08f6912ebce48d0210",
+      "manifest": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+      "frames": 2700,
+      "stills": {
+        "62": "917a8e048d2acfdced3941988221bbc0db346b3f880cfdf6e1ef00817cb2602c",
+        "155": "128bb0a82306e316c4544485ad5afe08dc8b7d0e1b16dd16e8e7cab65fe5900a",
+        "280": "2884c0a5f6362e74204479059e520c8fd66cf030a0699fc01ec5b62d1607e94e",
+        "362": "5c911e851a0adc92853a95881cae67aadcad3ad1cee8531bdc304ec894751718",
+        "455": "1fe287dbc6b8f52ba27af9de2d6c1854a561a190afde0fe20ab701a54fce1b7a",
+        "580": "cbbf93c9adf710c0e81419d41d6b2e2b85004bb6478c88f72a060a76818dfd48",
+        "662": "f5da84addddc5a156f04038f25f8e1a871e708af9bf5ab4153318f4c2f0082ed",
+        "755": "91c98245736e5d825781816766eaa66ad1d0a3c386fc213fa160f37e9b63aa09",
+        "880": "0c3d2415b02628ab03e013683fa07685e0f9e8ff7328eeb109a9ab3fd44c010a",
+        "962": "04d4b359614315aa05194a1ee3edffae7c7ccb0418a047a60bfe779d160f52e1",
+        "1055": "469a4909a04e173fb717d2dec76fe4359ed33839fbdda33a7a753d5934f52c64",
+        "1180": "3278779644d147418a0ea8b3151d9c779e8196d7f92b10d135bcc2d93646db53",
+        "1262": "1b236fd2b01008bd9bbccd72bc39b17add1f7a96ed715b81ac2e9479eb851a4e",
+        "1355": "9d34bfa904d33ddf660ea4cd0b44ff3a6edee4bf63cd660356cc873d222f5b94",
+        "1480": "a58321237227b1e39919a12d705ea41dc0c9da4e312dc5467e3765a7a7e45611",
+        "1562": "709fb80783af2601c65b3c52699e5f25eec99f9b13935a608641f0c6d3312c98",
+        "1655": "3139651d30bc53cd4f38b4d581699844251baeab0b6bf34a2234d57f7307efb2",
+        "1780": "180dd7800aafab7ece14a38f44277a460d87a703b171af6bdad6a572a1e484f9",
+        "1862": "c0f4a4f4dc9368eea22de31c38a502d038ec9afd8e3d502d65f81cb75e9e82f9",
+        "1955": "ce97c1a7f9a5a7e34ced8489307ff7cbdf9d2d1d9a70038e50746e1fd4d72232",
+        "2080": "25fcb9fbc9d0a75c70f4d7e1232194b46666164ff270bd6d2743c43ed1596ea9",
+        "2162": "aecf24976d92ec92f806b7417f26eac60e8a1597e5e4dafd0bea8f6f9b92aed2",
+        "2255": "2f96ca480f8bb139e0b85b202ec6ae33625224b3b2cff744e5d30ac51726203d",
+        "2380": "dc7d7bd9cf43c35c0d1d49d225bfa8e9e9bdb921e19ffd634dd01ec8ea26f40a",
+        "2462": "9c8fca7421e6381603ace9d1ac0cbabc2d5b8d263f219c6425531727553c2151",
+        "2555": "ed08c0fca5f95b2483c4854893a2d5b302560a8c8c5baaf4f61c5c19f8dafe87",
+        "2680": "d94730abf5a2a2ecd4ac5f6a7d32d4f1c7eabe3d95dc8da8c7488f2ee92c9477"
+      }
+    }
+  },
+  "walkD3D12": {
+    "stage": "06007a248a9ebf7918b879133d4b812b6a1df124f89149cba7bb877da12dc8d7",
+    "exe": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+    "presented": 5129,
+    "checkpoints": 59,
+    "route": "a4d833564ffaaba58e829e6bdf3835c350c6897fda15b8a202735bf8a4359de2",
+    "save": "b241d82d747fcee30f427cce98ce977ec592037a4abcd400f8b8faf8549533f1",
+    "events": [
+      "SwingDoor",
+      "TownGreeting",
+      "SwingDoor",
+      "TownGreeting",
+      "SwingDoor",
+      "LookoutSigned",
+      "CheckpointSaved",
+      "TownGreeting"
+    ],
+    "mode": "wait",
+    "validated": true,
+    "finalStep": 5129
+  },
+  "importedAssetCount": 1258,
+  "resize": {
+    "exe": "aa18dfaf80849fd884cec21f92bc7e942785ff70e0d1eba910cf9148425aea86",
+    "f6": [
+      "afternoon",
+      "blue-hour",
+      "afternoon"
+    ],
+    "renderedFrames": 2400,
+    "acceptedPresents": 0,
+    "visibleDisplayVerified": false,
+    "tearingActive": true,
+    "observations": [
+      {
+        "width": 3840,
+        "height": 2126,
+        "resizedAt": 789,
+        "lastRenderedSample": 970
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "resizedAt": 976,
+        "lastRenderedSample": 1234
+      }
+    ],
+    "exit": 0
+  },
+  "launch": {
+    "path": "G:\\AntEngine\\out\\m28-m35\\town\\PortableStage\\Game\\Play.cmd",
+    "modes": [
+      "default",
+      "uncapped"
+    ],
+    "extractedWalkWaypoints": 6,
+    "extractedWalkPresents": 0,
+    "extractedWalkRenderedFrames": 805,
+    "visibleDisplayVerified": false
+  }
+}

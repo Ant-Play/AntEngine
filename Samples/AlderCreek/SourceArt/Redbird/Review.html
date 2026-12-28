@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Redbird · 餐馆与角色实拍对比</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#efe7d9;background:#111a1b;font:15px/1.52 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:1780px;padding:24px 3.4vw 34px;margin:auto}
+header,.strip,.action,.toggle{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.strip{justify-content:space-between}
+.wordmark{font:italic bold 37px Georgia;color:#ffac83;padding-right:20px;letter-spacing:-1px}
+small,.note{font-size:13px;color:#a2b5b1}
+h1{font-size:20px;margin:0;font-weight:600}
+a{color:#ffd4a4;text-underline-offset:4px}
+button{border:1px solid #43514d;background:#1c2828;color:#f5ead7;padding:8px 16px;border-radius:22px;font:inherit;cursor:pointer}
+button:hover{border-color:#a8cebb}
+button.active{background:#bde3cf;color:#122923;border-color:#bde3cf}
+button:focus-visible{outline:3px solid #ffae85}
+nav{margin:22px 0 18px}
+#screen{position:relative;overflow:hidden;background:#080d0f;aspect-ratio:16 / 9;margin:auto;max-width:100%;width:min(100%,131vh);touch-action:pan-y;cursor:ew-resize;--x:45%}
+#screen.still{height:74vh;width:100%;aspect-ratio:auto;cursor:auto}
+#screen img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain;user-select:none;pointer-events:none}
+#left{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;width:2px;background:#fff7dc;left:var(--x);transform:translateX(-50%)}
+#rule i{font:22px/38px system-ui;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38px;aspect-ratio:1;text-align:center;background:#fff7dc;color:#152224;border-radius:22px}
+#screen span{position:absolute;top:15px;padding:4px 12px;background:#0c1416d9;font-size:13px;border-radius:4px}
+#old{left:15px}#new{right:15px}
+.still #old,.still #rule,.still #left{display:none}
+.strip{margin:12px 0}
+.strip .nav{border-radius:6px;padding:4px 12px}
+input{accent-color:#ffc293;flex:1;min-width:85px}
+#shots{display:flex;gap:10px;overflow:auto;padding:5px 0 12px;scrollbar-color:#5c746f #1d292b}
+#shots button{background:#162324;display:grid;border-radius:5px;padding:0 0 5px;overflow:hidden;gap:4px;font-size:13px;flex:0 0 148px}
+#shots img{object-fit:cover;width:146px;height:81px}
+#shots .active{border:2px solid #ffb084;color:#ffb084}
+#note{max-width:940px;margin:12px 0 0}
+footer{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;margin-top:15px}
+[hidden]{display:none!important}
+</style>
+<main>
+<header><div class="action"><div class="wordmark">Redbird</div>
+<div><h1>餐馆与服务员</h1><small>ALDER CREEK &nbsp; / &nbsp; R19</small></div></div>
+<div class="action"><a href="Nora-Static.blend">静态 Blender</a>　<a href="Nora-Static.glb">静态 GLB</a>　<a href="results.json">验证记录</a></div></header>
+<nav class="strip"><div class="action" id="topics"></div>
+<div class="toggle" id="lights"><button id="day">午后</button><button id="night">蓝调时刻</button></div></nav>
+<div id="screen">
+<img id="right" alt="新版"><img id="left" alt="上一版"><div id="rule"><i>↔</i></div>
+<span id="old">R18</span><span id="new">R19</span></div>
+<section class="strip">
+<button class="nav" id="prev" aria-label="上一机位">←</button>
+<strong id="title"></strong><button class="nav" id="next" aria-label="下一机位">→</button>
+<input type="range" value="45" aria-label="左右拖动分界线" id="split">
+<a id="raw" target="_blank">查看原图 ↗</a>
+</section>
+<div id="shots"></div>
+<footer><div id="note" class="note"></div><small>← → 切换机位　空格切换整幅</small></footer>
+</main>
+<script>
+const $=s=>document.getElementById(s);
+const menu={
+ nora:['角色实机',{front:'正面近照','three-quarter':'三分之二侧面',passing:'全身与餐厅'}],
+ still:['静态模型',{uniform:'制服与领巾',front:'正面',three:'眼妆与耳饰',figure:'全身',side:'侧面',rear:'背面',hair:'发髻'}],
+ inside:['餐馆内部',{enter:'从入口看进去',booth:'卡座',griddle:'莓果松饼',windowseat:'窗边餐位',records:'点唱机',breakfast:'早餐桌',floor:'铝饰条与底座',menu:'每日菜单',nightdoor:'后门',wall:'铁路壁画',short:'过道',aisle:'吧台过道',pass:'出餐口',bar:'咖啡吧'}],
+ profile:['材质开关',{front:'皮肤、头发和角膜','three-quarter':'斜侧光',passing:'全身与餐厅'}],
+ outside:['街道与后巷',{front:'正立面',threshold:'入口',street:'沿街',letter:'招牌与时钟',shopwindow:'橱窗',east:'东侧巷道',west:'西侧窄巷',delivery:'收货口',rear:'后院'}]
+};
+let group='nora',idx=0,night=false;
+function show(){
+ const fixed=group==='still', profile=group==='profile',face=group==='nora', suffix=night?'-blue':'';
+ const shots=Object.entries(menu[group][1]);
+ idx=(idx+shots.length)%shots.length;
+ const image=(id,old=false)=>'../screens/'+(fixed?'static-final':profile?(old?'without':'delivered')+'/nora':face?(old?'before':'delivered')+suffix+'/nora':(old?'original':'delivered')+'/'+group+suffix)+'/'+id+'.png';
+ $('left').hidden=fixed;
+ if(!fixed)$('left').src=image(shots[idx][0],true);
+ $('right').src=$('raw').href=image(shots[idx][0]);
+ $('title').textContent=shots[idx][1];
+ $('screen').classList.toggle('still',fixed);
+ $('split').hidden=fixed;$('lights').hidden=fixed||profile;
+ $('day').className=night?'':'active';$('night').className=night?'active':'';
+ $('old').textContent=profile?'材质响应关闭':'R18';
+ $('new').textContent=fixed?'Blender · Cycles':profile?'材质响应开启':'R19';
+ $('note').textContent=profile?'午后实机对照 · 同一程序和着色器，只改变七个角色材质的 PortraitResponse 参数。左侧为关闭，右侧为开启。':fixed?'独立静态网格，在 Blender 中使用固定棚灯渲染。文件已内嵌贴图，不含骨架、托盘和动画。':'AntRuntime · D3D12 · 1920 × 1080　左右拖动查看相同机位的两版实拍。场景沿用原有角色逻辑，人物位置可能略有变化。';
+ $('topics').replaceChildren();
+ for(let [key,item] of Object.entries(menu)){
+   let b=document.createElement('button');b.textContent=item[0];b.className=group===key?'active':'';
+   b.onclick=()=>{group=key;idx=0;show()};$('topics').append(b)
+ }
+ $('shots').replaceChildren();
+ shots.forEach(([key,title],i)=>{
+   let b=document.createElement('button'),img=new Image();img.src=image(key);img.alt='';b.append(img,title);
+   b.onclick=()=>{idx=i;show()};b.className=i===idx?'active':'';
+   $('shots').append(b)
+ });
+ const s=$('shots'),r=s.children[idx];s.scrollLeft=Math.max(0,r.offsetLeft-s.offsetLeft-s.clientWidth/2+72)
+}
+function split(x){$('split').value=x;$('screen').style.setProperty('--x',$('split').value+'%')}
+$('split').oninput=e=>split(e.target.value);
+function drag(e){if(group==='still')return;let r=$('screen').getBoundingClientRect();split((e.clientX-r.left)/r.width*100)}
+$('screen').onpointerdown=e=>{$('screen').setPointerCapture(e.pointerId);drag(e)}
+$('screen').onpointermove=e=>{if($('screen').hasPointerCapture(e.pointerId))drag(e)}
+$('prev').onclick=()=>{idx--;show()};$('next').onclick=()=>{idx++;show()};
+$('day').onclick=()=>{night=false;show()};$('night').onclick=()=>{night=true;show()};
+document.onkeydown=e=>{
+ if(e.target===$('split'))return;
+ if(e.key==='ArrowRight')$('next').click();
+ if(e.key==='ArrowLeft')$('prev').click();
+ if(e.code==='Space'&&group!=='still'){e.preventDefault();split($('split').value>50?0:100)}
+};
+show()
+</script>
+</html>

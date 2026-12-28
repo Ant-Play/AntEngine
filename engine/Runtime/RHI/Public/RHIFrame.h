@@ -1,11 +1,13 @@
 #pragma once
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
 namespace Ant::RHI
 {
     class IRHIBuffer;
+    class IRHIShaderResourceView;
     class IRHITexture;
 
     enum class Format
@@ -17,6 +19,7 @@ namespace Ant::RHI
         D32Float,
         R8G8B8A8Srgb,
         R16G16B16A16Float,
+        R32G32B32A32Float,
     };
 
     struct FormatInfo
@@ -35,6 +38,8 @@ namespace Ant::RHI
             return FormatInfo{4, false};
         case Format::R16G16B16A16Float:
             return FormatInfo{8, false};
+        case Format::R32G32B32A32Float:
+            return FormatInfo{16, false};
         case Format::D24UnormS8Uint:
         case Format::D32Float:
             return FormatInfo{4, true};
@@ -78,6 +83,8 @@ namespace Ant::RHI
         bool m_bEnabled = false;
         Format m_Format = Format::D24UnormS8Uint;
         ClearDepthStencil m_Clear;
+        bool m_bCameraDepth = false;
+        bool m_bPrepassedDepth = false;
     };
 
     struct ViewportDesc
@@ -131,7 +138,18 @@ namespace Ant::RHI
         AttachmentLoadOp m_DepthLoad = AttachmentLoadOp::Clear;
         AttachmentStoreOp m_DepthStore = AttachmentStoreOp::Store;
         bool m_bGraphManaged = false;
+        // Optional opaque surface attachments. All four must be present
+        // together and have the same extent as the HDR primary target.
+        std::array<IRHITexture*, 4> m_SurfaceTargets{};
     };
+
+    struct SurfaceMaterial
+    {
+        float m_Specular[4] = {1, 1, 1, 1};
+        float m_Emission[4]{};
+    };
+    static_assert(sizeof(SurfaceMaterial) == 32);
+    inline constexpr std::size_t MaxSurfaceMaterials = 2048;
 
     struct FrameStatistics
     {
@@ -139,10 +157,42 @@ namespace Ant::RHI
         std::uint32_t m_BackBufferIndex = 0;
     };
 
+    // Added to TonemapConstants.ExposureAndFlags.y alongside the existing output mode.
+    inline constexpr float TonemapSpatialAntialiasing = 4.0f;
+    inline constexpr float TonemapFilmic = 8.0f;
+
     enum class GraphicsPipeline
     {
         Surface,
         DepthOnly,
+    };
+
+    // Shared predicate for asset-side streaming, material bindings and PSO creation.
+    // The base BRDF still supports metallic, roughness, colored specular and emission.
+    template<class Material>
+    [[nodiscard]] constexpr bool RequiresExtendedSurface(const Material& material) noexcept
+    {
+        return material.m_bThinGlass || material.m_ClearcoatFactor != 0 || material.m_DiffuseWrap != 0 ||
+            material.m_FabricSheen != 0 || material.m_FiberAnisotropy != 0 || material.m_IrisDepth != 0 ||
+            material.m_SurfaceRipple != 0 || material.m_VaporDensity != 0 || material.m_PortraitResponse != 0;
+    }
+
+    struct MeshPipelinePrecacheDesc
+    {
+        Format m_ColorFormat = Format::Unknown;
+        Format m_DepthFormat = Format::Unknown;
+        bool m_bSkinned = false;
+        bool m_bTextured = false;
+        bool m_bVirtualTexture = false;
+        bool m_bDoubleSided = false;
+        bool m_bThinGlass = false;
+        bool m_bAlphaMasked = false;
+        bool m_bCameraDepth = false;
+        bool m_bExtendedSurface = false;
+        bool m_bPrepassedDepth = false;
+        bool m_bInstanced = false;
+
+        friend bool operator==(const MeshPipelinePrecacheDesc&, const MeshPipelinePrecacheDesc&) = default;
     };
 
     enum class IndexFormat
@@ -203,6 +253,8 @@ namespace Ant::RHI
         float m_TemporalJitter[4] = {};
     };
 
+    inline constexpr std::uint32_t CountSurfaceFragments = 0x800u;
+
     struct MeshPrimitiveUniformData
     {
         float m_LocalToWorld[16] = {
@@ -232,6 +284,9 @@ namespace Ant::RHI
         std::uint32_t m_Flags = 0;
         float m_MaterialParameters[4] = {0.0f, 0.5f, 1.0f, 0.0f};
         float m_MaterialEmissive[4] = {};
+        float m_MaterialSpecular[4] = {1, 1, 1, 1};
+        float m_MaterialClearcoat[4] = {};
+        float m_MaterialTransmission[4] = {};
     };
 
     struct MeshForwardLightUniformData
@@ -253,6 +308,19 @@ namespace Ant::RHI
         float m_LocalColorAndIntensity[MaxLocalLights][4] = {};
         float m_LocalDirectionAndOuterCosine[MaxLocalLights][4] = {};
         float m_LocalConeAndType[MaxLocalLights][4] = {};
+        float m_DiffuseGIOriginAndSpacing[4] = {};
+        std::uint32_t m_DiffuseGIGrid[4] = {};
+        std::uint32_t m_DiffuseGIGridOffset[4] = {};
+        float m_WorldToVirtualShadow[16] = {};
+        std::uint32_t m_VirtualShadowInfo[4] = {};
+        float m_VirtualShadowBias[4] = {};
+        float m_LocalLightBufferOrigin[4] = {}; // xyz origin, w = emissive radiance multiplier minus one.
+        float m_SunShadowParameters[4] = {};
+        float m_ReflectionCenterAndLayer[4] = {};
+        float m_ReflectionExtentAndCount[4] = {};
+        float m_InteriorCenters[4][4] = {};
+        float m_InteriorExtents[4][4] = {};
+        std::uint32_t m_ReflectionGrid[4] = {};
     };
 
     struct MeshUniformData
@@ -262,11 +330,29 @@ namespace Ant::RHI
         MeshForwardLightUniformData m_ForwardLight;
     };
 
+    struct SceneLightingBinding
+    {
+        IRHIBuffer* m_DiffuseProbes = nullptr;
+        IRHIBuffer* m_VirtualShadowPages = nullptr;
+        const IRHIShaderResourceView* m_VirtualShadowAtlas = nullptr;
+        IRHIBuffer* m_LocalLights = nullptr;
+        IRHIBuffer* m_ScreenOcclusion = nullptr;
+        const IRHIShaderResourceView* m_LocalShadowAtlas = nullptr;
+        const IRHIShaderResourceView* m_RadianceHistory = nullptr;
+    };
+
     inline constexpr std::uint32_t MaxSkinJoints = 64;
     struct MeshSkinPalette
     {
         float m_Matrices[MaxSkinJoints][16] = {};
         float m_NormalMatrices[MaxSkinJoints][16] = {};
+    };
+
+    inline constexpr std::uint32_t MaxMeshInstances = 64;
+    struct MeshInstanceTransforms
+    {
+        float m_LocalToWorld[MaxMeshInstances][16];
+        float m_NormalToWorld[MaxMeshInstances][16];
     };
 
     struct DrawMeshDesc
@@ -282,5 +368,14 @@ namespace Ant::RHI
         std::uint32_t m_StartIndex = 0;
         std::int32_t m_BaseVertex = 0;
         const MeshSkinPalette* m_SkinPalette = nullptr;
+        // Copied at record time. Only direct, rigid surface draws accept an instance batch.
+        const MeshInstanceTransforms* m_Instances = nullptr;
+        std::uint32_t m_InstanceCount = 1;
     };
+
+    [[nodiscard]] constexpr bool ValidMeshInstances(const DrawMeshDesc& draw) noexcept
+    {
+        return draw.m_Instances ? !draw.m_SkinPalette && draw.m_InstanceCount >= 2 &&
+            draw.m_InstanceCount <= MaxMeshInstances : draw.m_InstanceCount == 1;
+    }
 }

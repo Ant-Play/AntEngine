@@ -1,0 +1,11 @@
+# Use only the library. Keep upstream compiler options out of the engine.
+set(PHYSICS_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/v5.3.0")
+set(CPP_EXCEPTIONS_ENABLED ON)
+set(DOUBLE_PRECISION ON)
+set(CROSS_PLATFORM_DETERMINISTIC ON)
+set(BUILD_SHARED_LIBS OFF)
+include("${PHYSICS_REPO_ROOT}/Jolt/Jolt.cmake")
+set_target_properties(Jolt PROPERTIES FOLDER "third_party/JoltPhysics" SYSTEM ON)
+if(MSVC)
+  target_compile_options(Jolt PRIVATE /bigobj /fp:precise /utf-8)
+endif()

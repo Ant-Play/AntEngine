@@ -3,6 +3,7 @@
 #include "ScriptBackend.h"
 #include "Templates/SharedPtr.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <filesystem>
@@ -43,7 +44,25 @@ namespace Ant::Script
         SetPrompt,
         RemoveComponent,
         PrefetchScene,
-        CancelPrefetch
+        CancelPrefetch,
+        SpawnPrefab,
+        ReadInt32,
+        WriteInt32,
+        ReadDouble,
+        WriteDouble,
+        ReadObjectReference,
+        WriteObjectReference,
+        PlayAnimation,
+        SetHeading,
+        Player,
+        ReadPosition,
+        SeekAnimation,
+        BeginView,
+        EndView,
+        HasView,
+        QueueCheckpoint,
+        SetLocalMeshRotation,
+        PrepareForMotion
     };
 
     struct ManagedActorHandle final
@@ -82,6 +101,34 @@ namespace Ant::Script
                          double, double, ManagedActorHandle*) = nullptr;
         char* m_Error = nullptr;
         std::uint32_t m_ErrorCapacity = 0;
+    };
+
+    struct ManagedActivationDispatchTiming final
+    {
+        std::size_t m_Calls = 0;
+        double m_Milliseconds = 0;
+        double m_NativeCommandMilliseconds = 0;
+        double m_MaxMilliseconds = 0;
+        std::array<char, 128> m_MaxType{};
+    };
+
+    struct ManagedActivationTiming final
+    {
+        ManagedActivationDispatchTiming m_Create;
+        ManagedActivationDispatchTiming m_BeginPlay;
+    };
+
+    // Captures Create and BeginPlay dispatch on this thread for a single publication.
+    class ScopedManagedActivationTiming final
+    {
+      public:
+        explicit ScopedManagedActivationTiming(ManagedActivationTiming& timing) noexcept;
+        ~ScopedManagedActivationTiming();
+        ScopedManagedActivationTiming(const ScopedManagedActivationTiming&) = delete;
+        ScopedManagedActivationTiming& operator=(const ScopedManagedActivationTiming&) = delete;
+
+      private:
+        ManagedActivationTiming* m_Previous;
     };
 
     class ManagedScriptModule final
@@ -145,6 +192,9 @@ namespace Ant::Script
         static int Command(void* context, std::uint32_t command, ManagedActorHandle target,
                            const char* key, const char* value, double x, double y, double z,
                            ManagedActorHandle* result) noexcept;
+        static int TimedCommand(void* context, std::uint32_t command, ManagedActorHandle target,
+                                const char* key, const char* value, double x, double y, double z,
+                                ManagedActorHandle* result) noexcept;
 
         Ant::SharedPtr<const ManagedScriptModule> m_Module;
         std::string m_Type;

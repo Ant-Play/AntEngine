@@ -1,6 +1,7 @@
 #include "ScriptReflection.h"
 
 #include "AssetReflection.h"
+#include "ManagedComponent.h"
 #include "PropertyInfo.h"
 #include "SceneReflection.h"
 #include "ScriptComponent.h"
@@ -86,6 +87,11 @@ namespace Ant::Script
             return result;
         }
 
-        return RegisterScriptReflection(registry);
+        result = RegisterScriptReflection(registry);
+        if (!result.m_bSuccess)
+        {
+            return result;
+        }
+        return RegisterManagedComponentReflection(registry);
     }
 }

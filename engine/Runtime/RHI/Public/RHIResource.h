@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <bit>
 #include <cstdint>
+#include <cstring>
 #include <span>
 #include <string>
 #include <string_view>
@@ -30,6 +31,7 @@ namespace Ant::RHI
         CopySource,
         CopyDest,
         UnorderedAccess,
+        IndirectArgument,
     };
 
     class IRHICommandQueue;
@@ -45,11 +47,38 @@ namespace Ant::RHI
     class IRHITexture;
     class IRHISampler;
 
+    struct TextureSubresourceRange
+    {
+        std::uint32_t m_FirstMip = 0;
+        std::uint32_t m_MipCount = 0;
+    };
+
+    struct BufferRange
+    {
+        std::uint64_t m_Offset = 0;
+        std::uint64_t m_Size = 0;
+    };
+
+    [[nodiscard]] constexpr std::uint32_t GetMipRangeCount(TextureSubresourceRange range, std::uint32_t levels)
+    {
+        if (range.m_FirstMip >= levels || range.m_MipCount > levels - range.m_FirstMip)
+            return 0;
+        return range.m_MipCount ? range.m_MipCount : levels - range.m_FirstMip;
+    }
+
+    [[nodiscard]] constexpr std::uint64_t GetBufferRangeSize(BufferRange range, std::uint64_t capacity)
+    {
+        if (range.m_Offset >= capacity || range.m_Size > capacity - range.m_Offset)
+            return 0;
+        return range.m_Size ? range.m_Size : capacity - range.m_Offset;
+    }
+
     struct ResourceTransitionDesc
     {
         IRHIResource* m_Resource = nullptr;
         ResourceAccess m_Before = ResourceAccess::Unknown;
         ResourceAccess m_After = ResourceAccess::Unknown;
+        TextureSubresourceRange m_TextureRange;
     };
 
     enum class BufferUsage
@@ -60,6 +89,7 @@ namespace Ant::RHI
         Uniform,
         Copy,
         Storage,
+        HostRead,
     };
 
     enum class TextureUsage : std::uint32_t
@@ -68,6 +98,7 @@ namespace Ant::RHI
         RenderTarget = 1u << 0,
         ShaderResource = 1u << 1,
         DepthStencil = 1u << 2,
+        UnorderedAccess = 1u << 3,
     };
 
     constexpr TextureUsage operator|(TextureUsage lhs, TextureUsage rhs) noexcept
@@ -152,6 +183,47 @@ namespace Ant::RHI
     {
         const void* m_Data = nullptr;
         std::uint64_t m_SizeInBytes = 0;
+        // Alternatively concatenate these ranges into the initial buffer. Backends consume
+        // the ranges during CreateBuffer, so no source storage needs to survive the call.
+        std::span<const std::span<const std::byte>> m_Parts;
+        // Only expandable storage arenas may initialise a byte prefix. The caller
+        // must never expose a range in the tail until its upload is submitted.
+        bool m_bStoragePrefix = false;
+
+        [[nodiscard]] bool Fits(const BufferDesc& desc) const noexcept
+        {
+            return m_bStoragePrefix ? desc.m_Usage == BufferUsage::Storage && m_SizeInBytes > 0 &&
+                m_SizeInBytes <= desc.m_SizeInBytes : m_SizeInBytes == desc.m_SizeInBytes;
+        }
+
+        [[nodiscard]] bool HasValidSource() const noexcept
+        {
+            if (m_Parts.empty()) return m_Data != nullptr;
+            if (m_Data) return false;
+            std::uint64_t remaining = m_SizeInBytes;
+            for (const auto part : m_Parts)
+            {
+                if (part.size() > remaining) return false;
+                remaining -= part.size();
+            }
+            return remaining == 0;
+        }
+
+        void CopyTo(void* destination) const noexcept
+        {
+            if (m_Parts.empty())
+            {
+                std::memcpy(destination, m_Data, static_cast<std::size_t>(m_SizeInBytes));
+                return;
+            }
+            auto* target = static_cast<std::byte*>(destination);
+            for (const auto part : m_Parts)
+            {
+                if (part.empty()) continue;
+                std::memcpy(target, part.data(), part.size());
+                target += part.size();
+            }
+        }
     };
 
     struct TextureSubresourceData
@@ -284,6 +356,24 @@ namespace Ant::RHI
         IRHISampler* m_Sampler = nullptr;
     };
 
+    struct VirtualTextureBinding
+    {
+        const IRHIShaderResourceView* m_Atlas = nullptr;
+        const IRHIBuffer* m_PageTable = nullptr;
+        IRHIBuffer* m_Feedback = nullptr;
+        // Raw UAV subview, in uint32 words. Zero count preserves the
+        // original whole-buffer binding and requires a zero first word.
+        std::uint32_t m_FeedbackFirstWord = 0;
+        std::uint32_t m_FeedbackWordCount = 0;
+    };
+
+    inline constexpr std::uint32_t VirtualMaterialFlag(std::size_t slot) noexcept
+    {
+        return 1u << (16 + slot);
+    }
+
+    inline constexpr std::uint32_t ThinGlassPrimitiveFlag = 1u << 19;
+
     struct MaterialBinding
     {
         SampledTextureBinding m_BaseColor;
@@ -294,6 +384,24 @@ namespace Ant::RHI
         float m_Roughness = 0.5f;
         float m_NormalScale = 1.0f;
         float m_Emissive[3] = {};
+        std::array<VirtualTextureBinding, 3> m_VirtualTextures{};
+        // A negative cutoff selects opaque rasterization. Zero keeps even zero-alpha texels.
+        float m_AlphaCutoff = -1.0f;
+        bool m_bDoubleSided = false;
+        bool m_bThinGlass = false;
+        float m_SpecularFactor = 1.0f;
+        float m_SpecularColor[3] = {1.0f, 1.0f, 1.0f};
+        float m_ClearcoatFactor = 0.0f;
+        float m_ClearcoatRoughness = 0.0f;
+        float m_DiffuseWrap = 0.0f;
+        float m_FabricSheen = 0.0f;
+        float m_FiberAnisotropy = 0.0f;
+        float m_IrisDepth = 0.0f;
+        float m_GlassThickness = 0.0f;
+        float m_GlassIor = 1.5f;
+        float m_SurfaceRipple = 0.0f;
+        float m_VaporDensity = 0.0f;
+        float m_PortraitResponse = 0.0f;
     };
 
     constexpr ResourceAccess GetDefaultBufferAccess(BufferUsage usage) noexcept
@@ -305,6 +413,8 @@ namespace Ant::RHI
             return ResourceAccess::VertexOrIndexBuffer;
         case BufferUsage::Uniform:
             return ResourceAccess::ShaderResource;
+        case BufferUsage::HostRead:
+            return ResourceAccess::CopyDest;
         default:
             return ResourceAccess::Unknown;
         }
@@ -334,6 +444,11 @@ namespace Ant::RHI
         void SetCurrentAccess(ResourceAccess) noexcept override {}
 
         virtual const BufferDesc& GetDesc() const noexcept = 0;
+        // The caller supplies the fence of the copy producing this byte range.
+        [[nodiscard]] virtual bool ReadBytes(std::uint64_t, std::uint64_t, std::span<std::byte>) const
+        {
+            return false;
+        }
     };
 
     [[nodiscard]] inline bool IsComputeDispatchValid(const ComputeDispatchDesc& desc) noexcept
@@ -359,6 +474,7 @@ namespace Ant::RHI
 
         virtual const TextureDesc& GetDesc() const noexcept = 0;
         virtual const IRHIShaderResourceView* GetDefaultShaderResourceView() const noexcept = 0;
+        virtual ResourceAccess GetMipAccess(std::uint32_t) const noexcept { return GetCurrentAccess(); }
     };
 
     class IRHISampler

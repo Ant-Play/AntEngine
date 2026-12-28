@@ -1,0 +1,381 @@
+{
+  "stage": "R9",
+  "type": "Isolated development players. R8 reference, R9a authored cook, then controlled scene and native variants. Timing and capture are separate processes.",
+  "route": "78691561d7028e448182386a05efc7e01faefa1b8c3be37f67b94db4fc3e6656",
+  "source": "d7befd1a40aadf8ce2c5052ec5f71f6c80f90b77ac0065f224be4a1284e61924",
+  "bench": "LIGHT_BENCH cards=55,109,173 penumbraPixels=214 metalPixels=502 cachedFaces=6",
+  "sky": {
+    "indoor_off": 156,
+    "indoor_on": 5,
+    "adjacent_on": 147,
+    "outdoor_off": 156,
+    "outdoor_on": 156,
+    "cold_indoor": 156,
+    "settled_indoor": 5,
+    "max_indoor_step": 16,
+    "max_outdoor_step": 0
+  },
+  "cases": {
+    "r8-enter": {
+      "doorway": {
+        "storefront": 19.3,
+        "sign": 24.228,
+        "sidewalk": 71.438,
+        "black": 0.685,
+        "white": 0.008,
+        "worstBlack": 0.6883409288194444,
+        "ceilingVariation": 6.711732740095466,
+        "ceilingEdgeP99": 4.179955999999995
+      },
+      "afternoon": {
+        "stage": "ca74e11f2f58d9b003b0a10f5b4f3cc6b10b5160b1828ca07cf56d18be991b80",
+        "frames": 600,
+        "captured": 98,
+        "data": "b6847ea0604157cfb586897fab33d3495c783542cb558806fceedf9856cc0373",
+        "clippedHighlightsPct": 0.0287,
+        "nearBlackPct": 0.1508,
+        "counter": {
+          "tiles": 64.462,
+          "counter": 175.578,
+          "glass": 126.002,
+          "skirt": 38.317,
+          "floor": 76.548,
+          "bottles": 38.619
+        }
+      },
+      "blue-hour": {
+        "stage": "ca74e11f2f58d9b003b0a10f5b4f3cc6b10b5160b1828ca07cf56d18be991b80",
+        "frames": 600,
+        "captured": 98,
+        "data": "a20ee8ee5422062b3063ed6e1bd13501755696839fc2049221b0fca79db4216d",
+        "clippedHighlightsPct": 0.1114,
+        "nearBlackPct": 0.1264,
+        "counter": {
+          "tiles": 71.06,
+          "counter": 225.445,
+          "glass": 98.912,
+          "skirt": 61.246,
+          "floor": 83.043,
+          "bottles": 40.322
+        }
+      }
+    },
+    "emitter": {
+      "doorway": {
+        "storefront": 19.3,
+        "sign": 24.228,
+        "sidewalk": 71.461,
+        "black": 0.685,
+        "white": 0.009,
+        "worstBlack": 0.6881148726851852,
+        "ceilingVariation": 6.715190602547511,
+        "ceilingEdgeP99": 4.208600000000004
+      },
+      "afternoon": {
+        "stage": "ec7034fa3a6d5b5d4d1935863cc16e7426f4280f170000f0991ab04d5e42788f",
+        "frames": 600,
+        "captured": 98,
+        "data": "de64de55f1dd4478942eb4c077fc5a87edc5f7102f90fe232af67e5993d5d81c",
+        "clippedHighlightsPct": 0.0313,
+        "nearBlackPct": 0.1507,
+        "counter": {
+          "tiles": 64.484,
+          "counter": 175.417,
+          "glass": 126.005,
+          "skirt": 39.094,
+          "floor": 76.546,
+          "bottles": 38.62
+        }
+      },
+      "blue-hour": {
+        "stage": "ec7034fa3a6d5b5d4d1935863cc16e7426f4280f170000f0991ab04d5e42788f",
+        "frames": 600,
+        "captured": 98,
+        "data": "e499276ae9c0b406a9e02d51d6c21f9e8335f00b941d3bcd331983ce2c0bced0",
+        "clippedHighlightsPct": 0.1203,
+        "nearBlackPct": 0.1253,
+        "counter": {
+          "tiles": 71.118,
+          "counter": 225.359,
+          "glass": 98.924,
+          "skirt": 63.088,
+          "floor": 83.035,
+          "bottles": 40.323
+        }
+      }
+    },
+    "sky": {
+      "doorway": {
+        "storefront": 8.89,
+        "sign": 11.656,
+        "sidewalk": 53.642,
+        "black": 5.809,
+        "white": 0.009,
+        "worstBlack": 5.809039834104938,
+        "ceilingVariation": 7.183118045782572,
+        "ceilingEdgeP99": 6.694243999999983
+      },
+      "afternoon": {
+        "stage": "c95d321500edafcb89317328e10dd0f7817fc6318683346a777f01cc9d7f2f0d",
+        "frames": 600,
+        "captured": 98,
+        "data": "7946c1d72f8b53eaa588d0e5b85e5e32e3516d9a5246cd877bfad6bee44d20f6",
+        "clippedHighlightsPct": 0.031,
+        "nearBlackPct": 0.4236,
+        "counter": {
+          "tiles": 61.452,
+          "counter": 176.504,
+          "glass": 114.306,
+          "skirt": 30.639,
+          "floor": 45.098,
+          "bottles": 34.22
+        }
+      },
+      "blue-hour": {
+        "stage": "c95d321500edafcb89317328e10dd0f7817fc6318683346a777f01cc9d7f2f0d",
+        "frames": 600,
+        "captured": 98,
+        "data": "d4cde7580e2d54ba32e582c575b39bb538a952f909881336389ced9d9cd8a91d",
+        "clippedHighlightsPct": 0.1198,
+        "nearBlackPct": 1.0258,
+        "counter": {
+          "tiles": 69.858,
+          "counter": 226.085,
+          "glass": 89.193,
+          "skirt": 56.606,
+          "floor": 68.108,
+          "bottles": 37.001
+        }
+      }
+    },
+    "smooth": {
+      "doorway": {
+        "storefront": 8.913,
+        "sign": 11.675,
+        "sidewalk": 49.91,
+        "black": 6.091,
+        "white": 0.009,
+        "worstBlack": 6.091157889660494,
+        "ceilingVariation": 4.093371247030369,
+        "ceilingEdgeP99": 2.1403999999999996
+      },
+      "afternoon": {
+        "stage": "1f44ce1410cf5b24a3add9f33037aeb429e1bbf977ba0ef91651b587d9d3f246",
+        "frames": 600,
+        "captured": 98,
+        "data": "3e8471f2a31a4da9195b2fe348d88cb33bbda6cade7f05d6221ba290dc79768a",
+        "clippedHighlightsPct": 0.031,
+        "nearBlackPct": 0.4293,
+        "counter": {
+          "tiles": 59.676,
+          "counter": 176.454,
+          "glass": 114.271,
+          "skirt": 30.706,
+          "floor": 45.145,
+          "bottles": 33.927
+        }
+      },
+      "blue-hour": {
+        "stage": "1f44ce1410cf5b24a3add9f33037aeb429e1bbf977ba0ef91651b587d9d3f246",
+        "frames": 600,
+        "captured": 98,
+        "data": "99fb44d654bbde9e61228562e941e2916b7147eb52ec536de97f30bf3cd0dadf",
+        "clippedHighlightsPct": 0.1198,
+        "nearBlackPct": 1.0967,
+        "counter": {
+          "tiles": 68.809,
+          "counter": 226.089,
+          "glass": 89.17,
+          "skirt": 56.648,
+          "floor": 68.174,
+          "bottles": 36.707
+        }
+      }
+    },
+    "fascia": {
+      "doorway": {
+        "storefront": 9.905,
+        "sign": 11.957,
+        "sidewalk": 55.866,
+        "black": 5.293,
+        "white": 0.05,
+        "worstBlack": 5.293330439814815,
+        "ceilingVariation": 4.093600255216799,
+        "ceilingEdgeP99": 2.1403999999999996
+      },
+      "afternoon": {
+        "stage": "4dc90a7b7215d5078729b4b7992c007e0343878c75931a8a7f3659c57c1242f3",
+        "frames": 600,
+        "captured": 98,
+        "data": "7484c96b3e2e58ed8ddbd24abd9f58a10aec27e776e746156cada2adf811feaa",
+        "clippedHighlightsPct": 0.0314,
+        "nearBlackPct": 0.4258,
+        "counter": {
+          "tiles": 59.677,
+          "counter": 176.455,
+          "glass": 118.176,
+          "skirt": 30.718,
+          "floor": 45.835,
+          "bottles": 33.934
+        }
+      },
+      "blue-hour": {
+        "stage": "4dc90a7b7215d5078729b4b7992c007e0343878c75931a8a7f3659c57c1242f3",
+        "frames": 600,
+        "captured": 98,
+        "data": "9c56d09b314003cc42e1a73983a76695094a96bc119197bf244c672b89b3666d",
+        "clippedHighlightsPct": 0.1244,
+        "nearBlackPct": 0.962,
+        "counter": {
+          "tiles": 68.812,
+          "counter": 226.089,
+          "glass": 98.549,
+          "skirt": 56.675,
+          "floor": 69.749,
+          "bottles": 36.726
+        }
+      }
+    },
+    "cove": {
+      "doorway": {
+        "storefront": 15.603,
+        "sign": 18.21,
+        "sidewalk": 60.475,
+        "black": 0.843,
+        "white": 0.018,
+        "worstBlack": 0.8426619164737654,
+        "ceilingVariation": 4.578932603766171,
+        "ceilingEdgeP99": 2.1404000000000067
+      },
+      "afternoon": {
+        "stage": "8f6790f29aec2805e4faf688e70088e79c3ecdbf8311c7d40519285a98388561",
+        "frames": 600,
+        "captured": 98,
+        "data": "54cc75281d5e6e1b462315964dd9cbde31ef5369bac349fa81ce1f4f00ccf1f3",
+        "clippedHighlightsPct": 0.031,
+        "nearBlackPct": 0.0692,
+        "counter": {
+          "tiles": 67.455,
+          "counter": 176.455,
+          "glass": 119.887,
+          "skirt": 40.699,
+          "floor": 55.953,
+          "bottles": 43.401
+        },
+        "walk": 9,
+        "walkFrames": 621,
+        "temporalReset": [
+          1,
+          486,
+          492,
+          554
+        ],
+        "meterReset": [
+          1
+        ]
+      },
+      "blue-hour": {
+        "stage": "8f6790f29aec2805e4faf688e70088e79c3ecdbf8311c7d40519285a98388561",
+        "frames": 600,
+        "captured": 98,
+        "data": "bdffa22b9b923005887e1a3bd16ae1cf1845089fbe30a1ce44205657917f15bf",
+        "clippedHighlightsPct": 0.1207,
+        "nearBlackPct": 0.1469,
+        "counter": {
+          "tiles": 75.616,
+          "counter": 226.089,
+          "glass": 99.399,
+          "skirt": 66.705,
+          "floor": 77.139,
+          "bottles": 46.341
+        },
+        "walk": 9,
+        "walkFrames": 621,
+        "temporalReset": [
+          1,
+          486,
+          492,
+          554
+        ],
+        "meterReset": [
+          1
+        ]
+      }
+    }
+  },
+  "inputs": {
+    "doorway": "Frame 96 blue-hour. Mean sRGB luma 0..255, near black below 7 and clipped above 250.",
+    "wall": "Frame 147 afternoon. Restaurant wall x442..581, y236..272. 99th percentile horizontal absolute luma change.",
+    "counter": "Frame 353. Fixed regions at 1536x864 in Meter.py."
+  },
+  "gpu": {
+    "smooth-1920x1080": {
+      "first": 3618.2764,
+      "gpu": {
+        "maxMs": 19.558432,
+        "p50Ms": 13.600000000000001,
+        "p95Ms": 17.05,
+        "p99Ms": 18.3,
+        "samples": 480
+      },
+      "base": {
+        "maxMs": 10.099072,
+        "p50Ms": 5.95,
+        "p95Ms": 9.1,
+        "p99Ms": 9.75,
+        "samples": 480
+      }
+    },
+    "cove-1920x1080": {
+      "first": 6315.6553,
+      "gpu": {
+        "maxMs": 17.657536,
+        "p50Ms": 12.5,
+        "p95Ms": 15.8,
+        "p99Ms": 16.650000000000002,
+        "samples": 480
+      },
+      "base": {
+        "maxMs": 8.487008,
+        "p50Ms": 5.65,
+        "p95Ms": 7.95,
+        "p99Ms": 8.3,
+        "samples": 480
+      }
+    },
+    "smooth-high": {
+      "first": 3585.6804,
+      "gpu": {
+        "maxMs": 36.073504,
+        "p50Ms": 26.950000000000003,
+        "p95Ms": 33.800000000000004,
+        "p99Ms": 35.15,
+        "samples": 480
+      },
+      "base": {
+        "maxMs": 24.661728,
+        "p50Ms": 16.85,
+        "p95Ms": 23.25,
+        "p99Ms": 24.400000000000002,
+        "samples": 480
+      }
+    },
+    "cove-high": {
+      "first": 3495.0513,
+      "gpu": {
+        "maxMs": 33.480703999999996,
+        "p50Ms": 23.950000000000003,
+        "p95Ms": 31.200000000000003,
+        "p99Ms": 32.5,
+        "samples": 480
+      },
+      "base": {
+        "maxMs": 22.766688,
+        "p50Ms": 14.850000000000001,
+        "p95Ms": 21.3,
+        "p99Ms": 21.950000000000003,
+        "samples": 480
+      }
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{"version":1,"mesh":"asset://Game/Imported/Jean/Jean_6672f1d1-8ed0-4ef0-8fa2-b02b9d4917c7.antmesh","skeleton":"Jean.antskeleton","aliases":{},"clips":["Jean-Idle.antclip","Jean-WalkInPlace.antclip"],"root":"Root","lockRoot":true,"rate":1.0,"plantFeet":["foot_l","foot_r"],"layer":{"during":"WalkInPlace","clip":"Idle","joint":"spine_03","weight":0.085}}

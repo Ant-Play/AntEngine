@@ -1,0 +1,157 @@
+{
+  "Version": 1,
+  "FilmicToneCurve": true,
+  "PhotographicCamera": true,
+  "CameraExposureRangeEV": 0.95,
+  "CameraBloom": 0.023,
+  "CameraVignette": 0.142,
+  "CameraFocusMeters": 0.0,
+  "CameraFNumber": 5.6,
+  "LocalShadowSourceRadius": 0.081,
+  "TemporalAA": true,
+  "ScreenReflections": true,
+  "ScreenDiffuseStrength": 0.82,
+  "LocalShadowResolution": 256,
+  "AerialExtinction": 0.00165,
+  "ReflectionBox": [
+    -6.32,
+    0.44,
+    1.41,
+    8.05,
+    27.5,
+    5.45
+  ],
+  "DiffuseGI": true,
+  "DiffuseGISecondBounce": true,
+  "AmbientOcclusion": true,
+  "AmbientOcclusionRadius": 0.76,
+  "AmbientOcclusionStrength": 1.66,
+  "SunShadowAngularRadiusDegrees": 0.45,
+  "SunContactShadowLength": 0.23,
+  "VirtualTextures": true,
+  "VirtualShadowMaps": true,
+  "VirtualGeometry": true,
+  "ProbeSpacing": 1.65,
+  "GIProbesPerFrame": 32,
+  "ShadowPages": 256,
+  "VSMUpdatesPerFrame": 12,
+  "TexturePages": 12288,
+  "GeometryPages": 32768,
+  "GeometryOcclusion": true,
+  "UploadBytesPerFrame": 6291456,
+  "PendingPageLimit": 512,
+  "GeometryPixelError": 1.4,
+  "DefaultPreset": "afternoon",
+  "LightingPresets": {
+    "afternoon": {
+      "ReflectionLayer": 1,
+      "ToSun": [
+        -0.424,
+        0.687,
+        0.59
+      ],
+      "SunColor": [
+        1,
+        0.868,
+        0.722
+      ],
+      "SunIntensity": 8.76,
+      "SkyColor": [
+        0.39,
+        0.65,
+        1.0
+      ],
+      "GroundColor": [
+        0.233,
+        0.202,
+        0.172
+      ],
+      "SkyIntensity": 0.329,
+      "EnvironmentTint": [
+        0.889,
+        0.93,
+        1.0
+      ],
+      "EnvironmentIntensity": 0.66,
+      "EnvironmentYawDegrees": 129.395,
+      "LocalLightScale": 0.57,
+      "ExposureEV": -0.38,
+      "EmissiveScale": 0.49
+    },
+    "blue-hour": {
+      "ReflectionLayer": 2,
+      "ToSun": [
+        0.32,
+        -0.94,
+        0.09
+      ],
+      "SunColor": [
+        1.0,
+        0.38,
+        0.15
+      ],
+      "SunIntensity": 0.95,
+      "SkyColor": [
+        0.16,
+        0.26,
+        0.55
+      ],
+      "GroundColor": [
+        0.11,
+        0.09,
+        0.12
+      ],
+      "SkyIntensity": 0.306,
+      "EnvironmentTint": [
+        0.345,
+        0.454,
+        0.784
+      ],
+      "EnvironmentIntensity": 0.85,
+      "EnvironmentYawDegrees": -105.39,
+      "LocalLightScale": 1.095,
+      "ExposureEV": 0.086,
+      "EmissiveScale": 0.86
+    }
+  },
+  "InteriorReflectionBoxes": [
+    [
+      4.04,
+      14.0,
+      1.64,
+      4.11,
+      5.37,
+      1.93
+    ],
+    [
+      -15.47,
+      0.0,
+      1.66,
+      3.24,
+      5.23,
+      2.03
+    ],
+    [
+      2.739,
+      16.287,
+      1.649,
+      2.49,
+      2.75,
+      1.59
+    ],
+    [
+      5.468,
+      16.346,
+      1.684,
+      2.38,
+      2.81,
+      1.64
+    ]
+  ],
+  "SkinDiffusionMillimeters": 4.9,
+  "FoliageWind": 0.033,
+  "ReflectionGrid": [
+    1,
+    6
+  ]
+}

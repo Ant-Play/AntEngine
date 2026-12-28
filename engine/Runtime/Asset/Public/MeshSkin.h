@@ -7,6 +7,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -72,5 +74,46 @@ namespace Ant::Asset
     {
         std::vector<Ant::Math::Matrix4x4> m_Matrices;
         Ant::Math::Bounds m_Bounds;
+        std::vector<Ant::Math::Transform> m_Locals;
+        std::vector<Ant::Math::Vector3> m_JointPositions;
+        std::array<double,2> m_FootCorrections{};
+    };
+
+    struct MotionMarker
+    {
+        double m_Time = 0;
+        std::string m_Name;
+    };
+
+    struct MotionLayer
+    {
+        std::size_t m_During = BindPoseClip, m_Clip = BindPoseClip;
+        std::size_t m_Joint = 0;
+        double m_Weight = 0;
+    };
+
+    // A skeleton and clips can be reimported separately from the mesh's weighted vertices.
+    // Source indices are remapped once at bind time. Runtime evaluation uses target indices.
+    struct MotionSet
+    {
+        std::vector<MeshAnimationClip> m_Clips;
+        std::vector<std::vector<MotionMarker>> m_Markers;
+        std::optional<MotionLayer> m_Layer;
+        std::size_t m_Root = 0;
+        bool m_bLockPlanarRoot = true;
+        double m_Rate = 1;
+        struct Foot
+        {
+            std::size_t m_Joint;
+            double m_AnkleHeight;
+        };
+        std::vector<Foot> m_Feet;
+    };
+
+    struct PoseControls
+    {
+        const MotionSet* m_Set = nullptr;
+        std::span<const Ant::Math::Transform> m_Interrupted;
+        std::array<std::optional<double>,2> m_Floor{};
     };
 } // namespace Ant::Asset

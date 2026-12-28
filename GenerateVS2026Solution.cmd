@@ -1,5 +1,6 @@
 @echo off
 setlocal
+set "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0"
 
 set "ROOT_DIR=%~dp0"
 set "LOCAL_CMAKE=G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe"

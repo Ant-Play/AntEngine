@@ -1,0 +1,1313 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "material:alder.material.alder.branch.silver.bark",
+      "Id": "7811ac33-3f7a-41be-915e-27d987fe01f0",
+      "Type": "Material",
+      "File": "Alder_branch_silver_bark_7811ac33-3f7a-41be-915e-27d987fe01f0.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.branch.silver.bark",
+      "Id": "c37c311e-fdcd-4bff-a281-461d58a18149",
+      "Type": "Texture",
+      "File": "Alder_branch_silver_bark_ORM_c37c311e-fdcd-4bff-a281-461d58a18149.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.0",
+      "Id": "c4295aae-a208-4016-9281-b59e37b9070d",
+      "Type": "Material",
+      "File": "Alder_leaf_0_c4295aae-a208-4016-9281-b59e37b9070d.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.1",
+      "Id": "85b2d9b2-ad71-4155-bbb4-cf3ac5ceccd1",
+      "Type": "Material",
+      "File": "Alder_leaf_1_85b2d9b2-ad71-4155-bbb4-cf3ac5ceccd1.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.leaf.2",
+      "Id": "8a215da8-27a0-4d02-9dde-c98fd3843eb2",
+      "Type": "Material",
+      "File": "Alder_leaf_2_8a215da8-27a0-4d02-9dde-c98fd3843eb2.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.ridged.gray.bark",
+      "Id": "3a057e76-0d87-4419-8f90-458d8c396caa",
+      "Type": "Material",
+      "File": "Alder_ridged_gray_bark_3a057e76-0d87-4419-8f90-458d8c396caa.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.ridged.gray.bark",
+      "Id": "c1481e50-0624-42ab-ac3d-1e2eef8b4ad5",
+      "Type": "Texture",
+      "File": "Alder_ridged_gray_bark_ORM_c1481e50-0624-42ab-ac3d-1e2eef8b4ad5.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.alder.street.branch.leaf.spray",
+      "Id": "b468a7e0-02c5-4039-b55f-4d95b57a25de",
+      "Type": "Texture",
+      "File": "Alder_street_branch_leaf_spray_ORM_b468a7e0-02c5-4039-b55f-4d95b57a25de.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.street.branch.leaf.spray",
+      "Id": "a6fc226b-88f3-4b32-9d33-28ae8bacedf3",
+      "Type": "Material",
+      "File": "Alder_street_branch_leaf_spray_a6fc226b-88f3-4b32-9d33-28ae8bacedf3.antmat"
+    },
+    {
+      "Key": "mesh:district.street.alder.04.trunk",
+      "Id": "1e3a4809-1315-455f-bffc-5ded235d6f89",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_1e3a4809-1315-455f-bffc-5ded235d6f89.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.02.trunk",
+      "Id": "23ffac52-162b-4b1a-b207-d34c25d6151d",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_23ffac52-162b-4b1a-b207-d34c25d6151d.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.00.trunk",
+      "Id": "487086bb-587a-4951-b6dc-1537d57376d3",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_487086bb-587a-4951-b6dc-1537d57376d3.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.03.trunk",
+      "Id": "7539b829-3945-4ade-b3e2-814f78f50591",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_7539b829-3945-4ade-b3e2-814f78f50591.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.01.trunk",
+      "Id": "ab9221a7-c198-4284-8c46-8a16275461b9",
+      "Type": "StaticMesh",
+      "File": "Alder_trunk_and_characteristic_forks_ab9221a7-c198-4284-8c46-8a16275461b9.antmesh"
+    },
+    {
+      "Key": "material:alder.material.back.lane.wash.concrete",
+      "Id": "1ec37736-9cba-4c0d-a1f5-bffb9afd96ac",
+      "Type": "Material",
+      "File": "Back_lane_wash_concrete_1ec37736-9cba-4c0d-a1f5-bffb9afd96ac.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.back.lane.wash.concrete",
+      "Id": "421c4229-8263-438d-97c1-c65a3bb8cbee",
+      "Type": "Texture",
+      "File": "Back_lane_wash_concrete_ORM_421c4229-8263-438d-97c1-c65a3bb8cbee.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.carriage.bolts",
+      "Id": "ae78565b-52f6-46cf-b544-f32bb95e5b47",
+      "Type": "Texture",
+      "File": "Carriage_bolts_ORM_ae78565b-52f6-46cf-b544-f32bb95e5b47.anttex"
+    },
+    {
+      "Key": "material:alder.material.carriage.bolts",
+      "Id": "f3a363c0-8b22-4f4c-9129-223817c5d1fa",
+      "Type": "Material",
+      "File": "Carriage_bolts_f3a363c0-8b22-4f4c-9129-223817c5d1fa.antmat"
+    },
+    {
+      "Key": "mesh:district.street.tree_grate",
+      "Id": "f72827f9-bbb4-4ba5-bd24-66aa0d2aea08",
+      "Type": "StaticMesh",
+      "File": "Cast_tree_grates_with_divided_apertu_f72827f9-bbb4-4ba5-bd24-66aa0d2aea08.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.sidewalk",
+      "Id": "5635841e-b36d-40bd-a2cd-079a5dc7bda3",
+      "Type": "StaticMesh",
+      "File": "Concrete_sidewalks_with_chamfered_ex_5635841e-b36d-40bd-a2cd-079a5dc7bda3.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.sidewalk_bed",
+      "Id": "b3cd5308-f8ec-40aa-bc76-bdd5f55a4612",
+      "Type": "StaticMesh",
+      "File": "Continuous_walk_joints_and_slab_unde_b3cd5308-f8ec-40aa-bc76-bdd5f55a4612.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.traffic_paint",
+      "Id": "85c17962-b01e-4c56-9de0-962f3ece1d8f",
+      "Type": "StaticMesh",
+      "File": "Crosswalk_ladder_and_center_line_85c17962-b01e-4c56-9de0-962f3ece1d8f.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.tactile",
+      "Id": "88592603-f13b-45ba-8721-ee7e93b060af",
+      "Type": "StaticMesh",
+      "File": "Crosswalk_textured_curb_warning_tile_88592603-f13b-45ba-8721-ee7e93b060af.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.asphalt",
+      "Id": "de3f119d-0a40-47d5-83ff-8f2cb68b819f",
+      "Type": "StaticMesh",
+      "File": "Crowned_two-way_Main_Street_asphalt_de3f119d-0a40-47d5-83ff-8f2cb68b819f.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.curbs",
+      "Id": "5b052965-fc95-413c-a8de-61707e71e337",
+      "Type": "StaticMesh",
+      "File": "Curb_and_lowered_crosswalk_ramps_5b052965-fc95-413c-a8de-61707e71e337.antmesh"
+    },
+    {
+      "Key": "material:alder.material.curb.recess.and.repair",
+      "Id": "1d8adf87-ed26-4f8b-8a1d-7b87040c2e6d",
+      "Type": "Material",
+      "File": "Curb_recess_and_repair_1d8adf87-ed26-4f8b-8a1d-7b87040c2e6d.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.curb.recess.and.repair",
+      "Id": "a426e2cd-2737-4c5f-9c74-283a78d31717",
+      "Type": "Texture",
+      "File": "Curb_recess_and_repair_ORM_a426e2cd-2737-4c5f-9c74-283a78d31717.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.curb.sand.concrete",
+      "Id": "1af6eeaf-949e-4afb-9e77-69455e710df4",
+      "Type": "Texture",
+      "File": "Curb_sand_concrete_ORM_1af6eeaf-949e-4afb-9e77-69455e710df4.anttex"
+    },
+    {
+      "Key": "material:alder.material.curb.sand.concrete",
+      "Id": "b017dcbc-0e53-482d-8c49-67e764e6b4e6",
+      "Type": "Material",
+      "File": "Curb_sand_concrete_b017dcbc-0e53-482d-8c49-67e764e6b4e6.antmat"
+    },
+    {
+      "Key": "mesh:district.street.alder.01.leaves",
+      "Id": "07af1ff7-1be3-4341-946b-d3bdba27e497",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_001_07af1ff7-1be3-4341-946b-d3bdba27e497.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.02.leaves",
+      "Id": "aae70b5f-caa7-4499-bc19-7f60e492e5b1",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_002_aae70b5f-caa7-4499-bc19-7f60e492e5b1.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.03.leaves",
+      "Id": "3f27e43a-e236-4f81-acb2-a22d2f6674d2",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_003_3f27e43a-e236-4f81-acb2-a22d2f6674d2.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.04.leaves",
+      "Id": "ee80a64b-6abd-499c-8af3-2bbaaffc41f1",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_004_ee80a64b-6abd-499c-8af3-2bbaaffc41f1.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.alder.00.leaves",
+      "Id": "51c75ad4-c0f5-4a6c-9d50-3a2500473bdd",
+      "Type": "StaticMesh",
+      "File": "Distinct_alder_leaf_mass_51c75ad4-c0f5-4a6c-9d50-3a2500473bdd.antmesh"
+    },
+    {
+      "Key": "material:alder.material.dry.oak.leaves",
+      "Id": "3c91590c-3599-441c-bfb5-01c269168301",
+      "Type": "Material",
+      "File": "Dry_oak_leaves_3c91590c-3599-441c-bfb5-01c269168301.antmat"
+    },
+    {
+      "Key": "mesh:district.street.wayfinding",
+      "Id": "af6ecbe2-6083-47f6-a1a4-c26f02693524",
+      "Type": "StaticMesh",
+      "File": "Film_district_enamel_directory_af6ecbe2-6083-47f6-a1a4-c26f02693524.antmesh"
+    },
+    {
+      "Key": "material:alder.material.foothill.scrub.trunks",
+      "Id": "b6aad4bf-ec36-417b-a298-2348ca1f9018",
+      "Type": "Material",
+      "File": "Foothill_scrub_trunks_b6aad4bf-ec36-417b-a298-2348ca1f9018.antmat"
+    },
+    {
+      "Key": "material:alder.material.foothill.vegetation.and.dry.grass",
+      "Id": "933b39ce-1c2f-499b-8d70-32125a54a690",
+      "Type": "Material",
+      "File": "Foothill_vegetation_and_dry_grass_933b39ce-1c2f-499b-8d70-32125a54a690.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.foothill.vegetation.and.dry.grass",
+      "Id": "b5aa875d-4723-4205-aabb-a339d356887e",
+      "Type": "Texture",
+      "File": "Foothill_vegetation_and_dry_grass_OR_b5aa875d-4723-4205-aabb-a339d356887e.anttex"
+    },
+    {
+      "Key": "material:alder.material.foothill.woodland.cool",
+      "Id": "15c59bad-2df9-407a-9063-331640ceb068",
+      "Type": "Material",
+      "File": "Foothill_woodland_cool_15c59bad-2df9-407a-9063-331640ceb068.antmat"
+    },
+    {
+      "Key": "material:alder.material.foothill.woodland.distant",
+      "Id": "886ca79d-91f0-46d5-a40a-d80adc48163b",
+      "Type": "Material",
+      "File": "Foothill_woodland_distant_886ca79d-91f0-46d5-a40a-d80adc48163b.antmat"
+    },
+    {
+      "Key": "material:alder.material.foothill.woodland.rim",
+      "Id": "3e558c49-1101-4cb7-86ad-064e6cdd204c",
+      "Type": "Material",
+      "File": "Foothill_woodland_rim_3e558c49-1101-4cb7-86ad-064e6cdd204c.antmat"
+    },
+    {
+      "Key": "material:alder.material.foothill.woodland.shade",
+      "Id": "d3e73aa0-74d3-49e5-b4a1-d39b667940bf",
+      "Type": "Material",
+      "File": "Foothill_woodland_shade_d3e73aa0-74d3-49e5-b4a1-d39b667940bf.antmat"
+    },
+    {
+      "Key": "material:alder.material.foothill.woodland.warm",
+      "Id": "62a13820-1b34-49ec-b3e0-4454ea520642",
+      "Type": "Material",
+      "File": "Foothill_woodland_warm_62a13820-1b34-49ec-b3e0-4454ea520642.antmat"
+    },
+    {
+      "Key": "mesh:district.horizon.foothills",
+      "Id": "b0abaa6e-2bfd-4968-8a20-b5704f6d29d9",
+      "Type": "StaticMesh",
+      "File": "Layered_California_foothill_terrain__b0abaa6e-2bfd-4968-8a20-b5704f6d29d9.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.wayfinding.main",
+      "Id": "29f0549b-a90b-4e28-be41-86c4af65b668",
+      "Type": "StaticMesh",
+      "File": "Main_Street_direction_label_29f0549b-a90b-4e28-be41-86c4af65b668.antmesh"
+    },
+    {
+      "Key": "material:alder.material.main.street.granite.aggregate",
+      "Id": "6be679c4-f5ff-437c-b53a-3ee8c1d9acd4",
+      "Type": "Material",
+      "File": "Main_Street_granite_aggregate_6be679c4-f5ff-437c-b53a-3ee8c1d9acd4.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.main.street.granite.aggregate",
+      "Id": "15ef1d7a-a600-4cc7-a2a9-7e1d89778f46",
+      "Type": "Texture",
+      "File": "Main_Street_granite_aggregate_ORM_15ef1d7a-a600-4cc7-a2a9-7e1d89778f46.anttex"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.01.blooms",
+      "Id": "e31c849e-fef3-4029-8deb-eb4bf3009251",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_001_e31c849e-fef3-4029-8deb-eb4bf3009251.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.02.blooms",
+      "Id": "0c59f100-a93a-474c-b263-d0a1b6c90e01",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_002_0c59f100-a93a-474c-b263-d0a1b6c90e01.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.03.blooms",
+      "Id": "6ec416d2-4b4c-4a32-84b4-f35a11625598",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_003_6ec416d2-4b4c-4a32-84b4-f35a11625598.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.04.blooms",
+      "Id": "7591c478-dcf1-4c79-8cea-a02bf53eac99",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_004_7591c478-dcf1-4c79-8cea-a02bf53eac99.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.00.blooms",
+      "Id": "e2f095fe-a38e-49d0-b0dd-cc709d25efd9",
+      "Type": "StaticMesh",
+      "File": "Nasturtium_leaves_and_blooms_e2f095fe-a38e-49d0-b0dd-cc709d25efd9.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.plaza",
+      "Id": "68a77380-3adc-483d-993c-7790e434f182",
+      "Type": "StaticMesh",
+      "File": "North_public_square_offset_terracott_68a77380-3adc-483d-993c-7790e434f182.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.lamp.01",
+      "Id": "b0bf7630-d1df-4106-9e3e-c2a3f555213a",
+      "Type": "StaticMesh",
+      "File": "Orpheum_district_cast_luminaire_001_b0bf7630-d1df-4106-9e3e-c2a3f555213a.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.lamp.02",
+      "Id": "52ac51dd-b9fa-4f4c-8f5b-998002b97594",
+      "Type": "StaticMesh",
+      "File": "Orpheum_district_cast_luminaire_002_52ac51dd-b9fa-4f4c-8f5b-998002b97594.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.lamp.03",
+      "Id": "1522d4a9-e442-465e-b824-b14969a33e65",
+      "Type": "StaticMesh",
+      "File": "Orpheum_district_cast_luminaire_003_1522d4a9-e442-465e-b824-b14969a33e65.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.lamp.04",
+      "Id": "44834b01-519f-4a60-a9c8-8876e4cfaae1",
+      "Type": "StaticMesh",
+      "File": "Orpheum_district_cast_luminaire_004_44834b01-519f-4a60-a9c8-8876e4cfaae1.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.lamp.00",
+      "Id": "7e6fd519-60e4-4c5f-ac09-9f04826d9061",
+      "Type": "StaticMesh",
+      "File": "Orpheum_district_cast_luminaire_7e6fd519-60e4-4c5f-ac09-9f04826d9061.antmesh"
+    },
+    {
+      "Key": "material:alder.material.orpheum.forecourt.paver.1",
+      "Id": "67be6a4f-0460-4a7b-8686-6486d1baf9ce",
+      "Type": "Material",
+      "File": "Orpheum_forecourt_paver_1_67be6a4f-0460-4a7b-8686-6486d1baf9ce.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.orpheum.forecourt.paver.1",
+      "Id": "709d3eb8-d676-4f09-94c0-32051d5f2bfe",
+      "Type": "Texture",
+      "File": "Orpheum_forecourt_paver_1_ORM_709d3eb8-d676-4f09-94c0-32051d5f2bfe.anttex"
+    },
+    {
+      "Key": "material:alder.material.orpheum.forecourt.paver.2",
+      "Id": "8d2bfb85-772a-4e19-9b40-f115bcee9ad4",
+      "Type": "Material",
+      "File": "Orpheum_forecourt_paver_2_8d2bfb85-772a-4e19-9b40-f115bcee9ad4.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.orpheum.forecourt.paver.2",
+      "Id": "a0e0ebaf-f002-46d7-a586-7108515290fa",
+      "Type": "Texture",
+      "File": "Orpheum_forecourt_paver_2_ORM_a0e0ebaf-f002-46d7-a586-7108515290fa.anttex"
+    },
+    {
+      "Key": "material:alder.material.orpheum.forecourt.paver.3",
+      "Id": "3664e42b-efa8-415b-a3ba-bc7040110d75",
+      "Type": "Material",
+      "File": "Orpheum_forecourt_paver_3_3664e42b-efa8-415b-a3ba-bc7040110d75.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.orpheum.forecourt.paver.3",
+      "Id": "6c0d5c2c-8b23-475a-9de6-ba59e0e40e7e",
+      "Type": "Texture",
+      "File": "Orpheum_forecourt_paver_3_ORM_6c0d5c2c-8b23-475a-9de6-ba59e0e40e7e.anttex"
+    },
+    {
+      "Key": "material:alder.material.orpheum.forecourt.paver.4",
+      "Id": "22316ff6-796f-44a7-b7e7-14e6ae5fff1b",
+      "Type": "Material",
+      "File": "Orpheum_forecourt_paver_4_22316ff6-796f-44a7-b7e7-14e6ae5fff1b.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.orpheum.forecourt.paver.4",
+      "Id": "c3e2bb93-2c54-483c-808b-2f51bbc3825e",
+      "Type": "Texture",
+      "File": "Orpheum_forecourt_paver_4_ORM_c3e2bb93-2c54-483c-808b-2f51bbc3825e.anttex"
+    },
+    {
+      "Key": "material:alder.material.orpheum.forecourt.paver.5",
+      "Id": "92fa8307-604f-4508-91b4-29bbca6a2817",
+      "Type": "Material",
+      "File": "Orpheum_forecourt_paver_5_92fa8307-604f-4508-91b4-29bbca6a2817.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.orpheum.forecourt.paver.5",
+      "Id": "9f3c6947-1431-452e-a3e2-20401b3f06d1",
+      "Type": "Texture",
+      "File": "Orpheum_forecourt_paver_5_ORM_9f3c6947-1431-452e-a3e2-20401b3f06d1.anttex"
+    },
+    {
+      "Key": "mesh:district.street.wayfinding.plaza",
+      "Id": "0cd0fc0e-7f07-44b6-acdf-317875601767",
+      "Type": "StaticMesh",
+      "File": "Orpheum_plaza_direction_label_0cd0fc0e-7f07-44b6-acdf-317875601767.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.cinema_plaza",
+      "Id": "49f92887-2c6d-4f4c-8951-315e5ffc486f",
+      "Type": "StaticMesh",
+      "File": "Orpheum_south_forecourt_and_flush_th_49f92887-2c6d-4f4c-8951-315e5ffc486f.antmesh"
+    },
+    {
+      "Key": "material:alder.material.oxidized.iron.fastener",
+      "Id": "38c4d4e7-5f0b-406a-9e85-74952bae18ba",
+      "Type": "Material",
+      "File": "Oxidized_iron_fastener_38c4d4e7-5f0b-406a-9e85-74952bae18ba.antmat"
+    },
+    {
+      "Key": "material:alder.material.park.seat.engraving",
+      "Id": "e00193b9-cde5-4dc9-b29d-b2bdf3a24712",
+      "Type": "Material",
+      "File": "Park_seat_engraving_e00193b9-cde5-4dc9-b29d-b2bdf3a24712.antmat"
+    },
+    {
+      "Key": "mesh:district.service.return_walk",
+      "Id": "91c9c8a4-c7fa-4932-b1f4-0024890aff6f",
+      "Type": "StaticMesh",
+      "File": "Paved_return_walk_outside_the_Redbir_91c9c8a4-c7fa-4932-b1f4-0024890aff6f.antmesh"
+    },
+    {
+      "Key": "material:alder.material.planter.dark.soil",
+      "Id": "8e2e6831-6e98-40fc-aa7f-5c00ac7acd97",
+      "Type": "Material",
+      "File": "Planter_dark_soil_8e2e6831-6e98-40fc-aa7f-5c00ac7acd97.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.endgrain",
+      "Id": "2bbe9074-2e65-4707-b7d4-a8030294e45c",
+      "Type": "Material",
+      "File": "Planter_endgrain_2bbe9074-2e65-4707-b7d4-a8030294e45c.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.planter.endgrain",
+      "Id": "4170e433-66f8-418f-b679-3da6a965a9ec",
+      "Type": "Texture",
+      "File": "Planter_endgrain_ORM_4170e433-66f8-418f-b679-3da6a965a9ec.anttex"
+    },
+    {
+      "Key": "material:alder.material.planter.flower.centers",
+      "Id": "958ff820-8e30-48c5-9234-5f19b8493e74",
+      "Type": "Material",
+      "File": "Planter_flower_centers_958ff820-8e30-48c5-9234-5f19b8493e74.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.planter.honey.cedar",
+      "Id": "a1fee30e-9979-401a-9d30-11f8f188ee72",
+      "Type": "Texture",
+      "File": "Planter_honey_cedar_ORM_a1fee30e-9979-401a-9d30-11f8f188ee72.anttex"
+    },
+    {
+      "Key": "material:alder.material.planter.honey.cedar",
+      "Id": "cf6fbb24-b558-4330-8a06-de7876e053a5",
+      "Type": "Material",
+      "File": "Planter_honey_cedar_cf6fbb24-b558-4330-8a06-de7876e053a5.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.apricot",
+      "Id": "078b6cc0-3da8-4bf3-bd10-47ea485d1f88",
+      "Type": "Material",
+      "File": "Planter_nasturtium_apricot_078b6cc0-3da8-4bf3-bd10-47ea485d1f88.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.cream",
+      "Id": "93c3135d-4f9f-4a4f-bdbd-59f6acb8b094",
+      "Type": "Material",
+      "File": "Planter_nasturtium_cream_93c3135d-4f9f-4a4f-bdbd-59f6acb8b094.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.orange",
+      "Id": "7f2af9c4-7007-43a3-af0f-4b393b671700",
+      "Type": "Material",
+      "File": "Planter_nasturtium_orange_7f2af9c4-7007-43a3-af0f-4b393b671700.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.nasturtium.pink",
+      "Id": "542df538-9ef3-48b3-a7ae-74762248b136",
+      "Type": "Material",
+      "File": "Planter_nasturtium_pink_542df538-9ef3-48b3-a7ae-74762248b136.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.waxed.leaves",
+      "Id": "e284501e-2f3c-4047-9369-e5e8abbeab93",
+      "Type": "Material",
+      "File": "Planter_waxed_leaves_e284501e-2f3c-4047-9369-e5e8abbeab93.antmat"
+    },
+    {
+      "Key": "material:alder.material.planter.young.leaves",
+      "Id": "28778fb2-f42b-4ccf-bdc9-2acb0f14c5cb",
+      "Type": "Material",
+      "File": "Planter_young_leaves_28778fb2-f42b-4ccf-bdc9-2acb0f14c5cb.antmat"
+    },
+    {
+      "Key": "material:alder.material.poured.bitumen",
+      "Id": "0c7d6f39-fbcc-4349-a5e8-65dd71ba625a",
+      "Type": "Material",
+      "File": "Poured_bitumen_0c7d6f39-fbcc-4349-a5e8-65dd71ba625a.antmat"
+    },
+    {
+      "Key": "material:alder.material.public.bench.cast.ends",
+      "Id": "986dc92b-8054-4481-bfd7-81c06d8c3542",
+      "Type": "Material",
+      "File": "Public_bench_cast_ends_986dc92b-8054-4481-bfd7-81c06d8c3542.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.public.bench.cast.ends",
+      "Id": "6cbfd96f-2ac8-44ee-b8fa-a62a0ac0b1bf",
+      "Type": "Texture",
+      "File": "Public_bench_cast_ends_ORM_6cbfd96f-2ac8-44ee-b8fa-a62a0ac0b1bf.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.public.bench.oiled.slats",
+      "Id": "73017a05-8e40-4b38-9c68-016ac6dab010",
+      "Type": "Texture",
+      "File": "Public_bench_oiled_slats_ORM_73017a05-8e40-4b38-9c68-016ac6dab010.anttex"
+    },
+    {
+      "Key": "material:alder.material.public.bench.oiled.slats",
+      "Id": "bedfec76-e5e6-45c2-9099-863a3b5e01bc",
+      "Type": "Material",
+      "File": "Public_bench_oiled_slats_bedfec76-e5e6-45c2-9099-863a3b5e01bc.antmat"
+    },
+    {
+      "Key": "material:alder.material.public.terrace.native.ground",
+      "Id": "b8faad6d-f5bf-44e0-8de1-d11b18ac76f0",
+      "Type": "Material",
+      "File": "Public_terrace_native_ground_b8faad6d-f5bf-44e0-8de1-d11b18ac76f0.antmat"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.03",
+      "Id": "0355f768-baad-4a51-aa87-4f577969289a",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_0355f768-baad-4a51-aa87-4f577969289a.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.20",
+      "Id": "09174f30-f689-47d6-a05e-25ff483d1dd4",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_09174f30-f689-47d6-a05e-25ff483d1dd4.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.01",
+      "Id": "09d5403e-ea90-42a9-9d28-19fe7e3b3414",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_09d5403e-ea90-42a9-9d28-19fe7e3b3414.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.22",
+      "Id": "0b3f1d69-be7a-4698-8026-0ee11c6f9b82",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_0b3f1d69-be7a-4698-8026-0ee11c6f9b82.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.11",
+      "Id": "1f9b97e2-e461-4d9a-929b-5ee66b465717",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_1f9b97e2-e461-4d9a-929b-5ee66b465717.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.12",
+      "Id": "2e698fc0-e21a-4493-9fd9-15a5ac597164",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_2e698fc0-e21a-4493-9fd9-15a5ac597164.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.08",
+      "Id": "3506642f-1d23-4ec5-a365-cbda8ff89f61",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_3506642f-1d23-4ec5-a365-cbda8ff89f61.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.02",
+      "Id": "3593e78f-03b8-4e2b-83b4-32987b9beb03",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_3593e78f-03b8-4e2b-83b4-32987b9beb03.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.06",
+      "Id": "3909a3fe-6875-42dc-bc1d-fb204ef24aea",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_3909a3fe-6875-42dc-bc1d-fb204ef24aea.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.05",
+      "Id": "5f3d24fc-d612-4e7a-b252-4a0f94c2f362",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_5f3d24fc-d612-4e7a-b252-4a0f94c2f362.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.17",
+      "Id": "62bc41ca-5325-4dc8-8d11-f68f34e8a39d",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_62bc41ca-5325-4dc8-8d11-f68f34e8a39d.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.09",
+      "Id": "65cb3426-63c6-44a5-ae67-03d96ed5d9cb",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_65cb3426-63c6-44a5-ae67-03d96ed5d9cb.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.10",
+      "Id": "70078843-0b0f-45c8-a323-94729e7a9b5a",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_70078843-0b0f-45c8-a323-94729e7a9b5a.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.21",
+      "Id": "773207a3-88da-4a79-8fcd-4315bd70dacf",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_773207a3-88da-4a79-8fcd-4315bd70dacf.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.00",
+      "Id": "90163e06-6f91-47d3-a65e-bdf4abe9206b",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_90163e06-6f91-47d3-a65e-bdf4abe9206b.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.14",
+      "Id": "9d54160d-af97-42b1-b820-9a082498faef",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_9d54160d-af97-42b1-b820-9a082498faef.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.04",
+      "Id": "a67c1356-9c36-4ff9-b11b-eb181624c5a3",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_a67c1356-9c36-4ff9-b11b-eb181624c5a3.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.18",
+      "Id": "a873222a-8631-4f47-9170-f947078759a1",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_a873222a-8631-4f47-9170-f947078759a1.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.16",
+      "Id": "b99752f4-a304-4e18-b2be-e335e27e5e94",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_b99752f4-a304-4e18-b2be-e335e27e5e94.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.19",
+      "Id": "c1d0c0c8-5c95-4b46-ab36-3211ebefaa57",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_c1d0c0c8-5c95-4b46-ab36-3211ebefaa57.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.07",
+      "Id": "c8e3c9ed-2f38-496c-be4e-7a0d85407bda",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_c8e3c9ed-2f38-496c-be4e-7a0d85407bda.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.13",
+      "Id": "cf989271-b6d8-408a-ab6d-ff407ac87247",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_cf989271-b6d8-408a-ab6d-ff407ac87247.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.23",
+      "Id": "e465f4c0-36ff-4aae-8872-b25e749a7f26",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_e465f4c0-36ff-4aae-8872-b25e749a7f26.antmesh"
+    },
+    {
+      "Key": "mesh:district.horizon.woodland.15",
+      "Id": "f7ee85df-b7a2-4910-91f8-5b92eae8dec8",
+      "Type": "StaticMesh",
+      "File": "Scattered_oak_and_conifer_ridge_silh_f7ee85df-b7a2-4910-91f8-5b92eae8dec8.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.gutter",
+      "Id": "af9c0199-c43f-449b-bd4f-2615374e748e",
+      "Type": "StaticMesh",
+      "File": "Service_concrete_trench_and_construc_af9c0199-c43f-449b-bd4f-2615374e748e.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.door_stripes",
+      "Id": "3343cf44-8853-4f4a-9ead-62b344bdd0a4",
+      "Type": "StaticMesh",
+      "File": "Service_door_threshold_stripes_3343cf44-8853-4f4a-9ead-62b344bdd0a4.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.lane",
+      "Id": "3e174822-2fc7-4b94-b909-b5431fff4bad",
+      "Type": "StaticMesh",
+      "File": "Service_lane_with_drainage_edge_and__3e174822-2fc7-4b94-b909-b5431fff4bad.antmesh"
+    },
+    {
+      "Key": "texture:orm:alder.material.service.railing.sage.iron",
+      "Id": "1d2bbba6-1560-44ee-8802-a4411303de79",
+      "Type": "Texture",
+      "File": "Service_railing_sage_iron_ORM_1d2bbba6-1560-44ee-8802-a4411303de79.anttex"
+    },
+    {
+      "Key": "material:alder.material.service.railing.sage.iron",
+      "Id": "d6d4641b-e5f8-4b31-a1c2-f07702e5abbf",
+      "Type": "Material",
+      "File": "Service_railing_sage_iron_d6d4641b-e5f8-4b31-a1c2-f07702e5abbf.antmat"
+    },
+    {
+      "Key": "mesh:district.service.rail",
+      "Id": "5eaa2510-45fc-46a7-af5d-e6fa606babc5",
+      "Type": "StaticMesh",
+      "File": "Service_stairs_and_public_ramp_rail_5eaa2510-45fc-46a7-af5d-e6fa606babc5.antmesh"
+    },
+    {
+      "Key": "material:alder.material.sidewalk.pale.pea.concrete",
+      "Id": "55870a0a-44ef-46d5-ad3a-7f13b5ab036e",
+      "Type": "Material",
+      "File": "Sidewalk_pale_pea_concrete_55870a0a-44ef-46d5-ad3a-7f13b5ab036e.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.sidewalk.pale.pea.concrete",
+      "Id": "84b5517c-3fbf-471b-9b42-d401c3ad2906",
+      "Type": "Texture",
+      "File": "Sidewalk_pale_pea_concrete_ORM_84b5517c-3fbf-471b-9b42-d401c3ad2906.anttex"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.01.box",
+      "Id": "d838999c-59b8-43a8-9829-8dc93f27c11a",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_001_d838999c-59b8-43a8-9829-8dc93f27c11a.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.02.box",
+      "Id": "822ba64f-4215-4168-a271-f155d4191158",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_002_822ba64f-4215-4168-a271-f155d4191158.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.00.box",
+      "Id": "002ef18f-ff7b-4118-944c-8d0da7dbe440",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_002ef18f-ff7b-4118-944c-8d0da7dbe440.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.03.box",
+      "Id": "e05e2b6f-a721-471d-87d4-748f8db7defe",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_003_e05e2b6f-a721-471d-87d4-748f8db7defe.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.flowerbox.04.box",
+      "Id": "99ac0f57-3c04-468a-9b4f-f247672ceb37",
+      "Type": "StaticMesh",
+      "File": "Slatted_cedar_planter_004_99ac0f57-3c04-468a-9b4f-f247672ceb37.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.bench.01",
+      "Id": "cafe8acd-5962-45f8-a2be-6a7286bd87c1",
+      "Type": "StaticMesh",
+      "File": "Slatted_plaza_bench_001_cafe8acd-5962-45f8-a2be-6a7286bd87c1.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.bench.00",
+      "Id": "70e18edc-1dd5-4a68-896b-8ea136fdb563",
+      "Type": "StaticMesh",
+      "File": "Slatted_plaza_bench_70e18edc-1dd5-4a68-896b-8ea136fdb563.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.stormdrain.01",
+      "Id": "90e3de50-6868-4198-b964-49f3341a879d",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_001_90e3de50-6868-4198-b964-49f3341a879d.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.stormdrain.02",
+      "Id": "bb4f3f74-24a3-4165-aac0-585e6aa6f562",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_002_bb4f3f74-24a3-4165-aac0-585e6aa6f562.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.stormdrain.03",
+      "Id": "27f90777-fb4d-4db7-b7ee-fd2ca919f13f",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_003_27f90777-fb4d-4db7-b7ee-fd2ca919f13f.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.drain.00",
+      "Id": "e4286f7b-4381-45bf-b887-02458e7960cd",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_004_e4286f7b-4381-45bf-b887-02458e7960cd.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.drain.01",
+      "Id": "c46ec162-1fef-4223-a98d-72f7dbc1102d",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_005_c46ec162-1fef-4223-a98d-72f7dbc1102d.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.drain.02",
+      "Id": "813e98b4-175e-4c17-ac19-19e2a8627cbb",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_006_813e98b4-175e-4c17-ac19-19e2a8627cbb.antmesh"
+    },
+    {
+      "Key": "mesh:district.service.drain.03",
+      "Id": "92250824-3bfd-4010-99ff-f3c9a88e9ed1",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_007_92250824-3bfd-4010-99ff-f3c9a88e9ed1.antmesh"
+    },
+    {
+      "Key": "mesh:district.street.stormdrain.00",
+      "Id": "6464cfb5-04a3-4a5a-b465-eb2407bd233e",
+      "Type": "StaticMesh",
+      "File": "Slotted_city_drain_6464cfb5-04a3-4a5a-b465-eb2407bd233e.antmesh"
+    },
+    {
+      "Key": "material:alder.material.storm.drain.cast.iron",
+      "Id": "153c2b7a-447e-4934-ba5c-6cb72933d74f",
+      "Type": "Material",
+      "File": "Storm_drain_cast_iron_153c2b7a-447e-4934-ba5c-6cb72933d74f.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.storm.drain.cast.iron",
+      "Id": "6cb6c35b-a8bb-4825-8a24-0128a42e7d0d",
+      "Type": "Texture",
+      "File": "Storm_drain_cast_iron_ORM_6cb6c35b-a8bb-4825-8a24-0128a42e7d0d.anttex"
+    },
+    {
+      "Key": "material:alder.material.storm.drain.recess",
+      "Id": "b4807e8c-c3e2-4c67-b327-6b357e9429bf",
+      "Type": "Material",
+      "File": "Storm_drain_recess_b4807e8c-c3e2-4c67-b327-6b357e9429bf.antmat"
+    },
+    {
+      "Key": "material:alder.material.street.lamp.opal.glazing",
+      "Id": "41ad47ea-c099-4dbd-868c-a3810c50e64d",
+      "Type": "Material",
+      "File": "Street_lamp_opal_glazing_41ad47ea-c099-4dbd-868c-a3810c50e64d.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.street.lamp.opal.glazing",
+      "Id": "bf64f71c-3e3f-4810-9e81-5c4590cdc140",
+      "Type": "Texture",
+      "File": "Street_lamp_opal_glazing_ORM_bf64f71c-3e3f-4810-9e81-5c4590cdc140.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.street.lamp.painted.iron",
+      "Id": "559fdac8-734c-4bb6-a600-f12b642e2e07",
+      "Type": "Texture",
+      "File": "Street_lamp_painted_iron_ORM_559fdac8-734c-4bb6-a600-f12b642e2e07.anttex"
+    },
+    {
+      "Key": "material:alder.material.street.lamp.painted.iron",
+      "Id": "a0b76bbb-7f76-4b8a-9992-bd640d2deaae",
+      "Type": "Material",
+      "File": "Street_lamp_painted_iron_a0b76bbb-7f76-4b8a-9992-bd640d2deaae.antmat"
+    },
+    {
+      "Key": "material:alder.material.street.lamp.rim.bronze",
+      "Id": "67071f11-8eff-42bf-b3e5-cbe8aa313750",
+      "Type": "Material",
+      "File": "Street_lamp_rim_bronze_67071f11-8eff-42bf-b3e5-cbe8aa313750.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.street.lamp.rim.bronze",
+      "Id": "eee52b3a-6255-41f5-9576-49a0ba784812",
+      "Type": "Texture",
+      "File": "Street_lamp_rim_bronze_ORM_eee52b3a-6255-41f5-9576-49a0ba784812.anttex"
+    },
+    {
+      "Key": "material:alder.material.traffic.marking.off-white",
+      "Id": "2621ad7e-3b97-4ce4-9ea3-93feb011a8dd",
+      "Type": "Material",
+      "File": "Traffic_marking_off-white_2621ad7e-3b97-4ce4-9ea3-93feb011a8dd.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.traffic.marking.off-white",
+      "Id": "6d6e5cb8-bc4c-428a-bca3-3d25aa7387ee",
+      "Type": "Texture",
+      "File": "Traffic_marking_off-white_ORM_6d6e5cb8-bc4c-428a-bca3-3d25aa7387ee.anttex"
+    },
+    {
+      "Key": "texture:orm:alder.material.traffic.marking.oxidized.amber",
+      "Id": "87b4211c-02e8-476a-8088-24337e0fd215",
+      "Type": "Texture",
+      "File": "Traffic_marking_oxidized_amber_ORM_87b4211c-02e8-476a-8088-24337e0fd215.anttex"
+    },
+    {
+      "Key": "material:alder.material.traffic.marking.oxidized.amber",
+      "Id": "ef578064-e75a-4eeb-b986-8fa4366fbbe8",
+      "Type": "Material",
+      "File": "Traffic_marking_oxidized_amber_ef578064-e75a-4eeb-b986-8fa4366fbbe8.antmat"
+    },
+    {
+      "Key": "texture:orm:walk.publicrealm.aged.brass",
+      "Id": "f3b19e80-0793-418c-920c-fe401132e6cb",
+      "Type": "Texture",
+      "File": "Walk_aged_brass_ORM_f3b19e80-0793-418c-920c-fe401132e6cb.anttex"
+    },
+    {
+      "Key": "material:walk.publicrealm.aged.brass",
+      "Id": "cad25ba3-24f1-4455-818f-6e471cfdd3d1",
+      "Type": "Material",
+      "File": "Walk_aged_brass_cad25ba3-24f1-4455-818f-6e471cfdd3d1.antmat"
+    },
+    {
+      "Key": "material:walk.publicrealm.blackened.metal",
+      "Id": "7c425cee-1db5-4eb7-a567-0580d447ac2c",
+      "Type": "Material",
+      "File": "Walk_blackened_metal_7c425cee-1db5-4eb7-a567-0580d447ac2c.antmat"
+    },
+    {
+      "Key": "texture:orm:walk.publicrealm.blackened.metal",
+      "Id": "6cc70d35-4b5d-4289-b5fd-e3645b18afb8",
+      "Type": "Texture",
+      "File": "Walk_blackened_metal_ORM_6cc70d35-4b5d-4289-b5fd-e3645b18afb8.anttex"
+    },
+    {
+      "Key": "material:walk.publicrealm.damp.basalt",
+      "Id": "a6ca473a-0c44-491d-9fc2-91d07137a006",
+      "Type": "Material",
+      "File": "Walk_damp_basalt_a6ca473a-0c44-491d-9fc2-91d07137a006.antmat"
+    },
+    {
+      "Key": "texture:srgb:walk.publicrealm.prints.district",
+      "Id": "f0921ac7-8635-4389-afb1-a27a89c949a0",
+      "Type": "Texture",
+      "File": "Walk_district_f0921ac7-8635-4389-afb1-a27a89c949a0.anttex"
+    },
+    {
+      "Key": "material:walk.publicrealm.screen.print",
+      "Id": "647aa20f-ea9a-4a92-9292-f3801414dd9a",
+      "Type": "Material",
+      "File": "Walk_screen_print_647aa20f-ea9a-4a92-9292-f3801414dd9a.antmat"
+    },
+    {
+      "Key": "material:walk.publicrealm.teal.enamel",
+      "Id": "9791d955-96ee-4cbb-9adb-3adeda0df188",
+      "Type": "Material",
+      "File": "Walk_teal_enamel_9791d955-96ee-4cbb-9adb-3adeda0df188.antmat"
+    },
+    {
+      "Key": "texture:orm:walk.publicrealm.teal.enamel",
+      "Id": "27c0d746-580b-425a-b034-b4d0db9a3bdd",
+      "Type": "Texture",
+      "File": "Walk_teal_enamel_ORM_27c0d746-580b-425a-b034-b4d0db9a3bdd.anttex"
+    },
+    {
+      "Key": "material:alder.material.wayfinding.old.ivory.enamel",
+      "Id": "eec9a8c9-b102-44cd-bd89-85e388bce02a",
+      "Type": "Material",
+      "File": "Wayfinding_old_ivory_enamel_eec9a8c9-b102-44cd-bd89-85e388bce02a.antmat"
+    },
+    {
+      "Key": "material:alder.material.wayfinding.pine.enamel",
+      "Id": "d7f623b8-4089-4ab7-99ad-35f309290ead",
+      "Type": "Material",
+      "File": "Wayfinding_pine_enamel_d7f623b8-4089-4ab7-99ad-35f309290ead.antmat"
+    },
+    {
+      "Key": "material:alder.material.weather.oil.residue",
+      "Id": "99459e84-37da-432c-ac2d-c2c9a73d3eae",
+      "Type": "Material",
+      "File": "Weather_oil_residue_99459e84-37da-432c-ac2d-c2c9a73d3eae.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.weather.oil.residue",
+      "Id": "ce97c6d4-c5ac-4cc2-bc3e-ff5817889d5e",
+      "Type": "Texture",
+      "File": "Weather_oil_residue_ORM_ce97c6d4-c5ac-4cc2-bc3e-ff5817889d5e.anttex"
+    },
+    {
+      "Key": "material:alder.material.worn.slat.endgrain",
+      "Id": "5506a567-e942-43c1-90f4-708a9473d211",
+      "Type": "Material",
+      "File": "Worn_slat_endgrain_5506a567-e942-43c1-90f4-708a9473d211.antmat"
+    },
+    {
+      "Key": "texture:mask:8e629aadfd10d64399e3069a0296423c58af6728881a44b62d759b51730b5eef:alder.district.street.leaf_spray",
+      "Id": "76a3e34f-b36d-409c-8a7f-b8c3bab1d3d2",
+      "Type": "Texture",
+      "File": "alder-street-leaf-spray-v1_76a3e34f-b36d-409c-8a7f-b8c3bab1d3d2.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.bark-color",
+      "Id": "82d4a26e-8124-4eec-ac8a-a8846f6ca687",
+      "Type": "Texture",
+      "File": "bark-color_82d4a26e-8124-4eec-ac8a-a8846f6ca687.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bark-normal",
+      "Id": "fc5917be-6b53-4924-b811-9c19cef79b64",
+      "Type": "Texture",
+      "File": "bark-normal_fc5917be-6b53-4924-b811-9c19cef79b64.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.brushed-color",
+      "Id": "4592fee6-f3b9-466d-92d3-d1a010c125b4",
+      "Type": "Texture",
+      "File": "brushed-color_4592fee6-f3b9-466d-92d3-d1a010c125b4.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.brushed-normal",
+      "Id": "16b31c7e-2f9e-4699-bcd1-e0e36bf62b12",
+      "Type": "Texture",
+      "File": "brushed-normal_16b31c7e-2f9e-4699-bcd1-e0e36bf62b12.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.concrete-color",
+      "Id": "1df6ede7-c554-409d-976b-89cc34953754",
+      "Type": "Texture",
+      "File": "concrete-color_1df6ede7-c554-409d-976b-89cc34953754.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.concrete-normal",
+      "Id": "5add6bc9-e1de-45ae-98ab-f1c53ed027d1",
+      "Type": "Texture",
+      "File": "concrete-normal_5add6bc9-e1de-45ae-98ab-f1c53ed027d1.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.district.foothills.albedo",
+      "Id": "473929a6-ddd4-4732-a4c6-68e88422f2a0",
+      "Type": "Texture",
+      "File": "district-foothills-ground-v2_473929a6-ddd4-4732-a4c6-68e88422f2a0.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.foundry-white-normal",
+      "Id": "39ea3dd4-0029-42fa-853f-20777cf7fa28",
+      "Type": "Texture",
+      "File": "foundry-white-normal_39ea3dd4-0029-42fa-853f-20777cf7fa28.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.foundry-yellow-normal",
+      "Id": "82d96a6d-ab33-4299-be1c-21c8221bdf89",
+      "Type": "Texture",
+      "File": "foundry-yellow-normal_82d96a6d-ab33-4299-be1c-21c8221bdf89.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.ft-iron-diffuse",
+      "Id": "57e41698-d183-407d-b6d0-e62c6825b6c3",
+      "Type": "Texture",
+      "File": "ft-iron-diffuse_57e41698-d183-407d-b6d0-e62c6825b6c3.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-iron-normal",
+      "Id": "95fd53af-16ae-4de7-b9c9-4181df3c8bf4",
+      "Type": "Texture",
+      "File": "ft-iron-normal_95fd53af-16ae-4de7-b9c9-4181df3c8bf4.anttex"
+    },
+    {
+      "Key": "texture:mask:929aeb76af16f8c162279179c0b1604b9d07cced877653e51d96c1c8073eb736:silver.map.ft-spill-diffuse",
+      "Id": "abd21dbf-7874-4000-832e-6896e793a9c5",
+      "Type": "Texture",
+      "File": "ft-spill-diffuse_abd21dbf-7874-4000-832e-6896e793a9c5.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-spill-normal",
+      "Id": "38db0685-306d-4077-b17c-1a29ea6ae02c",
+      "Type": "Texture",
+      "File": "ft-spill-normal_38db0685-306d-4077-b17c-1a29ea6ae02c.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.polish-color",
+      "Id": "c92b5222-ed03-4dbf-a81e-16295de85ced",
+      "Type": "Texture",
+      "File": "polish-color_c92b5222-ed03-4dbf-a81e-16295de85ced.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.polish-normal",
+      "Id": "60c3765a-018e-46aa-8616-1fca7b89dcfe",
+      "Type": "Texture",
+      "File": "polish-normal_60c3765a-018e-46aa-8616-1fca7b89dcfe.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.bank-normal",
+      "Id": "568beede-2b2e-47cc-96fb-dc456b7ddb06",
+      "Type": "Texture",
+      "File": "silver_bank-normal_568beede-2b2e-47cc-96fb-dc456b7ddb06.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.creek-alder-normal",
+      "Id": "884d63df-c917-41ab-98e3-b2acd0409642",
+      "Type": "Texture",
+      "File": "silver_creek-alder-normal_884d63df-c917-41ab-98e3-b2acd0409642.anttex"
+    },
+    {
+      "Key": "texture:mask:1482567ebdf192ab4b371f97b1657c3e4be8a5f03c79056d32f186646d7c223b:composed-603462809c0c8e98074a0fe1b835f649676e61241c389ce5d00bba2473a36a44",
+      "Id": "0847a0e5-2eb7-4b93-a577-cff2d13426b5",
+      "Type": "Texture",
+      "File": "silver_foundry-white-color-silver_ft_0847a0e5-2eb7-4b93-a577-cff2d13426b5.anttex"
+    },
+    {
+      "Key": "texture:mask:5454a13d02e0487608c31303a675352e1ff9c65b984e883da02d117960fd0d15:composed-01ae81dc7ffa1c3c6d8e24f46656d6fac3e978ba4146b107ee655e1768ed6ab4",
+      "Id": "c2dee56d-df14-4e09-9630-5ac30441f1eb",
+      "Type": "Texture",
+      "File": "silver_foundry-yellow-color-silver_f_c2dee56d-df14-4e09-9630-5ac30441f1eb.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-brass-color",
+      "Id": "ee38b4a8-b0da-4f54-bbf9-7a6992020374",
+      "Type": "Texture",
+      "File": "silver_walk-brass-color_ee38b4a8-b0da-4f54-bbf9-7a6992020374.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-brass-normal",
+      "Id": "2e44ac46-6645-419e-ba93-2f057bb3a126",
+      "Type": "Texture",
+      "File": "silver_walk-brass-normal_2e44ac46-6645-419e-ba93-2f057bb3a126.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-iron-color",
+      "Id": "ef5a6233-4292-4bde-9b88-5c69ce66261f",
+      "Type": "Texture",
+      "File": "silver_walk-iron-color_ef5a6233-4292-4bde-9b88-5c69ce66261f.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-iron-normal",
+      "Id": "7c101285-3649-4283-9343-0fa17e10a02b",
+      "Type": "Texture",
+      "File": "silver_walk-iron-normal_7c101285-3649-4283-9343-0fa17e10a02b.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.walk-paint-color",
+      "Id": "7408525d-956e-42a3-961a-b9ad85d19e10",
+      "Type": "Texture",
+      "File": "silver_walk-paint-color_7408525d-956e-42a3-961a-b9ad85d19e10.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.walk-paint-normal",
+      "Id": "b9843b33-ae84-4e66-ad95-a88e6c8bcba0",
+      "Type": "Texture",
+      "File": "silver_walk-paint-normal_b9843b33-ae84-4e66-ad95-a88e6c8bcba0.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.stone-color",
+      "Id": "069c6a4e-b663-419b-b4ec-994ed9bd089c",
+      "Type": "Texture",
+      "File": "stone-color_069c6a4e-b663-419b-b4ec-994ed9bd089c.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.stone-normal",
+      "Id": "0181a23c-f0ce-42dc-9550-d417d797e272",
+      "Type": "Texture",
+      "File": "stone-normal_0181a23c-f0ce-42dc-9550-d417d797e272.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-asphalt-v2-color",
+      "Id": "9b77d258-19f8-4888-9ee5-fafe8388a2d2",
+      "Type": "Texture",
+      "File": "street-asphalt-v2-color_9b77d258-19f8-4888-9ee5-fafe8388a2d2.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-asphalt-v2-normal",
+      "Id": "04f12666-d094-4c77-9d35-d4f42fa76553",
+      "Type": "Texture",
+      "File": "street-asphalt-v2-normal_04f12666-d094-4c77-9d35-d4f42fa76553.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-concrete-v2-color",
+      "Id": "c0f87467-bf69-4506-ad0d-7a17326a274e",
+      "Type": "Texture",
+      "File": "street-concrete-v2-color_c0f87467-bf69-4506-ad0d-7a17326a274e.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-concrete-v2-normal",
+      "Id": "3d6f7a84-5344-4a1f-a7c0-812bf30a9bfa",
+      "Type": "Texture",
+      "File": "street-concrete-v2-normal_3d6f7a84-5344-4a1f-a7c0-812bf30a9bfa.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.timber-color",
+      "Id": "dcc23c4a-cad3-4372-be92-ecc64ecc5455",
+      "Type": "Texture",
+      "File": "timber-color_dcc23c4a-cad3-4372-be92-ecc64ecc5455.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.timber-normal",
+      "Id": "dc568342-67e6-48dc-acb7-7dc90391b2c2",
+      "Type": "Texture",
+      "File": "timber-normal_dc568342-67e6-48dc-acb7-7dc90391b2c2.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.catkin",
+      "Id": "5d710424-e67d-417a-a2b6-eab424c03fc7",
+      "Type": "Material",
+      "File": "Alder_catkin_5d710424-e67d-417a-a2b6-eab424c03fc7.antmat"
+    },
+    {
+      "Key": "texture:mask:5454a13d02e0487608c31303a675352e1ff9c65b984e883da02d117960fd0d15:silver.map.ft-chip-diffuse",
+      "Id": "3fe71db3-4900-4131-8742-e614a47da9d0",
+      "Type": "Texture",
+      "File": "ft-chip-diffuse_3fe71db3-4900-4131-8742-e614a47da9d0.anttex"
+    },
+    {
+      "Key": "texture:mask:1482567ebdf192ab4b371f97b1657c3e4be8a5f03c79056d32f186646d7c223b:silver.map.ft-chip-diffuse",
+      "Id": "d2c24253-632e-4a84-9fd2-70eea1caec28",
+      "Type": "Texture",
+      "File": "ft-chip-diffuse_d2c24253-632e-4a84-9fd2-70eea1caec28.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.ft-chip-normal",
+      "Id": "c0bfd7ed-4fb8-456a-9ff5-0d8dc718492f",
+      "Type": "Texture",
+      "File": "ft-chip-normal_c0bfd7ed-4fb8-456a-9ff5-0d8dc718492f.anttex"
+    },
+    {
+      "Key": "texture:srgb:silver.map.traffic-color",
+      "Id": "1693235d-4e4e-4fbc-9379-8d534b59ba31",
+      "Type": "Texture",
+      "File": "traffic-color_1693235d-4e4e-4fbc-9379-8d534b59ba31.anttex"
+    },
+    {
+      "Key": "texture:linear:silver.map.traffic-normal",
+      "Id": "29d6935d-6bb5-4774-b634-1433aa75e578",
+      "Type": "Texture",
+      "File": "traffic-normal_29d6935d-6bb5-4774-b634-1433aa75e578.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-bark-v2-color",
+      "Id": "f904ca5a-0a53-41f9-8729-8d96c462eabc",
+      "Type": "Texture",
+      "File": "street-bark-v2-color_f904ca5a-0a53-41f9-8729-8d96c462eabc.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-bark-v2-normal",
+      "Id": "1260ed0d-0d3e-4175-88d0-9d91e765441e",
+      "Type": "Texture",
+      "File": "street-bark-v2-normal_1260ed0d-0d3e-4175-88d0-9d91e765441e.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-clay-v2-color",
+      "Id": "07d86140-a30f-4101-8532-bcd2b19d395b",
+      "Type": "Texture",
+      "File": "street-clay-v2-color_07d86140-a30f-4101-8532-bcd2b19d395b.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-clay-v2-normal",
+      "Id": "515576b2-5a39-4ffa-90c4-a001ee56fcb8",
+      "Type": "Texture",
+      "File": "street-clay-v2-normal_515576b2-5a39-4ffa-90c4-a001ee56fcb8.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.map.street-timber-v2-color",
+      "Id": "2662057e-ff4f-4eea-a01b-9ff30bcf983f",
+      "Type": "Texture",
+      "File": "street-timber-v2-color_2662057e-ff4f-4eea-a01b-9ff30bcf983f.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.map.street-timber-v2-normal",
+      "Id": "0c22ec85-45ed-42b6-a5d2-a805bec5b37a",
+      "Type": "Texture",
+      "File": "street-timber-v2-normal_0c22ec85-45ed-42b6-a5d2-a805bec5b37a.anttex"
+    },
+    {
+      "Key": "texture:srgb:alder.district.asphalt.albedo",
+      "Id": "6f512ec9-b4af-4761-a9e0-4507a7c14fe5",
+      "Type": "Texture",
+      "File": "district-asphalt-aggregate-v2_6f512ec9-b4af-4761-a9e0-4507a7c14fe5.anttex"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.gold.tips",
+      "Id": "83f67961-2de2-470a-be5e-7a70b95ddd70",
+      "Type": "Material",
+      "File": "Alder_foliage_gold_tips_83f67961-2de2-470a-be5e-7a70b95ddd70.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.green",
+      "Id": "9ac54292-cb66-4360-b050-95c4b9857180",
+      "Type": "Material",
+      "File": "Alder_foliage_green_9ac54292-cb66-4360-b050-95c4b9857180.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.olive",
+      "Id": "1d6db76c-1531-4f8b-8da6-de67450e95bb",
+      "Type": "Material",
+      "File": "Alder_foliage_olive_1d6db76c-1531-4f8b-8da6-de67450e95bb.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.shade",
+      "Id": "c00b236b-c387-4be2-a1e2-ad84ee0f0ce5",
+      "Type": "Material",
+      "File": "Alder_foliage_shade_c00b236b-c387-4be2-a1e2-ad84ee0f0ce5.antmat"
+    },
+    {
+      "Key": "material:alder.material.alder.foliage.silvery",
+      "Id": "fbbbcc34-754f-4a40-8f4b-a88401bd101b",
+      "Type": "Material",
+      "File": "Alder_foliage_silvery_fbbbcc34-754f-4a40-8f4b-a88401bd101b.antmat"
+    }
+  ]
+}

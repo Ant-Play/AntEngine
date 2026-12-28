@@ -1,0 +1,125 @@
+{
+  "Nora": {
+    "assetId": "alder-creek.people.nora.resident",
+    "glbSha256": "084117a61af91bea23d66994f717a35fd4a8cc04a6d76403d7d529fb9fa1bd85",
+    "blendSha256": "d8ff65612d1b7f286fc2a4661d528a58ec6467bca3c2c512c398f631c8b0a9a0",
+    "vertices": 79742,
+    "triangles": 117016,
+    "materials": 24,
+    "textures": 11,
+    "joints": 53,
+    "jointsIncludingAncestors": 54,
+    "maxWeights": 4,
+    "maskMaterials": [
+      "Eyebrows fibers",
+      "Eyelashes fibers",
+      "Layered hair cards"
+    ],
+    "clips": {
+      "Idle": {
+        "seconds": 2.0,
+        "animatedNodes": 15
+      },
+      "ServeTray": {
+        "seconds": 2.0,
+        "animatedNodes": 15
+      },
+      "WalkInPlace": {
+        "seconds": 1.2,
+        "animatedNodes": 16
+      }
+    },
+    "boundsMin": [
+      -0.55782,
+      0.0,
+      -0.09861
+    ],
+    "boundsMax": [
+      0.51195,
+      1.71619,
+      0.48234
+    ]
+  },
+  "June": {
+    "assetId": "alder-creek.people.june.resident",
+    "glbSha256": "d975f86848a95f1ab091258b44d4db0504f78f7374e19d8e220cebd879b8eae3",
+    "blendSha256": "6a12e3968acf9fe10fbd133ef1553da67600e564a4b34d3de8bc8b2ed932b586",
+    "vertices": 24446,
+    "triangles": 38040,
+    "materials": 21,
+    "textures": 10,
+    "joints": 53,
+    "jointsIncludingAncestors": 54,
+    "maxWeights": 4,
+    "maskMaterials": [
+      "Eyebrows fibers",
+      "Eyelashes fibers",
+      "Layered hair cards"
+    ],
+    "clips": {
+      "FramePhotograph": {
+        "seconds": 2.0,
+        "animatedNodes": 15
+      },
+      "Idle": {
+        "seconds": 2.0,
+        "animatedNodes": 15
+      },
+      "WalkInPlace": {
+        "seconds": 1.2,
+        "animatedNodes": 16
+      }
+    },
+    "boundsMin": [
+      -0.5305,
+      0.0,
+      -0.09504
+    ],
+    "boundsMax": [
+      0.49662,
+      1.65283,
+      0.33364
+    ]
+  },
+  "Tess": {
+    "assetId": "alder-creek.people.tess.resident",
+    "glbSha256": "3534be7ae1e97a1ced2e4fbb48bde161ae8b41c4f1b258827c77eca3ba64fea6",
+    "blendSha256": "12f5d726f5050e5ec75c6539fdda7ec16792a5d296ea36e319bc2b2860bd6c34",
+    "vertices": 33602,
+    "triangles": 55320,
+    "materials": 15,
+    "textures": 6,
+    "joints": 53,
+    "jointsIncludingAncestors": 54,
+    "maxWeights": 4,
+    "maskMaterials": [
+      "Eyebrows fibers",
+      "Eyelashes fibers",
+      "Layered hair cards"
+    ],
+    "clips": {
+      "Idle": {
+        "seconds": 2.0,
+        "animatedNodes": 15
+      },
+      "WalkInPlace": {
+        "seconds": 1.2,
+        "animatedNodes": 16
+      },
+      "Welcome": {
+        "seconds": 2.0,
+        "animatedNodes": 30
+      }
+    },
+    "boundsMin": [
+      -0.53723,
+      0.0,
+      -0.11213
+    ],
+    "boundsMax": [
+      0.53723,
+      1.78052,
+      0.33713
+    ]
+  }
+}

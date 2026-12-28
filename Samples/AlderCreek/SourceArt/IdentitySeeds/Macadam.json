@@ -1,0 +1,35 @@
+{
+  "FileVersion": 1,
+  "Assets": [
+    {
+      "Key": "texture:srgb:alder.surface.Macadam-base",
+      "Id": "21bb63c6-d505-4033-8bb5-241fdd8840ef",
+      "Type": "Texture",
+      "File": "Macadam-base_21bb63c6-d505-4033-8bb5-241fdd8840ef.anttex"
+    },
+    {
+      "Key": "texture:linear:alder.surface.Macadam-normals",
+      "Id": "2685fb0e-03e2-48be-a4f6-820cc677b173",
+      "Type": "Texture",
+      "File": "Macadam-normals_2685fb0e-03e2-48be-a4f6-820cc677b173.anttex"
+    },
+    {
+      "Key": "mesh:alder.pavement.macadam",
+      "Id": "3bd08ccc-a732-4132-8666-8b924da2f7ca",
+      "Type": "StaticMesh",
+      "File": "Macadam_3bd08ccc-a732-4132-8666-8b924da2f7ca.antmesh"
+    },
+    {
+      "Key": "material:alder.material.macadam.|.mineral.composite",
+      "Id": "49f251cf-5625-46da-9f76-fcd9625182db",
+      "Type": "Material",
+      "File": "Macadam___mineral_composite_49f251cf-5625-46da-9f76-fcd9625182db.antmat"
+    },
+    {
+      "Key": "texture:orm:alder.material.macadam.|.mineral.composite",
+      "Id": "fcb72966-b856-4fe3-baae-16e5b9f1c666",
+      "Type": "Texture",
+      "File": "Macadam___mineral_composite_ORM_fcb72966-b856-4fe3-baae-16e5b9f1c666.anttex"
+    }
+  ]
+}

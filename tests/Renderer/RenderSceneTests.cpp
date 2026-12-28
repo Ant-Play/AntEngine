@@ -1,6 +1,24 @@
 #include "RenderScene.h"
+#include "MaterialRenderResource.h"
+#include "ProjectRenderSettings.h"
 
 #include <catch_amalgamated.hpp>
+
+TEST_CASE("Foliage detail is excluded before shadow cache and caster selection", "[Renderer][Foliage][M42]")
+{
+    using namespace Ant::Render;
+    RenderScene scene;
+    auto& plant = scene.AddPrimitive({{1,1},{1,1}});
+    CHECK(HasShadowCastingSurface(plant));
+    plant.m_FoliageSpecies = 2;
+    CHECK(HasShadowCastingSurface(plant));
+    plant.m_FoliageLayer = 1;
+    CHECK_FALSE(HasShadowCastingSurface(plant));
+    plant.m_FoliageLayer = 2;
+    CHECK_FALSE(HasShadowCastingSurface(plant));
+    plant.m_FoliageLayer = 0;
+    CHECK(HasShadowCastingSurface(plant));
+}
 
 TEST_CASE("Primitive identity belongs to its scene across reset and move", "[Renderer][Visibility]")
 {
@@ -105,4 +123,55 @@ TEST_CASE("RenderScene removes primitives not seen during sync", "[Renderer]")
     CHECK(scene.RemoveUnseen(syncSerial) == 1);
     CHECK(scene.GetPrimitiveCount() == 1);
     CHECK(scene.FindPrimitive(first.m_Key) == &first);
+}
+
+TEST_CASE("Exterior reflection grids are bounded and require a projection volume", "[Renderer][Daylight]")
+{
+    using namespace Ant::Render;
+    const auto parse = [](std::string_view shape) {
+        std::string json = R"({"Version":1,"ReflectionBox":[-2,4,1,7,15,3],"ReflectionGrid":)";
+        json.append(shape);
+        return ParseProjectRenderSettings(json + "}", "exterior test").m_Lighting;
+    };
+    CHECK_THROWS(parse("[0,1]"));
+    CHECK_THROWS(parse("[8,9]"));
+    CHECK_THROWS(parse("[1.25,3]"));
+    CHECK_THROWS(parse("[3]"));
+    CHECK_THROWS(ParseProjectRenderSettings(R"({"Version":1,"ReflectionGrid":[2,4]})", "no box"));
+    const auto street = parse("[1,6]");
+    CHECK(street.m_ReflectionGridSize[0] == 1);
+    CHECK(street.m_ReflectionGridSize[1] == 6);
+    ForwardLightUniformData light;
+    CHECK(light.ToRHI().m_ReflectionGrid[0] == 0);
+    light.m_ReflectionGrid = {3, 5, 6, 1};
+    const auto upload = light.ToRHI();
+    for (unsigned i = 0; i < 4; ++i)
+        CHECK(upload.m_ReflectionGrid[i] == light.m_ReflectionGrid[i]);
+}
+
+TEST_CASE("Emission follows the lighting preset independently of point lights", "[Renderer][Daylight]")
+{
+    using namespace Ant::Render;
+    const auto load = [](std::string_view extra) {
+        std::string config = R"({"Version":1,"DefaultPreset":"test","LightingPresets":{"test":{
+            "ToSun":[0,0,1],"SunColor":[1,1,1],"SkyColor":[1,1,1],"GroundColor":[0,0,0],
+            "SunIntensity":4,"SkyIntensity":1,"LocalLightScale":0.25)";
+        config.append(extra);
+        config += "}}}";
+        return ParseProjectRenderSettings(config, "preset test");
+    };
+    const auto legacy = load("");
+    REQUIRE(legacy.m_Lighting.m_Daylight);
+    CHECK(legacy.m_Lighting.m_Daylight->m_EmissiveScale == 1.f);
+    const auto dim = load(R"(,"EmissiveScale":0.125)");
+    REQUIRE(dim.m_Lighting.m_Daylight);
+    const auto& preset = *dim.m_Lighting.m_Daylight;
+    CHECK(preset.m_EmissiveScale == .125f);
+    CHECK(preset.m_LocalLightScale == .25f);
+    ForwardLightUniformData light;
+    CHECK(light.ToRHI().m_LocalLightBufferOrigin[3] == 0.f);
+    light.m_EmissiveScale = preset.m_EmissiveScale;
+    CHECK(light.ToRHI().m_LocalLightBufferOrigin[3] == -.875f);
+    CHECK_THROWS(load(R"(,"EmissiveScale":-1)"));
+    CHECK_THROWS(load(R"(,"EmissiveScale":129)"));
 }

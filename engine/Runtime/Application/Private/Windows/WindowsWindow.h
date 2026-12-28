@@ -33,6 +33,7 @@ namespace Ant::Application
 
         HWND GetHwnd() const noexcept { return m_WindowHandle; }
         bool AcceptsInput() const noexcept { return m_Desc.m_bAcceptsInput; }
+        [[nodiscard]] bool GetOuterSizeForDpi(UINT dpi, SIZE& size) const noexcept;
         void UpdateSize(std::uint32_t width, std::uint32_t height) noexcept;
         void ResizeRenderSurface(std::uint32_t width, std::uint32_t height) noexcept;
         void MarkDestroyed() noexcept;

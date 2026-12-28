@@ -1,6 +1,7 @@
 #include "AssetManager.h"
 
 #include "AssetPublicationInternals.h"
+#include "HeightfieldAsset.h"
 #include "IO/AtomicFileWriter.h"
 #include "MaterialAsset.h"
 #include "StaticMeshAsset.h"
@@ -8,6 +9,7 @@
 #include "Logging/Log.h"
 
 #include <algorithm>
+#include <functional>
 #include <limits>
 #include <map>
 #include <new>
@@ -106,7 +108,8 @@ namespace Ant::Asset
                 material.GetDebugName(),
                 material.GetSurfaceParameters(),
                 material.GetTextureReference(MaterialTextureSlot::Normal),
-                material.GetTextureReference(MaterialTextureSlot::Orm));
+                material.GetTextureReference(MaterialTextureSlot::Orm),
+                material.GetParent(), material.GetOverrides());
         }
 
         class MaterialRuntimeHandleGuard final
@@ -297,6 +300,7 @@ namespace Ant::Asset
                 (expectedData.m_Type != AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
                 (expectedData.m_Type != AssetType::Material && asset.m_Material != nullptr) ||
                 (expectedData.m_Type != AssetType::Texture && asset.m_Texture != nullptr) ||
+                (expectedData.m_Type != AssetType::Heightfield && asset.m_Heightfield != nullptr) ||
                 (expectedData.m_Type != AssetType::Scene && asset.m_SceneDocument != nullptr) ||
                 (expectedData.m_Type != AssetType::Prefab && asset.m_PrefabDocument != nullptr) ||
                 (expectedData.m_Type != AssetType::Script && asset.m_ScriptProgram != nullptr);
@@ -304,6 +308,7 @@ namespace Ant::Asset
                 (expectedData.m_Type == AssetType::StaticMesh && asset.m_StaticMesh != nullptr) ||
                 (expectedData.m_Type == AssetType::Material && asset.m_Material != nullptr) ||
                 (expectedData.m_Type == AssetType::Texture && asset.m_Texture != nullptr) ||
+                (expectedData.m_Type == AssetType::Heightfield && asset.m_Heightfield != nullptr) ||
                 (expectedData.m_Type == AssetType::Scene && asset.m_SceneDocument != nullptr) ||
                 (expectedData.m_Type == AssetType::Prefab && asset.m_PrefabDocument != nullptr) ||
                 (expectedData.m_Type == AssetType::Script && asset.m_ScriptProgram != nullptr);
@@ -537,11 +542,17 @@ namespace Ant::Asset
             std::vector<AssetHandle>& retired)
         {
             LoadedAsset replacement;
-            if (!ImportForPreparation(update.m_CandidateData, {}, replacement) ||
-                !BindRenderDependencies(replacement, loaded.m_DependentHandles, &retired))
+            if (!ImportForPreparation(update.m_CandidateData, {}, replacement))
+                return false;
+            m_LoadStack.push_back(update.m_CandidateData.m_Id);
+            const bool bound = BindRenderDependencies(replacement, loaded.m_DependentHandles, &retired);
+            m_LoadStack.pop_back();
+            if (!bound)
             {
                 return false;
             }
+            if (replacement.m_Material)
+                m_RefreshedMaterials.emplace(update.m_Handle.m_Index, replacement.m_Material);
             update.m_Replacement.emplace(std::move(replacement));
             return true;
         }
@@ -803,6 +814,12 @@ namespace Ant::Asset
             const AssetData& data,
             std::span<const std::byte> authoritativeContent)
         {
+            if (std::find(m_LoadStack.begin(), m_LoadStack.end(), data.m_Id) != m_LoadStack.end())
+            {
+                SetFailure(AssetAcquisitionPrepareErrorCode::DependencyCycle, MakeCanonicalReference(data),
+                    "asset dependency cycle detected during detached preparation");
+                return {};
+            }
             const auto transferred = m_OldRecords.find(data.m_Id);
             if (transferred != m_OldRecords.end() &&
                 !m_TransferredOldIdentities.contains(data.m_Id))
@@ -851,15 +868,6 @@ namespace Ant::Asset
                     AssetAcquisitionPrepareErrorCode::DependencyDepthExceeded,
                     MakeCanonicalReference(data),
                     "asset dependency depth limit 64 exceeded");
-                return {};
-            }
-            if (std::find(m_LoadStack.begin(), m_LoadStack.end(), data.m_Id) !=
-                m_LoadStack.end())
-            {
-                SetFailure(
-                    AssetAcquisitionPrepareErrorCode::DependencyCycle,
-                    MakeCanonicalReference(data),
-                    "asset dependency cycle detected during detached preparation");
                 return {};
             }
             LoadedAsset imported;
@@ -920,6 +928,12 @@ namespace Ant::Asset
                         "render payload dependency has the wrong type");
                     return AssetHandle{};
                 }
+                if (std::ranges::find(m_LoadStack, dependency->m_Id) != m_LoadStack.end())
+                {
+                    SetFailure(AssetAcquisitionPrepareErrorCode::DependencyCycle, reference,
+                        "asset dependency cycle detected during render dependency binding");
+                    return AssetHandle{};
+                }
                 if (!unused.empty())
                 {
                     const auto handle = FindCandidateHandle(*dependency);
@@ -941,6 +955,32 @@ namespace Ant::Asset
             if (loaded.m_Material != nullptr)
             {
                 loaded.m_Material = CloneMaterialForManager(*loaded.m_Material);
+                if (const auto& reference = loaded.m_Material->GetParent(); reference.IsValid())
+                {
+                    const auto handle = acquire(reference, AssetType::Material);
+                    if (!handle.IsValid())
+                        return false;
+                    const MaterialAsset* parent = nullptr;
+                    const auto refreshed = m_RefreshedMaterials.find(handle.m_Index);
+                    if (refreshed != m_RefreshedMaterials.end())
+                        parent = refreshed->second.Get();
+                    else
+                    {
+                        const auto* record = m_DependencyPlan.m_DetachedInsertions.ResolvePrepared(handle);
+                        if (!record)
+                            record = m_Manager.m_LoadedAssets.Resolve(handle);
+                        if (record)
+                            parent = record->m_Material.Get();
+                    }
+                    if (!parent)
+                    {
+                        SetFailure(AssetAcquisitionPrepareErrorCode::TypeMismatch, reference,
+                            "material parent did not resolve to a material payload");
+                        return false;
+                    }
+                    loaded.m_Material->ApplyParent(*parent);
+                    loaded.m_DependentHandles.push_back(handle);
+                }
                 for (const auto slot : MaterialTextureSlots)
                 {
                     const auto& reference = loaded.m_Material->GetTextureReference(slot);
@@ -996,14 +1036,30 @@ namespace Ant::Asset
             if (m_RegistryCandidate != nullptr)
             {
                 const auto digest = data.m_Tags.find("AntImportPayloadSHA256");
-                if (digest != data.m_Tags.end())
+                if (m_RegistryCandidate->m_bMaterialUpdate &&
+                    m_RegistryCandidate->m_AuthoritativeAssetPath == data.m_Path)
                 {
-                    auto source = ReadAssetSourceFile(data.m_SourceFile);
-                    if (!source || Ant::IO::AtomicFileWriter::ComputeFingerprint(source.GetValue()).ToHexString() !=
-                        digest->second)
+                    bytes = m_RegistryCandidate->m_AuthoritativeContent;
+                }
+                else if (digest != data.m_Tags.end() ||
+                    (data.m_Type == AssetType::Material && data.m_MaterialSourceDigest != Ant::Sha256Digest{}))
+                {
+                    const auto maxBytes = data.m_Type == AssetType::Heightfield
+                        ? MaxAntHeightfieldBytes : std::numeric_limits<std::size_t>::max();
+                    auto source = ReadAssetSourceFile(data.m_SourceFile, maxBytes);
+                    if (digest != data.m_Tags.end() && (!source ||
+                        Ant::IO::AtomicFileWriter::ComputeFingerprint(source.GetValue()).ToHexString() != digest->second))
                     {
                         SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, MakeCanonicalReference(data),
                             "native payload does not match the import receipt");
+                        return false;
+                    }
+                    if (!source || (data.m_Type == AssetType::Material &&
+                        data.m_MaterialSourceDigest != Ant::Sha256Digest{} &&
+                        Ant::ComputeSha256(std::as_bytes(std::span(source.GetValue()))) != data.m_MaterialSourceDigest))
+                    {
+                        SetFailure(AssetAcquisitionPrepareErrorCode::ImportFailure, MakeCanonicalReference(data),
+                            "material payload changed during asset refresh");
                         return false;
                     }
                     snapshot = std::move(source.GetValue());
@@ -1055,6 +1111,7 @@ namespace Ant::Asset
         std::map<AssetId, AssetAcquisitionRecord> m_OldRecords;
         std::vector<AssetId> m_OldRecordOrder;
         std::set<AssetId> m_TransferredOldIdentities;
+        std::map<std::uint32_t, Ant::SharedPtr<MaterialAsset>> m_RefreshedMaterials;
         std::vector<AssetId> m_LoadStack;
     };
 
@@ -1602,7 +1659,7 @@ namespace Ant::Asset
                 AssetManagerRebindPrepareError::AcquisitionRequiresAdditiveCandidate,
                 "paired Scene acquisition requires an additive Scene candidate");
         }
-        if (request.m_bRefreshImportedAssets && !registryState->m_bFullScan)
+        if (request.m_bRefreshImportedAssets && !registryState->m_bFullScan && !registryState->m_bMaterialUpdate)
         {
             return fail(AssetManagerRebindPrepareError::InvalidRegistryPublication,
                 "imported payload refresh requires a full Registry candidate");
@@ -1684,7 +1741,7 @@ namespace Ant::Asset
                     {
                         if (request.m_bRefreshImportedAssets &&
                             (loaded->m_Type == AssetType::StaticMesh || loaded->m_Type == AssetType::Material ||
-                                loaded->m_Type == AssetType::Texture) &&
+                                loaded->m_Type == AssetType::Texture || loaded->m_Type == AssetType::Heightfield) &&
                             loaded->m_Data.m_Tags.contains("AntImportPayloadSHA256"))
                         {
                             removedImportedHandles.push_back(handle);
@@ -1794,30 +1851,105 @@ namespace Ant::Asset
             {
                 state->m_DependencyPlan.m_DetachedInsertions = m_LoadedAssets.PrepareDetachedInsertionBatch();
                 PreparedAcquisitionBuilder builder(*this, state->m_DependencyPlan, *registryState, registryLease);
+                const auto importedSourceChanged = [](const AssetData& previous, const AssetData& next) {
+                    const auto current = previous.m_Tags.find("AntImportPayloadSHA256");
+                    const auto candidate = next.m_Tags.find("AntImportPayloadSHA256");
+                    return candidate != next.m_Tags.end() &&
+                        (current == previous.m_Tags.end() || current->second != candidate->second);
+                };
+                std::string refreshError;
+                const auto refresh = [&](LoadedAssetMetadataRebind& update) {
+                    const auto& old = *m_LoadedAssets.Resolve(update.m_Handle);
+                    if (builder.PrepareImportedRefresh(update, old, state->m_DeferredRetiredReleases))
+                        return true;
+                    const auto& details = builder.GetFailure();
+                    refreshError = "could not refresh " + update.m_CandidateData.m_Path.ToString() +
+                        ": " + details.m_FailingReference.GetPath() + " " + details.m_Message;
+                    return false;
+                };
+                std::map<AssetPath, LoadedAssetMetadataRebind*> loadedMaterials;
                 for (auto& update : state->m_LoadedAssetUpdates)
                 {
                     const auto& loaded = *m_LoadedAssets.Resolve(update.m_Handle);
                     const auto& data = update.m_CandidateData;
-                    const auto current = loaded.m_Data.m_Tags.find("AntImportPayloadSHA256");
-                    const auto candidate = data.m_Tags.find("AntImportPayloadSHA256");
-                    if (candidate == data.m_Tags.end() ||
-                        (current != loaded.m_Data.m_Tags.end() && current->second == candidate->second))
+                    if (data.m_Type == AssetType::Material)
                     {
+                        loadedMaterials.emplace(data.m_Path, &update);
                         continue;
                     }
-                    if (loaded.m_Type != AssetType::StaticMesh && loaded.m_Type != AssetType::Material &&
-                        loaded.m_Type != AssetType::Texture)
-                    {
+                    if (!importedSourceChanged(loaded.m_Data, data))
+                        continue;
+                    if (loaded.m_Type != AssetType::StaticMesh && loaded.m_Type != AssetType::Texture &&
+                        loaded.m_Type != AssetType::Heightfield)
                         return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed,
                             "unsupported imported asset type for " + data.m_Path.ToString());
-                    }
-                    if (!builder.PrepareImportedRefresh(update, loaded, state->m_DeferredRetiredReleases))
+                    if (!refresh(update))
+                        return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed, std::move(refreshError));
+                }
+
+                // Materials prepared during a rescan use the candidate graph. Evaluate each
+                // parent before its children, including parents not yet acquired by a scene.
+                enum class MaterialVisit { Visiting, Unchanged, Changed };
+                std::map<AssetPath, MaterialVisit> visitedMaterials;
+                std::function<bool(const AssetData&, std::size_t)> prepareMaterial =
+                    [&](const AssetData& candidate, std::size_t depth)
+                {
+                    if (!candidate.m_SourceContentError.empty())
                     {
-                        const auto& details = builder.GetFailure();
-                        return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed,
-                            "Could not refresh " + data.m_Path.ToString() + ": " +
-                                details.m_FailingReference.GetPath() + " " + details.m_Message);
+                        refreshError = candidate.m_SourceContentError;
+                        return false;
                     }
+                    const auto [it, inserted] = visitedMaterials.emplace(candidate.m_Path, MaterialVisit::Visiting);
+                    if (!inserted && it->second != MaterialVisit::Visiting)
+                        return true;
+                    if (!inserted || depth == MaxAssetDependencyDepth)
+                    {
+                        refreshError = "material parent cycle or depth limit at " + candidate.m_Path.ToString();
+                        return false;
+                    }
+                    bool parentChanged = false;
+                    for (const auto& reference : candidate.m_Dependencies)
+                    {
+                        if (reference.GetTypeHint() != AssetType::Material)
+                            continue;
+                        const auto path = registryState->m_ByPath.find(reference.GetPath());
+                        const auto id = registryState->m_ById.find(reference.GetId());
+                        const bool persistent = reference.IsPersistent();
+                        if ((persistent && (id == registryState->m_ById.end() ||
+                                (path != registryState->m_ByPath.end() && path->second != id->second))) ||
+                            (!persistent && path == registryState->m_ByPath.end()))
+                        {
+                            refreshError = "unresolved parent " + reference.ToSerializedString() +
+                                " for " + candidate.m_Path.ToString();
+                            return false;
+                        }
+                        const auto& parent = registryState->m_Assets[persistent ? id->second : path->second];
+                        if (parent.m_Type != AssetType::Material)
+                        {
+                            refreshError = "invalid parent type for " + candidate.m_Path.ToString();
+                            return false;
+                        }
+                        if (!prepareMaterial(parent, depth + 1))
+                            return false;
+                        parentChanged |= visitedMaterials.at(parent.m_Path) == MaterialVisit::Changed;
+                    }
+                    const auto loaded = loadedMaterials.find(candidate.m_Path);
+                    const auto* previous = loaded != loadedMaterials.end()
+                        ? &m_LoadedAssets.Resolve(loaded->second->m_Handle)->m_Data
+                        : candidate.m_Id.IsPersistent() ? m_Registry->FindById(candidate.m_Id)
+                                                      : m_Registry->FindByPath(candidate.m_Path);
+                    const bool changed = parentChanged || !previous ||
+                        previous->m_MaterialSourceDigest != candidate.m_MaterialSourceDigest ||
+                        importedSourceChanged(*previous, candidate);
+                    if (changed && loaded != loadedMaterials.end() && !refresh(*loaded->second))
+                        return false;
+                    it->second = changed ? MaterialVisit::Changed : MaterialVisit::Unchanged;
+                    return true;
+                };
+                for (const auto& [path, update] : loadedMaterials)
+                {
+                    if (!prepareMaterial(update->m_CandidateData, 0))
+                        return fail(AssetManagerRebindPrepareError::ImportedPayloadRefreshFailed, std::move(refreshError));
                 }
                 // The same deferred releases run after the permit commits. Probe the graph
                 // here so a removed registry entry never strands an independently owned handle.
@@ -2336,6 +2468,22 @@ namespace Ant::Asset
         return asset != nullptr && asset->m_Type == AssetType::Texture ? asset->m_Texture : nullptr;
     }
 
+    Ant::SharedPtr<const HeightfieldAsset> AssetManager::ResolveHeightfield(AssetHandle handle) const noexcept
+    {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive || IsTentativeHandle(handle))
+            return {};
+        const auto* asset = m_LoadedAssets.Resolve(handle);
+        return asset != nullptr && asset->m_Type == AssetType::Heightfield ? asset->m_Heightfield : nullptr;
+    }
+
+    Ant::SharedPtr<const VirtualAssetIndex> AssetManager::ResolveVirtualAsset(AssetHandle handle) const noexcept
+    {
+        if (m_bPermanentTeardown || m_bDeferredDrainActive || IsTentativeHandle(handle))
+            return {};
+        const auto* asset = m_LoadedAssets.Resolve(handle);
+        return asset ? asset->m_VirtualAsset : nullptr;
+    }
+
     Ant::SharedPtr<const Ant::Serialization::SceneDocument> AssetManager::ResolveSceneDocument(AssetHandle handle) const noexcept
     {
         if (m_bPermanentTeardown || m_bDeferredDrainActive ||
@@ -2812,6 +2960,18 @@ namespace Ant::Asset
         {
             importedAsset.m_Material = CloneMaterialForManager(*importedAsset.m_Material);
             runtimeHandleGuard.Track(importedAsset.m_Material);
+            if (const auto& parent = importedAsset.m_Material->GetParent(); parent.IsValid())
+            {
+                const auto acquired = LoadReference(parent, context);
+                if (!acquired.IsValid())
+                    return {.m_ErrorMessage = "failed to load material parent for " + data.m_Path.ToString() +
+                        ": " + acquired.GetErrorMessage()};
+                const auto* resolved = m_LoadedAssets.Resolve(acquired.m_Handle);
+                if (!resolved || !resolved->m_Material)
+                    return {.m_ErrorMessage = "material parent has the wrong type for " + data.m_Path.ToString()};
+                importedAsset.m_Material->ApplyParent(*resolved->m_Material);
+                importedAsset.m_DependentHandles.push_back(acquired.m_Handle);
+            }
             for (const auto slot : MaterialTextureSlots)
             {
                 const AssetReference& reference = importedAsset.m_Material->GetTextureReference(slot);

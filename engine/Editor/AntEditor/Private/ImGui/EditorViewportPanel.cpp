@@ -5,6 +5,7 @@
 #include "EditorImGuiTrace.h"
 #include "EditorSceneDialogs.h"
 #include "Actor.h"
+#include "BoxColliderComponent.h"
 #include "CameraComponent.h"
 #include "Intersection/GeometryQueries.h"
 #include "SceneRenderer.h"
@@ -16,6 +17,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <optional>
@@ -55,8 +57,12 @@ namespace Ant::Editor
             if (camera.m_ViewMatrix.TransformPoint(point).Z() <= 0.001)
                 return std::nullopt;
             const auto clip = camera.m_ViewProjectionMatrix.TransformPoint(point);
-            return ImVec2(minimum.x + static_cast<float>((clip.X() + 1.0) * 0.5) * size.x,
-                          minimum.y + static_cast<float>((1.0 - clip.Y()) * 0.5) * size.y);
+            const auto x = minimum.x + ((clip.X() + 1.0) * 0.5) * size.x;
+            const auto y = minimum.y + ((1.0 - clip.Y()) * 0.5) * size.y;
+            constexpr auto maxScreenCoordinate = std::numeric_limits<float>::max();
+            if (!(std::abs(x) < maxScreenCoordinate && std::abs(y) < maxScreenCoordinate))
+                return std::nullopt;
+            return ImVec2(static_cast<float>(x), static_cast<float>(y));
         }
 
         struct ViewportHit
@@ -215,8 +221,15 @@ namespace Ant::Editor
                 {
                     int lighting = static_cast<int>(m_Context.GetLightingView());
                     ImGui::SetNextItemWidth(120);
-                    if (ImGui::Combo("Lighting view", &lighting, "Lit\0Lighting only\0Shadow map\0Normals\0Shadow factor\0Selection\0"))
+                    if (ImGui::Combo("Lighting view", &lighting, "Lit\0Lighting only\0Shadow map\0Normals\0Shadow factor\0Selection\0Diffuse GI\0"))
                         m_Context.SetLightingView(static_cast<Ant::Render::LightingDebugView>(lighting));
+                    const auto virtualPreview = m_Context.GetVirtualPreviewStats();
+                    if (virtualPreview.m_Pending || virtualPreview.m_Ready || virtualPreview.m_Failed)
+                    {
+                        ImGui::SameLine();
+                        ImGui::Text("Virtual assets: %zu ready, %zu pending, %zu failed",
+                            virtualPreview.m_Ready, virtualPreview.m_Pending, virtualPreview.m_Failed);
+                    }
                     if (!m_Context.IsPlaying())
                     {
                         ImGui::SetNextItemWidth(95);
@@ -227,6 +240,10 @@ namespace Ant::Editor
                         ImGui::Checkbox("Snap", &m_Snap);
                         ImGui::SameLine();
                         if (ImGui::Button("Reset camera")) m_CameraScene = {};
+                        ImGui::SameLine();
+                        ImGui::Checkbox("Show all colliders", &m_ShowAllColliders);
+                        if (ImGui::IsItemHovered())
+                            ImGui::SetTooltip("Block (orange), Trigger (green), Interact (blue). Selected actors' colliders are always visible.");
                     }
                     const ImVec2 viewportMin = ImGui::GetCursorScreenPos();
                     const ImVec2 viewportSize = ImGui::GetContentRegionAvail();
@@ -409,6 +426,10 @@ namespace Ant::Editor
                 const auto& world = m_Context.GetWorld();
                 auto& doc = m_Context.GetDocument();
                 const auto primary = doc.GetSelectedActorId();
+                auto& draw = *ImGui::GetWindowDrawList();
+                draw.PushClipRect(minimum, ImVec2(minimum.x + size.x, minimum.y + size.y), true);
+                DrawColliders(draw, view, minimum, size);
+                draw.PopClipRect();
                 if (m_Dialogs.IsBusy() || doc.IsTransactionActive() || ImGui::IsKeyPressed(ImGuiKey_Escape) ||
                     (m_Drag && (m_Drag->m_Primary != primary || m_Drag->m_Revision != world.GetMutationRevision())))
                 {
@@ -429,7 +450,6 @@ namespace Ant::Editor
                     ImGui::EndDragDropTarget();
                 }
 
-                auto& draw = *ImGui::GetWindowDrawList();
                 draw.PushClipRect(minimum, ImVec2(minimum.x + size.x, minimum.y + size.y), true);
                 const auto* actor = world.GetSceneObjectRegistry().ResolveActor(primary).m_Actor;
                 const bool click = hovered && !m_Flying && ImGui::IsMouseClicked(ImGuiMouseButton_Left);
@@ -447,6 +467,76 @@ namespace Ant::Editor
                 if (m_Drag)
                     DrawDragPreview(draw, view, minimum, size, ray);
                 draw.PopClipRect();
+            }
+
+            void DrawColliders(ImDrawList& draw, const Ant::Render::RenderCamera& view,
+                               ImVec2 minimum, ImVec2 size) const
+            {
+                using namespace Ant::Scene;
+                const auto& world = m_Context.GetWorld();
+                auto errorPosition = ImVec2(minimum.x + 8, minimum.y + size.y - ImGui::GetTextLineHeightWithSpacing() - 6);
+                const auto drawActor = [&](const Actor& actor) {
+                    actor.ForEachComponent([&](const ActorComponent& component) {
+                        const auto* collider = dynamic_cast<const BoxColliderComponent*>(&component);
+                        if (!collider)
+                            return;
+                        const auto box = ResolveBoxCollider(*collider);
+                        if (!box)
+                        {
+                            const auto message = FormatBoxColliderDiagnostic(
+                                actor.GetSceneObjectId(), collider->GetSceneObjectId(), box.GetError());
+                            draw.AddText(errorPosition, IM_COL32(255, 130, 100, 255), message.c_str());
+                            errorPosition.y -= ImGui::GetTextLineHeightWithSpacing();
+                            return;
+                        }
+
+                        ImU32 color = IM_COL32(255, 165, 50, 225);
+                        if (!collider->IsActive())
+                            color = IM_COL32(160, 160, 160, 160);
+                        else if (collider->GetSettings().m_Kind == CollisionKind::Trigger)
+                            color = IM_COL32(110, 240, 120, 225);
+                        else if (collider->GetSettings().m_Kind == CollisionKind::Interact)
+                            color = IM_COL32(95, 190, 255, 225);
+                        for (std::size_t corner = 0; corner < 8; ++corner)
+                        {
+                            for (const auto edgeBit : {1u, 2u, 4u})
+                            {
+                                if (!(corner & edgeBit))
+                                    DrawColliderEdge(draw, view, minimum, size, box.GetValue().Corner(corner),
+                                                     box.GetValue().Corner(corner | edgeBit), color);
+                            }
+                        }
+                    });
+                };
+                if (m_ShowAllColliders)
+                    world.ForEachActor(drawActor);
+                else
+                {
+                    const auto& selection = m_Context.GetSelection();
+                    if (const auto* primary = world.ResolveActor(selection.GetSelectedActor()))
+                        drawActor(*primary);
+                    for (const auto handle : selection.GetAdditionalActors())
+                        if (const auto* additional = world.ResolveActor(handle))
+                            drawActor(*additional);
+                }
+            }
+
+            void DrawColliderEdge(ImDrawList& draw, const Ant::Render::RenderCamera& view,
+                                  ImVec2 minimum, ImVec2 size, Vector3 start, Vector3 end, ImU32 color) const
+            {
+                const auto nearPlane = std::max(m_Near, 0.002);
+                const auto startDepth = view.m_ViewMatrix.TransformPoint(start).Z();
+                const auto endDepth = view.m_ViewMatrix.TransformPoint(end).Z();
+                if (std::max(startDepth, endDepth) < nearPlane)
+                    return;
+                if (startDepth < nearPlane)
+                    start = start + (end - start) * ((nearPlane - startDepth) / (endDepth - startDepth));
+                else if (endDepth < nearPlane)
+                    end = end + (start - end) * ((nearPlane - endDepth) / (startDepth - endDepth));
+                const auto from = Project(view, minimum, size, start);
+                const auto to = Project(view, minimum, size, end);
+                if (from && to)
+                    draw.AddLine(*from, *to, color, 1.5f);
             }
 
             void DrawGizmo(ImDrawList& draw, const Ant::Render::RenderCamera& view,
@@ -614,6 +704,7 @@ namespace Ant::Editor
             int m_Tool = 1;
             bool m_Local = false;
             bool m_Snap = false;
+            bool m_ShowAllColliders = false;
             bool m_Flying = false;
 #endif
             EditorContext& m_Context;

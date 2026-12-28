@@ -16,10 +16,13 @@ add_library(AntAsset STATIC
   Public/PreparedAssetManagerRebind.h
   Public/PreparedAssetRegistryUpdate.h
   Public/AntMeshLoader.h
+  Public/HeightfieldAsset.h
   Public/MaterialAsset.h
   Public/MeshSkin.h
+  Public/SkinGITrace.h
   Public/StaticMeshAsset.h
   Public/TextureAsset.h
+  Public/VirtualAsset.h
   Private/AssetId.cpp
   Private/AssetImporter.cpp
   Private/AssetManager.cpp
@@ -33,9 +36,14 @@ add_library(AntAsset STATIC
   Private/AssetRegistry.cpp
   Private/AssetType.cpp
   Private/AntMeshLoader.cpp
+  Private/HeightfieldAsset.cpp
   Private/MaterialAsset.cpp
+  Private/SkinGITrace.cpp
   Private/StaticMeshAsset.cpp
   Private/TextureAsset.cpp
+  Private/VirtualAsset.cpp
+  Private/VirtualGeometryCook.cpp
+  Private/VirtualGeometryCook.h
 )
 
 add_library(Ant::Asset ALIAS AntAsset)

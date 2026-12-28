@@ -1,0 +1,47 @@
+{
+  "Version": 1,
+  "Waypoints": [
+    {
+      "Name": "South pavement at the west crossing",
+      "Feet": [-11.6, -5.6, 0.021],
+      "Radius": 0.18,
+      "HeightTolerance": 0.08,
+      "TimeoutSeconds": 8
+    },
+    {
+      "Name": "Main Street camber",
+      "Feet": [-6.5, -5.6, -0.111],
+      "Radius": 0.18,
+      "HeightTolerance": 0.08,
+      "TimeoutSeconds": 8
+    },
+    {
+      "Name": "North curb and Main Street sidewalk",
+      "Feet": [-1.12, -4.842, 0.021],
+      "Radius": 0.14,
+      "HeightTolerance": 0.08,
+      "TimeoutSeconds": 8
+    },
+    {
+      "Name": "Grass off the sidewalk",
+      "Feet": [1.4, -4.842, -0.24],
+      "Radius": 0.11,
+      "HeightTolerance": 0.04,
+      "TimeoutSeconds": 8
+    },
+    {
+      "Name": "Field at the reported player position",
+      "Feet": [6.485, -4.842, -0.24],
+      "Radius": 0.11,
+      "HeightTolerance": 0.04,
+      "TimeoutSeconds": 8
+    },
+    {
+      "Name": "Return across grass to the north sidewalk",
+      "Feet": [-1.12, -4.842, 0.021],
+      "Radius": 0.14,
+      "HeightTolerance": 0.08,
+      "TimeoutSeconds": 8
+    }
+  ]
+}

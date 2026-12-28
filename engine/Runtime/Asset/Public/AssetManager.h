@@ -53,6 +53,8 @@ namespace Ant::Asset
         [[nodiscard]] Ant::SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle handle) const noexcept override;
         [[nodiscard]] Ant::SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept override;
         [[nodiscard]] Ant::SharedPtr<TextureAsset> ResolveTexture(AssetHandle handle) const noexcept override;
+        [[nodiscard]] Ant::SharedPtr<const HeightfieldAsset> ResolveHeightfield(AssetHandle handle) const noexcept override;
+        [[nodiscard]] Ant::SharedPtr<const VirtualAssetIndex> ResolveVirtualAsset(AssetHandle) const noexcept override;
         [[nodiscard]] Ant::SharedPtr<const Ant::Serialization::SceneDocument> ResolveSceneDocument(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<const Ant::Serialization::PrefabDocument> ResolvePrefabDocument(AssetHandle handle) const noexcept;
         [[nodiscard]] Ant::SharedPtr<const Ant::Script::ScriptProgram> ResolveScriptProgram(AssetHandle handle) const noexcept;

@@ -1,109 +1,77 @@
 # AntEngine
 
-AntEngine is a personal C++20 game engine. The first direction is:
+AntEngine 是一款面向 **Windows x64** 的开源 3D 游戏引擎。引擎用 C++20 编写，使用 Direct3D 12 渲染，游戏逻辑可以用 C# 开发。仓库提供场景编辑器、资源导入工具、独立游戏运行时和可编辑的示例项目。
 
-1. B: Build a small usable game engine.
-2. A: Grow into a modern renderer with a proper RHI.
-3. C: Add UE-style architecture where it provides long-term value.
+[快速开始](#快速开始) · [打开场景编辑器](#打开场景编辑器) · [示例项目](#示例项目) · [开发文档](#开发文档)
 
-The first milestones build the repository skeleton, CMake workspace, Core module
-with foundational Math, GeometryCore, Application, RHI contracts, the first
-D3D12 backend, RenderCore, Renderer, Sandbox executable, and Catch2/CTest entry
-points.
+![AntEngine 实机画面，蓝调时刻的桤木溪主街](docs/images/alder-creek.png)
 
-The current phase is B: make a small usable game engine. Dear ImGui is kept as
-a debug/development UI tool for overlays and inspection; a larger retained
-editor UI is deferred until late phase A or phase C.
+*桤木溪（Alder Creek）是随引擎提供的示例游戏。你可以走进餐馆点一杯咖啡，去影院领票，再沿山坡走到屋顶看小镇亮灯。*
 
-AntEditor opens the project's startup scene and supports persistent actor/component edits, undo, redo, recovery and atomic scene saves. The same commands run headlessly from a UTF-8 JSON file and report structured results. [Editor command line](docs/architecture/editor-command-line.md) · [Document architecture](docs/adr/0001-scene-document-transactions.md)
+## 功能特点
 
-## Build
+| | 可以做什么 |
+|---|---|
+| 实时渲染 | 同时使用动态漫反射全局光照、虚拟几何、虚拟纹理和虚拟阴影贴图。支持物理材质、屏幕空间反射和时域抗锯齿。 |
+| 场景编辑 | 在多个场景之间切换，编辑物体层级、组件和预制体。支持撤销、恢复、查找引用、批量替换和植被画刷。 |
+| 游戏开发 | 用 C# 编写交互，使用固定步角色移动、Jolt 刚体与关节、骨骼动画、脚部 IK、空间音频和可重绑定的输入。 |
+| 内容制作 | 从 Blender 和 glTF 导入模型、贴图与动画。将场景分区加载，打包为可独立运行的 Windows 游戏。 |
+| 自动化 | 用 JSON 命令查询和编辑场景，预览修改后再保存。可以记录和回放输入，按帧检查 CPU、GPU 和资源加载。 |
 
-The [Phase 2 gallery](Samples/Phase2Gallery/README.md) opens in AntEditor and runs as a separately cooked game. Its two visible crates share a prefab and have distinct PBR materials. [Editor, render diagnostics and standalone stage workflow](docs/architecture/phase-2-workflows.md) · [Phase 2 verification results](docs/architecture/phase-2-closure.md)
+## 快速开始
 
-Repair Station is a playable two-area project built from glTF and PNG, with project C# gameplay, animated maintenance robots, positional sound, Chinese HUD, checkpoint saves and a portable Windows build. [Open the sample](Samples/RepairStation/README.md) · [Phase 3 acceptance](docs/architecture/phase-3-closure.md) · [Production roadmap](docs/architecture/phase-3-production-roadmap.md) · [UE 5.8.3 source comparison](docs/architecture/phase-3-source-audit.md)
+### 1. 准备开发环境
 
-For Visual Studio 2026, double-click:
+- **系统与显卡**　Windows x64，支持 Direct3D 12 的显卡。
+- **磁盘空间**　建议预留 **50 GiB**。一次完整的 Windows 构建实测约占 38.6 GiB，含源码、素材、编译缓存和游戏。
+- **C++ 工具链**　Visual Studio 2026，安装“使用 C++ 的桌面开发”和 Windows SDK。
+- **构建工具**　CMake 4.2 或更高版本、Python 3.11 或更高版本，以及 .NET 10 SDK。安装后确认终端能运行 `cmake`、`python` 或 `py`，以及 `dotnet`。
 
-```text
-GenerateVS2026Solution.cmd
-```
+首次运行示例可以直接使用发布素材。只有修改模型并重新导出时才需要 Blender。
 
-This workflow requires CMake 4.2 or newer. The script uses
-`G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe` when it exists, then falls back to
-`cmake.exe` from `PATH`.
+### 2. 获取源码和素材
 
-This generates:
-
-```text
-out/build/windows-vs2026/AntEngine.slnx
-```
-
-The generated Visual Studio tree follows the repository's physical folder
-layout, and `AntSandbox` is the startup project. Running `AntSandbox` without
-arguments starts the D3D12 first-light view and keeps it alive until the window
-is closed.
-
-For command-line verification, use a Visual Studio developer shell from `D:\VS2026`,
-then run:
+从 GitHub 下载并解压 [源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip)，或使用 Git 克隆仓库。
 
 ```powershell
-cmake --preset windows-msvc-debug
-cmake --build --preset windows-msvc-debug
-ctest --preset windows-msvc-debug
+git clone https://github.com/Ant-Play/AntEngine.git
+cd AntEngine
 ```
 
-Run Sandbox smoke mode:
+在仓库根目录双击 **`Setup.bat`**。它会从 GitHub Releases 自动下载约 **3.62 GiB** 的完整示例素材，逐个校验并放到工程目录。无需 Git LFS，也无需手动下载或解压附件。中断后可以重新运行，已经校验通过的文件会跳过。
+
+### 3. 编译并启动桤木溪
+
+双击 **`BuildAlderCreek.cmd`**。脚本生成 Visual Studio 工程，编译引擎和工具，再导入素材并打包小镇。第一次构建需要编译着色器并处理两千多项资源，完成后会显示游戏的启动路径。
+
+完成后，双击 **`out\AlderCreek\Stage\Game\Play.cmd`** 进入主街。用 **WASD** 移动，鼠标环顾，**E** 交互，**F6** 切换午后与蓝调时刻，**Esc** 打开设置。
+
+[查看小镇导览、分辨率与存档说明 →](Samples/AlderCreek/README.md)
+
+## 打开场景编辑器
+
+完成上面的构建后，在仓库根目录打开 PowerShell，执行以下命令。
 
 ```powershell
-.\out\build\windows-msvc-debug\programs\Sandbox\AntSandbox.exe --smoke
+& .\out\build\windows-vs2026\programs\AntEditor\RelWithDebInfo\AntEditor.exe --project .\Samples\AlderCreek\AlderCreek.antproject
 ```
 
-Expected output includes:
+试着移动一件街道家具，或者修改一盏灯的颜色。保存后重新运行 `BuildAlderCreek.cmd`，就能在独立游戏中查看改动。
 
-```text
-[Display][LogSandbox] AntEngine 0.1.0
-[Display][LogSandbox] Vector3 dot: 32
-```
+只想调试引擎时，也可以直接双击 `GenerateVS2026Solution.cmd`，打开 `out\build\windows-vs2026\AntEngine.slnx`，选择 `AntSandbox` 并按 **F5** 运行基础渲染场景。
 
-You can also generate and build the Visual Studio 2026 solution from a terminal:
+## 示例项目
 
-```powershell
-cmake --preset windows-vs2026
-cmake --build --preset windows-vs2026-debug
-ctest --preset windows-vs2026-debug
-```
+| 项目 | 适合了解 |
+|---|---|
+| [桤木溪 · Alder Creek](Samples/AlderCreek/README.md) | 从可编辑场景到独立游戏的完整流程，包含跨区探索、居民动画、室内外光照和植被。 |
+| [Repair Station](Samples/RepairStation/README.md) | 两个区域之间的任务、角色动作、空间音频和存档恢复。 |
+| [Sorting Room](Samples/SortingRoom/README.md) | C# 组件、碰撞、预制体和可保存的交互物件。 |
+| [Blender Asset Lab](Samples/BlenderAssetLab/README.md) | 模型导出、导入、修改与重导入。 |
+| [Phase 2 Gallery](Samples/Phase2Gallery/README.md) | 用小场景学习预制体、材质和编辑器操作。 |
 
-Run the bounded D3D12 first-light render smoke:
+## 开发文档
 
-```powershell
-.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render
-```
+[资源导入](docs/architecture/content-import.md) · [编辑器命令](docs/architecture/editor-command-line.md) · [场景文档设计](docs/adr/0001-scene-document-transactions.md) · [开发路线](docs/architecture/long-term-engine-roadmap.md)
 
-Expected output includes the RHI adapter and first-light frame logs. The same
-renderer frame flow can be recorded without D3D12 by running:
-
-```powershell
-.\out\build\windows-vs2026\programs\Sandbox\Debug\AntSandbox.exe --smoke-render --rhi=null
-.\out\build\windows-vs2026\programs\AntEditor\Debug\AntEditor.exe --smoke-render --rhi=null
-```
-
-Expected output includes `RHI adapter: NullRHI`.
-
-For manual visual inspection, run the same executable without arguments, or
-press Start on the `AntSandbox` startup project in Visual Studio.
-
-## Layout
-
-- `engine/Runtime`: runtime engine modules.
-- runtime modules use UE-like `Public` and `Private` source boundaries; public
-  folders avoid an extra module-name directory and use feature groups instead.
-- `engine/Runtime/Core/Public/Math`: foundational math headers owned by Core.
-- `engine/Runtime/GeometryCore`: advanced geometry, collision, and spatial math.
-- `engine/Runtime/RHI/Backends`: graphics API backend implementations such as
-  D3D12RHI and the validation-oriented NullRHI.
-- `engine/Runtime/RenderCore`: scene-free render packets, explicit render
-  resource lifetime, and the small frame-local render graph.
-- `programs/Sandbox`: first executable testbed.
-- `tests`: automated tests run by CTest.
-- `docs`: architecture, build, and planning docs.
+引擎代码使用 [MIT 许可](LICENSE)。第三方库和示例素材的来源见 [依赖说明](third_party/README.md) 与 [桤木溪素材署名](Samples/AlderCreek/Game/ArtCredits.txt)。

@@ -140,6 +140,36 @@ TEST_CASE("NullRHI registers as a backend-neutral device factory", "[RHI][NullRH
     CHECK(defaultDevice->GetAdapterName() == "NullRHI");
 }
 
+TEST_CASE("NullRHI requires explicit storage capacity for split initial prefixes", "[RHI][NullRHI]")
+{
+    using namespace Ant::RHI;
+    auto device = CreateNullDeviceForTest();
+    const std::byte a[]{std::byte{3}, std::byte{6}};
+    const std::byte b[]{std::byte{7}, std::byte{9}};
+    const std::span<const std::byte> parts[]{a, {}, b};
+    BufferDesc desc{16, BufferUsage::Storage};
+    BufferInitialData data{nullptr, 4, parts};
+    CHECK_THROWS_AS(device->CreateBuffer(desc, &data), std::invalid_argument);
+    data.m_bStoragePrefix = true;
+    auto buffer = device->CreateBuffer(desc, &data);
+    REQUIRE(buffer != nullptr);
+    CHECK(buffer->GetDesc().m_SizeInBytes == 16);
+    std::byte joined[4]{};
+    data.CopyTo(joined);
+    CHECK(joined[0] == a[0]);
+    CHECK(joined[3] == b[1]);
+    desc.m_Usage = BufferUsage::Vertex;
+    CHECK_THROWS_AS(device->CreateBuffer(desc, &data), std::invalid_argument);
+    desc.m_Usage = BufferUsage::Storage;
+    data.m_SizeInBytes = 5;
+    CHECK_THROWS_AS(device->CreateBuffer(desc, &data), std::invalid_argument);
+    data = {nullptr, 0, {}, true};
+    CHECK_THROWS_AS(device->CreateBuffer(desc, &data), std::invalid_argument);
+    data = {a, 2, {}, true};
+    desc.m_SizeInBytes = 1;
+    CHECK_THROWS_AS(device->CreateBuffer(desc, &data), std::invalid_argument);
+}
+
 TEST_CASE("NullRHI swap chain rejects direct zero-extent resize", "[RHI][NullRHI][Resize]")
 {
     Ant::UniquePtr<Ant::RHI::IRHIDevice> device = CreateNullDeviceForTest();

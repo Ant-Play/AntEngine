@@ -17,6 +17,7 @@ namespace Ant::Asset
         Scene,
         Script,
         Prefab,
+        Heightfield,
     };
 
     [[nodiscard]] const char* AssetTypeToString(AssetType type) noexcept;

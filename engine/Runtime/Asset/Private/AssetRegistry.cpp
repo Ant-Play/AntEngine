@@ -480,6 +480,8 @@ namespace Ant::Asset
                                     }
 
                                     const auto authoritativeContent = std::as_bytes(std::span(content.GetValue()));
+                                    if (data.m_Type == AssetType::Material)
+                                        data.m_MaterialSourceDigest = Ant::ComputeSha256(authoritativeContent);
                                     try
                                     {
                                         AssetContentDescriptionResult extraction =

@@ -1,0 +1,430 @@
+{
+  "source": "StreetNeighbours",
+  "exportCollection": "Export",
+  "origin": [
+    0,
+    0,
+    0
+  ],
+  "coordinateSystem": "Blender world metres, +Z up, front +Y. Ant XYZ=(Y,X,Z).",
+  "frontY": -12.45,
+  "baseZ": 0,
+  "shops": [
+    {
+      "name": "Hansen Hardware",
+      "period": "1931 Dry Goods Renovation",
+      "keyPrefix": "district.south.hardware",
+      "footprintMinXY": [
+        -22.849999999999998,
+        -20.9
+      ],
+      "footprintMaxXY": [
+        -15.45,
+        -12.45
+      ],
+      "frontDoor": [
+        -19.15,
+        -12.45,
+        0.023
+      ],
+      "frontApron": {
+        "minXY": [
+          -22.759999999999998,
+          -12.484
+        ],
+        "maxXY": [
+          -15.54,
+          -12.241
+        ],
+        "top": 0.023
+      },
+      "awningMinimumClearance": 2.649,
+      "walls": [
+        {
+          "name": "Closed storefront",
+          "minXYZ": [
+            -22.849999999999998,
+            -12.729999999999999,
+            0
+          ],
+          "maxXYZ": [
+            -15.45,
+            -12.424999999999999,
+            3.18
+          ]
+        },
+        {
+          "name": "Rear service wall",
+          "minXYZ": [
+            -22.849999999999998,
+            -20.9,
+            0
+          ],
+          "maxXYZ": [
+            -15.45,
+            -20.654999999999998,
+            3.18
+          ]
+        },
+        {
+          "name": "West party wall",
+          "minXYZ": [
+            -22.849999999999998,
+            -20.9,
+            0
+          ],
+          "maxXYZ": [
+            -22.589999999999996,
+            -12.45,
+            3.18
+          ]
+        },
+        {
+          "name": "East party wall",
+          "minXYZ": [
+            -15.709999999999999,
+            -20.9,
+            0
+          ],
+          "maxXYZ": [
+            -15.45,
+            -12.45,
+            3.18
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Alder Apothecary",
+      "period": "1918 Glazed Terra Cotta",
+      "keyPrefix": "district.south.apothecary",
+      "footprintMinXY": [
+        -15.3,
+        -22.27
+      ],
+      "footprintMaxXY": [
+        -6.3999999999999995,
+        -12.45
+      ],
+      "frontDoor": [
+        -10.85,
+        -12.45,
+        0.023
+      ],
+      "frontApron": {
+        "minXY": [
+          -15.21,
+          -12.484
+        ],
+        "maxXY": [
+          -6.489999999999999,
+          -12.241
+        ],
+        "top": 0.023
+      },
+      "awningMinimumClearance": 2.649,
+      "walls": [
+        {
+          "name": "Closed storefront",
+          "minXYZ": [
+            -15.3,
+            -12.729999999999999,
+            0
+          ],
+          "maxXYZ": [
+            -6.3999999999999995,
+            -12.424999999999999,
+            3.18
+          ]
+        },
+        {
+          "name": "Rear service wall",
+          "minXYZ": [
+            -15.3,
+            -22.27,
+            0
+          ],
+          "maxXYZ": [
+            -6.3999999999999995,
+            -22.025,
+            3.18
+          ]
+        },
+        {
+          "name": "West party wall",
+          "minXYZ": [
+            -15.3,
+            -22.27,
+            0
+          ],
+          "maxXYZ": [
+            -15.040000000000001,
+            -12.45,
+            3.18
+          ]
+        },
+        {
+          "name": "East party wall",
+          "minXYZ": [
+            -6.659999999999999,
+            -22.27,
+            0
+          ],
+          "maxXYZ": [
+            -6.3999999999999995,
+            -12.45,
+            3.18
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Foothill Trust",
+      "period": "1926 Neoclassical Brick",
+      "keyPrefix": "district.south.trust",
+      "footprintMinXY": [
+        6.32,
+        -22.63
+      ],
+      "footprintMaxXY": [
+        15.120000000000001,
+        -12.45
+      ],
+      "frontDoor": [
+        10.72,
+        -12.45,
+        0.023
+      ],
+      "frontApron": {
+        "minXY": [
+          6.41,
+          -12.484
+        ],
+        "maxXY": [
+          15.030000000000001,
+          -12.241
+        ],
+        "top": 0.023
+      },
+      "awningMinimumClearance": 2.869,
+      "walls": [
+        {
+          "name": "Closed storefront",
+          "minXYZ": [
+            6.32,
+            -12.729999999999999,
+            0
+          ],
+          "maxXYZ": [
+            15.120000000000001,
+            -12.424999999999999,
+            3.18
+          ]
+        },
+        {
+          "name": "Rear service wall",
+          "minXYZ": [
+            6.32,
+            -22.63,
+            0
+          ],
+          "maxXYZ": [
+            15.120000000000001,
+            -22.384999999999998,
+            3.18
+          ]
+        },
+        {
+          "name": "West party wall",
+          "minXYZ": [
+            6.32,
+            -22.63,
+            0
+          ],
+          "maxXYZ": [
+            6.58,
+            -12.45,
+            3.18
+          ]
+        },
+        {
+          "name": "East party wall",
+          "minXYZ": [
+            14.860000000000001,
+            -22.63,
+            0
+          ],
+          "maxXYZ": [
+            15.120000000000001,
+            -12.45,
+            3.18
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Elm House",
+      "period": "1954 Stucco Renovation",
+      "keyPrefix": "district.south.elm_house",
+      "footprintMinXY": [
+        15.260000000000002,
+        -21.369999999999997
+      ],
+      "footprintMaxXY": [
+        23.44,
+        -12.45
+      ],
+      "frontDoor": [
+        19.35,
+        -12.45,
+        0.023
+      ],
+      "frontApron": {
+        "minXY": [
+          15.350000000000001,
+          -12.484
+        ],
+        "maxXY": [
+          23.35,
+          -12.241
+        ],
+        "top": 0.023
+      },
+      "awningMinimumClearance": 2.649,
+      "walls": [
+        {
+          "name": "Closed storefront",
+          "minXYZ": [
+            15.260000000000002,
+            -12.729999999999999,
+            0
+          ],
+          "maxXYZ": [
+            23.44,
+            -12.424999999999999,
+            3.18
+          ]
+        },
+        {
+          "name": "Rear service wall",
+          "minXYZ": [
+            15.260000000000002,
+            -21.369999999999997,
+            0
+          ],
+          "maxXYZ": [
+            23.44,
+            -21.124999999999996,
+            3.18
+          ]
+        },
+        {
+          "name": "West party wall",
+          "minXYZ": [
+            15.260000000000002,
+            -21.369999999999997,
+            0
+          ],
+          "maxXYZ": [
+            15.520000000000001,
+            -12.45,
+            3.18
+          ]
+        },
+        {
+          "name": "East party wall",
+          "minXYZ": [
+            23.18,
+            -21.369999999999997,
+            0
+          ],
+          "maxXYZ": [
+            23.44,
+            -12.45,
+            3.18
+          ]
+        }
+      ]
+    }
+  ],
+  "landmark": {
+    "keyPrefix": "district.south.water_tower",
+    "anchor": [
+      -28.6,
+      -16.0,
+      0
+    ],
+    "height": 12.06,
+    "walls": [
+      {
+        "name": "Water utility footing",
+        "minXYZ": [
+          -31.05,
+          -18.45,
+          -0.29
+        ],
+        "maxXYZ": [
+          -26.150000000000002,
+          -13.55,
+          0.13
+        ]
+      }
+    ]
+  },
+  "partyWallClosures": [
+    {
+      "minXYZ": [
+        -15.45,
+        -13.069999999999999,
+        0
+      ],
+      "maxXYZ": [
+        -15.3,
+        -12.66,
+        3.18
+      ]
+    },
+    {
+      "minXYZ": [
+        -6.3999999999999995,
+        -13.069999999999999,
+        0
+      ],
+      "maxXYZ": [
+        -6.0,
+        -12.66,
+        3.18
+      ]
+    },
+    {
+      "minXYZ": [
+        6.0,
+        -13.069999999999999,
+        0
+      ],
+      "maxXYZ": [
+        6.32,
+        -12.66,
+        3.18
+      ]
+    },
+    {
+      "minXYZ": [
+        15.120000000000001,
+        -13.069999999999999,
+        0
+      ],
+      "maxXYZ": [
+        15.260000000000002,
+        -12.66,
+        3.18
+      ]
+    }
+  ],
+  "exportedObjects": 38,
+  "triangles": 81454,
+  "virtualGeometry": {
+    "district.south.apothecary.trim": 9332,
+    "district.south.trust.trim": 10220
+  }
+}

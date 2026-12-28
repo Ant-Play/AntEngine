@@ -5,12 +5,26 @@
 #include <cmath>
 #include <cstddef>
 #include <stdexcept>
+#if defined(_M_X64) || defined(__SSE2__)
+#include <emmintrin.h>
+#endif
 
 namespace Ant::D3D12
 {
     inline bool IsFiniteFloatArray(const float* values, std::size_t count) noexcept
     {
-        for (std::size_t index = 0; index < count; ++index)
+        std::size_t index = 0;
+#if defined(_M_X64) || defined(__SSE2__)
+        const auto exponent = _mm_set1_epi32(0x7f800000);
+        auto invalid = _mm_setzero_si128();
+        for (; count - index >= 4; index += 4)
+        {
+            const auto bits = _mm_castps_si128(_mm_loadu_ps(values + index));
+            invalid = _mm_or_si128(invalid, _mm_cmpeq_epi32(_mm_and_si128(bits, exponent), exponent));
+        }
+        if (_mm_movemask_epi8(invalid)) return false;
+#endif
+        for (; index < count; ++index)
         {
             if (!std::isfinite(values[index]))
             {
@@ -52,6 +66,7 @@ namespace Ant::D3D12
         {
             m_UniformData = uniformData;
             m_bHasConstants = true;
+            m_bValidated = false;
         }
 
         void Set(const Ant::RHI::MeshTransformConstants& constants) noexcept
@@ -74,16 +89,18 @@ namespace Ant::D3D12
                 throw std::runtime_error("D3D12 DrawMesh requires mesh uniform data");
             }
 
-            if (!IsFiniteMeshUniformData(m_UniformData))
+            if (!m_bValidated && !IsFiniteMeshUniformData(m_UniformData))
             {
                 throw std::runtime_error("D3D12 DrawMesh received non-finite mesh uniform data");
             }
 
+            m_bValidated = true;
             return m_UniformData;
         }
 
     private:
         Ant::RHI::MeshUniformData m_UniformData;
         bool m_bHasConstants = false;
+        mutable bool m_bValidated = false;
     };
 }

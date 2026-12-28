@@ -19,6 +19,8 @@ namespace Ant::Render
         float m_ViewportHeight = 0.0f;
         float m_TemporalJitterX = 0.0f;
         float m_TemporalJitterY = 0.0f;
+        float m_WindPhase = 0, m_FlutterPhase = 0, m_WindTravel = 0;
+        float m_SurfacePhase = 0;
 
         static ViewUniformData FromCamera(const RenderCamera& camera) noexcept
         {
@@ -49,6 +51,10 @@ namespace Ant::Render
             uniform.m_ViewportSize[1] = m_ViewportHeight;
             uniform.m_TemporalJitter[0] = m_TemporalJitterX;
             uniform.m_TemporalJitter[1] = m_TemporalJitterY;
+            uniform.m_TemporalJitter[2] = m_WindPhase;
+            uniform.m_TemporalJitter[3] = m_FlutterPhase;
+            uniform.m_ViewportSize[2] = m_WindTravel;
+            uniform.m_ViewportSize[3] = m_SurfacePhase;
             return uniform;
         }
 

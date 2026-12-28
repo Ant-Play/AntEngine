@@ -1,0 +1,447 @@
+{
+  "revision": "R23",
+  "prior": "R21",
+  "hardware": "NVIDIA GeForce RTX 5070",
+  "player": {
+    "manifest": "702a4787eb0b0cee2f808e1c68552b0336d86654f5f9503ecfff7124096a9ee7",
+    "assets": 2099,
+    "files": 2845,
+    "mode": "use-asset-tags",
+    "player": "a1608ad78ae1e62cc61b7cd4ddf63f966a1ea3703922059fcbb9dc259a226a81",
+    "shaders": "ab4ce704b11f43812dd38a24064bdc35c1bf9725fb8eac37f90e905eb151cf88",
+    "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+    "bytes": 9882000446
+  },
+  "archive": {
+    "name": "AlderCreek-Win64-702a4787eb0b.zip",
+    "sha256": "35b06705ea7bf13817e27ddcd328601be1f9670954b4133069d4abbe639e0ecd",
+    "bytes": 3154691585,
+    "verifiedFiles": 2845
+  },
+  "tests": {
+    "visual": [
+      "AntContentImportTests",
+      "ShaderArtifactLineEndings",
+      "ShaderArtifactLayoutRejects_constant",
+      "ShaderArtifactLayoutRejects_resource",
+      "ShaderArtifactLayoutRejects_vertex",
+      "ShaderArtifactLayoutRejects_permutation",
+      "ShaderArtifactLayoutRejects_compute",
+      "AntRenderCoreTests",
+      "AntSceneTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntDirectionalLightingProof"
+    ],
+    "pooled": [
+      "AntAssetTests",
+      "AntContentImportTests",
+      "AntRenderCoreTests",
+      "AntSceneTests",
+      "AntSerializationTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntDirectionalLightingProof"
+    ]
+  },
+  "sourceDelta": {
+    "cooked": {
+      "MainStreet": 40,
+      "Hillside": 27,
+      "PublicRealm": 18
+    },
+    "newAssets": 13,
+    "preserved": 2086
+  },
+  "refit": {
+    "frames": 135,
+    "test": "ANT_GI_VALIDATE_REFIT",
+    "exe": "a1608ad78ae1e62cc61b7cd4ddf63f966a1ea3703922059fcbb9dc259a226a81"
+  },
+  "terrainRoutes": [
+    "field",
+    "south",
+    "north",
+    "min-x",
+    "max-x",
+    "min-y",
+    "max-y"
+  ],
+  "shootsAdded": 6882,
+  "terrainTexelsPerMeter": {
+    "R21": 5.094148162156151,
+    "R23": 179.59139104009316
+  },
+  "performance": {
+    "sequence": [
+      "R21",
+      "R23",
+      "R23",
+      "R21"
+    ],
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "resolution": "1920x1080",
+    "framesPerRun": 600,
+    "warmupFramesPerRun": 120,
+    "measure": "Intervals between returns of uncapped Present in a hidden D3D12 window. Displayed FPS was not measured.",
+    "runs": {
+      "R21": {
+        "submissionsPerSecond": 42.83087242681431,
+        "over33_33ms": 3,
+        "over50ms": 0,
+        "poseRefitMedianMs": 2.7459999999999996,
+        "meanRunPercentilesMs": {
+          "submissionP50Ms": 23.7114,
+          "submissionP95Ms": 30.4955,
+          "submissionP99Ms": 32.0076,
+          "gpuP50Ms": 16.575,
+          "giTraceP50Ms": 3.425,
+          "drawPreparationP50Ms": 8.225
+        }
+      },
+      "R23": {
+        "submissionsPerSecond": 44.656035491128485,
+        "over33_33ms": 0,
+        "over50ms": 0,
+        "poseRefitMedianMs": 1.9727,
+        "meanRunPercentilesMs": {
+          "submissionP50Ms": 22.4664,
+          "submissionP95Ms": 29.0678,
+          "submissionP99Ms": 30.8954,
+          "gpuP50Ms": 16.525,
+          "giTraceP50Ms": 3.3,
+          "drawPreparationP50Ms": 7.225
+        }
+      }
+    }
+  },
+  "motion": {
+    "r21": {
+      "route": "00b0096206e4e0cb674c4ac2479b80a7b2e6cf17a9e64cc49d23978b817a09d1",
+      "capturedFrames": 80,
+      "manifest": "daba240addadee7ba43109a0b3ce2e79ca13cf6b420261d960e75898ed7326f3",
+      "views": {
+        "garden": {
+          "hold": {
+            "nearNeedles": {
+              "meanAbs8bit": 0.8658597158463451,
+              "p95PairMean8bit": 1.104135158691249,
+              "peakOver8Fraction": 0.04283103801756028,
+              "firstFrameBrightestChannelMean": 66.86378155130662,
+              "peakMeanShift8bit": 0.12323807674632328,
+              "blockMeanAbs8bit": 0.32056957174223843,
+              "blockP99Abs8bit": 1.9467229843749967
+            },
+            "alder": {
+              "meanAbs8bit": 0.9732184359966765,
+              "p95PairMean8bit": 1.142387089560045,
+              "peakOver8Fraction": 0.04925820519202259,
+              "firstFrameBrightestChannelMean": 83.35796604300354,
+              "peakMeanShift8bit": 0.20545550827752979,
+              "blockMeanAbs8bit": 0.321267413659474,
+              "blockP99Abs8bit": 1.765972726562504
+            },
+            "wallControl": {
+              "meanAbs8bit": 0.07887066585675412,
+              "p95PairMean8bit": 0.09498644384194853,
+              "peakOver8Fraction": 0.0,
+              "firstFrameBrightestChannelMean": 40.63269478643495,
+              "peakMeanShift8bit": 0.05289092399691242,
+              "blockMeanAbs8bit": 0.032822610596707824,
+              "blockP99Abs8bit": 0.08757551562500038
+            }
+          },
+          "move": {
+            "nearNeedles": {
+              "meanAbs8bit": 4.200879076640932,
+              "p95PairMean8bit": 4.743041194356544,
+              "peakOver8Fraction": 0.17385345634443108,
+              "firstFrameBrightestChannelMean": 66.9665804994726,
+              "peakMeanShift8bit": 0.260959926470588,
+              "blockMeanAbs8bit": 1.4567645995136336,
+              "blockP99Abs8bit": 7.5404795703125
+            },
+            "alder": {
+              "meanAbs8bit": 1.8120917242896768,
+              "p95PairMean8bit": 2.309148081216882,
+              "peakOver8Fraction": 0.07953598597569553,
+              "firstFrameBrightestChannelMean": 83.11264892707578,
+              "peakMeanShift8bit": 0.14847985258556556,
+              "blockMeanAbs8bit": 0.5191359583294581,
+              "blockP99Abs8bit": 3.401086328124993
+            },
+            "wallControl": {
+              "meanAbs8bit": 0.45940004740951457,
+              "p95PairMean8bit": 0.5764152480851,
+              "peakOver8Fraction": 0.004489088403929063,
+              "firstFrameBrightestChannelMean": 40.10933819280857,
+              "peakMeanShift8bit": 0.019558863811729204,
+              "blockMeanAbs8bit": 0.05909884178883736,
+              "blockP99Abs8bit": 0.21369819531249895
+            }
+          }
+        },
+        "arrival": {
+          "hold": {
+            "canopy": {
+              "meanAbs8bit": 1.4468842844094034,
+              "p95PairMean8bit": 1.8675579699693918,
+              "peakOver8Fraction": 0.09736070381231672,
+              "firstFrameBrightestChannelMean": 94.92308062112399,
+              "peakMeanShift8bit": 1.2821976072994987,
+              "blockMeanAbs8bit": 0.5579566546574772,
+              "blockP99Abs8bit": 5.280963624999995
+            },
+            "sidewalk": {
+              "meanAbs8bit": 0.1608082706766917,
+              "p95PairMean8bit": 0.1718045112781955,
+              "peakOver8Fraction": 0.0015977443609022557,
+              "firstFrameBrightestChannelMean": 172.45770676691728,
+              "peakMeanShift8bit": 0.038861266447366205,
+              "blockMeanAbs8bit": 0.05161812500000001,
+              "blockP99Abs8bit": 0.3403040078124755
+            },
+            "shade": {
+              "meanAbs8bit": 0.0362167809545023,
+              "p95PairMean8bit": 0.03829146314946515,
+              "peakOver8Fraction": 1.5910139531923696e-05,
+              "firstFrameBrightestChannelMean": 50.77717849585541,
+              "peakMeanShift8bit": 0.0014343137960829509,
+              "blockMeanAbs8bit": 0.007602964429723378,
+              "blockP99Abs8bit": 0.029880468749997106
+            }
+          },
+          "move": {
+            "canopy": {
+              "meanAbs8bit": 2.348950504516343,
+              "p95PairMean8bit": 2.920696921622358,
+              "peakOver8Fraction": 0.10338926013172443,
+              "firstFrameBrightestChannelMean": 91.12884957453969,
+              "peakMeanShift8bit": 0.4603517406798249,
+              "blockMeanAbs8bit": 0.5827485575918964,
+              "blockP99Abs8bit": 2.6306166015625045
+            },
+            "sidewalk": {
+              "meanAbs8bit": 0.6881252610693401,
+              "p95PairMean8bit": 0.7715538847117793,
+              "peakOver8Fraction": 0.019172932330827067,
+              "firstFrameBrightestChannelMean": 172.23862781954887,
+              "peakMeanShift8bit": 0.5061037006578936,
+              "blockMeanAbs8bit": 0.2718117898506029,
+              "blockP99Abs8bit": 1.3128612578124996
+            },
+            "shade": {
+              "meanAbs8bit": 0.11942813655142422,
+              "p95PairMean8bit": 0.18551859099804302,
+              "peakOver8Fraction": 0.00014319125578731326,
+              "firstFrameBrightestChannelMean": 50.76780742367111,
+              "peakMeanShift8bit": 0.012102948588709363,
+              "blockMeanAbs8bit": 0.024273357844902102,
+              "blockP99Abs8bit": 0.28213813281249445
+            }
+          }
+        }
+      }
+    },
+    "r23": {
+      "route": "00b0096206e4e0cb674c4ac2479b80a7b2e6cf17a9e64cc49d23978b817a09d1",
+      "capturedFrames": 80,
+      "manifest": "702a4787eb0b0cee2f808e1c68552b0336d86654f5f9503ecfff7124096a9ee7",
+      "views": {
+        "garden": {
+          "hold": {
+            "nearNeedles": {
+              "meanAbs8bit": 1.6029217611782125,
+              "p95PairMean8bit": 1.9857192732242868,
+              "peakOver8Fraction": 0.08243080625752106,
+              "firstFrameBrightestChannelMean": 77.12188572447297,
+              "peakMeanShift8bit": 0.2509135600490191,
+              "blockMeanAbs8bit": 0.4351525261437909,
+              "blockP99Abs8bit": 2.2141250390625022
+            },
+            "alder": {
+              "meanAbs8bit": 0.8767017875457346,
+              "p95PairMean8bit": 1.0207702546233675,
+              "peakOver8Fraction": 0.04059040590405904,
+              "firstFrameBrightestChannelMean": 78.08478427892783,
+              "peakMeanShift8bit": 0.16835221354166602,
+              "blockMeanAbs8bit": 0.3128688572668652,
+              "blockP99Abs8bit": 1.8993411093749912
+            },
+            "wallControl": {
+              "meanAbs8bit": 0.07770814505336039,
+              "p95PairMean8bit": 0.09237743899728876,
+              "peakOver8Fraction": 0.0,
+              "firstFrameBrightestChannelMean": 41.511711631628074,
+              "peakMeanShift8bit": 0.052475289351852104,
+              "blockMeanAbs8bit": 0.03197965406378604,
+              "blockP99Abs8bit": 0.08344348437499413
+            }
+          },
+          "move": {
+            "nearNeedles": {
+              "meanAbs8bit": 6.41428716455458,
+              "p95PairMean8bit": 7.26799736793887,
+              "peakOver8Fraction": 0.29574289492059247,
+              "firstFrameBrightestChannelMean": 77.31766353196357,
+              "peakMeanShift8bit": 0.2848410776654414,
+              "blockMeanAbs8bit": 1.5190046951593137,
+              "blockP99Abs8bit": 7.295553937499996
+            },
+            "alder": {
+              "meanAbs8bit": 1.6628732269727389,
+              "p95PairMean8bit": 2.139442634895557,
+              "peakOver8Fraction": 0.06794645659066562,
+              "firstFrameBrightestChannelMean": 77.64159028687061,
+              "peakMeanShift8bit": 0.13410106724330384,
+              "blockMeanAbs8bit": 0.5291852404397633,
+              "blockP99Abs8bit": 3.124981453125005
+            },
+            "wallControl": {
+              "meanAbs8bit": 0.4656373616605182,
+              "p95PairMean8bit": 0.5845882039201742,
+              "peakOver8Fraction": 0.004533534823769945,
+              "firstFrameBrightestChannelMean": 41.00168896395395,
+              "peakMeanShift8bit": 0.01856485339506146,
+              "blockMeanAbs8bit": 0.060227875434027835,
+              "blockP99Abs8bit": 0.21093200781249846
+            }
+          }
+        },
+        "arrival": {
+          "hold": {
+            "canopy": {
+              "meanAbs8bit": 1.0951738431378835,
+              "p95PairMean8bit": 1.2826037209749528,
+              "peakOver8Fraction": 0.05908369789913946,
+              "firstFrameBrightestChannelMean": 77.33533964713234,
+              "peakMeanShift8bit": 0.26027120927318265,
+              "blockMeanAbs8bit": 0.38574976007727657,
+              "blockP99Abs8bit": 2.370690187499999
+            },
+            "sidewalk": {
+              "meanAbs8bit": 0.15743734335839596,
+              "p95PairMean8bit": 0.16872807017543862,
+              "peakOver8Fraction": 0.0015037593984962407,
+              "firstFrameBrightestChannelMean": 170.85065789473686,
+              "peakMeanShift8bit": 0.038898005756578494,
+              "blockMeanAbs8bit": 0.045771604989033966,
+              "blockP99Abs8bit": 0.3286171093749647
+            },
+            "shade": {
+              "meanAbs8bit": 0.036313302467662636,
+              "p95PairMean8bit": 0.03873482570442143,
+              "peakOver8Fraction": 1.5910139531923696e-05,
+              "firstFrameBrightestChannelMean": 50.75364739948769,
+              "peakMeanShift8bit": 0.0015615027361745256,
+              "blockMeanAbs8bit": 0.007647292866743434,
+              "blockP99Abs8bit": 0.029860156250009595
+            }
+          },
+          "move": {
+            "canopy": {
+              "meanAbs8bit": 1.9715756186935458,
+              "p95PairMean8bit": 2.464012627598032,
+              "peakOver8Fraction": 0.08217874140666315,
+              "firstFrameBrightestChannelMean": 76.69387048699582,
+              "peakMeanShift8bit": 0.4485357279918548,
+              "blockMeanAbs8bit": 0.5500448307454835,
+              "blockP99Abs8bit": 2.712077539062495
+            },
+            "sidewalk": {
+              "meanAbs8bit": 0.6868499373433584,
+              "p95PairMean8bit": 0.7730028195488722,
+              "peakOver8Fraction": 0.019172932330827067,
+              "firstFrameBrightestChannelMean": 170.74041353383458,
+              "peakMeanShift8bit": 0.5106573396381575,
+              "blockMeanAbs8bit": 0.2743296840734647,
+              "blockP99Abs8bit": 1.3325252656249975
+            },
+            "shade": {
+              "meanAbs8bit": 0.11944316279431548,
+              "p95PairMean8bit": 0.18482888644933412,
+              "peakOver8Fraction": 0.00014319125578731326,
+              "firstFrameBrightestChannelMean": 50.75286780265063,
+              "peakMeanShift8bit": 0.011730810771889599,
+              "blockMeanAbs8bit": 0.02439738368255566,
+              "blockP99Abs8bit": 0.2799033437499994
+            }
+          }
+        }
+      }
+    }
+  },
+  "shade": {
+    "fixed": {
+      "frames": [
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144
+      ],
+      "minLit": 0.07575046904315197,
+      "minShade": 0.8513870276065398,
+      "peakOver8Fraction": 0.0
+    },
+    "driftForward": {
+      "frames": [
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164
+      ],
+      "minLit": 0.07580407397480568,
+      "minShade": 0.8512061109622086,
+      "peakOver8Fraction": 0.0003082283570088448
+    },
+    "driftBack": {
+      "frames": [
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184
+      ],
+      "minLit": 0.07572366657732511,
+      "minShade": 0.8512999195926025,
+      "peakOver8Fraction": 0.00024122219244170464
+    }
+  },
+  "shots": {
+    "day": 10,
+    "night": 6
+  },
+  "saveAndSettingsUnchanged": true
+}

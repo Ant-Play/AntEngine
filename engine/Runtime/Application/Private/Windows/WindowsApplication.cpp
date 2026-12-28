@@ -584,6 +584,29 @@ namespace Ant::Application
 
         switch (message)
         {
+        case WM_GETDPISCALEDSIZE:
+            if (window && lParam && window->GetOuterSizeForDpi(static_cast<UINT>(wParam), *reinterpret_cast<SIZE*>(lParam)))
+                return TRUE;
+            break;
+
+        case WM_DPICHANGED:
+        {
+            SIZE outer{};
+            if (window && lParam && window->GetOuterSizeForDpi(LOWORD(wParam), outer))
+            {
+                const auto proposed = *reinterpret_cast<const RECT*>(lParam);
+                // Windows retains the old non-client dimensions on a move if this
+                // notification is ignored. Commit the new frame before WM_SIZE.
+                if (SetWindowPos(hwnd, nullptr, proposed.left, proposed.top, outer.cx, outer.cy,
+                    SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER))
+                {
+                    TraceWindowGeometry(window, hwnd, message, wParam, lParam, "dpi-adjusted");
+                    return 0;
+                }
+            }
+            break;
+        }
+
         case WM_ENTERSIZEMOVE:
             m_bInSizeMove = true;
             m_bResizedDuringSizeMove = false;

@@ -1,4 +1,13 @@
 find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+  add_test(NAME AntMaterialInstanceCook COMMAND "${Python3_EXECUTABLE}"
+    "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyMaterialInstanceCook.py"
+    "--editor=$<TARGET_FILE:AntEditor>" "--cook=$<TARGET_FILE:AntCook>"
+    "--runtime=$<TARGET_FILE:AntRuntime>"
+    "--sample=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
+    "--scratch=${CMAKE_CURRENT_BINARY_DIR}/material-instance-cook")
+  set_tests_properties(AntMaterialInstanceCook PROPERTIES TIMEOUT 210)
+endif()
 add_subdirectory(GameFramework)
 
 function(ant_add_test_executable target_name)
@@ -19,7 +28,7 @@ function(ant_add_test_executable target_name)
   add_test(NAME ${target_name} COMMAND ${target_name})
 endfunction()
 
-ant_add_test_executable(AntGameplayTests Gameplay/GameplayTests.cpp)
+ant_add_test_executable(AntGameplayTests Gameplay/GameplayTests.cpp Gameplay/PhysicsTests.cpp)
 target_link_libraries(AntGameplayTests PRIVATE Ant::GameFramework)
 target_include_directories(AntGameplayTests PRIVATE "${PROJECT_SOURCE_DIR}/engine/Runtime/GameFramework/Private")
 
@@ -149,6 +158,9 @@ target_link_libraries(AntMathTests PRIVATE
 )
 
 ant_add_test_executable(AntAssetTests
+  Asset/HeightfieldAssetTests.cpp
+  Asset/SkinGITraceTests.cpp
+  Asset/VirtualAssetTests.cpp
   Asset/AssetContractsTests.cpp
   Asset/AssetIdentityTests.cpp
   Asset/AssetManagerTests.cpp
@@ -293,6 +305,28 @@ add_test(NAME AntPrefabAuthoringScale_Production1000
   COMMAND AntPrefabAuthoringScale --instances 1000 --production --enforce-budgets
   CONFIGURATIONS Release RelWithDebInfo)
 set_tests_properties(AntPrefabAuthoringScale_Production1000 PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+add_test(NAME AntSceneTransformScale_1000
+  COMMAND AntPrefabAuthoringScale --transforms --instances 1000 --enforce-budgets
+  CONFIGURATIONS Release RelWithDebInfo)
+set_tests_properties(AntSceneTransformScale_1000 PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+
+if(WIN32)
+  add_executable(AntViewportReleaseScale Editor/ViewportReleaseScale.cpp)
+  target_link_libraries(AntViewportReleaseScale PRIVATE Ant::EditorCore Ant::DebugUI Ant::ImGui)
+  target_include_directories(AntViewportReleaseScale PRIVATE
+    ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui)
+  target_compile_definitions(AntViewportReleaseScale PRIVATE
+    NOMINMAX WIN32_LEAN_AND_MEAN
+    ANT_PREFAB_SCALE_CONFIGURATION="$<CONFIG>"
+    ANT_PREFAB_SCALE_REVISION="${ant_prefab_scale_revision}"
+    ANT_PREFAB_SCALE_ASSETS="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Content"
+  )
+  ant_configure_target(AntViewportReleaseScale)
+  add_test(NAME AntEditorColliderViewport COMMAND AntViewportReleaseScale
+    "${CMAKE_CURRENT_BINARY_DIR}/m27-collider-viewport/$<CONFIG>"
+    "${CMAKE_CURRENT_BINARY_DIR}/m27-collider-viewport/$<CONFIG>/report.json" --colliders)
+  set_tests_properties(AntEditorColliderViewport PROPERTIES TIMEOUT 45)
+endif()
 
 ant_add_test_executable(AntRHITests
   RHI/RHITests.cpp
@@ -319,6 +353,8 @@ if(WIN32)
     RHI/D3D12GraphTests.cpp
     RHI/D3D12LifetimeSourceTests.cpp
     RHI/D3D12MaterialShaderTests.cpp
+    RHI/D3D12ProgrammableTests.cpp
+    RHI/D3D12ScreenAntialiasingTests.cpp
     RHI/D3D12MeshUniformUploadTests.cpp
     RHI/D3D12MeshTransformStateTests.cpp
     RHI/D3D12PipelineKeyTests.cpp
@@ -335,6 +371,7 @@ if(WIN32)
     ANT_D3D12_RHI_PRIVATE_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private"
     ANT_RHI_PUBLIC_DIR="${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Public"
     ANT_SHADER_SOURCE_DIR="${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
+    ANT_PROGRAMMABLE_SHADER_TEST_SOURCES="${PROJECT_SOURCE_DIR}/tests/RHI/ProjectShaders"
     ANT_SHADER_ARTIFACT_FILE="${PROJECT_BINARY_DIR}/ShaderArtifacts/$<CONFIG>/AntBuiltin.ashlib"
     ANT_SHADER_ARTIFACT_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}/ShaderArtifactTests/$<CONFIG>"
     NOMINMAX
@@ -343,16 +380,25 @@ if(WIN32)
 
   target_link_libraries(AntD3D12RHITests PRIVATE
     Ant::D3D12RHI
+    Ant::ProjectShaderCompiler
   )
   ant_stage_builtin_shaders(AntD3D12RHITests)
   set_tests_properties(AntD3D12RHITests PROPERTIES WORKING_DIRECTORY "${PROJECT_BINARY_DIR}")
+  ant_add_test_executable(AntD3D12TransientHeapTests RHI/D3D12TransientHeapTests.cpp)
+  target_include_directories(AntD3D12TransientHeapTests PRIVATE
+    ${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private)
+  target_compile_definitions(AntD3D12TransientHeapTests PRIVATE
+    ANT_TRANSIENT_SHADER_FIXTURES="${PROJECT_SOURCE_DIR}/tests/RHI/ProjectShaders"
+    NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(AntD3D12TransientHeapTests PRIVATE Ant::D3D12RHI Ant::ProjectShaderCompiler user32)
+  set_tests_properties(AntD3D12TransientHeapTests PROPERTIES TIMEOUT 120)
   add_test(NAME ShaderArtifactLineEndings
     COMMAND "${CMAKE_COMMAND}"
       "-DCASE_DIR=${CMAKE_CURRENT_BINARY_DIR}/ShaderArtifactTests/$<CONFIG>/line-endings"
       "-DSHADER_SOURCE_DIR=${PROJECT_SOURCE_DIR}/engine/Shaders/Private"
       "-DSHADER_TOOL=$<TARGET_FILE:AntShaderBuild>"
       -P "${CMAKE_CURRENT_SOURCE_DIR}/RHI/ShaderArtifactLineEndings.cmake")
-  foreach(case IN ITEMS constant resource vertex permutation compute)
+  foreach(case IN ITEMS constant resource vertex permutation compute surface)
     add_test(NAME ShaderArtifactLayoutRejects_${case}
       COMMAND "${CMAKE_COMMAND}"
         "-DCASE=${case}"
@@ -524,6 +570,7 @@ target_compile_definitions(AntRendererTests PRIVATE
 target_link_libraries(AntRendererTests PRIVATE
   Ant::Renderer
   Ant::Asset
+  Ant::GameFramework
   Ant::NullRHI
   Ant::Scene
 )
@@ -575,6 +622,35 @@ if(WIN32)
   target_link_libraries(AntDirectionalLightingProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
   ant_configure_target(AntDirectionalLightingProof)
   ant_stage_builtin_shaders(AntDirectionalLightingProof)
+  # Optional DXR 1.1 bench. No DXR device or external compiler is required by AntRuntime.
+  add_executable(AntRayVisibilityStudy EXCLUDE_FROM_ALL Renderer/RayVisibilityStudy.cpp)
+  target_link_libraries(AntRayVisibilityStudy PRIVATE d3d12 dxgi dxguid)
+  ant_configure_target(AntRayVisibilityStudy)
+  add_executable(AntAudioBusProof Gameplay/AudioBusProof.cpp)
+  target_link_libraries(AntAudioBusProof PRIVATE Ant::Audio)
+  ant_configure_target(AntAudioBusProof)
+  add_executable(AntMotionProof Renderer/MotionAssetProof.cpp)
+  target_include_directories(AntMotionProof PRIVATE "${PROJECT_SOURCE_DIR}/engine/Runtime/GameFramework/Private")
+  target_link_libraries(AntMotionProof PRIVATE Ant::GameFramework Ant::D3D12RHI d3dcompiler)
+  ant_configure_target(AntMotionProof)
+  add_executable(AntDynamicLightingProof Renderer/DynamicLightingProof.cpp Renderer/DiffuseGIRayProof.cpp)
+  target_include_directories(AntDynamicLightingProof PRIVATE "${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Private")
+  target_link_libraries(AntDynamicLightingProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
+  ant_configure_target(AntDynamicLightingProof)
+  ant_stage_builtin_shaders(AntDynamicLightingProof)
+  add_test(NAME AntDynamicLightingProof COMMAND AntDynamicLightingProof "${CMAKE_CURRENT_BINARY_DIR}/dynamic-lighting-proof/$<CONFIG>")
+  set_tests_properties(AntDynamicLightingProof PROPERTIES TIMEOUT 180)
+  add_executable(AntAlderCreekAuthoringProof Editor/AlderCreekAuthoringProof.cpp Renderer/AlderCreekMaterialProof.cpp)
+  target_link_libraries(AntAlderCreekAuthoringProof PRIVATE Ant::EditorCore Ant::ContentImport Ant::D3D12RHI Ant::Renderer)
+  ant_configure_target(AntAlderCreekAuthoringProof)
+  ant_stage_builtin_shaders(AntAlderCreekAuthoringProof)
+  add_executable(AntVirtualRenderingProof Renderer/VirtualRenderingProof.cpp)
+  target_include_directories(AntVirtualRenderingProof PRIVATE "${PROJECT_SOURCE_DIR}/engine/Runtime/Renderer/Private")
+  target_link_libraries(AntVirtualRenderingProof PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
+  ant_configure_target(AntVirtualRenderingProof)
+  ant_stage_builtin_shaders(AntVirtualRenderingProof)
+  add_test(NAME AntVirtualRenderingProof COMMAND AntVirtualRenderingProof "${CMAKE_CURRENT_BINARY_DIR}/virtual-rendering-proof/$<CONFIG>")
+  set_tests_properties(AntVirtualRenderingProof PROPERTIES TIMEOUT 180)
   add_executable(AntPhase3FrameBenchmark Renderer/Phase3FrameBenchmark.cpp)
   target_link_libraries(AntPhase3FrameBenchmark PRIVATE Ant::Renderer Ant::D3D12RHI Ant::Scene Ant::Asset)
   ant_configure_program(AntPhase3FrameBenchmark)

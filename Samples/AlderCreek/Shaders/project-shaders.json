@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "stages": [
+    {"name": "InteractionReticleVertex", "stage": "vertex", "source": "InteractionReticleVertex.ash", "entry": "VSMain"},
+    {"name": "InteractionReticlePixel", "stage": "pixel", "source": "InteractionReticlePixel.ash", "entry": "PSMain"}
+  ],
+  "raster": [{"name": "InteractionReticle", "vertex": "InteractionReticleVertex", "pixel": "InteractionReticlePixel"}]
+}

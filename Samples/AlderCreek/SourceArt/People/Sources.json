@@ -1,0 +1,22 @@
+{
+  "MPFB2": {
+    "revision": "d9648f3257a0b9712281d466245f30d656250154",
+    "url": "https://github.com/makehumancommunity/mpfb2/archive/d9648f3257a0b9712281d466245f30d656250154.zip",
+    "sha256": "a40865ba247e1a1887df44c7f9f1dfa33c511275581997292d480a71d9144822",
+    "license": "CC0-1.0 for asset data",
+    "assetFiles": ["src/mpfb/data/3dobjs/base.obj", "src/mpfb/data/rigs/standard/rig.game_engine.json", "src/mpfb/data/rigs/standard/weights.game_engine.json", "src/mpfb/data/targets (each target is enumerated in BuildPeople.py)"]
+  },
+  "MakeHumanSystemAssets": {
+    "url": "https://files2.makehumancommunity.org/asset_packs/makehuman_system_assets/makehuman_system_assets_cc0.zip",
+    "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
+    "sizeBytes": 280737770,
+    "license": "CC0-1.0",
+    "usedAssets": ["skins/young_african_female", "skins/young_asian_female", "skins/middleage_caucasian_female", "eyes/high-poly (globe islands)", "eyes/materials/brown_eye.png", "eyes/materials/green_eye.png", "eyebrows/eyebrow006", "eyebrows/eyebrow004", "eyebrows/eyebrow002", "eyelashes/eyelashes03", "eyelashes/eyelashes02", "eyelashes/eyelashes04", "hair/afro01", "hair/short04", "hair/long01", "clothes/female_casualsuit01", "clothes/female_elegantsuit01", "clothes/shoes01", "clothes/shoes03", "clothes/shoes02"],
+    "uniformNormalAtlas": {
+      "path": "clothes/female_elegantsuit01/female_elegantsuit01_normal.png",
+      "sha256": "ae3650bce6678cd67d025ab70e68b22683176aeaabc06d8e5b2129af99c762e9",
+      "license": "CC0-1.0",
+      "derivation": "Resampled with original procedural warp and weft detail. Hair normals are derived from the corresponding CC0 hair textures. Skin normals and both roughness maps are original procedural data authored in PeopleSurface.py."
+    }
+  }
+}

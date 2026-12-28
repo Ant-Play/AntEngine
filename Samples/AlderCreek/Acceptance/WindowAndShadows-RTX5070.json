@@ -1,0 +1,694 @@
+{
+  "schema": 1,
+  "date": "2026-12-03",
+  "gpu": "NVIDIA GeForce RTX 5070",
+  "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+  "standardManifest": "27cde385fb5ad059326e3c83e5d161287ba9ca7c6738c56e535c5d3fb066d34c",
+  "portableManifest": "88bf51c84439a627e51c5c7466ab744f104e352b4e1306546af0199d7fd358bd",
+  "builtInShaders": "4fb07b2d865bf5190c448723ea428ee8a810912652e8c42bb6952d70212cce9a",
+  "assetCount": 611,
+  "resize": {
+    "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+    "manifest": "88bf51c84439a627e51c5c7466ab744f104e352b4e1306546af0199d7fd358bd",
+    "observations": [
+      {
+        "cycle": 1,
+        "action": "maximize",
+        "client": [
+          3840,
+          2126
+        ],
+        "resizedAt": 26,
+        "confirmedPresent": 292
+      },
+      {
+        "cycle": 1,
+        "action": "restore",
+        "client": [
+          1920,
+          1080
+        ],
+        "resizedAt": 293,
+        "confirmedPresent": 593
+      },
+      {
+        "cycle": 2,
+        "action": "maximize",
+        "client": [
+          3840,
+          2126
+        ],
+        "resizedAt": 594,
+        "confirmedPresent": 893
+      },
+      {
+        "cycle": 2,
+        "action": "restore",
+        "client": [
+          1920,
+          1080
+        ],
+        "resizedAt": 894,
+        "confirmedPresent": 1194
+      },
+      {
+        "cycle": 3,
+        "action": "maximize",
+        "client": [
+          3840,
+          2126
+        ],
+        "resizedAt": 1199,
+        "confirmedPresent": 1495
+      },
+      {
+        "cycle": 3,
+        "action": "restore",
+        "client": [
+          1920,
+          1080
+        ],
+        "resizedAt": 1500,
+        "confirmedPresent": 1796
+      }
+    ]
+  },
+  "suites": {
+    "Debug": [
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "AntRenderCoreTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof"
+    ],
+    "Optimized": [
+      "AntAssetTests",
+      "AntApplicationTests",
+      "AntD3D12RHITests",
+      "AntD3D12TransientHeapTests",
+      "AntRenderCoreTests",
+      "AntRendererTests",
+      "AntDynamicLightingProof",
+      "AntVirtualRenderingProof"
+    ]
+  },
+  "referenceCameraPose": {
+    "feetAnt": [
+      -5.36625186,
+      5.36570013,
+      -0.12374844
+    ],
+    "yawDeg": 166.8984014349,
+    "pitchDeg": 16.7193726938,
+    "fovYDeg": 62,
+    "poseSource": "player log position plus fit to three bank windows"
+  },
+  "facade": {
+    "resolution": [
+      1920,
+      1080
+    ],
+    "maxOffsetMetres": 0.0006,
+    "maxYawDeg": 0.004,
+    "released": {
+      "fixed": {
+        "bankPartyWall": {
+          "area": 29170,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        },
+        "cinemaCeramicEdge": {
+          "area": 23938,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        },
+        "bankBrickControl": {
+          "area": 8941,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        }
+      },
+      "subpixel": {
+        "bankPartyWall": {
+          "area": 29170,
+          "peakOver8": 0.1728830990743915,
+          "meanOver8": 0.1151659686097986,
+          "peakOver24": 0.14312649982859102,
+          "meanDelta": 4.869162778912224
+        },
+        "cinemaCeramicEdge": {
+          "area": 23938,
+          "peakOver8": 0.21154649511237364,
+          "meanOver8": 0.12370362567066372,
+          "peakOver24": 0.18017378227086642,
+          "meanDelta": 5.954632801403625
+        },
+        "bankBrickControl": {
+          "area": 8941,
+          "peakOver8": 0.0004473772508667934,
+          "meanOver8": 0.00010698151651162451,
+          "peakOver24": 0.0,
+          "meanDelta": 0.022966986476563752
+        }
+      }
+    },
+    "final": {
+      "fixed": {
+        "bankPartyWall": {
+          "area": 29170,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        },
+        "cinemaCeramicEdge": {
+          "area": 23938,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        },
+        "bankBrickControl": {
+          "area": 8941,
+          "peakOver8": 0.0,
+          "meanOver8": 0.0,
+          "peakOver24": 0.0,
+          "meanDelta": 0.0
+        }
+      },
+      "subpixel": {
+        "bankPartyWall": {
+          "area": 29170,
+          "peakOver8": 0.00034281796366129587,
+          "meanOver8": 0.00015501334009032508,
+          "peakOver24": 6.856359273225918e-05,
+          "meanDelta": 0.008850665514003367
+        },
+        "cinemaCeramicEdge": {
+          "area": 23938,
+          "peakOver8": 0.0006683933494861726,
+          "meanOver8": 0.00023430092957531592,
+          "peakOver24": 0.00012532375302865735,
+          "meanDelta": 0.016619019423365432
+        },
+        "bankBrickControl": {
+          "area": 8941,
+          "peakOver8": 0.0002236886254333967,
+          "meanOver8": 6.321635066595995e-05,
+          "peakOver24": 0.0,
+          "meanDelta": 0.023467854485686362
+        }
+      }
+    }
+  },
+  "bankShadowPan": {
+    "yawDeg": 1.8,
+    "views": {
+      "released": {
+        "121": {
+          "bank-and-cinema": {
+            "over8": 7.579777154551656e-07,
+            "over24": 7.579777154551656e-07,
+            "meanDelta": 0.00013946789964375047,
+            "darkFraction": 0.6262927309937087
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.4502953363307767
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6781426900584795
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6628925318761384
+          }
+        },
+        "146": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6340809520200106
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.416622586617297
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7001076023391812
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6207504553734062
+          }
+        },
+        "171": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6306730842113242
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.43706470951247467
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6940538011695906
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6410054644808744
+          }
+        }
+      },
+      "beforeResidencyFix96": {
+        "121": {
+          "bank-and-cinema": {
+            "over8": 0.08686273023573107,
+            "over24": 0.07555825058743273,
+            "meanDelta": 9.266897597210642,
+            "darkFraction": 0.7226809671795649
+          },
+          "bank-wall": {
+            "over8": 0.10564885832672133,
+            "over24": 0.0925196156219695,
+            "meanDelta": 12.713920479590938,
+            "darkFraction": 0.5804108260601252
+          },
+          "marquee": {
+            "over8": 0.007171929824561403,
+            "over24": 0.005029239766081871,
+            "meanDelta": 0.27356257309941523,
+            "darkFraction": 0.7933380116959065
+          },
+          "sidewalk": {
+            "over8": 0.05556284153005465,
+            "over24": 0.04409471766848816,
+            "meanDelta": 4.369967213114754,
+            "darkFraction": 0.6613624772313297
+          }
+        },
+        "146": {
+          "bank-and-cinema": {
+            "over8": 0.08536572424770712,
+            "over24": 0.07440309254907906,
+            "meanDelta": 9.17707799590692,
+            "darkFraction": 0.7247820814068067
+          },
+          "bank-wall": {
+            "over8": 0.08910120779335273,
+            "over24": 0.07998986158864498,
+            "meanDelta": 11.175692056775103,
+            "darkFraction": 0.548086925857357
+          },
+          "marquee": {
+            "over8": 0.02199766081871345,
+            "over24": 0.018811695906432748,
+            "meanDelta": 2.184608187134503,
+            "darkFraction": 0.8325847953216374
+          },
+          "sidewalk": {
+            "over8": 0.03648816029143898,
+            "over24": 0.02800728597449909,
+            "meanDelta": 2.617136612021858,
+            "darkFraction": 0.6152422586520947
+          }
+        },
+        "171": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7241961646327598
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5624702459666755
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.8221146198830409
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6369398907103825
+          }
+        }
+      },
+      "final96": {
+        "121": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7174910937618434
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5728775456228511
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7913122807017544
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.660415300546448
+          }
+        },
+        "146": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7199780186462518
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5408489817508596
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.8301707602339181
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6143096539162113
+          }
+        },
+        "171": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7192185249753658
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5550692056775104
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.8200654970760234
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6362550091074681
+          }
+        }
+      },
+      "final256": {
+        "121": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.710499507314485
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5502931323283082
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7913122807017544
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.660415300546448
+          }
+        },
+        "146": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.713626923368453
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5177576478885656
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.8301707602339181
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6143096539162113
+          }
+        },
+        "171": {
+          "bank-and-cinema": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.7113128174031683
+          },
+          "bank-wall": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.5312902230450498
+          },
+          "marquee": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.8200654970760234
+          },
+          "sidewalk": {
+            "over8": 0.0,
+            "over24": 0.0,
+            "meanDelta": 0.0,
+            "darkFraction": 0.6362550091074681
+          }
+        }
+      }
+    }
+  },
+  "bench": {
+    "travel": [
+      0.035,
+      0.18,
+      0
+    ],
+    "yawDeg": 2,
+    "samples": {
+      "released": {
+        "front": {
+          "points": 11492,
+          "meanAtRest": 245.34714778334703,
+          "rangeAtRest": [
+            182.0982763505633,
+            255.0
+          ],
+          "shadowedFraction": 0.24643230073094327,
+          "p95WorstDrift8bit": 6.46049478888164,
+          "p99WorstDrift8bit": 32.707694550900285,
+          "peakStepOver8": 0.015924121127741036,
+          "meanStep8bit": 0.39355419612967923,
+          "meanReturnError8bit": 0.0
+        },
+        "east": {
+          "points": 8514,
+          "meanAtRest": 252.8938995007147,
+          "rangeAtRest": [
+            195.04343396664135,
+            255.0
+          ],
+          "shadowedFraction": 0.05496828752642706,
+          "p95WorstDrift8bit": 1.2928852779581645,
+          "p99WorstDrift8bit": 22.865258035105104,
+          "peakStepOver8": 0.0055203194738078455,
+          "meanStep8bit": 0.14054388886979127,
+          "meanReturnError8bit": 0.0
+        }
+      },
+      "fineUnfiltered": {
+        "front": {
+          "points": 11492,
+          "meanAtRest": 231.2772191720181,
+          "rangeAtRest": [
+            0.0,
+            255.0
+          ],
+          "shadowedFraction": 0.12452140619561435,
+          "p95WorstDrift8bit": 34.62112090906949,
+          "p99WorstDrift8bit": 70.35251064332199,
+          "peakStepOver8": 0.06813435433344936,
+          "meanStep8bit": 1.7839915493453653,
+          "meanReturnError8bit": 0.0
+        },
+        "east": {
+          "points": 8514,
+          "meanAtRest": 198.4324313290322,
+          "rangeAtRest": [
+            0.0,
+            255.0
+          ],
+          "shadowedFraction": 0.24536058256988488,
+          "p95WorstDrift8bit": 34.592346333394346,
+          "p99WorstDrift8bit": 90.9861056317468,
+          "peakStepOver8": 0.0508574113225276,
+          "meanStep8bit": 1.1065144103318318,
+          "meanReturnError8bit": 0.0
+        }
+      },
+      "final": {
+        "front": {
+          "points": 11492,
+          "meanAtRest": 231.2530232134545,
+          "rangeAtRest": [
+            0.0,
+            255.0
+          ],
+          "shadowedFraction": 0.13209189001044205,
+          "p95WorstDrift8bit": 22.4206648359665,
+          "p99WorstDrift8bit": 36.56142714989982,
+          "peakStepOver8": 0.06439262095370693,
+          "meanStep8bit": 1.1902332034464609,
+          "meanReturnError8bit": 0.0
+        },
+        "east": {
+          "points": 8514,
+          "meanAtRest": 198.6166374439494,
+          "rangeAtRest": [
+            0.0,
+            255.0
+          ],
+          "shadowedFraction": 0.25064599483204136,
+          "p95WorstDrift8bit": 21.09883063092047,
+          "p99WorstDrift8bit": 42.7515588486974,
+          "peakStepOver8": 0.03699788583509514,
+          "meanStep8bit": 0.6480875074670418,
+          "meanReturnError8bit": 0.0
+        }
+      }
+    }
+  },
+  "limits": "Two camera locations. Fixed-pose measurements use static receivers. Motion sampling includes ordinary pixel footprint changes around sharp contact shadows.",
+  "packages": {
+    "Stage": {
+      "manifest": "27cde385fb5ad059326e3c83e5d161287ba9ca7c6738c56e535c5d3fb066d34c",
+      "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+      "files": 693
+    },
+    "ReferenceStage": {
+      "manifest": "5bed64829a56c715a285e2f0446af278f73cabc8b656fa4464a6c73ae5ad0f6d",
+      "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+      "files": 633
+    },
+    "PortableStage": {
+      "manifest": "88bf51c84439a627e51c5c7466ab744f104e352b4e1306546af0199d7fd358bd",
+      "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+      "files": 885
+    }
+  },
+  "zip": {
+    "file": "AlderCreek-Win64-88bf51c84439.zip",
+    "verifiedExtractedFiles": 885,
+    "bytes": 360843793,
+    "sha256": "3f0b5233d89f7bd8a3065c8a55517dfabaa91c8e068d210e3d555e96df3054b7"
+  },
+  "officialLauncher": {
+    "maximizeConfirmedAt": 291,
+    "restoreAt": 293,
+    "exitCode": 0
+  },
+  "extractedWindow": {
+    "exe": "766bdecb777b68d7b8b9e119779cb88166bbf535fe33b4e07f7c43444bfbb915",
+    "manifest": "88bf51c84439a627e51c5c7466ab744f104e352b4e1306546af0199d7fd358bd",
+    "exitCode": 0,
+    "observations": [
+      {
+        "cycle": 1,
+        "action": "maximize",
+        "client": [
+          3840,
+          2126
+        ],
+        "resizedAt": 28,
+        "confirmedPresent": 292
+      },
+      {
+        "cycle": 1,
+        "action": "restore",
+        "client": [
+          1920,
+          1080
+        ],
+        "resizedAt": 295,
+        "confirmedPresent": 592
+      }
+    ]
+  }
+}

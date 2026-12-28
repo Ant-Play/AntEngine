@@ -2,9 +2,14 @@
 
 #include "Misc/Assert.h"
 
+#include <algorithm>
+#include <array>
+#include <bit>
 #include <charconv>
 #include <cmath>
 #include <cstdint>
+#include <cstddef>
+#include <type_traits>
 #include <fstream>
 #include <iomanip>
 #include <limits>
@@ -20,8 +25,25 @@ namespace Ant::Asset
     namespace
     {
         constexpr const char* AntMeshFormatHint =
-            "Expected ANTMESH 1, 2, or 3.";
+            "Expected ANTMESH version 1, 2, 3, 4 or 5.";
         constexpr std::uint64_t MaxAntMeshSectionCount = 1'000'000;
+        constexpr std::uint32_t MaxBinaryMaterialBytes = 1024 * 1024;
+        static_assert(sizeof(double) == 8 && std::numeric_limits<double>::is_iec559 &&
+            std::endian::native == std::endian::little);
+
+        class AntMeshSourceBuffer final : public std::streambuf
+        {
+        public:
+            explicit AntMeshSourceBuffer(std::string_view source)
+            {
+                // The stream buffer only exposes a get area to the parser.
+                if (!source.empty())
+                {
+                    auto* begin = const_cast<char*>(source.data());
+                    setg(begin, begin, begin + source.size());
+                }
+            }
+        };
 
         bool ReadToken(std::istream& input, std::string& outToken)
         {
@@ -61,6 +83,159 @@ namespace Ant::Asset
             return AntMeshLoadResult::Failure(std::move(message));
         }
 
+        bool SetSectionMaterial(StaticMeshSection& section, std::string_view reference)
+        {
+            if (reference.empty())
+                return true;
+            auto parsed = AssetReference::Parse(reference);
+            if (!parsed || !parsed.GetValue().IsValid() ||
+                (parsed.GetValue().GetTypeHint() != AssetType::Unknown &&
+                    parsed.GetValue().GetTypeHint() != AssetType::Material))
+                return false;
+            section.m_Material = std::move(parsed.GetValue());
+            return true;
+        }
+
+        static_assert(sizeof(float) == 4 && std::numeric_limits<float>::is_iec559);
+        static_assert(sizeof(MeshSkinVertex) == 24 && offsetof(MeshSkinVertex, m_Weights) == 8 &&
+            std::is_trivially_copyable_v<MeshSkinVertex> && std::is_standard_layout_v<MeshSkinVertex>);
+
+        template <class T>
+        bool ReadRecord(std::istream& input, T& value)
+        {
+            static_assert(std::is_trivially_copyable_v<T>);
+            return static_cast<bool>(input.read(reinterpret_cast<char*>(&value), sizeof(value)));
+        }
+
+        bool ReadBinaryName(std::istream& input, std::string& name)
+        {
+            std::uint32_t size = 0;
+            if (!ReadRecord(input, size) || size > MaxBinaryMaterialBytes)
+                return false;
+            name.resize(size);
+            return static_cast<bool>(input.read(name.data(), size));
+        }
+
+        // Version 5 extends the rigid prefix with one 4xuint16 + 4xfloat32
+        // influence record per vertex. Transforms and keys retain full precision.
+        bool ReadBinaryDeformation(std::istream& input, std::vector<MeshSkinVertex>& skin, MeshSkeleton& skeleton)
+        {
+            using namespace Ant::Math;
+            std::uint32_t jointCount{}, clipCount{};
+            if (!input.read(reinterpret_cast<char*>(skin.data()), skin.size() * sizeof(MeshSkinVertex)) ||
+                !ReadRecord(input, jointCount) || jointCount == 0 || jointCount > MaxMeshJoints ||
+                !ReadRecord(input, clipCount) || clipCount > MaxAntMeshSectionCount)
+                return false;
+            for (std::uint32_t i = 0; i < jointCount; ++i)
+            {
+                MeshJoint joint;
+                std::int32_t parent{};
+                std::array<double, 26> bind{};
+                if (!ReadBinaryName(input, joint.m_Name) || !ReadRecord(input, parent) || !ReadRecord(input, bind) ||
+                    !std::ranges::all_of(bind, [](double v) { return std::isfinite(v); }) ||
+                    std::abs(Vector4(bind[3], bind[4], bind[5], bind[6]).Length() - 1) > .0001)
+                    return false;
+                joint.m_Parent = parent;
+                joint.m_LocalBind = Transform(Vector3(bind[0], bind[1], bind[2]),
+                    Quaternion(bind[3], bind[4], bind[5], bind[6]), Vector3(bind[7], bind[8], bind[9]));
+                for (int row = 0; row < 4; ++row)
+                    for (int column = 0; column < 4; ++column)
+                        joint.m_InverseBind.Set(row, column, bind[10 + 4 * row + column]);
+                skeleton.m_Joints.push_back(std::move(joint));
+            }
+            for (std::uint32_t i = 0; i < clipCount; ++i)
+            {
+                MeshAnimationClip clip;
+                std::uint32_t tracks = 0;
+                if (!ReadBinaryName(input, clip.m_Name) || !ReadRecord(input, clip.m_Duration) ||
+                    !ReadRecord(input, tracks) || tracks == 0 || tracks > jointCount * 3u)
+                    return false;
+                for (std::uint32_t j = 0; j < tracks; ++j)
+                {
+                    std::array<std::uint32_t, 4> info{};
+                    if (!ReadRecord(input, info) || info[0] >= jointCount || info[1] > 2 || info[2] > 1 ||
+                        info[3] == 0 || info[3] > MaxAntMeshSectionCount)
+                        return false;
+                    MeshAnimationTrack track;
+                    track.m_Joint = info[0];
+                    track.m_Path = static_cast<MeshAnimationPath>(info[1]);
+                    track.m_Interpolation = static_cast<MeshAnimationInterpolation>(info[2]);
+                    for (std::uint32_t n = 0; n < info[3]; ++n)
+                    {
+                        std::array<double, 5> key{};
+                        if (!ReadRecord(input, key))
+                            return false;
+                        track.m_Keys.push_back({key[0], Vector4(key[1], key[2], key[3], key[4])});
+                    }
+                    clip.m_Tracks.push_back(std::move(track));
+                }
+                skeleton.m_Clips.push_back(std::move(clip));
+            }
+            return true;
+        }
+
+        AntMeshLoadResult LoadBinaryMesh(std::istream& input, bool skinned)
+        {
+            using namespace Ant::Math;
+            if (input.get() != '\n')
+                return Error("Invalid binary mesh header.");
+            std::array<std::uint32_t, 3> counts{};
+            if (!input.read(reinterpret_cast<char*>(counts.data()), sizeof(counts)))
+                return Error("Truncated binary mesh counts.");
+            const auto [vertexCount, indexCount, sectionCount] = counts;
+            if (vertexCount == 0 || vertexCount > MaxNativeMeshVertices || indexCount == 0 ||
+                indexCount > MaxNativeMeshIndices || indexCount % 3 != 0 || sectionCount == 0 ||
+                sectionCount > MaxAntMeshSectionCount || sectionCount > indexCount / 3)
+                return Error("Invalid binary mesh counts.");
+
+            using VertexValues = std::array<double, 12>;
+            static_assert(sizeof(VertexValues) == AntMeshBinaryVertexBytes);
+            std::array<VertexValues, 256> block;
+            std::vector<StaticMeshVertex> vertices;
+            vertices.reserve(vertexCount);
+            while (vertices.size() < vertexCount)
+            {
+                const auto count = std::min(block.size(), vertexCount - vertices.size());
+                if (!input.read(reinterpret_cast<char*>(block.data()), count * sizeof(VertexValues)))
+                    return Error("Truncated binary vertex stream.");
+                for (std::size_t row = 0; row < count; ++row)
+                {
+                    const auto& values = block[row];
+                    vertices.push_back({Vector3(values[0], values[1], values[2]), Vector2(values[3], values[4]),
+                        Vector3(values[5], values[6], values[7]), Vector4(values[8], values[9], values[10], values[11])});
+                }
+            }
+
+            std::vector<std::uint32_t> indices(indexCount);
+            if (!input.read(reinterpret_cast<char*>(indices.data()), sizeof(std::uint32_t) * indexCount))
+                return Error("Truncated binary index stream.");
+
+            std::vector<StaticMeshSection> sections;
+            sections.reserve(sectionCount);
+            for (std::uint32_t n = 0; n < sectionCount; ++n)
+            {
+                std::array<std::uint32_t, 3> record{};
+                if (!input.read(reinterpret_cast<char*>(record.data()), sizeof(record)) || record[2] > MaxBinaryMaterialBytes)
+                    return Error("Invalid binary material section.");
+                StaticMeshSection section{record[0], record[1], {}};
+                std::string reference(record[2], '\0');
+                if (!input.read(reference.data(), reference.size()) || !SetSectionMaterial(section, reference))
+                    return Error("Invalid binary section material reference.");
+                sections.push_back(std::move(section));
+            }
+            std::vector<MeshSkinVertex> skin(skinned ? vertexCount : 0);
+            MeshSkeleton skeleton;
+            if (skinned && !ReadBinaryDeformation(input, skin, skeleton))
+                return Error("Invalid or truncated binary deformation stream.");
+            if (input.peek() != std::char_traits<char>::eof() || input.bad())
+                return Error("Unexpected trailing binary mesh data.");
+            StaticMeshAsset mesh(std::move(vertices), std::move(indices), std::move(sections),
+                std::move(skin), std::move(skeleton));
+            if (const auto validation = mesh.Validate(); !validation.IsValid())
+                return Error(validation.GetErrorMessage());
+            return AntMeshLoadResult::Success(std::move(mesh));
+        }
+
         AntMeshLoadResult ReadExpectedToken(std::istream& input, const char* expected, const char* context)
         {
             std::string token;
@@ -77,7 +252,8 @@ namespace Ant::Asset
             return AntMeshLoadResult::Success(StaticMeshAsset());
         }
 
-        bool ReadCount(std::istream& input, const char* label, std::size_t& outCount, std::string& outError)
+        bool ReadCount(std::istream& input, const char* label, std::size_t& outCount, std::string& outError,
+            std::uint64_t limit = MaxAntMeshSectionCount)
         {
             std::string token;
             if (!ReadToken(input, token))
@@ -89,7 +265,7 @@ namespace Ant::Asset
             std::uint64_t parsed = 0;
             if (!ParseUnsignedToken(token, parsed)
                 || parsed > static_cast<std::uint64_t>(std::numeric_limits<std::size_t>::max())
-                || parsed > MaxAntMeshSectionCount)
+                || parsed > limit)
             {
                 outError = std::string("Invalid ") + label + " count '" + token + "'.";
                 return false;
@@ -171,14 +347,15 @@ namespace Ant::Asset
         AntMeshLoadResult LoadProductionMesh(std::istream& input)
         {
             using namespace Ant::Math;
-            auto readSection = [&input](const char* label, std::size_t& size)
+            auto readSection = [&input](const char* label, std::size_t& size,
+                std::uint64_t limit = MaxAntMeshSectionCount)
             {
                 std::string token;
                 std::string error;
-                return (input >> token) && token == label && ReadCount(input, label, size, error);
+                return (input >> token) && token == label && ReadCount(input, label, size, error, limit);
             };
             std::size_t count = 0;
-            if (!readSection("vertices", count))
+            if (!readSection("vertices", count, MaxNativeMeshVertices))
             {
                 return Error("Invalid vertices section.");
             }
@@ -197,7 +374,7 @@ namespace Ant::Asset
                 vertices.push_back({ Vector3(value[0], value[1], value[2]), Vector2(value[3], value[4]),
                     Vector3(value[5], value[6], value[7]), Vector4(value[8], value[9], value[10], value[11]) });
             }
-            if (!readSection("indices", count))
+            if (!readSection("indices", count, MaxNativeMeshIndices))
             {
                 return Error("Invalid indices section.");
             }
@@ -227,17 +404,8 @@ namespace Ant::Asset
                 {
                     return Error("Invalid material section.");
                 }
-                if (!reference.empty())
-                {
-                    auto parsed = AssetReference::Parse(reference);
-                    if (!parsed || !parsed.GetValue().IsValid() ||
-                        (parsed.GetValue().GetTypeHint() != AssetType::Unknown &&
-                            parsed.GetValue().GetTypeHint() != AssetType::Material))
-                    {
-                        return Error("Invalid section material reference.");
-                    }
-                    section.m_Material = std::move(parsed.GetValue());
-                }
+                if (!SetSectionMaterial(section, reference))
+                    return Error("Invalid section material reference.");
                 sections.push_back(std::move(section));
             }
             if (!readSection("skin", count) || (count != 0 && count != vertices.size()))
@@ -391,6 +559,13 @@ namespace Ant::Asset
         return m_Asset;
     }
 
+    StaticMeshAsset AntMeshLoadResult::TakeAsset()
+    {
+        ANT_CHECK(m_bValid);
+        m_bValid = false;
+        return std::move(m_Asset);
+    }
+
     AntMeshLoadResult LoadAntMesh(std::istream& input)
     {
         std::string token;
@@ -406,7 +581,7 @@ namespace Ant::Asset
 
         if (!ReadToken(input, token))
         {
-            return Error("Missing ANTMESH version. Only version 1 is supported.");
+            return Error("Missing ANTMESH version.");
         }
 
         int version = 0;
@@ -423,6 +598,10 @@ namespace Ant::Asset
             input.imbue(std::locale::classic());
             return LoadProductionMesh(input);
         }
+        else if (token == "4" || token == "5")
+        {
+            return LoadBinaryMesh(input, token == "5");
+        }
         else
         {
             return Error("Unsupported ANTMESH version '" + token + "'.");
@@ -436,7 +615,7 @@ namespace Ant::Asset
 
         std::size_t positionCount = 0;
         std::string parseError;
-        if (!ReadCount(input, "positions", positionCount, parseError))
+        if (!ReadCount(input, "positions", positionCount, parseError, MaxNativeMeshVertices))
         {
             return Error(parseError);
         }
@@ -463,7 +642,7 @@ namespace Ant::Asset
             }
 
             std::size_t texcoordCount = 0;
-            if (!ReadCount(input, "texcoords", texcoordCount, parseError))
+            if (!ReadCount(input, "texcoords", texcoordCount, parseError, MaxNativeMeshVertices))
             {
                 return Error(parseError);
             }
@@ -489,7 +668,7 @@ namespace Ant::Asset
             }
 
             std::size_t normalCount = 0;
-            if (!ReadCount(input, "normals", normalCount, parseError))
+            if (!ReadCount(input, "normals", normalCount, parseError, MaxNativeMeshVertices))
             {
                 return Error(parseError);
             }
@@ -516,7 +695,7 @@ namespace Ant::Asset
         }
 
         std::size_t indexCount = 0;
-        if (!ReadCount(input, "indices", indexCount, parseError))
+        if (!ReadCount(input, "indices", indexCount, parseError, MaxNativeMeshIndices))
         {
             return Error(parseError);
         }
@@ -557,7 +736,7 @@ namespace Ant::Asset
 
     AntMeshLoadResult LoadAntMesh(const std::filesystem::path& path)
     {
-        std::ifstream input(path);
+        std::ifstream input(path, std::ios::binary);
         if (!input.is_open())
         {
             return AntMeshLoadResult::Failure("Could not open .antmesh file '" + path.string() + "'.");
@@ -566,12 +745,148 @@ namespace Ant::Asset
         return LoadAntMesh(input);
     }
 
+    AntMeshLoadResult LoadAntMeshBytes(std::string_view source)
+    {
+        AntMeshSourceBuffer buffer(source);
+        std::istream input(&buffer);
+        return LoadAntMesh(input);
+    }
+
+    Ant::Result<std::string, std::string> SaveBinaryRigidAntMesh(const StaticMeshAsset& mesh)
+    {
+        if (!mesh.GetSkinVertices().empty() || mesh.GetSkeleton())
+            return Ant::Result<std::string, std::string>::Failure("Binary ANTMESH requires a rigid static mesh.");
+        return SaveCookedAntMesh(mesh);
+    }
+
+    Ant::Result<std::string, std::string> SaveCookedAntMesh(const StaticMeshAsset& mesh)
+    {
+        using Result = Ant::Result<std::string, std::string>;
+        const auto validation = mesh.Validate();
+        if (!validation.IsValid())
+            return Result::Failure(validation.GetErrorMessage());
+        const auto* skeleton = mesh.GetSkeleton();
+        if (mesh.GetVertexCount() > MaxNativeMeshVertices || mesh.GetIndexCount() > MaxNativeMeshIndices ||
+            mesh.GetSections().size() > MaxAntMeshSectionCount)
+            return Result::Failure("Mesh exceeds native binary format limits.");
+
+        // The file stores counts, contiguous vertex and index records, then section records and references.
+        const std::array counts{static_cast<std::uint32_t>(mesh.GetVertexCount()),
+            static_cast<std::uint32_t>(mesh.GetIndexCount()), static_cast<std::uint32_t>(mesh.GetSections().size())};
+        std::uint64_t bytes = AntMeshBinaryHeader.size() + sizeof(counts) +
+            static_cast<std::uint64_t>(AntMeshBinaryVertexBytes) * counts[0] + sizeof(std::uint32_t) * counts[1] +
+            sizeof(std::array<std::uint32_t, 3>) * counts[2];
+        std::vector<std::string> references;
+        references.reserve(counts[2]);
+        for (const auto& section : mesh.GetSections())
+        {
+            auto reference = section.m_Material.IsValid() ? section.m_Material.ToSerializedString() : std::string();
+            if (reference.size() > MaxBinaryMaterialBytes)
+                return Result::Failure("Mesh material reference exceeds native binary format limits.");
+            bytes += reference.size();
+            references.push_back(std::move(reference));
+        }
+
+        if (skeleton)
+        {
+            if (skeleton->m_Clips.size() > MaxAntMeshSectionCount)
+                return Result::Failure("Too many binary mesh clips.");
+            bytes += mesh.GetSkinVertices().size() * sizeof(MeshSkinVertex) + 8;
+            for (const auto& joint : skeleton->m_Joints)
+            {
+                if (joint.m_Name.size() > MaxBinaryMaterialBytes)
+                    return Result::Failure("Binary joint name is too long.");
+                bytes += 8 + joint.m_Name.size() + 26 * sizeof(double);
+            }
+            for (const auto& clip : skeleton->m_Clips)
+            {
+                if (clip.m_Name.size() > MaxBinaryMaterialBytes)
+                    return Result::Failure("Binary clip name is too long.");
+                bytes += 16 + clip.m_Name.size();
+                for (const auto& track : clip.m_Tracks)
+                {
+                    if (track.m_Keys.size() > MaxAntMeshSectionCount)
+                        return Result::Failure("Too many binary animation keys.");
+                    bytes += 16 + track.m_Keys.size() * 5 * sizeof(double);
+                }
+            }
+        }
+        std::string output(skeleton ? AntMeshSkinBinaryHeader : AntMeshBinaryHeader);
+        if (bytes > output.max_size())
+            return Result::Failure("Mesh exceeds the maximum native binary file size.");
+        output.reserve(static_cast<std::size_t>(bytes));
+        output.append(reinterpret_cast<const char*>(counts.data()), sizeof(counts));
+        for (const auto& vertex : mesh.GetVertices())
+        {
+            const auto& p = vertex.m_Position;
+            const auto& uv = vertex.m_UV;
+            const auto& n = vertex.m_Normal;
+            const auto& t = vertex.m_Tangent;
+            const std::array values{p.X(), p.Y(), p.Z(), uv.X(), uv.Y(), n.X(), n.Y(), n.Z(), t.X(), t.Y(), t.Z(), t.W()};
+            output.append(reinterpret_cast<const char*>(values.data()), sizeof(values));
+        }
+        output.append(reinterpret_cast<const char*>(mesh.GetIndices().data()), sizeof(std::uint32_t) * counts[1]);
+        for (std::size_t i = 0; i < references.size(); ++i)
+        {
+            const auto& section = mesh.GetSections()[i];
+            const std::array record{section.m_FirstIndex, section.m_IndexCount, static_cast<std::uint32_t>(references[i].size())};
+            output.append(reinterpret_cast<const char*>(record.data()), sizeof(record));
+            output.append(references[i]);
+        }
+        if (skeleton)
+        {
+            const auto record = [&](const auto& value) {
+                output.append(reinterpret_cast<const char*>(&value), sizeof(value));
+            };
+            const auto name = [&](const std::string& text) {
+                record(static_cast<std::uint32_t>(text.size()));
+                output.append(text);
+            };
+            output.append(reinterpret_cast<const char*>(mesh.GetSkinVertices().data()),
+                mesh.GetSkinVertices().size() * sizeof(MeshSkinVertex));
+            record(static_cast<std::uint32_t>(skeleton->m_Joints.size()));
+            record(static_cast<std::uint32_t>(skeleton->m_Clips.size()));
+            for (const auto& joint : skeleton->m_Joints)
+            {
+                name(joint.m_Name);
+                record(static_cast<std::int32_t>(joint.m_Parent));
+                const auto& p = joint.m_LocalBind.GetPosition();
+                const auto& r = joint.m_LocalBind.GetRotation();
+                const auto& s = joint.m_LocalBind.GetScale();
+                std::array<double, 26> bind{p.X(), p.Y(), p.Z(), r.X(), r.Y(), r.Z(), r.W(), s.X(), s.Y(), s.Z()};
+                for (int row = 0; row < 4; ++row)
+                    for (int column = 0; column < 4; ++column)
+                        bind[10 + 4 * row + column] = joint.m_InverseBind.At(row, column);
+                record(bind);
+            }
+            for (const auto& clip : skeleton->m_Clips)
+            {
+                name(clip.m_Name);
+                record(clip.m_Duration);
+                record(static_cast<std::uint32_t>(clip.m_Tracks.size()));
+                for (const auto& track : clip.m_Tracks)
+                {
+                    record(std::array{track.m_Joint, static_cast<std::uint32_t>(track.m_Path),
+                        static_cast<std::uint32_t>(track.m_Interpolation), static_cast<std::uint32_t>(track.m_Keys.size())});
+                    for (const auto& key : track.m_Keys)
+                    {
+                        const auto& v = key.m_Value;
+                        record(std::array{key.m_Time, v.X(), v.Y(), v.Z(), v.W()});
+                    }
+                }
+            }
+        }
+        if (output.size() != bytes)
+            return Result::Failure("Binary mesh size disagrees with record layout.");
+        return Result::Success(std::move(output));
+    }
+
     Ant::Result<std::string, std::string> SaveAntMesh(const StaticMeshAsset& mesh)
     {
         using Result = Ant::Result<std::string, std::string>;
         const auto validation = mesh.Validate();
-        if (!validation.IsValid() || mesh.GetVertexCount() > MaxAntMeshSectionCount ||
-            mesh.GetIndexCount() > MaxAntMeshSectionCount)
+        if (!validation.IsValid() || mesh.GetVertexCount() > MaxNativeMeshVertices ||
+            mesh.GetIndexCount() > MaxNativeMeshIndices || mesh.GetSkinVertices().size() > MaxAntMeshSectionCount)
         {
             return Result::Failure(validation.IsValid() ? "Mesh exceeds native format limits." : validation.GetErrorMessage());
         }
@@ -655,6 +970,6 @@ namespace Ant::Asset
             }
         }
         output << "end\n";
-        return Result::Success(output.str());
+        return Result::Success(std::move(output).str());
     }
 }

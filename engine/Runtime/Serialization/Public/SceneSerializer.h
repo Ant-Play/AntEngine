@@ -10,12 +10,14 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <span>
 #include <string>
 #include <string_view>
 
 namespace Ant::Scene
 {
+    class Actor;
     class World;
 }
 
@@ -130,8 +132,17 @@ namespace Ant::Serialization
         InstantiatedSceneLoad& operator=(const InstantiatedSceneLoad&) = delete;
 
         [[nodiscard]] const SceneDocument& GetDocument() const noexcept;
+        void VisitStagedActors(const std::function<void(const Ant::Scene::Actor&)>& visitor) const;
         [[nodiscard]] Ant::Result<void, SceneOperationFailure> Enrich(
             ISceneStagingEnrichment& enrichment);
+        [[nodiscard]] Ant::Result<Ant::Scene::ActorHandle, std::string> PublishSingleActor(
+            Ant::Scene::World& destination,
+            const std::function<void(Ant::Scene::Actor&)>& beforeActivation = {},
+            const std::function<void(Ant::Scene::Actor&)>& validateActivation = {});
+        [[nodiscard]] std::vector<Ant::Scene::ActorHandle> PublishAdditive(
+            Ant::Scene::World& destination,
+            const std::function<void(Ant::Scene::Actor&)>& prepare,
+            const std::function<void(Ant::Scene::Actor&)>& validateActivation);
 
     private:
         friend class SceneV2SerializerAccess;

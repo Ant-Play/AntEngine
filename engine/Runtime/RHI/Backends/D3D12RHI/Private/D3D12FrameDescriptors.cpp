@@ -28,7 +28,25 @@ namespace Ant::D3D12
         {
             throw std::overflow_error("D3D12 frame descriptor pages exhausted");
         }
-        if (pageIndex == m_Pages.size())
+        if (pageIndex == m_Pages.size()) ReservePages(device, pageIndex + 1);
+        const std::uint32_t first = rollsOver ? 0 : m_NextDescriptor;
+        auto* heap = m_Pages[pageIndex].Get();
+        const auto increment = device->GetDescriptorHandleIncrementSize(m_Type);
+        D3D12FrameDescriptorRange range{
+            heap, heap->GetCPUDescriptorHandleForHeapStart(), heap->GetGPUDescriptorHandleForHeapStart(), increment};
+        range.m_Cpu = range.CpuAt(first);
+        range.m_Gpu = range.GpuAt(first);
+        m_CurrentPage = pageIndex;
+        m_NextDescriptor = first + count;
+        m_UsedCount += count;
+        return range;
+    }
+
+    void D3D12FrameDescriptors::ReservePages(ID3D12Device* device, std::size_t count)
+    {
+        if (!device || count > m_MaxPages)
+            throw std::invalid_argument("Invalid D3D12 descriptor reservation");
+        while (m_Pages.size() < count)
         {
             D3D12_DESCRIPTOR_HEAP_DESC desc{};
             desc.Type = m_Type;
@@ -39,16 +57,6 @@ namespace Ant::D3D12
                           "Allocate D3D12 frame descriptor page");
             m_Pages.push_back(std::move(page));
         }
-        const std::uint32_t first = rollsOver ? 0 : m_NextDescriptor;
-        auto* heap = m_Pages[pageIndex].Get();
-        const auto increment = device->GetDescriptorHandleIncrementSize(m_Type);
-        D3D12FrameDescriptorRange range{
-            heap, heap->GetCPUDescriptorHandleForHeapStart(), heap->GetGPUDescriptorHandleForHeapStart(), increment};
-        range.m_Cpu = range.CpuAt(first);
-        range.m_Gpu = range.GpuAt(first);
-        m_CurrentPage = pageIndex;
-        m_NextDescriptor = first + count;
-        return range;
     }
 
     std::size_t D3D12FrameDescriptors::GetPageCount() const noexcept
@@ -60,5 +68,6 @@ namespace Ant::D3D12
     {
         m_CurrentPage = 0;
         m_NextDescriptor = 0;
+        m_UsedCount = 0;
     }
 }

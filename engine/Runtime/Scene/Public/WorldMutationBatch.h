@@ -467,6 +467,8 @@ namespace Ant::Scene
             WorldMutationAuthoredProperty request);
         [[nodiscard]] Ant::Result<void, WorldMutationError> BindProvisionalMeshAssets(
             SceneObjectId id, Ant::Asset::AssetHandle mesh, Ant::Asset::AssetHandle material) noexcept;
+        [[nodiscard]] Ant::Result<void, WorldMutationError> BindProvisionalHeightfieldAsset(
+            SceneObjectId id, Ant::Asset::AssetHandle handle) noexcept;
         [[nodiscard]] Ant::Result<void, WorldMutationError>
         SetExternalPublicationHook(WorldMutationExternalPublicationHook hook);
 

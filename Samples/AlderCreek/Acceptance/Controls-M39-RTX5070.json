@@ -1,0 +1,392 @@
+{
+  "manifest": "941c6820eafe571c5f3a8e57e07002e3585647037f783227f0e74d4aea81da2c",
+  "input": "device samples replayed inside AntRuntime",
+  "hidden": true,
+  "validation": true,
+  "native": {
+    "controls": {
+      "forward": "K",
+      "interact": "E / MouseLeft",
+      "menuFocus": 0,
+      "menuSection": 1,
+      "paused": false
+    },
+    "steps": 55,
+    "position": [
+      -11.324844323329307,
+      3.7728522951602588,
+      0.024999999999999994
+    ],
+    "images": {
+      "12": "4f53dc92ca2cc73872df0d6fd51bd9a6fa4bd2454bc4f97da5f1f229e6b8f600",
+      "24": "65920cf0c2441bab6383b991d625644ca4f4c98dc2b9030d135b790b52250f63",
+      "29": "d9f25528036e8992a46d654c5a4ca42cf240e55179bcbf5454cfd0f6b0f08b85",
+      "38": "fd7a6363afd1d79921de44016febccf8c45307473db3ea174861ad811870a2c8",
+      "46": "95e81ee7b333ab8aaacc8a759dd6fc510adebc416db7b921d4202519ee5362be",
+      "92": "9085bb172bc0dcbdb7c922c29f1d12f663b7d2b6fd8d70ec9e8de33b4d5be4bf"
+    },
+    "presentation": {
+      "activeVoices": 0,
+      "areaChanges": 1,
+      "audioDevice": true,
+      "clockSamples": 277169,
+      "deviceReopens": 0,
+      "events": {
+        "MotionMarker": 2
+      },
+      "gains": [
+        0.95,
+        1.0,
+        1.0
+      ],
+      "glitches": 0,
+      "hudDraws": 11,
+      "hudUpdatedRows": 4795,
+      "oneShots": 2,
+      "retiredEmitters": 0,
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "streamBytes": 578352,
+      "streamLoops": 1,
+      "underrunPasses": 0,
+      "version": 1,
+      "voicesDeclined": 0,
+      "voicesStolen": 0
+    },
+    "route": "0735fe9bec91b66cc2ae52cb4ee2948eaa9975f211ecd67ab70ec7dc6ff13b9d"
+  },
+  "small": {
+    "controls": {
+      "forward": "K",
+      "interact": "E / MouseLeft",
+      "menuFocus": 0,
+      "menuSection": 1,
+      "paused": false
+    },
+    "steps": 38,
+    "position": [
+      -11.390488782913144,
+      3.7137457582652265,
+      0.024999999999999994
+    ],
+    "images": {
+      "12": "b2c15fc87552ab8f5dccbd6ce1432961b95e438408f7a33992a949e816135bd0",
+      "50": "0d168faf42b7f69d9f40cf14555853171332f2219cf849b992cfa33c64fc7b6a"
+    },
+    "presentation": {
+      "activeVoices": 2,
+      "areaChanges": 1,
+      "audioDevice": true,
+      "clockSamples": 262395,
+      "deviceReopens": 0,
+      "events": {
+        "MotionMarker": 2
+      },
+      "gains": [
+        0.95,
+        1.0,
+        1.0
+      ],
+      "glitches": 0,
+      "hudDraws": 4,
+      "hudUpdatedRows": 2822,
+      "oneShots": 2,
+      "retiredEmitters": 0,
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "streamBytes": 545584,
+      "streamLoops": 1,
+      "underrunPasses": 0,
+      "version": 1,
+      "voicesDeclined": 0,
+      "voicesStolen": 0
+    },
+    "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+  },
+  "large": {
+    "controls": {
+      "forward": "K",
+      "interact": "E / MouseLeft",
+      "menuFocus": 0,
+      "menuSection": 1,
+      "paused": false
+    },
+    "steps": 38,
+    "position": [
+      -11.390488782913144,
+      3.7137457582652265,
+      0.024999999999999994
+    ],
+    "images": {
+      "12": "bb7d4c35617e0fd901a7845b2f5e4f76b4091b3488c29c749457138e856ae6f3",
+      "50": "14e52bb7de483b67479b7aabaec871f758c31ac978c24e2629de5250b8679fdd"
+    },
+    "presentation": {
+      "activeVoices": 2,
+      "areaChanges": 1,
+      "audioDevice": true,
+      "clockSamples": 262395,
+      "deviceReopens": 0,
+      "events": {
+        "MotionMarker": 2
+      },
+      "gains": [
+        0.95,
+        1.0,
+        1.0
+      ],
+      "glitches": 0,
+      "hudDraws": 4,
+      "hudUpdatedRows": 5164,
+      "oneShots": 2,
+      "retiredEmitters": 0,
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "streamBytes": 545584,
+      "streamLoops": 1,
+      "underrunPasses": 0,
+      "version": 1,
+      "voicesDeclined": 0,
+      "voicesStolen": 0
+    },
+    "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+  },
+  "mixer": {
+    "streamSamples": 7718,
+    "stolen": 1,
+    "declined": 1,
+    "ownerRetired": 15,
+    "deviceReopens": 1,
+    "oneShots": 17,
+    "underrunPasses": 0,
+    "glitches": 0
+  },
+  "motionRetest": {
+    "manifest": "941c6820eafe571c5f3a8e57e07002e3585647037f783227f0e74d4aea81da2c",
+    "view": {
+      "animation": {
+        "activeSkins": 5,
+        "feetAdjusted": 1507,
+        "joints": 316,
+        "markers": 29,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 1,
+        "samples": 1595,
+        "skipped": 1045,
+        "totalSampleMs": 51.17400000000005
+      },
+      "shots": {
+        "90": "1a96db2518f303bcf93cdee74c4dd36790bc1506e48c9afa0b25e405d8ad3625",
+        "185": "85716a1e6799eb6107c5db2aa471cbe3bb1016d69ab608d4de3f2e1c7db72032",
+        "330": "723d9cba15a9e915e050280e93ebd2c9b6c84c37a1a8b64d1e213425162a0cae",
+        "445": "93aaf04099dbfb28abcdfb9e632e37d96fe8570e7bd307a0bb62c6b4fd9f9401",
+        "590": "ada617cb67ffb317f91820c34cebd35d6e9bdb6c5fb277744a7a68138733426e"
+      },
+      "regionChanges": 4,
+      "peakSkinnedSections": 48
+    }
+  },
+  "unitTests": {
+    "cases": 24,
+    "assertions": 12012,
+    "log": "f66680145f7408edae1882aa08a7d25e0e963b2927270dc8cff0233324c8208c"
+  },
+  "delivered": {
+    "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+    "input": "device samples replayed inside AntRuntime",
+    "hidden": true,
+    "validation": true,
+    "native": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 55,
+      "position": [
+        -11.324844323329307,
+        3.7728522951602588,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "6481ef728dee7b7048b3c5bfbf4b3eb1ebf48ef9f257ffa9ee78ce4dc042568c",
+        "24": "d1cbba82a8741dfbfc2fb14339445eb377d98698b9870972999f50a8c95fcf81",
+        "29": "7a8c8b2dfc8f55cf5cf5ccc58ccb3d47ce8578abeb35dfbfcb4264dccd5a1754",
+        "38": "d6ae9b3688ffbdd2a31434e00114522320b410257ea5b4a46554c4e416f27de4",
+        "46": "f8d753d6b46b28d79318323e8c3b11820291adb769d20c1807f8f16e1a2afcb0",
+        "92": "dc18210ad15e06d196b1a732918730c5216b41b69ff996826019642e0cf9a5ef"
+      },
+      "presentation": {
+        "activeVoices": 0,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 313551,
+        "deviceReopens": 0,
+        "dpiOverride": 0,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 11,
+        "hudUpdatedRows": 4795,
+        "meterReads": 92,
+        "mixMaxRms": [
+          0.0138765349984169,
+          0.0138765349984169
+        ],
+        "mixPeak": [
+          0.03589867800474167,
+          0.03589867800474167
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 643888,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "0735fe9bec91b66cc2ae52cb4ee2948eaa9975f211ecd67ab70ec7dc6ff13b9d"
+    },
+    "small": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 38,
+      "position": [
+        -11.390488782913144,
+        3.7137457582652265,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "5082944a0773b69f06c527236d05137b472d74595b1bf208ed92e2b11b46c9d4",
+        "50": "f7567e3f22ae7951935ba6e1abb388d8988a0e362b5cfcfc00cbed6cc3ae2b69"
+      },
+      "presentation": {
+        "activeVoices": 2,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 299880,
+        "deviceReopens": 0,
+        "dpiOverride": 144,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 4,
+        "hudUpdatedRows": 2822,
+        "meterReads": 50,
+        "mixMaxRms": [
+          0.0138765349984169,
+          0.0138765349984169
+        ],
+        "mixPeak": [
+          0.03589867800474167,
+          0.03589867800474167
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 619312,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+    },
+    "large": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 38,
+      "position": [
+        -11.390488782913144,
+        3.7137457582652265,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "d35cfc4c45bde622aaa6fac479112fa453f3c69a3cf10c38b2f06d03d012897e",
+        "50": "416be305ecaa29be8bed793a0de09ee7d38640a3a6a554c286dc97796d142f70"
+      },
+      "presentation": {
+        "activeVoices": 2,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 300983,
+        "deviceReopens": 0,
+        "dpiOverride": 192,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 4,
+        "hudUpdatedRows": 5643,
+        "meterReads": 50,
+        "mixMaxRms": [
+          0.011277786456048489,
+          0.011277786456048489
+        ],
+        "mixPeak": [
+          0.028364738449454308,
+          0.028364738449454308
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 619312,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+    },
+    "meterAfterRebuild": {
+      "streamSamples": 7718,
+      "stolen": 1,
+      "declined": 1,
+      "ownerRetired": 15,
+      "deviceReopens": 1,
+      "oneShots": 17,
+      "underrunPasses": 0,
+      "glitches": 0,
+      "peak": [
+        0.00796584,
+        0.00796584
+      ],
+      "rms": [
+        0.00484203,
+        0.00484203
+      ]
+    },
+    "physicalInput": false,
+    "meterScope": "Stereo XAudio2 submix before the muted master. Simulated 144/192 dpi, actual window dpi for 1080p."
+  }
+}

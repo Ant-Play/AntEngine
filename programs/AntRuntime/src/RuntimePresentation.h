@@ -2,6 +2,7 @@
 #include "Misc/Result.h"
 #include "Serialization/Json.h"
 #include "Templates/UniquePtr.h"
+#include <cstdint>
 #include <filesystem>
 
 namespace Ant::Application
@@ -10,6 +11,7 @@ namespace Ant::Application
 }
 namespace Ant::Game
 {
+    struct HudSurface;
     struct RuntimeManifest;
     class GameplaySession;
 
@@ -19,8 +21,10 @@ namespace Ant::Game
         RuntimePresentation();
         ~RuntimePresentation();
         Ant::Status Initialize(const std::filesystem::path& root, const RuntimeManifest& manifest,
-                               Ant::Application::IWindow* window);
+                               Ant::Application::IWindow* window, std::uint32_t dpi=0, bool meter=false);
         Ant::Status Tick(const GameplaySession& game);
+        bool TakePhotoRequest() noexcept;
+        [[nodiscard]] HudSurface Surface() const noexcept;
         Ant::Status WriteCapture(const std::filesystem::path& path) const;
         [[nodiscard]] Ant::Json::Value Describe() const;
         void Shutdown() noexcept;

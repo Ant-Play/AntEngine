@@ -1,0 +1,1768 @@
+{
+  "edition": "Foundry",
+  "previous": "Juniper",
+  "verification": "passed",
+  "packages": {
+    "Stage": {
+      "files": 2295,
+      "manifest": "01f1b507da056db74a0320b7425c259f10ccd1e244d9ea85940177de1c4ff29a",
+      "mode": "use-asset-tags",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1827,
+      "bytes": 8158482267
+    },
+    "PortableStage": {
+      "files": 2487,
+      "manifest": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "mode": "use-asset-tags",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1827,
+      "bytes": 8238996612
+    },
+    "ReferenceStage": {
+      "files": 1863,
+      "manifest": "6c2c58068c663ff82f3ea000a550530e66adcdf1d8874286ad928440e3aacb08",
+      "mode": "full-resident",
+      "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+      "game": "2f9d163ec0072166b5cbb7741930194d3ed0102a36e1e7742ba4da75452d9150",
+      "shaders": "cbf7bc5575c7a8c28b8ed0312b86ccaf471e4e88a877b9ced03b8c052b1e91ef",
+      "assets": 1827,
+      "bytes": 6346089373
+    }
+  },
+  "runs": {
+    "issue-logic/main": {
+      "program": "f0cc0975c4a94bcdc0e16942cabd4f6d91919f560a6e631a4b95954ec40e5984",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0
+    },
+    "issue-logic/priority": {
+      "program": "7282548fe66218f6ae8a76c5cdfd572f935112f55a63f8ac4793ed020f8a68df",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "c48a23edd72d0192fc10641202c17e3e552ca404b52de8d3e340596a56953e80",
+      "exit": 0
+    },
+    "issue-logic/service": {
+      "program": "09d991f21d10c366e1407e51e07ef92183167a632cd6f977d9ec0a59b25026ff",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "a214e00bc439da62179ee53128f05ef3d08e03630440ffb64d921188a999a51e",
+      "exit": 0
+    },
+    "issue-logic/valley": {
+      "program": "3012543049067f652774e861b86c5b364f2e2e4b9fadda0cac90a5534949ad8f",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "78a2a193fa1d42fa9d184d45e048429d8598bc8ad7855a63cdf8085ac04c8220",
+      "exit": 0
+    },
+    "issue-logic/soak-null": {
+      "program": "99021a499735c05955a2cbf49e6535de0625c98524a74f3d9b1122df4e424bc9",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "9e793a57bda40e75f71d3ea3db8c63b886c538b91bd6bf82629730d562a4b5c0",
+      "exit": 0
+    },
+    "issue-first/bank": {
+      "program": "9428fe01f8141c522c010de1b5f69061268d16f33a28c9ac7a1ad7bb846a0f92",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "95abe76cfeba3117812ef31b6fd3bad366e1ed226965f1bb9fd0156743517e1c",
+      "exit": 0
+    },
+    "issue-first/foyer": {
+      "program": "9428fe01f8141c522c010de1b5f69061268d16f33a28c9ac7a1ad7bb846a0f92",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "79214a0257faafe16f587a088c980cdff7234e403fc29a2f0737c04ffedf58ab",
+      "exit": 0
+    },
+    "issue-first/car": {
+      "program": "39eee87c4d11f386038817cc93a6dfa0d53acbd42f22d80013cbf2038592a113",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "877a9e62f526ca99568ce17d780f896ba1c7811a52461700ed57757c97cf3e84",
+      "exit": 0
+    },
+    "issue-first/seams": {
+      "program": "d6951be84f567785471c9cd8ecac594d990b9facd57151fca2f825c181a27075",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "1727f2a74033ef859b47ad31a36657de135011d45f364833fa9de46939e39836",
+      "exit": 0
+    },
+    "issue-views/marigold": {
+      "program": "5780c5c9909df9420269cec8e701c5390b2c16c2c71698b9a3107ccb07d661b7",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "2e15c24c0e56bf4c751c8d09898e3ad1bbc61202274e4195edcfff25074cf84c",
+      "exit": 0
+    },
+    "issue-views/marigold-blue": {
+      "program": "5780c5c9909df9420269cec8e701c5390b2c16c2c71698b9a3107ccb07d661b7",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "f4e4f4a1fbfb10bfff10aa43310b82a29c872d6196e78cdf4c8a66d2d6c7eb5e",
+      "exit": 0
+    },
+    "issue-views/blue-order": {
+      "program": "09d991f21d10c366e1407e51e07ef92183167a632cd6f977d9ec0a59b25026ff",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "8441c394483569cb55095099d264edb389182aff8cabdcf06453a3984f3fd3c5",
+      "exit": 0
+    },
+    "issue-views/gameplay": {
+      "program": "7282548fe66218f6ae8a76c5cdfd572f935112f55a63f8ac4793ed020f8a68df",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "0d502b9ad27f6f41d6f8e1c79dabc7fff177a0ec868dec1672ce5b4ef7507019",
+      "exit": 0
+    },
+    "issue-walk/walk": {
+      "program": "f0cc0975c4a94bcdc0e16942cabd4f6d91919f560a6e631a4b95954ec40e5984",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "exit": 0
+    },
+    "issue-walk/long": {
+      "program": "99021a499735c05955a2cbf49e6535de0625c98524a74f3d9b1122df4e424bc9",
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "log": "5fdf9b46e20bc0d27ac49745f3d6a5955479b5bbf906fb7c6ae37eeaab94e726",
+      "exit": 0
+    }
+  },
+  "native": {
+    "Debug": {
+      "source": "5f2986e1090ff0d7ef3e3310a0d90fa2d97a5d7bea693d5469d820bfc56a7be6",
+      "cases": [
+        "AntGameplayTests",
+        "AntCoreTests",
+        "AntMathTests",
+        "AntAssetTests",
+        "AntContentImportTests",
+        "AntProjectTests",
+        "AntReflectionTests",
+        "AntApplicationTests",
+        "EngineLoopStatusTests",
+        "AntDebugUITests",
+        "AntRHITests",
+        "AntNullRHITests",
+        "AntRenderCoreTests",
+        "AntSceneTests",
+        "AntSerializationTests",
+        "SceneV2SerializationTests",
+        "AntScriptTests",
+        "AntRendererTests",
+        "AntSandboxModeTests"
+      ]
+    },
+    "Optimized": {
+      "source": "3be22bfae734599d92f9a2bd3f4ffe13f75549ab0b73ff812c723a89a80b75d4",
+      "cases": [
+        "AntGameplayTests",
+        "AntCoreTests",
+        "AntMathTests",
+        "AntAssetTests",
+        "AntContentImportTests",
+        "AntProjectTests",
+        "AntReflectionTests",
+        "AntApplicationTests",
+        "EngineLoopStatusTests",
+        "AntDebugUITests",
+        "AntRHITests",
+        "AntNullRHITests",
+        "AntRenderCoreTests",
+        "AntSceneTests",
+        "AntSerializationTests",
+        "SceneV2SerializationTests",
+        "AntScriptTests",
+        "AntRendererTests",
+        "AntSandboxModeTests"
+      ]
+    }
+  },
+  "offscreen": {
+    "optimized/AntD3D12RHITests": {
+      "exe": "fb0e6ebb62b8c93aa506515d8ecff361bdef7843f80850cccf11c08c7ac3e0f9",
+      "log": "3def102e894bfa4dd896882293ced8dcc1f1b93df70dd60d1800061e7abbd443",
+      "exit": 0,
+      "args": []
+    },
+    "optimized/AntD3D12TransientHeapTests": {
+      "exe": "4c4bc2fbcbe57166470d7930dadf88b61a510498025f5c4cb2f0cab36edee972",
+      "log": "1b3ff5f7d26d2aacdc4597f036cfa7ff4f551379f7c4896316cfb1daf905df67",
+      "exit": 0,
+      "args": [
+        "~[WindowFrameWait]"
+      ]
+    },
+    "optimized/AntDynamicLightingProof": {
+      "exe": "f4e2284fbded7645e896ff7420acc4527bf1ad94f4c8351d40f558f2b744d651",
+      "log": "38ab4480badc15d9b14b80a1c2e8add900cc1ea57923ffff9fc053ab3778d007",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\optimized\\AntDynamicLightingProof"
+      ]
+    },
+    "optimized/AntDirectionalLightingProof": {
+      "exe": "3aeff526c246e3a03045dad4f5d6c4282e55d55d3257306a46a195883107c210",
+      "log": "3b9f6d4585af0ff64cc5dffed3967532a17cca38c9fddd7bd4faa08a759c7581",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\optimized\\AntDirectionalLightingProof"
+      ]
+    },
+    "optimized/AntPhase3RenderProof": {
+      "exe": "229ae4b582da4343a85c594fe43694c36bc6027de590b79ba06d178285b89ec7",
+      "log": "229358356ba0cb5e5ee6bdbca473dfebabf1b458a4aaa7aedaf976a6dfc48689",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\optimized\\AntPhase3RenderProof"
+      ]
+    },
+    "optimized/AntVirtualRenderingProof": {
+      "exe": "93c53f8cead20d77e65b3a5b8058677f7df327a537fe819bbb166263ef9b4d46",
+      "log": "8fa69cc5c434fbe66e6156af20d682be7677b6e141d8efbe0bbe5c3354f5f298",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\optimized\\AntVirtualRenderingProof"
+      ]
+    },
+    "debug/AntD3D12RHITests": {
+      "exe": "a53c94182241bbb43e041331b837e49314195c0ae110c608f4ef8a5d726a3146",
+      "log": "81ff9d71b342692f567d19ff9b57790e58d8a53b65139f4261208b77f9c40f33",
+      "exit": 0,
+      "args": []
+    },
+    "debug/AntD3D12TransientHeapTests": {
+      "exe": "2ba322a97bc451b089e20f19bb1c7e882d942c15cdbd7587a8e3c57e677ae699",
+      "log": "fe7ded33b3ee23cd504cdbd365db4ad6d307fd3ba5fc47fcd26e9d28acb9213c",
+      "exit": 0,
+      "args": [
+        "~[WindowFrameWait]"
+      ]
+    },
+    "debug/AntDynamicLightingProof": {
+      "exe": "2dca6d636fc2aa40ec2656fa2dc6776f3be62c099d6913608f4335125eb17d92",
+      "log": "7b17b38b2c7b1d6cb7f6dc56e7b73d64f722418fccb885b76a2e4c3d9c78221f",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\debug\\AntDynamicLightingProof"
+      ]
+    },
+    "debug/AntDirectionalLightingProof": {
+      "exe": "c70f85d812f5d01467209734b0d571f565c95e66ff15886827ed8521e39e0004",
+      "log": "4d2a4d7f3f5399239f398329e005e82cfdf06d78b9d36b20d126e6d96ad45796",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\debug\\AntDirectionalLightingProof"
+      ]
+    },
+    "debug/AntPhase3RenderProof": {
+      "exe": "9f7d281afc40f4f213cafe8cff701fce9f61ef4970ae8bb5e41a0c6299f4546c",
+      "log": "4cb87d0cef6216d3be96272479f250f46fd8fa73e004f912d2cdeae8c3fd18ea",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\debug\\AntPhase3RenderProof"
+      ]
+    },
+    "debug/AntVirtualRenderingProof": {
+      "exe": "8d87176cf26d41e9be19c3724aa396b84adb16f213b3a25e0f655d81416a91cd",
+      "log": "97c4ad22ce4c0fbeed960e0ee413d0eb922235fa1994094d005411d6f8912d88",
+      "exit": 0,
+      "args": [
+        "G:\\AntEngine\\out\\r15\\offscreen2\\debug\\AntVirtualRenderingProof"
+      ]
+    }
+  },
+  "walk": {
+    "waypoints": 59,
+    "presents": 5138,
+    "restored": [
+      45.013545501753036,
+      39.999802944629266,
+      5.441
+    ],
+    "slot": "773c73c521e5bd20493175cbc7ea129f467964f0d56353b2972a80cd0c497e4c",
+    "log": "4a4057ee07ad228b363931626259db547ed56119baaf6b13d48c8299c2224ef4",
+    "trace": "06b891a6811c5bd24686ef487c1bb7024cfcae1e2e076085f98a267c53f0f211"
+  },
+  "scenarioSteps": {
+    "drink": 1148,
+    "full": 1610,
+    "obstruct": 1621,
+    "order": 618,
+    "photo": 792,
+    "ready": 1135,
+    "resume": 996,
+    "resume-drink": 474,
+    "resume-ready": 478,
+    "return": 2010,
+    "show": 1189
+  },
+  "oldSave": [
+    {
+      "player": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "previous": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "resolution": "1920x1080",
+      "feet": [
+        45.013545501753036,
+        39.999802944629266,
+        5.441
+      ],
+      "regions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ],
+      "sha256": "d36258e47bd26d32fc2ac8b35d4095db59af857a5b281f17a27f697baa96f6ff",
+      "saveUnchanged": true
+    },
+    {
+      "player": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "previous": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "resolution": "2560x1440",
+      "feet": [
+        45.013545501753036,
+        39.999802944629266,
+        5.441
+      ],
+      "regions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ],
+      "sha256": "d36258e47bd26d32fc2ac8b35d4095db59af857a5b281f17a27f697baa96f6ff",
+      "saveUnchanged": true
+    },
+    {
+      "player": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "previous": "6b3333b9568e82a0f20e1ccd38929ac40f88eb62626a2c6068f1a48d2a9057c1",
+      "resolution": "3840x2126",
+      "feet": [
+        45.013545501753036,
+        39.999802944629266,
+        5.441
+      ],
+      "regions": [
+        "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+      ],
+      "sha256": "d36258e47bd26d32fc2ac8b35d4095db59af857a5b281f17a27f697baa96f6ff",
+      "saveUnchanged": true
+    }
+  ],
+  "rail": {
+    "package": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "backend": "d3d12",
+    "track": "170aa3cf88a99ad1b83f29cd9ebb268e7eb751d508dbbc3f2b1c1ad0b9746ced",
+    "actions": "e3d05c8260267bc134508057b108a80b503d2d8b2157f88d30d1838370ffefcd",
+    "rail": "8cd14fb7-6eff-5949-8949-8c3082a14a03",
+    "events": [
+      [
+        "RailDeparture",
+        163,
+        ""
+      ],
+      [
+        "RailStop",
+        508,
+        "Redbird"
+      ],
+      [
+        "RailDeparture",
+        686,
+        ""
+      ],
+      [
+        "RailYield",
+        847,
+        ""
+      ],
+      [
+        "RailClear",
+        902,
+        ""
+      ],
+      [
+        "RailStop",
+        1595,
+        "Mill"
+      ],
+      [
+        "RailDeparture",
+        2007,
+        ""
+      ],
+      [
+        "RailStop",
+        2755,
+        "Redbird"
+      ]
+    ],
+    "yieldSteps": 55,
+    "shopStops": {
+      "49a57871-9848-59e5-83c2-5795b3f35321": 4,
+      "35cb497c-1bf9-59fe-9b25-ac065da67b12": 4
+    },
+    "waypoints": 6,
+    "steps": 2755
+  },
+  "soak": {
+    "steps": 15195,
+    "metres": 421.140902238452,
+    "presented": 15195,
+    "waypoints": 89,
+    "orders": {
+      "orders": 3,
+      "delivered": 3,
+      "collected": 3,
+      "completed": 3
+    },
+    "wall": 302.8513362000085,
+    "events": {
+      "SceneActivated": 1,
+      "ResidentActivity": 248,
+      "SwingDoor": 2,
+      "RailDeparture": 18,
+      "WindowStop": 45,
+      "TownGreeting": 9,
+      "TicketIssued": 3,
+      "ShowStarted": 3,
+      "RailStop": 18,
+      "TrainWhistle": 3,
+      "ShowCompleted": 3,
+      "CoffeeStage": 36,
+      "CoffeeOrdered": 3,
+      "CheckpointSaved": 12,
+      "BoothSeated": 3,
+      "CoffeePoured": 3,
+      "TrayServed": 3,
+      "CoffeeCollected": 3,
+      "TrayRemoved": 3,
+      "CoffeeComplete": 3,
+      "BoothLeft": 3,
+      "FrameRequested": 3,
+      "PhotoShutter": 3
+    },
+    "pacing": {
+      "intervals": 15194,
+      "meanFps": 51.08208439446861,
+      "onePercentLowFps": 31.663295844963173,
+      "p50Ms": 19.204,
+      "p95Ms": 25.268799999999988,
+      "p99Ms": 29.031209999999998,
+      "maxMs": 48.74,
+      "over33_33ms": 28,
+      "over50ms": 0,
+      "over100ms": 0
+    },
+    "regions": {
+      "activations": 8,
+      "active": [
+        "24f8cadd-6301-4abc-904c-368431c6bf62",
+        "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+      ],
+      "cancellations": 0,
+      "failures": 0,
+      "lastError": "",
+      "peakActive": 3,
+      "unloads": 6
+    },
+    "sweep": "9af2019c0a040aff6a80f1e978b7d741790e3a7026793deac3bf20ac1b1c30fb",
+    "input": "fed898d0aa4a0f105b89bdbacece2b8a61b32efe6cc4673718e839976805f743"
+  },
+  "corner": {
+    "door": 13,
+    "obstruction": {
+      "SceneActivated": 1,
+      "ResidentActivity": 33,
+      "RailDeparture": 2,
+      "WindowStop": 5,
+      "SwingDoor": 1,
+      "RailStop": 2,
+      "TownGreeting": 1,
+      "CoffeeStage": 12,
+      "CoffeeOrdered": 1,
+      "CheckpointSaved": 4,
+      "CoffeePoured": 1,
+      "YieldingAisle": 2,
+      "AisleClear": 2,
+      "BoothSeated": 1,
+      "TrayServed": 1,
+      "CoffeeCollected": 1,
+      "TrayRemoved": 1,
+      "CoffeeComplete": 1,
+      "BoothLeft": 1
+    }
+  },
+  "nullLaps": 6,
+  "lighting": {
+    "density": {
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "sourceLibraryTriangles": 22881321,
+      "usedUniqueTriangles": 22876741,
+      "placedTriangles": 303747823,
+      "placedVirtualTriangles": 295284981,
+      "uniqueMeshes": 478,
+      "placements": 723,
+      "virtualTextures": 173,
+      "placedByScene": {
+        "asset://Game/Scenes/CinemaQuarter.antscene": 1429409,
+        "asset://Game/Scenes/Startup.antscene": 298411284,
+        "asset://Game/Scenes/DinerInterior.antscene": 1444177,
+        "asset://Game/Scenes/CedarHeights.antscene": 2462953
+      },
+      "newVirtualAssets": {
+        "alder.pavement.macadam": {
+          "instances": 50,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.broomfinish": {
+          "instances": 64,
+          "full": 786432,
+          "resident": 229376,
+          "clusters": 8192,
+          "groups": 2730,
+          "pages": 16384,
+          "payloadBytes": 48365568
+        },
+        "alder.pavement.chipseal": {
+          "instances": 42,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.roadmend": {
+          "instances": 4,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.terrazzo": {
+          "instances": 39,
+          "full": 786432,
+          "resident": 229376,
+          "clusters": 8192,
+          "groups": 2730,
+          "pages": 16384,
+          "payloadBytes": 48365568
+        },
+        "alder.pavement.sierrafired": {
+          "instances": 36,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "street.auto.butter": {
+          "instances": 1,
+          "full": 440853,
+          "resident": 291595,
+          "clusters": 4604,
+          "groups": 243,
+          "pages": 12220,
+          "payloadBytes": 58956780
+        },
+        "street.auto.delivery": {
+          "instances": 1,
+          "full": 446853,
+          "resident": 303245,
+          "clusters": 4669,
+          "groups": 219,
+          "pages": 12004,
+          "payloadBytes": 59350260
+        },
+        "street.auto.harbor": {
+          "instances": 1,
+          "full": 443445,
+          "resident": 302179,
+          "clusters": 4636,
+          "groups": 226,
+          "pages": 11923,
+          "payloadBytes": 59309040
+        },
+        "street.auto.merlot": {
+          "instances": 1,
+          "full": 440809,
+          "resident": 291429,
+          "clusters": 4603,
+          "groups": 245,
+          "pages": 12215,
+          "payloadBytes": 58660260
+        },
+        "street.auto.pear": {
+          "instances": 1,
+          "full": 438060,
+          "resident": 278874,
+          "clusters": 4575,
+          "groups": 262,
+          "pages": 12599,
+          "payloadBytes": 57849120
+        }
+      }
+    },
+    "fixtureMeshesByScene": {
+      "CinemaQuarter": 4,
+      "Startup": 24,
+      "DinerInterior": 6,
+      "CedarHeights": 7
+    },
+    "lightsByScene": {
+      "CinemaQuarter": 3,
+      "Startup": 43,
+      "DinerInterior": 6,
+      "CedarHeights": 8
+    },
+    "crateColliders": 6,
+    "trunkColliders": 14,
+    "studyMeshesByScene": {
+      "Startup": 44,
+      "DinerInterior": 7,
+      "CedarHeights": 12
+    },
+    "hillsideVirtualMaps": 17,
+    "characters": {
+      "Nora": {
+        "clips": [
+          "Idle",
+          "ServeTray",
+          "Talk",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 63,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 589116,
+        "glbSHA256": "39aad18334e5b82f0b10ee0fc92371f721fbf6bd7c58a446462a67ead7d93409"
+      },
+      "June": {
+        "clips": [
+          "FramePhotograph",
+          "Idle",
+          "Talk",
+          "WalkInPlace"
+        ],
+        "skins": [
+          {
+            "joints": 62,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 607257,
+        "glbSHA256": "2b39ba1acd95487dc4f1b915ee840e154fe2daadd8d6eb08bbcfadd585aa2ad7"
+      },
+      "Tess": {
+        "clips": [
+          "Idle",
+          "Talk",
+          "WalkInPlace",
+          "Welcome"
+        ],
+        "skins": [
+          {
+            "joints": 62,
+            "inverseBindMatrices": true
+          }
+        ],
+        "triangles": 602882,
+        "glbSHA256": "e321edb8c228f49327b25f53728aa7da49f21f3a36618198f3cf592cb3da63d2"
+      }
+    },
+    "traces": [
+      {
+        "traceSHA256": "06b891a6811c5bd24686ef487c1bb7024cfcae1e2e076085f98a267c53f0f211",
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "samples": 902,
+        "activeLights": [
+          51,
+          52,
+          57,
+          60
+        ],
+        "feedbackSamples": 900,
+        "peakSelectedVGTriangles": 3076493,
+        "peakResidentVGPages": 32768,
+        "peakResidentVTPages": 24240,
+        "peakReusedShadowPages": 244,
+        "peakRenderedShadowPages": 12,
+        "peakSecondaryProbes": 3757,
+        "poseUpdateSamples": 898,
+        "peakPoseUploadBytes": 9488704,
+        "peakMovingTraceTriangles": 633472,
+        "peakPoseAge": 2,
+        "streamFailedPages": 0
+      }
+    ]
+  },
+  "continuity": {
+    "bank-lit": {
+      "fixed": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.09088407292741658,
+          "p95PairMean8bit": 0.10172113289760348,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 122.42091503267974
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.14301137459032195,
+          "p95PairMean8bit": 0.15315018315018314,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 103.56043956043956
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.03130445160520348,
+          "p95PairMean8bit": 0.03698412698412698,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 65.28911564625851
+        }
+      },
+      "driftForward": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.0934305346070052,
+          "p95PairMean8bit": 0.10230936819172112,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 122.51176470588236
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.1448577063961679,
+          "p95PairMean8bit": 0.15692307692307692,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 103.57362637362637
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.029949415663701375,
+          "p95PairMean8bit": 0.03433106575963719,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 65.29931972789116
+        }
+      },
+      "driftBack": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.09209150326797386,
+          "p95PairMean8bit": 0.09685185185185186,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 122.56274509803922
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.1434065934065934,
+          "p95PairMean8bit": 0.15404761904761904,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 103.55054945054945
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.031337868480725624,
+          "p95PairMean8bit": 0.036927437641723355,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 65.30340136054421
+        }
+      }
+    },
+    "bank-shadow": {
+      "fixed": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        }
+      },
+      "driftForward": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        }
+      },
+      "driftBack": {
+        "bankPartyWall": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "ceramicEdge": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        },
+        "brickControl": {
+          "meanAbs8bit": 0.0,
+          "p95PairMean8bit": 0.0,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 0.0
+        }
+      }
+    },
+    "foyer-lit": {
+      "crossing": {
+        "foyerFloor": {
+          "meanAbs8bit": 0.03601566557036524,
+          "p95PairMean8bit": 0.0761891985459581,
+          "peakOver8Fraction": 4.327505625757313e-05,
+          "firstFrameBrightestChannelMean": 49.74528301886792
+        },
+        "lobbyWall": {
+          "meanAbs8bit": 0.04170089285714286,
+          "p95PairMean8bit": 0.06273690476190476,
+          "peakOver8Fraction": 0.0005714285714285715,
+          "firstFrameBrightestChannelMean": 120.67933928571429
+        }
+      },
+      "return": {
+        "foyerFloor": {
+          "meanAbs8bit": 0.18211586175062028,
+          "p95PairMean8bit": 0.2368464024003231,
+          "peakOver8Fraction": 0.00858577116150251,
+          "firstFrameBrightestChannelMean": 49.38058680976285
+        },
+        "lobbyWall": {
+          "meanAbs8bit": 0.04109970238095238,
+          "p95PairMean8bit": 0.053463392857142855,
+          "peakOver8Fraction": 0.00010714285714285714,
+          "firstFrameBrightestChannelMean": 120.64819642857142
+        }
+      }
+    },
+    "foyer-gi": {
+      "crossing": {
+        "foyerFloor": {
+          "meanAbs8bit": 0.002302954243840517,
+          "p95PairMean8bit": 0.007821533667993765,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 2.4107408689631296
+        },
+        "lobbyWall": {
+          "meanAbs8bit": 0.00403125,
+          "p95PairMean8bit": 0.013688690476190472,
+          "peakOver8Fraction": 0.00021428571428571427,
+          "firstFrameBrightestChannelMean": 21.045660714285713
+        }
+      },
+      "return": {
+        "foyerFloor": {
+          "meanAbs8bit": 0.01482531302290693,
+          "p95PairMean8bit": 0.017464081703306215,
+          "peakOver8Fraction": 0.0,
+          "firstFrameBrightestChannelMean": 2.244633893024061
+        },
+        "lobbyWall": {
+          "meanAbs8bit": 0.006200892857142857,
+          "p95PairMean8bit": 0.016868452380952376,
+          "peakOver8Fraction": 0.00021428571428571427,
+          "firstFrameBrightestChannelMean": 21.00782142857143
+        }
+      }
+    },
+    "canopy": {
+      "fixed": {
+        "frames": [
+          125,
+          126,
+          127,
+          128,
+          129,
+          130,
+          131,
+          132,
+          133,
+          134,
+          135,
+          136,
+          137,
+          138,
+          139,
+          140,
+          141,
+          142,
+          143,
+          144
+        ],
+        "minLit": 0.07575046904315197,
+        "minShade": 0.8513870276065398,
+        "peakOver8Fraction": 0.0
+      },
+      "driftForward": {
+        "frames": [
+          151,
+          152,
+          153,
+          154,
+          155,
+          156,
+          157,
+          158,
+          159,
+          160,
+          161,
+          162,
+          163,
+          164
+        ],
+        "minLit": 0.07580407397480568,
+        "minShade": 0.8512061109622086,
+        "peakOver8Fraction": 0.0003082283570088448
+      },
+      "driftBack": {
+        "frames": [
+          174,
+          175,
+          176,
+          177,
+          178,
+          179,
+          180,
+          181,
+          182,
+          183,
+          184
+        ],
+        "minLit": 0.07572366657732511,
+        "minShade": 0.8512999195926025,
+        "peakOver8Fraction": 0.00024122219244170464
+      }
+    }
+  },
+  "seams": {
+    "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "route": "a109b0a430a8f847019918d44dd24815c8cec31cf2abe218a646137bed141a9c",
+    "samples": 655,
+    "lateSamples": 16,
+    "phaseCounts": {
+      "0": 2,
+      "1": 2,
+      "2": 2,
+      "3": 2,
+      "4": 2,
+      "5": 2,
+      "6": 2,
+      "7": 2
+    },
+    "lateMisses": [],
+    "cleanTail": 557,
+    "passed": true
+  },
+  "residency": {
+    "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "exe": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "resolution": "2560x1440",
+    "routeSHA256": "a109b0a430a8f847019918d44dd24815c8cec31cf2abe218a646137bed141a9c",
+    "samples": 655,
+    "firstSettledSample": 100,
+    "cleanTailSamples": 557,
+    "final": {
+      "frame": 1440,
+      "feedback": 1438,
+      "vgFallback": 0,
+      "vtMissing": 0,
+      "vgPages": 18615,
+      "vtPages": 10090,
+      "virtualTriangles": 3166103,
+      "ordinaryTriangles": 2318602,
+      "vsmRendered": 12,
+      "vsmReused": 141,
+      "localMemory": 4776738816
+    },
+    "peakLocalBytes": 4779294720,
+    "frames": [
+      {
+        "frame": 1,
+        "sha256": "32ff4b22fdc5e5241b535495fb8e460d14baa8e53b9b68e3e61222f7456cb605"
+      },
+      {
+        "frame": 60,
+        "sha256": "3d0f9a71f83acc083ee53d55ca256f53b6837d3eda5ba8ccc57ddf2fbcd704f6"
+      },
+      {
+        "frame": 120,
+        "sha256": "e0cbe9bb2efa0baa9c3b3eeba6bc800a8fe6fb8d705ad30a76e36bd4d90e7858"
+      },
+      {
+        "frame": 240,
+        "sha256": "d82fbccc35bb293379755f3d4486dcfb4d0161b7f9220c75175d6f1a512219da"
+      },
+      {
+        "frame": 480,
+        "sha256": "1473c4fa0df8660948c215cc5aeed976cdb5c3f55e6024bd8d43f47c4602c864"
+      },
+      {
+        "frame": 720,
+        "sha256": "10f738f8d63cbd26bcca06d6cecc695ef63e4da1d7bf9fd3a8cc2ee9154a365e"
+      },
+      {
+        "frame": 960,
+        "sha256": "8fe1b03f8028f215c45edc34db59d01aae612cfcd30e4131b4e28c851a0c4a0d"
+      },
+      {
+        "frame": 1050,
+        "sha256": "d54821e6610f451f69649af01d38ce225bf8a6abae706cb6efae86f932a3dbd5"
+      },
+      {
+        "frame": 1200,
+        "sha256": "54c6dd56a91e4e776633a84a43ede6d0ec65f975def8ac15e30baa159f771edc"
+      },
+      {
+        "frame": 1320,
+        "sha256": "c2da5bc6a5b389870fb6b4f02b8c9375987c76b30c8ee3ce5165aa5ff1d89753"
+      },
+      {
+        "frame": 1440,
+        "sha256": "16ae21c66eecd5f66af09b29f5be53e6887487eef785f6041adddc1580ac261c"
+      }
+    ]
+  },
+  "footage": {
+    "file": "AlderCreek-Foundry.mp4",
+    "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "input": "ccb13bae45afb305a8eab3e555d31821ba784209ab76e870d3b4b1372adad9eb",
+    "seconds": 35.0,
+    "frames": 1050,
+    "fps": 30,
+    "steps": 2099,
+    "source": "a27c9230ce12424ba8ff26588150d9ec92f5cb3e0fdd305c6e5ba1ecf06d7a6d",
+    "controls": {
+      "forecourt": 1,
+      "crossing": 244,
+      "look": 459,
+      "brake": 832,
+      "sidewalk": 1128,
+      "coupe": 1447,
+      "door": 1611,
+      "bakery": 1833
+    },
+    "audio": "Rebuilt from packaged game ambience and event cues at recorded simulation steps. No desktop sound.",
+    "cues": [
+      {
+        "step": 163,
+        "event": "RailDeparture",
+        "source": "Game/Audio/CarBell.wav"
+      },
+      {
+        "step": 686,
+        "event": "RailDeparture",
+        "source": "Game/Audio/CarBell.wav"
+      },
+      {
+        "step": 1746,
+        "event": "SwingDoor",
+        "source": "Game/Audio/Hinge.wav"
+      }
+    ],
+    "joins": [
+      {
+        "step": 419,
+        "meanError8bit": 0.05291377314814815,
+        "p99": 2.0
+      },
+      {
+        "step": 421,
+        "meanError8bit": 0.05405333719135803,
+        "p99": 2.0
+      },
+      {
+        "step": 839,
+        "meanError8bit": 0.0006044238683127572,
+        "p99": 0.0
+      },
+      {
+        "step": 841,
+        "meanError8bit": 0.0006304655349794239,
+        "p99": 0.0
+      },
+      {
+        "step": 1259,
+        "meanError8bit": 0.0024313593106995886,
+        "p99": 0.0
+      },
+      {
+        "step": 1261,
+        "meanError8bit": 0.0022365290637860083,
+        "p99": 0.0
+      },
+      {
+        "step": 1679,
+        "meanError8bit": 0.001527617026748971,
+        "p99": 0.0
+      },
+      {
+        "step": 1681,
+        "meanError8bit": 0.0013073881172839506,
+        "p99": 0.0
+      }
+    ],
+    "checks": [
+      {
+        "frame": 1,
+        "mae": 3.6779100758744856
+      },
+      {
+        "frame": 38,
+        "mae": 3.52284079218107
+      },
+      {
+        "frame": 75,
+        "mae": 2.5823152970679013
+      },
+      {
+        "frame": 112,
+        "mae": 1.8610479359567902
+      },
+      {
+        "frame": 149,
+        "mae": 3.6309297839506174
+      },
+      {
+        "frame": 186,
+        "mae": 3.21832706404321
+      },
+      {
+        "frame": 209,
+        "mae": 3.000560860339506
+      },
+      {
+        "frame": 210,
+        "mae": 2.9773324974279833
+      },
+      {
+        "frame": 211,
+        "mae": 2.8918502443415637
+      },
+      {
+        "frame": 223,
+        "mae": 2.7851802019032923
+      },
+      {
+        "frame": 260,
+        "mae": 3.2541367669753085
+      },
+      {
+        "frame": 297,
+        "mae": 2.8401567322530865
+      },
+      {
+        "frame": 334,
+        "mae": 2.31035429526749
+      },
+      {
+        "frame": 371,
+        "mae": 2.0936974344135804
+      },
+      {
+        "frame": 408,
+        "mae": 2.091530992798354
+      },
+      {
+        "frame": 420,
+        "mae": 1.949926054526749
+      },
+      {
+        "frame": 421,
+        "mae": 1.5632103587962962
+      },
+      {
+        "frame": 445,
+        "mae": 1.8883084169238684
+      },
+      {
+        "frame": 482,
+        "mae": 2.548731995884774
+      },
+      {
+        "frame": 519,
+        "mae": 2.61366785622428
+      },
+      {
+        "frame": 556,
+        "mae": 2.492445183899177
+      },
+      {
+        "frame": 593,
+        "mae": 2.4993560313786007
+      },
+      {
+        "frame": 630,
+        "mae": 2.7859323559670783
+      },
+      {
+        "frame": 631,
+        "mae": 2.7276932227366255
+      },
+      {
+        "frame": 667,
+        "mae": 3.0854801633230453
+      },
+      {
+        "frame": 704,
+        "mae": 2.8689629951131685
+      },
+      {
+        "frame": 741,
+        "mae": 3.9516378922325104
+      },
+      {
+        "frame": 748,
+        "mae": 3.620368280606996
+      },
+      {
+        "frame": 778,
+        "mae": 2.2855621463477367
+      },
+      {
+        "frame": 797,
+        "mae": 2.549778163580247
+      },
+      {
+        "frame": 815,
+        "mae": 2.6185226980452674
+      },
+      {
+        "frame": 840,
+        "mae": 2.4947268840020578
+      },
+      {
+        "frame": 841,
+        "mae": 2.599413258744856
+      },
+      {
+        "frame": 852,
+        "mae": 1.9625477430555556
+      },
+      {
+        "frame": 873,
+        "mae": 1.4209759194958849
+      },
+      {
+        "frame": 889,
+        "mae": 1.6980126350308642
+      },
+      {
+        "frame": 926,
+        "mae": 1.6307245048868313
+      },
+      {
+        "frame": 963,
+        "mae": 1.5251449974279836
+      },
+      {
+        "frame": 1000,
+        "mae": 1.835212030606996
+      },
+      {
+        "frame": 1037,
+        "mae": 1.467069508744856
+      },
+      {
+        "frame": 1050,
+        "mae": 1.6730544302983539
+      }
+    ],
+    "decoded": {
+      "videoFrames": 1050,
+      "audioFrames": 1050
+    },
+    "sha256": "226a9c0a9f089fe53e51efb3db8b924276c93c54e7d6a96bdc5c77cd6c1f8e9a",
+    "bytes": 75238998
+  },
+  "views": 43,
+  "results": "e619b01d654f34ed5db165bcaeec3aeeefeda350e08a07749b9d32ef59cc6d78",
+  "captureExceptions": {
+    "day-print": [
+      0,
+      2
+    ],
+    "tour-delivery": [
+      4,
+      2
+    ],
+    "tour-main": [
+      0,
+      66
+    ]
+  },
+  "performance": {
+    "Juniper": {
+      "1920x1080": {
+        "full": {
+          "intervals": 2995,
+          "meanFps": 49.36967372101884,
+          "onePercentLowFps": 30.867595506912796,
+          "p50Ms": 20.852,
+          "p95Ms": 26.249399999999994,
+          "p99Ms": 29.00028,
+          "maxMs": 47.873,
+          "over33_33ms": 8,
+          "over50ms": 0,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 2400,
+          "meanFps": 51.30443996960468,
+          "onePercentLowFps": 35.1424881467316,
+          "p50Ms": 20.066,
+          "p95Ms": 25.159249999999993,
+          "p99Ms": 27.239409999999992,
+          "maxMs": 29.972,
+          "over33_33ms": 0,
+          "over50ms": 0,
+          "over100ms": 0
+        }
+      },
+      "2560x1440": {
+        "full": {
+          "intervals": 1198,
+          "meanFps": 45.34857782431075,
+          "onePercentLowFps": 29.87437823950289,
+          "p50Ms": 22.7235,
+          "p95Ms": 28.07465,
+          "p99Ms": 31.0333,
+          "maxMs": 38.487,
+          "over33_33ms": 5,
+          "over50ms": 0,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 960,
+          "meanFps": 46.52827123190431,
+          "onePercentLowFps": 31.545343276425534,
+          "p50Ms": 22.305999999999997,
+          "p95Ms": 27.7192,
+          "p99Ms": 30.194219999999998,
+          "maxMs": 34.566,
+          "over33_33ms": 2,
+          "over50ms": 0,
+          "over100ms": 0
+        }
+      },
+      "3840x2126": {
+        "full": {
+          "intervals": 599,
+          "meanFps": 25.174070925486262,
+          "onePercentLowFps": 18.09589012175518,
+          "p50Ms": 43.281,
+          "p95Ms": 49.8855,
+          "p99Ms": 53.016639999999995,
+          "maxMs": 62.455,
+          "over33_33ms": 417,
+          "over50ms": 30,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 480,
+          "meanFps": 25.92803457935545,
+          "onePercentLowFps": 18.579624840215224,
+          "p50Ms": 38.849500000000006,
+          "p95Ms": 50.316449999999996,
+          "p99Ms": 53.02272,
+          "maxMs": 54.736,
+          "over33_33ms": 298,
+          "over50ms": 29,
+          "over100ms": 0
+        }
+      }
+    },
+    "Foundry": {
+      "1920x1080": {
+        "full": {
+          "intervals": 2995,
+          "meanFps": 40.59386644433607,
+          "onePercentLowFps": 19.629538267457693,
+          "p50Ms": 24.973,
+          "p95Ms": 32.1695,
+          "p99Ms": 41.72191999999999,
+          "maxMs": 82.352,
+          "over33_33ms": 105,
+          "over50ms": 11,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 2400,
+          "meanFps": 42.328544746218945,
+          "onePercentLowFps": 21.804603496913288,
+          "p50Ms": 23.738500000000002,
+          "p95Ms": 31.198599999999995,
+          "p99Ms": 38.42067999999998,
+          "maxMs": 82.352,
+          "over33_33ms": 47,
+          "over50ms": 5,
+          "over100ms": 0
+        }
+      },
+      "2560x1440": {
+        "full": {
+          "intervals": 1198,
+          "meanFps": 39.93211274175386,
+          "onePercentLowFps": 26.478668122993415,
+          "p50Ms": 26.098,
+          "p95Ms": 31.798549999999995,
+          "p99Ms": 33.92911999999998,
+          "maxMs": 48.57,
+          "over33_33ms": 20,
+          "over50ms": 0,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 960,
+          "meanFps": 41.52042969492691,
+          "onePercentLowFps": 28.62762050081159,
+          "p50Ms": 24.8835,
+          "p95Ms": 31.281699999999997,
+          "p99Ms": 33.5475,
+          "maxMs": 37.309,
+          "over33_33ms": 13,
+          "over50ms": 0,
+          "over100ms": 0
+        }
+      },
+      "3840x2126": {
+        "full": {
+          "intervals": 599,
+          "meanFps": 23.51547752220672,
+          "onePercentLowFps": 16.959356901186307,
+          "p50Ms": 46.102,
+          "p95Ms": 54.158699999999996,
+          "p99Ms": 56.064959999999985,
+          "maxMs": 66.307,
+          "over33_33ms": 461,
+          "over50ms": 146,
+          "over100ms": 0
+        },
+        "steady": {
+          "intervals": 480,
+          "meanFps": 24.684223217579238,
+          "onePercentLowFps": 17.85471971660989,
+          "p50Ms": 42.2115,
+          "p95Ms": 53.22855,
+          "p99Ms": 55.09762,
+          "maxMs": 57.605,
+          "over33_33ms": 342,
+          "over50ms": 77,
+          "over100ms": 0
+        }
+      }
+    }
+  },
+  "cadence": "95817b74b26c3383ba25ea17827877168d3752bdc53243f93851787a5fdce876",
+  "moving": "f6b691ee9a221a9b1f24cff3992f6bf75deba3d251fc168db9bfa5aa1d7468bb",
+  "assets": {
+    "player": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "assets": 1827,
+    "sources": {
+      "Jean": {
+        "blend": "9b93747c818e99c4a906449884f993ba800f71306fa808a7c7a9e47e95881d6a",
+        "source": "6c1636c3ee0743edf0b42fc913bbd36b8d9a4d935f812d2f01c741a917c5894c"
+      },
+      "Iris": {
+        "blend": "f1ff0ab523bf4512ea8b95a4677c5b8284fd23ed45db0eda17baa146ce5a5b58",
+        "source": "05cf6f988d8087a9cce2f15bfe777db8d762937f67f9ed937ee5fc9c0a3931e9"
+      },
+      "Foundry": {
+        "blend": "ee2aabf5ee510c6313c35bbe321b0778af981057723c60466e6fa3861fc5ca8f",
+        "source": "84c0554111faed89f6b91fbc8435195d4cb54b80360d3c09972bd6b83d35d7f9"
+      },
+      "PublicRealm": {
+        "blend": "945ffcbbb76cc6c87ff055b10ec2f6d207e777be07dccf034c89757b0235bc18",
+        "source": "f9ff83457756f702163e4d4be258b6419a67f372a68b25b2bce1c1c3e668bd96"
+      },
+      "Macadam": {
+        "blend": "98b92b0c10d46823cdc559665f8c17d11a2de406dfe821afefa87f8a6b4a3d92",
+        "source": "e494960e054dec3ce2fa289a0e271f0f0a5644186827c82e4532bd7a66600a0c"
+      },
+      "ChipSeal": {
+        "blend": "de4b84785770d93892eb9652d8e23edc33fdc11fcb32add3769762b9cd5052d2",
+        "source": "67fc14f11d4dc01155381b92c7e090f569bc462e0ea037b9e6c5be2af361a58a"
+      },
+      "RoadMend": {
+        "blend": "ae7a5503ea721647a053533baadf6ca8a75909550a2525c15d6ff1f6c56831a3",
+        "source": "b54f6cd193f05003bd0f35b8d98ee0c2d787259dff717963121f7d6ee62c5ce6"
+      },
+      "BroomFinish": {
+        "blend": "7a13ec4e6df5fe94986684efec0a771ae1d1e305000265076a56878801941a3b",
+        "source": "1b2308f806577abccdf88cbc90a397937d8126ccfaea5c54670f54d1eb84c5d2"
+      },
+      "Terrazzo": {
+        "blend": "0ad057935806ed03c43c6e71387758eb8acc66221ad13dd5f24ddefdb5584020",
+        "source": "55bdabfcb94f5efd552bb499e2b80f43023ab6e815af1b10f3be57d654489959"
+      }
+    },
+    "scans": {
+      "asphalt_01": {
+        "url": "https://polyhaven.com/a/asphalt_01",
+        "files": {
+          "diff": {
+            "file": "asphalt_01_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/asphalt_01/asphalt_01_diff_2k.jpg",
+            "sha256": "10fe1dafe34fec51397dbe9011f798c68c4e3fc16abfd4d7aea0123122db8993",
+            "bytes": 3118607
+          },
+          "nor_gl": {
+            "file": "asphalt_01_nor_gl_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_nor_gl_2k.png",
+            "sha256": "079b635831819468a078f341ff445f2b6427d26b07536d797d91ac9fa00ccc6d",
+            "bytes": 23437377
+          },
+          "arm": {
+            "file": "asphalt_01_arm_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_arm_2k.png",
+            "sha256": "f6bbc9db9c994f631a0832cea49efe3a8f4e1a544f6fb19dfe2b7bbf0622a8bd",
+            "bytes": 17511322
+          },
+          "disp": {
+            "file": "asphalt_01_disp_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/asphalt_01/asphalt_01_disp_2k.png",
+            "sha256": "54e12532bba6a5b9d99e53716c7b6c895fb6f43270e0c10b92cac37ace36f5f4",
+            "bytes": 6737693
+          }
+        },
+        "artists": [
+          "Charlotte Baglioni",
+          "Dario Barresi"
+        ]
+      },
+      "road_damaged_clean": {
+        "url": "https://polyhaven.com/a/road_damaged_clean",
+        "files": {
+          "diff": {
+            "file": "road_damaged_clean_diff_2k.jpg",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/road_damaged_clean/road_damaged_clean_diff_2k.jpg",
+            "sha256": "752e227a57359a86f4499f70bc4685e7e8fd453170c95f1c012c5e1210bca739",
+            "bytes": 3421266
+          },
+          "nor_gl": {
+            "file": "road_damaged_clean_nor_gl_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_nor_gl_2k.png",
+            "sha256": "bc3a40dd9c0c807dcd6af666ceff58165500ce1653358dcaff244a05cc97a6da",
+            "bytes": 22586297
+          },
+          "arm": {
+            "file": "road_damaged_clean_arm_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_arm_2k.png",
+            "sha256": "a2e24b61ccb48734f2e3a799ed69ad867d57893b6dabd2ef40261be67a719e15",
+            "bytes": 17625566
+          },
+          "disp": {
+            "file": "road_damaged_clean_disp_2k.png",
+            "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/road_damaged_clean/road_damaged_clean_disp_2k.png",
+            "sha256": "65b127d99de6f45f74f1eb3e8e7409fbac222d9db425f41c0b31881d01a935a7",
+            "bytes": 6315788
+          }
+        },
+        "artists": [
+          "Dimitrios Savva"
+        ]
+      }
+    },
+    "groups": 19,
+    "meshes": 20,
+    "car": {
+      "id": "8cd14fb7-6eff-5949-8949-8c3082a14a03",
+      "minParkedClearanceM": 0.4440000000000002,
+      "gaugeM": 1.138,
+      "axles": {
+        "front": "c5f92f3f-9a88-52e7-91f5-48ca357ae6fe",
+        "rear": "8cdc1870-dca5-5821-b016-87d5b67c19cc",
+        "radius": 0.317,
+        "speed": 3.85
+      },
+      "railHeadM": -0.11123071428571428,
+      "linePosts": 6
+    },
+    "pedestrians": {
+      "Jean": {
+        "actor": "49a57871-9848-59e5-83c2-5795b3f35321",
+        "asset": "asset://Game/Imported/Jean/Jean_6672f1d1-8ed0-4ef0-8fa2-b02b9d4917c7.antmesh"
+      },
+      "Iris": {
+        "actor": "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+        "asset": "asset://Game/Imported/Iris/Iris_563f5f0d-e311-4122-bc11-0eaf39f06085.antmesh"
+      }
+    },
+    "pavingAndGables": 288620544,
+    "otherPlacements": 15127279,
+    "density": {
+      "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+      "sourceLibraryTriangles": 22881321,
+      "usedUniqueTriangles": 22876741,
+      "placedTriangles": 303747823,
+      "placedVirtualTriangles": 295284981,
+      "uniqueMeshes": 478,
+      "placements": 723,
+      "virtualTextures": 173,
+      "placedByScene": {
+        "asset://Game/Scenes/CinemaQuarter.antscene": 1429409,
+        "asset://Game/Scenes/Startup.antscene": 298411284,
+        "asset://Game/Scenes/DinerInterior.antscene": 1444177,
+        "asset://Game/Scenes/CedarHeights.antscene": 2462953
+      },
+      "newVirtualAssets": {
+        "alder.pavement.macadam": {
+          "instances": 50,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.broomfinish": {
+          "instances": 64,
+          "full": 786432,
+          "resident": 229376,
+          "clusters": 8192,
+          "groups": 2730,
+          "pages": 16384,
+          "payloadBytes": 48365568
+        },
+        "alder.pavement.chipseal": {
+          "instances": 42,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.roadmend": {
+          "instances": 4,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "alder.pavement.terrazzo": {
+          "instances": 39,
+          "full": 786432,
+          "resident": 229376,
+          "clusters": 8192,
+          "groups": 2730,
+          "pages": 16384,
+          "payloadBytes": 48365568
+        },
+        "alder.pavement.sierrafired": {
+          "instances": 36,
+          "full": 1572864,
+          "resident": 458752,
+          "clusters": 16384,
+          "groups": 5461,
+          "pages": 32768,
+          "payloadBytes": 96731136
+        },
+        "street.auto.butter": {
+          "instances": 1,
+          "full": 440853,
+          "resident": 291595,
+          "clusters": 4604,
+          "groups": 243,
+          "pages": 12220,
+          "payloadBytes": 58956780
+        },
+        "street.auto.delivery": {
+          "instances": 1,
+          "full": 446853,
+          "resident": 303245,
+          "clusters": 4669,
+          "groups": 219,
+          "pages": 12004,
+          "payloadBytes": 59350260
+        },
+        "street.auto.harbor": {
+          "instances": 1,
+          "full": 443445,
+          "resident": 302179,
+          "clusters": 4636,
+          "groups": 226,
+          "pages": 11923,
+          "payloadBytes": 59309040
+        },
+        "street.auto.merlot": {
+          "instances": 1,
+          "full": 440809,
+          "resident": 291429,
+          "clusters": 4603,
+          "groups": 245,
+          "pages": 12215,
+          "payloadBytes": 58660260
+        },
+        "street.auto.pear": {
+          "instances": 1,
+          "full": 438060,
+          "resident": 278874,
+          "clusters": 4575,
+          "groups": 262,
+          "pages": 12599,
+          "payloadBytes": 57849120
+        }
+      }
+    }
+  },
+  "hiddenPlayerChecks": {
+    "processes": 179,
+    "observations": 979,
+    "visible": 0,
+    "foreground": 0,
+    "samplingSeconds": 5
+  },
+  "limitations": [
+    "Checks are local to a single RTX 5070 Windows machine. Tests kept the player hidden. No maximization, DPI or manual launcher tests.",
+    "The film replays authored keyboard and mouse input at a fixed rate and mixes the game sounds independently.",
+    "Offline stills exclude animated characters, have fixed exposure and use a static streetcar pose.",
+    "The vehicle follows one track and cannot be boarded. Supporting characters use authored paths.",
+    "Scene placement counts include repeated paving and masonry. Frame rate is measured separately."
+  ],
+  "archive": {
+    "sha256": "cc8d688031913f514f329f59afc003d3b4210da341d7a3a7067f9e6550cff1d5",
+    "bytes": 2636497936,
+    "stage": "d9eab8ec271344902c2f1bb49495e476319000b4990059cee7a174e29179c276",
+    "executable": "bb24d694b549db5bcc78bb5b2b08edac1869ba39d21531fab6191e099214573b",
+    "verifiedExtractedFiles": 2487,
+    "inventorySHA256": "0c74cea01d53295e3f384a258b234c6b9c252e9c8ba85f74d14e9c7c3e182d9f",
+    "file": "out/m28-m35/town/AlderCreek-Win64-d9eab8ec2713.zip"
+  },
+  "launch": {
+    "path": "G:\\AntEngine\\out\\m28-m35\\town\\PortableStage\\Game\\Play.cmd",
+    "modes": [
+      "--present-hz=60",
+      "--uncapped"
+    ],
+    "visibleLauncherRun": false,
+    "extractedWalkWaypoints": 6,
+    "extractedWalkPresents": 805,
+    "method": "Direct AntRuntime.exe start with --render-hidden and a private save. Play.cmd inspected only."
+  }
+}

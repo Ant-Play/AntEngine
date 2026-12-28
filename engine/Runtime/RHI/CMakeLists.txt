@@ -4,9 +4,13 @@ add_library(AntRHI STATIC
   Public/RHIDevice.h
   Public/RHIFrame.h
   Public/RHIResource.h
+  Public/RHIProgrammable.h
+  Public/RHITransientHeap.h
   Public/RHISwapChain.h
   Private/RHIBackend.cpp
   Private/RHI.cpp
+  Private/RHIProgrammable.cpp
+  Private/DxbcShaderReflection.cpp
 )
 
 add_library(Ant::RHI ALIAS AntRHI)

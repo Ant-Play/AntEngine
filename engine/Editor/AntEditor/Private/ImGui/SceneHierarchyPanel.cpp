@@ -11,6 +11,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_set>
 
 #if defined(_WIN32)
 #include <imgui.h>
@@ -67,24 +68,30 @@ namespace Ant::Editor
                     if (ImGui::Button("Create actor")) m_Dialogs.Report(doc.CreateActor("Actor"));
                     const auto selected = doc.GetSelectedActorId();
                     ImGui::BeginDisabled(!selected.IsValid());
-                    if (ImGui::Button("Duplicate")) m_Dialogs.Report(doc.DuplicateActor(selected));
+                    if (ImGui::Button("Duplicate")) m_Dialogs.Report(doc.DuplicateActors(doc.GetSelectedActorIds()));
                     ImGui::SameLine();
                     if (ImGui::Button("Delete")) m_Dialogs.Report(doc.DeleteActor(selected));
                     ImGui::EndDisabled();
                     ImGui::Separator();
                     m_Model.Refresh(m_Context.GetWorld());
+                    const auto ids = doc.GetSelectedActorIds();
+                    const std::unordered_set<Ant::Scene::SceneObjectId> selectedIds(ids.begin(), ids.end());
                     for (const EditorSceneRow& row : m_Model.GetRows())
                     {
                         const auto* actor = m_Context.GetWorld().ResolveActor(row.m_Handle);
                         if (actor == nullptr) continue;
                         const auto id = actor->GetSceneObjectId();
                         ImGuiTreeNodeFlags flags = ImGuiTreeNodeFlags_OpenOnArrow | ImGuiTreeNodeFlags_SpanAvailWidth;
-                        if (doc.GetSelectedActorId() == id) flags |= ImGuiTreeNodeFlags_Selected;
+                        if (selectedIds.contains(id))
+                            flags |= ImGuiTreeNodeFlags_Selected;
                         if (row.m_ComponentCount == 0) flags |= ImGuiTreeNodeFlags_Leaf;
                         const bool open = ImGui::TreeNodeEx(id.ToString().c_str(), flags, "%s", row.m_DisplayLabel.c_str());
                         if (ImGui::IsItemClicked() && !ImGui::IsItemToggledOpen())
                         {
-                            m_Dialogs.Report(doc.SelectActor(id));
+                            if (ImGui::GetIO().KeyCtrl)
+                                m_Context.GetSelection().ToggleSelectedActor(row.m_Handle);
+                            else
+                                m_Dialogs.Report(doc.SelectActor(id));
                         }
                         ImGuiTrace::TraceLastItem(
                             "Scene Hierarchy",

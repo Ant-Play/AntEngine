@@ -1,10 +1,14 @@
 #include "RuntimePackage.h"
 
+#include "AntMeshLoader.h"
 #include "AssetImporter.h"
 #include "Cryptography/Sha256.h"
+#include "HeightfieldAsset.h"
+#include "MaterialAsset.h"
 #include "IO/NativeIoPath.h"
 #include "ScriptProgram.h"
 #include "Serialization/Json.h"
+#include "VirtualAsset.h"
 
 #include <chrono>
 #include <algorithm>
@@ -214,6 +218,7 @@ namespace Ant::Game
             case AssetType::Material: return ".antmat";
             case AssetType::StaticMesh: return ".antmesh";
             case AssetType::Texture: return ".anttex";
+            case AssetType::Heightfield: return ".antheight";
             case AssetType::Script: return ".antbc";
             default: throw std::runtime_error("asset type has no cooked representation");
             }
@@ -225,9 +230,10 @@ namespace Ant::Game
             {
             case AssetType::Scene: return version == 2;
             case AssetType::Script: return Ant::Script::IsSupportedScriptProgramVersion(version);
-            case AssetType::StaticMesh: return version >= 1 && version <= 3;
-            case AssetType::Texture:
-            case AssetType::Material: return version == 1 || version == 2;
+            case AssetType::StaticMesh: return version >= 1 && version <= AntMeshSkinBinaryVersion;
+            case AssetType::Texture: return version == 1 || version == 2;
+            case AssetType::Heightfield: return version == AntHeightfieldVersion;
+            case AssetType::Material: return version >= 1 && version <= LatestMaterialFileVersion;
             case AssetType::Prefab: return version == 1;
             default: return false;
             }
@@ -304,10 +310,10 @@ namespace Ant::Game
         return text;
     }
 
-    std::string ReadPackageFile(const fs::path& root, const RuntimeFile& file)
+    std::string ReadPackageFile(const fs::path& root, const RuntimeFile& file, std::size_t maxBytes)
     {
         const auto path = ResolveRuntimeFile(root, file.m_Path);
-        auto read = ReadAssetSourceFile(ToNativeIoPath(path));
+        auto read = ReadAssetSourceFile(ToNativeIoPath(path), maxBytes);
         if (!read)
         {
             throw std::runtime_error("could not read staged file " + file.m_Path);
@@ -339,6 +345,11 @@ namespace Ant::Game
                 version = static_cast<unsigned char>(bytes[magic.size()]);
             }
         }
+        else if (type == AssetType::Heightfield)
+        {
+            if (bytes.starts_with(AntHeightfieldHeader))
+                version = AntHeightfieldVersion;
+        }
         else
         {
             std::istringstream header{ std::string(bytes.substr(0, 80)) };
@@ -364,6 +375,16 @@ namespace Ant::Game
         return "Assets/" + id.ToString() + std::string(CookedExtension(type));
     }
 
+    bool IsProjectShaderPackageFile(std::string_view path) noexcept
+    {
+        if (path == "Shaders/project-shaders.json") return true;
+        if (!path.starts_with("Shaders/") || !path.ends_with(".dxbc")) return false;
+        path.remove_prefix(std::string_view("Shaders/").size());
+        path.remove_suffix(std::string_view(".dxbc").size());
+        return !path.empty() && path.size() <= 20 &&
+            std::ranges::all_of(path, [](char c) { return c >= '0' && c <= '9'; });
+    }
+
     RuntimeManifest ReadRuntimePackage(const fs::path& root)
     {
         const auto openStart = std::chrono::steady_clock::now();
@@ -386,6 +407,7 @@ namespace Ant::Game
             throw std::runtime_error("invalid runtime manifest path or version");
         }
         auto manifestBytes = ReadPackageFile(root, manifestFile);
+        manifest.m_VerifiedManifestHash = manifestFile.m_Sha256;
         manifest.m_MetadataBytes = descriptorText.GetValue().size() + manifestBytes.size();
         const Value document = ParseJson(manifestBytes, RuntimeManifestFile);
         CheckFormat(document, "AntRuntimeManifest", manifestFile.m_Version);
@@ -409,7 +431,7 @@ namespace Ant::Game
                 std::ranges::transform(key, key.begin(), [](unsigned char c) {
                     return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : static_cast<char>(c);
                 });
-                if ((!file.m_Path.starts_with("Game/") && !file.m_Path.starts_with("dotnet/")) ||
+                if ((!file.m_Path.starts_with("Game/") && !file.m_Path.starts_with("dotnet/") && !IsProjectShaderPackageFile(file.m_Path)) ||
                     !paths.insert(key).second)
                     throw std::runtime_error("invalid or duplicate supplementary stage path " + file.m_Path);
                 (void)ResolveRuntimeFile(root, file.m_Path);
@@ -447,7 +469,11 @@ namespace Ant::Game
         manifest.m_Assets.reserve(assets.size());
         for (const auto& asset : assets)
         {
-            CheckFields(asset, { "Id", "LogicalPath", "Type", "File", "Dependencies" });
+            const bool virtualized = asset.GetType() == ValueType::Object && asset.GetObject().contains("Virtual");
+            if (virtualized)
+                CheckFields(asset, { "Id", "LogicalPath", "Type", "File", "Dependencies", "Virtual" });
+            else
+                CheckFields(asset, { "Id", "LogicalPath", "Type", "File", "Dependencies" });
             RuntimeAssetEntry entry;
             entry.m_Id = ReadId(Field(asset, "Id", ValueType::String));
             const auto& logicalText = Field(asset, "LogicalPath", ValueType::String).GetString();
@@ -468,6 +494,28 @@ namespace Ant::Game
                 !IsSupportedVersion(entry.m_Type, entry.m_File.m_Version))
             {
                 throw std::runtime_error("invalid cooked asset path or version " + logicalText);
+            }
+            if (virtualized)
+            {
+                const auto& fields = Field(asset, "Virtual", ValueType::Object);
+                CheckFields(fields, {"Index", "Pages"});
+                RuntimeAssetEntry::VirtualFiles files{
+                    ReadFileEntry(Field(fields, "Index", ValueType::Object)),
+                    ReadFileEntry(Field(fields, "Pages", ValueType::Object))};
+                const auto validDigest = [](const RuntimeFile& file) {
+                    return file.m_Sha256.size() == 64 && std::ranges::all_of(file.m_Sha256, [](char c) {
+                        return (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+                    });
+                };
+                if ((entry.m_Type != AssetType::Texture && entry.m_Type != AssetType::StaticMesh) ||
+                    files.m_Index.m_Path != entry.m_File.m_Path + ".antvindex" ||
+                    files.m_Pages.m_Path != entry.m_File.m_Path + ".antvpages" ||
+                    files.m_Index.m_Version != VirtualAssetVersion || files.m_Pages.m_Version != VirtualAssetVersion ||
+                    !validDigest(files.m_Index) || !validDigest(files.m_Pages))
+                    throw std::runtime_error("invalid virtual asset paths or version " + logicalText);
+                (void)ResolveRuntimeFile(root, files.m_Index.m_Path);
+                (void)ResolveRuntimeFile(root, files.m_Pages.m_Path);
+                entry.m_Virtual = std::move(files);
             }
             const auto& dependencies = Field(asset, "Dependencies", ValueType::Array).GetArray();
             if (dependencies.size() > assets.size())
@@ -527,13 +575,19 @@ namespace Ant::Game
             {
                 dependencies.push_back(Value::FromString(dependency.ToString()));
             }
-            assets.push_back(Value::FromObject({
+            Value::Object entry{
                 { "Id", Value::FromString(asset.m_Id.ToString()) },
                 { "LogicalPath", Value::FromString(asset.m_LogicalPath.ToString()) },
                 { "Type", Value::FromString(AssetTypeToString(asset.m_Type)) },
                 { "File", WriteFileEntry(asset.m_File) },
                 { "Dependencies", Value::FromArray(std::move(dependencies)) },
-            }));
+            };
+            if (asset.m_Virtual)
+                entry.emplace("Virtual", Value::FromObject({
+                    {"Index", WriteFileEntry(asset.m_Virtual->m_Index)},
+                    {"Pages", WriteFileEntry(asset.m_Virtual->m_Pages)},
+                }));
+            assets.push_back(Value::FromObject(std::move(entry)));
         }
         Value::Object document{
             { "Format", Value::FromString("AntRuntimeManifest") },
@@ -635,13 +689,17 @@ namespace Ant::Game
                     throw std::runtime_error("invalid asset reference in property " + property.m_Name);
                 }
                 AssetType expected = AssetType::Unknown;
-                if (property.m_Name == "StaticMesh" && type == "StaticMeshComponent")
+                if (property.m_Name == "StaticMesh" && (type == "StaticMeshComponent" || type == "FoliageComponent"))
                 {
                     expected = AssetType::StaticMesh;
                 }
-                if (property.m_Name == "Material" && type == "StaticMeshComponent")
+                if (property.m_Name == "Material" && (type == "StaticMeshComponent" || type == "FoliageComponent"))
                 {
                     expected = AssetType::Material;
+                }
+                if (property.m_Name == "Heightfield" && type == "HeightfieldColliderComponent")
+                {
+                    expected = AssetType::Heightfield;
                 }
                 dependencies.push_back({ std::move(reference.GetValue()), expected });
             }

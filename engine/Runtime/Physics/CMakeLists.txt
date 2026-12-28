@@ -1,0 +1,5 @@
+add_library(AntPhysics STATIC Public/PhysicsWorld.h Private/PhysicsWorld.cpp)
+add_library(Ant::Physics ALIAS AntPhysics)
+target_include_directories(AntPhysics PUBLIC Public)
+target_link_libraries(AntPhysics PUBLIC Ant::Core PRIVATE Jolt)
+ant_configure_target(AntPhysics)

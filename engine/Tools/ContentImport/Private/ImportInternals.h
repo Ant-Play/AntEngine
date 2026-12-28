@@ -31,6 +31,7 @@ namespace Ant::ContentImport::Detail
         std::vector<std::optional<std::size_t>> m_SectionMaterials;
         std::vector<MeshSkinVertex> m_Skin;
         MeshSkeleton m_Skeleton;
+        std::optional<bool> m_VirtualGeometry;
     };
 
     struct TextureBinding final
@@ -53,6 +54,7 @@ namespace Ant::ContentImport::Detail
     {
         SourceIdentity m_Identity;
         TextureMip m_Base;
+        std::optional<bool> m_VirtualTexture;
     };
 
     struct TranslatedContent final
@@ -83,6 +85,7 @@ namespace Ant::ContentImport::Detail
     [[noreturn]] void Fail(std::string message);
 
     [[nodiscard]] TranslatedContent TranslateGltf(SourceFiles& files, bool binary);
-    [[nodiscard]] TextureMip DecodePng(std::string_view bytes);
-    [[nodiscard]] TextureAsset BuildTexture(TextureMip base, TexturePixelFormat format);
+    [[nodiscard]] TextureMip DecodeSourceImage(std::string_view bytes, std::string_view mime);
+    [[nodiscard]] TextureAsset BuildTexture(TextureMip base, TexturePixelFormat format,
+                                            std::optional<float> coverageCutoff = {});
 } // namespace Ant::ContentImport::Detail

@@ -116,6 +116,28 @@ expect(ON state canUndo)
 expect(OFF state dirty)
 expect(3 state actorCount)
 string(JSON savedHash GET "${response}" diskFingerprint)
+string(JSON firstDoor GET "${response}" results 0 id)
+string(JSON secondDoor GET "${response}" results 1 id)
+run_commands(0 "{\"version\":2,\"mode\":\"preview\",\"scene\":\"Content/Scenes/Work.antscene\",\"commands\":[
+  {\"op\":\"duplicate-actors\",\"targets\":[\"${firstDoor}\",\"${secondDoor}\"],\"as\":[\"copyA\",\"copyB\"]},
+  {\"op\":\"rename-actor\",\"target\":\"$copyA\",\"label\":\"Copy A\"},
+  {\"op\":\"rename-actor\",\"target\":\"$copyB\",\"label\":\"Copy B\"},
+  {\"op\":\"list\"}]}")
+expect(ON newIdsProvisional)
+expect(3 state actorCount)
+string(JSON copyA GET "${response}" results 0 ids 0)
+string(JSON copyB GET "${response}" results 0 ids 1)
+if(copyA STREQUAL copyB OR copyA STREQUAL firstDoor OR copyB STREQUAL secondDoor)
+  message(FATAL_ERROR "Group duplicate did not allocate fresh actor IDs")
+endif()
+expect("${copyA}" results 3 actors 3 id)
+expect("${copyB}" results 3 actors 4 id)
+expect("Copy A" results 3 actors 3 label)
+expect("Copy B" results 3 actors 4 label)
+file(SHA256 "${scene}" after_group_preview)
+if(NOT savedHash STREQUAL after_group_preview)
+  message(FATAL_ERROR "Group duplicate preview modified the saved scene")
+endif()
 expect_exit(0 "${COOK}" "--project=${project}" "--scene=asset://Game/Scenes/Work.antscene"
   "--stage=${run}/Edited Stage" "--cache=${run}/Cache")
 expect_exit(0 "${run}/Edited Stage/${RUNTIME_NAME}" --validate-only --rhi=null)

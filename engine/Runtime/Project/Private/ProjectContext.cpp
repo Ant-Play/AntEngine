@@ -38,7 +38,7 @@ namespace Ant::Project
         const auto descriptor = Ant::Json::TryWrite(Json::FromObject({
             {"FileVersion", Json::FromInt64(1)},
             {"Name", Json::FromString(std::string(name.begin(), name.end()))},
-            {"EngineVersion", Json::FromString("0.1.0")},
+            {"EngineVersion", Json::FromString("0.2.0")},
             {"StartupScene", Json::FromString("asset://Game/Scenes/Startup.antscene")},
             {"ContentRoots", Json::FromArray({Json::FromObject({
                 {"Name", Json::FromString("Game")}, {"Path", Json::FromString("Content")}})})},

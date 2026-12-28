@@ -21,6 +21,8 @@ namespace Ant::Asset
             return "Script";
         case AssetType::Prefab:
             return "Prefab";
+        case AssetType::Heightfield:
+            return "Heightfield";
         case AssetType::Unknown:
         default:
             return "Unknown";
@@ -52,6 +54,10 @@ namespace Ant::Asset
         if (text == "Prefab")
         {
             return Ant::Success<AssetType, std::string>(AssetType::Prefab);
+        }
+        if (text == "Heightfield")
+        {
+            return Ant::Success<AssetType, std::string>(AssetType::Heightfield);
         }
         if (text == "Unknown")
         {
@@ -91,6 +97,10 @@ namespace Ant::Asset
         if (extension == ".antprefab")
         {
             return AssetType::Prefab;
+        }
+        if (extension == ".antheight")
+        {
+            return AssetType::Heightfield;
         }
         return AssetType::Unknown;
     }

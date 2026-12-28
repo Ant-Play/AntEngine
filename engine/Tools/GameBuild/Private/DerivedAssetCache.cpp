@@ -1,5 +1,8 @@
 #include "GameBuild.h"
 #include "AssetImporter.h"
+#include "CacheKeyLock.h"
+#include "Cryptography/Sha256.h"
+#include "IO/AtomicFileWriter.h"
 #include "IO/NativeIoPath.h"
 #include "Serialization/Json.h"
 
@@ -79,7 +82,19 @@ namespace Ant::GameBuild
                         return std::nullopt;
                     result.m_Dependencies.push_back({std::move(ref.GetValue()), type.GetValue()});
                 }
-                result.m_Bytes.assign(body.substr(separator + 1));
+                const auto payload = body.substr(separator + 1);
+                const auto indexSize = Get(header.GetValue(), "VirtualIndexBytes", ValueType::Integer).GetInteger();
+                const auto fallbackSize = Get(header.GetValue(), "FallbackBytes", ValueType::Integer).GetInteger();
+                if (indexSize < 0 || fallbackSize < 0 || static_cast<std::uint64_t>(fallbackSize) > payload.size() ||
+                    static_cast<std::uint64_t>(indexSize) > payload.size() - static_cast<std::size_t>(fallbackSize))
+                    return std::nullopt;
+                const auto fallback = static_cast<std::size_t>(fallbackSize);
+                const auto index = static_cast<std::size_t>(indexSize);
+                if ((index == 0) != (fallback + index == payload.size()))
+                    return std::nullopt;
+                result.m_Bytes.assign(payload.substr(0, fallback));
+                result.m_VirtualIndex.assign(payload.substr(fallback, index));
+                result.m_VirtualPages.assign(payload.substr(fallback + index));
                 return result;
             }
             catch (const std::exception&)
@@ -95,18 +110,29 @@ namespace Ant::GameBuild
                 deps.push_back(
                     Value::FromArray({Value::FromString(dep.m_Reference.ToSerializedString()),
                                       Value::FromString(AssetTypeToString(dep.m_ExpectedType))}));
-            std::string body = Ant::Json::Write(
+            std::string header = Ant::Json::Write(
                 Value::FromObject({{"Key", Value::FromString(key)},
+                                   {"VirtualIndexBytes", Value::FromInt64(static_cast<std::int64_t>(asset.m_VirtualIndex.size()))},
+                                   {"FallbackBytes", Value::FromInt64(static_cast<std::int64_t>(asset.m_Bytes.size()))},
                                    {"Dependencies", Value::FromArray(std::move(deps))}}),
                 false);
-            body.push_back('\n');
-            body += asset.m_Bytes;
+            header.push_back('\n');
+            const std::array<std::string_view, 4> parts{header, asset.m_Bytes, asset.m_VirtualIndex, asset.m_VirtualPages};
+            Ant::Sha256Hasher hasher;
+            std::uint64_t bytes = 0;
+            for (const auto part : parts)
+            {
+                hasher.Update(std::as_bytes(std::span(part)));
+                bytes += part.size();
+            }
+            const Ant::IO::ContentFingerprint fingerprint{bytes, hasher.Finalize()};
             const auto temporary = file.parent_path() / (Guid::NewGuid().ToString() + ".tmp");
             try
             {
                 std::ofstream output(ToNativeIoPath(temporary), std::ios::binary | std::ios::trunc);
-                output << ComputeContentSha256(body) << '\n';
-                output.write(body.data(), static_cast<std::streamsize>(body.size()));
+                output << fingerprint.ToHexString() << '\n';
+                for (const auto part : parts)
+                    output.write(part.data(), static_cast<std::streamsize>(part.size()));
                 output.close();
                 if (!output)
                     throw std::runtime_error("could not finish cached asset");
@@ -147,15 +173,17 @@ namespace Ant::GameBuild
 
     CookedAsset DerivedAssetCache::GetOrBuild(const AssetData& asset, std::string_view sourceHash,
                                               std::string_view metadataHash,
-                                              const std::function<CookedAsset()>& build)
+                                              const std::function<CookedAsset()>& build,
+                                              std::string_view outputVariant)
     {
-        std::string key = "Ant cooked native asset v2";
+        std::string key = "Ant cooked native asset v3";
         AddKeyField(key, m_ToolHash);
         AddKeyField(key, asset.m_Path.ToString());
         AddKeyField(key, asset.m_Id.ToString());
         AddKeyField(key, AssetTypeToString(asset.m_Type));
         AddKeyField(key, sourceHash);
         AddKeyField(key, metadataHash);
+        AddKeyField(key, outputVariant);
         for (const auto& [name, value] : asset.m_Tags)
         {
             AddKeyField(key, name);
@@ -165,14 +193,20 @@ namespace Ant::GameBuild
             AddKeyField(key, ref.ToSerializedString());
         key = ComputeContentSha256(key);
         const auto file = m_Directory / (key + ".asset");
+        const CacheKeyLock lock(m_Directory / (key + ".lock"));
         if (auto cached = ReadRecord(file, key))
         {
             ++m_Hits;
+            cached->m_CacheKey = key;
+            cached->m_CacheDisposition = "hit";
             return std::move(*cached);
         }
+        const bool repair = fs::exists(ToNativeIoPath(file));
         auto result = build();
         StoreRecord(file, key, result);
         ++m_Builds;
+        result.m_CacheKey = key;
+        result.m_CacheDisposition = repair ? "corrupt-record-rebuilt" : "miss";
         return result;
     }
 
@@ -192,6 +226,13 @@ namespace Ant::GameBuild
         if (below.empty() || *below.begin() == ".." || !fs::is_regular_file(path))
             throw std::runtime_error("cook source is outside project or is not a file: " + text);
         return path;
+    }
+
+    std::optional<fs::path> CookProfile::FindFileSource(const fs::path& projectRoot, std::string_view runtimePath) const
+    {
+        for (const auto& file : m_Files)
+            if (file.m_Path == runtimePath) return ResolveProjectInput(projectRoot, file.m_Source);
+        return std::nullopt;
     }
 
     CookProfile CookProfile::Load(const fs::path& project)

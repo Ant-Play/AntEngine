@@ -1,22 +1,31 @@
+#include "AntMeshLoader.h"
 #include "AssetMetadata.h"
 #include "AssetSerializer.h"
 #include "CookReportRollback.h"
 #include "GameBuild.h"
 #include "Cryptography/Sha256.h"
 #include "GameInstance.h"
+#include "HeightfieldAsset.h"
 #include "IO/NativeIoPath.h"
+#include "LegacyGameplayBindings.h"
+#include "ManagedComponent.h"
 #include "PrefabDocument.h"
 #include "ProjectContext.h"
+#include "ProjectShaderCompiler.h"
 #include "RuntimePackage.h"
 #include "SceneAssetServices.h"
 #include "ScriptCompiler.h"
 #include "Serialization/Json.h"
 #include "ShaderArtifact.h"
+#include "PhysicsLicense.h"
+#include "StagePatch.h"
+#include "VirtualAsset.h"
 
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <set>
 #include <stdexcept>
@@ -27,6 +36,7 @@
 #define NOMINMAX
 #endif
 #include <Windows.h>
+#undef GetObject
 #elif defined(__linux__)
 #include <fcntl.h>
 #include <linux/fs.h>
@@ -51,7 +61,10 @@ namespace
         fs::path m_Report;
         fs::path m_Cache;
         fs::path m_DotnetRoot;
+        fs::path m_PatchBase, m_PatchTarget, m_Patch, m_ApplyPatch;
+        fs::path m_PreviousReport;
         std::string m_Scene;
+        bool m_bFullResident = false;
     };
 
     Options ParseOptions(int argc, char** argv)
@@ -63,6 +76,11 @@ namespace
             const std::string_view option(argv[index]);
             const auto separator = option.find('=');
             const auto name = option.substr(0, separator);
+            if (name == "--full-resident" && separator == std::string_view::npos && seen.insert(name).second)
+            {
+                options.m_bFullResident = true;
+                continue;
+            }
             const auto value = separator == std::string_view::npos ? std::string_view{} : option.substr(separator + 1);
             if (value.empty() || !seen.insert(name).second)
             {
@@ -75,13 +93,28 @@ namespace
             else if (name == "--dotnet-root") options.m_DotnetRoot = fs::path(value);
             else if (name == "--cache") options.m_Cache = fs::path(value);
             else if (name == "--scene") options.m_Scene = value;
+            else if (name == "--patch-base") options.m_PatchBase = fs::path(value);
+            else if (name == "--patch-target") options.m_PatchTarget = fs::path(value);
+            else if (name == "--patch") options.m_Patch = fs::path(value);
+            else if (name == "--apply-patch") options.m_ApplyPatch = fs::path(value);
+            else if (name == "--previous-report") options.m_PreviousReport = fs::path(value);
             else throw std::runtime_error("unknown cook option " + std::string(name));
         }
 
+        if (!options.m_PatchBase.empty() || !options.m_Patch.empty() || !options.m_ApplyPatch.empty() || !options.m_PatchTarget.empty())
+        {
+            const bool create = seen.size() == 3 && !options.m_PatchBase.empty() && !options.m_PatchTarget.empty() && !options.m_Patch.empty();
+            const bool apply = seen.size() == 3 && !options.m_PatchBase.empty() && !options.m_ApplyPatch.empty() && !options.m_Stage.empty();
+            if (!create && !apply)
+                throw std::runtime_error("usage: AntCook --patch-base=<directory> --patch-target=<directory> --patch=<new-directory> or "
+                    "AntCook --patch-base=<directory> --apply-patch=<directory> --stage=<new-directory>");
+            return options;
+        }
         if (options.m_Project.empty() || options.m_Stage.empty())
         {
             throw std::runtime_error("usage: AntCook --project=<file> --stage=<new-directory> "
-                "[--scene=<asset-reference>] [--runtime=<file>] [--report=<file>] [--cache=<directory>] [--dotnet-root=<private-runtime-source>]");
+                "[--scene=<asset-reference>] [--runtime=<file>] [--report=<file>] [--previous-report=<file>] "
+                "[--cache=<directory>] [--dotnet-root=<private-runtime-source>] [--full-resident]");
         }
         if (options.m_Runtime.empty())
         {
@@ -95,9 +128,9 @@ namespace
         return options;
     }
 
-    std::string ReadFile(const fs::path& path)
+    std::string ReadFile(const fs::path& path, std::size_t maxBytes = std::numeric_limits<std::size_t>::max())
     {
-        auto content = ReadAssetSourceFile(ToNativeIoPath(path));
+        auto content = ReadAssetSourceFile(ToNativeIoPath(path), maxBytes);
         if (!content)
         {
             throw std::runtime_error(content.GetError());
@@ -190,6 +223,29 @@ namespace
         fs::path m_NativePath;
     };
 
+    Value ProcessPatch(const Options& options)
+    {
+        const bool create = !options.m_Patch.empty();
+        const auto base = fs::canonical(ToNativeIoPath(options.m_PatchBase));
+        const auto input = fs::canonical(ToNativeIoPath(create ? options.m_PatchTarget : options.m_ApplyPatch));
+        const auto output = NewOutputPath(create ? options.m_Patch : options.m_Stage);
+        if (IsWithin(output, base) || IsWithin(output, input))
+            throw std::runtime_error("patch outputs must be outside both inputs");
+        (void)ReadRuntimePackage(base);
+        TemporaryDirectory transaction(output.parent_path(), create ? "patch" : "apply");
+        if (create) (void)ReadRuntimePackage(input);
+        auto result = create ? Ant::Cook::CreateStagePatch(base, input, transaction.Get())
+                             : Ant::Cook::ApplyStagePatch(base, input, transaction.Get());
+        if (!create)
+        {
+            const auto verified = ReadRuntimePackage(transaction.Get());
+            const GameInstance validate(transaction.Get(), verified, true);
+        }
+        PublishNewPath(transaction.Get(), output);
+        transaction.Release();
+        return result;
+    }
+
     AssetId PackageAssetId(const AssetData& asset)
     {
         if (asset.m_Id.IsPersistent())
@@ -229,8 +285,24 @@ namespace
 
     using Ant::GameBuild::CookedAsset;
 
+    bool UsesVirtualPages(const AssetData& asset)
+    {
+        if (asset.m_Type != AssetType::StaticMesh && asset.m_Type != AssetType::Texture)
+            return false;
+        const auto tag = asset.m_Tags.find(asset.m_Type == AssetType::Texture ? "VirtualTexture" : "VirtualGeometry");
+        if (tag == asset.m_Tags.end() || tag->second == "false")
+            return false;
+        if (tag->second != "true")
+            throw std::runtime_error("invalid virtual asset opt-in for " + asset.m_Path.ToString());
+        return true;
+    }
+
+    // Preserve tiny hand-authored fixtures. Large resident meshes and large
+    // virtual fallbacks use the same exact-width streams, never formatted floats.
+    constexpr std::size_t BinaryMeshThreshold = 64 * 1024;
+
     CookedAsset CookAsset(
-        const AssetData& asset, std::string source, SceneValidationServices services)
+        const AssetData& asset, std::string source, SceneValidationServices services, bool virtualPages)
     {
         CookedAsset cooked;
         switch (asset.m_Type)
@@ -276,6 +348,8 @@ namespace
                 throw std::runtime_error("could not cook material " + asset.m_Path.ToString() +
                     ": " + material.m_Diagnostics.GetRecords().front().m_Message);
             }
+            if (material.m_Document.m_Parent.IsValid())
+                cooked.m_Dependencies.push_back({material.m_Document.m_Parent, AssetType::Material});
             for (const auto* reference : { &material.m_Document.m_AlbedoTexture,
                 &material.m_Document.m_NormalTexture, &material.m_Document.m_OrmTexture })
             {
@@ -301,7 +375,32 @@ namespace
             break;
         case AssetType::StaticMesh:
         case AssetType::Texture:
-            // These formats already contain engine vertices/indices or decoded texels.
+        {
+            if (!virtualPages)
+                cooked.m_Bytes = std::move(source);
+            else
+            {
+                auto build = BuildVirtualAsset(asset.m_Type, source);
+                if (!build)
+                    throw std::runtime_error(asset.m_Path.ToString() + ": " + build.GetError());
+                cooked.m_Bytes = std::move(build.GetValue().m_Fallback);
+                cooked.m_VirtualIndex = std::move(build.GetValue().m_Index);
+                cooked.m_VirtualPages = std::move(build.GetValue().m_Pages);
+            }
+            if (asset.m_Type == AssetType::StaticMesh && cooked.m_Bytes.size() >= BinaryMeshThreshold &&
+                !cooked.m_Bytes.starts_with(AntMeshBinaryHeader) && !cooked.m_Bytes.starts_with(AntMeshSkinBinaryHeader))
+            {
+                auto mesh = LoadAntMeshBytes(cooked.m_Bytes);
+                if (!mesh.IsValid())
+                    throw std::runtime_error(asset.m_Path.ToString() + ": " + mesh.GetErrorMessage());
+                auto encoded = SaveCookedAntMesh(mesh.GetAsset());
+                if (!encoded)
+                    throw std::runtime_error(asset.m_Path.ToString() + ": " + encoded.GetError());
+                cooked.m_Bytes = std::move(encoded.GetValue());
+            }
+            break;
+        }
+        case AssetType::Heightfield:
             cooked.m_Bytes = std::move(source);
             break;
         default:
@@ -327,7 +426,8 @@ namespace
     CookResult BuildClosure(
         const fs::path& root, const AssetRegistry& registry, const AssetData& startup,
         SceneValidationServices services, const std::vector<const AssetData*>& extraRoots,
-        Ant::GameBuild::DerivedAssetCache& cache)
+        Ant::GameBuild::DerivedAssetCache& cache, const LegacyGameplayBindingIndex& legacyBindings,
+        const Ant::Script::ManagedComponentSchema& schema, bool fullResident)
     {
         CookResult result;
         result.m_Manifest.m_StartupScene = PackageAssetId(startup);
@@ -363,14 +463,56 @@ namespace
                 throw std::runtime_error("cooked asset ID collision at " + asset.m_Path.ToString());
             }
 
-            auto source = ReadFile(asset.m_SourceFile);
+            const auto maxBytes = asset.m_Type == AssetType::Heightfield
+                ? MaxAntHeightfieldBytes : std::numeric_limits<std::size_t>::max();
+            auto source = ReadFile(asset.m_SourceFile, maxBytes);
             const std::string sourceHash = ComputeContentSha256(source);
             auto metadata = asset.m_SourceFile;
             metadata.replace_extension(".antmeta");
             const auto metadataHash = asset.m_bHasPersistentMetadata ? ComputeContentSha256(ReadFile(metadata)) : std::string{};
+            const auto virtualRequested = UsesVirtualPages(asset);
+            const auto virtualized = virtualRequested && !fullResident;
+            const std::string_view variant = !virtualRequested ? "" : virtualized ? "virtual-pages" : "full-resident";
+            // RenderAssetDerivation describes residency to external tools. The
+            // payload revision only belongs to the derived data cache key.
+            const std::string_view cacheVariant = asset.m_Type == AssetType::StaticMesh
+                ? (virtualized ? "virtual-pages-mesh5" : "resident-mesh5") : variant;
             auto content = cache.GetOrBuild(asset, sourceHash, metadataHash, [&] {
-                return CookAsset(asset, std::move(source), services);
-            });
+                return CookAsset(asset, std::move(source), services, virtualized);
+            }, cacheVariant);
+            // The current assembly is an input to validation even if the scene's
+            // derived bytes were already cached under an earlier schema.
+            try
+            {
+                if (asset.m_Type == AssetType::Scene)
+                {
+                    auto scene = PrepareSceneAssetDocument(std::as_bytes(std::span(content.m_Bytes)),
+                        asset.m_Id, services, asset.m_SourceFile.string());
+                    if (!scene)
+                        RequireSceneResult(scene.GetError(), asset);
+                    const auto& document = scene.GetValue().GetDocument();
+                    Ant::Script::ValidateManagedScene(document, schema);
+                    if (const auto legacy = legacyBindings.find(document.m_SceneId.ToString()); legacy != legacyBindings.end())
+                        legacy->second.CheckConflicts(document, &schema);
+                }
+                else if (asset.m_Type == AssetType::Prefab)
+                {
+                    auto prefab = ParsePrefabDocument(content.m_Bytes, services, asset.m_SourceFile.string());
+                    if (!prefab)
+                        throw std::runtime_error(prefab.GetError());
+                    Ant::Script::ValidateManagedScene(prefab.GetValue().m_Template, schema);
+                }
+                else if (asset.m_Type == AssetType::Heightfield)
+                {
+                    const auto heightfield = LoadAntHeightfield(content.m_Bytes);
+                    if (!heightfield)
+                        throw std::runtime_error(heightfield.GetError());
+                }
+            }
+            catch (const std::exception& error)
+            {
+                throw std::runtime_error(asset.m_Path.ToString() + ": " + error.what());
+            }
             RuntimeAssetEntry entry{
                 .m_Id = id,
                 .m_LogicalPath = asset.m_Path,
@@ -378,6 +520,11 @@ namespace
                 .m_File = StageFile(root, MakeCookedAssetPath(id, asset.m_Type), content.m_Bytes,
                     ReadCookedAssetVersion(asset.m_Type, content.m_Bytes)),
             };
+            if (!content.m_VirtualIndex.empty())
+                entry.m_Virtual = RuntimeAssetEntry::VirtualFiles{
+                    StageFile(root, entry.m_File.m_Path + ".antvindex", content.m_VirtualIndex, VirtualAssetVersion),
+                    StageFile(root, entry.m_File.m_Path + ".antvpages", content.m_VirtualPages, VirtualAssetVersion),
+                };
 
             // Include authoritative registry dependencies for registered scene/prefab extractors.
             // The fresh parsed content also provides typed script and material dependencies.
@@ -405,26 +552,43 @@ namespace
             std::ranges::sort(entry.m_Dependencies);
             entry.m_Dependencies.erase(std::unique(entry.m_Dependencies.begin(), entry.m_Dependencies.end()),
                 entry.m_Dependencies.end());
-            result.m_Manifest.m_Assets.push_back(std::move(entry));
-
             Value::Object settings;
             for (const auto& [key, value] : asset.m_Tags)
             {
                 settings.emplace(key, Value::FromString(value));
             }
+            Value::Array dependencies, inputReferences;
+            for (const auto& dep : entry.m_Dependencies) dependencies.push_back(Value::FromString(dep.ToString()));
+            for (const auto& dep : asset.m_Dependencies) inputReferences.push_back(Value::FromString(dep.ToSerializedString()));
             Value::Object sourceRecord{
                 { "Id", Value::FromString(id.ToString()) },
                 { "Source", Value::FromString(asset.m_SourceFile.generic_string()) },
+                { "LogicalPath", Value::FromString(asset.m_Path.ToString()) },
                 { "Sha256", Value::FromString(sourceHash) },
                 { "ImportSettings", Value::FromObject(std::move(settings)) },
                 { "Type", Value::FromString(AssetTypeToString(asset.m_Type)) },
+                { "DerivationKey", Value::FromString(content.m_CacheKey) },
+                { "CacheDisposition", Value::FromString(content.m_CacheDisposition) },
+                { "ToolSha256", Value::FromString(cache.ToolHash()) },
+                { "DependencyAssetIds", Value::FromArray(std::move(dependencies)) },
+                { "InputReferences", Value::FromArray(std::move(inputReferences)) },
+                { "StagedPath", Value::FromString(entry.m_File.m_Path) },
+                { "StagedSha256", Value::FromString(entry.m_File.m_Sha256) },
             };
             if (asset.m_bHasPersistentMetadata)
             {
                 sourceRecord.emplace("Metadata", Value::FromString(metadata.generic_string()));
                 sourceRecord.emplace("MetadataSha256", Value::FromString(metadataHash));
             }
+            if (virtualRequested)
+                sourceRecord.emplace("RenderAssetDerivation", Value::FromString(std::string(variant)));
+            if (entry.m_Virtual)
+                sourceRecord.emplace("VirtualPages", Value::FromObject({
+                    {"IndexSha256", Value::FromString(entry.m_Virtual->m_Index.m_Sha256)},
+                    {"PayloadSha256", Value::FromString(entry.m_Virtual->m_Pages.m_Sha256)},
+                }));
             result.m_Provenance.push_back(Value::FromObject(std::move(sourceRecord)));
+            result.m_Manifest.m_Assets.push_back(std::move(entry));
         }
 
         std::ranges::sort(result.m_Manifest.m_Assets, {}, &RuntimeAssetEntry::m_Id);
@@ -445,6 +609,81 @@ namespace
             static_cast<int>(Ant::Render::BuiltinShaderArtifactVersion));
         Ant::Render::ValidateBuiltinShaderArtifact(ResolveRuntimeFile(root, artifact));
 #endif
+    }
+
+    Value ExplainCookChanges(const fs::path& path, const Value::Object& current)
+    {
+        const auto parsed = Ant::Json::Parse(ReadFile(path), path.string());
+        if (!parsed || parsed.GetValue().GetType() != Ant::Json::ValueType::Object)
+            throw std::runtime_error("invalid previous Cook report " + path.string());
+        const auto& previous = parsed.GetValue().GetObject();
+        const auto format = previous.find("Format");
+        if (format == previous.end() || format->second.GetType() != Ant::Json::ValueType::String ||
+            format->second.GetString() != "AntCookProvenance")
+            throw std::runtime_error("previous file is not an AntCookProvenance report");
+
+        const auto assetsById = [](const Value& array) {
+            if (array.GetType() != Ant::Json::ValueType::Array) throw std::runtime_error("invalid previous Cook assets");
+            std::map<std::string, const Value::Object*> byId;
+            for (const auto& asset : array.GetArray())
+            {
+                if (asset.GetType() != Ant::Json::ValueType::Object) throw std::runtime_error("invalid previous Cook asset");
+                const auto& fields = asset.GetObject();
+                const auto& id = fields.at("Id");
+                if (id.GetType() != Ant::Json::ValueType::String || !byId.emplace(id.GetString(), &fields).second)
+                    throw std::runtime_error("invalid previous Cook asset identity");
+            }
+            return byId;
+        };
+        const auto different = [](const Value::Object& before, const Value::Object& after, std::string_view name) {
+            const auto old = before.find(name), latest = after.find(name);
+            if (old == before.end() || latest == after.end()) return (old == before.end()) != (latest == after.end());
+            return Ant::Json::Write(old->second, false) != Ant::Json::Write(latest->second, false);
+        };
+        const auto oldAssets = assetsById(previous.at("Assets"));
+        const auto newAssets = assetsById(current.at("Assets"));
+        Value::Object assetChanges;
+        for (const auto& [id, asset] : newAssets)
+        {
+            Value::Array reasons;
+            const auto old = oldAssets.find(id);
+            if (old == oldAssets.end()) reasons.push_back(Value::FromString("added"));
+            else
+            {
+                for (const auto* field : {"Sha256", "MetadataSha256", "ToolSha256", "LogicalPath", "Type", "ImportSettings", "InputReferences", "DependencyAssetIds", "RenderAssetDerivation", "DerivationKey"})
+                    if (different(*old->second, *asset, field)) reasons.push_back(Value::FromString(field));
+            }
+            if (!reasons.empty()) assetChanges.emplace(id, Value::FromArray(std::move(reasons)));
+        }
+        for (const auto& [id, asset] : oldAssets)
+            if (!newAssets.contains(id)) assetChanges.emplace(id, Value::FromArray({Value::FromString("removed")}));
+
+        Value::Array managedChanges;
+        const auto oldManaged = previous.find("Managed"), newManaged = current.find("Managed");
+        if (oldManaged != previous.end() && newManaged != current.end() &&
+            oldManaged->second.GetType() == Ant::Json::ValueType::Object && newManaged->second.GetType() == Ant::Json::ValueType::Object)
+        {
+            const auto& old = oldManaged->second.GetObject();
+            const auto& latest = newManaged->second.GetObject();
+            if (different(old, latest, "CompilerVersion")) managedChanges.push_back(Value::FromString("CompilerVersion"));
+            if (different(old, latest, "DerivationKey")) managedChanges.push_back(Value::FromString("DerivationKey"));
+            const auto& oldInputs = old.at("Inputs");
+            const auto& newInputs = latest.at("Inputs");
+            if (oldInputs.GetType() != Ant::Json::ValueType::Object || newInputs.GetType() != Ant::Json::ValueType::Object)
+                throw std::runtime_error("invalid managed input inventory in Cook report");
+            std::set<std::string> names;
+            for (const auto& [name, hash] : oldInputs.GetObject()) names.insert(name);
+            for (const auto& [name, hash] : newInputs.GetObject()) names.insert(name);
+            for (const auto& name : names)
+                if (different(oldInputs.GetObject(), newInputs.GetObject(), name)) managedChanges.push_back(Value::FromString(name));
+        }
+        else if (oldManaged != previous.end() || newManaged != current.end())
+            managedChanges.push_back(Value::FromString(newManaged == current.end() ? "removed" : "added"));
+        return Value::FromObject({
+            {"Assets", Value::FromObject(std::move(assetChanges))},
+            {"Managed", Value::FromArray(std::move(managedChanges))},
+            {"ProjectShadersChanged", Value::FromBool(different(previous, current, "ProjectShaders"))},
+        });
     }
 
     Value Cook(Options options)
@@ -537,9 +776,25 @@ namespace
             if (IsWithin(options.m_Cache,fs::canonical(ToNativeIoPath(root.m_Path))))
                 throw std::runtime_error("derived cache must be outside authoring content roots");
         Ant::GameBuild::DerivedAssetCache cache(options.m_Cache);
+        std::optional<Ant::GameBuild::ManagedPublishResult> published;
+        Ant::Script::ManagedComponentSchema managedSchema;
+        if (profile.m_Managed)
+        {
+            published = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, projectRoot, cache.Directory());
+            managedSchema = Ant::Script::LoadManagedComponentSchema(published->m_Schema);
+        }
         TemporaryDirectory stage(options.m_Stage.parent_path(), "stage");
-        auto cooked = BuildClosure(stage.Get(), registry, startupAsset, services, extraRoots, cache);
-        std::set<std::string> gamePaths;
+        LegacyGameplayBindingIndex legacyBindings;
+        std::optional<std::string> checkedGameplayBytes;
+        if (const auto file = profile.FindFileSource(projectRoot, GameplayConfigPath))
+        {
+            checkedGameplayBytes = ReadFile(*file);
+            legacyBindings = ReadLegacyGameplayBindingIndex(*checkedGameplayBytes);
+        }
+        auto cooked = BuildClosure(stage.Get(), registry, startupAsset, services, extraRoots, cache,
+                                   legacyBindings, managedSchema, options.m_bFullResident);
+        std::set<std::string> gamePaths{"game/licenses/jolt.txt"};
+        cooked.m_Manifest.m_Files.push_back(StageFile(stage.Get(), "Game/Licenses/Jolt.txt", AntPhysicsLicense, 1));
         const auto addGameFile = [&](std::string destination, const fs::path& path) {
             const fs::path relative(destination);
             if ((!destination.starts_with("Game/") && !destination.starts_with("dotnet/")) || relative.has_root_path() || destination.size() > 512 ||
@@ -557,25 +812,42 @@ namespace
             std::string folded = destination;
             for (auto& c : folded) if (c >= 'A' && c <= 'Z') c = static_cast<char>(c-'A'+'a');
             if (!gamePaths.insert(folded).second) throw std::runtime_error("duplicate game file " + destination);
-            cooked.m_Manifest.m_Files.push_back(StageFile(stage.Get(), std::move(destination), ReadFile(path), 1));
+            const auto bytes = ReadFile(path);
+            if (destination == GameplayConfigPath && checkedGameplayBytes && bytes != *checkedGameplayBytes)
+                throw std::runtime_error("gameplay configuration changed during Cook: " + path.string());
+            cooked.m_Manifest.m_Files.push_back(StageFile(stage.Get(), std::move(destination), bytes, 1));
         };
         for (const auto& file : profile.m_Files)
             addGameFile(file.m_Path, Ant::GameBuild::ResolveProjectInput(projectRoot, file.m_Source));
-        if (profile.m_Managed)
+        if (published)
         {
-            const auto published = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, projectRoot, cache.Directory());
-            for (const auto& file : {published.m_Assembly, published.m_RuntimeConfig, published.m_Dependencies})
+            for (const auto& file : {published->m_Assembly, published->m_RuntimeConfig, published->m_Dependencies})
                 addGameFile("Game/"+file.filename().generic_string(),file);
+            addGameFile(std::string(Ant::Script::ManagedSchemaPackagePath), published->m_Schema);
             if (!options.m_DotnetRoot.empty())
             {
-                for (const auto& [path,sourceFile] : Ant::GameBuild::PrivateRuntimeFiles(options.m_DotnetRoot, published.m_RuntimeConfig))
+                for (const auto& [path,sourceFile] : Ant::GameBuild::PrivateRuntimeFiles(options.m_DotnetRoot, published->m_RuntimeConfig))
                     addGameFile(path,sourceFile);
             }
         }
         else if (!options.m_DotnetRoot.empty())
             throw std::runtime_error("--dotnet-root requires a managed project");
-        std::ranges::sort(cooked.m_Manifest.m_Files,{},&RuntimeFile::m_Path);
         StageRuntimeBinary(stage.Get(), options.m_Runtime, cooked.m_Manifest);
+        if (const auto shader = Ant::Render::BuildProjectShaderPack(projectRoot, cache.Directory() / "Shaders",
+                stage.Get() / "Shaders"); !shader)
+            throw std::runtime_error(shader.GetError());
+        const auto shaderRoot = stage.Get() / "Shaders";
+        if (fs::exists(ToNativeIoPath(shaderRoot / "project-shaders.json")))
+        {
+            for (const auto& file : fs::directory_iterator(ToNativeIoPath(shaderRoot)))
+            {
+                const auto path = "Shaders/" + file.path().filename().generic_string();
+                if (!IsProjectShaderPackageFile(path)) continue;
+                const auto bytes = ReadFile(file.path());
+                cooked.m_Manifest.m_Files.push_back({path, ComputeContentSha256(bytes), 1});
+            }
+        }
+        std::ranges::sort(cooked.m_Manifest.m_Files,{},&RuntimeFile::m_Path);
         const auto& manifest = cooked.m_Manifest;
         const std::string manifestText = WriteRuntimeManifest(manifest);
         const std::string manifestHash = ComputeContentSha256(manifestText);
@@ -590,9 +862,10 @@ namespace
 
         const TemporaryDirectory report(options.m_Report.parent_path(), "report");
         const auto reportFile = report.Get() / "Cook.json";
-        WriteFile(reportFile, Ant::Json::Write(Value::FromObject({
+        Value::Object provenance{
             { "Format", Value::FromString("AntCookProvenance") },
-            { "Version", Value::FromInt64(RuntimePackageVersion) },
+            { "Version", Value::FromInt64(2) },
+            { "RenderAssetMode", Value::FromString(options.m_bFullResident ? "full-resident" : "use-asset-tags") },
             { "DerivedBuilds", Value::FromUInt64(cache.Builds()) },
             { "CacheHits", Value::FromUInt64(cache.Hits()) },
             { "AssetFilesPublished", Value::FromUInt64(manifest.m_Assets.size()) },
@@ -600,8 +873,29 @@ namespace
             { "SourceProjectSha256", Value::FromString(ComputeContentSha256(ReadFile(source.m_Context.GetProjectFile()))) },
             { "ManifestSha256", Value::FromString(manifestHash) },
             { "StartupScene", Value::FromString(startupAsset.m_Path.ToString()) },
+            { "ToolSha256", Value::FromString(cache.ToolHash()) },
+            { "StageFiles", Ant::Cook::EncodeStageTree(Ant::Cook::ReadStageTree(stage.Get())) },
             { "Assets", Value::FromArray(std::move(cooked.m_Provenance)) },
-        })));
+        };
+        if (published)
+        {
+            Value::Object inputs;
+            for (const auto& [path, hash] : published->m_Inputs) inputs.emplace(path, Value::FromString(hash));
+            provenance.emplace("Managed", Value::FromObject({
+                {"CacheHit", Value::FromBool(published->m_bCacheHit)}, {"DerivationKey", Value::FromString(published->m_Key)},
+                {"CompilerVersion", Value::FromString(published->m_CompilerVersion)}, {"Inputs", Value::FromObject(std::move(inputs))},
+            }));
+        }
+        const auto shaderManifest = stage.Get() / "Shaders" / "project-shaders.json";
+        if (fs::is_regular_file(ToNativeIoPath(shaderManifest)))
+        {
+            const auto parsed = Ant::Json::Parse(ReadFile(shaderManifest), "project-shaders.json");
+            if (!parsed) throw std::runtime_error("invalid staged shader provenance");
+            provenance.emplace("ProjectShaders", parsed.GetValue());
+        }
+        if (!options.m_PreviousReport.empty())
+            provenance.emplace("Changes", ExplainCookChanges(options.m_PreviousReport, provenance));
+        WriteFile(reportFile, Ant::Json::Write(Value::FromObject(std::move(provenance))));
 #if defined(_WIN32)
         const Ant::Cook::CookReportRollback reportRollback(reportFile, options.m_Report);
 #endif
@@ -640,7 +934,8 @@ int main(int argc, char** argv)
 {
     try
     {
-        const auto result = Cook(ParseOptions(argc, argv));
+        const auto options = ParseOptions(argc, argv);
+        const auto result = options.m_PatchBase.empty() ? Cook(options) : ProcessPatch(options);
         std::cout << "AntCookResult " << Ant::Json::Write(result, false) << '\n';
         return 0;
     }

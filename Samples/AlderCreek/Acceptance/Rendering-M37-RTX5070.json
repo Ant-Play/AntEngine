@@ -1,0 +1,1707 @@
+{
+  "version": 1,
+  "scale": {
+    "stage": "0fb5fcecdc74d1099ae5f409288ebeb0364cb15e5e5e3f8a0c0175d33915d3b4",
+    "height": 1080,
+    "simulationHz": 60,
+    "hidden": true,
+    "warmup": 120,
+    "measurements": {
+      "street-0": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "5382c631628ba992c627a4823a005afce9f52e5a990272d6e9b7ae09db60d974",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 848.5479166666667,
+        "groups": 0.0,
+        "groupedSections": 0.0,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 906193.9479166666,
+        "occludedTriangles": 365804.5520833333,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.6972,
+            "meanMs": 2.8473302083333336,
+            "p50Ms": 2.9000000000000004,
+            "p95Ms": 3.6500000000000004,
+            "p99Ms": 4.1000000000000005,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 11.9153,
+            "meanMs": 6.884209375,
+            "p50Ms": 6.75,
+            "p95Ms": 10.4,
+            "p99Ms": 11.100000000000001,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 21.6702,
+            "meanMs": 13.81939624999999,
+            "p50Ms": 13.5,
+            "p95Ms": 18.75,
+            "p99Ms": 19.700000000000003,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 14.921728,
+            "meanMs": 10.22084873333333,
+            "p50Ms": 10.3,
+            "p95Ms": 14.200000000000001,
+            "p99Ms": 14.75,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 22.2229,
+            "meanMs": 14.358164999999987,
+            "p50Ms": 14.100000000000001,
+            "p95Ms": 19.35,
+            "p99Ms": 20.3,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05637006666666669,
+          "Camera.Meter": 0.008681266666666658,
+          "Camera.Scatter": 0.009758533333333328,
+          "DiffuseGI.PrepareShading": 0.011264200000000004,
+          "DiffuseGI.ReduceProbes": 0.011610933333333363,
+          "DiffuseGI.TraceProbes": 0.953953266666667,
+          "DiffuseGI.UploadMovingGeometry": 0.1935311333333335,
+          "DiffuseGI.UploadProbeSchedule": 0.003699199999999992,
+          "DirectionalShadowDepth": 1.0802704666666665,
+          "LocalShadow.CacheStationary": 0.16567138461538458,
+          "LocalShadow.RenderFaces": 0.6982633333333345,
+          "Optics.CaptureOpaque": 0.03026623728813559,
+          "ScreenOcclusion.CameraDepth": 0.5410002666666672,
+          "ScreenOcclusion.Radiance": 0.28588139999999995,
+          "SwapChainSceneBasePass": 4.778129066666669,
+          "SwapChainSceneBasePass.DaylightSky": 0.03194579999999999,
+          "SwapChainSceneBasePass.ThinGlass": 0.1866892100840336,
+          "SwapChainSceneBasePass.Tonemap": 0.022088333333333286,
+          "Temporal.ObjectMotion": 0.13681766666666656,
+          "Temporal.Resolve": 0.11126860000000008,
+          "VirtualGeometry.ReduceDepth": 0.009857266666666682,
+          "VirtualGeometry.Select": 0.09326073333333333,
+          "VirtualGeometry.TestCoverage": 0.011749266666666675,
+          "VirtualGeometry.UploadCandidates": 0.004087866666666667,
+          "VirtualGeometry.UploadGroupArguments": 0.0027840666666666667,
+          "VirtualPages.CopyFeedback": 0.0245332,
+          "VirtualPages.Upload": 0.4021444528301888,
+          "VirtualShadow.RenderPages": 0.5123192000000003,
+          "VirtualShadow.UploadPageTable": 0.0022732025052192096,
+          "VirtualTexture.ClearFeedback": 0.001527999999999999,
+          "VirtualTexture.ResolvePages": 0.007786014669926652
+        }
+      },
+      "street-1": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": true
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "188f6546bf35317bfe0971966e68f1b25cca5ff00e62d14906d6d98dfeb7f590",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 906693.9020833333,
+        "occludedTriangles": 366778.34791666665,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 5.0211,
+            "meanMs": 2.928311250000002,
+            "p50Ms": 2.95,
+            "p95Ms": 3.9000000000000004,
+            "p99Ms": 4.55,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 17.593700000000002,
+            "meanMs": 6.983175416666662,
+            "p50Ms": 6.800000000000001,
+            "p95Ms": 10.65,
+            "p99Ms": 11.5,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 124.7992,
+            "meanMs": 14.261641874999992,
+            "p50Ms": 13.700000000000001,
+            "p95Ms": 19.150000000000002,
+            "p99Ms": 20.55,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 154.00435199999998,
+            "meanMs": 10.901044733333347,
+            "p50Ms": 10.55,
+            "p95Ms": 15.05,
+            "p99Ms": 16.45,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 125.4813,
+            "meanMs": 14.815083749999998,
+            "p50Ms": 14.200000000000001,
+            "p95Ms": 19.700000000000003,
+            "p99Ms": 21.150000000000002,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.0551312,
+          "Camera.Meter": 0.008264000000000006,
+          "Camera.Scatter": 0.01206,
+          "DiffuseGI.PrepareShading": 0.011831133333333344,
+          "DiffuseGI.ReduceProbes": 0.011777200000000022,
+          "DiffuseGI.TraceProbes": 0.9608361999999995,
+          "DiffuseGI.UploadMovingGeometry": 0.20616246666666665,
+          "DiffuseGI.UploadProbeSchedule": 0.004528466666666669,
+          "DirectionalShadowDepth": 1.1311689999999996,
+          "LocalShadow.CacheStationary": 0.1656221538461538,
+          "LocalShadow.RenderFaces": 0.7491677999999989,
+          "Optics.CaptureOpaque": 0.031150915254237306,
+          "ScreenOcclusion.CameraDepth": 0.5729899333333337,
+          "ScreenOcclusion.Radiance": 0.2938450666666665,
+          "SwapChainSceneBasePass": 5.203597066666664,
+          "SwapChainSceneBasePass.DaylightSky": 0.031834,
+          "SwapChainSceneBasePass.ThinGlass": 0.18609949579831925,
+          "SwapChainSceneBasePass.Tonemap": 0.02439039999999999,
+          "Temporal.ObjectMotion": 0.13710993333333324,
+          "Temporal.Resolve": 0.11321600000000001,
+          "VirtualGeometry.ReduceDepth": 0.009863733333333352,
+          "VirtualGeometry.Select": 0.09654279999999997,
+          "VirtualGeometry.TestCoverage": 0.01221353333333335,
+          "VirtualGeometry.UploadCandidates": 0.004174733333333332,
+          "VirtualGeometry.UploadGroupArguments": 0.002817933333333334,
+          "VirtualPages.CopyFeedback": 0.019785199999999996,
+          "VirtualPages.Upload": 0.420525128205128,
+          "VirtualShadow.RenderPages": 0.5426802666666674,
+          "VirtualShadow.UploadPageTable": 0.0022107390396659734,
+          "VirtualTexture.ClearFeedback": 0.0015275333333333331,
+          "VirtualTexture.ResolvePages": 0.00789141747572815
+        }
+      },
+      "street-2": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": true
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "a1e41a20da1fc314e32fae40e2d59744c2833368211ea2dfb6f79319be523696",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 906225.09375,
+        "occludedTriangles": 366327.52291666664,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.6856,
+            "meanMs": 2.876546041666667,
+            "p50Ms": 2.9000000000000004,
+            "p95Ms": 3.85,
+            "p99Ms": 4.3500000000000005,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 12.050899999999999,
+            "meanMs": 6.826533750000007,
+            "p50Ms": 6.75,
+            "p95Ms": 10.3,
+            "p99Ms": 11.25,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 22.514699999999998,
+            "meanMs": 13.787604791666654,
+            "p50Ms": 13.5,
+            "p95Ms": 18.900000000000002,
+            "p99Ms": 19.950000000000003,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 15.199904,
+            "meanMs": 10.384356933333331,
+            "p50Ms": 10.450000000000001,
+            "p95Ms": 14.5,
+            "p99Ms": 14.850000000000001,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 23.1398,
+            "meanMs": 14.312836875000015,
+            "p50Ms": 14.0,
+            "p95Ms": 19.450000000000003,
+            "p99Ms": 20.5,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05660619999999995,
+          "Camera.Meter": 0.007835733333333343,
+          "Camera.Scatter": 0.013627866666666707,
+          "DiffuseGI.PrepareShading": 0.011338000000000016,
+          "DiffuseGI.ReduceProbes": 0.011718866666666695,
+          "DiffuseGI.TraceProbes": 0.9509760000000005,
+          "DiffuseGI.UploadMovingGeometry": 0.1992040666666665,
+          "DiffuseGI.UploadProbeSchedule": 0.0034370666666666645,
+          "DirectionalShadowDepth": 1.095125066666666,
+          "LocalShadow.CacheStationary": 0.16542276923076923,
+          "LocalShadow.RenderFaces": 0.7182901333333329,
+          "Optics.CaptureOpaque": 0.027690983050847467,
+          "ScreenOcclusion.CameraDepth": 0.5609203333333334,
+          "ScreenOcclusion.Radiance": 0.29205526666666665,
+          "SwapChainSceneBasePass": 4.825608000000003,
+          "SwapChainSceneBasePass.DaylightSky": 0.031772733333333324,
+          "SwapChainSceneBasePass.ThinGlass": 0.18458352941176476,
+          "SwapChainSceneBasePass.Tonemap": 0.02381193333333332,
+          "Temporal.ObjectMotion": 0.1382233333333334,
+          "Temporal.Resolve": 0.11328946666666663,
+          "VirtualGeometry.ReduceDepth": 0.009882066666666694,
+          "VirtualGeometry.Select": 0.09301306666666673,
+          "VirtualGeometry.TestCoverage": 0.012564266666666681,
+          "VirtualGeometry.UploadCandidates": 0.004146,
+          "VirtualGeometry.UploadGroupArguments": 0.0027656666666666676,
+          "VirtualPages.CopyFeedback": 0.02163933333333333,
+          "VirtualPages.Upload": 0.41189704672897237,
+          "VirtualShadow.RenderPages": 0.5326901999999996,
+          "VirtualShadow.UploadPageTable": 0.0017038162839248432,
+          "VirtualTexture.ClearFeedback": 0.0015397333333333322,
+          "VirtualTexture.ResolvePages": 0.007956399026763991
+        }
+      },
+      "street-3": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "f1d021215e0c4fb7f59dd4d799de843e7dbdc0ecf271cf072376ec2b8a39bd50",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 848.5479166666667,
+        "groups": 0.0,
+        "groupedSections": 0.0,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 906262.44375,
+        "occludedTriangles": 366517.8020833333,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.8437,
+            "meanMs": 2.9036179166666645,
+            "p50Ms": 2.95,
+            "p95Ms": 3.8000000000000003,
+            "p99Ms": 4.2,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 12.352799999999998,
+            "meanMs": 7.011238958333336,
+            "p50Ms": 6.9,
+            "p95Ms": 10.55,
+            "p99Ms": 11.4,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 21.2147,
+            "meanMs": 14.066825000000016,
+            "p50Ms": 13.8,
+            "p95Ms": 19.400000000000002,
+            "p99Ms": 20.35,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 15.50816,
+            "meanMs": 10.456466199999998,
+            "p50Ms": 10.5,
+            "p95Ms": 14.700000000000001,
+            "p99Ms": 15.3,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 21.8864,
+            "meanMs": 14.606310416666657,
+            "p50Ms": 14.3,
+            "p95Ms": 20.0,
+            "p99Ms": 20.950000000000003,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.059508599999999995,
+          "Camera.Meter": 0.00911833333333334,
+          "Camera.Scatter": 0.009726533333333325,
+          "DiffuseGI.PrepareShading": 0.01139546666666667,
+          "DiffuseGI.ReduceProbes": 0.011764866666666695,
+          "DiffuseGI.TraceProbes": 0.9505927333333326,
+          "DiffuseGI.UploadMovingGeometry": 0.20072113333333327,
+          "DiffuseGI.UploadProbeSchedule": 0.003593333333333329,
+          "DirectionalShadowDepth": 1.1064119333333329,
+          "LocalShadow.CacheStationary": 0.20428061538461537,
+          "LocalShadow.RenderFaces": 0.7096894666666675,
+          "Optics.CaptureOpaque": 0.029772881355932222,
+          "ScreenOcclusion.CameraDepth": 0.5441702000000003,
+          "ScreenOcclusion.Radiance": 0.2897393999999999,
+          "SwapChainSceneBasePass": 4.894913866666669,
+          "SwapChainSceneBasePass.DaylightSky": 0.03168806666666665,
+          "SwapChainSceneBasePass.ThinGlass": 0.18885747899159666,
+          "SwapChainSceneBasePass.Tonemap": 0.023944866666666655,
+          "Temporal.ObjectMotion": 0.1375079333333332,
+          "Temporal.Resolve": 0.1125540666666666,
+          "VirtualGeometry.ReduceDepth": 0.009824466666666672,
+          "VirtualGeometry.Select": 0.09220219999999998,
+          "VirtualGeometry.TestCoverage": 0.011169066666666663,
+          "VirtualGeometry.UploadCandidates": 0.004218666666666668,
+          "VirtualGeometry.UploadGroupArguments": 0.002783666666666669,
+          "VirtualPages.CopyFeedback": 0.024391866666666682,
+          "VirtualPages.Upload": 0.40756557575757596,
+          "VirtualShadow.RenderPages": 0.5292746,
+          "VirtualShadow.UploadPageTable": 0.002878530271398747,
+          "VirtualTexture.ClearFeedback": 0.0015355333333333318,
+          "VirtualTexture.ResolvePages": 0.007985200968523008
+        }
+      },
+      "direct-0": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": false,
+          "VirtualGeometry": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "4bb67ea6179a507c6fd8c7fc9d9c7ce4b731da4d19ebb442c9d84388f66f8271",
+        "readback": false,
+        "visible": 182.41666666666666,
+        "draws": 774.1354166666666,
+        "groups": 0.0,
+        "groupedSections": 0.0,
+        "nativeTriangles": 21378365.375,
+        "vgTriangles": 0.0,
+        "occludedTriangles": 0.0,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 3.8842,
+            "meanMs": 2.294079166666667,
+            "p50Ms": 2.3000000000000003,
+            "p95Ms": 3.1500000000000004,
+            "p99Ms": 3.6,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 13.8024,
+            "meanMs": 7.441494583333339,
+            "p50Ms": 7.25,
+            "p95Ms": 11.65,
+            "p99Ms": 12.450000000000001,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 34.7842,
+            "meanMs": 20.619908124999995,
+            "p50Ms": 21.05,
+            "p95Ms": 31.05,
+            "p99Ms": 33.4,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 34.560511999999996,
+            "meanMs": 20.856698466666685,
+            "p50Ms": 21.400000000000002,
+            "p95Ms": 31.450000000000003,
+            "p99Ms": 33.35,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 35.4047,
+            "meanMs": 21.166539791666665,
+            "p50Ms": 21.6,
+            "p95Ms": 31.650000000000002,
+            "p99Ms": 34.1,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05999166666666663,
+          "Camera.Meter": 0.007492400000000006,
+          "Camera.Scatter": 0.009705466666666671,
+          "DiffuseGI.PrepareShading": 0.012794399999999996,
+          "DiffuseGI.ReduceProbes": 0.014037466666666654,
+          "DiffuseGI.TraceProbes": 0.9393692000000008,
+          "DiffuseGI.UploadMovingGeometry": 0.18323733333333334,
+          "DiffuseGI.UploadProbeSchedule": 0.003385133333333334,
+          "DirectionalShadowDepth": 8.239877866666658,
+          "LocalShadow.CacheStationary": 0.1938166153846154,
+          "LocalShadow.RenderFaces": 0.7403420000000005,
+          "Optics.CaptureOpaque": 0.03277077966101699,
+          "ScreenOcclusion.CameraDepth": 2.202683600000001,
+          "ScreenOcclusion.Radiance": 0.2576434666666664,
+          "SwapChainSceneBasePass": 6.648339199999997,
+          "SwapChainSceneBasePass.DaylightSky": 0.053488999999999995,
+          "SwapChainSceneBasePass.ThinGlass": 0.18143831932773116,
+          "SwapChainSceneBasePass.Tonemap": 0.02226679999999999,
+          "Temporal.ObjectMotion": 0.1584910666666667,
+          "Temporal.Resolve": 0.10222479999999998,
+          "VirtualPages.CopyFeedback": 0.013814533333333325,
+          "VirtualPages.Upload": 0.15791642790697677,
+          "VirtualShadow.RenderPages": 0.7576387333333334,
+          "VirtualShadow.UploadPageTable": 0.0022136784968684754,
+          "VirtualTexture.ClearFeedback": 0.002794333333333333,
+          "VirtualTexture.ResolvePages": 0.009345413953488379
+        }
+      },
+      "direct-1": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": true,
+          "VirtualGeometry": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "b465ebb24ede0f1aa80344bc993f7d1096c1d54c982e2a917354075aa7318757",
+        "readback": false,
+        "visible": 182.41666666666666,
+        "draws": 729.7270833333333,
+        "groups": 8.235416666666667,
+        "groupedSections": 52.64375,
+        "nativeTriangles": 21378365.375,
+        "vgTriangles": 0.0,
+        "occludedTriangles": 0.0,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.1027,
+            "meanMs": 2.3723547916666656,
+            "p50Ms": 2.35,
+            "p95Ms": 3.25,
+            "p99Ms": 3.6,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 12.8029,
+            "meanMs": 7.510973750000008,
+            "p50Ms": 7.25,
+            "p95Ms": 11.850000000000001,
+            "p99Ms": 12.350000000000001,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 34.3114,
+            "meanMs": 20.58780479166667,
+            "p50Ms": 21.05,
+            "p95Ms": 31.150000000000002,
+            "p99Ms": 33.15,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 33.644096,
+            "meanMs": 20.80889906666664,
+            "p50Ms": 21.5,
+            "p95Ms": 31.55,
+            "p99Ms": 33.2,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 35.0633,
+            "meanMs": 21.15137250000003,
+            "p50Ms": 21.55,
+            "p95Ms": 31.75,
+            "p99Ms": 33.85,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.059858399999999964,
+          "Camera.Meter": 0.010737999999999987,
+          "Camera.Scatter": 0.011869400000000004,
+          "DiffuseGI.PrepareShading": 0.012987399999999993,
+          "DiffuseGI.ReduceProbes": 0.01068459999999999,
+          "DiffuseGI.TraceProbes": 0.9502713333333327,
+          "DiffuseGI.UploadMovingGeometry": 0.18502786666666673,
+          "DiffuseGI.UploadProbeSchedule": 0.004380533333333336,
+          "DirectionalShadowDepth": 8.224625599999992,
+          "LocalShadow.CacheStationary": 0.1843076923076923,
+          "LocalShadow.RenderFaces": 0.7297842666666667,
+          "Optics.CaptureOpaque": 0.03018901694915254,
+          "ScreenOcclusion.CameraDepth": 2.1911594666666643,
+          "ScreenOcclusion.Radiance": 0.24982533333333337,
+          "SwapChainSceneBasePass": 6.638546866666668,
+          "SwapChainSceneBasePass.DaylightSky": 0.05064239999999997,
+          "SwapChainSceneBasePass.ThinGlass": 0.1744049747899162,
+          "SwapChainSceneBasePass.Tonemap": 0.02337653333333334,
+          "Temporal.ObjectMotion": 0.15740186666666672,
+          "Temporal.Resolve": 0.10466666666666666,
+          "VirtualPages.CopyFeedback": 0.017717133333333336,
+          "VirtualPages.Upload": 0.15892212093023267,
+          "VirtualShadow.RenderPages": 0.7432454000000001,
+          "VirtualShadow.UploadPageTable": 0.0035522672233820438,
+          "VirtualTexture.ClearFeedback": 0.003460200000000001,
+          "VirtualTexture.ResolvePages": 0.012173023255813948
+        }
+      },
+      "direct-2": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": true,
+          "VirtualGeometry": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "d84af89028cfa048e87538ac06c095c1065e40d77e998957809b14abf81ecd76",
+        "readback": false,
+        "visible": 182.41666666666666,
+        "draws": 729.7270833333333,
+        "groups": 8.235416666666667,
+        "groupedSections": 52.64375,
+        "nativeTriangles": 21378365.375,
+        "vgTriangles": 0.0,
+        "occludedTriangles": 0.0,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.7779,
+            "meanMs": 2.372219583333333,
+            "p50Ms": 2.4000000000000004,
+            "p95Ms": 3.1500000000000004,
+            "p99Ms": 3.6500000000000004,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 12.9268,
+            "meanMs": 7.412278333333329,
+            "p50Ms": 7.300000000000001,
+            "p95Ms": 11.4,
+            "p99Ms": 12.200000000000001,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 36.161,
+            "meanMs": 20.628025208333334,
+            "p50Ms": 21.200000000000003,
+            "p95Ms": 31.150000000000002,
+            "p99Ms": 33.2,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 33.350272,
+            "meanMs": 20.84456339999998,
+            "p50Ms": 21.35,
+            "p95Ms": 31.75,
+            "p99Ms": 33.15,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 36.7923,
+            "meanMs": 21.17416437500001,
+            "p50Ms": 21.8,
+            "p95Ms": 31.85,
+            "p99Ms": 33.85,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05527066666666663,
+          "Camera.Meter": 0.012557333333333308,
+          "Camera.Scatter": 0.010789666666666661,
+          "DiffuseGI.PrepareShading": 0.014008799999999983,
+          "DiffuseGI.ReduceProbes": 0.01090199999999998,
+          "DiffuseGI.TraceProbes": 0.9473273333333331,
+          "DiffuseGI.UploadMovingGeometry": 0.18236026666666658,
+          "DiffuseGI.UploadProbeSchedule": 0.0037020666666666684,
+          "DirectionalShadowDepth": 8.285812133333328,
+          "LocalShadow.CacheStationary": 0.21590399999999998,
+          "LocalShadow.RenderFaces": 0.7360505999999994,
+          "Optics.CaptureOpaque": 0.031400203389830496,
+          "ScreenOcclusion.CameraDepth": 2.2039245333333324,
+          "ScreenOcclusion.Radiance": 0.25356300000000004,
+          "SwapChainSceneBasePass": 6.585475733333329,
+          "SwapChainSceneBasePass.DaylightSky": 0.05069726666666665,
+          "SwapChainSceneBasePass.ThinGlass": 0.1740899495798318,
+          "SwapChainSceneBasePass.Tonemap": 0.02294406666666667,
+          "Temporal.ObjectMotion": 0.15706613333333339,
+          "Temporal.Resolve": 0.10704066666666669,
+          "VirtualPages.CopyFeedback": 0.024061266666666706,
+          "VirtualPages.Upload": 0.16398826914153125,
+          "VirtualShadow.RenderPages": 0.7549375333333334,
+          "VirtualShadow.UploadPageTable": 0.0017744300626304815,
+          "VirtualTexture.ClearFeedback": 0.004008733333333333,
+          "VirtualTexture.ResolvePages": 0.010819192575406035
+        }
+      },
+      "direct-3": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {
+          "MeshInstancing": false,
+          "VirtualGeometry": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "d9efab17c37e39fea369763e739c90719505e198dc854bcfabdcc3f69d665d7d",
+        "readback": false,
+        "visible": 182.41666666666666,
+        "draws": 774.1354166666666,
+        "groups": 0.0,
+        "groupedSections": 0.0,
+        "nativeTriangles": 21378365.375,
+        "vgTriangles": 0.0,
+        "occludedTriangles": 0.0,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 3.9661,
+            "meanMs": 2.2884999999999995,
+            "p50Ms": 2.3000000000000003,
+            "p95Ms": 2.95,
+            "p99Ms": 3.35,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 12.5885,
+            "meanMs": 7.469204375000002,
+            "p50Ms": 7.3500000000000005,
+            "p95Ms": 11.65,
+            "p99Ms": 12.25,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 33.7486,
+            "meanMs": 20.545144583333318,
+            "p50Ms": 21.150000000000002,
+            "p95Ms": 30.700000000000003,
+            "p99Ms": 32.95,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 33.648768,
+            "meanMs": 20.747003600000017,
+            "p50Ms": 21.200000000000003,
+            "p95Ms": 31.55,
+            "p99Ms": 33.2,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 34.4407,
+            "meanMs": 21.083083750000007,
+            "p50Ms": 21.700000000000003,
+            "p95Ms": 31.25,
+            "p99Ms": 33.5,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.054250733333333336,
+          "Camera.Meter": 0.008129133333333332,
+          "Camera.Scatter": 0.009830466666666668,
+          "DiffuseGI.PrepareShading": 0.012695333333333317,
+          "DiffuseGI.ReduceProbes": 0.010687399999999984,
+          "DiffuseGI.TraceProbes": 0.9376252000000005,
+          "DiffuseGI.UploadMovingGeometry": 0.18155840000000012,
+          "DiffuseGI.UploadProbeSchedule": 0.003130066666666665,
+          "DirectionalShadowDepth": 8.224025333333337,
+          "LocalShadow.CacheStationary": 0.18396553846153846,
+          "LocalShadow.RenderFaces": 0.7175067333333333,
+          "Optics.CaptureOpaque": 0.03001559322033898,
+          "ScreenOcclusion.CameraDepth": 2.1860718000000006,
+          "ScreenOcclusion.Radiance": 0.2588429333333335,
+          "SwapChainSceneBasePass": 6.6295859333333365,
+          "SwapChainSceneBasePass.DaylightSky": 0.05414213333333339,
+          "SwapChainSceneBasePass.ThinGlass": 0.17255099159663873,
+          "SwapChainSceneBasePass.Tonemap": 0.021449600000000006,
+          "Temporal.ObjectMotion": 0.15485706666666665,
+          "Temporal.Resolve": 0.10590666666666673,
+          "VirtualPages.CopyFeedback": 0.01705593333333334,
+          "VirtualPages.Upload": 0.16300569302325574,
+          "VirtualShadow.RenderPages": 0.7432927333333338,
+          "VirtualShadow.UploadPageTable": 0.0017700876826722367,
+          "VirtualTexture.ClearFeedback": 0.0034189999999999993,
+          "VirtualTexture.ResolvePages": 0.012356465116279065
+        }
+      }
+    },
+    "comparisons": {
+      "street": {
+        "off": {
+          "draws": 848.5479166666667,
+          "triangles": 2793451.3270833334,
+          "grouped": 0.0,
+          "drawPacket": 2.875474062499999,
+          "commandRecording": 6.947724166666668,
+          "cpuCriticalToSubmit": 13.943110625000003,
+          "gpuFrame": 10.338657466666664,
+          "presentInterval": 14.482237708333322
+        },
+        "on": {
+          "draws": 840.8458333333333,
+          "triangles": 2793451.3270833334,
+          "grouped": 12.25,
+          "drawPacket": 2.9024286458333344,
+          "commandRecording": 6.904854583333335,
+          "cpuCriticalToSubmit": 14.024623333333324,
+          "gpuFrame": 10.64270083333334,
+          "presentInterval": 14.563960312500006
+        }
+      },
+      "direct": {
+        "off": {
+          "draws": 774.1354166666666,
+          "triangles": 21378365.375,
+          "grouped": 0.0,
+          "drawPacket": 2.2912895833333335,
+          "commandRecording": 7.455349479166671,
+          "cpuCriticalToSubmit": 20.582526354166657,
+          "gpuFrame": 20.80185103333335,
+          "presentInterval": 21.124811770833336
+        },
+        "on": {
+          "draws": 729.7270833333333,
+          "triangles": 21378365.375,
+          "grouped": 52.64375,
+          "drawPacket": 2.3722871874999996,
+          "commandRecording": 7.461626041666668,
+          "cpuCriticalToSubmit": 20.607915000000002,
+          "gpuFrame": 20.826731233333312,
+          "presentInterval": 21.16276843750002
+        }
+      }
+    }
+  },
+  "quality": {
+    "stage": "0fb5fcecdc74d1099ae5f409288ebeb0364cb15e5e5e3f8a0c0175d33915d3b4",
+    "height": 1080,
+    "simulationHz": 60,
+    "hidden": true,
+    "warmup": 120,
+    "measurements": {
+      "standard": {
+        "frames": 384,
+        "route": "47351f209b4910fd02cd2230d9e65d1440dd240260138b81f23d6062cba092ce",
+        "options": {},
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "3d4d755f5ce120046a964276e23955283a0d0b196126d2579558e2011be6fb80",
+        "readback": true,
+        "visible": 302.7878787878788,
+        "draws": 1360.7348484848485,
+        "groups": 7.696969696969697,
+        "groupedSections": 19.939393939393938,
+        "nativeTriangles": 3827724.375,
+        "vgTriangles": 1392140.3181818181,
+        "occludedTriangles": 1213532.3257575757,
+        "lightCount": 83.3030303030303,
+        "shadowFaces": 54.85606060606061,
+        "reusedFaces": 292.2083333333333,
+        "cost": {}
+      },
+      "separate": {
+        "frames": 384,
+        "route": "47351f209b4910fd02cd2230d9e65d1440dd240260138b81f23d6062cba092ce",
+        "options": {
+          "MeshInstancing": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "973d5b0d2507a1978d2362b3282aefd75a5baf8d591618a1c5b5d391fbf1964c",
+        "readback": true,
+        "visible": 302.7878787878788,
+        "draws": 1372.9772727272727,
+        "groups": 0.0,
+        "groupedSections": 0.0,
+        "nativeTriangles": 3827724.375,
+        "vgTriangles": 1392138.6590909092,
+        "occludedTriangles": 1213526.9696969697,
+        "lightCount": 83.3030303030303,
+        "shadowFaces": 54.85606060606061,
+        "reusedFaces": 292.2083333333333,
+        "cost": {}
+      },
+      "unoccluded": {
+        "frames": 384,
+        "route": "47351f209b4910fd02cd2230d9e65d1440dd240260138b81f23d6062cba092ce",
+        "options": {
+          "GeometryOcclusion": false
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "db1777934afa2ecf83b3f0690c6baf494fd60013e6f646dc4f7130cd765d019e",
+        "readback": true,
+        "visible": 302.7878787878788,
+        "draws": 1360.7348484848485,
+        "groups": 7.696969696969697,
+        "groupedSections": 19.939393939393938,
+        "nativeTriangles": 3827724.375,
+        "vgTriangles": 2727127.159090909,
+        "occludedTriangles": 0.0,
+        "lightCount": 83.3030303030303,
+        "shadowFaces": 54.85606060606061,
+        "reusedFaces": 292.2083333333333,
+        "cost": {}
+      },
+      "detail": {
+        "frames": 384,
+        "route": "47351f209b4910fd02cd2230d9e65d1440dd240260138b81f23d6062cba092ce",
+        "options": {
+          "GeometryPixelError": 0.7
+        },
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "14dd3a747b8be51c80743f33fad98c7a6cd4c53068f9be8b72c663b45aa8a3cc",
+        "readback": true,
+        "visible": 302.7878787878788,
+        "draws": 1376.6439393939395,
+        "groups": 7.696969696969697,
+        "groupedSections": 19.939393939393938,
+        "nativeTriangles": 3827724.375,
+        "vgTriangles": 2017190.5909090908,
+        "occludedTriangles": 1595129.128787879,
+        "lightCount": 83.3030303030303,
+        "shadowFaces": 54.85606060606061,
+        "reusedFaces": 292.2083333333333,
+        "cost": {}
+      },
+      "unbinned": {
+        "frames": 384,
+        "route": "47351f209b4910fd02cd2230d9e65d1440dd240260138b81f23d6062cba092ce",
+        "options": {},
+        "lightGrid": false,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "c70a59643081a9504d0adba30eccf275f3b098b6eb3b61ef4689bb70fd42ebcb",
+        "readback": true,
+        "visible": 302.7878787878788,
+        "draws": 1360.7348484848485,
+        "groups": 7.696969696969697,
+        "groupedSections": 19.939393939393938,
+        "nativeTriangles": 3827724.375,
+        "vgTriangles": 1391936.7727272727,
+        "occludedTriangles": 1213520.446969697,
+        "lightCount": 83.3030303030303,
+        "shadowFaces": 54.85606060606061,
+        "reusedFaces": 292.2083333333333,
+        "cost": {}
+      }
+    },
+    "comparisons": {
+      "separate": {
+        "receiving": {
+          "mean": 0.006272183641975309,
+          "max": 29,
+          "above8": 8,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "arrival": {
+          "mean": 0.004150913065843621,
+          "max": 11,
+          "above8": 1,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "cinema": {
+          "mean": 0.010051440329218108,
+          "max": 10,
+          "above8": 4,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "inside": {
+          "mean": 0.002064846965020576,
+          "max": 3,
+          "above8": 0,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "parked": {
+          "mean": 0.011216403034979424,
+          "max": 53,
+          "above8": 64,
+          "above32": 3,
+          "pixels": 2073600
+        },
+        "blades": {
+          "mean": 0.0015051118827160493,
+          "max": 2,
+          "above8": 0,
+          "above32": 0,
+          "pixels": 2073600
+        }
+      },
+      "unoccluded": {
+        "receiving": {
+          "mean": 0.00462207433127572,
+          "max": 19,
+          "above8": 5,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "arrival": {
+          "mean": 0.005159304269547325,
+          "max": 34,
+          "above8": 12,
+          "above32": 1,
+          "pixels": 2073600
+        },
+        "cinema": {
+          "mean": 0.0057425090020576134,
+          "max": 9,
+          "above8": 1,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "inside": {
+          "mean": 0.004555684156378601,
+          "max": 21,
+          "above8": 25,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "parked": {
+          "mean": 0.061512827932098765,
+          "max": 66,
+          "above8": 1642,
+          "above32": 19,
+          "pixels": 2073600
+        },
+        "blades": {
+          "mean": 0.003173064557613169,
+          "max": 12,
+          "above8": 4,
+          "above32": 0,
+          "pixels": 2073600
+        }
+      },
+      "detail": {
+        "receiving": {
+          "mean": 0.007522826646090535,
+          "max": 26,
+          "above8": 14,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "arrival": {
+          "mean": 0.2326954732510288,
+          "max": 78,
+          "above8": 2021,
+          "above32": 79,
+          "pixels": 2073600
+        },
+        "cinema": {
+          "mean": 0.12629034850823045,
+          "max": 105,
+          "above8": 3607,
+          "above32": 251,
+          "pixels": 2073600
+        },
+        "inside": {
+          "mean": 0.054996945730452676,
+          "max": 79,
+          "above8": 1423,
+          "above32": 16,
+          "pixels": 2073600
+        },
+        "parked": {
+          "mean": 0.43388985339506175,
+          "max": 143,
+          "above8": 10807,
+          "above32": 151,
+          "pixels": 2073600
+        },
+        "blades": {
+          "mean": 0.08771846064814814,
+          "max": 108,
+          "above8": 1200,
+          "above32": 96,
+          "pixels": 2073600
+        }
+      },
+      "unbinned": {
+        "receiving": {
+          "mean": 0.008478170010288066,
+          "max": 26,
+          "above8": 13,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "arrival": {
+          "mean": 0.003375932355967078,
+          "max": 5,
+          "above8": 0,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "cinema": {
+          "mean": 0.0031143904320987655,
+          "max": 10,
+          "above8": 3,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "inside": {
+          "mean": 0.0012800604423868313,
+          "max": 2,
+          "above8": 0,
+          "above32": 0,
+          "pixels": 2073600
+        },
+        "parked": {
+          "mean": 0.00877025462962963,
+          "max": 53,
+          "above8": 22,
+          "above32": 2,
+          "pixels": 2073600
+        },
+        "blades": {
+          "mean": 0.0030388374485596707,
+          "max": 4,
+          "above8": 0,
+          "above32": 0,
+          "pixels": 2073600
+        }
+      }
+    }
+  },
+  "lighting": {
+    "stage": "42ba11964415c16f02388c0ec95ffed5dfe4a7215b0c4e0140300f7e43943a90",
+    "height": 1080,
+    "simulationHz": 60,
+    "hidden": true,
+    "warmup": 120,
+    "measurements": {
+      "lights-0": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {},
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "05888cf0ab5d56a94741dbc4e0d463518dbc89720245b7f889587b6c35685df0",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 905515.59375,
+        "occludedTriangles": 364026.45625,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.2652,
+            "meanMs": 2.7984600000000035,
+            "p50Ms": 2.85,
+            "p95Ms": 3.5500000000000003,
+            "p99Ms": 3.95,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 11.8155,
+            "meanMs": 6.701842291666669,
+            "p50Ms": 6.6000000000000005,
+            "p95Ms": 10.05,
+            "p99Ms": 10.850000000000001,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 21.0735,
+            "meanMs": 13.505677916666658,
+            "p50Ms": 13.15,
+            "p95Ms": 18.35,
+            "p99Ms": 19.5,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 14.890784,
+            "meanMs": 10.074584400000003,
+            "p50Ms": 10.200000000000001,
+            "p95Ms": 14.0,
+            "p99Ms": 14.55,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 21.6852,
+            "meanMs": 14.025333749999998,
+            "p50Ms": 13.65,
+            "p95Ms": 18.900000000000002,
+            "p99Ms": 20.400000000000002,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.056065133333333295,
+          "Camera.Meter": 0.007431866666666662,
+          "Camera.Scatter": 0.009775933333333332,
+          "DiffuseGI.PrepareShading": 0.011229333333333332,
+          "DiffuseGI.ReduceProbes": 0.01159173333333337,
+          "DiffuseGI.TraceProbes": 0.9539063999999997,
+          "DiffuseGI.UploadMovingGeometry": 0.18870186666666663,
+          "DiffuseGI.UploadProbeSchedule": 0.0037234666666666554,
+          "DirectionalShadowDepth": 1.0700884000000004,
+          "LocalShadow.CacheStationary": 0.1649698461538461,
+          "LocalShadow.RenderFaces": 0.6892160666666669,
+          "Optics.CaptureOpaque": 0.027512338983050853,
+          "ScreenOcclusion.CameraDepth": 0.5358480666666665,
+          "ScreenOcclusion.Radiance": 0.2781364666666665,
+          "SwapChainSceneBasePass": 4.71206626666667,
+          "SwapChainSceneBasePass.DaylightSky": 0.031792666666666664,
+          "SwapChainSceneBasePass.ThinGlass": 0.1851685378151261,
+          "SwapChainSceneBasePass.Tonemap": 0.023579199999999977,
+          "Temporal.ObjectMotion": 0.13283213333333344,
+          "Temporal.Resolve": 0.10856139999999995,
+          "VirtualGeometry.ReduceDepth": 0.009843866666666694,
+          "VirtualGeometry.Select": 0.09250660000000009,
+          "VirtualGeometry.TestCoverage": 0.011595866666666666,
+          "VirtualGeometry.UploadCandidates": 0.0041363333333333295,
+          "VirtualGeometry.UploadGroupArguments": 0.0027563333333333346,
+          "VirtualPages.CopyFeedback": 0.01648599999999998,
+          "VirtualPages.Upload": 0.395049690140845,
+          "VirtualShadow.RenderPages": 0.5057235333333333,
+          "VirtualShadow.UploadPageTable": 0.0019371691022964518,
+          "VirtualTexture.ClearFeedback": 0.0015314666666666659,
+          "VirtualTexture.ResolvePages": 0.007783980440097797
+        }
+      },
+      "lights-1": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {},
+        "lightGrid": false,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "aa49d51c3305685e5924891d8b6278c4125e29ecd0b088494a0e3f0a42eeff18",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 905700.6895833333,
+        "occludedTriangles": 364645.19583333336,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.6049,
+            "meanMs": 2.7963616666666695,
+            "p50Ms": 2.85,
+            "p95Ms": 3.6500000000000004,
+            "p99Ms": 4.1000000000000005,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 11.7895,
+            "meanMs": 6.788964583333335,
+            "p50Ms": 6.95,
+            "p95Ms": 10.200000000000001,
+            "p99Ms": 10.9,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 21.5149,
+            "meanMs": 13.583758958333338,
+            "p50Ms": 13.700000000000001,
+            "p95Ms": 18.5,
+            "p99Ms": 19.650000000000002,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 18.523584,
+            "meanMs": 12.606644133333331,
+            "p50Ms": 13.0,
+            "p95Ms": 17.2,
+            "p99Ms": 17.650000000000002,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 22.0194,
+            "meanMs": 14.115015208333327,
+            "p50Ms": 14.15,
+            "p95Ms": 19.1,
+            "p99Ms": 20.3,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05534693333333332,
+          "Camera.Meter": 0.008025666666666658,
+          "Camera.Scatter": 0.009356066666666654,
+          "DiffuseGI.PrepareShading": 0.011180533333333338,
+          "DiffuseGI.ReduceProbes": 0.011608733333333371,
+          "DiffuseGI.TraceProbes": 0.9543748666666673,
+          "DiffuseGI.UploadMovingGeometry": 0.1839502666666665,
+          "DiffuseGI.UploadProbeSchedule": 0.003800466666666668,
+          "DirectionalShadowDepth": 1.0601104666666674,
+          "LocalShadow.CacheStationary": 0.17984492307692304,
+          "LocalShadow.RenderFaces": 0.6847874666666669,
+          "Optics.CaptureOpaque": 0.027808271186440692,
+          "ScreenOcclusion.CameraDepth": 0.5301855333333333,
+          "ScreenOcclusion.Radiance": 0.28104413333333317,
+          "SwapChainSceneBasePass": 7.141902133333329,
+          "SwapChainSceneBasePass.DaylightSky": 0.03240306666666666,
+          "SwapChainSceneBasePass.ThinGlass": 0.3108315294117647,
+          "SwapChainSceneBasePass.Tonemap": 0.022282733333333308,
+          "Temporal.ObjectMotion": 0.13317126666666676,
+          "Temporal.Resolve": 0.10941933333333337,
+          "VirtualGeometry.ReduceDepth": 0.010351666666666688,
+          "VirtualGeometry.Select": 0.09376106666666668,
+          "VirtualGeometry.TestCoverage": 0.011549533333333334,
+          "VirtualGeometry.UploadCandidates": 0.004426399999999999,
+          "VirtualGeometry.UploadGroupArguments": 0.0027405999999999997,
+          "VirtualPages.CopyFeedback": 0.020825199999999988,
+          "VirtualPages.Upload": 0.39726170352941187,
+          "VirtualShadow.RenderPages": 0.5030395999999999,
+          "VirtualShadow.UploadPageTable": 0.0016918580375782895,
+          "VirtualTexture.ClearFeedback": 0.0015907999999999996,
+          "VirtualTexture.ResolvePages": 0.008019529411764712
+        }
+      },
+      "lights-2": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {},
+        "lightGrid": false,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "2c23486b7c51fb231ddb2a9c67b1da610a7a57ccee862e565d3b5ff9d393f7ea",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 905985.2375,
+        "occludedTriangles": 364946.01666666666,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.4702,
+            "meanMs": 2.7997377083333306,
+            "p50Ms": 2.85,
+            "p95Ms": 3.6500000000000004,
+            "p99Ms": 4.2,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 11.232,
+            "meanMs": 6.782122708333332,
+            "p50Ms": 6.8500000000000005,
+            "p95Ms": 10.15,
+            "p99Ms": 11.0,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 20.5855,
+            "meanMs": 13.601516458333332,
+            "p50Ms": 13.65,
+            "p95Ms": 18.7,
+            "p99Ms": 19.900000000000002,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 18.352864,
+            "meanMs": 12.584792133333341,
+            "p50Ms": 12.950000000000001,
+            "p95Ms": 17.25,
+            "p99Ms": 17.6,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 21.2164,
+            "meanMs": 14.125319999999984,
+            "p50Ms": 14.15,
+            "p95Ms": 19.25,
+            "p99Ms": 20.5,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.055317400000000023,
+          "Camera.Meter": 0.00853153333333333,
+          "Camera.Scatter": 0.011380266666666649,
+          "DiffuseGI.PrepareShading": 0.011233799999999999,
+          "DiffuseGI.ReduceProbes": 0.011588133333333368,
+          "DiffuseGI.TraceProbes": 0.9526484666666657,
+          "DiffuseGI.UploadMovingGeometry": 0.18534346666666665,
+          "DiffuseGI.UploadProbeSchedule": 0.003761799999999998,
+          "DirectionalShadowDepth": 1.060359933333334,
+          "LocalShadow.CacheStationary": 0.16468676923076928,
+          "LocalShadow.RenderFaces": 0.6919355333333332,
+          "Optics.CaptureOpaque": 0.028679864406779654,
+          "ScreenOcclusion.CameraDepth": 0.5343347333333336,
+          "ScreenOcclusion.Radiance": 0.2815995999999999,
+          "SwapChainSceneBasePass": 7.111176199999998,
+          "SwapChainSceneBasePass.DaylightSky": 0.03204893333333335,
+          "SwapChainSceneBasePass.ThinGlass": 0.30948000000000037,
+          "SwapChainSceneBasePass.Tonemap": 0.022160399999999976,
+          "Temporal.ObjectMotion": 0.13159226666666657,
+          "Temporal.Resolve": 0.10800720000000001,
+          "VirtualGeometry.ReduceDepth": 0.009876200000000033,
+          "VirtualGeometry.Select": 0.09266499999999993,
+          "VirtualGeometry.TestCoverage": 0.011065733333333338,
+          "VirtualGeometry.UploadCandidates": 0.004161333333333332,
+          "VirtualGeometry.UploadGroupArguments": 0.0027560666666666678,
+          "VirtualPages.CopyFeedback": 0.022702066666666656,
+          "VirtualPages.Upload": 0.3959504834123227,
+          "VirtualShadow.RenderPages": 0.5053169333333332,
+          "VirtualShadow.UploadPageTable": 0.001997093945720254,
+          "VirtualTexture.ClearFeedback": 0.0015335333333333324,
+          "VirtualTexture.ResolvePages": 0.007899282555282562
+        }
+      },
+      "lights-3": {
+        "frames": 600,
+        "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+        "options": {},
+        "lightGrid": true,
+        "adapter": "NVIDIA GeForce RTX 5070",
+        "driver": "32.0.15.8129",
+        "timings": "5fe5974e4a2f85b3bd2be8888a0e81eb3d8649e868cd74d02c5dc47181a169aa",
+        "readback": false,
+        "visible": 182.42083333333332,
+        "draws": 840.8458333333333,
+        "groups": 4.547916666666667,
+        "groupedSections": 12.25,
+        "nativeTriangles": 2793451.3270833334,
+        "vgTriangles": 906288.2729166667,
+        "occludedTriangles": 365937.41458333336,
+        "lightCount": 85.0,
+        "shadowFaces": 37.010416666666664,
+        "reusedFaces": 195.16666666666666,
+        "cost": {
+          "drawPacket": {
+            "maxMs": 4.521,
+            "meanMs": 2.8396662499999987,
+            "p50Ms": 2.9000000000000004,
+            "p95Ms": 3.6,
+            "p99Ms": 4.1000000000000005,
+            "samples": 480
+          },
+          "commandRecording": {
+            "maxMs": 11.4086,
+            "meanMs": 6.791405833333338,
+            "p50Ms": 6.6000000000000005,
+            "p95Ms": 10.200000000000001,
+            "p99Ms": 11.15,
+            "samples": 480
+          },
+          "cpuCriticalToSubmit": {
+            "maxMs": 20.762500000000003,
+            "meanMs": 13.66198,
+            "p50Ms": 13.450000000000001,
+            "p95Ms": 18.650000000000002,
+            "p99Ms": 19.8,
+            "samples": 480
+          },
+          "gpuFrame": {
+            "maxMs": 15.21632,
+            "meanMs": 10.222978266666669,
+            "p50Ms": 10.25,
+            "p95Ms": 14.4,
+            "p99Ms": 15.0,
+            "samples": 480
+          },
+          "presentInterval": {
+            "maxMs": 21.3058,
+            "meanMs": 14.18745625,
+            "p50Ms": 13.950000000000001,
+            "p95Ms": 19.3,
+            "p99Ms": 20.450000000000003,
+            "samples": 480
+          }
+        },
+        "passes": {
+          "Camera.Film": 0.05630160000000004,
+          "Camera.Meter": 0.009756800000000006,
+          "Camera.Scatter": 0.010043199999999978,
+          "DiffuseGI.PrepareShading": 0.011217266666666665,
+          "DiffuseGI.ReduceProbes": 0.011603866666666693,
+          "DiffuseGI.TraceProbes": 0.9526943333333328,
+          "DiffuseGI.UploadMovingGeometry": 0.19263259999999988,
+          "DiffuseGI.UploadProbeSchedule": 0.0034089333333333317,
+          "DirectionalShadowDepth": 1.0748402666666665,
+          "LocalShadow.CacheStationary": 0.17579076923076925,
+          "LocalShadow.RenderFaces": 0.7001741333333329,
+          "Optics.CaptureOpaque": 0.0295304406779661,
+          "ScreenOcclusion.CameraDepth": 0.5431956666666665,
+          "ScreenOcclusion.Radiance": 0.28543573333333344,
+          "SwapChainSceneBasePass": 4.788305733333332,
+          "SwapChainSceneBasePass.DaylightSky": 0.03181426666666664,
+          "SwapChainSceneBasePass.ThinGlass": 0.18518836974789896,
+          "SwapChainSceneBasePass.Tonemap": 0.023219999999999977,
+          "Temporal.ObjectMotion": 0.1373057999999999,
+          "Temporal.Resolve": 0.10943193333333331,
+          "VirtualGeometry.ReduceDepth": 0.009869933333333364,
+          "VirtualGeometry.Select": 0.09400393333333337,
+          "VirtualGeometry.TestCoverage": 0.012080199999999987,
+          "VirtualGeometry.UploadCandidates": 0.004157599999999999,
+          "VirtualGeometry.UploadGroupArguments": 0.002812333333333334,
+          "VirtualPages.CopyFeedback": 0.019318399999999982,
+          "VirtualPages.Upload": 0.39929937236533947,
+          "VirtualShadow.RenderPages": 0.5116417333333334,
+          "VirtualShadow.UploadPageTable": 0.0021882922755741144,
+          "VirtualTexture.ClearFeedback": 0.001528666666666665,
+          "VirtualTexture.ResolvePages": 0.007836885644768855
+        }
+      }
+    },
+    "comparisons": {}
+  },
+  "history": {
+    "manifest": "42ba11964415c16f02388c0ec95ffed5dfe4a7215b0c4e0140300f7e43943a90",
+    "hidden": true,
+    "validation": true,
+    "window": {
+      "resize": {
+        "applied": 2,
+        "changes": [
+          {
+            "height": 720,
+            "presentFrame": 65,
+            "requestToPresentMs": 59.4398,
+            "requestWallMs": 17663.6901,
+            "width": 1280
+          },
+          {
+            "height": 1080,
+            "presentFrame": 134,
+            "requestToPresentMs": 53.5852,
+            "requestWallMs": 20040.5939,
+            "width": 1920
+          }
+        ],
+        "requested": 2,
+        "suspendedFrames": 0
+      },
+      "invalidFrames": [
+        1,
+        65,
+        134
+      ],
+      "checks": {
+        "52": [
+          1920,
+          1080
+        ],
+        "116": [
+          1280,
+          720
+        ],
+        "184": [
+          1920,
+          1080
+        ],
+        "210": [
+          1920,
+          1080
+        ]
+      }
+    },
+    "motion": {
+      "cameras": {
+        "arrival": {
+          "staticFraction": 0.7397810570987654,
+          "temporal": {
+            "heldMean": 0.4626515677997044,
+            "movingMean": 4.653967380523682,
+            "residual": {
+              "1": 2.1556284427642822,
+              "2": 1.9816746711730957,
+              "4": 1.6805797815322876,
+              "8": 1.2839670181274414,
+              "16": 0.8111320734024048
+            }
+          },
+          "spatial": {
+            "heldMean": 0.21959773131779262,
+            "movingMean": 5.623230377833049,
+            "residual": {
+              "1": 3.643953800201416,
+              "2": 3.643461227416992,
+              "4": 3.642807960510254,
+              "8": 3.641901969909668,
+              "16": 3.641622543334961
+            }
+          }
+        },
+        "inside": {
+          "staticFraction": 0.8919261188271604,
+          "temporal": {
+            "heldMean": 0.37848567962646484,
+            "movingMean": 6.658799052238464,
+            "residual": {
+              "1": 1.6276789903640747,
+              "2": 1.505514144897461,
+              "4": 1.3205807209014893,
+              "8": 1.009531855583191,
+              "16": 0.6015726923942566
+            }
+          },
+          "spatial": {
+            "heldMean": 0.33214991433279856,
+            "movingMean": 7.147537310918172,
+            "residual": {
+              "1": 2.386744976043701,
+              "2": 2.3841805458068848,
+              "4": 2.377375841140747,
+              "8": 2.3728978633880615,
+              "16": 2.3772120475769043
+            }
+          }
+        },
+        "blades": {
+          "staticFraction": 0.9406467013888888,
+          "temporal": {
+            "heldMean": 0.20292955211230687,
+            "movingMean": 4.087991297245026,
+            "residual": {
+              "1": 1.5145270824432373,
+              "2": 1.411456823348999,
+              "4": 1.2004929780960083,
+              "8": 0.9221653342247009,
+              "16": 0.5536043047904968
+            }
+          },
+          "spatial": {
+            "heldMean": 0.06629520122494016,
+            "movingMean": 4.779322584470113,
+            "residual": {
+              "1": 1.8408126831054688,
+              "2": 1.8392829895019531,
+              "4": 1.838083028793335,
+              "8": 1.8374476432800293,
+              "16": 1.8356980085372925
+            }
+          }
+        },
+        "cinema": {
+          "staticFraction": 0.8686988811728396,
+          "temporal": {
+            "heldMean": 0.24956339597702026,
+            "movingMean": 5.628608862559001,
+            "residual": {
+              "1": 1.8655197620391846,
+              "2": 1.7258164882659912,
+              "4": 1.4946036338806152,
+              "8": 1.1437946557998657,
+              "16": 0.6742050647735596
+            }
+          },
+          "spatial": {
+            "heldMean": 0.19537737114088877,
+            "movingMean": 6.148260871569316,
+            "residual": {
+              "1": 2.695730447769165,
+              "2": 2.692457914352417,
+              "4": 2.692667245864868,
+              "8": 2.693211793899536,
+              "16": 2.69258451461792
+            }
+          }
+        }
+      },
+      "modes": {
+        "temporal": {
+          "invalidFrames": [
+            1,
+            97,
+            193,
+            289
+          ],
+          "peakSkin": 102,
+          "peakWind": 36,
+          "meanGpuMs": 10.148738545454544
+        },
+        "spatial": {
+          "invalidFrames": [
+            1,
+            97,
+            193,
+            289
+          ],
+          "peakSkin": 0,
+          "peakWind": 0,
+          "meanGpuMs": 10.012812606060601
+        }
+      },
+      "shiftMeters": 0.16,
+      "simulationHz": 60
+    }
+  },
+  "regressions": {
+    "passed": 32,
+    "junit": "47f997efd5c0e8a4da5bc8ce2ae991293433577dd8571abeb322d8a0bc5320f2"
+  },
+  "fixture": {
+    "objects": 132,
+    "triangles": 264,
+    "separate": 132,
+    "selected": 5,
+    "unselected": 4,
+    "differentPixels": 0
+  },
+  "finalRendererChecks": {
+    "measurements": [
+      "LIGHT_BENCH cards=55,109,173 penumbraPixels=210 metalPixels=508 cachedFaces=6",
+      "MOTION_PROOF rigid=-19.9844 skin=15.9922 wind=1.9624 revealed=64,168"
+    ],
+    "source": "tests/Renderer/DynamicLightingProof.cpp",
+    "test": "a76dd5c93b37bde19b4ee35d1d1098d7520f2733e3f14f2c9cfa1bfa50b823c2"
+  }
+}

@@ -1,0 +1,3278 @@
+{
+  "version": 1,
+  "editor": {
+    "guid": "aed2e51e-723e-47af-b09e-47de6261c1e3",
+    "age": 111,
+    "binary": "effce218aafedc14063e27d2cd8815a5f8d17e7e3607c20075c8a8c4dc895db6",
+    "symbols": "bc4ebc8c0255cb4c3d24c9cbaab04f26cc4ec78445389e9e76c9724ba35e9174"
+  },
+  "cooker": {
+    "guid": "7da9177f-65eb-4efb-9e09-7a6a38ba1adb",
+    "age": 70,
+    "binary": "65d601293eb8f638085f856ca04d75e930a1309d9b0e279fdb6f63382a975a41",
+    "symbols": "5138f7abececdde05268d9b55316fbf954027e20a461865f484381d83ddf0e06"
+  },
+  "runtime": {
+    "guid": "ebeb24c6-3d52-4df3-bd2f-f923f5f6a318",
+    "age": 177,
+    "binary": "6c08d3bbbed054dcd5df167d105d7b1255b778e8a5016fc462c0e8e06d34a638",
+    "symbols": "d80519d6feb5ba9dd3b191cf14383ee1353f69244a4e92a1e467cd1cec68e2b9"
+  },
+  "packages": {
+    "PortableStage": {
+      "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+      "receipt": "c7687e8833f375359fb8bd017886eb7c3b1b8389f812d804326465556de87921",
+      "assets": 2321,
+      "checked": 3106,
+      "totalBytes": 10612054195,
+      "assetTypes": {
+        "Heightfield": 2,
+        "Material": 952,
+        "Scene": 4,
+        "StaticMesh": 497,
+        "Texture": 866
+      },
+      "resident": "use-asset-tags",
+      "shader": {
+        "Path": "Shaders/AntBuiltin.ashlib",
+        "Sha256": "c375f2d32d9930e776ca641c6008d8cfd03ea54c890f227f1803fe2662a71763",
+        "Version": 3
+      },
+      "cacheHits": 2321,
+      "computed": 0
+    },
+    "Stage": {
+      "manifest": "b9bbd7be1f656624097f29b61f0689b1fff3156e964d396c0d6acfb5294451b2",
+      "receipt": "841bbcec5fda9a49423796322596e2c85b41252f0d9c4a842ba60c554c913261",
+      "assets": 2321,
+      "checked": 2914,
+      "totalBytes": 10531539850,
+      "assetTypes": {
+        "Heightfield": 2,
+        "Material": 952,
+        "Scene": 4,
+        "StaticMesh": 497,
+        "Texture": 866
+      },
+      "resident": "use-asset-tags",
+      "shader": {
+        "Path": "Shaders/AntBuiltin.ashlib",
+        "Sha256": "c375f2d32d9930e776ca641c6008d8cfd03ea54c890f227f1803fe2662a71763",
+        "Version": 3
+      },
+      "cacheHits": 2321,
+      "computed": 0
+    },
+    "ReferenceStage": {
+      "manifest": "de5f382a8875f819dff692ca913eda8bdff9aaf7afbe64af0dd72e9520585465",
+      "receipt": "75d9f6e9c3a09b1988e2a1d008608288e3a5923a95b4e9a745b1b44041f79650",
+      "assets": 2321,
+      "checked": 2386,
+      "totalBytes": 8481508934,
+      "assetTypes": {
+        "Heightfield": 2,
+        "Material": 952,
+        "Scene": 4,
+        "StaticMesh": 497,
+        "Texture": 866
+      },
+      "resident": "full-resident",
+      "shader": {
+        "Path": "Shaders/AntBuiltin.ashlib",
+        "Sha256": "c375f2d32d9930e776ca641c6008d8cfd03ea54c890f227f1803fe2662a71763",
+        "Version": 3
+      },
+      "cacheHits": 2321,
+      "computed": 0
+    }
+  },
+  "authoring": {
+    "assets": 2321,
+    "managed": {
+      "Game/Activities.cs": "f1a8e3bfcfc8408ecb09dac6668d26dfe3e1bb9a465299e58b7da3d19877d29f",
+      "Game/AlderCreek.Game.csproj": "d8f75cd547d4287bb98a3e5b54b194c81018f7856d95ceb3ce7cf4739787fca6",
+      "Game/Coffee.cs": "e227f614ce8eacff11c251bcaf48778d754f11e039f04bb9bda2e822a96fcc9f",
+      "Game/StreetShift.cs": "ce64ef76421b8bccabaa831b1d6b2fc9307804099b06a6e9629dfa7773eaf5cc",
+      "Game/TownLife.cs": "fac7a38a71d6230c05283761728570fb8ba441347f576a95068ce997f57d9e1f"
+    },
+    "groups": 31,
+    "imports": 2320,
+    "archives": "12b17645afeb9a70b9dbc7111aef43e933fcd9786a09f5264d42e26604a127b2",
+    "project": "dcc47a05b24d88988e5669c89f781b15d9261d240ae62a273ed156253cdcc598",
+    "profile": "28ba6339f1b6b67d0443a275b3625343205b839c52b3f93efd8b7680776259cc",
+    "files": 53
+  },
+  "baselineR33": {
+    "PortableStage": {
+      "verified": 3011,
+      "manifest": "3098d912bf787bdc36a8cea0ee4d3c6d26720674e9717b2b56c4eea6d6322bf5"
+    },
+    "Stage": {
+      "verified": 2819,
+      "manifest": "66c9e9579a211d176d8aa132e82c64c22f50ece8f9bfd588289f232fdff31abe"
+    },
+    "ReferenceStage": {
+      "verified": 2301,
+      "manifest": "39918132ba80d44a49e1610e32f808df50e110df0aa6e08bf948559806fc1c9e"
+    }
+  },
+  "upgrade": {
+    "player": {
+      "guid": "ebeb24c6-3d52-4df3-bd2f-f923f5f6a318",
+      "age": 177,
+      "binary": "6c08d3bbbed054dcd5df167d105d7b1255b778e8a5016fc462c0e8e06d34a638",
+      "symbols": "d80519d6feb5ba9dd3b191cf14383ee1353f69244a4e92a1e467cd1cec68e2b9"
+    },
+    "cooker": {
+      "guid": "7da9177f-65eb-4efb-9e09-7a6a38ba1adb",
+      "age": 70,
+      "binary": "65d601293eb8f638085f856ca04d75e930a1309d9b0e279fdb6f63382a975a41",
+      "symbols": "5138f7abececdde05268d9b55316fbf954027e20a461865f484381d83ddf0e06"
+    },
+    "previous": "120400ca32b17f8e3f56c6bb08a5fac45b5180260e70475b0f5823dcecce5480",
+    "target": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+    "shader": "c375f2d32d9930e776ca641c6008d8cfd03ea54c890f227f1803fe2662a71763",
+    "createSeconds": 143.189,
+    "patch": {
+      "changedFiles": [
+        "AntRuntime.exe",
+        "Assets/018ef012-1094-400b-aa9b-d62e8cc592aa.antmesh",
+        "Assets/080c4965-6755-4981-9058-5f08df379f4b.anttex",
+        "Assets/080c4965-6755-4981-9058-5f08df379f4b.anttex.antvindex",
+        "Assets/080c4965-6755-4981-9058-5f08df379f4b.anttex.antvpages",
+        "Assets/17bd6f5a-2739-4773-9d1a-5de8f1d62156.antmat",
+        "Assets/233fe86d-ab27-406e-ac85-1ea2cb259969.anttex",
+        "Assets/233fe86d-ab27-406e-ac85-1ea2cb259969.anttex.antvindex",
+        "Assets/233fe86d-ab27-406e-ac85-1ea2cb259969.anttex.antvpages",
+        "Assets/26d647d7-546d-4f7b-9585-d5179679513a.antmesh",
+        "Assets/29a11902-f751-482a-b3e3-795a0187790c.antmesh",
+        "Assets/2c17d5fc-670f-4013-b9f9-ab3b554780c2.antmat",
+        "Assets/31398cc1-9d4b-413c-bb2b-c9d84f67fa5a.antmesh",
+        "Assets/3931c36b-06aa-4ba9-ac0d-4862498db40b.antmat",
+        "Assets/3d98b785-9caf-44b5-9697-ea1117effb23.antmesh",
+        "Assets/4c946e96-09db-4706-b36c-f403d6ca6c6a.anttex",
+        "Assets/4c946e96-09db-4706-b36c-f403d6ca6c6a.anttex.antvindex",
+        "Assets/4c946e96-09db-4706-b36c-f403d6ca6c6a.anttex.antvpages",
+        "Assets/5e92d69a-de75-4577-88e1-e9fb2bb2cb27.antscene",
+        "Assets/619dc88e-2cab-4e99-b864-3ce59ce30709.antmesh",
+        "Assets/66e5fbc4-019a-4af4-9a63-604c286fb33f.antmesh",
+        "Assets/6f3069d0-aa4d-4621-9df8-327eac94dda4.antmesh",
+        "Assets/7640f272-04d9-4548-a2c1-344d352c8041.antmat",
+        "Assets/769bc4d8-81ef-4572-bfaa-d092fb25eccc.antmesh",
+        "Assets/77044fb9-e952-4409-a56f-ea0a2c4af99b.antscene",
+        "Assets/787a73aa-fda3-42a6-a95f-203d5095de39.anttex",
+        "Assets/787a73aa-fda3-42a6-a95f-203d5095de39.anttex.antvindex",
+        "Assets/787a73aa-fda3-42a6-a95f-203d5095de39.anttex.antvpages",
+        "Assets/8293dc0e-ccf7-42ee-b6a2-037254244753.anttex",
+        "Assets/994e6b29-4bc4-4d5b-ab65-de8c020f3bd7.antmesh",
+        "Assets/9e5a5953-200b-49b0-b366-ad48c3a3f159.antmesh",
+        "Assets/a0642e1f-4abc-42f5-a30b-3988f7a5e7a7.antmat",
+        "Assets/aa63bf9b-54a3-4ae4-b711-ab5ff17b08d3.antmesh",
+        "Assets/c2f07173-222c-484f-886d-25b2dfb37b54.anttex",
+        "Assets/cca7b8f1-e7ef-4159-a416-d53126cfc439.antmesh",
+        "Assets/d21a51c7-76da-4ec8-910b-3a3f505ac85f.antmesh",
+        "Assets/d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex",
+        "Assets/d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex.antvindex",
+        "Assets/d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex.antvpages",
+        "Assets/e6f68e10-261e-4da2-a646-33763802b404.antmat",
+        "Assets/e74d7be8-61a4-40e6-a60e-34b5cd1420e7.antmesh",
+        "Assets/f255beb4-70b6-42c4-a6ea-06e1088e82aa.antmat",
+        "Game/AlderCreek.Game.dll",
+        "Game/presentation.json",
+        "Manifest.json",
+        "Runtime.antproject",
+        "Shaders/AntBuiltin.ashlib"
+      ],
+      "patchPayloadBytes": 58250662,
+      "removedFiles": [],
+      "reusedFiles": 3059,
+      "success": true,
+      "targetTreeSha256": "1ea628f25fc29a059c9c0763723b14f64af5223320d0bdef825cd49f928efb8f"
+    },
+    "rejectedWrongBase": true,
+    "updateExerciseSeconds": 182.89,
+    "identicalFiles": 3106
+  },
+  "publisher": {
+    "before": {
+      "PortableStage": "d63a3ba224541382e2d107116afbc273ec4435ff45645c26061f108091074315",
+      "Stage": "b5fdbfc16556991f81c354cf345f79f280a28b36a1757f61b70ab81879d17816",
+      "ReferenceStage": "77f72a696df367a95f971728ea11d6d536fb264410d84c310328c8e38aaf482c"
+    },
+    "after": {
+      "PortableStage": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+      "Stage": "b9bbd7be1f656624097f29b61f0689b1fff3156e964d396c0d6acfb5294451b2",
+      "ReferenceStage": "de5f382a8875f819dff692ca913eda8bdff9aaf7afbe64af0dd72e9520585465"
+    },
+    "changedFiles": {
+      "PortableStage": [
+        "Game/presentation.json",
+        "Manifest.json",
+        "Runtime.antproject"
+      ],
+      "Stage": [
+        "Game/presentation.json",
+        "Manifest.json",
+        "Runtime.antproject"
+      ],
+      "ReferenceStage": [
+        "Game/presentation.json",
+        "Manifest.json",
+        "Runtime.antproject"
+      ]
+    }
+  },
+  "finalSources": {
+    "assets": 2321,
+    "managed": {
+      "Game/Activities.cs": "f1a8e3bfcfc8408ecb09dac6668d26dfe3e1bb9a465299e58b7da3d19877d29f",
+      "Game/AlderCreek.Game.csproj": "d8f75cd547d4287bb98a3e5b54b194c81018f7856d95ceb3ce7cf4739787fca6",
+      "Game/Coffee.cs": "e227f614ce8eacff11c251bcaf48778d754f11e039f04bb9bda2e822a96fcc9f",
+      "Game/StreetShift.cs": "ce64ef76421b8bccabaa831b1d6b2fc9307804099b06a6e9629dfa7773eaf5cc",
+      "Game/TownLife.cs": "fac7a38a71d6230c05283761728570fb8ba441347f576a95068ce997f57d9e1f"
+    },
+    "groups": 31,
+    "imports": 2320,
+    "archives": "12b17645afeb9a70b9dbc7111aef43e933fcd9786a09f5264d42e26604a127b2",
+    "project": "dcc47a05b24d88988e5669c89f781b15d9261d240ae62a273ed156253cdcc598",
+    "profile": "28ba6339f1b6b67d0443a275b3625343205b839c52b3f93efd8b7680776259cc",
+    "files": 53,
+    "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4"
+  },
+  "tests": {
+    "caster-Debug": {
+      "count": 11,
+      "names": [
+        "AntGameplayTests",
+        "AntAssetTests",
+        "AntContentImportTests",
+        "AntProjectTests",
+        "AntReflectionTests",
+        "AntEditorTests",
+        "AntNullRHITests",
+        "AntSceneTests",
+        "AntSerializationTests",
+        "SceneV2SerializationTests",
+        "AntRendererTests"
+      ],
+      "junit": "63a2ef333fad45cbb9f3724965ba47784d5913ed29598900c1e7199c7bd6d4bf"
+    },
+    "m42suite-Optimized": {
+      "count": 33,
+      "names": [
+        "AntMaterialInstanceCook",
+        "AntGameplayTests",
+        "AntMathTests",
+        "AntAssetTests",
+        "AntContentImportTests",
+        "AntProjectTests",
+        "AntReflectionTests",
+        "AntEditorTests",
+        "AntRHITests",
+        "AntNullRHITests",
+        "AntD3D12RHITests",
+        "AntD3D12TransientHeapTests",
+        "ShaderArtifactLineEndings",
+        "ShaderArtifactLayoutRejects_constant",
+        "ShaderArtifactLayoutRejects_resource",
+        "ShaderArtifactLayoutRejects_vertex",
+        "ShaderArtifactLayoutRejects_permutation",
+        "ShaderArtifactLayoutRejects_compute",
+        "ShaderArtifactLayoutRejects_surface",
+        "AntRenderCoreTests",
+        "AntSceneTests",
+        "AntSceneRecycleNoAllocProbe",
+        "AntSceneReplacementRecycleNoAllocProbe",
+        "AntSceneComponentRecycleNoAllocProbe",
+        "AntSceneMutationBatchNoAllocProbe",
+        "AntSceneAuthoringSnapshotNoAllocProbe",
+        "AntSerializationTests",
+        "SceneV2SerializationTests",
+        "AntRendererTests",
+        "AntDynamicLightingProof",
+        "AntVirtualRenderingProof",
+        "AntPhase3RenderProof",
+        "AntDirectionalLightingProof"
+      ],
+      "junit": "662c292b8cab3f0b3238382c80c3a2e8ce311661b97c05602e1aa49496248283"
+    },
+    "m42shipping-Optimized": {
+      "count": 26,
+      "names": [
+        "AntMaterialInstanceCook",
+        "AntGameplayTests",
+        "AntMathTests",
+        "AntAssetTests",
+        "AntContentImportTests",
+        "AntProjectTests",
+        "AntReflectionTests",
+        "AntEditorTests",
+        "AntRHITests",
+        "AntNullRHITests",
+        "AntD3D12RHITests",
+        "AntD3D12TransientHeapTests",
+        "AntRenderCoreTests",
+        "AntSceneTests",
+        "AntSceneRecycleNoAllocProbe",
+        "AntSceneReplacementRecycleNoAllocProbe",
+        "AntSceneComponentRecycleNoAllocProbe",
+        "AntSceneMutationBatchNoAllocProbe",
+        "AntSceneAuthoringSnapshotNoAllocProbe",
+        "AntSerializationTests",
+        "SceneV2SerializationTests",
+        "AntRendererTests",
+        "AntDynamicLightingProof",
+        "AntVirtualRenderingProof",
+        "AntPhase3RenderProof",
+        "AntDirectionalLightingProof"
+      ],
+      "junit": "a76dd5c93b37bde19b4ee35d1d1098d7520f2733e3f14f2c9cfa1bfa50b823c2"
+    }
+  },
+  "builds": {
+    "caster-Debug": "49daf58b2b7b34b800efb27b76db2a78c227367ab92d6ee2e7d0cd86b50a78df",
+    "caster-Optimized": "1b5633d4c0aef374204c46962276bc79d1d4fbabd159b71f799d07b10a4a81d6"
+  },
+  "menu": {
+    "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+    "input": "device samples replayed inside AntRuntime",
+    "hidden": true,
+    "validation": true,
+    "native": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 55,
+      "position": [
+        -11.324844323329307,
+        3.7728522951602588,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "6481ef728dee7b7048b3c5bfbf4b3eb1ebf48ef9f257ffa9ee78ce4dc042568c",
+        "24": "d1cbba82a8741dfbfc2fb14339445eb377d98698b9870972999f50a8c95fcf81",
+        "29": "7a8c8b2dfc8f55cf5cf5ccc58ccb3d47ce8578abeb35dfbfcb4264dccd5a1754",
+        "38": "d6ae9b3688ffbdd2a31434e00114522320b410257ea5b4a46554c4e416f27de4",
+        "46": "f8d753d6b46b28d79318323e8c3b11820291adb769d20c1807f8f16e1a2afcb0",
+        "92": "dc18210ad15e06d196b1a732918730c5216b41b69ff996826019642e0cf9a5ef"
+      },
+      "presentation": {
+        "activeVoices": 0,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 313551,
+        "deviceReopens": 0,
+        "dpiOverride": 0,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 11,
+        "hudUpdatedRows": 4795,
+        "meterReads": 92,
+        "mixMaxRms": [
+          0.0138765349984169,
+          0.0138765349984169
+        ],
+        "mixPeak": [
+          0.03589867800474167,
+          0.03589867800474167
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 643888,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "0735fe9bec91b66cc2ae52cb4ee2948eaa9975f211ecd67ab70ec7dc6ff13b9d"
+    },
+    "small": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 38,
+      "position": [
+        -11.390488782913144,
+        3.7137457582652265,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "5082944a0773b69f06c527236d05137b472d74595b1bf208ed92e2b11b46c9d4",
+        "50": "f7567e3f22ae7951935ba6e1abb388d8988a0e362b5cfcfc00cbed6cc3ae2b69"
+      },
+      "presentation": {
+        "activeVoices": 2,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 299880,
+        "deviceReopens": 0,
+        "dpiOverride": 144,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 4,
+        "hudUpdatedRows": 2822,
+        "meterReads": 50,
+        "mixMaxRms": [
+          0.0138765349984169,
+          0.0138765349984169
+        ],
+        "mixPeak": [
+          0.03589867800474167,
+          0.03589867800474167
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 619312,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+    },
+    "large": {
+      "controls": {
+        "forward": "K",
+        "interact": "E / MouseLeft",
+        "menuFocus": 0,
+        "menuSection": 1,
+        "paused": false
+      },
+      "steps": 38,
+      "position": [
+        -11.390488782913144,
+        3.7137457582652265,
+        0.024999999999999994
+      ],
+      "images": {
+        "12": "d35cfc4c45bde622aaa6fac479112fa453f3c69a3cf10c38b2f06d03d012897e",
+        "50": "416be305ecaa29be8bed793a0de09ee7d38640a3a6a554c286dc97796d142f70"
+      },
+      "presentation": {
+        "activeVoices": 2,
+        "areaChanges": 1,
+        "audioDevice": true,
+        "clockSamples": 300983,
+        "deviceReopens": 0,
+        "dpiOverride": 192,
+        "events": {
+          "MotionMarker": 2
+        },
+        "gains": [
+          0.95,
+          1.0,
+          1.0
+        ],
+        "glitches": 0,
+        "hudDraws": 4,
+        "hudUpdatedRows": 5643,
+        "meterReads": 50,
+        "mixMaxRms": [
+          0.011277786456048489,
+          0.011277786456048489
+        ],
+        "mixPeak": [
+          0.028364738449454308,
+          0.028364738449454308
+        ],
+        "oneShots": 2,
+        "retiredEmitters": 0,
+        "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "streamBytes": 619312,
+        "streamLoops": 1,
+        "underrunPasses": 0,
+        "version": 1,
+        "voicesDeclined": 0,
+        "voicesStolen": 0
+      },
+      "route": "ac907ab321ab3573b0a8b0355a18d7ce5f132af58aa778aa541ac75954b7eef1"
+    }
+  },
+  "commandProtocol": {
+    "editor": "effce218aafedc14063e27d2cd8815a5f8d17e7e3607c20075c8a8c4dc895db6",
+    "operations": [
+      {
+        "name": "schema",
+        "elapsedMs": 67.7239999640733,
+        "status": 0,
+        "report": "ba8d045923aae94bf36280e9bfbe44f523a0a3df29d1d37e1ddaf7e960df8c2f",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "query",
+        "elapsedMs": 16725.839899969287,
+        "status": 0,
+        "report": "056242440f0c12e8ce7930a9b357f17fc8b7796aa0740412b4d4a2b2fe5b3b33",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "preview",
+        "elapsedMs": 13710.728500038385,
+        "status": 0,
+        "report": "fc471155f2f3fc066431f1802829611f38202fe247e0b3b5b68931068402f052",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "rollback",
+        "elapsedMs": 13481.411100015976,
+        "status": 4,
+        "report": "d4b807bc62aa46734639ffb3f691e57ab7b50645af83effc18d40edb26744aa1",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "commit",
+        "elapsedMs": 13703.59519997146,
+        "status": 0,
+        "report": "8eaa2484a0b9c1e7be6c6c474266ca3fc6ff0bb056c34c255fdf641c387ffbcf",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      },
+      {
+        "name": "conflict",
+        "elapsedMs": 13168.068300001323,
+        "status": 4,
+        "report": "03137e0cc6bbd4b6244197b35db5dc5c76ba3ff5e01f526e79fed148f13a051e",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      },
+      {
+        "name": "reopen",
+        "elapsedMs": 13434.848599950783,
+        "status": 0,
+        "report": "f6b39987a2a6e3287cc74cf756e8e6f27a93baddeab27ba0b90c15b164908442",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      }
+    ],
+    "verified": true,
+    "affected": [
+      {
+        "actor": "dcc44aef-0325-44c3-8097-2433b05a7351",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 1",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "7b418514-e176-4202-9b73-44f9325e71e0"
+      },
+      {
+        "actor": "4291973f-20d9-4d01-bc9b-0910b3c50fc7",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 2",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+      },
+      {
+        "actor": "69d2a00c-5600-4195-ad63-e0d4f6b6256b",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 3",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "d751d189-087b-4598-b9ea-177e81d8c51e"
+      }
+    ],
+    "oldAsset": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+    "newAsset": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+    "material": "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+    "conflict": {
+      "code": "version_conflict",
+      "message": "scene versions changed; preview against the current document"
+    },
+    "failure": {
+      "code": "command_failed",
+      "index": 2,
+      "message": "Actor to rename was not found"
+    },
+    "changes": {
+      "assets": [
+        "AssetRef(Id=2083e990-c39a-4634-a558-15d730c9c72a, Path=asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh, Type=StaticMesh)",
+        "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+        "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh"
+      ],
+      "files": [
+        "G:/AntEngine/out/m36-m42/editor-release/Project/Content/Scenes/DinerInterior.antscene"
+      ],
+      "objects": [
+        {
+          "change": "modified",
+          "id": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+        },
+        {
+          "change": "modified",
+          "id": "7b418514-e176-4202-9b73-44f9325e71e0"
+        },
+        {
+          "change": "modified",
+          "id": "d751d189-087b-4598-b9ea-177e81d8c51e"
+        }
+      ]
+    }
+  },
+  "motion": {
+    "manifest": "d63a3ba224541382e2d107116afbc273ec4435ff45645c26061f108091074315",
+    "assets": {
+      "sources": {
+        "Nora": {
+          "skeleton": "d38185b4422c7d84fe32a633d0d32e68b9f5adf162f688f33c247f77dd21b6af",
+          "joints": 64,
+          "clips": {
+            "Idle": {
+              "keys": 1853,
+              "stored": 1097,
+              "maxLocalMeters": 1.4937372772517997e-05,
+              "maxRadians": 0.00011834149857270071,
+              "maxScale": 0.0,
+              "sha256": "4664d0b1a4add276f142c3df3da1841e99a25d18a4730c2ef73bf9e71873a9f5"
+            },
+            "ServeTray": {
+              "keys": 7530,
+              "stored": 3148,
+              "maxLocalMeters": 1.4943253855226037e-05,
+              "maxRadians": 0.0001185704451049118,
+              "maxScale": 0.0,
+              "sha256": "d948e75b6eecc6eb5a070b61a049f1cdac5383ec70c2d22d4eb4747beeb1040c"
+            },
+            "Talk": {
+              "keys": 1853,
+              "stored": 1239,
+              "maxLocalMeters": 1.4821880059313977e-05,
+              "maxRadians": 0.00011826321580126805,
+              "maxScale": 0.0,
+              "sha256": "9d5e239bf138c33acc6a8a0c067f877850b9f28cecbd289c3aa5f67a67156d50"
+            },
+            "WalkInPlace": {
+              "keys": 1218,
+              "stored": 1079,
+              "maxLocalMeters": 1.4083995325149127e-05,
+              "maxRadians": 0.00011065064918039043,
+              "maxScale": 0.0,
+              "sha256": "b8112e9f79404ce65337e77a2414555c25790af268deb1d8cefdbc12c1228612"
+            }
+          },
+          "binding": "f7f1ac8836c39b78122db1f10561235688ac80d1ac53794afd3f58c2e6e38985"
+        },
+        "June": {
+          "skeleton": "1b14ec93cf4f762e679202c51f8be5ac331e082b40edb5a38ba6ad730fe88d55",
+          "joints": 63,
+          "clips": {
+            "FramePhotograph": {
+              "keys": 1788,
+              "stored": 1205,
+              "maxLocalMeters": 1.4233402907848358e-05,
+              "maxRadians": 0.0001189113634446777,
+              "maxScale": 0.0,
+              "sha256": "a0144573a2ec0bb5604489bf00f55f29d7134a7ed9e9bd72a5c03850f6a056ab"
+            },
+            "Idle": {
+              "keys": 1788,
+              "stored": 1076,
+              "maxLocalMeters": 1.4806227490843314e-05,
+              "maxRadians": 0.00011906390341528877,
+              "maxScale": 0.0,
+              "sha256": "2d51a4cf4105255b868153a404df300aa104fa2af763ae658851f4bc432ad5e0"
+            },
+            "Talk": {
+              "keys": 1788,
+              "stored": 1211,
+              "maxLocalMeters": 1.4938851339635224e-05,
+              "maxRadians": 0.00011883813853749746,
+              "maxScale": 0.0,
+              "sha256": "4514fadfcb935761cade5f5fe886db94ac6cc8e0cde395c0347cd847e30e82d6"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1056,
+              "maxLocalMeters": 1.410509485031221e-05,
+              "maxRadians": 9.623700586285018e-05,
+              "maxScale": 0.0,
+              "sha256": "5b6b3356b49cb69034f95b46791847669b35c17248c2e3865f4798a199f4f0ae"
+            }
+          },
+          "binding": "6f0ca06ffcf1824f22b44074f3b18ade3d347778dcc574cd5cfee4b45a36b699"
+        },
+        "Tess": {
+          "skeleton": "39e951aa1c1850210b25ec6b55a6f3ef97b44e572e15508df8c1a76aca3dc1f8",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1064,
+              "maxLocalMeters": 1.490365925726364e-05,
+              "maxRadians": 0.00011976615289926664,
+              "maxScale": 0.0,
+              "sha256": "b6b03a7e79d035e210783b2844cb22145775c964b34ea9f6a7c1b9e8b6479be9"
+            },
+            "Talk": {
+              "keys": 1788,
+              "stored": 1204,
+              "maxLocalMeters": 1.4819212477139512e-05,
+              "maxRadians": 0.0001197823445064074,
+              "maxScale": 0.0,
+              "sha256": "087af502d9cfb518cca5c24edf4827ca849e3bd628fba5bc4b90356c83513d7e"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1063,
+              "maxLocalMeters": 1.3889869457123069e-05,
+              "maxRadians": 0.00010964913531129265,
+              "maxScale": 0.0,
+              "sha256": "9c62f6a2cde9dd07473427823cd08e23ba5626fc787b824eb75520072bcf79b5"
+            },
+            "Welcome": {
+              "keys": 2673,
+              "stored": 1966,
+              "maxLocalMeters": 1.446214854769587e-05,
+              "maxRadians": 0.00011976841103124162,
+              "maxScale": 0.0,
+              "sha256": "67846492b325265570fa01d9b0e894c3134102d4c42bcdb575a58e0f12492100"
+            }
+          },
+          "binding": "510c20028027dc9ee48c42ed97cdc5f380435a9dcf73a809d8e2cfc04eeb6d25"
+        },
+        "Jean": {
+          "skeleton": "6423e6961b9984b0d3b87dd4547b6090c54cbacded8c7c88f155b28e1def25b4",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1076,
+              "maxLocalMeters": 1.4806227490843314e-05,
+              "maxRadians": 0.00011906390341528877,
+              "maxScale": 0.0,
+              "sha256": "5674c7e4397224b365a4f507b07972fa89f5ae25867b21240ab8d61f2dc819b4"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1056,
+              "maxLocalMeters": 1.410509485031221e-05,
+              "maxRadians": 9.623700586285018e-05,
+              "maxScale": 0.0,
+              "sha256": "1226216cfafefd2ba3b00fb906019eaf46413b5bd8f24d1d0bc9b9a0fbf9cdd5"
+            }
+          },
+          "binding": "59694fa0be62c6583ce1e2f1fafe2fa775b9ca1f062be763d12c627b4736576d"
+        },
+        "Iris": {
+          "skeleton": "db321520a2de9c02eef49b3f527aa03997eef197a2bec24353b9154048cca87a",
+          "joints": 63,
+          "clips": {
+            "Idle": {
+              "keys": 1788,
+              "stored": 1064,
+              "maxLocalMeters": 1.490365925726364e-05,
+              "maxRadians": 0.00011976615289926664,
+              "maxScale": 0.0,
+              "sha256": "7e92b25f447b4e4995623d293dc6b3016ddd77567b25e9fe2183317c9058926b"
+            },
+            "WalkInPlace": {
+              "keys": 1177,
+              "stored": 1063,
+              "maxLocalMeters": 1.3889869457123069e-05,
+              "maxRadians": 0.00010964913531129265,
+              "maxScale": 0.0,
+              "sha256": "ff600f2b1e42f02b4c512b60f48d0b3720ed4e0d72f749eddc21b5f81066db1a"
+            }
+          },
+          "binding": "522a888d8d106ae3167f570cc4f0f7a05cdddf4937a1b90f317d432482a3c6a3"
+        },
+        "T07": {
+          "skeleton": "62fd2554021fb027f774e45213068e7c595d24d87aa39f53a1ca038da89e3dfc",
+          "joints": 11,
+          "clips": {
+            "Idle": {
+              "keys": 35,
+              "stored": 32,
+              "maxLocalMeters": 0.0,
+              "maxRadians": 0.0,
+              "maxScale": 0.0,
+              "sha256": "7f92d01f9711013a60c12e327d85952585c7d170a1c7642b8ad3569cc2d574fa"
+            },
+            "Service Walk": {
+              "keys": 55,
+              "stored": 53,
+              "maxLocalMeters": 0.0,
+              "maxRadians": 0.0,
+              "maxScale": 0.0,
+              "sha256": "fce51cb150abc7b7f6b7104831e4e3d6783443733baa0ca9ed10d4f8783e5392"
+            }
+          },
+          "binding": "14cbaa111706f4b6eabddaf79e4ecfd01dd5cea01635870a1ae423a2bcdb6f22"
+        }
+      },
+      "readbacks": [
+        {
+          "skin": "Nora.antskin",
+          "joints": 64,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 4.41132e-05,
+          "maxSkinMeters": 3.42024e-05,
+          "maxGpuMeters": 2.48709e-07
+        },
+        {
+          "skin": "June.antskin",
+          "joints": 63,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 5.20909e-05,
+          "maxSkinMeters": 6.41431e-05,
+          "maxGpuMeters": 1.83795e-07
+        },
+        {
+          "skin": "Tess.antskin",
+          "joints": 63,
+          "poses": 132,
+          "gpuVertices": 8192,
+          "maxJointMeters": 9.85909e-05,
+          "maxSkinMeters": 6.05044e-05,
+          "maxGpuMeters": 2.35505e-07
+        },
+        {
+          "skin": "Jean.antskin",
+          "joints": 63,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 5.20909e-05,
+          "maxSkinMeters": 5.36685e-05,
+          "maxGpuMeters": 2.45849e-07
+        },
+        {
+          "skin": "Iris.antskin",
+          "joints": 63,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 9.85909e-05,
+          "maxSkinMeters": 9.67582e-05,
+          "maxGpuMeters": 2.18094e-07
+        },
+        {
+          "skin": "T07.antskin",
+          "joints": 11,
+          "poses": 66,
+          "gpuVertices": 4096,
+          "maxJointMeters": 5.83712e-08,
+          "maxSkinMeters": 2.34729e-07,
+          "maxGpuMeters": 1.25723e-07
+        }
+      ],
+      "controller": {
+        "events": 10,
+        "samples": 45,
+        "skipped": 135,
+        "interruptionMeters": 4.93422e-06,
+        "footErrorMeters": 3.35087e-08
+      }
+    },
+    "view": {
+      "animation": {
+        "activeSkins": 5,
+        "feetAdjusted": 1507,
+        "joints": 316,
+        "markers": 29,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 1,
+        "samples": 1595,
+        "skipped": 1045,
+        "totalSampleMs": 51.19990000000008
+      },
+      "shots": {
+        "90": "88b76c4b7632a14f69d396ffd25cd4e987ba2dda87d0ea76cedb73c875fbebcb",
+        "185": "befeb2f597c2124cf6080ce8a8e46fe6c6b4e31ae9db1a1d9175f4edcc94ac90",
+        "330": "4d4157aef118a04cf5841b336081e65846aad142240d233998c0c23e0cf20cd9",
+        "445": "8fecab851c9162b9b36b8aacf18121b2243f0887a761f6004ca61b14f76390eb",
+        "590": "8efc7044f5047e66c01341484886a1cf8be26fc093cda696e7a63f68818046ff"
+      },
+      "regionChanges": 4,
+      "peakSkinnedSections": 48
+    },
+    "playback": {
+      "animation": {
+        "activeSkins": 5,
+        "feetAdjusted": 10776,
+        "joints": 316,
+        "markers": 244,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 2,
+        "samples": 8608,
+        "skipped": 10102,
+        "totalSampleMs": 223.5082000000005
+      },
+      "restored": {
+        "activeSkins": 5,
+        "feetAdjusted": 5755,
+        "joints": 316,
+        "markers": 111,
+        "maxCorrectionMeters": 0.04593411866123326,
+        "resumed": 2,
+        "samples": 3960,
+        "skipped": 4058,
+        "totalSampleMs": 107.86540000000002
+      },
+      "recording": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "markers": [
+        [
+          20,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          20,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          56,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          56,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          92,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          92,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          128,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          128,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          164,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          164,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          200,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          217,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          253,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          289,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          306,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          325,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          342,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          343,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          378,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          379,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          414,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          415,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          451,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          487,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          523,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          559,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          559,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          564,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          595,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          595,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          600,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          619,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          631,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          631,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          636,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          646,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          655,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          667,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          667,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          672,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          682,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          691,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          703,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          703,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          718,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          739,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          739,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          754,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          775,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          775,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          811,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          811,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          847,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          847,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          883,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1001,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1037,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1039,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1073,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1075,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1109,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1111,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1148,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1184,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1202,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1202,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1220,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1238,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1238,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1256,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1274,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1274,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1292,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1310,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1310,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1328,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1346,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1348,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1364,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1369,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1382,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1384,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1400,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1405,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1418,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1420,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1436,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1441,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1443,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1454,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1456,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1472,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1479,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1490,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1508,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1515,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "LeftFoot"
+        ],
+        [
+          1544,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1551,
+          "3d594f36-1eac-4dc8-a54d-14feeae55188",
+          "RightFoot"
+        ],
+        [
+          1580,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1616,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1785,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1790,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          1821,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          1826,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          1845,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1857,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          1881,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1881,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1917,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1917,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          1953,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          1953,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          1989,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          1989,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2025,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2025,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2061,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2061,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2097,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2097,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2133,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2133,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2169,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2205,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2241,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2277,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2313,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2349,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2488,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2524,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2560,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2596,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2614,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2632,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2650,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2668,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2686,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2704,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2722,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2740,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          2758,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2776,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          2794,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2830,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2866,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2902,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          2938,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          2974,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3010,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3046,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3082,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3131,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3167,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3203,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3239,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3275,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3311,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3347,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3347,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3383,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3383,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3419,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3419,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3455,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3491,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3527,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3563,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3599,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3635,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3671,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3707,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3743,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3774,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3779,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          3783,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          3810,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3815,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          3819,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          3846,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3882,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3918,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          3954,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          3990,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4026,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4040,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4062,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4076,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4080,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4112,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4116,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4138,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4152,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4174,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4188,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4210,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4224,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4246,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4260,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4296,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4332,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4368,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4370,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4404,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4406,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4417,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4440,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4442,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4453,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4476,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4485,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4489,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4512,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4521,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4525,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4557,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          4561,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4566,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4593,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          4597,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4633,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4669,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          4705,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          4790,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4826,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          4834,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4862,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          4870,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4906,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4942,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          4978,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          4996,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "LeftFoot"
+        ],
+        [
+          5014,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5032,
+          "20faa1fa-ecb4-4ec4-b27e-683927a70444",
+          "RightFoot"
+        ],
+        [
+          5050,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          5060,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          5086,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5096,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          5120,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ],
+        [
+          5122,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "LeftFoot"
+        ],
+        [
+          5132,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "LeftFoot"
+        ],
+        [
+          5156,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "RightFoot"
+        ],
+        [
+          5158,
+          "49a57871-9848-59e5-83c2-5795b3f35321",
+          "RightFoot"
+        ],
+        [
+          5168,
+          "35cb497c-1bf9-59fe-9b25-ac065da67b12",
+          "RightFoot"
+        ],
+        [
+          5192,
+          "8f7469e5-3a22-4571-9725-2fd2fa860748",
+          "LeftFoot"
+        ]
+      ],
+      "comparisons": {
+        "30": {
+          "markers": 244,
+          "sameSchedule": true,
+          "endpointMeters": 0.0
+        },
+        "120": {
+          "markers": 244,
+          "sameSchedule": true,
+          "endpointMeters": 0.0
+        }
+      }
+    }
+  },
+  "walk": {
+    "base": {
+      "manifest": "120400ca32b17f8e3f56c6bb08a5fac45b5180260e70475b0f5823dcecce5480",
+      "mode": "base",
+      "tour": "491508ecb49f50ea173bee97078667cab987f7eb4c5da8f57bad016ba3d1426c",
+      "steps": 5192,
+      "inputs": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "stream": {
+        "trace": "60d1df9485a41b40298350675518800bc117d4af9c71b609765af0afbb0bc0fa",
+        "regions": 7,
+        "instances": [],
+        "peakLocalMiB": 6205.81640625,
+        "shadowPages": 12,
+        "wind": 0.0
+      },
+      "waypoints": 59,
+      "markers": 244,
+      "position": [
+        -11.600397585456786,
+        -2.2624431840035366,
+        0.02500000000000006
+      ],
+      "actors": [
+        "d573fdbf-bebe-460f-840f-8da002ca76e5",
+        "8f7469e5-3a22-4571-9725-2fd2fa860748",
+        "acbcedc9-491b-4299-8629-47e3e4759b49",
+        "3d594f36-1eac-4dc8-a54d-14feeae55188",
+        "518f6ddf-98d8-4a4c-8abf-ae137676741f",
+        "d785d69f-5dbf-4255-9398-43964d378388",
+        "20faa1fa-ecb4-4ec4-b27e-683927a70444"
+      ]
+    },
+    "calm": {
+      "manifest": "d63a3ba224541382e2d107116afbc273ec4435ff45645c26061f108091074315",
+      "mode": "calm",
+      "tour": "491508ecb49f50ea173bee97078667cab987f7eb4c5da8f57bad016ba3d1426c",
+      "steps": 5192,
+      "inputs": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "stream": {
+        "trace": "ebf50273600cd4bcd40cf57ded5e5732256cb1c050a8fc3de173e31a3abbda95",
+        "regions": 7,
+        "instances": [
+          127,
+          551
+        ],
+        "peakLocalMiB": 6211.37109375,
+        "shadowPages": 12,
+        "wind": 0.0,
+        "first": 127,
+        "last": 127
+      },
+      "waypoints": 59,
+      "markers": 244,
+      "position": [
+        -11.600397585456786,
+        -2.2624431840035366,
+        0.02500000000000006
+      ],
+      "actors": [
+        "d573fdbf-bebe-460f-840f-8da002ca76e5",
+        "8f7469e5-3a22-4571-9725-2fd2fa860748",
+        "acbcedc9-491b-4299-8629-47e3e4759b49",
+        "3d594f36-1eac-4dc8-a54d-14feeae55188",
+        "518f6ddf-98d8-4a4c-8abf-ae137676741f",
+        "d785d69f-5dbf-4255-9398-43964d378388",
+        "20faa1fa-ecb4-4ec4-b27e-683927a70444"
+      ]
+    },
+    "wind": {
+      "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+      "mode": "wind",
+      "tour": "491508ecb49f50ea173bee97078667cab987f7eb4c5da8f57bad016ba3d1426c",
+      "steps": 5192,
+      "inputs": "c285f9203dcba77557ecf645b3a86e54fdef51ac4cb1b396f22002d81f19dd78",
+      "stream": {
+        "trace": "c5313229e8e7c9b0d690f5859d65f1093df57b4d7261238d87418a98105d7e65",
+        "regions": 7,
+        "instances": [
+          127,
+          551
+        ],
+        "peakLocalMiB": 6211.39453125,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 127,
+        "last": 127
+      },
+      "waypoints": 59,
+      "markers": 244,
+      "position": [
+        -11.600397585456786,
+        -2.2624431840035366,
+        0.02500000000000006
+      ],
+      "actors": [
+        "d573fdbf-bebe-460f-840f-8da002ca76e5",
+        "8f7469e5-3a22-4571-9725-2fd2fa860748",
+        "acbcedc9-491b-4299-8629-47e3e4759b49",
+        "3d594f36-1eac-4dc8-a54d-14feeae55188",
+        "518f6ddf-98d8-4a4c-8abf-ae137676741f",
+        "d785d69f-5dbf-4255-9398-43964d378388",
+        "20faa1fa-ecb4-4ec4-b27e-683927a70444"
+      ],
+      "checkpoint": {
+        "trace": "9a246170ee4178e8979c125e0e57e7ce89e82b0c1279004f481e36d7d302b804",
+        "regions": 1,
+        "instances": [
+          551
+        ],
+        "peakLocalMiB": 5301.65234375,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 551,
+        "last": 551
+      },
+      "returning": {
+        "trace": "23036d9fdee124e7aa6bff26949397da09b59c4569a8797089b42502b3d20174",
+        "regions": 4,
+        "instances": [
+          127,
+          551
+        ],
+        "peakLocalMiB": 6465.01171875,
+        "shadowPages": 12,
+        "wind": 0.032999999821186066,
+        "first": 551,
+        "last": 127
+      },
+      "returnSteps": 2566
+    }
+  },
+  "installationDirectory": "out/m36-m42/AlderCreek",
+  "qaScope": "D3D12 hidden, project actions and replay, isolated saves, XAudio2 submix before muted application output. No desktop input, speaker evaluation or scan-out claim.",
+  "note": "Comparison stills, animation and the windless tour were recorded immediately before the prompt-only recook. See publisher.changedFiles. The final tour, UI and timed captures use the shipped package.",
+  "serialRoundTrip": {
+    "M41": {
+      "resolution": "3840x2160",
+      "hz": 60,
+      "route": "c30704469b0cdb0f6efdb89c3577012c738d5843f3f4f6a73b3fec5dea2ee7f7",
+      "manifest": "120400ca32b17f8e3f56c6bb08a5fac45b5180260e70475b0f5823dcecce5480",
+      "exe": "7a2ca2c28d5f55976e0faa83be7e11ff0097030262273b4cc15ed370dd011384",
+      "shaders": "fd21f3e742760ddc1237e849839d4935120d18b017c0fa12f61e6faa5c0bbc8b",
+      "timing": "bb28ecb0f6a5b696ab35e507612a57f5244991319c5535eb7b97c8ae751a8016",
+      "cpu": "97be58de15bcd640f13681acd341fc95b52e3110905b7393a354e2134e98ac45",
+      "log": "88fa7559383038af790896071f9f8830129a0575d46e971ab76071c0029e46cc",
+      "frames": 15360,
+      "warmup": 120,
+      "trips": [
+        {
+          "first": 121,
+          "last": 3072,
+          "intervals": 2952,
+          "submissionsPerSecond": 53.159502528405135,
+          "stddevMs": 2.672292345597997,
+          "minMs": 15.6118,
+          "p50Ms": 17.5987,
+          "p95Ms": 23.9712,
+          "p99Ms": 25.8062,
+          "maxMs": 41.4619,
+          "adjacentPairs": 2951,
+          "adjacentP95Ms": 3.3323,
+          "adjacentOver4Ms": 74,
+          "over20ms": 880,
+          "over25ms": 61,
+          "over33_33ms": 2,
+          "over50ms": 0,
+          "burstsOver20ms": 186,
+          "longestOver20ms": 214,
+          "slowest60PerSecond": 41.20412178564929,
+          "slowestOnePercentPerSecond": 36.292950892734005,
+          "short": 2,
+          "late": 1461,
+          "worstFrame": 2337,
+          "changes": [
+            {
+              "frame": 1,
+              "active": 2
+            },
+            {
+              "frame": 664,
+              "active": 3
+            },
+            {
+              "frame": 989,
+              "active": 2
+            },
+            {
+              "frame": 2337,
+              "active": 3
+            },
+            {
+              "frame": 2682,
+              "active": 2
+            }
+          ],
+          "samples": 644,
+          "peakDxgiBytes": 7414296576,
+          "lastDxgiBytes": 7161139200,
+          "lastFrame": 3060,
+          "release": {
+            "completed": 1170,
+            "dispatched": 1170,
+            "inline": 3,
+            "peakBatch": 198,
+            "workerMs": 196.6513
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 12224,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 3073,
+          "last": 6144,
+          "intervals": 3072,
+          "submissionsPerSecond": 53.757144017331214,
+          "stddevMs": 2.4737872204298696,
+          "minMs": 15.8436,
+          "p50Ms": 17.4399,
+          "p95Ms": 23.5681,
+          "p99Ms": 24.9805,
+          "maxMs": 43.5886,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 2.6806,
+          "adjacentOver4Ms": 44,
+          "over20ms": 785,
+          "over25ms": 29,
+          "over33_33ms": 2,
+          "over50ms": 0,
+          "burstsOver20ms": 157,
+          "longestOver20ms": 158,
+          "slowest60PerSecond": 41.440344827872,
+          "slowestOnePercentPerSecond": 37.09827356602009,
+          "short": 0,
+          "late": 1459,
+          "worstFrame": 5409,
+          "changes": [
+            {
+              "frame": 3726,
+              "active": 3
+            },
+            {
+              "frame": 4061,
+              "active": 2
+            },
+            {
+              "frame": 5409,
+              "active": 3
+            },
+            {
+              "frame": 5754,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7414689792,
+          "lastDxgiBytes": 7161139200,
+          "lastFrame": 6135,
+          "release": {
+            "completed": 2329,
+            "dispatched": 2329,
+            "inline": 6,
+            "peakBatch": 198,
+            "workerMs": 394.0313999999995
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 24786,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 6145,
+          "last": 9216,
+          "intervals": 3072,
+          "submissionsPerSecond": 53.506758771027506,
+          "stddevMs": 2.5830766985121,
+          "minMs": 15.542,
+          "p50Ms": 17.5184,
+          "p95Ms": 23.9903,
+          "p99Ms": 25.7329,
+          "maxMs": 41.3345,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 2.9086,
+          "adjacentOver4Ms": 68,
+          "over20ms": 814,
+          "over25ms": 58,
+          "over33_33ms": 1,
+          "over50ms": 0,
+          "burstsOver20ms": 165,
+          "longestOver20ms": 175,
+          "slowest60PerSecond": 40.61646863768912,
+          "slowestOnePercentPerSecond": 36.66408401704951,
+          "short": 1,
+          "late": 1490,
+          "worstFrame": 8478,
+          "changes": [
+            {
+              "frame": 6799,
+              "active": 3
+            },
+            {
+              "frame": 7133,
+              "active": 2
+            },
+            {
+              "frame": 8478,
+              "active": 3
+            },
+            {
+              "frame": 8826,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7415599104,
+          "lastDxgiBytes": 7162843136,
+          "lastFrame": 9210,
+          "release": {
+            "completed": 3486,
+            "dispatched": 3486,
+            "inline": 9,
+            "peakBatch": 198,
+            "workerMs": 590.0244
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 37286,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 9217,
+          "last": 12288,
+          "intervals": 3072,
+          "submissionsPerSecond": 53.390997186070244,
+          "stddevMs": 2.4767418739312195,
+          "minMs": 15.8315,
+          "p50Ms": 17.8071,
+          "p95Ms": 23.497,
+          "p99Ms": 25.5157,
+          "maxMs": 40.3267,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.0108,
+          "adjacentOver4Ms": 62,
+          "over20ms": 880,
+          "over25ms": 40,
+          "over33_33ms": 1,
+          "over50ms": 0,
+          "burstsOver20ms": 157,
+          "longestOver20ms": 206,
+          "slowest60PerSecond": 41.56370125590958,
+          "slowestOnePercentPerSecond": 36.73324389380917,
+          "short": 0,
+          "late": 1591,
+          "worstFrame": 11549,
+          "changes": [
+            {
+              "frame": 9872,
+              "active": 3
+            },
+            {
+              "frame": 10205,
+              "active": 2
+            },
+            {
+              "frame": 11549,
+              "active": 3
+            },
+            {
+              "frame": 11898,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7416672256,
+          "lastDxgiBytes": 7162843136,
+          "lastFrame": 12285,
+          "release": {
+            "completed": 4646,
+            "dispatched": 4646,
+            "inline": 12,
+            "peakBatch": 198,
+            "workerMs": 784.2553999999998
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 49833,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 12289,
+          "last": 15360,
+          "intervals": 3072,
+          "submissionsPerSecond": 53.362855313953474,
+          "stddevMs": 2.5899627246053067,
+          "minMs": 15.6748,
+          "p50Ms": 17.6087,
+          "p95Ms": 24.1066,
+          "p99Ms": 25.6488,
+          "maxMs": 41.5628,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.164,
+          "adjacentOver4Ms": 66,
+          "over20ms": 841,
+          "over25ms": 61,
+          "over33_33ms": 2,
+          "over50ms": 0,
+          "burstsOver20ms": 185,
+          "longestOver20ms": 188,
+          "slowest60PerSecond": 40.42602018093878,
+          "slowestOnePercentPerSecond": 36.68560906394894,
+          "short": 0,
+          "late": 1514,
+          "worstFrame": 14619,
+          "changes": [
+            {
+              "frame": 12944,
+              "active": 3
+            },
+            {
+              "frame": 13277,
+              "active": 2
+            },
+            {
+              "frame": 14619,
+              "active": 3
+            },
+            {
+              "frame": 14970,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7416463360,
+          "lastDxgiBytes": 7168151552,
+          "lastFrame": 15360,
+          "release": {
+            "completed": 5847,
+            "dispatched": 5847,
+            "inline": 15,
+            "peakBatch": 198,
+            "workerMs": 994.4119999999992
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 62487,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        }
+      ],
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "driver": "32.0.15.8129",
+      "accepted": 0,
+      "settings": {
+        "geometryOcclusion": true,
+        "geometryPageBudget": 32768,
+        "geometryPixelError": 1.399999976158142,
+        "gi": true,
+        "lightingPresets": [
+          {
+            "frame": 1,
+            "preset": "afternoon"
+          }
+        ],
+        "pendingPageLimit": 512,
+        "principalTextureAxis": false,
+        "probeSpacing": 1.649999976158142,
+        "probesPerFrame": 32,
+        "shadowPageBudget": 256,
+        "shadowUpdatesPerFrame": 12,
+        "texturePageBudget": 12288,
+        "uploadBytesPerFrame": 6291456,
+        "vg": true,
+        "vsm": true,
+        "vt": true
+      },
+      "processMemory": {
+        "peakCommitBytes": 14735278080,
+        "peakWorkingSetBytes": 7197511680
+      },
+      "monitor": {
+        "samples": 4840,
+        "stableClock": true,
+        "adapter": 0,
+        "slowFrame": 5409,
+        "intervalMs": 43.5886,
+        "returnMs": 113993.5701,
+        "insideInterval": [
+          {
+            "traceMs": 113955.18,
+            "state": "P0",
+            "graphicsMHz": 2910.0,
+            "memoryMHz": 14001.0,
+            "load": 99.0,
+            "watts": 194.57,
+            "degrees": 59.0
+          }
+        ],
+        "csv": "c84bd14eb1cd93b475f761eee3418bb4e02571f94b46e0a0f4b5fbbca7e3b282",
+        "clock": "57408f92e05cdfe85390df4033acc6e648552beff0d87c4ffb24b426a26780c3"
+      },
+      "timingStats": {
+        "intervals": 15240,
+        "submissionsPerSecond": 53.436912396127155,
+        "stddevMs": 2.560290638667813,
+        "minMs": 15.542,
+        "p50Ms": 17.602,
+        "p95Ms": 23.8156,
+        "p99Ms": 25.5672,
+        "maxMs": 43.5886,
+        "adjacentPairs": 15239,
+        "adjacentP95Ms": 3.0298,
+        "adjacentOver4Ms": 314,
+        "over20ms": 4200,
+        "over25ms": 249,
+        "over33_33ms": 8,
+        "over50ms": 0,
+        "burstsOver20ms": 850,
+        "longestOver20ms": 214,
+        "slowest60PerSecond": 40.42602018093878,
+        "slowestOnePercentPerSecond": 36.64858597898398,
+        "short": 3,
+        "late": 7515
+      },
+      "worstFrame": 5409,
+      "droppedStreamEvents": 0,
+      "slowestWindows": [
+        {
+          "start": 2624,
+          "end": 2683,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 257.25,
+          "surfaceDraws": 1463.5,
+          "geometry": 2106787.5,
+          "localFaces": 75.25
+        },
+        {
+          "start": 5696,
+          "end": 5755,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 258.25,
+          "surfaceDraws": 1465.5,
+          "geometry": 2207770.5,
+          "localFaces": 70.75
+        },
+        {
+          "start": 8734,
+          "end": 8793,
+          "firstCamera": 483,
+          "lastCamera": 424,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 232,
+          "surfaceDraws": 1320.5,
+          "geometry": 1650114,
+          "localFaces": 76
+        },
+        {
+          "start": 11840,
+          "end": 11899,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 264.5,
+          "surfaceDraws": 1495,
+          "geometry": 2222410.5,
+          "localFaces": 70.5
+        },
+        {
+          "start": 14877,
+          "end": 14936,
+          "firstCamera": 484,
+          "lastCamera": 425,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 225.5,
+          "surfaceDraws": 1282.25,
+          "geometry": 1474334.5,
+          "localFaces": 77.25
+        }
+      ]
+    },
+    "M42": {
+      "resolution": "3840x2160",
+      "hz": 60,
+      "route": "c30704469b0cdb0f6efdb89c3577012c738d5843f3f4f6a73b3fec5dea2ee7f7",
+      "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+      "exe": "6c08d3bbbed054dcd5df167d105d7b1255b778e8a5016fc462c0e8e06d34a638",
+      "shaders": "c375f2d32d9930e776ca641c6008d8cfd03ea54c890f227f1803fe2662a71763",
+      "timing": "8c53232ab8c1e005cc18f271cde1cb85dcf03cdc3fea0db8c22b2f4e77d4fba1",
+      "cpu": "c8571221673ade168b2b61a87543fd5d5fdc8898dc04f20d4c20b4d40efd6bce",
+      "log": "3973af0057c6662b3fd32a4ec3698017ede23ab985e7045e401d5850491801f2",
+      "frames": 15360,
+      "warmup": 120,
+      "trips": [
+        {
+          "first": 121,
+          "last": 3072,
+          "intervals": 2952,
+          "submissionsPerSecond": 52.18523386351162,
+          "stddevMs": 3.387300597756942,
+          "minMs": 15.8011,
+          "p50Ms": 17.5253,
+          "p95Ms": 25.5694,
+          "p99Ms": 29.6014,
+          "maxMs": 52.0174,
+          "adjacentPairs": 2951,
+          "adjacentP95Ms": 5.0306,
+          "adjacentOver4Ms": 206,
+          "over20ms": 985,
+          "over25ms": 194,
+          "over33_33ms": 11,
+          "over50ms": 1,
+          "burstsOver20ms": 178,
+          "longestOver20ms": 145,
+          "slowest60PerSecond": 38.10717592419111,
+          "slowestOnePercentPerSecond": 29.27731295163915,
+          "short": 0,
+          "late": 1450,
+          "worstFrame": 2336,
+          "changes": [
+            {
+              "frame": 1,
+              "active": 2
+            },
+            {
+              "frame": 668,
+              "active": 3
+            },
+            {
+              "frame": 989,
+              "active": 2
+            },
+            {
+              "frame": 2336,
+              "active": 3
+            },
+            {
+              "frame": 2682,
+              "active": 2
+            }
+          ],
+          "samples": 644,
+          "peakDxgiBytes": 7420317696,
+          "lastDxgiBytes": 7170752512,
+          "lastFrame": 3060,
+          "release": {
+            "completed": 1261,
+            "dispatched": 1261,
+            "inline": 9,
+            "peakBatch": 218,
+            "workerMs": 211.73639999999986
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 11904,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 3073,
+          "last": 6144,
+          "intervals": 3072,
+          "submissionsPerSecond": 52.62945530268077,
+          "stddevMs": 3.0196980774605757,
+          "minMs": 15.7377,
+          "p50Ms": 17.951,
+          "p95Ms": 24.8318,
+          "p99Ms": 27.4606,
+          "maxMs": 54.3622,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.5284,
+          "adjacentOver4Ms": 102,
+          "over20ms": 927,
+          "over25ms": 139,
+          "over33_33ms": 5,
+          "over50ms": 2,
+          "burstsOver20ms": 204,
+          "longestOver20ms": 255,
+          "slowest60PerSecond": 37.775270758975076,
+          "slowestOnePercentPerSecond": 31.904219827072954,
+          "short": 0,
+          "late": 1616,
+          "worstFrame": 5339,
+          "changes": [
+            {
+              "frame": 3733,
+              "active": 3
+            },
+            {
+              "frame": 4061,
+              "active": 2
+            },
+            {
+              "frame": 5410,
+              "active": 3
+            },
+            {
+              "frame": 5754,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7417450496,
+          "lastDxgiBytes": 7170752512,
+          "lastFrame": 6135,
+          "release": {
+            "completed": 2529,
+            "dispatched": 2529,
+            "inline": 29,
+            "peakBatch": 218,
+            "workerMs": 430.12719999999956
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 24290,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 6145,
+          "last": 9216,
+          "intervals": 3072,
+          "submissionsPerSecond": 52.50680009209748,
+          "stddevMs": 2.9312051621084803,
+          "minMs": 15.8348,
+          "p50Ms": 18.086,
+          "p95Ms": 24.7174,
+          "p99Ms": 27.2943,
+          "maxMs": 49.7626,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.4447,
+          "adjacentOver4Ms": 97,
+          "over20ms": 1006,
+          "over25ms": 133,
+          "over33_33ms": 5,
+          "over50ms": 0,
+          "burstsOver20ms": 182,
+          "longestOver20ms": 132,
+          "slowest60PerSecond": 38.09981974975276,
+          "slowestOnePercentPerSecond": 32.76039973605686,
+          "short": 0,
+          "late": 1634,
+          "worstFrame": 8481,
+          "changes": [
+            {
+              "frame": 6802,
+              "active": 3
+            },
+            {
+              "frame": 7133,
+              "active": 2
+            },
+            {
+              "frame": 8481,
+              "active": 3
+            },
+            {
+              "frame": 8826,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7420772352,
+          "lastDxgiBytes": 7170752512,
+          "lastFrame": 9210,
+          "release": {
+            "completed": 3783,
+            "dispatched": 3783,
+            "inline": 49,
+            "peakBatch": 218,
+            "workerMs": 671.6212000000007
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 36622,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 9217,
+          "last": 12288,
+          "intervals": 3072,
+          "submissionsPerSecond": 52.60695954284209,
+          "stddevMs": 2.893619842893903,
+          "minMs": 15.5206,
+          "p50Ms": 18.1532,
+          "p95Ms": 24.4984,
+          "p99Ms": 27.4844,
+          "maxMs": 49.5653,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.0179,
+          "adjacentOver4Ms": 69,
+          "over20ms": 936,
+          "over25ms": 128,
+          "over33_33ms": 3,
+          "over50ms": 0,
+          "burstsOver20ms": 206,
+          "longestOver20ms": 159,
+          "slowest60PerSecond": 37.06593702781471,
+          "slowestOnePercentPerSecond": 33.10873860298425,
+          "short": 1,
+          "late": 1644,
+          "worstFrame": 11553,
+          "changes": [
+            {
+              "frame": 9875,
+              "active": 3
+            },
+            {
+              "frame": 10205,
+              "active": 2
+            },
+            {
+              "frame": 11553,
+              "active": 3
+            },
+            {
+              "frame": 11898,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7416512512,
+          "lastDxgiBytes": 7170752512,
+          "lastFrame": 12285,
+          "release": {
+            "completed": 5074,
+            "dispatched": 5074,
+            "inline": 54,
+            "peakBatch": 218,
+            "workerMs": 914.7425000000012
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 49099,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        },
+        {
+          "first": 12289,
+          "last": 15360,
+          "intervals": 3072,
+          "submissionsPerSecond": 52.53780479853629,
+          "stddevMs": 2.938174457891005,
+          "minMs": 15.7174,
+          "p50Ms": 17.9826,
+          "p95Ms": 24.2894,
+          "p99Ms": 27.5081,
+          "maxMs": 53.2334,
+          "adjacentPairs": 3071,
+          "adjacentP95Ms": 3.1484,
+          "adjacentOver4Ms": 86,
+          "over20ms": 997,
+          "over25ms": 107,
+          "over33_33ms": 4,
+          "over50ms": 1,
+          "burstsOver20ms": 174,
+          "longestOver20ms": 167,
+          "slowest60PerSecond": 38.351354528294635,
+          "slowestOnePercentPerSecond": 32.49931017593239,
+          "short": 0,
+          "late": 1631,
+          "worstFrame": 14624,
+          "changes": [
+            {
+              "frame": 12946,
+              "active": 3
+            },
+            {
+              "frame": 13277,
+              "active": 2
+            },
+            {
+              "frame": 14624,
+              "active": 3
+            },
+            {
+              "frame": 14970,
+              "active": 2
+            }
+          ],
+          "samples": 205,
+          "peakDxgiBytes": 7415287808,
+          "lastDxgiBytes": 7166885888,
+          "lastFrame": 15360,
+          "release": {
+            "completed": 6406,
+            "dispatched": 6406,
+            "inline": 75,
+            "peakBatch": 218,
+            "workerMs": 1149.2534000000014
+          },
+          "transient": {
+            "allocations": 16,
+            "budgetBytes": 268435456,
+            "evictions": 1,
+            "orderedReuses": 61644,
+            "reservedBytes": 255131648,
+            "waits": 0
+          }
+        }
+      ],
+      "adapter": "NVIDIA GeForce RTX 5070",
+      "driver": "32.0.15.8129",
+      "accepted": 0,
+      "settings": {
+        "geometryOcclusion": true,
+        "geometryPageBudget": 32768,
+        "geometryPixelError": 1.399999976158142,
+        "gi": true,
+        "lightingPresets": [
+          {
+            "frame": 1,
+            "preset": "afternoon"
+          }
+        ],
+        "pendingPageLimit": 512,
+        "principalTextureAxis": false,
+        "probeSpacing": 1.649999976158142,
+        "probesPerFrame": 32,
+        "shadowPageBudget": 256,
+        "shadowUpdatesPerFrame": 12,
+        "texturePageBudget": 12288,
+        "uploadBytesPerFrame": 6291456,
+        "vg": true,
+        "vsm": true,
+        "vt": true
+      },
+      "processMemory": {
+        "peakCommitBytes": 14817591296,
+        "peakWorkingSetBytes": 7243153408
+      },
+      "monitor": {
+        "samples": 4952,
+        "stableClock": true,
+        "adapter": 0,
+        "slowFrame": 5339,
+        "intervalMs": 54.3622,
+        "returnMs": 116249.508,
+        "insideInterval": [
+          {
+            "traceMs": 116209.57,
+            "state": "P0",
+            "graphicsMHz": 2902.0,
+            "memoryMHz": 14001.0,
+            "load": 99.0,
+            "watts": 199.53,
+            "degrees": 59.0
+          }
+        ],
+        "csv": "283e17a6b2f36f8e8051b6e8b60e3c96e78591c92904cf4fb98dcb659732f30a",
+        "clock": "fda33f116b27f439e2174d79e1fd75d350909bd98a2db01cdbd68d0421664454"
+      },
+      "timingStats": {
+        "intervals": 15240,
+        "submissionsPerSecond": 52.49519504917815,
+        "stddevMs": 3.03706821855574,
+        "minMs": 15.5206,
+        "p50Ms": 17.9613,
+        "p95Ms": 24.8318,
+        "p99Ms": 27.7716,
+        "maxMs": 54.3622,
+        "adjacentPairs": 15239,
+        "adjacentP95Ms": 3.5919,
+        "adjacentOver4Ms": 560,
+        "over20ms": 4851,
+        "over25ms": 701,
+        "over33_33ms": 28,
+        "over50ms": 4,
+        "burstsOver20ms": 944,
+        "longestOver20ms": 255,
+        "slowest60PerSecond": 37.06593702781471,
+        "slowestOnePercentPerSecond": 31.609791870593728,
+        "short": 1,
+        "late": 7975
+      },
+      "worstFrame": 5339,
+      "droppedStreamEvents": 0,
+      "slowestWindows": [
+        {
+          "start": 2616,
+          "end": 2675,
+          "firstCamera": 457,
+          "lastCamera": 398,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 334.25,
+          "surfaceDraws": 1489,
+          "geometry": 2103762,
+          "localFaces": 68.75
+        },
+        {
+          "start": 5690,
+          "end": 5749,
+          "firstCamera": 455,
+          "lastCamera": 396,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 336.75,
+          "surfaceDraws": 1499.5,
+          "geometry": 2191372,
+          "localFaces": 73.25
+        },
+        {
+          "start": 8768,
+          "end": 8827,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 338.25,
+          "surfaceDraws": 1499,
+          "geometry": 2254201.5,
+          "localFaces": 66.5
+        },
+        {
+          "start": 11840,
+          "end": 11899,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            3
+          ],
+          "visible": 342,
+          "surfaceDraws": 1520.25,
+          "geometry": 2275365.5,
+          "localFaces": 77.5
+        },
+        {
+          "start": 14912,
+          "end": 14971,
+          "firstCamera": 449,
+          "lastCamera": 390,
+          "samples": 4,
+          "regions": [
+            2,
+            3
+          ],
+          "visible": 305.5,
+          "surfaceDraws": 1404.5,
+          "geometry": 2300389.25,
+          "localFaces": 77.75
+        }
+      ]
+    }
+  }
+}

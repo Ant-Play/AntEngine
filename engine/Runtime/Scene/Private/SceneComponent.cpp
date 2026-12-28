@@ -54,10 +54,15 @@ namespace Ant::Scene
             return false;
         }
 
+        PublishRelativeTransform(transform);
+        return true;
+    }
+
+    void SceneComponent::PublishRelativeTransform(const Ant::Math::Transform& transform) noexcept
+    {
         m_RelativeTransform = transform;
         AdvanceTransformRevisionTree();
         NotifySerializedAuthoredPropertyChanged();
-        return true;
     }
 
     const Ant::Math::Vector3& SceneComponent::GetRelativeLocation() const noexcept

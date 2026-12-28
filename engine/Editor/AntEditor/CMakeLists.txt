@@ -10,11 +10,18 @@ add_library(AntEditorCore STATIC
   Public/EditorSelection.h
   Private/EditorAssetBrowserModel.cpp
   Private/EditorContext.cpp
+  Private/EditorMaterialInstance.cpp
+  Private/EditorVirtualPreview.cpp
+  Private/EditorVirtualPreview.h
   Private/EditorSceneDocument.cpp
+  Private/LegacyGameplayMigration.cpp
+  Private/LegacyGameplayMigration.h
   Private/EditorSceneDocumentImpl.h
   Private/PrefabCommands.cpp
   Private/SceneDocumentTransactions.cpp
+  Private/SceneDocumentScalarPatches.cpp
   Private/SceneDocumentActorPatches.cpp
+  Private/SceneDocumentTransformPatches.cpp
   Private/SceneDocumentEdits.cpp
   Private/SceneDocumentEdits.h
   Private/SceneDocumentPublication.cpp

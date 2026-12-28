@@ -1,0 +1,232 @@
+{
+  "Version": 1,
+  "Managed": {
+    "Project": "Game/AlderCreek.Game.csproj",
+    "Assembly": "AlderCreek.Game",
+    "Inputs": [
+      "Game/TownLife.cs",
+      "Game/Activities.cs",
+      "Game/Coffee.cs",
+      "Game/StreetShift.cs"
+    ]
+  },
+  "DeferredScenes": [
+    "asset://Game/Scenes/CinemaQuarter.antscene",
+    "asset://Game/Scenes/DinerInterior.antscene",
+    "asset://Game/Scenes/CedarHeights.antscene"
+  ],
+  "Files": [
+    {
+      "Source": "Config/regions.json",
+      "Path": "Game/regions.json"
+    },
+    {
+      "Source": "Config/Rendering.json",
+      "Path": "Game/rendering.json"
+    },
+    {
+      "Source": "Game/gameplay.json",
+      "Path": "Game/gameplay.json"
+    },
+    {
+      "Source": "Game/presentation.json",
+      "Path": "Game/presentation.json"
+    },
+    {
+      "Source": "Game/ArtCredits.txt",
+      "Path": "Game/ArtCredits.txt"
+    },
+    {
+      "Source": "Game/Play.cmd",
+      "Path": "Game/Play.cmd"
+    },
+    {
+      "Source": "Game/Play-1440p.cmd",
+      "Path": "Game/Play-1440p.cmd"
+    },
+    {
+      "Source": "Game/Play-2160p.cmd",
+      "Path": "Game/Play-2160p.cmd"
+    },
+    {
+      "Source": "Game/Audio/ValleyAfternoon.wav",
+      "Path": "Game/Audio/ValleyAfternoon.wav"
+    },
+    {
+      "Source": "Game/Audio/CounterBell.wav",
+      "Path": "Game/Audio/CounterBell.wav"
+    },
+    {
+      "Source": "Game/Tours/MainWalk.json",
+      "Path": "Game/Tours/MainWalk.json"
+    },
+    {
+      "Source": "Game/Tours/MainCamera.json",
+      "Path": "Game/Tours/MainCamera.json"
+    },
+    {
+      "Source": "Game/Tours/Subjects.json",
+      "Path": "Game/Tours/Subjects.json"
+    },
+    {
+      "Source": "Game/Audio/Brake.wav",
+      "Path": "Game/Audio/Brake.wav"
+    },
+    {
+      "Source": "Game/Audio/FocusRing.wav",
+      "Path": "Game/Audio/FocusRing.wav"
+    },
+    {
+      "Source": "Game/Audio/Hinge.wav",
+      "Path": "Game/Audio/Hinge.wav"
+    },
+    {
+      "Source": "Game/Audio/Motor.wav",
+      "Path": "Game/Audio/Motor.wav"
+    },
+    {
+      "Source": "Game/Audio/Porcelain.wav",
+      "Path": "Game/Audio/Porcelain.wav"
+    },
+    {
+      "Source": "Game/Audio/Pour.wav",
+      "Path": "Game/Audio/Pour.wav"
+    },
+    {
+      "Source": "Game/Audio/Receipt.wav",
+      "Path": "Game/Audio/Receipt.wav"
+    },
+    {
+      "Source": "Game/Audio/Shutter.wav",
+      "Path": "Game/Audio/Shutter.wav"
+    },
+    {
+      "Source": "Game/Audio/Sip.wav",
+      "Path": "Game/Audio/Sip.wav"
+    },
+    {
+      "Source": "Game/Audio/Steps.wav",
+      "Path": "Game/Audio/Footsteps/Boards.wav"
+    },
+    {
+      "Source": "Game/Audio/Ticket.wav",
+      "Path": "Game/Audio/Ticket.wav"
+    },
+    {
+      "Source": "Game/Audio/Vinyl.wav",
+      "Path": "Game/Audio/Vinyl.wav"
+    },
+    {
+      "Source": "Game/Audio/Whistle.wav",
+      "Path": "Game/Audio/Whistle.wav"
+    },
+    {
+      "Source": "Game/Audio/CarBell.wav",
+      "Path": "Game/Audio/CarBell.wav"
+    },
+    {
+      "Source": "Game/Motion/Iris-Idle.antclip",
+      "Path": "Game/Motion/Iris-Idle.antclip"
+    },
+    {
+      "Source": "Game/Motion/Iris-WalkInPlace.antclip",
+      "Path": "Game/Motion/Iris-WalkInPlace.antclip"
+    },
+    {
+      "Source": "Game/Motion/Iris.antskeleton",
+      "Path": "Game/Motion/Iris.antskeleton"
+    },
+    {
+      "Source": "Game/Motion/Iris.antskin",
+      "Path": "Game/Motion/Iris.antskin"
+    },
+    {
+      "Source": "Game/Motion/Jean-Idle.antclip",
+      "Path": "Game/Motion/Jean-Idle.antclip"
+    },
+    {
+      "Source": "Game/Motion/Jean-WalkInPlace.antclip",
+      "Path": "Game/Motion/Jean-WalkInPlace.antclip"
+    },
+    {
+      "Source": "Game/Motion/Jean.antskeleton",
+      "Path": "Game/Motion/Jean.antskeleton"
+    },
+    {
+      "Source": "Game/Motion/Jean.antskin",
+      "Path": "Game/Motion/Jean.antskin"
+    },
+    {
+      "Source": "Game/Motion/June-FramePhotograph.antclip",
+      "Path": "Game/Motion/June-FramePhotograph.antclip"
+    },
+    {
+      "Source": "Game/Motion/June-Idle.antclip",
+      "Path": "Game/Motion/June-Idle.antclip"
+    },
+    {
+      "Source": "Game/Motion/June-Talk.antclip",
+      "Path": "Game/Motion/June-Talk.antclip"
+    },
+    {
+      "Source": "Game/Motion/June-WalkInPlace.antclip",
+      "Path": "Game/Motion/June-WalkInPlace.antclip"
+    },
+    {
+      "Source": "Game/Motion/June.antskeleton",
+      "Path": "Game/Motion/June.antskeleton"
+    },
+    {
+      "Source": "Game/Motion/June.antskin",
+      "Path": "Game/Motion/June.antskin"
+    },
+    {
+      "Source": "Game/Motion/Nora-Idle.antclip",
+      "Path": "Game/Motion/Nora-Idle.antclip"
+    },
+    {
+      "Source": "Game/Motion/Nora-ServeTray.antclip",
+      "Path": "Game/Motion/Nora-ServeTray.antclip"
+    },
+    {
+      "Source": "Game/Motion/Nora-Talk.antclip",
+      "Path": "Game/Motion/Nora-Talk.antclip"
+    },
+    {
+      "Source": "Game/Motion/Nora-WalkInPlace.antclip",
+      "Path": "Game/Motion/Nora-WalkInPlace.antclip"
+    },
+    {
+      "Source": "Game/Motion/Nora.antskeleton",
+      "Path": "Game/Motion/Nora.antskeleton"
+    },
+    {
+      "Source": "Game/Motion/Nora.antskin",
+      "Path": "Game/Motion/Nora.antskin"
+    },
+    {
+      "Source": "Game/Motion/Tess-Idle.antclip",
+      "Path": "Game/Motion/Tess-Idle.antclip"
+    },
+    {
+      "Source": "Game/Motion/Tess-Talk.antclip",
+      "Path": "Game/Motion/Tess-Talk.antclip"
+    },
+    {
+      "Source": "Game/Motion/Tess-WalkInPlace.antclip",
+      "Path": "Game/Motion/Tess-WalkInPlace.antclip"
+    },
+    {
+      "Source": "Game/Motion/Tess-Welcome.antclip",
+      "Path": "Game/Motion/Tess-Welcome.antclip"
+    },
+    {
+      "Source": "Game/Motion/Tess.antskeleton",
+      "Path": "Game/Motion/Tess.antskeleton"
+    },
+    {
+      "Source": "Game/Motion/Tess.antskin",
+      "Path": "Game/Motion/Tess.antskin"
+    }
+  ]
+}

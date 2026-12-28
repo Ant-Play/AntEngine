@@ -7,7 +7,7 @@
 
 namespace Ant::Render
 {
-    inline constexpr std::uint32_t BuiltinShaderArtifactVersion = 2;
+    inline constexpr std::uint32_t BuiltinShaderArtifactVersion = 3;
     inline constexpr char BuiltinShaderArtifactRelativePath[] = "Shaders/AntBuiltin.ashlib";
 
     enum class BuiltinShader : std::uint32_t
@@ -23,6 +23,47 @@ namespace Ant::Render
         SkinnedShadowVertex,
         TonemapVertex,
         TonemapPixel,
+        ShadowAlphaVertex,
+        SkinnedShadowAlphaVertex,
+        ShadowPixelTextured,
+        ShadowPixelConstant,
+        DiffuseGIUpdate,
+        DiffuseGIReduce,
+        DiffuseGIRayReference,
+        DiffuseGIInvalidateLocal,
+        DaylightSkyVertex,
+        DaylightSkyPixel,
+        VirtualGeometrySelectCompute,
+        VirtualTexturedBasePassPixel,
+        ShadowPixelVirtualTextured,
+        DaylightSkyPhotographedPixel,
+        VirtualTextureResolveCompute,
+        OpaqueVirtualTexturedBasePassPixel,
+        ScreenOcclusionCompute,
+        CameraDepthPixelVirtualTextured,
+        TemporalResolvePixel,
+        ScreenRadianceCompute,
+        CameraMeterCompute,
+        CameraScatterPixel,
+        CameraFilmPixel,
+        DiffuseGIPrepareShading,
+        ObjectMotionVertex,
+        SkinnedMotionVertex,
+        ObjectMotionPixel,
+        CoverageDepthCompute,
+        GeometryCoverageCompute,
+        StandardSurfacePixel,
+        StandardTexturedSurfacePixel,
+        StandardVirtualSurfacePixel,
+        ThinGlassPixel,
+        ThinGlassTexturedPixel,
+        SurfaceStorePixel,
+        SurfaceStoreTexturedPixel,
+        SurfaceStoreVirtualPixel,
+        SurfaceResolvePixel,
+        LocalShadowRestorePixel,
+        InstancedBasePassVertex,
+        GameOverlayPixel,
     };
 
     struct ShaderArtifactEntry
@@ -48,6 +89,7 @@ namespace Ant::Render
         const char* m_Profile;
         const char* m_DefineValue;
         bool m_bSkinned = false;
+        bool m_bVirtualTexture = false;
 
         // The compiler's reflection must match the canonical C++ layout exactly.
         [[nodiscard]] std::string GetLayout() const;

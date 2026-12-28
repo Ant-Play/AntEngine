@@ -28,14 +28,14 @@ namespace Ant::D3D12
 
         [[nodiscard]] std::uint64_t Submit(
             ID3D12CommandQueue& queue, D3D12Fence& fence, ID3D12Resource& destination,
-            std::uint64_t size, std::uint64_t alignment, const Record& record);
+            std::uint64_t size, std::uint64_t alignment, const Record& record, bool allowWait = true);
         void Retire(std::uint64_t completed);
         [[nodiscard]] std::size_t GetPageCount() const noexcept;
 
     private:
         struct Page;
         [[nodiscard]] std::unique_ptr<Page> CreatePage(std::uint64_t capacity);
-        [[nodiscard]] Page& Acquire(D3D12Fence& fence, std::uint64_t size, std::uint64_t alignment);
+        [[nodiscard]] Page* Acquire(D3D12Fence& fence, std::uint64_t size, std::uint64_t alignment, bool allowWait);
 
         ComPtr<ID3D12Device> m_Device;
         ComPtr<ID3D12GraphicsCommandList> m_Commands;

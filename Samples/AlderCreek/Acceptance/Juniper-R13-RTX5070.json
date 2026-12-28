@@ -1,0 +1,1886 @@
+{
+  "runs": [
+    {
+      "frames": 600,
+      "features": 625,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 11.532697533333334,
+          "median": 11.798496,
+          "p95": 14.264095999999999,
+          "peak": 17.645248
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.08739279999999999,
+          "median": 0.0,
+          "p95": 0.530336,
+          "peak": 5.480671999999999
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 1.1101035333333333,
+          "median": 1.0726399999999998,
+          "p95": 1.799488,
+          "peak": 2.702016
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.28617333333333334,
+          "median": 0.28169599999999995,
+          "p95": 0.49129599999999995,
+          "peak": 0.627008
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 3.9803384666666664,
+          "median": 3.96656,
+          "p95": 5.2368,
+          "peak": 6.529952
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.004627266666666667,
+          "median": 0.0,
+          "p95": 0.013151999999999999,
+          "peak": 0.80016
+        }
+      },
+      "peakWind": 0.0,
+      "windMotion": 0,
+      "localWindFaces": 0,
+      "localFaces": 2189,
+      "windVSM": 0,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1694332.3744,
+      "peakDXGIMiB": 5703.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          126,
+          true
+        ],
+        [
+          283,
+          true
+        ],
+        [
+          419,
+          true
+        ],
+        [
+          861,
+          true
+        ],
+        [
+          890,
+          true
+        ],
+        [
+          984,
+          false
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "80a234fca96a83d85a4d49a9c4ac7a536aca5cd0d99960268011454860da0d0a",
+      "camera": "75857f8b630be1b8b3719c75ac39e635fe32be38d3156d739ae5bd9d6bb48ef1",
+      "config": "8a4fbab5fd20b4e3336f128ae4e08670082f3aa48ac4f1c14c9c34afb05c4723",
+      "mode": "calm",
+      "preset": "afternoon",
+      "shots": {}
+    },
+    {
+      "frames": 600,
+      "features": 625,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 11.900619466666667,
+          "median": 12.234592,
+          "p95": 14.810944,
+          "peak": 17.829152
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.14535626666666665,
+          "median": 0.026751999999999998,
+          "p95": 0.571296,
+          "peak": 5.420896
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 1.1019300666666667,
+          "median": 1.0664319999999998,
+          "p95": 1.722368,
+          "peak": 2.222304
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.28974093333333334,
+          "median": 0.280912,
+          "p95": 0.49023999999999995,
+          "peak": 0.976768
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 4.1157080666666666,
+          "median": 4.1013280000000005,
+          "p95": 5.40848,
+          "peak": 6.899903999999999
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.10791999999999999,
+          "median": 0.098672,
+          "p95": 0.139872,
+          "peak": 0.6420799999999999
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 151,
+      "localWindFaces": 4250,
+      "localFaces": 5824,
+      "windVSM": 68,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1694332.3744,
+      "peakDXGIMiB": 5703.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          126,
+          true
+        ],
+        [
+          283,
+          true
+        ],
+        [
+          419,
+          true
+        ],
+        [
+          861,
+          true
+        ],
+        [
+          890,
+          true
+        ],
+        [
+          984,
+          false
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "e3082e3724de9b70762b48ff1a8cb2d32ff3432a8199658750c0a0aa0684546c",
+      "camera": "75857f8b630be1b8b3719c75ac39e635fe32be38d3156d739ae5bd9d6bb48ef1",
+      "config": "1921ce87efd27ab6ff1eb73f4484e7061affd6208d7d84d76727ce74e6cd26d4",
+      "mode": "breeze",
+      "preset": "afternoon",
+      "shots": {}
+    },
+    {
+      "frames": 600,
+      "features": 625,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 11.8822818,
+          "median": 12.199711999999998,
+          "p95": 14.795231999999999,
+          "peak": 18.129279999999998
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.0876184,
+          "median": 0.0,
+          "p95": 0.469856,
+          "peak": 6.3440959999999995
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 1.1269610666666665,
+          "median": 1.107616,
+          "p95": 1.8226559999999998,
+          "peak": 2.4128
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.2906081333333333,
+          "median": 0.27924799999999994,
+          "p95": 0.538144,
+          "peak": 0.947104
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 4.1025988,
+          "median": 4.113696,
+          "p95": 5.403487999999999,
+          "peak": 6.2641599999999995
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.11162359999999999,
+          "median": 0.100304,
+          "p95": 0.14457599999999998,
+          "peak": 0.768448
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 151,
+      "localWindFaces": 0,
+      "localFaces": 2189,
+      "windVSM": 68,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1694332.3744,
+      "peakDXGIMiB": 5703.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          126,
+          true
+        ],
+        [
+          283,
+          true
+        ],
+        [
+          419,
+          true
+        ],
+        [
+          861,
+          true
+        ],
+        [
+          890,
+          true
+        ],
+        [
+          984,
+          false
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "786d2b6401c3dc958a746d5ac91a6e459d271546df1ca99aa99dc8c319ad18d2",
+      "camera": "75857f8b630be1b8b3719c75ac39e635fe32be38d3156d739ae5bd9d6bb48ef1",
+      "config": "4ed80cc05afc217bef846235667240a94a8f656885096d4f44b267de47b786e2",
+      "mode": "static-lamps",
+      "preset": "afternoon",
+      "shots": {}
+    },
+    {
+      "frames": 600,
+      "features": 625,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 11.853252666666666,
+          "median": 12.078464,
+          "p95": 14.597055999999998,
+          "peak": 18.012031999999998
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.14220553333333333,
+          "median": 0.026608,
+          "p95": 0.568896,
+          "peak": 5.403712
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 1.1028412666666667,
+          "median": 1.076128,
+          "p95": 1.73888,
+          "peak": 2.392416
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.287168,
+          "median": 0.279344,
+          "p95": 0.498592,
+          "peak": 0.7855679999999999
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 4.084606666666667,
+          "median": 4.112624,
+          "p95": 5.229056,
+          "peak": 6.002847999999999
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.1069782,
+          "median": 0.100272,
+          "p95": 0.136896,
+          "peak": 0.613536
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 151,
+      "localWindFaces": 4250,
+      "localFaces": 5824,
+      "windVSM": 68,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1694332.3744,
+      "peakDXGIMiB": 5703.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          126,
+          true
+        ],
+        [
+          283,
+          true
+        ],
+        [
+          419,
+          true
+        ],
+        [
+          861,
+          true
+        ],
+        [
+          890,
+          true
+        ],
+        [
+          984,
+          false
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "f3a05b59cb780ea83652ab43ed05da58f65a6e683120e3081e5add7d0714948d",
+      "camera": "75857f8b630be1b8b3719c75ac39e635fe32be38d3156d739ae5bd9d6bb48ef1",
+      "config": "1921ce87efd27ab6ff1eb73f4484e7061affd6208d7d84d76727ce74e6cd26d4",
+      "mode": "breeze",
+      "preset": "afternoon",
+      "shots": {}
+    },
+    {
+      "frames": 600,
+      "features": 625,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 11.541132533333332,
+          "median": 11.774047999999999,
+          "p95": 14.199679999999999,
+          "peak": 18.014464
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.08743153333333332,
+          "median": 0.0,
+          "p95": 0.559264,
+          "peak": 5.49888
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 1.1131679333333333,
+          "median": 1.08888,
+          "p95": 1.7212159999999999,
+          "peak": 2.1825280000000005
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.279264,
+          "median": 0.27808,
+          "p95": 0.463232,
+          "peak": 0.6933119999999999
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 3.993908,
+          "median": 4.03792,
+          "p95": 5.214784,
+          "peak": 5.91744
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.003492733333333333,
+          "median": 0.0,
+          "p95": 0.013696,
+          "peak": 0.24672
+        }
+      },
+      "peakWind": 0.0,
+      "windMotion": 0,
+      "localWindFaces": 0,
+      "localFaces": 2189,
+      "windVSM": 0,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1694332.3744,
+      "peakDXGIMiB": 5704.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          126,
+          true
+        ],
+        [
+          283,
+          true
+        ],
+        [
+          419,
+          true
+        ],
+        [
+          861,
+          true
+        ],
+        [
+          890,
+          true
+        ],
+        [
+          984,
+          false
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "5163faa9b5313d3927bba02337675077a8c430adfe754a5df1e00086dc411042",
+      "camera": "75857f8b630be1b8b3719c75ac39e635fe32be38d3156d739ae5bd9d6bb48ef1",
+      "config": "8a4fbab5fd20b4e3336f128ae4e08670082f3aa48ac4f1c14c9c34afb05c4723",
+      "mode": "calm",
+      "preset": "afternoon",
+      "shots": {}
+    }
+  ],
+  "byMode": {
+    "calm": {
+      "Frame": {
+        "mean": 11.536915033333333,
+        "median": 11.786272,
+        "p95": 14.231887999999998,
+        "peak": 17.829856
+      },
+      "LocalShadow.RenderFaces": {
+        "mean": 0.08741216666666665,
+        "median": 0.0,
+        "p95": 0.5448,
+        "peak": 5.489775999999999
+      },
+      "VirtualShadow.RenderPages": {
+        "mean": 1.1116357333333333,
+        "median": 1.08076,
+        "p95": 1.760352,
+        "peak": 2.442272
+      },
+      "ScreenOcclusion.CameraDepth": {
+        "mean": 0.2827186666666667,
+        "median": 0.27988799999999997,
+        "p95": 0.47726399999999997,
+        "peak": 0.66016
+      },
+      "SwapChainSceneBasePass": {
+        "mean": 3.987123233333333,
+        "median": 4.00224,
+        "p95": 5.225792,
+        "peak": 6.223696
+      },
+      "Temporal.ObjectMotion": {
+        "mean": 0.00406,
+        "median": 0.0,
+        "p95": 0.013423999999999998,
+        "peak": 0.52344
+      }
+    },
+    "breeze": {
+      "Frame": {
+        "mean": 11.876936066666666,
+        "median": 12.156528,
+        "p95": 14.703999999999999,
+        "peak": 17.920592
+      },
+      "LocalShadow.RenderFaces": {
+        "mean": 0.1437809,
+        "median": 0.02668,
+        "p95": 0.5700959999999999,
+        "peak": 5.412304
+      },
+      "VirtualShadow.RenderPages": {
+        "mean": 1.1023856666666667,
+        "median": 1.0712799999999998,
+        "p95": 1.730624,
+        "peak": 2.30736
+      },
+      "ScreenOcclusion.CameraDepth": {
+        "mean": 0.28845446666666663,
+        "median": 0.280128,
+        "p95": 0.49441599999999997,
+        "peak": 0.881168
+      },
+      "SwapChainSceneBasePass": {
+        "mean": 4.100157366666666,
+        "median": 4.106976,
+        "p95": 5.318768,
+        "peak": 6.451376
+      },
+      "Temporal.ObjectMotion": {
+        "mean": 0.10744909999999999,
+        "median": 0.099472,
+        "p95": 0.138384,
+        "peak": 0.6278079999999999
+      }
+    },
+    "static-lamps": {
+      "Frame": {
+        "mean": 11.8822818,
+        "median": 12.199711999999998,
+        "p95": 14.795231999999999,
+        "peak": 18.129279999999998
+      },
+      "LocalShadow.RenderFaces": {
+        "mean": 0.0876184,
+        "median": 0.0,
+        "p95": 0.469856,
+        "peak": 6.3440959999999995
+      },
+      "VirtualShadow.RenderPages": {
+        "mean": 1.1269610666666665,
+        "median": 1.107616,
+        "p95": 1.8226559999999998,
+        "peak": 2.4128
+      },
+      "ScreenOcclusion.CameraDepth": {
+        "mean": 0.2906081333333333,
+        "median": 0.27924799999999994,
+        "p95": 0.538144,
+        "peak": 0.947104
+      },
+      "SwapChainSceneBasePass": {
+        "mean": 4.1025988,
+        "median": 4.113696,
+        "p95": 5.403487999999999,
+        "peak": 6.2641599999999995
+      },
+      "Temporal.ObjectMotion": {
+        "mean": 0.11162359999999999,
+        "median": 0.100304,
+        "p95": 0.14457599999999998,
+        "peak": 0.768448
+      }
+    }
+  },
+  "openStreet": {
+    "beforesplit": {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 13.985334466666666,
+          "median": 14.458991999999999,
+          "p95": 18.205887999999998,
+          "peak": 20.341279999999998
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.9123950666666666,
+          "median": 0.6735359999999999,
+          "p95": 1.880544,
+          "peak": 2.9528
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.7338743333333333,
+          "median": 0.7798719999999999,
+          "p95": 0.9543999999999999,
+          "peak": 1.253984
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.4772819333333333,
+          "median": 0.552848,
+          "p95": 0.789024,
+          "peak": 1.038976
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.452500866666666,
+          "median": 6.729984,
+          "p95": 9.261087999999999,
+          "peak": 9.859487999999999
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.12868033333333334,
+          "median": 0.134224,
+          "p95": 0.215616,
+          "peak": 0.525408
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 23,
+      "localWindFaces": 15756,
+      "localFaces": 19778,
+      "windVSM": 29,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2692294.3366666664,
+      "peakDXGIMiB": 4146.65234375,
+      "stage": "e72af2f18cbb207beb93d3e9376949295b5d9bad1a14aad122ee5090e88fc653",
+      "exe": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "b1dfa1016917663a38523e60c4a4462aaf5dc6ae1f73523dfeddd6677648a110"
+    },
+    "aftersplitB": {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 14.560965,
+          "median": 14.703503999999999,
+          "p95": 18.871136,
+          "peak": 20.558528
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.9031420666666666,
+          "median": 0.6605920000000001,
+          "p95": 1.8948159999999998,
+          "peak": 3.074176
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.6837248666666667,
+          "median": 0.657584,
+          "p95": 1.154912,
+          "peak": 1.67872
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.5158164666666667,
+          "median": 0.5496159999999999,
+          "p95": 1.005792,
+          "peak": 1.6670719999999999
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.865848733333333,
+          "median": 7.137472,
+          "p95": 9.928416,
+          "peak": 10.726336
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.12488466666666666,
+          "median": 0.12392,
+          "p95": 0.21337599999999998,
+          "peak": 0.76528
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 51,
+      "localWindFaces": 10376,
+      "localFaces": 17047,
+      "windVSM": 49,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2507651.695,
+      "peakDXGIMiB": 4194.75,
+      "stage": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "exe": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "252100813335316837bcb5a18877b5fafeeeb7340d3e16171ad377ca5fbcbe3d"
+    }
+  },
+  "views": [
+    {
+      "frames": 600,
+      "features": 668,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 12.147179066666666,
+          "median": 11.970448,
+          "p95": 14.409151999999999,
+          "peak": 19.889568
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.24816986666666666,
+          "median": 0.176112,
+          "p95": 0.576992,
+          "peak": 7.166784
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.9849014666666667,
+          "median": 0.975792,
+          "p95": 1.575648,
+          "peak": 1.944064
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.32456566666666664,
+          "median": 0.321312,
+          "p95": 0.519712,
+          "peak": 0.744768
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 4.211709,
+          "median": 4.211888,
+          "p95": 5.128544,
+          "peak": 7.0394559999999995
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.10788586666666666,
+          "median": 0.112704,
+          "p95": 0.137088,
+          "peak": 0.409568
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 148,
+      "localWindFaces": 6227,
+      "localFaces": 7754,
+      "windVSM": 68,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1849083.008982036,
+      "peakDXGIMiB": 5692.89453125,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          136,
+          true
+        ],
+        [
+          406,
+          true
+        ],
+        [
+          811,
+          true
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "d8264d159df6e9f999a5b3cabb4cf5c0fa113da84a640f4d64f5e0c1ebbd4c4f",
+      "camera": "f6e2c82dab4077bfe1c4676ee5c572a38b81d9360fe08cac23be014d800fa800",
+      "config": "1921ce87efd27ab6ff1eb73f4484e7061affd6208d7d84d76727ce74e6cd26d4",
+      "mode": "views",
+      "preset": "afternoon",
+      "shots": {
+        "sidewalk": 135,
+        "alley": 270,
+        "entry": 405,
+        "ledge": 540,
+        "oak": 675,
+        "roots": 810,
+        "grass": 945,
+        "bank": 1080,
+        "pine": 1215,
+        "rise": 1350,
+        "roof": 1485,
+        "return": 1620
+      }
+    },
+    {
+      "frames": 600,
+      "features": 668,
+      "regions": [
+        1,
+        2,
+        3
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 12.024916933333333,
+          "median": 11.885839999999998,
+          "p95": 15.033536,
+          "peak": 20.042208
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.2466748,
+          "median": 0.17679999999999998,
+          "p95": 0.5776,
+          "peak": 7.15088
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.9378810666666666,
+          "median": 1.021392,
+          "p95": 1.435968,
+          "peak": 1.873184
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.3230087333333333,
+          "median": 0.321536,
+          "p95": 0.5139199999999999,
+          "peak": 0.8179839999999999
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 4.277512933333333,
+          "median": 4.458304,
+          "p95": 5.049696,
+          "peak": 8.391968
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.11133313333333333,
+          "median": 0.11295999999999999,
+          "p95": 0.139104,
+          "peak": 0.401344
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 148,
+      "localWindFaces": 6227,
+      "localFaces": 7754,
+      "windVSM": 68,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 1849083.008982036,
+      "peakDXGIMiB": 5695.234375,
+      "regionSteps": [
+        [
+          1,
+          false
+        ],
+        [
+          136,
+          true
+        ],
+        [
+          406,
+          true
+        ],
+        [
+          811,
+          true
+        ]
+      ],
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "player": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+      "trace": "13b74572598760f447b2dd787662382ae9645f7da4d442508371ee9f39681681",
+      "camera": "f6e2c82dab4077bfe1c4676ee5c572a38b81d9360fe08cac23be014d800fa800",
+      "config": "1921ce87efd27ab6ff1eb73f4484e7061affd6208d7d84d76727ce74e6cd26d4",
+      "mode": "views",
+      "preset": "blue-hour",
+      "shots": {
+        "sidewalk": 135,
+        "alley": 270,
+        "entry": 405,
+        "ledge": 540,
+        "oak": 675,
+        "roots": 810,
+        "grass": 945,
+        "bank": 1080,
+        "pine": 1215,
+        "rise": 1350,
+        "roof": 1485,
+        "return": 1620
+      }
+    }
+  ],
+  "cover": {
+    "trees": {
+      "alder": 7,
+      "oak": 3,
+      "pine": 5
+    },
+    "cover": {
+      "candidates": 16986,
+      "sites": 3151,
+      "clearance": 0.24818371594644617,
+      "types": [
+        1255,
+        1413,
+        483
+      ],
+      "grassBlades": 33106,
+      "ferns": 147,
+      "shale": 821,
+      "short": 0.11471376140482226,
+      "tall": 0.2401448464783602
+    },
+    "sampledHeights": 268,
+    "maxAnchorErrorMm": 0.00025464951924902834,
+    "canopyTriangles": 1261134,
+    "groves": 7,
+    "cells": 42,
+    "maxExtent": 8.54221248626709,
+    "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+    "contacts": {
+      "0": {
+        "kind": "alder",
+        "feet": [
+          23.195,
+          18.782597503244826,
+          1.0520999224065228
+        ],
+        "trunkClearance": 0.25099999999999933,
+        "grounded": true
+      },
+      "1": {
+        "kind": "alder",
+        "feet": [
+          27.92448,
+          33.39969409365127,
+          2.3118871526017073
+        ],
+        "trunkClearance": 0.25100000000000167,
+        "grounded": true
+      },
+      "6": {
+        "kind": "alder",
+        "feet": [
+          51.267,
+          45.07665055022779,
+          4.402610293385636
+        ],
+        "trunkClearance": 0.25099999999999834,
+        "grounded": true
+      },
+      "8": {
+        "kind": "oak",
+        "feet": [
+          33.035655000000006,
+          36.349538809576536,
+          2.6711542067011744
+        ],
+        "trunkClearance": 0.25099999999999445,
+        "grounded": true
+      },
+      "11": {
+        "kind": "pine",
+        "feet": [
+          45.359260000000006,
+          28.729583974736943,
+          3.532099746027539
+        ],
+        "trunkClearance": 0.250999999999995,
+        "grounded": true
+      }
+    }
+  },
+  "density": {
+    "stage": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+    "sourceLibraryTriangles": 22139529,
+    "usedUniqueTriangles": 22134949,
+    "placedTriangles": 303001075,
+    "placedVirtualTriangles": 295284981,
+    "uniqueMeshes": 453,
+    "placements": 697,
+    "virtualTextures": 173,
+    "placedByScene": {
+      "asset://Game/Scenes/CinemaQuarter.antscene": 1406464,
+      "asset://Game/Scenes/Startup.antscene": 297687481,
+      "asset://Game/Scenes/DinerInterior.antscene": 1444177,
+      "asset://Game/Scenes/CedarHeights.antscene": 2462953
+    },
+    "newVirtualAssets": {
+      "alder.pavement.macadam": {
+        "instances": 50,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.broomfinish": {
+        "instances": 64,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.chipseal": {
+        "instances": 42,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.roadmend": {
+        "instances": 4,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.terrazzo": {
+        "instances": 39,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.sierrafired": {
+        "instances": 36,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "street.auto.butter": {
+        "instances": 1,
+        "full": 440853,
+        "resident": 291595,
+        "clusters": 4604,
+        "groups": 243,
+        "pages": 12220,
+        "payloadBytes": 58956780
+      },
+      "street.auto.delivery": {
+        "instances": 1,
+        "full": 446853,
+        "resident": 303245,
+        "clusters": 4669,
+        "groups": 219,
+        "pages": 12004,
+        "payloadBytes": 59350260
+      },
+      "street.auto.harbor": {
+        "instances": 1,
+        "full": 443445,
+        "resident": 302179,
+        "clusters": 4636,
+        "groups": 226,
+        "pages": 11923,
+        "payloadBytes": 59309040
+      },
+      "street.auto.merlot": {
+        "instances": 1,
+        "full": 440809,
+        "resident": 291429,
+        "clusters": 4603,
+        "groups": 245,
+        "pages": 12215,
+        "payloadBytes": 58660260
+      },
+      "street.auto.pear": {
+        "instances": 1,
+        "full": 438060,
+        "resident": 278874,
+        "clusters": 4575,
+        "groups": 262,
+        "pages": 12599,
+        "payloadBytes": 57849120
+      }
+    }
+  },
+  "terrain": {
+    "probes": {
+      "field": {
+        "exit": 0,
+        "completed": 6,
+        "final": {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+          ],
+          "blockingSteps": 2,
+          "checkpointRestored": false,
+          "checkpointSaved": false,
+          "elapsedMs": 240.1432,
+          "endStep": 805,
+          "events": [],
+          "feet": [
+            -0.9938296497626558,
+            -4.841845225648813,
+            0.02200000000000004
+          ],
+          "fromFeet": [
+            6.395089775743422,
+            -4.84208673870156,
+            -0.238999994635582
+          ],
+          "goalFeet": [
+            -1.12,
+            -4.842,
+            0.021
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 7.390412278881886,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Main Street, plaza and delivery lane (ed8e1ed1-259f-479e-879b-f4eeb3cdc712)",
+          "lastBlockingNormal": [
+            0.9122606071137662,
+            0.0,
+            0.409610283938798
+          ],
+          "name": "Return across grass to the north sidewalk",
+          "passed": true,
+          "pitch": -0.040000000000000036,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 3.0,
+          "startStep": 625,
+          "status": "arrived",
+          "stepUps": 2,
+          "streamBlockingWaitUs": 0,
+          "yaw": -180.0
+        }
+      },
+      "south": {
+        "exit": 0,
+        "completed": 10,
+        "final": {
+          "activeRegions": [
+            "24f8cadd-6301-4abc-904c-368431c6bf62",
+            "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+            "77044fb9-e952-4409-a56f-ea0a2c4af99b"
+          ],
+          "blockingSteps": 0,
+          "checkpointRestored": false,
+          "checkpointSaved": false,
+          "elapsedMs": 146.5911,
+          "endStep": 1422,
+          "events": [],
+          "feet": [
+            29.90040392859565,
+            17.58081422642763,
+            1.133016996579839
+          ],
+          "fromFeet": [
+            19.912778862566604,
+            17.595642901162233,
+            0.6121833710063607
+          ],
+          "goalFeet": [
+            30.0,
+            17.6,
+            1.1198363552707158
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 9.989026535615741,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "",
+          "lastBlockingNormal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "name": "West slope among the hills",
+          "passed": true,
+          "pitch": -0.040000000000000036,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 3.8,
+          "startStep": 1194,
+          "status": "arrived",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": 9.360000000000005
+        }
+      },
+      "north": {
+        "exit": 0,
+        "completed": 7,
+        "final": {
+          "activeRegions": [],
+          "blockingSteps": 0,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 85.4464,
+          "endStep": 1257,
+          "events": [],
+          "feet": [
+            78.88954777150494,
+            17.5982823555957,
+            3.7605287357116475
+          ],
+          "fromFeet": [
+            61.881961297775334,
+            17.598665311053747,
+            -0.043836910017546575
+          ],
+          "goalFeet": [
+            79.0,
+            17.6,
+            3.7836281709140156
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 17.007704553957513,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "",
+          "lastBlockingNormal": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "name": "Return to the valley after Cedar unload",
+          "passed": true,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 6.816666666666666,
+          "startStep": 848,
+          "status": "arrived",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": 0.7199999999990891
+        }
+      },
+      "min-x": {
+        "exit": 12,
+        "completed": 1,
+        "final": {
+          "activeRegions": [],
+          "blockingSteps": 121,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 87.0563,
+          "endStep": 171,
+          "events": [],
+          "feet": [
+            -161.749,
+            0.0008860692221180059,
+            3.296367971370541
+          ],
+          "fromFeet": [
+            -161.14677637280263,
+            0.00097857160484693,
+            3.4299733226405915
+          ],
+          "goalFeet": [
+            -162.6,
+            0.0,
+            3.3997624231350074
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.6022237240656652,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)",
+          "lastBlockingNormal": [
+            1.0,
+            0.0,
+            0.0
+          ],
+          "name": "Attempt to cross the finite ground edge",
+          "passed": false,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 2.2333333333333334,
+          "startStep": 37,
+          "status": "walking to waypoint",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": -180.0
+        }
+      },
+      "max-x": {
+        "exit": 12,
+        "completed": 1,
+        "final": {
+          "activeRegions": [],
+          "blockingSteps": 121,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 105.563,
+          "endStep": 161,
+          "events": [],
+          "feet": [
+            209.749,
+            0.0,
+            9.458942309547574
+          ],
+          "fromFeet": [
+            209.14833333333303,
+            0.0,
+            9.797922093193366
+          ],
+          "goalFeet": [
+            210.6,
+            0.0,
+            9.696542937551246
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.6006666666669673,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)",
+          "lastBlockingNormal": [
+            -1.0,
+            0.0,
+            0.0
+          ],
+          "name": "Attempt to cross the finite ground edge",
+          "passed": false,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 2.2333333333333334,
+          "startStep": 27,
+          "status": "walking to waypoint",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": 0.0
+        }
+      },
+      "min-y": {
+        "exit": 12,
+        "completed": 1,
+        "final": {
+          "activeRegions": [],
+          "blockingSteps": 121,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 104.7554,
+          "endStep": 165,
+          "events": [],
+          "feet": [
+            0.0008860692221180806,
+            -187.749,
+            0.03753243337465068
+          ],
+          "fromFeet": [
+            0.0009785716048468151,
+            -187.14677637280263,
+            0.055063211386395805
+          ],
+          "goalFeet": [
+            0.0,
+            -188.6,
+            0.05091890327384928
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.6022237240656652,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)",
+          "lastBlockingNormal": [
+            0.0,
+            1.0,
+            0.0
+          ],
+          "name": "Attempt to cross the finite ground edge",
+          "passed": false,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 2.2333333333333334,
+          "startStep": 31,
+          "status": "walking to waypoint",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": -89.99999999999999
+        }
+      },
+      "max-y": {
+        "exit": 12,
+        "completed": 1,
+        "final": {
+          "activeRegions": [],
+          "blockingSteps": 121,
+          "checkpointRestored": true,
+          "checkpointSaved": false,
+          "elapsedMs": 121.667,
+          "endStep": 165,
+          "events": [],
+          "feet": [
+            0.0008860692221180806,
+            203.749,
+            5.019592268784431
+          ],
+          "fromFeet": [
+            0.0009785716048468151,
+            203.14677637280263,
+            5.207909456003245
+          ],
+          "goalFeet": [
+            0.0,
+            204.6,
+            5.160622716481091
+          ],
+          "grounded": true,
+          "horizontalTravelMeters": 0.6022237240656652,
+          "interactPressed": false,
+          "interactionActor": "",
+          "lastBlocker": "Foothill world boundary (67d91161-e2a0-5ac3-9165-994e7902ce09)",
+          "lastBlockingNormal": [
+            0.0,
+            -1.0,
+            0.0
+          ],
+          "name": "Attempt to cross the finite ground edge",
+          "passed": false,
+          "pitch": 0.0,
+          "regionWaitMs": 0.0,
+          "regionWaitSteps": 0,
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+          "simulationSeconds": 2.2333333333333334,
+          "startStep": 31,
+          "status": "walking to waypoint",
+          "stepUps": 0,
+          "streamBlockingWaitUs": 0,
+          "yaw": 89.99999999999999
+        }
+      }
+    },
+    "manifestSHA256": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+    "executableSHA256": "0d94fddc4c9518a625f2a0957e9d655bc4936e6956fa6fd53a5ec798464b2461",
+    "pacedAsync": false
+  },
+  "plantSources": [
+    {
+      "at": [
+        -11.817,
+        10.6,
+        0.2203210570912973
+      ],
+      "kind": "alder",
+      "oldBase": 0.3451484143733978,
+      "delta": [
+        1.2329998016357422,
+        9.5367431640625e-07,
+        -0.24861915409564972
+      ],
+      "owner": "district.homes.alder.00",
+      "diameter": 0.308
+    },
+    {
+      "at": [
+        2.8,
+        15.3,
+        1.498286868618318
+      ],
+      "kind": "alder",
+      "oldBase": 1.4022256135940552,
+      "delta": [
+        2.384185791015625e-07,
+        0.0,
+        -0.002227783203125
+      ],
+      "owner": "district.homes.alder.01",
+      "diameter": 0.24903999999999998
+    },
+    {
+      "at": [
+        12.8,
+        16.4,
+        1.7110891902637535
+      ],
+      "kind": "alder",
+      "oldBase": 1.58791184425354,
+      "delta": [
+        0.0,
+        0.0,
+        -0.0024628639221191406
+      ],
+      "owner": "district.homes.alder.02",
+      "diameter": 0.31856
+    },
+    {
+      "at": [
+        13.0,
+        27.1,
+        1.584996144895815
+      ],
+      "kind": "alder",
+      "oldBase": 1.4524435997009277,
+      "delta": [
+        9.5367431640625e-07,
+        -1.9073486328125e-06,
+        -3.6954879760742188e-06
+      ],
+      "owner": "district.homes.alder.03",
+      "diameter": 0.35375999999999996
+    },
+    {
+      "at": [
+        -0.92,
+        25.7,
+        2.1104948094963265
+      ],
+      "kind": "alder",
+      "oldBase": 1.976912021636963,
+      "delta": [
+        0.0,
+        1.9073486328125e-06,
+        0.0015115737915039062
+      ],
+      "owner": "district.homes.alder.04",
+      "diameter": 0.34143999999999997
+    },
+    {
+      "at": [
+        -5.5,
+        27.9,
+        2.2735664992984086
+      ],
+      "kind": "alder",
+      "oldBase": 2.1680328845977783,
+      "delta": [
+        0.0,
+        0.0,
+        -0.0007712841033935547
+      ],
+      "owner": "district.homes.alder.05",
+      "diameter": 0.28247999999999995
+    },
+    {
+      "at": [
+        14.477,
+        38.661,
+        3.60781923007425
+      ],
+      "kind": "alder",
+      "oldBase": 1.4503434896469116,
+      "delta": [
+        2.077000617980957,
+        1.5609970092773438,
+        2.047819137573242
+      ],
+      "owner": "district.homes.alder.06",
+      "diameter": 0.286
+    },
+    {
+      "at": [
+        -3.34,
+        10.448,
+        0.9119048101877127
+      ],
+      "kind": "oak",
+      "owner": "district.homes.alder.01",
+      "diameter": 0.46629000000000004
+    },
+    {
+      "at": [
+        5.75,
+        20.5,
+        1.8636333092195616
+      ],
+      "kind": "oak",
+      "owner": "district.homes.alder.01",
+      "diameter": 0.42668999999999996
+    },
+    {
+      "at": [
+        12.91,
+        9.57,
+        1.1018389523147656
+      ],
+      "kind": "pine",
+      "owner": "district.homes.alder.02",
+      "diameter": 0.24395000000000003
+    },
+    {
+      "at": [
+        -10.644,
+        24.82,
+        1.7081673935031214
+      ],
+      "kind": "pine",
+      "owner": "district.homes.alder.05",
+      "diameter": 0.29356000000000004
+    },
+    {
+      "at": [
+        -1.87,
+        32.78,
+        2.72179824456135
+      ],
+      "kind": "pine",
+      "owner": "district.homes.alder.05",
+      "diameter": 0.33948
+    },
+    {
+      "at": [
+        1.876,
+        27.06,
+        2.3280477644423176
+      ],
+      "kind": "pine",
+      "owner": "district.homes.alder.04",
+      "diameter": 0.27347
+    },
+    {
+      "at": [
+        1.673,
+        40.166,
+        3.292885895156544
+      ],
+      "kind": "pine",
+      "owner": "district.homes.alder.06",
+      "diameter": 0.30422
+    },
+    {
+      "at": [
+        15.83,
+        21.91,
+        2.0808176196550923
+      ],
+      "kind": "oak",
+      "owner": "district.homes.alder.03",
+      "diameter": 0.37719
+    }
+  ],
+  "notes": [
+    "Timing captures use D3D12 at 1920x1080, the same 986 simulated steps and --wait-regions, without image capture.",
+    "Pass means are GPU timestamps after frame 120. Missing optional passes count as zero.",
+    "Open street compared the previous map and the migrated one with the same native binary. The Cedar region is not on this route."
+  ],
+  "alternating": [
+    {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        1,
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 14.494209266666665,
+          "median": 14.822848,
+          "p95": 18.973247999999998,
+          "peak": 20.695968
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.9574469999999999,
+          "median": 0.730064,
+          "p95": 1.999744,
+          "peak": 3.636992
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.7576002,
+          "median": 0.78416,
+          "p95": 1.1142400000000001,
+          "peak": 1.526784
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.5042514666666666,
+          "median": 0.557472,
+          "p95": 0.8850239999999999,
+          "peak": 1.430304
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.8857251999999995,
+          "median": 7.137423999999999,
+          "p95": 9.902432,
+          "peak": 11.374303999999999
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.13525446666666666,
+          "median": 0.135568,
+          "p95": 0.223136,
+          "peak": 0.550144
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 23,
+      "localWindFaces": 15283,
+      "localFaces": 19139,
+      "windVSM": 29,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2622939.5316666667,
+      "peakDXGIMiB": 4094.5703125,
+      "package": "e72af2f18cbb207beb93d3e9376949295b5d9bad1a14aad122ee5090e88fc653",
+      "trace": "192d9b8dd2f66dacc77ec69e687388e13272e4ed6855ec7cf400010056532ccf"
+    },
+    {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 14.365852533333333,
+          "median": 14.66448,
+          "p95": 18.512415999999998,
+          "peak": 22.175424
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.8522316666666666,
+          "median": 0.605504,
+          "p95": 1.809952,
+          "peak": 2.9766719999999998
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.6622127333333333,
+          "median": 0.648576,
+          "p95": 1.051104,
+          "peak": 1.7329599999999998
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.4969458666666666,
+          "median": 0.55248,
+          "p95": 0.8701439999999999,
+          "peak": 1.3616
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.823552266666666,
+          "median": 6.846639999999999,
+          "p95": 9.811168,
+          "peak": 10.504223999999999
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.13079713333333332,
+          "median": 0.12484799999999999,
+          "p95": 0.259648,
+          "peak": 0.570272
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 51,
+      "localWindFaces": 9911,
+      "localFaces": 16412,
+      "windVSM": 49,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2509796.825,
+      "peakDXGIMiB": 4194.75,
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "trace": "40644b39b0e0f7c498401d90ad0329d42aa895566258c1d904b2d9c9feec4d63"
+    },
+    {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 14.324412933333333,
+          "median": 14.856447999999999,
+          "p95": 18.498112,
+          "peak": 20.912032
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.8403569999999999,
+          "median": 0.6322399999999999,
+          "p95": 1.750624,
+          "peak": 3.402752
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.6549868,
+          "median": 0.639936,
+          "p95": 0.9870399999999999,
+          "peak": 1.596288
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.5050758666666666,
+          "median": 0.5529439999999999,
+          "p95": 0.898176,
+          "peak": 1.6597119999999999
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.771091466666666,
+          "median": 6.8746719999999994,
+          "p95": 9.76912,
+          "peak": 11.519552
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.12138099999999999,
+          "median": 0.124304,
+          "p95": 0.216672,
+          "peak": 0.467456
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 51,
+      "localWindFaces": 9993,
+      "localFaces": 16497,
+      "windVSM": 49,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2510778.685,
+      "peakDXGIMiB": 4194.75,
+      "package": "1f7a85b9e305472ec691db312c07e0b75f66d2ea7e88cf46a265e7f5f0839980",
+      "trace": "9a86ac24acb52e105af1a6117bff00a18b863ea1c7f8b6f077a733a8a3693324"
+    },
+    {
+      "frames": 600,
+      "features": 600,
+      "regions": [
+        2
+      ],
+      "gpuMs": {
+        "Frame": {
+          "mean": 14.681539666666666,
+          "median": 15.391231999999999,
+          "p95": 19.215007999999997,
+          "peak": 21.191936
+        },
+        "LocalShadow.RenderFaces": {
+          "mean": 0.9732522,
+          "median": 0.765712,
+          "p95": 2.056512,
+          "peak": 2.781504
+        },
+        "VirtualShadow.RenderPages": {
+          "mean": 0.7767982666666666,
+          "median": 0.7842719999999999,
+          "p95": 1.35184,
+          "peak": 1.69408
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "mean": 0.5180376666666666,
+          "median": 0.5636159999999999,
+          "p95": 0.956928,
+          "peak": 1.546848
+        },
+        "SwapChainSceneBasePass": {
+          "mean": 6.8348258,
+          "median": 7.0825439999999995,
+          "p95": 9.91776,
+          "peak": 10.7336
+        },
+        "Temporal.ObjectMotion": {
+          "mean": 0.1343324,
+          "median": 0.135712,
+          "p95": 0.22636799999999999,
+          "peak": 0.5271359999999999
+        }
+      },
+      "peakWind": 0.032999999821186066,
+      "windMotion": 23,
+      "localWindFaces": 15710,
+      "localFaces": 19727,
+      "windVSM": 29,
+      "maxVSM": 12,
+      "vsmBudget": 12,
+      "meanOrdinaryTriangles": 2691252.006666667,
+      "peakDXGIMiB": 4146.65234375,
+      "package": "e72af2f18cbb207beb93d3e9376949295b5d9bad1a14aad122ee5090e88fc653",
+      "trace": "64ff2e7805626bc76e23b02d90c9da9ee2cf4835e452bbc1bfbbc9c983ff4da8"
+    }
+  ]
+}

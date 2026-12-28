@@ -10,6 +10,7 @@
 #include "Templates/UniquePtr.h"
 
 #include <cstdint>
+#include <array>
 #include <map>
 #include <tuple>
 #include <vector>
@@ -19,12 +20,33 @@ namespace Ant::Asset
     class MaterialAsset;
     class StaticMeshAsset;
     class TextureAsset;
+    struct VirtualAssetIndex;
 }
 
 namespace Ant::Render
 {
     class MaterialRenderResource;
     class StaticMeshRenderResource;
+    using VirtualTextureSources = std::array<Ant::SharedPtr<const Asset::VirtualAssetIndex>, 3>;
+
+    struct RenderPrimitiveVirtualData
+    {
+        struct SectionTextures
+        {
+            std::size_t m_Section;
+            VirtualTextureSources m_Textures;
+            friend bool operator==(const SectionTextures&, const SectionTextures&) = default;
+        };
+        Ant::SharedPtr<const Asset::VirtualAssetIndex> m_Geometry;
+        VirtualTextureSources m_Textures;
+        std::vector<SectionTextures> m_SectionTextures;
+        Ant::Math::Bounds m_LocalBounds;
+
+        [[nodiscard]] std::size_t GetPayloadBytes() const noexcept
+        {
+            return sizeof(*this) + m_SectionTextures.capacity() * sizeof(SectionTextures);
+        }
+    };
 
     struct RenderPrimitiveKey
     {
@@ -99,6 +121,10 @@ namespace Ant::Render
         bool SetLocalToWorld(const Ant::Math::Matrix4x4& localToWorld) noexcept;
         bool SetStaticMesh(Ant::SharedPtr<const Ant::Asset::StaticMeshAsset> staticMesh) noexcept;
         bool SetMaterial(Ant::SharedPtr<const Ant::Asset::MaterialAsset> material) noexcept;
+        [[nodiscard]] const RenderPrimitiveVirtualData* GetVirtualData() const noexcept { return m_Virtual.Get(); }
+        [[nodiscard]] const Ant::SharedPtr<const Asset::VirtualAssetIndex>& GetVirtualGeometry() const noexcept;
+        [[nodiscard]] const VirtualTextureSources& GetVirtualTextures() const noexcept;
+        [[nodiscard]] const VirtualTextureSources& GetSectionVirtualTextures(std::size_t section) const noexcept;
         void AddDirtyFlag(RenderPrimitiveDirtyFlags flag) noexcept;
         void ClearDirtyFlags() noexcept;
 
@@ -117,6 +143,11 @@ namespace Ant::Render
         std::uint64_t m_SkinPoseRevision = 0;
         Ant::Math::Bounds m_WorldBounds;
         std::uint64_t m_LastMovedSerial = 0;
+        bool m_bMotionExpected = false;
+        std::uint32_t m_FoliageSpecies = 0;
+        std::uint32_t m_FoliageSeed = 0;
+        std::uint32_t m_FoliageLayer = 0;
+        float m_FoliageDistance = 0;
         Ant::Math::Matrix4x4 m_LocalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_NormalToWorld = Ant::Math::Matrix4x4::Identity();
         Ant::Math::Matrix4x4 m_PreviousLocalToWorld = Ant::Math::Matrix4x4::Identity();
@@ -126,6 +157,10 @@ namespace Ant::Render
         std::uint64_t m_MaterialRevision = 0;
         std::uint64_t m_LastSeenSyncSerial = 0;
         RenderPrimitiveDirtyFlags m_DirtyFlags = RenderPrimitiveDirtyFlags::None;
+
+    private:
+        friend class RenderScene;
+        Ant::UniquePtr<RenderPrimitiveVirtualData> m_Virtual;
     };
 
     class RenderScene final
@@ -140,6 +175,9 @@ namespace Ant::Render
         RenderScene& operator=(RenderScene&&) noexcept;
 
         RenderPrimitive& AddPrimitive(const RenderPrimitiveKey& key);
+        [[nodiscard]] Ant::UniquePtr<RenderPrimitiveVirtualData> TakeVirtualData(RenderPrimitive& primitive) noexcept;
+        void SetVirtualData(RenderPrimitive& primitive, Ant::UniquePtr<RenderPrimitiveVirtualData> data) noexcept;
+        [[nodiscard]] std::size_t GetVirtualPayloadBytes() const noexcept { return m_VirtualPayloadBytes; }
         bool RemovePrimitive(const RenderPrimitiveKey& key);
         bool RemovePrimitive(RenderPrimitiveId id);
         RenderPrimitive* FindPrimitive(const RenderPrimitiveKey& key) noexcept;
@@ -193,6 +231,7 @@ namespace Ant::Render
         std::uint64_t m_Epoch;
         std::vector<std::uint32_t> m_FreeSlots;
         std::size_t m_PrimitiveCount = 0;
+        std::size_t m_VirtualPayloadBytes = 0;
         std::uint64_t m_SyncSerial = 0;
     };
 }

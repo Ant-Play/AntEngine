@@ -1,0 +1,34 @@
+Alder Creek
+
+The Orpheum, Redbird Diner, Creekside Print Works, Cedar Heights, local signage,
+printed illustrations, character designs, work routines, fittings and street layouts
+were made for this AntEngine sample. The editable Blender sources accompany the project.
+
+Street Lamp 02 by Josh Dean, Poly Haven. CC0 1.0.
+https://polyhaven.com/a/street_lamp_02
+https://polyhaven.com/license
+
+Kloofendal 48d Partly Cloudy (Pure Sky), Greg Zaal and Jarod Guest, Poly Haven. CC0 1.0.
+https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+The town uses a sunless, calibrated, prefiltered derivative for its sky and reflections.
+
+Nora, June and Tess use CC0 MakeHuman Community base topology, selected shapes,
+weights and source materials. Individual files and revisions are listed in
+SourceArt/People/Sources.json.
+https://github.com/makehumancommunity/mpfb2
+https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html
+
+Sign lettering uses Bebas Neue and Lobster under the SIL Open Font License 1.1.
+Their license and copyright notices are distributed with SourceArt/Fonts.
+
+Foundry Row, Alder Creek Electric 7, the delivery stop, and the two supporting
+walks are original Alder Creek designs. Jean and Iris are adaptations of
+the project's June and Tess rigs. The baked cab attendant uses the Jean rig.
+The car bell is synthesized from damped partials in SourceArt/Foundry/Chime.py.
+
+The new road uses Poly Haven's CC0 Asphalt 01 by Charlotte Baglioni and Dario
+Barresi, and Road Damaged Clean by Dimitrios Savva. The component maps and
+their original digests are recorded in SourceArt/Foundry/PavingSources.json.
+https://polyhaven.com/a/asphalt_01
+https://polyhaven.com/a/road_damaged_clean
+

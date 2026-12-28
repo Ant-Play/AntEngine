@@ -1102,6 +1102,59 @@ TEST_CASE("Material v2 preserves PBR parameters and all authored texture referen
     CHECK_FALSE(defaults.GetTextureReference(MaterialTextureSlot::Orm).IsValid());
 }
 
+TEST_CASE("Material coverage survives save and reload and accepts glTF cutoff boundaries", "[Serialization][Asset][M28]")
+{
+    using Ant::Serialization::AssetSerializer;
+    auto old = AssetSerializer::LoadMaterial("AntMaterial 2\nRoughness = 0.75\n");
+    REQUIRE_FALSE(old.m_Diagnostics.HasErrors());
+    CHECK_FALSE(old.m_Document.m_Surface.m_bAlphaMasked);
+    CHECK_FALSE(old.m_Document.m_Surface.m_bDoubleSided);
+    auto& surface = old.m_Document.m_Surface;
+    surface.m_bAlphaMasked = true;
+    surface.m_bDoubleSided = true;
+    for (float cutoff : {0.0f, 0.5f, 1.25f})
+    {
+        surface.m_AlphaCutoff = cutoff;
+        const auto saved = AssetSerializer::SaveMaterial(old.m_Document);
+        REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+        CHECK(saved.m_Text.starts_with("AntMaterial 3\n"));
+        const auto loaded = AssetSerializer::LoadMaterial(saved.m_Text);
+        REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+        CHECK(loaded.m_Document.m_Surface.m_AlphaCutoff == cutoff);
+        CHECK(loaded.m_Document.m_Surface.m_bDoubleSided);
+        CHECK(loaded.m_Document.m_Surface.m_bAlphaMasked);
+        CHECK(loaded.m_Document.m_Surface.m_Roughness == 0.75f);
+        CHECK(AssetSerializer::SaveMaterial(loaded.m_Document).m_Text == saved.m_Text);
+    }
+    const auto bad = AssetSerializer::LoadMaterial(
+        "AntMaterial 3\nAlphaMode = BLEND\nDoubleSided = yes\nAlphaCutoff = -0.1\n");
+    CHECK(bad.m_Diagnostics.GetRecords().size() == 3);
+    CHECK(AssetSerializer::LoadMaterial("AntMaterial 2\nDoubleSided = true\n").m_Diagnostics.HasErrors());
+}
+
+TEST_CASE("Thin glass definitions and material overrides preserve their explicit alpha mode", "[Serialization][Material]")
+{
+    using Ant::Serialization::AssetSerializer;
+    const auto base = AssetSerializer::LoadMaterial(
+        "AntMaterial 5\nAlphaMode = THIN_GLASS\nDoubleSided = true\n");
+    REQUIRE_FALSE(base.m_Diagnostics.HasErrors());
+    CHECK(base.m_Document.m_Surface.m_bThinGlass);
+    CHECK_FALSE(base.m_Document.m_Surface.m_bAlphaMasked);
+    const auto written = AssetSerializer::SaveMaterial(base.m_Document);
+    REQUIRE_FALSE(written.m_Diagnostics.HasErrors());
+    CHECK(written.m_Text.starts_with("AntMaterial 5\n"));
+    CHECK(written.m_Text.find("AlphaMode = THIN_GLASS") != std::string::npos);
+
+    auto instance = AssetSerializer::LoadMaterial("AntMaterial 4\nParent = asset://Game/Glass.antmat\n");
+    REQUIRE_FALSE(instance.m_Diagnostics.HasErrors());
+    REQUIRE(AssetSerializer::EditMaterialOverride(instance.m_Document, "AlphaMode", "THIN_GLASS"));
+    CHECK(AssetSerializer::SaveMaterial(instance.m_Document).m_Text.find("Override.AlphaMode = THIN_GLASS") != std::string::npos);
+    REQUIRE(AssetSerializer::EditMaterialOverride(instance.m_Document, "AlphaMode", "MASK"));
+    CHECK_FALSE(instance.m_Document.m_Surface.m_bThinGlass);
+    CHECK(instance.m_Document.m_Surface.m_bAlphaMasked);
+    CHECK(AssetSerializer::LoadMaterial("AntMaterial 3\nAlphaMode = THIN_GLASS\n").m_Diagnostics.HasErrors());
+}
+
 TEST_CASE("SceneSerializer saves and reopens empty static mesh components", "[Serialization][M9]")
 {
     Ant::Reflection::TypeRegistry registry = BuildM8Registry();

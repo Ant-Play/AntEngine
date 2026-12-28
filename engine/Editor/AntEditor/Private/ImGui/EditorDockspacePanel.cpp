@@ -4,8 +4,17 @@
 #include "EditorContext.h"
 #include "EditorImGuiTrace.h"
 #include "EditorSceneDialogs.h"
+#include "Actor.h"
+#include "StaticMeshAsset.h"
+#include "StaticMeshComponent.h"
+#include "Serialization/Json.h"
+#include <fstream>
+#ifdef GetObject
+#undef GetObject
+#endif
 
 #include <array>
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <sstream>
@@ -243,6 +252,9 @@ namespace Ant::Editor
                     DrawMenus();
                     if (ImGui::BeginMenu("Window"))
                     {
+                        if (ImGui::MenuItem("Frame diagnostics")) m_bFrameInspector=true;
+                        if (ImGui::MenuItem("Motion preview")) m_bPosePreview=true;
+                        if (ImGui::MenuItem("Foliage brush")) m_bFoliage=true;
                         if (ImGui::MenuItem("Reset Layout"))
                         {
                             m_bRequestLayoutReset = true;
@@ -253,6 +265,8 @@ namespace Ant::Editor
                     ImGui::TextDisabled("%s%s",
                         name.empty() ? "Untitled" : reinterpret_cast<const char*>(name.c_str()),
                         m_Context.GetDocument().IsDirty() ? " *" : "");
+                    if (m_Context.GetDocument().HasPendingGameplayUpgrade())
+                        ImGui::TextDisabled("Gameplay components imported (save to keep)");
                     const auto& play = m_Dialogs.GetScenePlayStatus();
                     if (play.m_Phase != EditorScenePlayPhase::Idle)
                     {
@@ -310,6 +324,195 @@ namespace Ant::Editor
                 }
                 ImGui::DockSpace(dockspaceId, ImVec2(0.0f, 0.0f));
                 DrawDocumentPrompt();
+                if (m_bFrameInspector)
+                {
+                    ImGui::SetNextWindowSize({720,540},ImGuiCond_FirstUseEver);
+                    if (ImGui::Begin("Frame diagnostics",&m_bFrameInspector))
+                    {
+                        ImGui::InputText("Report",m_ReportPath.data(),m_ReportPath.size());
+                        ImGui::SameLine();
+                        if (ImGui::Button("Read frame")) LoadFrameReport();
+                        for (const auto& line:m_DiagnosticLines)
+                            ImGui::TextWrapped("%s",line.c_str());
+                        for (const auto& object:m_FrameObjects)
+                            if (ImGui::Button(object.m_Label.c_str()))
+                            {
+                                const auto logical=Ant::Asset::AssetPath::Parse(object.m_Scene);
+                                if (!logical) { m_Dialogs.Report(Ant::Status::Failure(logical.GetError())); continue; }
+                                const auto file=m_Context.GetProjectContext().ResolveAssetPath(logical.GetValue());
+                                if (!file.IsValid()) { m_Dialogs.Report(Ant::Status::Failure(file.GetErrorMessage())); continue; }
+                                auto& doc=m_Context.GetDocument();
+                                auto status=doc.OpenTab(file.m_Path);
+                                if (status) status=doc.SelectActor(object.m_Id);
+                                m_Dialogs.Report(status);
+                            }
+                    }
+                    ImGui::End();
+                }
+                if (m_bFoliage)
+                {
+                    if (ImGui::Begin("Foliage brush",&m_bFoliage))
+                    {
+                        auto& doc=m_Context.GetDocument();
+                        ImGui::TextWrapped("Choose a mesh for the silhouette and optional detail layers. Coordinates and ranges are in local scene metres.");
+                        for (int i=0; i<3; ++i)
+                        {
+                            ImGui::PushID(i);
+                            ImGui::InputText(i==0?"Silhouette":i==1?"Middle":"Near",m_Plants[i].data(),m_Plants[i].size());
+                            ImGui::DragFloat("Cutoff",&m_Cutoffs[i],.25f,0,10000,"%.2f m");
+                            ImGui::PopID();
+                        }
+                        ImGui::InputInt("Species",&m_Species);
+                        ImGui::InputInt("Seed",&m_Seed);
+                        ImGui::InputFloat3("Center",m_Center.data());
+                        if (ImGui::Button("Use selected origin"))
+                            if (const auto* actor=m_Context.GetWorld().ResolveActor(m_Context.GetSelection().GetSelectedActor()))
+                            {
+                                const auto v=actor->GetActorLocation();
+                                m_Center={float(v.X()),float(v.Y()),float(v.Z())};
+                            }
+                        ImGui::Checkbox("Project onto collision",&m_ProjectGround);
+                        ImGui::DragFloat("Scale",&m_PlantScale,.02f,.01f,100);
+                        ImGui::DragFloat("Yaw",&m_PlantYaw,1,-360,360);
+                        ImGui::DragFloat("Radius",&m_Radius,.05f,0,200);
+                        ImGui::InputInt("Count",&m_Count);
+                        ImGui::DragFloat("Spacing",&m_Spacing,.05f,0,50);
+                        ImGui::InputFloat3("Exclude X Y radius",m_Exclude.data());
+                        ImGui::BeginDisabled(m_Context.IsPlaying() || doc.IsTransactionActive() || m_Plants[0].front()==0);
+                        const auto apply=[&](bool single) {
+                            EditorSceneDocument::Brush brush;
+                            brush.m_Count=single?1:std::clamp(m_Count,1,512);
+                            brush.m_Seed=static_cast<std::uint32_t>(std::max(0,m_Seed));
+                            brush.m_Species=static_cast<std::uint32_t>(std::max(1,m_Species));
+                            brush.m_Radius=single?0:m_Radius;
+                            brush.m_Spacing=m_Spacing;
+                            brush.m_Center={m_Center[0],m_Center[1],m_Center[2]};
+                            brush.m_Scale=m_PlantScale;
+                            brush.m_Yaw=m_PlantYaw;
+                            brush.m_bProject=m_ProjectGround;
+                            if (m_Exclude[2]>0) brush.m_Exclude.push_back({m_Exclude[0],m_Exclude[1],m_Exclude[2]});
+                            for (int i=0; i<3 && m_Plants[i].front(); ++i)
+                                brush.m_Layers.push_back({m_Plants[i].data(),m_Cutoffs[i]});
+                            std::vector<EditorSceneDocument::Placement> placed;
+                            m_Dialogs.Report(doc.PaintFoliage(brush,placed));
+                            m_LastPlaced=placed.size();
+                        };
+                        if (ImGui::Button("Place one")) apply(true);
+                        ImGui::SameLine();
+                        if (ImGui::Button("Paint area")) apply(false);
+                        ImGui::EndDisabled();
+                        ImGui::Text("Last stroke: %zu plants",m_LastPlaced);
+                    }
+                    ImGui::End();
+                }
+                if (m_bPosePreview)
+                {
+                    if (ImGui::Begin("Motion preview",&m_bPosePreview))
+                    {
+                        auto& doc=m_Context.GetDocument();
+                        const auto& world=m_Context.GetWorld();
+                        const auto* actor=world.ResolveActor(m_Context.GetSelection().GetSelectedActor());
+                        bool found=false;
+                        if (actor && !m_Context.IsPlaying()) actor->ForEachComponent([&](const Ant::Scene::ActorComponent& entry) {
+                            const auto* component=dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&entry);
+                            if (!component) return;
+                            const auto asset=m_Context.GetAssetManager().ResolveStaticMesh(component->GetLoadedStaticMeshHandle());
+                            if (!asset || !asset->GetSkeleton()) return;
+                            found=true;
+                            const auto& rig=*asset->GetSkeleton();
+                            const auto id=entry.GetSceneObjectId();
+                            ImGui::PushID(id.ToString().c_str());
+                            ImGui::Text("%s  /  %zu joints",actor->GetDebugLabel().c_str(),rig.m_Joints.size());
+                            if (m_PreviewId!=id) {m_PreviewId=id;m_PreviewClip=0;m_PreviewTime=0;}
+                            for (std::size_t i=0; i<rig.m_Clips.size(); ++i)
+                            {
+                                const auto& clip=rig.m_Clips[i];
+                                const bool picked=ImGui::Selectable(clip.m_Name.c_str(),m_PreviewClip==i);
+                                if (picked) {m_PreviewClip=i;m_PreviewTime=0;}
+                                if (m_PreviewClip==i)
+                                {
+                                    const bool scrubbed=ImGui::SliderFloat("Seconds",&m_PreviewTime,0.f,
+                                        float(clip.m_Duration),"%.3f");
+                                    if (picked || scrubbed)
+                                    {
+                                        const auto result=doc.PreviewPose(id,clip.m_Name,m_PreviewTime);
+                                        if (!result) m_Dialogs.Report(Ant::Status::Failure(result.GetError()));
+                                    }
+                                }
+                            }
+                            if (ImGui::Button("Reset pose")) (void)doc.PreviewPose(id,{},0);
+                            ImGui::PopID();
+                        });
+                        if (!found) ImGui::TextUnformatted("Select a skinned actor in the edit world.");
+                    }
+                    ImGui::End();
+                }
+
+                if (m_bReferences)
+                {
+                    ImGui::SetNextWindowSize({630,370},ImGuiCond_FirstUseEver);
+                    auto& doc=m_Context.GetDocument();
+                    if (ImGui::Begin("Scene references",&m_bReferences))
+                    {
+                        if (doc.GetSceneId()!=m_ReferenceScene)
+                        {
+                            m_ReferenceScene=doc.GetSceneId();
+                            m_References.clear();
+                        }
+                        ImGui::BeginDisabled(m_Context.IsPlaying() || doc.IsTransactionActive());
+                        ImGui::InputText("Asset path or ID",m_Find.data(),m_Find.size());
+                        if (ImGui::Button("Find references"))
+                        {
+                            auto found=doc.FindReferences(m_Find.data());
+                            if (found) m_References=std::move(found.GetValue());
+                            else m_Dialogs.Report(Ant::Status::Failure(found.GetError()));
+                        }
+                        ImGui::SameLine();
+                        if (ImGui::Button("Find missing"))
+                        {
+                            auto found=doc.FindReferences("missing");
+                            if (found) m_References=std::move(found.GetValue());
+                            else m_Dialogs.Report(Ant::Status::Failure(found.GetError()));
+                        }
+                        ImGui::InputText("Replace with",m_Replace.data(),m_Replace.size());
+                        ImGui::BeginDisabled(m_Find.front()==0 || m_Replace.front()==0);
+                        if (ImGui::Button("Replace all in this scene"))
+                        {
+                            std::vector<EditorSceneDocument::Reference> affected;
+                            auto status=doc.ReplaceReferences(m_Find.data(),m_Replace.data(),affected);
+                            if (status) m_References.clear();
+                            m_Dialogs.Report(status);
+                        }
+                        ImGui::EndDisabled();
+                        if (ImGui::TreeNode("Repair missing path before opening"))
+                        {
+                            ImGui::InputText("Scene file",m_RepairPath.data(),m_RepairPath.size());
+                            ImGui::TextWrapped("Use the two paths above. Inspect the repaired scene before saving.");
+                            if (ImGui::Button("Open repaired copy in memory"))
+                            {
+                                std::string original;
+                                const auto path=std::filesystem::path(reinterpret_cast<const char8_t*>(m_RepairPath.data()));
+                                m_Dialogs.Report(doc.OpenRepaired(path,m_Find.data(),m_Replace.data(),original));
+                            }
+                            ImGui::TreePop();
+                        }
+                        ImGui::Separator();
+                        for (std::size_t i=0;i<m_References.size();++i)
+                        {
+                            const auto& ref=m_References[i];
+                            ImGui::PushID(static_cast<int>(i));
+                            const auto label=ref.m_Label+" / "+ref.m_Field+"   "+(ref.m_Asset?ref.m_Path:ref.m_Id);
+                            if (ImGui::Selectable(label.c_str()))
+                            {
+                                m_Dialogs.Report(doc.SelectActor(ref.m_Actor));
+                                if (ref.m_Asset) std::snprintf(m_Find.data(),m_Find.size(),"%s",ref.m_Path.c_str());
+                            }
+                            ImGui::PopID();
+                        }
+                        ImGui::EndDisabled();
+                    }
+                    ImGui::End();
+                }
                 DrawPrefabPrompt();
                 DrawPrefabDiff();
                 DrawProjectPrompt();
@@ -363,8 +566,32 @@ namespace Ant::Editor
                     if (ImGui::MenuItem("Recover Scene")) m_Dialogs.Request(Intent::Recover);
                     ImGui::EndMenu();
                 }
+                if (ImGui::BeginMenu("Scenes",idle && !playing && !doc.IsTransactionActive()))
+                {
+                    const auto tabs=doc.Tabs();
+                    for (const auto& tab:tabs)
+                    {
+                        const auto utf8=tab.m_Path.filename().u8string();
+                        auto label=utf8.empty()?std::string("Untitled"):std::string(reinterpret_cast<const char*>(utf8.c_str()));
+                        label+=(tab.m_bDirty?" *##":"##")+tab.m_Scene.ToString();
+                        if (ImGui::MenuItem(label.c_str(),nullptr,tab.m_bActive) && !tab.m_bActive)
+                            m_Dialogs.Report(doc.SwitchTab(tab.m_Scene));
+                    }
+                    if (ImGui::MenuItem("Close scene",nullptr,false,tabs.size()>1 && !doc.IsDirty()))
+                        m_Dialogs.Report(doc.CloseTab(doc.GetSceneId()));
+                    ImGui::Separator();
+                    if (ImGui::BeginMenu("Open in new tab"))
+                    {
+                        for (const auto& entry : m_Context.GetAssetBrowserModel().GetEntries())
+                            if (entry.m_Type==Ant::Asset::AssetType::Scene && ImGui::MenuItem(entry.m_AssetPathText.c_str()))
+                                m_Dialogs.Report(doc.OpenTab(entry.m_Data.m_SourceFile));
+                        ImGui::EndMenu();
+                    }
+                    ImGui::EndMenu();
+                }
                 if (ImGui::BeginMenu("Edit", idle))
                 {
+                    if (ImGui::MenuItem("References...",nullptr,false,doc.IsOpen() && !playing)) m_bReferences=true;
                     if (ImGui::MenuItem("Undo", "Ctrl+Z", false, doc.CanUndo())) m_Dialogs.Report(doc.Undo());
                     if (ImGui::MenuItem("Redo", "Ctrl+Y", false, doc.CanRedo())) m_Dialogs.Report(doc.Redo());
                     ImGui::EndMenu();
@@ -580,6 +807,70 @@ namespace Ant::Editor
             Ant::Scene::SceneObjectId m_DiffActor;
             std::optional<EditorPrefabDiff> m_PrefabDiff;
             std::array<char, 1024> m_ProjectPath{};
+            struct FrameObject
+            {
+                std::string m_Label, m_Scene;
+                Ant::Scene::SceneObjectId m_Id;
+            };
+
+            void LoadFrameReport()
+            {
+                m_DiagnosticLines.clear();
+                m_FrameObjects.clear();
+                try
+                {
+                    const auto path=std::filesystem::path(reinterpret_cast<const char8_t*>(m_ReportPath.data()));
+                    if (std::filesystem::file_size(path)>8*1024*1024)
+                        throw std::runtime_error("frame report exceeds 8 MiB");
+                    std::ifstream file(path,std::ios::binary);
+                    const std::string bytes((std::istreambuf_iterator<char>(file)),{});
+                    const auto parsed=Ant::Json::Parse(bytes,path.string());
+                    using Kind=Ant::Json::ValueType;
+                    if (!parsed || parsed.GetValue().GetType()!=Kind::Object) throw std::runtime_error("invalid frame report");
+                    const auto& doc=parsed.GetValue().GetObject();
+                    const auto text=[](const auto& value) {
+                        if (value.GetType()!=Kind::String) throw std::runtime_error("expected frame report text");
+                        return value.GetString();
+                    };
+                    const auto version=doc.at("version").ReadInt();
+                    if (!version || version.GetValue()!=1 || text(doc.at("format"))!="AntFrame" ||
+                        doc.at("lines").GetType()!=Kind::Array || doc.at("objects").GetType()!=Kind::Array)
+                        throw std::runtime_error("expected an AntFrame v1 report from InspectFrame.py");
+                    for (const auto& line:doc.at("lines").GetArray()) m_DiagnosticLines.push_back(text(line));
+                    for (const auto& object:doc.at("objects").GetArray())
+                    {
+                        if (object.GetType()!=Kind::Object) throw std::runtime_error("invalid frame subject");
+                        const auto& fields=object.GetObject();
+                        const auto actor=text(fields.at("actor"));
+                        const auto id=Ant::Scene::SceneObjectId::Parse(actor);
+                        if (!id) throw std::runtime_error("invalid actor ID");
+                        m_FrameObjects.push_back({"Locate "+text(fields.at("label"))+"##"+actor,
+                                                  text(fields.at("scene")),id.GetValue()});
+                    }
+                }
+                catch (const std::exception& error)
+                {
+                    m_DiagnosticLines={error.what()};
+                    m_FrameObjects.clear();
+                }
+            }
+
+            bool m_bFrameInspector=false, m_bPosePreview=false, m_bFoliage=false, m_ProjectGround=true;
+            std::array<std::array<char,512>,3> m_Plants{};
+            std::array<float,3> m_Center{},m_Exclude{},m_Cutoffs{0,34,12};
+            float m_PlantScale=1,m_PlantYaw=0,m_Radius=2,m_Spacing=.35f;
+            int m_Count=10,m_Seed=1,m_Species=1;
+            std::size_t m_LastPlaced=0;
+            std::array<char,1024> m_ReportPath{}, m_RepairPath{};
+            std::vector<std::string> m_DiagnosticLines;
+            std::vector<FrameObject> m_FrameObjects;
+            Ant::Scene::SceneObjectId m_PreviewId;
+            std::size_t m_PreviewClip=0;
+            float m_PreviewTime=0;
+            bool m_bReferences=false;
+            Ant::Guid m_ReferenceScene;
+            std::array<char,1024> m_Find{},m_Replace{};
+            std::vector<EditorSceneDocument::Reference> m_References;
             bool m_bRequestLayoutReset = false;
         };
     }

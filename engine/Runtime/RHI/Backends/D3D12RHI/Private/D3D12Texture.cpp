@@ -2,6 +2,7 @@
 
 #include "D3D12CommandQueue.h"
 #include "D3D12Device.h"
+#include "D3D12UploadPages.h"
 
 #include <algorithm>
 #include <array>
@@ -45,6 +46,21 @@ namespace Ant::D3D12
         {
             const Ant::RHI::FormatInfo info = Ant::RHI::GetFormatInfo(format);
             return info.m_BytesPerPixel > 0 && !info.m_bIsDepthStencil;
+        }
+
+        constexpr D3D12_RESOURCE_STATES ShaderReadState =
+            D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+
+        void FinishInitialCopy(ID3D12GraphicsCommandList& commands, ID3D12Resource* texture,
+            D3D12_RESOURCE_STATES finalState)
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            barrier.Transition.pResource = texture;
+            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
+            barrier.Transition.StateAfter = finalState;
+            commands.ResourceBarrier(1, &barrier);
         }
 
         void WaitForTextureReadback(
@@ -159,10 +175,13 @@ namespace Ant::D3D12
         std::shared_ptr<D3D12CommandQueue> ownerQueue,
         D3D12Device& descriptorOwner,
         const Ant::RHI::TextureDesc& desc,
-        const Ant::RHI::TextureInitialData* initialData)
+        const Ant::RHI::TextureInitialData* initialData,
+        D3D12TransientPlacement placement,
+        bool deferredInitialUpload)
         : m_Device(device)
         , m_OwnerQueue(std::move(ownerQueue))
         , m_DescriptorOwner(&descriptorOwner)
+        , m_Placement(std::move(placement))
         , m_Desc(desc)
         , m_Format(ToDxgiFormat(desc.m_Format))
     {
@@ -175,11 +194,15 @@ namespace Ant::D3D12
         m_Desc.m_Height = std::max(m_Desc.m_Height, 1u);
         ValidateDesc();
         ValidateInitialData(initialData);
-        CreateResource(initialData != nullptr);
+        if ((initialData || deferredInitialUpload) && m_Placement.m_Heap)
+            throw std::invalid_argument("Placed D3D12 textures cannot have initial upload data");
+        CreateResource(initialData != nullptr || deferredInitialUpload, deferredInitialUpload);
         if (initialData != nullptr)
         {
             UploadInitialData(*initialData);
         }
+        for (std::uint32_t mip = 1; mip < m_Desc.m_MipLevels; ++mip)
+            m_AdditionalMipStates.push_back(std::make_shared<D3D12ResourceAccessState>(*m_State));
 
         if (Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::RenderTarget))
         {
@@ -206,11 +229,9 @@ namespace Ant::D3D12
             object.Attach(m_RtvHeap.Detach());
             m_OwnerQueue->DeferredDelete(std::move(object));
         }
-        if (m_Resource != nullptr && m_OwnerQueue != nullptr)
+        if (!m_Placement.m_Heap && m_Resource != nullptr && m_OwnerQueue != nullptr)
         {
-            ComPtr<IUnknown> object;
-            object.Attach(m_Resource.Detach());
-            m_OwnerQueue->DeferredDelete(std::move(object));
+            m_OwnerQueue->DeferredDeleteResource(std::move(m_Resource));
         }
     }
 
@@ -226,12 +247,29 @@ namespace Ant::D3D12
 
     Ant::RHI::ResourceAccess D3D12Texture::GetCurrentAccess() const noexcept
     {
+        for (const auto& state : m_AdditionalMipStates)
+            if (state->m_Access != m_State->m_Access)
+                return RHI::ResourceAccess::Unknown;
         return m_State->m_Access;
     }
 
     void D3D12Texture::SetCurrentAccess(Ant::RHI::ResourceAccess access) noexcept
     {
         m_State->m_Access = access;
+        for (const auto& state : m_AdditionalMipStates)
+            state->m_Access = access;
+    }
+
+    Ant::RHI::ResourceAccess D3D12Texture::GetMipAccess(std::uint32_t mip) const noexcept
+    {
+        const auto state = GetMipAccessState(mip);
+        return state ? state->m_Access : RHI::ResourceAccess::Unknown;
+    }
+
+    std::shared_ptr<D3D12ResourceAccessState> D3D12Texture::GetMipAccessState(std::uint32_t mip) const noexcept
+    {
+        if (mip == 0) return m_State;
+        return mip < m_Desc.m_MipLevels ? m_AdditionalMipStates[mip - 1] : nullptr;
     }
 
     std::shared_ptr<D3D12ResourceAccessState> D3D12Texture::GetAccessState() const noexcept
@@ -333,9 +371,11 @@ namespace Ant::D3D12
     void D3D12Texture::SetCurrentState(D3D12_RESOURCE_STATES state) noexcept
     {
         m_State->m_Native = state;
+        for (const auto& mipState : m_AdditionalMipStates)
+            mipState->m_Native = state;
     }
 
-    D3D12TextureReadback D3D12Texture::ReadbackPixels()
+    D3D12TextureReadback D3D12Texture::ReadbackPixels(std::uint32_t mip)
     {
         if (m_Resource == nullptr)
         {
@@ -350,11 +390,14 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 texture readback requires a color texture");
         }
 
-        return ReadbackColorResource(m_Device.Get(), m_OwnerQueue->GetNativeQueue(), m_Resource.Get(), m_State->m_Native);
+        const auto state = GetMipAccessState(mip);
+        if (!state)
+            throw std::invalid_argument("D3D12 texture readback mip is out of bounds");
+        return ReadbackColorResource(m_Device.Get(), m_OwnerQueue->GetNativeQueue(), m_Resource.Get(), state->m_Native, mip);
     }
 
     D3D12TextureReadback ReadbackColorResource(ID3D12Device* device, ID3D12CommandQueue* queue,
-        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState)
+        ID3D12Resource* sourceResource, D3D12_RESOURCE_STATES originalState, std::uint32_t mip)
     {
         const D3D12_RESOURCE_DESC textureDesc = sourceResource->GetDesc();
         D3D12_PLACED_SUBRESOURCE_FOOTPRINT layout{};
@@ -363,7 +406,7 @@ namespace Ant::D3D12
         UINT64 readbackSizeInBytes = 0;
         device->GetCopyableFootprints(
             &textureDesc,
-            0,
+            mip,
             1,
             0,
             &layout,
@@ -414,7 +457,7 @@ namespace Ant::D3D12
             barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
             barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
             barrier.Transition.pResource = sourceResource;
-            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.Subresource = mip;
             barrier.Transition.StateBefore = originalState;
             barrier.Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
             commandList->ResourceBarrier(1, &barrier);
@@ -428,7 +471,7 @@ namespace Ant::D3D12
         D3D12_TEXTURE_COPY_LOCATION source{};
         source.pResource = sourceResource;
         source.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-        source.SubresourceIndex = 0;
+        source.SubresourceIndex = mip;
 
         commandList->CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
 
@@ -438,7 +481,7 @@ namespace Ant::D3D12
             barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
             barrier.Flags = D3D12_RESOURCE_BARRIER_FLAG_NONE;
             barrier.Transition.pResource = sourceResource;
-            barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            barrier.Transition.Subresource = mip;
             barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_SOURCE;
             barrier.Transition.StateAfter = originalState;
             commandList->ResourceBarrier(1, &barrier);
@@ -451,8 +494,8 @@ namespace Ant::D3D12
         WaitForTextureReadback(device, queue);
 
         D3D12TextureReadback readback;
-        readback.m_Width = static_cast<std::uint32_t>(textureDesc.Width);
-        readback.m_Height = textureDesc.Height;
+        readback.m_Width = layout.Footprint.Width;
+        readback.m_Height = layout.Footprint.Height;
         readback.m_RowPitchInBytes = layout.Footprint.RowPitch;
         readback.m_Pixels.resize(static_cast<std::size_t>(readback.m_RowPitchInBytes) * rowCount);
         std::uint8_t* mappedData = nullptr;
@@ -497,6 +540,14 @@ namespace Ant::D3D12
         {
             throw std::runtime_error("D3D12 render target texture requires a color format");
         }
+        if (RHI::HasTextureUsage(m_Desc.m_Usage, RHI::TextureUsage::UnorderedAccess))
+        {
+            D3D12_FEATURE_DATA_FORMAT_SUPPORT support{m_Format};
+            if (bDepth || m_Desc.m_Format == RHI::Format::R8G8B8A8Srgb ||
+                FAILED(m_Device->CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &support, sizeof(support))) ||
+                !(support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE))
+                throw std::runtime_error("D3D12 texture format does not support UAV stores");
+        }
     }
 
     void D3D12Texture::ValidateInitialData(
@@ -506,7 +557,34 @@ namespace Ant::D3D12
             throw std::runtime_error("D3D12 texture initial data does not cover its mip subresources");
     }
 
-    void D3D12Texture::CreateResource(bool bNeedsInitialUpload)
+    D3D12_RESOURCE_DESC DescribeTexture(const RHI::TextureDesc& desc) noexcept
+    {
+        D3D12_RESOURCE_DESC native{};
+        native.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+        native.Width = desc.m_Width;
+        native.Height = desc.m_Height;
+        native.DepthOrArraySize = 1;
+        native.MipLevels = static_cast<UINT16>(desc.m_MipLevels);
+        native.Format = ToDxgiFormat(desc.m_Format);
+        native.SampleDesc.Count = 1;
+        const bool depth = RHI::GetFormatInfo(desc.m_Format).m_bIsDepthStencil;
+        const bool sampled = RHI::HasTextureUsage(desc.m_Usage, RHI::TextureUsage::ShaderResource);
+        if (depth)
+        {
+            native.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+            if (sampled)
+                native.Format = native.Format == DXGI_FORMAT_D32_FLOAT ? DXGI_FORMAT_R32_TYPELESS : DXGI_FORMAT_R24G8_TYPELESS;
+            else
+                native.Flags |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
+        }
+        if (RHI::HasTextureUsage(desc.m_Usage, RHI::TextureUsage::RenderTarget))
+            native.Flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+        if (RHI::HasTextureUsage(desc.m_Usage, RHI::TextureUsage::UnorderedAccess))
+            native.Flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+        return native;
+    }
+
+    void D3D12Texture::CreateResource(bool bNeedsInitialUpload, bool deferredInitialUpload)
     {
         D3D12_HEAP_PROPERTIES heapProperties{};
         heapProperties.Type = D3D12_HEAP_TYPE_DEFAULT;
@@ -515,38 +593,13 @@ namespace Ant::D3D12
         heapProperties.CreationNodeMask = 1;
         heapProperties.VisibleNodeMask = 1;
 
-        D3D12_RESOURCE_DESC resourceDesc{};
-        resourceDesc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
-        resourceDesc.Alignment = 0;
-        resourceDesc.Width = m_Desc.m_Width;
-        resourceDesc.Height = m_Desc.m_Height;
-        resourceDesc.DepthOrArraySize = 1;
-        resourceDesc.MipLevels = static_cast<UINT16>(m_Desc.m_MipLevels);
+        const auto resourceDesc = DescribeTexture(m_Desc);
         const bool bDepth = Ant::RHI::GetFormatInfo(m_Desc.m_Format).m_bIsDepthStencil;
-        const bool bSampled = Ant::RHI::HasTextureUsage(m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource);
-        resourceDesc.Format = m_Format;
-        if (bDepth && bSampled)
-        {
-            resourceDesc.Format = m_Format == DXGI_FORMAT_D32_FLOAT ? DXGI_FORMAT_R32_TYPELESS : DXGI_FORMAT_R24G8_TYPELESS;
-        }
-        resourceDesc.SampleDesc.Count = 1;
-        resourceDesc.SampleDesc.Quality = 0;
-        resourceDesc.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
-        resourceDesc.Flags = Ant::RHI::HasTextureUsage(
-            m_Desc.m_Usage,
-            Ant::RHI::TextureUsage::RenderTarget)
-            ? D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET
-            : D3D12_RESOURCE_FLAG_NONE;
 
         D3D12_CLEAR_VALUE clearValue{};
         D3D12_CLEAR_VALUE* clearValuePtr = nullptr;
         if (bDepth)
         {
-            resourceDesc.Flags = D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
-            if (!bSampled)
-            {
-                resourceDesc.Flags |= D3D12_RESOURCE_FLAG_DENY_SHADER_RESOURCE;
-            }
             clearValue.Format = m_Format;
             clearValue.DepthStencil.Depth = 1.0f;
             clearValuePtr = &clearValue;
@@ -569,7 +622,7 @@ namespace Ant::D3D12
             : Ant::RHI::HasTextureUsage(
                   m_Desc.m_Usage,
                   Ant::RHI::TextureUsage::ShaderResource)
-                ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE
+                ? ShaderReadState
                 : D3D12_RESOURCE_STATE_COMMON;
         m_State->m_Access = bNeedsInitialUpload
             ? Ant::RHI::ResourceAccess::CopyDest
@@ -579,15 +632,40 @@ namespace Ant::D3D12
                 ? Ant::RHI::ResourceAccess::ShaderResource
                 : Ant::RHI::ResourceAccess::Unknown;
 
-        ThrowIfFailed(
-            m_Device->CreateCommittedResource(
-                &heapProperties,
-                D3D12_HEAP_FLAG_NONE,
-                &resourceDesc,
-                m_State->m_Native,
-                clearValuePtr,
-                IID_PPV_ARGS(&m_Resource)),
-            "Create D3D12 texture resource");
+        if (m_Placement.m_Heap)
+        {
+            m_State->m_Native = D3D12_RESOURCE_STATE_COMMON;
+            m_State->m_Access = RHI::ResourceAccess::Unknown;
+            ThrowIfFailed(m_Device->CreatePlacedResource(m_Placement.m_Heap.Get(), m_Placement.m_Offset,
+                &resourceDesc, m_State->m_Native, clearValuePtr, IID_PPV_ARGS(&m_Resource)), "Create placed D3D12 texture");
+        }
+        else
+        {
+            const auto allocate = [&](D3D12_HEAP_FLAGS flags) {
+                return m_Device->CreateCommittedResource(&heapProperties, flags, &resourceDesc,
+                    m_State->m_Native, clearValuePtr, IID_PPV_ARGS(&m_Resource));
+            };
+            // Streamed textures overwrite every texel before the resource can be used.
+            auto result = allocate(deferredInitialUpload ? D3D12_HEAP_FLAG_CREATE_NOT_ZEROED : D3D12_HEAP_FLAG_NONE);
+            if (deferredInitialUpload && result == E_INVALIDARG)
+                result = allocate(D3D12_HEAP_FLAG_NONE);
+            ThrowIfFailed(result, "Create D3D12 texture resource");
+            // Large committed render targets and depth atlases are reused
+            // immediately on the next submission. Hint only these resources.
+            // A placed texture inherits its heap priority. Never prioritize
+            // streamed content or require a reservation for the entire device.
+            if (clearValuePtr && !bNeedsInitialUpload &&
+                std::uint64_t(m_Desc.m_Width) * m_Desc.m_Height >= (1u << 20))
+            {
+                Microsoft::WRL::ComPtr<ID3D12Device1> residency;
+                if (SUCCEEDED(m_Device->QueryInterface(IID_PPV_ARGS(&residency))))
+                {
+                    ID3D12Pageable* resource = m_Resource.Get();
+                    const D3D12_RESIDENCY_PRIORITY priority = D3D12_RESIDENCY_PRIORITY_HIGH;
+                    (void)residency->SetResidencyPriority(1, &resource, &priority);
+                }
+            }
+        }
         SetD3D12DebugName(*m_Resource.Get(), m_Desc.m_DebugName);
     }
 
@@ -617,9 +695,59 @@ namespace Ant::D3D12
 
         const bool bShaderResource = Ant::RHI::HasTextureUsage(
             m_Desc.m_Usage, Ant::RHI::TextureUsage::ShaderResource);
-        const auto finalState = bShaderResource
-            ? D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE : D3D12_RESOURCE_STATE_COMMON;
-        m_UploadFence = m_OwnerQueue->SubmitUpload(
+        const auto finalState = bShaderResource ? ShaderReadState : D3D12_RESOURCE_STATE_COMMON;
+        // A legal 2D HDR atlas can exceed even the largest upload page. Split
+        // large images into row strips backed by the same bounded page pool.
+        // All submissions share the owning queue. Only the final one transitions
+        // the texture out of COPY_DEST and publishes a dependency to consumers.
+        constexpr auto pageBytes = D3D12UploadPages::DefaultPageBytes;
+        if (uploadSizeInBytes > 4 * pageBytes)
+        {
+            std::uint64_t tail = 0;
+            for (UINT mip = 0; mip < mipCount; ++mip)
+            {
+                const auto input = initialData.GetMip(mip);
+                const auto& footprint = layouts[mip].Footprint;
+                const auto pitch = footprint.RowPitch;
+                const auto bytes = rowSizes[mip];
+                const auto total = rowCounts[mip];
+                if (!pitch || pitch > pageBytes || !bytes || bytes > pitch || !total ||
+                    total != footprint.Height || footprint.Depth != 1)
+                    throw std::invalid_argument("Unsupported D3D12 initial texture row layout");
+                const auto rowsPerPage = static_cast<UINT>(pageBytes / pitch);
+                for (UINT y = 0; y < total;)
+                {
+                    const auto rows = std::min(rowsPerPage, total - y);
+                    const auto size = static_cast<std::uint64_t>(rows - 1) * pitch + bytes;
+                    const auto* first = static_cast<const std::uint8_t*>(input.m_Data) +
+                        static_cast<std::uint64_t>(y) * input.m_RowPitchInBytes;
+                    tail = m_OwnerQueue->SubmitUpload(*m_Resource.Get(), size, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT,
+                        [&](ID3D12GraphicsCommandList& commands, ID3D12Resource& page,
+                            std::uint64_t offset, std::uint8_t* mapped)
+                        {
+                            if (pitch == bytes && input.m_RowPitchInBytes == pitch)
+                                std::memcpy(mapped, first, static_cast<std::size_t>(size));
+                            else
+                                for (UINT row = 0; row < rows; ++row)
+                                    std::memcpy(mapped + static_cast<std::size_t>(row) * pitch,
+                                        first + static_cast<std::size_t>(row) * input.m_RowPitchInBytes,
+                                        static_cast<std::size_t>(bytes));
+                            D3D12_TEXTURE_COPY_LOCATION src{&page, D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT};
+                            src.PlacedFootprint = {offset, footprint};
+                            src.PlacedFootprint.Footprint.Height = rows;
+                            D3D12_TEXTURE_COPY_LOCATION dst{m_Resource.Get(), D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX};
+                            dst.SubresourceIndex = mip;
+                            commands.CopyTextureRegion(&dst, 0, y, 0, &src, nullptr);
+                            if (mip + 1 == mipCount && y + rows == total)
+                                FinishInitialCopy(commands, m_Resource.Get(), finalState);
+                        });
+                    y += rows;
+                }
+            }
+            MarkInitialUploadSubmitted(tail);
+            return;
+        }
+        const auto fence = m_OwnerQueue->SubmitUpload(
             *m_Resource.Get(), uploadSizeInBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT,
             [&, this](ID3D12GraphicsCommandList& commands, ID3D12Resource& page,
                       std::uint64_t offset, std::uint8_t* mapped)
@@ -648,17 +776,167 @@ namespace Ant::D3D12
                     commands.CopyTextureRegion(&destination, 0, 0, 0, &source, nullptr);
                 }
 
-                D3D12_RESOURCE_BARRIER barrier{};
-                barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-                barrier.Transition.pResource = m_Resource.Get();
-                barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-                barrier.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-                barrier.Transition.StateAfter = finalState;
-                commands.ResourceBarrier(1, &barrier);
+                FinishInitialCopy(commands, m_Resource.Get(), finalState);
             });
-        m_State->m_Native = finalState;
-        m_State->m_Access = bShaderResource
-            ? Ant::RHI::ResourceAccess::ShaderResource : Ant::RHI::ResourceAccess::Unknown;
+        MarkInitialUploadSubmitted(fence);
+    }
+
+    void D3D12Texture::MarkInitialUploadSubmitted(std::uint64_t fence) noexcept
+    {
+        m_UploadFence = fence;
+        const auto sampled = RHI::HasTextureUsage(m_Desc.m_Usage, RHI::TextureUsage::ShaderResource);
+        SetCurrentState(sampled ? ShaderReadState : D3D12_RESOURCE_STATE_COMMON);
+        SetCurrentAccess(sampled ? RHI::ResourceAccess::ShaderResource : RHI::ResourceAccess::Unknown);
+    }
+
+    class D3D12StreamedTextureUpload final : public RHI::IRHIStreamedTextureUpload
+    {
+    public:
+        D3D12StreamedTextureUpload(Ant::UniquePtr<D3D12Texture> texture, const RHI::TextureInitialData& data)
+            : m_Texture(std::move(texture))
+            , m_Desc(m_Texture->GetDesc())
+        {
+            m_Inputs.reserve(m_Desc.m_MipLevels);
+            for (std::uint32_t mip = 0; mip < m_Desc.m_MipLevels; ++mip)
+                m_Inputs.push_back(data.GetMip(mip));
+        }
+
+        RHI::StreamedTextureUploadStep Advance(std::uint64_t stagingByteLimit) override
+        {
+            if (m_Cursor.m_Mip == m_Desc.m_MipLevels)
+                return {};
+
+            constexpr std::uint64_t MaxCopyBytes = 1024 * 1024;
+            const auto limit = std::min(stagingByteLimit, MaxCopyBytes);
+            const auto bytesPerPixel = RHI::GetFormatInfo(m_Desc.m_Format).m_BytesPerPixel;
+            std::array<Copy, 16> copies;
+            std::size_t count = 0;
+            auto cursor = m_Cursor;
+            RHI::StreamedTextureUploadStep step;
+            while (cursor.m_Mip < m_Desc.m_MipLevels && count < copies.size())
+            {
+                const auto offset = Align(step.m_StagingBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT);
+                if (offset >= limit || limit - offset < bytesPerPixel)
+                    break;
+                const auto available = limit - offset;
+                const auto mipWidth = std::max(1u, m_Desc.m_Width >> cursor.m_Mip);
+                const auto mipHeight = std::max(1u, m_Desc.m_Height >> cursor.m_Mip);
+                const auto remainingWidth = mipWidth - cursor.m_X;
+                auto width = remainingWidth;
+                if (static_cast<std::uint64_t>(width) * bytesPerPixel > available)
+                {
+                    if (count)
+                        break;
+                    width = static_cast<std::uint32_t>(available / bytesPerPixel);
+                }
+
+                const auto rowBytes = width * bytesPerPixel;
+                const auto rowPitch = static_cast<std::uint32_t>(Align(rowBytes, D3D12_TEXTURE_DATA_PITCH_ALIGNMENT));
+                const auto maxRows = static_cast<std::uint32_t>(1 + (available - rowBytes) / rowPitch);
+                const auto height = cursor.m_X == 0 && width == mipWidth
+                    ? std::min(mipHeight - cursor.m_Y, maxRows) : 1u;
+                // The final row of a D3D12 footprint carries only its meaningful bytes.
+                step.m_StagingBytes = offset + static_cast<std::uint64_t>(height - 1) * rowPitch + rowBytes;
+                step.m_PayloadBytes += static_cast<std::uint64_t>(height) * rowBytes;
+                copies[count++] = {cursor, {offset, {m_Texture->GetFormat(), width, height, 1, rowPitch}}, rowBytes};
+
+                cursor.m_X += width;
+                if (cursor.m_X == mipWidth)
+                {
+                    cursor.m_X = 0;
+                    cursor.m_Y += height;
+                    if (cursor.m_Y == mipHeight)
+                    {
+                        cursor.m_Y = 0;
+                        ++cursor.m_Mip;
+                    }
+                }
+            }
+            if (!count)
+                return {};
+
+            const bool complete = cursor.m_Mip == m_Desc.m_MipLevels;
+            auto* resource = m_Texture->GetResource();
+            const auto fence = m_Texture->m_OwnerQueue->TrySubmitUpload(
+                *resource, step.m_StagingBytes, D3D12_TEXTURE_DATA_PLACEMENT_ALIGNMENT,
+                [&](ID3D12GraphicsCommandList& commands, ID3D12Resource& page, std::uint64_t offset, std::uint8_t* mapped) {
+                    for (const auto& copy : std::span(copies).first(count))
+                    {
+                        const auto& input = m_Inputs[copy.m_Position.m_Mip];
+                        const auto* src = static_cast<const std::uint8_t*>(input.m_Data) +
+                            static_cast<std::uint64_t>(copy.m_Position.m_Y) * input.m_RowPitchInBytes +
+                            copy.m_Position.m_X * bytesPerPixel;
+                        auto* dest = mapped + copy.m_Footprint.Offset;
+                        const auto& footprint = copy.m_Footprint.Footprint;
+                        if (input.m_RowPitchInBytes == copy.m_RowBytes && footprint.RowPitch == copy.m_RowBytes)
+                            std::memcpy(dest, src, static_cast<std::size_t>(copy.m_RowBytes) * footprint.Height);
+                        else
+                            for (std::uint32_t row = 0; row < footprint.Height; ++row)
+                                std::memcpy(dest + static_cast<std::uint64_t>(row) * footprint.RowPitch,
+                                    src + static_cast<std::uint64_t>(row) * input.m_RowPitchInBytes, copy.m_RowBytes);
+
+                        D3D12_TEXTURE_COPY_LOCATION source{&page, D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT};
+                        source.PlacedFootprint = copy.m_Footprint;
+                        source.PlacedFootprint.Offset += offset;
+                        D3D12_TEXTURE_COPY_LOCATION destination{resource, D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX};
+                        destination.SubresourceIndex = copy.m_Position.m_Mip;
+                        commands.CopyTextureRegion(&destination, copy.m_Position.m_X, copy.m_Position.m_Y, 0, &source, nullptr);
+                    }
+                    if (complete)
+                        FinishInitialCopy(commands, resource, ShaderReadState);
+                });
+            if (!fence)
+                return {};
+
+            m_Cursor = cursor;
+            if (complete)
+                m_Texture->MarkInitialUploadSubmitted(fence);
+            return step;
+        }
+
+        Ant::UniquePtr<RHI::IRHITexture> TakeTexture() override
+        {
+            if (m_Cursor.m_Mip == m_Desc.m_MipLevels)
+                return std::move(m_Texture);
+            return {};
+        }
+
+    private:
+        struct Position
+        {
+            std::uint32_t m_Mip = 0;
+            std::uint32_t m_X = 0;
+            std::uint32_t m_Y = 0;
+        };
+
+        struct Copy
+        {
+            Position m_Position;
+            D3D12_PLACED_SUBRESOURCE_FOOTPRINT m_Footprint;
+            std::uint32_t m_RowBytes;
+        };
+
+        static std::uint64_t Align(std::uint64_t bytes, std::uint64_t alignment) noexcept
+        {
+            return (bytes + alignment - 1) & ~(alignment - 1);
+        }
+
+        Ant::UniquePtr<D3D12Texture> m_Texture;
+        const RHI::TextureDesc m_Desc;
+        Position m_Cursor;
+        std::vector<RHI::TextureSubresourceData> m_Inputs;
+    };
+
+    Ant::UniquePtr<RHI::IRHIStreamedTextureUpload> BeginD3D12StreamedTextureUpload(
+        ID3D12Device* device, std::shared_ptr<D3D12CommandQueue> ownerQueue, D3D12Device& descriptorOwner,
+        const RHI::TextureDesc& desc, const RHI::TextureInitialData& initialData)
+    {
+        if (desc.m_Usage != RHI::TextureUsage::ShaderResource || !desc.m_Width || !desc.m_Height ||
+            !RHI::IsTextureInitialDataValid(desc, initialData))
+            throw std::invalid_argument("D3D12 streamed uploads require a sampled texture and valid initial mips");
+        auto texture = Ant::MakeUnique<D3D12Texture>(device, std::move(ownerQueue), descriptorOwner, desc,
+            nullptr, D3D12TransientPlacement{}, true);
+        return Ant::MakeUnique<D3D12StreamedTextureUpload>(std::move(texture), initialData);
     }
 
     void D3D12Texture::CreateRenderTargetView()

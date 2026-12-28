@@ -1,6 +1,8 @@
 #include "AssetImporter.h"
+#include "CacheKeyLock.h"
 #include "GameBuild.h"
 #include "IO/NativeIoPath.h"
+#include "ManagedComponent.h"
 #include "Serialization/Json.h"
 
 #include <algorithm>
@@ -31,6 +33,15 @@ namespace Ant::GameBuild
             if (!result)
                 throw std::runtime_error(result.GetError());
             return std::move(result.GetValue());
+        }
+
+        bool IsAssemblyName(std::string_view name)
+        {
+            return !name.empty() && name.size() <= 96 &&
+                std::ranges::all_of(name, [](unsigned char c) {
+                    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+                        c == '_' || c == '.' || c == '-';
+                });
         }
 
 #if defined(_WIN32)
@@ -88,7 +99,8 @@ namespace Ant::GameBuild
             values[L"NUGET_PACKAGES"] = (cache / "packages").wstring();
             values[L"NUGET_HTTP_CACHE_PATH"] = (cache / "http").wstring();
             values[L"DOTNET_CLI_TELEMETRY_OPTOUT"] = L"1";
-            values[L"DOTNET_SKIP_FIRST_TIME_EXPERIENCE"] = L"1";
+            // A fresh CLI home would otherwise add its tools directory to the user's PATH.
+            values[L"DOTNET_ADD_GLOBAL_TOOLS_TO_PATH"] = L"0";
             values[L"DOTNET_NOLOGO"] = L"1";
             values[L"MSBUILDDISABLENODEREUSE"] = L"1";
             std::vector<wchar_t> env;
@@ -104,7 +116,7 @@ namespace Ant::GameBuild
         }
 
         void RunDotnet(const std::vector<std::wstring>& args, const fs::path& cwd,
-                       const fs::path& cache, const fs::path& log)
+                       const fs::path& cache, const fs::path& log, std::string_view operation)
         {
             auto environment = BuildEnvironment(cache);
             const auto path = ToNativeIoPath(log);
@@ -141,14 +153,15 @@ namespace Ant::GameBuild
             {
                 const auto diagnostic = FileBytes(log);
                 throw std::runtime_error(
-                    "managed game build failed: " +
+                    std::string(operation) + " failed: " +
                     diagnostic.substr(diagnostic.size() > 2400 ? diagnostic.size() - 2400 : 0));
             }
         }
 #endif
 
         std::string ManagedInputsKey(const CookProfile::Managed& game,const fs::path& projectRoot,
-            const fs::path& project,const fs::path& sdk,std::string_view compiler)
+            const fs::path& project,const fs::path& sdk,std::string_view compiler,
+            std::map<std::string, std::string>* inputHashes = nullptr)
         {
             const auto root=fs::canonical(ToNativeIoPath(projectRoot));
             std::map<std::string,fs::path> files;
@@ -184,19 +197,27 @@ namespace Ant::GameBuild
                 if(dir==root || dir==dir.root_path())break;
             }
             for(const auto& input:game.m_Inputs)include(ResolveProjectInput(root,input));
-            std::string key="Ant managed component build v2";
+            std::string key="Ant managed component build v4";
             const auto field=[&](std::string_view text){key+=std::to_string(text.size())+":";key+=text;};
             field(compiler);
             field(game.m_Assembly);
-            field(ComputeContentSha256(FileBytes(sdk)));
-            for(const auto& [name,file]:files){field(name);field(ComputeContentSha256(FileBytes(file)));}
+            const auto sdkHash = ComputeContentSha256(FileBytes(sdk));
+            field(sdkHash);
+            if (inputHashes) inputHashes->emplace("@AntManaged.cs", sdkHash);
+            for (const auto& [name, file] : files)
+            {
+                const auto hash = ComputeContentSha256(FileBytes(file));
+                field(name);
+                field(hash);
+                if (inputHashes) inputHashes->emplace(name, hash);
+            }
             return ComputeContentSha256(key);
         }
 
         ManagedPublishResult Outputs(const fs::path& directory, const std::string& assembly)
         {
             return {directory / (assembly + ".dll"), directory / (assembly + ".runtimeconfig.json"),
-                    directory / (assembly + ".deps.json")};
+                    directory / (assembly + ".deps.json"), directory / Ant::Script::ManagedSchemaFileName};
         }
 
         bool HasIntactOutputs(const fs::path& directory, const std::string& assembly)
@@ -207,7 +228,7 @@ namespace Ant::GameBuild
                 return false;
             std::string hashes;
             const auto files = Outputs(directory, assembly);
-            for (const auto& path : {files.m_Assembly, files.m_RuntimeConfig, files.m_Dependencies})
+            for (const auto& path : {files.m_Assembly, files.m_RuntimeConfig, files.m_Dependencies, files.m_Schema})
             {
                 auto file = Ant::Asset::ReadAssetSourceFile(ToNativeIoPath(path));
                 if (!file)
@@ -216,17 +237,70 @@ namespace Ant::GameBuild
             }
             return receipt.GetValue() == hashes;
         }
+
+        std::optional<fs::path> FindPublishedOutput(const fs::path& index)
+        {
+            const auto receipt = Asset::ReadAssetSourceFile(ToNativeIoPath(index));
+            if (receipt && Guid::Parse(receipt.GetValue()).HasValue())
+                return index.parent_path() / receipt.GetValue() / "output";
+            return {};
+        }
+
+#if defined(_WIN32)
+        void SaveBuildData(const fs::path& target, std::string_view bytes)
+        {
+            std::ofstream out(ToNativeIoPath(target), std::ios::binary | std::ios::trunc);
+            out << bytes;
+            out.close();
+            if (!out)
+                throw std::runtime_error("cannot finish managed build receipt");
+        }
+
+        void PublishIndex(const fs::path& index, const std::string& nonce)
+        {
+            auto lockPath = index;
+            lockPath += ".lock";
+            const CacheKeyLock lock(lockPath);
+            const auto current = Asset::ReadAssetSourceFile(ToNativeIoPath(index));
+            if (current && current.GetValue() == nonce)
+                return;
+            const auto temporary = index.parent_path() / (Guid::NewGuid().ToString() + ".index");
+            SaveBuildData(temporary, nonce);
+            if (!MoveFileExW(ToNativeIoPath(temporary).c_str(), ToNativeIoPath(index).c_str(),
+                             MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+            {
+                std::error_code ignored;
+                fs::remove(ToNativeIoPath(temporary), ignored);
+                throw std::runtime_error("cannot index a managed build generation");
+            }
+        }
+#endif
     } // namespace
+
+    std::optional<fs::path> LastManagedComponentSchema(
+        const CookProfile::Managed& game, const fs::path& cache)
+    {
+        if (!IsAssemblyName(game.m_Assembly))
+            return {};
+        const auto output = FindPublishedOutput(cache / "Managed" / (game.m_Assembly + ".last-good.current"));
+        if (!output)
+            return {};
+        const auto path = *output / Ant::Script::ManagedSchemaFileName;
+        const auto receipt = Asset::ReadAssetSourceFile(ToNativeIoPath(*output / "build.sha256"));
+        const auto schema = Asset::ReadAssetSourceFile(ToNativeIoPath(path));
+        // The schema is still useful to authors when a failed build or missing
+        // assembly keeps the last generation from being activated.
+        if (receipt && schema && receipt.GetValue().size() == 4 * 65 &&
+            receipt.GetValue().ends_with(ComputeContentSha256(schema.GetValue()) + "\n"))
+            return path;
+        return {};
+    }
 
     ManagedPublishResult PublishManagedGame(const CookProfile::Managed& game, const fs::path& root,
                                              const fs::path& cache)
     {
 #if defined(_WIN32)
-        if (game.m_Assembly.empty() || game.m_Assembly.size() > 96 ||
-            !std::ranges::all_of(game.m_Assembly, [](unsigned char c) {
-                return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
-                       c == '_' || c == '.' || c == '-';
-            }))
+        if (!IsAssemblyName(game.m_Assembly))
             throw std::runtime_error("invalid managed assembly name");
         const auto project = ResolveProjectInput(root, game.m_Project);
         const auto sdk = Game::GetExecutablePath().parent_path() / "SDK" / "AntManaged.cs";
@@ -236,51 +310,52 @@ namespace Ant::GameBuild
         fs::create_directories(ToNativeIoPath(build));
         const auto nonce = Guid::NewGuid().ToString();
         const auto sdkLog = build / (nonce + ".sdk.log");
-        RunDotnet({L"--version"}, root, build, sdkLog);
-        const auto compiler = FileBytes(sdkLog);
+        RunDotnet({L"--version"}, root, build, sdkLog, ".NET SDK query");
+        auto compiler = FileBytes(sdkLog);
+        while (!compiler.empty() && (compiler.back() == '\n' || compiler.back() == '\r')) compiler.pop_back();
         std::error_code ignored;
         fs::remove(ToNativeIoPath(sdkLog), ignored);
-        const auto hash = ManagedInputsKey(game, root, project, sdk, compiler);
+        std::map<std::string, std::string> inputs;
+        const auto hash = ManagedInputsKey(game, root, project, sdk, compiler, &inputs);
         const auto index = build / (hash + ".current");
-        auto prior = Asset::ReadAssetSourceFile(ToNativeIoPath(index));
-        if (prior && Guid::Parse(prior.GetValue()).HasValue())
+        const auto lastGood = build / (game.m_Assembly + ".last-good.current");
+        const CacheKeyLock buildLock(build / (hash + ".build.lock"));
+        const auto withProvenance = [&](ManagedPublishResult result) {
+            result.m_Key = hash;
+            result.m_CompilerVersion = compiler;
+            result.m_Inputs = std::move(inputs);
+            return result;
+        };
+        if (const auto directory = FindPublishedOutput(index); directory && HasIntactOutputs(*directory, game.m_Assembly))
         {
-            const auto directory = build / prior.GetValue() / "output";
-            if (HasIntactOutputs(directory, game.m_Assembly))
-            {
-                auto result = Outputs(directory, game.m_Assembly);
-                result.m_bCacheHit = true;
-                return result;
-            }
+            auto result = Outputs(*directory, game.m_Assembly);
+            result.m_bCacheHit = true;
+            PublishIndex(lastGood, directory->parent_path().filename().string());
+            return withProvenance(std::move(result));
         }
         const auto job = build / nonce;
         const auto output = job / "output";
         fs::create_directories(ToNativeIoPath(output));
         RunDotnet({L"publish", project.wstring(), L"--configuration", L"Release", L"--output",
                    output.wstring(), L"--artifacts-path", (job / "artifacts").wstring(),
-                   L"--nologo", L"-p:UseSharedCompilation=false", L"-p:NuGetAudit=false",
+                   L"--nologo", L"-p:UseSharedCompilation=false", L"-p:NuGetAudit=false", L"-p:Deterministic=true",
+                   L"-p:DebugSymbols=false", L"-p:DebugType=None",
+                   L"-p:OutputType=Exe", L"-p:UseAppHost=false", L"-p:StartupObject=Ant.Managed.EntryPoint",
                    L"-p:AntManagedSource=" + sdk.wstring()},
-                  root, build, job / "publish.log");
+                  root, build, job / "publish.log", "managed game build");
+        auto result = Outputs(output, game.m_Assembly);
+        RunDotnet({result.m_Assembly.wstring(), L"--ant-managed-schema", result.m_Schema.wstring()},
+            root, build, job / "schema.log", "managed component schema extraction");
+        (void)Ant::Script::LoadManagedComponentSchema(result.m_Schema);
         if (ManagedInputsKey(game, root, project, sdk, compiler) != hash)
             throw std::runtime_error("managed inputs changed while compiling; the prior cached assembly is intact");
         std::string hashes;
-        const auto result = Outputs(output, game.m_Assembly);
-        for (const auto& file : {result.m_Assembly, result.m_RuntimeConfig, result.m_Dependencies})
+        for (const auto& file : {result.m_Assembly, result.m_RuntimeConfig, result.m_Dependencies, result.m_Schema})
             hashes += ComputeContentSha256(FileBytes(file)) + "\n";
-        const auto finish = [](const fs::path& target, const std::string& bytes) {
-            std::ofstream out(ToNativeIoPath(target), std::ios::binary | std::ios::trunc);
-            out << bytes;
-            out.close();
-            if (!out)
-                throw std::runtime_error("cannot finish managed build receipt");
-        };
-        finish(output / "build.sha256", hashes);
-        const auto temporary = build / (nonce + ".index");
-        finish(temporary, nonce);
-        if (!MoveFileExW(ToNativeIoPath(temporary).c_str(), ToNativeIoPath(index).c_str(),
-                         MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-            throw std::runtime_error("cannot publish managed build generation");
-        return result;
+        SaveBuildData(output / "build.sha256", hashes);
+        PublishIndex(index, nonce);
+        PublishIndex(lastGood, nonce);
+        return withProvenance(std::move(result));
 #else
         (void)game;
         (void)root;

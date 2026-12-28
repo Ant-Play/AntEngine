@@ -3,8 +3,14 @@ add_library(AntScene STATIC
   Public/ActorTypeCatalog.h
   Public/ActorComponent.h
   Public/ActorHandle.h
+  Public/BoxColliderComponent.h
+  Public/FoliageComponent.h
+  Private/FoliagePropertyAccess.h
+  Public/RigidBodyComponent.h
+  Private/RigidBodyPropertyAccess.h
   Public/CameraComponent.h
   Public/DirectionalLightComponent.h
+  Public/HeightfieldColliderComponent.h
   Public/LightingSettings.h
   Public/SkyLightComponent.h
   Public/PointLightComponent.h
@@ -24,8 +30,11 @@ add_library(AntScene STATIC
   Private/Actor.cpp
   Private/ActorTypeCatalog.cpp
   Private/ActorComponent.cpp
+  Private/BoxColliderComponent.cpp
+  Private/BoxColliderPropertyAccess.h
   Private/CameraComponent.cpp
   Private/DirectionalLightComponent.cpp
+  Private/HeightfieldColliderComponent.cpp
   Private/DetachedSceneObjectValidator.h
   Private/Level.cpp
   Private/PreparedWorldReplacement.cpp

@@ -1,4 +1,6 @@
 #include "FirstLightRenderer.h"
+#include "ProjectShaderPack.h"
+#include "ShaderArtifact.h"
 
 #include "Misc/Assert.h"
 #include "Logging/Log.h"
@@ -284,6 +286,7 @@ namespace Ant::Render
     {
         (void)Shutdown();
 
+        m_InitializationError = "could not initialize world renderer";
         if (!window.IsValid() ||
             window.GetNativeHandle() == nullptr ||
             window.GetRenderNativeHandle() == nullptr)
@@ -294,6 +297,7 @@ namespace Ant::Render
 
         m_Desc = desc;
         m_Desc.m_DebugUI = nullptr;
+        m_TransientPool.SetMode(desc.m_RenderSettings.m_TransientMode);
 
         Ant::RHI::DeviceDesc deviceDesc;
         deviceDesc.m_Backend = desc.m_Backend;
@@ -344,11 +348,20 @@ namespace Ant::Render
             m_WindowHeight = swapChainDesc.m_Height;
             swapChainDesc.m_Format = Ant::RHI::Format::B8G8R8A8Unorm;
             swapChainDesc.m_bEnableVSync = desc.m_bEnableVSync;
+            swapChainDesc.m_MaxWindowFrameLatency = desc.m_MaxWindowFrameLatency;
+            swapChainDesc.m_bAllowWindowedTearing = desc.m_bAllowWindowedTearing;
 
             try
             {
                 m_SwapChain = m_Device->CreateSwapChain(swapChainDesc);
                 m_CommandList = m_Device->CreateCommandList();
+                if (const auto shaders = ReloadProjectShaders(); !shaders)
+                {
+                    if (!desc.m_BuildProjectShaders)
+                        throw std::runtime_error(shaders.GetError());
+                    ANT_LOG(LogFirstLightRenderer, Warning, "Project shader rebuild failed: {}", shaders.GetError());
+                    LoadProjectShaderPipelines(desc.m_ProjectShaderRoot / "Intermediate" / "Shaders");
+                }
                 if (desc.m_World == nullptr)
                 {
                     m_DemoMeshResource = Ant::MakeUnique<Ant::Render::StaticMeshRenderResource>();
@@ -364,6 +377,8 @@ namespace Ant::Render
                 {
                     m_SceneRenderer = Ant::MakeUnique<Ant::Render::SceneRenderer>();
                     m_SceneRenderer->SetAssetManager(desc.m_AssetManager);
+                    m_SceneRenderer->SetLightingOptions(desc.m_RenderSettings.m_Lighting);
+                    m_SceneRenderer->SetVirtualRenderingOptions(desc.m_RenderSettings.m_Virtual);
                     if (!m_SceneRenderer->Build(*m_Device, *desc.m_World))
                     {
                         ANT_LOG(LogFirstLightRenderer, Error, "Failed to build scene renderer resources");
@@ -380,7 +395,8 @@ namespace Ant::Render
             }
             catch (const std::exception& exception)
             {
-                ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize swap chain: {}", exception.what());
+                m_InitializationError = exception.what();
+                ANT_LOG(LogFirstLightRenderer, Error, "Failed to initialize scene rendering: {}", m_InitializationError);
                 (void)Shutdown();
                 return false;
             }
@@ -399,6 +415,7 @@ namespace Ant::Render
         }
 
         m_Desc.m_DebugUI = desc.m_DebugUI;
+        m_InitializationError.clear();
         m_bInitialized = true;
         if (window.GetWidth() == 0 || window.GetHeight() == 0)
         {
@@ -554,6 +571,16 @@ namespace Ant::Render
                         "scene renderer resource synchronization returned false");
                     return result;
                 }
+                // Initial additive regions are published before this sync. Precache their
+                // reachable section variants together with the startup scene before presenting.
+                if (result.m_FrameNumber == 0 && m_CommandList->SupportsMeshPipelinePrecache())
+                {
+                    const auto precacheStart = Clock::now();
+                    const auto count = m_SceneRenderer->PrecachePipelines(*m_CommandList,
+                        Ant::RHI::Format::B8G8R8A8Unorm, Ant::RHI::DepthAttachmentDesc{}.m_Format);
+                    ANT_LOG(LogFirstLightRenderer, Display, "Scene PSO precache created={} ms={:.3f}",
+                        count, milliseconds(precacheStart));
+                }
             }
             result.m_Timing.m_SyncMilliseconds = milliseconds(syncStart);
             mark(RenderTimingStage::SyncWorld, syncStart, result.m_Timing.m_SyncMilliseconds);
@@ -597,11 +624,15 @@ namespace Ant::Render
             m_CommandList->Begin();
             if (m_Desc.m_bCaptureFrameTiming)
                 mark(RenderTimingStage::AcquireCommands, acquireStart, milliseconds(acquireStart));
-            if (m_Desc.m_bCaptureFrameTiming)
+            if (m_Desc.m_bCaptureFrameTiming || m_Desc.m_bCaptureGpuDurations)
                 m_CommandList->CaptureGpuTiming(result.m_FrameNumber + 1);
             result.m_Timing.m_WaitMilliseconds = m_CommandList->GetRecordingWaitMilliseconds();
             m_bSceneDrawnThisFrame = false;
-            Ant::Render::RenderGraphBuilder graph("FirstLightFrame");
+            Ant::Render::RenderGraphBuilder graph("FirstLightFrame", &m_TransientPool);
+            if (result.m_Timing.m_CPUTimeline && result.m_FrameNumber < 600)
+                graph.SetCpuTrace(&result.m_Timing.m_CPUTimeline->m_Events);
+            auto buildEvent = graph.Trace("BuildRenderGraph");
+            std::size_t projectRasterPassCount = 0;
             const Ant::Render::RenderGraphSwapChainHandle swapChainTarget =
                 graph.ImportSwapChain(Ant::Render::RenderGraphSwapChainImportDesc{
                     .m_Name = "SwapChainBackBuffer",
@@ -631,7 +662,11 @@ namespace Ant::Render
                         static_cast<float>(viewportWidth),
                         static_cast<float>(viewportHeight));
                     scenePassDesc.m_DebugName = "EditorSceneBasePass";
+                    scenePassDesc.m_bSpatialAntialiasing =
+                        m_Desc.m_RenderSettings.m_ScreenAntialiasing == ScreenAntialiasing::Spatial;
                     scenePassDesc.m_ViewOverride = m_EditorView ? &*m_EditorView : nullptr;
+                    scenePassDesc.m_WorldTimeSeconds = m_WorldTimeSeconds;
+                    scenePassDesc.m_FrameNumber = result.m_FrameNumber + 1;
                     m_SceneRenderer->AddBasePass(graph, scenePassDesc);
                 }
                 else
@@ -652,6 +687,8 @@ namespace Ant::Render
                             DrawSceneContentForCurrentPass(encoder);
                         });
                 }
+                AddProjectRasterPasses(graph, editorViewportTarget, {});
+                projectRasterPassCount = m_ProjectRasterPipelines.size();
             }
 #endif
 
@@ -672,7 +709,13 @@ namespace Ant::Render
                 scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
                     static_cast<float>(m_WindowWidth), static_cast<float>(m_WindowHeight));
                 scenePassDesc.m_DebugName = "SwapChainSceneBasePass";
+                scenePassDesc.m_bSpatialAntialiasing =
+                    m_Desc.m_RenderSettings.m_ScreenAntialiasing == ScreenAntialiasing::Spatial;
+                scenePassDesc.m_WorldTimeSeconds = m_WorldTimeSeconds;
+                scenePassDesc.m_FrameNumber = result.m_FrameNumber + 1;
                 m_SceneRenderer->AddBasePass(graph, scenePassDesc);
+                AddProjectRasterPasses(graph, {}, swapChainTarget);
+                projectRasterPassCount = m_ProjectRasterPipelines.size();
                 swapChainPassDesc.m_ColorLoad = Ant::RHI::AttachmentLoadOp::Load;
                 swapChainPassDesc.m_DepthAttachment.m_bEnabled = false;
             }
@@ -710,8 +753,11 @@ namespace Ant::Render
             {
                 graph.AddRasterPass(std::move(swapChainPassDesc), std::move(draw));
             }
+            buildEvent.End();
             const auto recordStart = Clock::now();
             graph.Execute(*m_Device, *m_CommandList);
+            result.m_Timing.m_RecordingResources = m_CommandList->GetRecordingResourceUsage();
+            result.m_Timing.m_TransientResources = m_TransientPool.GetUsage();
             m_CommandList->End();
             result.m_Timing.m_GraphCompileMilliseconds = graph.GetCompileMilliseconds();
             const auto graphElapsed = milliseconds(recordStart);
@@ -741,6 +787,7 @@ namespace Ant::Render
             }
             else if (m_bSceneDrawnThisFrame)
                 draws.m_Surface = 1;
+            draws.m_Composite += projectRasterPassCount;
             const auto submittedDraws = ToFrameCounter(draws.m_Surface + draws.m_Shadow + draws.m_Composite);
 
             currentStage = FirstLightFrameStage::Submit;
@@ -757,7 +804,7 @@ namespace Ant::Render
             result.m_Timing.m_RenderToSubmitMilliseconds = milliseconds(frameStart);
             result.m_Timing.m_SubmittedFenceValue = submittedFenceValue;
             recordingGuard.m_Commands = nullptr;
-            (void)submittedFenceValue;
+            result.m_Timing.m_ResourceReleases = graphicsQueue.GetResourceReleaseStats();
 
             if (m_Desc.m_bRequireRHIValidation)
             {
@@ -780,7 +827,7 @@ namespace Ant::Render
             mark(RenderTimingStage::Present, presentStart, result.m_Timing.m_PresentMilliseconds);
             if (result.m_Timing.m_CPUTimeline)
                 result.m_Timing.m_CPUTimeline->m_PresentReturn = presentReturn;
-            if (m_Desc.m_bCaptureFrameTiming)
+            if (m_Desc.m_bCaptureFrameTiming || m_Desc.m_bCaptureGpuDurations)
                 result.m_Timing.m_GPU = m_CommandList->TakeCompletedGpuTimings();
 
             if (m_Desc.m_bRequireRHIValidation)
@@ -797,6 +844,8 @@ namespace Ant::Render
 
             m_RenderFrame.Advance(m_SwapChain->GetCurrentBackBufferIndex());
             result.m_FrameNumber = m_RenderFrame.GetFrameIndex();
+            if (m_SwapChain->WasLastPresentAccepted())
+                result.m_PresentReturn = presentReturn;
             result.m_SubmittedDraws = submittedDraws;
             result.m_ExecutedPasses = executedPasses;
             result.m_bPresented = true;
@@ -808,16 +857,111 @@ namespace Ant::Render
                 if (!compiled) throw std::runtime_error("could not encode compiled render graph diagnostic");
                 const auto stats = m_SceneRenderer ? m_SceneRenderer->GetLastRenderStats() : SceneRenderStats{};
                 const auto sync = m_SceneRenderer ? m_SceneRenderer->GetLastSyncStats() : SceneSyncStats{};
+                const auto paging = GetVirtualRenderingStats();
+                const auto recording = result.m_Timing.m_RecordingResources;
+                const auto transient = result.m_Timing.m_TransientResources;
+                const auto uploadArena = [](const RHI::RecordingUploadArenaUsage& arena)
+                {
+                    Value::Object kinds;
+                    for (std::size_t index = 0; index < arena.m_Kinds.size(); ++index)
+                    {
+                        const auto& kind = arena.m_Kinds[index];
+                        if (kind.m_Requests == 0) continue;
+                        kinds.emplace(RHI::GetRecordingUploadKindName(static_cast<RHI::RecordingUploadKind>(index)),
+                            Value::FromObject({
+                                {"requests", Value::FromUInt64(kind.m_Requests)},
+                                {"allocations", Value::FromUInt64(kind.m_Allocations)},
+                                {"reuses", Value::FromUInt64(kind.m_Reuses)},
+                                {"requestedBytes", Value::FromUInt64(kind.m_RequestedBytes)},
+                                {"copiedBytes", Value::FromUInt64(kind.m_CopiedBytes)},
+                            }));
+                    }
+                    return Value::FromObject({
+                        {"usedBytes", Value::FromUInt64(arena.m_UsedBytes)},
+                        {"contextPeakUsedBytes", Value::FromUInt64(arena.m_ContextPeakUsedBytes)},
+                        {"copiedBytes", Value::FromUInt64(arena.m_CopiedBytes)},
+                        {"reservedBytes", Value::FromUInt64(arena.m_ReservedBytes)},
+                        {"limitBytes", Value::FromUInt64(arena.m_LimitBytes)},
+                        {"kinds", Value::FromObject(std::move(kinds))},
+                    });
+                };
                 m_LastFrameReport = Ant::Json::Write(Value::FromObject({
                     {"version",Value::FromUInt64(1)}, {"frame",Value::FromUInt64(result.m_FrameNumber)},
+                    {"screenAntialiasing", Value::FromString(stats.m_bTemporalAA ? "temporal" : stats.m_bSpatialAntialiasingApplied ? "spatial" : "off")},
+                    {"view", Value::FromObject({
+                        {"target", Value::FromString(bUseEditorViewportTexture ? "editorViewport" : "swapChain")},
+                        {"width", Value::FromUInt64(bUseEditorViewportTexture ? viewportWidth : m_WindowWidth)},
+                        {"height", Value::FromUInt64(bUseEditorViewportTexture ? viewportHeight : m_WindowHeight)},
+                        {"hasSceneCamera", Value::FromBool((bUseEditorViewportTexture && m_EditorView.has_value()) ||
+                            (m_SceneRenderer && m_SceneRenderer->HasCamera()))},
+                    })},
                     {"adapter",Value::FromString(m_AdapterName)}, {"primitives",Value::FromUInt64(stats.m_PrimitiveCount)},
                     {"visible",Value::FromUInt64(stats.m_VisiblePrimitiveCount)}, {"culled",Value::FromUInt64(stats.m_CulledPrimitiveCount)},
                     {"surfaceDraws",Value::FromUInt64(stats.m_DrawCount)}, {"shadowDraws",Value::FromUInt64(stats.m_ShadowDrawCount)},
                     {"postProcessDraws",Value::FromUInt64(stats.m_PostProcessDrawCount)},
+                    {"skyDraws", Value::FromUInt64(stats.m_SkyDrawCount)},
+                    {"skySource", Value::FromString(stats.m_bPhotographedSky ? "environment" : stats.m_SkyDrawCount ? "analytic" : "none")},
+                    {"thinGlassDraws", Value::FromUInt64(stats.m_ThinGlassDrawCount)},
+                    {"refractivePackets", Value::FromUInt64(stats.m_RefractivePackets)},
+                    {"opaqueRadianceCopies", Value::FromUInt64(stats.m_bOpaqueRadianceCaptured ? 1 : 0)},
+                    {"vaporPackets", Value::FromUInt64(stats.m_VaporPackets)},
+                    {"ripplePackets", Value::FromUInt64(stats.m_RipplePackets)},
+                    {"surfaceTriangles", Value::FromUInt64(stats.m_SurfaceTriangles)},
+                    {"projectRasterPasses",Value::FromUInt64(projectRasterPassCount)},
+                    {"virtualRendering", Value::FromObject({
+                        {"textureEnabled", Value::FromBool(m_Desc.m_RenderSettings.m_Virtual.m_bEnableVirtualTexture)},
+                        {"geometryEnabled", Value::FromBool(m_Desc.m_RenderSettings.m_Virtual.m_bEnableVirtualGeometry)},
+                        {"textureResidentPages", Value::FromUInt64(paging.m_TextureResidentPages)},
+                        {"textureFeedbackPages", Value::FromUInt64(paging.m_TextureFeedbackPages)},
+                        {"textureMissingPages", Value::FromUInt64(paging.m_TextureMissingPages)},
+                        {"geometryResidentPages", Value::FromUInt64(paging.m_GeometryResidentPages)},
+                        {"geometrySelectedClusters", Value::FromUInt64(paging.m_GeometrySelectedClusters)},
+                        {"geometryFallbackClusters", Value::FromUInt64(paging.m_GeometryFallbackClusters)},
+                        {"streamFailedPages", Value::FromUInt64(paging.m_StreamFailedPages)},
+                        {"feedbackFrame", Value::FromUInt64(paging.m_FeedbackFrame)},
+                    })},
+                    {"lighting", Value::FromObject({
+                        {"giProbeCount", Value::FromUInt64(stats.m_DiffuseGI.m_ProbeCount)},
+                        {"giUpdatedProbes", Value::FromUInt64(stats.m_DiffuseGI.m_UpdatedProbes)},
+                        {"vsmResidentPages", Value::FromUInt64(stats.m_VirtualShadow.m_ResidentPages)},
+                        {"vsmRenderedPages", Value::FromUInt64(stats.m_VirtualShadow.m_RenderedPages)},
+                        {"vsmReusedPages", Value::FromUInt64(stats.m_VirtualShadow.m_ReusedPages)},
+                    })},
+                    {"recordingResources", Value::FromObject({
+                        {"uploadBytes", Value::FromUInt64(recording.m_UploadBytes)},
+                        {"uploadReservedBytes", Value::FromUInt64(recording.m_UploadReservedBytes)},
+                        {"constantUploads", uploadArena(recording.m_ConstantUploads)},
+                        {"transferUploads", uploadArena(recording.m_TransferUploads)},
+                        {"resourceDescriptors", Value::FromUInt64(recording.m_ResourceDescriptors)},
+                        {"resourceDescriptorCapacity", Value::FromUInt64(recording.m_ResourceDescriptorCapacity)},
+                        {"samplerDescriptors", Value::FromUInt64(recording.m_SamplerDescriptors)},
+                        {"samplerDescriptorCapacity", Value::FromUInt64(recording.m_SamplerDescriptorCapacity)},
+                        {"surfacePipelineBinds", Value::FromUInt64(recording.m_SurfacePipelineBinds)},
+                    })},
+                    {"transientResources", Value::FromObject({
+                        {"reservedBytes", Value::FromUInt64(transient.m_ReservedBytes)},
+                        {"peakReservedBytes", Value::FromUInt64(transient.m_PeakReservedBytes)},
+                        {"budgetBytes", Value::FromUInt64(transient.m_BudgetBytes)},
+                        {"allocations", Value::FromUInt64(transient.m_Allocations)},
+                        {"reuses", Value::FromUInt64(transient.m_Reuses)},
+                        {"evictions", Value::FromUInt64(transient.m_Evictions)},
+                        {"budgetRejections", Value::FromUInt64(transient.m_BudgetRejections)},
+                        {"budgetWaits", Value::FromUInt64(transient.m_BudgetWaits)},
+                        {"orderedReuses", Value::FromUInt64(transient.m_OrderedReuses)},
+                        {"heapTier", Value::FromUInt64(transient.m_HeapTier)},
+                        {"heapAllocations", Value::FromUInt64(transient.m_HeapAllocations)},
+                        {"heapReuses", Value::FromUInt64(transient.m_HeapReuses)},
+                        {"placedResources", Value::FromUInt64(transient.m_PlacedResources)},
+                        {"aliasBarriers", Value::FromUInt64(transient.m_AliasBarriers)},
+                    })},
                     {"lights",Value::FromUInt64(sync.m_LightCount)}, {"changedActors",Value::FromUInt64(sync.m_ActorsVisited)},
                     {"proxyBytes",Value::FromUInt64(sync.m_ProxyPayloadBytes)}, {"graph",std::move(compiled.GetValue())}
                 }), false);
+                if (bUseEditorViewportTexture)
+                    m_LastEditorViewportFrameReport = m_LastFrameReport;
             }
+            if (bUseEditorViewportTexture)
+                m_LastEditorViewportFrame = result.m_FrameNumber;
             return result;
         }
         catch (const std::exception& exception)
@@ -897,8 +1041,16 @@ namespace Ant::Render
     void FirstLightRenderer::ResetEditorViewportTexture()
     {
         m_EditorViewportTexture.reset();
+        m_LastEditorViewportFrame = 0;
+        m_LastEditorViewportFrameReport.clear();
         m_EditorViewportTextureWidth = 0;
         m_EditorViewportTextureHeight = 0;
+    }
+
+    EditorViewportCaptureSource FirstLightRenderer::GetLastEditorViewportCaptureSource() const noexcept
+    {
+        if (m_LastEditorViewportFrame == 0) return {};
+        return {m_EditorViewportTexture.get(), m_LastEditorViewportFrame, m_LastEditorViewportFrameReport};
     }
 
     void FirstLightRenderer::DeclareDemoMeshInputs(
@@ -946,6 +1098,188 @@ namespace Ant::Render
         m_Desc.m_World = world;
     }
 
+    void FirstLightRenderer::BeginStreamedTextureWarmup()
+    {
+        if (m_SceneRenderer && m_Device && m_Desc.m_World)
+            m_SceneRenderer->BeginStreamedTextureWarmup(*m_Device, *m_Desc.m_World);
+        if (SupportsAsyncRegionPipelinePrecache())
+            m_CommandList->BeginAsyncMeshPipelinePrecache();
+    }
+
+    bool FirstLightRenderer::WarmStreamedTextures(
+        std::span<const Ant::SharedPtr<const Ant::Asset::TextureAsset>> textures)
+    {
+        if (!m_SceneRenderer || !m_Device || !m_Desc.m_World || textures.empty())
+            return true;
+        // While the surface is suspended, keep live ticket leases but defer publication
+        // until SyncWorld can adopt them and retire the warm-up ownership normally.
+        const bool suspended = m_RenderSurface.IsSuspended();
+        return m_SceneRenderer->WarmStreamedTextures(*m_Device, textures, !suspended) && !suspended;
+    }
+
+    void FirstLightRenderer::MarkStreamedTexturesPublished(
+        std::span<const Ant::SharedPtr<const Ant::Asset::TextureAsset>> textures) noexcept
+    {
+        if (m_SceneRenderer)
+            m_SceneRenderer->MarkStreamedTexturesPublished(textures);
+    }
+
+    bool FirstLightRenderer::WarmStreamedMeshes(
+        std::span<const Ant::SharedPtr<const Ant::Asset::StaticMeshAsset>> meshes)
+    {
+        if (!m_SceneRenderer || !m_Device || !m_Desc.m_World || meshes.empty())
+            return true;
+        const bool suspended = m_RenderSurface.IsSuspended();
+        return m_SceneRenderer->WarmStreamedMeshes(*m_Device, meshes, !suspended) && !suspended;
+    }
+
+    void FirstLightRenderer::MarkStreamedMeshesPublished(
+        std::span<const Ant::SharedPtr<const Ant::Asset::StaticMeshAsset>> meshes) noexcept
+    {
+        if (m_SceneRenderer)
+            m_SceneRenderer->MarkStreamedMeshesPublished(meshes);
+    }
+
+    void FirstLightRenderer::EndStreamedMeshWarmup() noexcept
+    {
+        if (m_SceneRenderer)
+            m_SceneRenderer->EndStreamedMeshWarmup();
+        if (SupportsAsyncRegionPipelinePrecache())
+            m_CommandList->EndAsyncMeshPipelinePrecache();
+    }
+
+    bool FirstLightRenderer::SupportsAsyncRegionPipelinePrecache() const noexcept
+    {
+        return m_CommandList && m_SceneRenderer && m_CommandList->SupportsAsyncMeshPipelinePrecache();
+    }
+
+    bool FirstLightRenderer::WarmStreamedPipelines(std::uint64_t ticket, const Ant::Asset::ScenePipelineInputs& inputs)
+    {
+        // Startup already precaches the live world through this command list. Begin region
+        // compilation afterwards so that startup does not encounter in-flight worker keys.
+        if (m_RenderFrame.GetFrameIndex() == 0)
+            return false;
+        return m_SceneRenderer->WarmStreamedPipelines(*m_CommandList, ticket, inputs,
+            Ant::RHI::Format::B8G8R8A8Unorm, Ant::RHI::DepthAttachmentDesc{}.m_Format);
+    }
+
+    Ant::Status FirstLightRenderer::ReloadProjectShaders()
+    {
+        if (m_Desc.m_ProjectShaderRoot.empty() || !m_Device) return Ant::Status::Success();
+        try
+        {
+            auto directory = m_Desc.m_ProjectShaderRoot / ProjectShaderDirectory;
+            if (m_Desc.m_BuildProjectShaders)
+            {
+                if (!std::filesystem::exists(directory / ProjectShaderManifest))
+                {
+                    m_ProjectRasterPipelines.clear();
+                    m_ProjectShaderManifestHash = 0;
+                    return Ant::Status::Success();
+                }
+                directory = m_Desc.m_ProjectShaderRoot / "Intermediate" / "Shaders";
+                if (auto status = m_Desc.m_BuildProjectShaders(m_Desc.m_ProjectShaderRoot, directory); !status)
+                    return status;
+            }
+            LoadProjectShaderPipelines(directory);
+            return Ant::Status::Success();
+        }
+        catch (const std::exception& error)
+        {
+            return Ant::Status::Failure(error.what());
+        }
+    }
+
+    void FirstLightRenderer::LoadProjectShaderPipelines(const std::filesystem::path& shaderDirectory)
+    {
+        const auto shaders = LoadProjectShaderPack(shaderDirectory);
+        if (shaders.m_ManifestHash == m_ProjectShaderManifestHash) return;
+        std::vector<ProjectRasterPipeline> candidate;
+        for (const auto& pass : shaders.m_RasterPasses)
+        {
+            const auto& vertex = shaders.FindStage(pass.m_VertexStage);
+            const auto& pixel = shaders.FindStage(pass.m_PixelStage);
+            auto pipeline = m_Device->CreateGraphicsPipeline({
+                .m_VertexShader = {vertex.m_Bytecode},
+                .m_PixelShader = {pixel.m_Bytecode},
+                .m_ColorFormat = RHI::Format::B8G8R8A8Unorm,
+                .m_bDepthWrite = false,
+                .m_CullMode = RHI::CullMode::None,
+                .m_DebugName = pass.m_Name,
+            });
+            if (!pipeline->GetBindings().empty())
+                throw std::invalid_argument("Project fullscreen pass requires unbound vertex and pixel shaders: " + pass.m_Name);
+            candidate.push_back({pass.m_Name, std::move(pipeline)});
+        }
+        m_ProjectRasterPipelines = std::move(candidate);
+        m_ProjectShaderManifestHash = shaders.m_ManifestHash;
+    }
+
+    void FirstLightRenderer::UpdateOverlay(std::uint32_t width, std::uint32_t height,
+                                           std::uint64_t revision, std::span<const std::byte> bgra)
+    {
+        if (!m_Desc.m_bDrawProjectOverlays || !m_Device || m_Desc.m_Backend != RHI::RHIBackendType::D3D12)
+            return;
+        if (!width || !height || bgra.empty())
+        {
+            m_OverlayTexture.Reset();
+            m_OverlayRevision=0;
+            return;
+        }
+        if (m_OverlayTexture && revision==m_OverlayRevision &&
+            width==m_OverlayTexture->GetDesc().m_Width && height==m_OverlayTexture->GetDesc().m_Height)
+            return;
+        if (width>16384 || height>16384 || bgra.size()!=std::size_t(width)*height*4)
+            throw std::invalid_argument("overlay dimensions do not match BGRA pixels");
+        if (!m_OverlayPipeline)
+        {
+            const auto vertex=LoadBuiltinShaderBytecode(BuiltinShader::TonemapVertex);
+            const auto pixel=LoadBuiltinShaderBytecode(BuiltinShader::GameOverlayPixel);
+            m_OverlayPipeline=m_Device->CreateGraphicsPipeline({
+                .m_VertexShader={std::as_bytes(std::span(vertex))},
+                .m_PixelShader={std::as_bytes(std::span(pixel))},
+                .m_ColorFormat=RHI::Format::B8G8R8A8Unorm,
+                .m_bDepthWrite=false,.m_CullMode=RHI::CullMode::None,
+                .m_DebugName="Game.UI",.m_bPremultipliedAlpha=true});
+            if (!m_OverlayPipeline) throw std::runtime_error("game overlay pipeline unavailable");
+        }
+        const RHI::TextureInitialData initial{bgra.data(),bgra.size(),width*4};
+        auto image=m_Device->CreateTexture({.m_Width=width,.m_Height=height,.m_Format=RHI::Format::B8G8R8A8Unorm,
+            .m_Usage=RHI::TextureUsage::ShaderResource,.m_DebugName="Game.UI.Pixels"}, &initial);
+        if (!image) throw std::runtime_error("game overlay upload failed");
+        m_OverlayTexture=std::move(image);
+        m_OverlayRevision=revision;
+    }
+
+    void FirstLightRenderer::AddProjectRasterPasses(RenderGraphBuilder& graph, RenderGraphTextureHandle color,
+        RenderGraphSwapChainHandle swapChain) const
+    {
+        if (!m_Desc.m_bDrawProjectOverlays) return;
+        for (const auto& pass : m_ProjectRasterPipelines)
+            graph.AddRasterPass({.m_Name = pass.m_Name, .m_ColorTarget = color, .m_SwapChainTarget = swapChain,
+                .m_ColorLoad = RHI::AttachmentLoadOp::Load}, [pipeline = pass.m_Pipeline.get()](RenderGraphRasterEncoder& commands)
+            {
+                commands.DrawProgrammable({.m_Pipeline = pipeline, .m_VertexCount = 3});
+            });
+        if (m_OverlayTexture && m_OverlayPipeline && swapChain.IsValid())
+        {
+            auto* pixels=m_OverlayTexture.Get();
+            const auto image=graph.ImportTexture({"Game.UI.Pixels",pixels,pixels->GetCurrentAccess(),
+                RHI::ResourceAccess::ShaderResource,pixels->GetUploadDependency()});
+            graph.AddRasterPass({.m_Name="Game.UI",.m_SwapChainTarget=swapChain,
+                .m_ReadTextures={image},.m_ColorLoad=RHI::AttachmentLoadOp::Load},
+                [image,pipeline=m_OverlayPipeline.Get()](RenderGraphRasterEncoder& encoder) {
+                    const std::array bindings{RenderGraphShaderBinding{.m_Name="OverlayPixels",.m_Texture=image}};
+                    encoder.DrawProgrammable({.m_Pipeline=pipeline,.m_Bindings=bindings,.m_VertexCount=3});
+                });
+        }
+    }
+
+    VirtualRenderingStats FirstLightRenderer::GetVirtualRenderingStats() const
+    {
+        return m_SceneRenderer ? m_SceneRenderer->GetVirtualRenderingStats() : VirtualRenderingStats{};
+    }
+
     void FirstLightRenderer::SetSceneLighting(const SceneLightingOptions& options)
     {
         if (m_SceneRenderer)
@@ -963,6 +1297,11 @@ namespace Ant::Render
     const SceneRenderStats* FirstLightRenderer::GetLastSceneRenderStats() const noexcept
     {
         return m_SceneRenderer ? &m_SceneRenderer->GetLastRenderStats() : nullptr;
+    }
+
+    const SceneSyncStats* FirstLightRenderer::GetLastSceneSyncStats() const noexcept
+    {
+        return m_SceneRenderer ? &m_SceneRenderer->GetLastSyncStats() : nullptr;
     }
 
     Ant::RHI::VideoMemoryUsage FirstLightRenderer::QueryVideoMemoryUsage() const noexcept
@@ -983,6 +1322,26 @@ namespace Ant::Render
     std::string FirstLightRenderer::GetDriverVersion() const
     {
         return m_Device ? m_Device->GetDriverVersion() : std::string{};
+    }
+
+    std::uint32_t FirstLightRenderer::GetActiveWindowFrameLatency() const noexcept
+    {
+        return m_SwapChain ? m_SwapChain->GetActiveWindowFrameLatency() : 0;
+    }
+
+    RHI::PresentTearingStatus FirstLightRenderer::GetPresentTearingStatus() const noexcept
+    {
+        return m_SwapChain ? m_SwapChain->GetPresentTearingStatus() : RHI::PresentTearingStatus{};
+    }
+
+    RHI::FrameOpportunity FirstLightRenderer::WaitForFrameOpportunity(std::uint32_t timeoutMilliseconds) noexcept
+    {
+        if (!m_SwapChain)
+            return RHI::FrameOpportunity::Unavailable;
+        // Apply window changes through PrepareFrame before waiting on the resized surface.
+        if (m_RenderSurface.IsSuspended() || m_RenderSurface.HasPendingResize())
+            return RHI::FrameOpportunity::SurfaceUnavailable;
+        return m_SwapChain->WaitForFrameOpportunity(timeoutMilliseconds);
     }
 
     void FirstLightRenderer::Resize(std::uint32_t width, std::uint32_t height)
@@ -1058,6 +1417,12 @@ namespace Ant::Render
         }
         m_DemoMeshResource.reset();
         m_CommandList.reset();
+        m_TransientPool.Reset();
+        m_OverlayTexture.Reset();
+        m_OverlayPipeline.Reset();
+        m_OverlayRevision=0;
+        m_ProjectRasterPipelines.clear();
+        m_ProjectShaderManifestHash = 0;
         m_SwapChain.reset();
         if (m_Device != nullptr && m_Desc.m_bRequireRHIValidation)
         {

@@ -3,6 +3,7 @@
 
 #include "ActorTypeCatalog.h"
 #include "AssetReference.h"
+#include "BoxColliderComponent.h"
 #include "Cryptography/Sha256.h"
 #include "Math/Matrix.h"
 #include "PropertyInfo.h"
@@ -15,6 +16,7 @@
 #include "WorldAuthoringSnapshot.h"
 
 #include <algorithm>
+#include <stdexcept>
 #include <array>
 #include <charconv>
 #include <cctype>
@@ -332,14 +334,18 @@ namespace Ant::Serialization
         [[nodiscard]] bool HasExactFields(
             const Ant::Json::Value::Object& object,
             std::initializer_list<std::string_view> expected,
-            std::string& unexpected)
+            std::string& unexpected,
+            std::initializer_list<std::string_view> optional = {})
         {
-            if (object.size() != expected.size())
+            const auto present = std::count_if(optional.begin(), optional.end(),
+                [&](std::string_view name) { return object.contains(name); });
+            if (object.size() != expected.size() + static_cast<std::size_t>(present))
             {
                 for (const auto& [key, value] : object)
                 {
                     (void)value;
-                    if (std::find(expected.begin(), expected.end(), key) == expected.end())
+                    if (std::find(expected.begin(), expected.end(), key) == expected.end() &&
+                        std::find(optional.begin(), optional.end(), key) == optional.end())
                     {
                         unexpected = key;
                         return false;
@@ -357,6 +363,11 @@ namespace Ant::Serialization
                 }
             }
             return true;
+        }
+
+        bool ValidGameplayBindingDigest(std::string_view value) noexcept
+        {
+            return value.size() == 64 && value.find_first_not_of("0123456789abcdef") == value.npos;
         }
 
         void FillRecordSource(
@@ -949,9 +960,9 @@ namespace Ant::Serialization
             const Ant::Json::Value::Object& root = rootValue.GetObject();
             std::string unexpected;
             const auto* instances = FindField(root, "PrefabInstances");
-            const bool fieldsValid = instances
-                ? HasExactFields(root, {"Actors", "ComponentOrder", "FileVersion", "PrefabInstances", "SceneId"}, unexpected)
-                : HasExactFields(root, {"Actors", "ComponentOrder", "FileVersion", "SceneId"}, unexpected);
+            const bool fieldsValid = HasExactFields(root,
+                {"Actors", "ComponentOrder", "FileVersion", "SceneId"}, unexpected,
+                {"PrefabInstances", "LegacyGameplayBindingDigest"});
             if (!fieldsValid)
             {
                 return Failure<SceneMigrationResult>(
@@ -1005,6 +1016,14 @@ namespace Ant::Serialization
 
             SceneDocument document;
             document.m_SceneId = sceneId.GetValue();
+            if (const auto* digest = FindField(root, "LegacyGameplayBindingDigest"))
+            {
+                if (digest->GetType() != Ant::Json::ValueType::String ||
+                    !ValidGameplayBindingDigest(digest->GetString()))
+                    return Failure<SceneMigrationResult>(SceneOperationStatus::ValidationFailed,
+                        "$.LegacyGameplayBindingDigest must be a lowercase SHA-256 digest");
+                document.m_LegacyGameplayBindingDigest = digest->GetString();
+            }
             document.m_SourceName = state.m_SourceName;
             document.m_Source.m_RecordSpan = rootValue.GetSourceSpan();
             document.m_Source.m_Fields.emplace(
@@ -1739,6 +1758,82 @@ namespace Ant::Serialization
             return true;
         }
 
+        [[nodiscard]] bool ValidateDocumentBoxColliders(
+            const std::map<Ant::Scene::SceneObjectId, ComponentValidationEntry>& components,
+            std::string& error,
+            SceneValidationIssue* issue)
+        {
+            using namespace Ant::Scene;
+            using Ant::Math::Matrix4x4;
+            using Ant::Math::Vector3;
+            std::map<SceneObjectId, Matrix4x4> worldMatrices;
+            std::vector<const SceneComponentRecord*> ancestors;
+            // The graph is already checked for valid parent links and cycles.
+            const auto worldMatrix = [&](SceneObjectId target) -> std::optional<Matrix4x4> {
+                ancestors.clear();
+                auto current = target;
+                auto matrix = Matrix4x4::Identity();
+                while (current.IsValid())
+                {
+                    const auto cached = worldMatrices.find(current);
+                    if (cached != worldMatrices.end())
+                    {
+                        matrix = cached->second;
+                        break;
+                    }
+                    const auto* record = components.at(current).m_Record;
+                    ancestors.push_back(record);
+                    current = record->m_ParentId;
+                }
+                for (auto node = ancestors.rbegin(); node != ancestors.rend(); ++node)
+                {
+                    const auto& record = **node;
+                    const auto transform = std::ranges::find(record.m_Properties, "RelativeTransform",
+                        &ScenePropertyRecord::m_Name);
+                    if (transform == record.m_Properties.end() ||
+                        transform->m_Value.GetType() != Ant::Reflection::PropertyValueType::Transform)
+                        return std::nullopt;
+                    const auto relative = transform->m_Value.AsTransform().ToMatrixWithScale();
+                    matrix = record.m_ParentId.IsValid() ? relative * matrix : relative;
+                    worldMatrices.emplace(record.m_Id, matrix);
+                }
+                return matrix;
+            };
+            for (const auto& [id, entry] : components)
+            {
+                const auto& component = *entry.m_Record;
+                if (component.m_TypeName != "BoxColliderComponent")
+                    continue;
+                const auto property = [&](std::string_view name) -> const Ant::Reflection::PropertyValue& {
+                    return std::ranges::find(component.m_Properties, name, &ScenePropertyRecord::m_Name)->m_Value;
+                };
+                const BoxColliderSettings settings{
+                    .m_Center = property("Center").AsVector3(),
+                    .m_HalfExtents = property("HalfExtents").AsVector3(),
+                    .m_Kind = static_cast<CollisionKind>(property("Kind").AsInt64()),
+                    .m_Space = static_cast<BoxColliderSpace>(property("CoordinateSpace").AsInt64()),
+                };
+                const bool legacy = settings.m_Space == BoxColliderSpace::LegacyWorldAxes;
+                std::string_view geometryError = "could not read RelativeTransform on the component or its parents";
+                if (const auto matrix = worldMatrix(legacy ? entry.m_Owner->m_RootComponentId : id))
+                {
+                    const auto geometry = ResolveBoxCollider(settings, *matrix,
+                        legacy ? std::optional{Vector3(matrix->At(3, 0), matrix->At(3, 1), matrix->At(3, 2))}
+                               : std::nullopt);
+                    if (geometry)
+                        continue;
+                    geometryError = geometry.GetError();
+                }
+                error = FormatBoxColliderDiagnostic(entry.m_Owner->m_Id, id, geometryError);
+                SetValidationIssue(issue, SerializationDiagnosticCode::InvalidValue,
+                    "$.Actors[" + std::to_string(entry.m_OwnerIndex) + "].Components[" +
+                    std::to_string(entry.m_ComponentIndex) + "].Properties",
+                    id, component.m_TypeName, "RelativeTransform");
+                return false;
+            }
+            return true;
+        }
+
         [[nodiscard]] bool ValidateDocumentGraph(
             SceneDocument& document,
             SceneValidationServices services,
@@ -2019,6 +2114,9 @@ namespace Ant::Serialization
                     current = components.at(current).m_Record->m_ParentId;
                 }
             }
+
+            if (!ValidateDocumentBoxColliders(components, error, issue))
+                return false;
 
             std::map<
                 Ant::Scene::SceneObjectId,
@@ -2984,6 +3082,13 @@ namespace Ant::Serialization
         return m_State->m_Document.GetDocument();
     }
 
+    void InstantiatedSceneLoad::VisitStagedActors(const std::function<void(const Ant::Scene::Actor&)>& visitor) const
+    {
+        if (!m_State || !m_State->m_StagingWorld || !m_State->m_bResolvedValidated)
+            throw std::logic_error("inspection requires a resolved staged scene");
+        static_cast<const Ant::Scene::World&>(*m_State->m_StagingWorld).ForEachActor(visitor);
+    }
+
     Ant::Result<void, SceneOperationFailure> InstantiatedSceneLoad::Enrich(
         ISceneStagingEnrichment& enrichment)
     {
@@ -3010,6 +3115,41 @@ namespace Ant::Serialization
                 SceneOperationStatus::InstantiationFailed,
                 "scene staging enrichment threw");
         }
+    }
+
+    Ant::Result<Ant::Scene::ActorHandle, std::string> InstantiatedSceneLoad::PublishSingleActor(
+        Ant::Scene::World& destination,
+        const std::function<void(Ant::Scene::Actor&)>& beforeActivation,
+        const std::function<void(Ant::Scene::Actor&)>& validateActivation)
+    {
+        using Result = Ant::Result<Ant::Scene::ActorHandle, std::string>;
+        if (!m_State || !m_State->m_StagingWorld || !m_State->m_bResolvedValidated ||
+            GetDocument().m_Actors.size() != 1)
+            return Result::Failure("single actor publication requires a resolved staged actor");
+        auto& staging = *m_State->m_StagingWorld;
+        const auto resolved = staging.GetSceneObjectRegistry().ResolveActor(GetDocument().m_Actors.front().m_Id);
+        if (!resolved.IsResolved())
+            return Result::Failure("staged actor is missing");
+        try
+        {
+            const auto published = destination.SpawnStagedActor(staging, resolved.m_Actor->GetHandle(),
+                beforeActivation, validateActivation);
+            return published.IsValid() ? Result::Success(published)
+                                       : Result::Failure("could not publish staged actor identity");
+        }
+        catch (const std::exception& error)
+        {
+            return Result::Failure(error.what());
+        }
+    }
+
+    std::vector<Ant::Scene::ActorHandle> InstantiatedSceneLoad::PublishAdditive(
+        Ant::Scene::World& destination, const std::function<void(Ant::Scene::Actor&)>& prepare,
+        const std::function<void(Ant::Scene::Actor&)>& validateActivation)
+    {
+        if (!m_State || !m_State->m_StagingWorld || !m_State->m_bResolvedValidated)
+            throw std::runtime_error("additive publication requires a resolved staged scene");
+        return destination.SpawnStagedActors(*m_State->m_StagingWorld, prepare, validateActivation);
     }
 
     SceneParseResult ParseSceneInput(
@@ -3167,6 +3307,10 @@ namespace Ant::Serialization
                 SceneOperationStatus::ValidationFailed,
                 "scene document identity or version is invalid");
         }
+        if (!draft.m_LegacyGameplayBindingDigest.empty() &&
+            !ValidGameplayBindingDigest(draft.m_LegacyGameplayBindingDigest))
+            return Failure<SceneValidationResult>(SceneOperationStatus::ValidationFailed,
+                "$.LegacyGameplayBindingDigest must be a lowercase SHA-256 digest");
         try
         {
             std::string validationError;
@@ -3684,6 +3828,17 @@ namespace Ant::Serialization
                                 "resolved Component parent or sibling order diverged");
                         }
                     }
+                    if (const auto* box = dynamic_cast<const Ant::Scene::BoxColliderComponent*>(sceneComponent))
+                    {
+                        const auto geometry = Ant::Scene::ResolveBoxCollider(*box);
+                        if (!geometry)
+                        {
+                            return Failure<SceneResolvedValidationResult>(
+                                SceneOperationStatus::ResolvedValidationFailed,
+                                Ant::Scene::FormatBoxColliderDiagnostic(actorRecord.m_Id, componentRecord.m_Id,
+                                    geometry.GetError()));
+                        }
+                    }
                 }
             }
             state->m_bResolvedValidated = true;
@@ -3940,6 +4095,9 @@ namespace Ant::Serialization
                 "ComponentOrder",
                 Ant::Json::Value::FromArray(std::move(componentOrder)));
             root.emplace("FileVersion", Ant::Json::Value::FromInt64(2));
+            if (!document.m_LegacyGameplayBindingDigest.empty())
+                root.emplace("LegacyGameplayBindingDigest",
+                    Ant::Json::Value::FromString(document.m_LegacyGameplayBindingDigest));
             if (!document.m_PrefabInstances.empty())
                 root.emplace("PrefabInstances", WritePrefabInstances(document));
             root.emplace(

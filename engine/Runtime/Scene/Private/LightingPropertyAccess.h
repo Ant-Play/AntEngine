@@ -71,6 +71,7 @@ namespace Ant::Scene
             Add<C, S, Ant::Math::LinearColor, &S::m_Color>(type, "Color");
             Add<C, S, float, &S::m_Intensity>(type, "Intensity");
             Add<C, S, float, &S::m_Range>(type, "Range");
+            Add<C, S, float, &S::m_SourceRadius>(type, "SourceRadius");
             Add<C, S, bool, &S::m_Enabled>(type, "Enabled");
         }
 
@@ -78,6 +79,7 @@ namespace Ant::Scene
         {
             using C = SpotLightComponent;
             using S = LocalLightSettings;
+            Add<C, S, float, &S::m_SourceLength>(type, "SourceLength");
             Add<C, S, float, &S::m_InnerConeAngle>(type, "InnerConeAngle");
             Add<C, S, float, &S::m_OuterConeAngle>(type, "OuterConeAngle");
         }

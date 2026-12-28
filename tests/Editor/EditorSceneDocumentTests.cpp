@@ -2,20 +2,30 @@
 #include "EditorSceneDialogs.h"
 
 #include "Actor.h"
+#include "BoxColliderComponent.h"
+#include "EditorInspectorModel.h"
+#include "ManagedComponent.h"
+#include "MaterialAsset.h"
 #include "PrefabDocument.h"
 #include "DirectionalLightComponent.h"
 #include "SkyLightComponent.h"
 #include "SceneComponent.h"
 #include "SceneDocument.h"
+#include "SceneReflection.h"
 #include "ScriptComponent.h"
 #include "StaticMeshComponent.h"
+#include "TextureAsset.h"
+#include "VirtualAsset.h"
 
 #include <catch_amalgamated.hpp>
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <thread>
 
 namespace
 {
@@ -56,6 +66,207 @@ namespace
         return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     }
 } // namespace
+
+TEST_CASE("Foliage strokes preserve their seed, references and history across scene tabs", "[Editor][Document][M40][M42]")
+{
+    using Document = Ant::Editor::EditorSceneDocument;
+    DocumentProject fixture;
+    auto& document = fixture.context.GetDocument();
+    Succeeds(document.OpenStartup());
+    const auto original = document.GetSceneId();
+    const auto fork = fixture.root / "Content/Scenes/Terrace.antscene";
+    Succeeds(document.SaveAs(fork));
+    const auto terrace = document.GetSceneId();
+    REQUIRE(terrace != original);
+    const auto before = ReadFile(fork);
+
+    Document::Brush brush;
+    brush.m_bProject = false;
+    brush.m_Count = 8;
+    brush.m_Radius = 4;
+    brush.m_Seed = 1228;
+    brush.m_Spacing = .56;
+    brush.m_Exclude.push_back({0, 0, 1});
+    brush.m_Layers = {{"asset://Game/Meshes/Triangle.antmesh", 0},
+                      {"asset://Game/Meshes/Triangle.antmesh", 14}};
+    std::vector<Document::Placement> first, next;
+    Succeeds(document.PaintFoliage(brush, first));
+    REQUIRE(first.size() == 8);
+    const auto last = document.GetSelectedActorId();
+    Succeeds(document.OpenTab(fixture.startup));
+    REQUIRE(document.GetSceneId() == original);
+    CHECK(document.HasDirtyBackgroundTab());
+    CHECK_FALSE(document.CloseTab(terrace));
+    CHECK_FALSE(document.IsDirty());
+    Succeeds(document.SwitchTab(terrace));
+    CHECK(document.GetSelectedActorId() == last);
+    REQUIRE(document.IsDirty());
+    Succeeds(document.Undo());
+    CHECK_FALSE(document.IsDirty());
+    CHECK(ReadFile(fork) == before);
+    Succeeds(document.PaintFoliage(brush, next));
+    REQUIRE(next.size() == first.size());
+    for (std::size_t i = 0; i < next.size(); ++i)
+    {
+        const auto a = first[i].m_Transform.GetPosition();
+        const auto b = next[i].m_Transform.GetPosition();
+        CHECK(a.X() == b.X());
+        CHECK(a.Y() == b.Y());
+        CHECK(a.X()*a.X()+a.Y()*a.Y() >= 1);
+        CHECK(first[i].m_Seed == next[i].m_Seed);
+    }
+    Succeeds(document.Save());
+    Succeeds(document.Reopen());
+    CHECK(ReadFile(fork).find("FoliageComponent") != std::string::npos);
+    const auto references = document.FindReferences("asset://Game/Meshes/Triangle.antmesh");
+    REQUIRE(references);
+    CHECK(references.GetValue().size() >= next.size()*2);
+    brush.m_Exclude.front() = {0, 0, 10};
+    CHECK_FALSE(document.PaintFoliage(brush, next));
+    brush.m_Layers.back().m_Path = "asset://Game/Meshes/Missing.antmesh";
+    brush.m_Exclude.clear();
+    CHECK_FALSE(document.PaintFoliage(brush, next));
+    CHECK_FALSE(document.IsDirty());
+    Succeeds(document.CloseTab(terrace));
+    CHECK(document.GetSceneId() == original);
+    CHECK_FALSE(document.CloseTab(original));
+}
+
+TEST_CASE("Material overrides save atomically and parent changes refresh live descendants", "[Editor][Material]")
+{
+    using namespace Ant::Asset;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& assets = context.GetAssetManager();
+    const auto directory = fixture.root / "Content/Materials";
+    const auto parent = directory / "Checker.antmat";
+    const auto child = directory / "Finish.antmat";
+    const auto grandchild = directory / "Sign.antmat";
+    const auto childRef = AssetReference("asset://Game/Materials/Finish.antmat");
+    const auto grandchildRef = AssetReference("asset://Game/Materials/Sign.antmat");
+    const auto write = [](const fs::path& path, std::string_view content) {
+        std::ofstream file(path, std::ios::binary | std::ios::trunc);
+        file << content;
+        REQUIRE(file.good());
+    };
+    write(directory / "Finish.antmeta", R"({"FileVersion":1,"Id":"AD0D7391-0678-4F5B-B4AB-66CC171FAA11","Type":"Material"})");
+    write(directory / "Sign.antmeta", R"({"FileVersion":1,"Id":"AD0D7391-0678-4F5B-B4AB-66CC171FAA12","Type":"Material"})");
+    write(child,
+        "AntMaterial 4\nDebugName = \"Finish\"\nParent = asset://Game/Materials/Checker.antmat\n"
+        "Override.Roughness = 0.25\nOverride.DoubleSided = true\n");
+    write(grandchild,
+        "AntMaterial 4\nParent = asset://Game/Materials/Finish.antmat\nOverride.AlbedoTexture = \n");
+    REQUIRE(context.RescanProject().IsValid());
+    const auto finish = assets.Load(childRef);
+    const auto sign = assets.Load(grandchildRef);
+    REQUIRE(finish.IsValid());
+    REQUIRE(sign.IsValid());
+    const auto inherited = assets.ResolveMaterial(sign.m_Handle);
+    REQUIRE(inherited);
+    CHECK(inherited->GetBaseColor().G() == Catch::Approx(.4f));
+    CHECK(inherited->GetSurfaceParameters().m_Roughness == Catch::Approx(.25f));
+    CHECK(inherited->GetSurfaceParameters().m_bDoubleSided);
+    CHECK_FALSE(inherited->GetLoadedAlbedoTextureHandle().IsValid());
+    CHECK(assets.ResolveMaterial(finish.m_Handle)->GetLoadedAlbedoTextureHandle().IsValid());
+
+    auto edit = context.EditMaterialInstance(childRef, "BaseColor", "Color(0.4, 0.8, 0.1, 1)");
+    INFO((edit.HasValue() ? "" : edit.GetError()));
+    REQUIRE(edit.HasValue());
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetBaseColor().G() == Catch::Approx(.8f));
+    const auto edited = ReadFile(child);
+    CHECK_FALSE(context.EditMaterialInstance(childRef, "NormalTexture", "asset://Game/Materials/Checker.antmat"));
+    CHECK(ReadFile(child) == edited);
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetBaseColor().G() == Catch::Approx(.8f));
+    CHECK_FALSE(context.EditMaterialInstance(childRef, "BaseColor", std::nullopt, "incorrect-fingerprint"));
+
+    const auto cleared = context.EditMaterialInstance(childRef, "BaseColor", std::nullopt, edit.GetValue());
+    INFO((cleared.HasValue() ? "" : cleared.GetError()));
+    REQUIRE(cleared);
+    CHECK(ReadFile(child).find("Override.BaseColor") == std::string::npos);
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetBaseColor().G() == Catch::Approx(.4f));
+
+    const auto originalParent = ReadFile(parent);
+    write(parent, "AntMaterial 3\nBaseColor = Color(0.2, 0.6, 0.8, 1)\nAlphaMode = MASK\nAlphaCutoff = 0.7\n");
+    REQUIRE(context.RescanProject().IsValid());
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetBaseColor().G() == Catch::Approx(.6f));
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetSurfaceParameters().m_AlphaCutoff == Catch::Approx(.7f));
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetSurfaceParameters().m_bDoubleSided);
+
+    const auto stable = assets.ResolveMaterial(sign.m_Handle);
+    write(parent, "AntMaterial 4\nParent = asset://Game/Materials/Sign.antmat\n");
+    CHECK_FALSE(context.RescanProject().IsValid());
+    CHECK(assets.ResolveMaterial(sign.m_Handle) == stable);
+    write(parent, originalParent);
+    REQUIRE(context.RescanProject().IsValid());
+    CHECK(assets.ResolveMaterial(sign.m_Handle)->GetBaseColor().G() == Catch::Approx(.4f));
+    CHECK(assets.Release(sign.m_Handle));
+    CHECK(assets.Release(finish.m_Handle));
+}
+
+TEST_CASE("Tagged editor textures publish checked preview pages from the project derived cache", "[Editor][Virtual]")
+{
+    using namespace Ant::Asset;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& manager = context.GetAssetManager();
+    const auto folder = fixture.root / "Content/Textures";
+    const auto cache = fixture.root / "Saved/DerivedData/VirtualPreview";
+    const auto path = folder / "Preview.anttex";
+    const auto meta = folder / "Preview.antmeta";
+    const auto writeTexture = [&](std::uint8_t channel) {
+        std::vector<std::uint8_t> rgba(128 * 128 * 4, 255);
+        for (std::size_t offset = 0; offset < rgba.size(); offset += 4)
+            rgba[offset] = channel;
+        const auto bytes = SaveAntTexture(TextureAsset(128, 128, TexturePixelFormat::R8G8B8A8Srgb,
+            128 * 4, std::move(rgba)));
+        std::ofstream output(path, std::ios::binary | std::ios::trunc);
+        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+        REQUIRE(output.good());
+    };
+    writeTexture(111);
+    std::ofstream(meta) <<
+        R"({"FileVersion":1,"Id":"ad0d7391-0678-4f5b-b4ab-66cc171faa21","Type":"Texture","Tags":{"VirtualTexture":"true"}})";
+    REQUIRE(context.RescanProject().IsValid());
+    const auto loaded = manager.Load(AssetReference("asset://Game/Textures/Preview.anttex"));
+    REQUIRE(loaded.IsValid());
+    const auto& viewport = context.GetViewportAssetResolver();
+    (void)viewport.GetMutationRevision();
+    CHECK_FALSE(viewport.ResolveVirtualAsset(loaded.m_Handle));
+    CHECK(context.GetVirtualPreviewStats().m_Pending == 1);
+    CHECK(viewport.ResolveTexture(loaded.m_Handle)->GetWidth() == 128);
+
+    const auto ready = [&]() -> Ant::SharedPtr<const VirtualAssetIndex> {
+        for (int attempt = 0; attempt < 2'000; ++attempt)
+        {
+            (void)viewport.GetMutationRevision();
+            if (const auto index = viewport.ResolveVirtualAsset(loaded.m_Handle))
+                return index;
+            if (context.GetVirtualPreviewStats().m_Failed)
+                break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return {};
+    };
+    const auto first = ready();
+    REQUIRE(first);
+    CHECK(context.GetVirtualPreviewStats().m_Ready == 1);
+    CHECK(viewport.ResolveVirtualTextureFallback(loaded.m_Handle)->GetWidth() == 64);
+    CHECK(fs::is_regular_file(first->m_PayloadFile));
+    CHECK(fs::equivalent(first->m_PayloadFile.parent_path(), cache / "Pages"));
+    REQUIRE(first->ReadPage(0));
+    CHECK(static_cast<std::uint8_t>(first->ReadPage(0).GetValue().front()) == 111);
+
+    writeTexture(19);
+    REQUIRE(context.RescanProject().IsValid());
+    (void)viewport.GetMutationRevision();
+    CHECK_FALSE(viewport.ResolveVirtualAsset(loaded.m_Handle));
+    const auto changed = ready();
+    REQUIRE(changed);
+    CHECK(changed->m_PayloadFile != first->m_PayloadFile);
+    REQUIRE(changed->ReadPage(0));
+    CHECK(static_cast<std::uint8_t>(changed->ReadPage(0).GetValue().front()) == 19);
+    CHECK(manager.Release(loaded.m_Handle));
+}
 
 TEST_CASE("Saved scene play uses the active savepoint and Save and Play saves first", "[Editor][Play]")
 {
@@ -275,12 +486,24 @@ TEST_CASE("Lighting controls round-trip and older scene-v2 lights get opt-in def
     Succeeds(doc.SetProperty(skyId,"Intensity",Reflection::PropertyValue::FromFloat(.75f)));
     Succeeds(doc.Undo());
     Succeeds(doc.Redo());
+    Succeeds(doc.SetProperty(skyId, "Environment",
+        Reflection::PropertyValue::FromAssetReference("asset://Game/Textures/Checker.anttex")));
+    const auto skyTexture = [&] {
+        const auto* current = objects.ResolveActor(actorId).m_Actor->GetComponent<Scene::SkyLightComponent>();
+        return context.GetAssetManager().ResolveTexture(current->GetLoadedEnvironmentHandle());
+    };
+    REQUIRE(skyTexture());
+    Succeeds(doc.Undo());
+    CHECK_FALSE(skyTexture());
+    Succeeds(doc.Redo());
+    REQUIRE(skyTexture());
     Succeeds(doc.SaveAs(fixture.root/"Content/Scenes/Lighting.antscene"));
     Succeeds(doc.Reopen());
     actor=objects.ResolveActor(actorId).m_Actor;
     REQUIRE(actor);
     REQUIRE(actor->GetComponent<Scene::DirectionalLightComponent>()->GetLightingSettings().m_Resolution==1024);
     CHECK(actor->GetComponent<Scene::SkyLightComponent>()->GetLightingSettings().m_Intensity==.75f);
+    REQUIRE(skyTexture());
     SceneValidationServices services{&context.GetTypeRegistry(),&context.GetActorTypeCatalog()};
     auto snapshot=CaptureSceneDocument(context.GetWorld(),doc.GetSceneId(),services);
     REQUIRE(snapshot.HasValue());
@@ -448,6 +671,341 @@ TEST_CASE("Staging failures preserve the open World, cached assets, selection an
     CHECK(doc.IsDirty());
     CHECK_FALSE(doc.Reopen(true));
     CHECK(actor->GetDebugLabel() == "Second");
+}
+
+TEST_CASE("Transform commits and replay retain live handles and reject an entire invalid selection",
+          "[Editor][Document][M27]")
+{
+    using namespace Ant;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    auto& world = context.GetWorld();
+    const auto& objects = world.GetSceneObjectRegistry();
+    Succeeds(doc.OpenStartup());
+    const auto meshActor = doc.GetSelectedActorId();
+    Succeeds(doc.AddComponent(meshActor, "BoxColliderComponent"));
+    Succeeds(doc.CreateActor("Second root"));
+    const auto second = doc.GetSelectedActorId();
+    Succeeds(doc.Save());
+    const auto original = doc.GetCanonicalScene();
+    REQUIRE(original);
+    const auto disk = doc.GetOpenedDiskFingerprint();
+    const auto* mesh = objects.ResolveActor(meshActor).m_Actor;
+    const auto* other = objects.ResolveActor(second).m_Actor;
+    REQUIRE(mesh);
+    REQUIRE(other);
+    const auto* shape = mesh->GetComponent<Scene::BoxColliderComponent>();
+    const auto* root = mesh->GetComponent<Scene::StaticMeshComponent>();
+    REQUIRE(shape);
+    REQUIRE(root);
+    const auto meshHandle = root->GetLoadedStaticMeshHandle();
+    const auto initialShape = Scene::ResolveBoxCollider(*shape);
+    REQUIRE(initialShape);
+    const auto initialRevision = shape->GetTransformRevision();
+    const auto meshBefore = mesh->GetActorTransform();
+    const auto secondBefore = other->GetActorTransform();
+    auto meshAfter = meshBefore;
+    meshAfter.SetLocation(meshBefore.GetLocation() + Math::Vector3(2, 0, 0));
+    auto secondAfter = secondBefore;
+    secondAfter.SetLocation(secondBefore.GetLocation() + Math::Vector3(0, 3, 0));
+    auto invalid = secondAfter;
+    invalid.SetRotation(Math::Quaternion(0, 0, 0, 0));
+    const auto bytesBefore = doc.GetHistoryBytes();
+    const auto worldBefore = world.GetMutationRevision();
+    const std::array invalidEdits{Editor::EditorActorTransform{meshActor, meshAfter},
+                                  Editor::EditorActorTransform{second, invalid}};
+    CHECK_FALSE(doc.SetTransforms(invalidEdits));
+    CHECK(world.GetMutationRevision() == worldBefore);
+    CHECK(doc.GetHistoryBytes() == bytesBefore);
+    CHECK(mesh->GetActorTransform().IsNearlyEqual(meshBefore));
+    CHECK(other->GetActorTransform().IsNearlyEqual(secondBefore));
+
+    auto collapsed = meshBefore;
+    collapsed.SetScale({0, 1, 1});
+    const std::array colliderEdits{Editor::EditorActorTransform{second, secondAfter},
+                                   Editor::EditorActorTransform{meshActor, collapsed}};
+    const auto rejectedCollider = doc.SetTransforms(colliderEdits);
+    CHECK_FALSE(rejectedCollider);
+    CHECK(rejectedCollider.GetError().find(meshActor.ToString()) != std::string::npos);
+    CHECK(rejectedCollider.GetError().find(shape->GetSceneObjectId().ToString()) != std::string::npos);
+    CHECK(world.GetMutationRevision() == worldBefore);
+    CHECK(doc.GetHistoryBytes() == bytesBefore);
+    CHECK(mesh->GetActorTransform().IsNearlyEqual(meshBefore));
+    CHECK(other->GetActorTransform().IsNearlyEqual(secondBefore));
+
+    auto& selection = context.GetSelection();
+    selection.SetSelectedActor(mesh->GetHandle());
+    selection.ToggleSelectedActor(other->GetHandle());
+    const auto selected = doc.GetSelectedActorIds();
+    const std::array edits{Editor::EditorActorTransform{meshActor, meshAfter},
+                           Editor::EditorActorTransform{second, secondAfter}};
+    {
+        auto pending = world.BeginMutationBatch();
+        REQUIRE(pending);
+        CHECK_FALSE(doc.SetTransforms(edits));
+        CHECK(world.GetMutationRevision() == worldBefore);
+        CHECK(doc.GetHistoryBytes() == bytesBefore);
+    }
+    Succeeds(doc.SetTransforms(edits));
+    CHECK(doc.GetLastEditTiming().m_AffectedObjects == 2);
+    CHECK(doc.GetSelectedActorIds() == selected);
+    CHECK(doc.GetOpenedDiskFingerprint() == disk);
+    CHECK(doc.IsDirty());
+    CHECK(root->GetLoadedStaticMeshHandle() == meshHandle);
+    CHECK(shape->GetTransformRevision() != initialRevision);
+    const auto movedShape = Scene::ResolveBoxCollider(*shape);
+    REQUIRE(movedShape);
+    CHECK(movedShape.GetValue().m_Center.IsNearlyEqual(initialShape.GetValue().m_Center + Math::Vector3(2, 0, 0)));
+    Succeeds(doc.Undo());
+    CHECK_FALSE(doc.IsDirty());
+    CHECK(doc.GetSelectedActorIds() == selected);
+    CHECK(mesh->GetActorTransform().IsNearlyEqual(meshBefore));
+    CHECK(other->GetActorTransform().IsNearlyEqual(secondBefore));
+    Succeeds(doc.Redo());
+    CHECK(mesh->GetActorTransform().IsNearlyEqual(meshAfter));
+    CHECK(other->GetActorTransform().IsNearlyEqual(secondAfter));
+    REQUIRE(doc.GetCanonicalScene());
+    const std::array reset{Editor::EditorActorTransform{meshActor, meshBefore},
+                           Editor::EditorActorTransform{second, secondBefore}};
+    Succeeds(doc.SetTransforms(reset));
+    CHECK_FALSE(doc.IsDirty());
+    CHECK(doc.GetCanonicalScene().GetValue() == original.GetValue());
+
+    Succeeds(doc.BeginTransaction());
+    Succeeds(doc.SetTransforms(edits));
+    CHECK(doc.IsDirty());
+    CHECK_FALSE(doc.SetTransforms(invalidEdits));
+    Succeeds(doc.CancelTransaction());
+    CHECK_FALSE(doc.IsDirty());
+    CHECK(objects.ResolveActor(meshActor).m_Actor == mesh);
+    CHECK(doc.GetSelectedActorIds() == selected);
+    CHECK(doc.GetCanonicalScene().GetValue() == original.GetValue());
+    CHECK(doc.GetOpenedDiskFingerprint() == disk);
+
+    Succeeds(doc.BeginTransaction());
+    Succeeds(doc.SetTransform(meshActor, meshAfter));
+    Succeeds(doc.SetTransform(second, secondAfter));
+    Succeeds(doc.CommitTransaction());
+    Succeeds(doc.Undo());
+    CHECK(mesh->GetActorTransform().IsNearlyEqual(meshBefore));
+    CHECK(other->GetActorTransform().IsNearlyEqual(secondBefore));
+    CHECK_FALSE(doc.IsDirty());
+    Succeeds(doc.Redo());
+    Succeeds(doc.Save());
+    CHECK(doc.GetOpenedDiskFingerprint() != disk);
+    Succeeds(doc.Reopen());
+    CHECK(objects.ResolveActor(meshActor).m_Actor->GetActorTransform().IsNearlyEqual(meshAfter));
+    CHECK(objects.ResolveActor(second).m_Actor->GetActorTransform().IsNearlyEqual(secondAfter));
+}
+
+TEST_CASE("Collider inspector and Save agree with authored geometry validation", "[Editor][Document][M27][Collider]")
+{
+    using namespace Ant;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    auto& world = context.GetWorld();
+    Succeeds(doc.OpenStartup());
+    const auto actorId = doc.GetSelectedActorId();
+    Succeeds(doc.AddComponent(actorId, "BoxColliderComponent"));
+    Succeeds(doc.Save());
+    const auto before = ReadFile(fixture.startup);
+    auto* actor = world.ResolveActor(context.GetSelection().GetSelectedActor());
+    REQUIRE(actor);
+    auto* shape = actor->GetComponent<Scene::BoxColliderComponent>();
+    REQUIRE(shape);
+    const auto shapeId = shape->GetSceneObjectId();
+    const auto checkDiagnostic = [&](std::string_view message) {
+        CHECK(message.find(actorId.ToString()) != std::string_view::npos);
+        CHECK(message.find(shapeId.ToString()) != std::string_view::npos);
+        CHECK(message.find("RelativeTransform") != std::string_view::npos);
+    };
+
+    const auto thin = doc.SetProperty(shapeId, "HalfExtents",
+        Reflection::PropertyValue::FromVector3({1e-12, 1, 1}));
+    CHECK_FALSE(thin);
+    checkDiagnostic(thin.GetError());
+    CHECK_FALSE(doc.IsDirty());
+
+    const auto original = actor->GetActorTransform();
+    auto collapsed = original;
+    collapsed.SetScale({0, 1, 1});
+    // A direct runtime mutation can bypass editor transactions. Inspector and
+    // Save must still diagnose that live value without replacing the saved file.
+    actor->SetActorTransform(collapsed);
+    Editor::EditorInspectorModel inspector(context.GetTypeRegistry());
+    const auto snapshot = inspector.BuildSnapshot(world, context.GetSelection());
+    const auto row = std::ranges::find(snapshot.m_Components, shapeId,
+        &Editor::EditorInspectorComponentRow::m_Id);
+    REQUIRE(row != snapshot.m_Components.end());
+    checkDiagnostic(row->m_Diagnostics);
+    const auto saveInvalid = doc.Save();
+    CHECK_FALSE(saveInvalid);
+    checkDiagnostic(saveInvalid.GetError());
+    CHECK(ReadFile(fixture.startup) == before);
+
+    actor->SetActorTransform(original);
+    Succeeds(doc.SetProperty(shapeId, "CoordinateSpace", Reflection::PropertyValue::FromInt64(1)));
+    Succeeds(doc.SetTransform(actorId, collapsed));
+    Succeeds(doc.Save());
+    Succeeds(doc.Reopen());
+    const auto* reloaded = world.GetSceneObjectRegistry().ResolveActor(actorId).m_Actor;
+    REQUIRE(reloaded);
+    const auto* legacy = reloaded->GetComponent<Scene::BoxColliderComponent>();
+    REQUIRE(legacy);
+    REQUIRE(legacy->GetSettings().m_Space == Scene::BoxColliderSpace::LegacyWorldAxes);
+    const auto geometry = Scene::ResolveBoxCollider(*legacy);
+    REQUIRE(geometry);
+    CHECK(geometry.GetValue().m_HalfAxes[0].Equals(Math::Vector3(0.5, 0, 0)));
+}
+
+TEST_CASE("Grouped copies remap managed component bindings and preserve prefab-local fields on refresh",
+          "[Editor][Document][Prefab][M27]")
+{
+    using namespace Ant;
+    using namespace Ant::Serialization;
+    using Reflection::PropertyValue;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& doc = context.GetDocument();
+    const auto& objects = context.GetWorld().GetSceneObjectRegistry();
+    Succeeds(doc.OpenStartup());
+    const auto templateActor = doc.GetSelectedActorId();
+    const auto path = fixture.root / "Content/Group.antprefab";
+    Succeeds(doc.CreatePrefab(path, templateActor));
+    Succeeds(doc.PlacePrefab(Asset::AssetReference("asset://Game/Group.antprefab")));
+    const auto prefab = doc.GetSelectedActorId();
+    Succeeds(doc.AddComponent(prefab, "BoxColliderComponent"));
+    Succeeds(doc.CreateActor("Internal receiver"));
+    const auto internal = doc.GetSelectedActorId();
+    Succeeds(doc.CreateActor("External receiver"));
+    const auto external = doc.GetSelectedActorId();
+    const SceneValidationServices services{&context.GetTypeRegistry(), &context.GetActorTypeCatalog()};
+    const auto canonical = doc.GetCanonicalScene();
+    REQUIRE(canonical);
+    auto parsed = ParseMigrateValidateSceneDocument(std::as_bytes(std::span(canonical.GetValue())), services);
+    REQUIRE(parsed);
+    auto scene = parsed.GetValue().GetDocument();
+    auto placed = std::ranges::find(scene.m_Actors, prefab, &SceneActorRecord::m_Id);
+    REQUIRE(placed != scene.m_Actors.end());
+    auto* instance = FindPrefabInstance(scene, prefab);
+    REQUIRE(instance);
+    const auto newId = [] { return Scene::SceneObjectId::Create(Guid::NewGuid()).GetValue(); };
+    const auto binding = newId();
+    Script::AppendManagedComponentRecord(scene, *placed, binding, "fixture.router");
+    instance->m_LocalComponents.insert(binding);
+    for (const auto& [fieldName, target] : {std::pair{"route", internal}, std::pair{"outside", external}})
+    {
+        const auto field = newId();
+        Script::AppendManagedFieldRecord(scene, *placed, field, binding,
+            {fieldName, fieldName, Script::ManagedFieldKind::Actor, PropertyValue::FromSceneObjectReference({})},
+            PropertyValue::FromSceneObjectReference(target));
+        instance->m_LocalComponents.insert(field);
+    }
+    auto validated = ValidateSceneDocument(std::move(scene), services);
+    REQUIRE(validated);
+    const auto encoded = WriteSceneDocument(validated.GetValue());
+    REQUIRE(encoded);
+    const auto scenePath = fixture.root / "Content/Scenes/Group.antscene";
+    std::ofstream(scenePath, std::ios::binary) << encoded.GetValue();
+    Succeeds(doc.Open(scenePath, true));
+
+    const auto checkFields = [&](auto owner, auto expectedBinding, auto expectedRoute) {
+        const auto* actor = objects.ResolveActor(owner).m_Actor;
+        REQUIRE(actor);
+        const auto fields = Script::ReadAuthoredManagedComponent(*actor, expectedBinding);
+        REQUIRE(fields);
+        REQUIRE(fields->m_Fields.size() == 2);
+        for (const auto& field : fields->m_Fields)
+            CHECK(field.m_Value.AsSceneObjectReference().m_Id == (field.m_Field == "route" ? expectedRoute : external));
+    };
+    const auto getCopiedBinding = [&](auto owner) {
+        const auto copiedInstance = doc.GetPrefabInstance(owner);
+        REQUIRE(copiedInstance);
+        REQUIRE(copiedInstance->m_LocalComponents.size() == 4);
+        Scene::SceneObjectId result;
+        for (const auto local : copiedInstance->m_LocalComponents)
+        {
+            const auto* component = objects.ResolveComponent(local).m_Component;
+            REQUIRE(component);
+            if (Scene::GetComponentReflectionTypeName(*component) == Script::ManagedComponentTypeName)
+                result = local;
+        }
+        REQUIRE(result.IsValid());
+        return result;
+    };
+    checkFields(prefab, binding, internal);
+    Succeeds(doc.SelectActor(prefab));
+    context.GetSelection().ToggleSelectedActor(objects.ResolveActor(internal).m_Actor->GetHandle());
+    const std::array targets{prefab, internal};
+    const std::array invalidGroup{prefab, prefab};
+    const auto history = doc.GetHistoryBytes();
+    CHECK_FALSE(doc.DuplicateActors(invalidGroup));
+    CHECK(doc.GetHistoryBytes() == history);
+    std::vector<Scene::SceneObjectId> copies;
+    Succeeds(doc.DuplicateActors(targets, &copies));
+    REQUIRE(copies.size() == 2);
+    CHECK(doc.GetSelectedActorIds() == copies);
+    const auto copiedBinding = getCopiedBinding(copies[0]);
+    CHECK(copiedBinding != binding);
+    checkFields(copies[0], copiedBinding, copies[1]);
+    checkFields(prefab, binding, internal);
+    Succeeds(doc.Undo());
+    CHECK(doc.GetSelectedActorIds() == std::vector<Scene::SceneObjectId>(targets.begin(), targets.end()));
+    CHECK_FALSE(objects.ResolveActor(copies[0]).IsResolved());
+    CHECK_FALSE(objects.ResolveComponent(copiedBinding).IsResolved());
+    Succeeds(doc.Redo());
+    CHECK(doc.GetSelectedActorIds() == copies);
+    CHECK(getCopiedBinding(copies[0]) == copiedBinding);
+
+    const auto copyRoot = objects.ResolveActor(copies[0]).m_Actor->GetRootComponent()->GetSceneObjectId();
+    auto transform = objects.ResolveActor(copies[0]).m_Actor->GetActorTransform();
+    transform.SetLocation({4, 0, 0});
+    Succeeds(doc.SetTransform(copies[0], transform));
+    const auto current = doc.GetPrefabInstance(copies[0]);
+    REQUIRE(current);
+    const auto templateRoot = FindTemplateObject(*current, copyRoot);
+    REQUIRE(current->m_Overrides.contains({templateRoot, "RelativeTransform"}));
+    const auto originalTemplate = ReadFile(path);
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << "invalid prefab replacement";
+    const auto undoHistory = doc.GetHistoryBytes();
+    const auto* copyActor = objects.ResolveActor(copies[0]).m_Actor;
+    CHECK_FALSE(doc.Undo());
+    CHECK(doc.GetHistoryBytes() == undoHistory);
+    CHECK_FALSE(doc.CanRedo());
+    CHECK(copyActor->GetActorTransform().IsNearlyEqual(transform));
+    CHECK(doc.GetPrefabInstance(copies[0])->m_Overrides.contains({templateRoot, "RelativeTransform"}));
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << originalTemplate;
+    Succeeds(doc.Undo());
+    CHECK_FALSE(doc.GetPrefabInstance(copies[0])->m_Overrides.contains({templateRoot, "RelativeTransform"}));
+    Succeeds(doc.Redo());
+    CHECK(doc.GetPrefabInstance(copies[0])->m_Overrides.contains({templateRoot, "RelativeTransform"}));
+
+    auto changed = ParsePrefabDocument(ReadFile(path), services);
+    REQUIRE(changed);
+    ++changed.GetValue().m_Revision;
+    auto written = WritePrefabDocument(changed.GetValue(), services);
+    REQUIRE(written);
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << written.GetValue();
+    auto diff = doc.PreviewPrefabRefresh(copies[0]);
+    REQUIRE(diff);
+    CHECK(std::ranges::none_of(diff.GetValue().m_Items, [copiedBinding](const auto& item) {
+        return item.m_InstanceObject == copiedBinding && item.m_Kind == "component-removed";
+    }));
+    CHECK_FALSE(doc.RefreshPrefab(copies[0], "stale fingerprint"));
+    Succeeds(doc.RefreshPrefab(copies[0], diff.GetValue().m_TemplateFingerprint));
+    CHECK(getCopiedBinding(copies[0]) == copiedBinding);
+    const auto* refreshed = objects.ResolveActor(copies[0]).m_Actor;
+    REQUIRE(refreshed);
+    CHECK(refreshed->GetActorTransform().IsNearlyEqual(transform));
+    const auto* collider = refreshed->GetComponent<Scene::BoxColliderComponent>();
+    REQUIRE(collider);
+    CHECK(collider->GetAttachParent() == refreshed->GetRootComponent());
+    checkFields(copies[0], copiedBinding, copies[1]);
+    Succeeds(doc.Save());
+    Succeeds(doc.Reopen());
+    checkFields(copies[0], copiedBinding, copies[1]);
 }
 
 TEST_CASE("Recovery across editor sessions creates an unsaved copy and preserves the original",

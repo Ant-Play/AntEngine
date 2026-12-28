@@ -3,6 +3,8 @@
 #include "RuntimePackage.h"
 
 #include <functional>
+#include <atomic>
+#include <map>
 
 namespace Ant::GameBuild
 {
@@ -10,6 +12,10 @@ namespace Ant::GameBuild
     {
         std::string m_Bytes;
         std::vector<Ant::Game::AssetDependency> m_Dependencies;
+        std::string m_CacheKey;
+        std::string m_CacheDisposition;
+        std::string m_VirtualIndex;
+        std::string m_VirtualPages;
     };
 
     class DerivedAssetCache final
@@ -19,25 +25,27 @@ namespace Ant::GameBuild
         [[nodiscard]] CookedAsset GetOrBuild(const Ant::Asset::AssetData& asset,
                                              std::string_view sourceHash,
                                              std::string_view metadataHash,
-                                             const std::function<CookedAsset()>& build);
+                                             const std::function<CookedAsset()>& build,
+                                             std::string_view outputVariant = {});
         [[nodiscard]] std::size_t Builds() const noexcept
         {
-            return m_Builds;
+            return m_Builds.load(std::memory_order_relaxed);
         }
         [[nodiscard]] std::size_t Hits() const noexcept
         {
-            return m_Hits;
+            return m_Hits.load(std::memory_order_relaxed);
         }
         [[nodiscard]] const std::filesystem::path& Directory() const noexcept
         {
             return m_Directory;
         }
+        [[nodiscard]] const std::string& ToolHash() const noexcept { return m_ToolHash; }
 
       private:
         std::filesystem::path m_Directory;
         std::string m_ToolHash;
-        std::size_t m_Builds = 0;
-        std::size_t m_Hits = 0;
+        std::atomic_size_t m_Builds{0};
+        std::atomic_size_t m_Hits{0};
     };
 
     struct CookProfile final
@@ -55,6 +63,8 @@ namespace Ant::GameBuild
         std::vector<File> m_Files;
         std::optional<Managed> m_Managed;
         [[nodiscard]] static CookProfile Load(const std::filesystem::path& project);
+        [[nodiscard]] std::optional<std::filesystem::path> FindFileSource(
+            const std::filesystem::path& projectRoot, std::string_view runtimePath) const;
     };
 
     [[nodiscard]] std::vector<std::pair<std::string, std::filesystem::path>> PrivateRuntimeFiles(
@@ -69,11 +79,17 @@ namespace Ant::GameBuild
         std::filesystem::path m_Assembly;
         std::filesystem::path m_RuntimeConfig;
         std::filesystem::path m_Dependencies;
+        std::filesystem::path m_Schema;
         bool m_bCacheHit = false;
+        std::string m_Key;
+        std::string m_CompilerVersion;
+        std::map<std::string, std::string> m_Inputs;
     };
 
     [[nodiscard]] std::filesystem::path DefaultCacheDirectory(const std::filesystem::path& projectRoot);
     [[nodiscard]] ManagedPublishResult PublishManagedGame(
         const CookProfile::Managed& game, const std::filesystem::path& projectRoot,
         const std::filesystem::path& cacheDirectory);
+    [[nodiscard]] std::optional<std::filesystem::path> LastManagedComponentSchema(
+        const CookProfile::Managed& game, const std::filesystem::path& cacheDirectory);
 } // namespace Ant::GameBuild

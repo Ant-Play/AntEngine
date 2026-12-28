@@ -3,10 +3,15 @@
 #include "InputEvent.h"
 
 #include <array>
+#include <cstdint>
 #include <string_view>
+#include <string>
+#include <optional>
 
 namespace Ant::Game
 {
+    inline constexpr double GameplayLookDegreesPerCount = 0.12;
+
     struct GameplayActions final
     {
         int m_MoveForward = 0;
@@ -25,10 +30,13 @@ namespace Ant::Game
         VolumeDown
     };
 
+    enum class GameplayInputFeedback : std::uint8_t { None, Movement, Look };
+
     struct GameplayInputResponse final
     {
         bool m_bHandled = false;
         GameplayControl m_Control = GameplayControl::None;
+        GameplayInputFeedback m_Feedback = GameplayInputFeedback::None;
     };
 
     enum class GameplayBinding : std::uint8_t
@@ -41,6 +49,9 @@ namespace Ant::Game
     {
       public:
         GameplayInputBindings();
+        [[nodiscard]] static std::optional<std::string> NameOf(std::uint32_t code);
+        [[nodiscard]] static bool ValidDeviceInput(std::string_view token);
+        [[nodiscard]] std::string Describe(GameplayBinding binding) const;
         void Clear(GameplayBinding binding) noexcept;
         [[nodiscard]] bool Bind(GameplayBinding binding, std::string_view input) noexcept;
 

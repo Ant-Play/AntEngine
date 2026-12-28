@@ -57,12 +57,38 @@ Use an authored object GUID for a target, or use `$selected` for the currently s
 | `select` | `target`, or `null` to clear selection. |
 | `create-actor`, `create-mesh-actor` | Supply `label` or `asset`, respectively. For example, use `"asset":"asset://Game/Meshes/Triangle.antmesh"`. |
 | `duplicate-actor`, `delete-actor`, `rename-actor` | `target`. Renaming also takes `label`. |
+| `duplicate-actors` | `targets` is an array of distinct actor IDs or aliases. `ids` returns the copies in the same order. Optional `as` assigns one new alias per copy. References between copied objects follow the copies and references to the rest of the scene retain their targets. |
 | `add-component`, `remove-component` | Add to an actor `target` with a reflected `type`. Remove using the component's own `target` ID. |
 | `reparent-component` | Component `target` and `parent`. Use `null` to detach. |
 | `set-transform` | Actor `target` and `value` with one or more of `location` (XYZ), `rotation` (quaternion XYZW), and `scale` (XYZ). Omitted fields keep their current values. |
+| `set-transforms` | `edits` contains `{ "target": "...", "value": { ... } }` entries for distinct actors. The batch becomes one undo step. |
 | `set-property` | Object `target`, property `name` and JSON `value`. The reflected type determines how to decode the value. |
 
 Property values use JSON booleans, integers, numbers and strings. Vectors, quaternions and linear RGBA colors use numeric arrays. A transform property requires all three transform fields. Asset references take an asset path or a serialized asset reference. Object references take a GUID or alias. Use `null` to clear a reference where the property allows it.
+
+## Project gameplay components
+
+Use `managed-types` to inspect project component IDs, CLR names, field IDs, field kinds and declared defaults. `refresh-managed-types` checks the current C# project. A failed compile leaves the last published schema available for inspection and returns a diagnostic. The Inspector uses this same metadata and supports actor and asset selection.
+
+Use `add-managed-component` with the actor `target`, stable `type` and an optional alias. `inspect-managed` reads instance values, overrides and diagnostics. `set-managed-field` takes the component `target`, field ID and a typed JSON `value`. Actor fields accept an authored ID, a batch alias or null. Asset fields accept an Ant asset reference. These ordinary edits support v2 preview, revision preconditions and undo. An already stored scalar field uses an object-local transaction for individual edits.
+
+Opening a legacy gameplay project imports its scene-specific collision and C# bindings in memory. `state.gameplayUpgradePending` identifies a scene awaiting an explicit save. The scene records the digest of the exact archived bindings on save. If the archived lists diverge, the diagnostic identifies the scene to reconcile. A new v2 gameplay configuration declares player, camera and settings per scene and stores instance bindings on the scene or prefab. [Sorting Room example](../../Samples/SortingRoom/README.md)
+
+## Measure transform authoring
+
+Build the test executables with an optimized configuration, such as `RelWithDebInfo`. `AntPrefabAuthoringScale.exe --transforms --samples 30 --enforce-budgets --scratch DIRECTORY --output REPORT.json` measures document commits in mixed 1,000- and 10,000-actor scenes. It reports single edits, all-actor batches, undo and redo, explicit save and reopen, and retained history bytes. Use `--instances` to run one size.
+
+On Windows, `AntViewportReleaseScale.exe DIRECTORY REPORT.json` feeds mouse events to the production viewport panel in an offscreen ImGui context. It measures 30 single-selection and 30 all-selection releases at each scene size and checks that a release produces one undo step. The report includes CPU time for the viewport panel and the full ImGui frame. Pass an actor count as the final argument to run one size.
+
+## Capture the rendered editor viewport
+
+Open the source project on D3D12 and request a finite run to save the last completed editor scene viewport as a binary P6 image.
+
+```powershell
+AntEditor.exe --project "G:\Projects\Example\Example.antproject" --rhi=d3d12 --max-frames 90 --frame-report --viewport-capture="G:\Evidence\editor-viewport.ppm"
+```
+
+The image comes from the editor's scene viewport texture before ImGui compositing. `AntEditorViewportCapture` reports the source project, frame number, dimensions and count of pixels whose RGB differs from the first pixel. `AntRenderFrameReport` describes that same frame. Its `view.target` is `editorViewport` for this capture and `swapChain` for a regular AntRuntime frame report. Scene draw counts, project raster passes and native surface pipeline binds describe the rendered work. Virtual texture, geometry and shadow counters report page residency and feedback, and `feedbackFrame` identifies the completed sample used for the virtual rendering statistics.
 
 ## Reading a version 1 result
 
@@ -112,3 +138,94 @@ Build `AntPrefabAuthoringScale` in `RelWithDebInfo` or `Release`. The production
 ```powershell
 AntPrefabAuthoringScale.exe --instances 1000 --production --samples 30 --seed 57721 --scratch G:\AntEngine\out --output G:\AntEngine\out\prefab-scale.json --enforce-budgets
 ```
+
+## Verify a staged player walk
+
+`AntRuntime --walk-route=inspection.json --walk-report=walk-result.json --save=visitor-save.json` drives one normal 60 Hz gameplay input step per frame. Each waypoint requires the player's grounded capsule feet to enter its horizontal radius and height tolerance. Place required-region waypoints at safe waiting positions inside the region's load radius. Add `--wait-regions` for deterministic publication checks, or use the default asynchronous streaming with a neutral input while the required region is pending.
+
+```json
+{
+  "Version": 1,
+  "Waypoints": [
+    {"Name":"At the entrance","Feet":[1.5,2,0],"RequireRegion":"asset://Game/Scenes/Diner.antscene"},
+    {"Name":"Open the door","Feet":[2,2,0],"Interact":true,
+     "InteractActor":"01234567-89ab-cdef-0123-456789abcdef","ExpectEvent":{"Name":"SwingDoor","Value":"open"}}
+  ]
+}
+```
+
+`Feet` and optional `LookAt` use Ant world coordinates in meters. Supply `InteractActor` to aim at its current enabled interaction box when `LookAt` is absent. The ordinary interaction ray and range determine whether the action reaches the actor. `ExpectEvent` can additionally match `Subject` and `Value`. Defaults are `Radius` 0.28 m, `HeightTolerance` 0.28 m and `TimeoutSeconds` 18. A `Checkpoint` of `save` requires the interaction's gameplay save event. A `Checkpoint` of `restore` verifies a fresh run launched with `--resume` and the matching `--save` path. The report includes actual feet, look direction, blockers, interactions, checkpoints, active regions, step counts and wall-clock wait. `--frames` acts as an optional ceiling, and the runtime ends after the last completed waypoint. The player walkthrough and `--region-route` are separate modes.
+
+## Measure Alder Creek's live window
+
+Run `python -B tests/Integration/VerifyAlderCreekWindow.py --stage <cooked-town> --evidence G:\AntEngine\out\m28-m35\window`. The fixture uses Win32 messages bound to its own newly launched game process. It presses W, waits for a presented movement sample, shrinks and restores the client window, repeats W, then closes the game. The report groups package hashes, recorded gameplay actions, window changes and the live input trace. A separate run produces two D3D12 pixel captures so GPU readback stays outside the timing run.
+
+`livePlayerControl` correlates dispatched gameplay movement or look input to a successful `Present` return after fixed-step simulation changes the player's feet or orientation. The launch harness and runtime calibrate against Windows QPC. The reported total includes startup and the harness's first input. The render tail summaries give p95 and p99 for the presented frame interval, CPU critical path and matched GPU frame samples after the trace warmup. Recorded replay and diagnostic camera tracks do not increment the live gameplay counters.
+
+## Material instances
+
+An `.antmat` material instance uses `AntMaterial 4` and a `Parent` asset reference. Its `Override.` properties replace only the named values. For example, `Override.Roughness = 0.24` inherits the parent color, textures and coverage. An explicit empty texture override clears the slot. Removing the override resumes inheritance.
+
+Set or clear one property atomically with the same project registry used by scene commands. The command returns a material fingerprint that a later edit can require with `--expected-fingerprint`.
+
+```powershell
+AntEditor --material-instance --project=Town.antproject --asset=asset://Game/Materials/Sign.antmat --name=Roughness --value=0.24
+AntEditor --material-instance --project=Town.antproject --asset=asset://Game/Materials/Sign.antmat --name=Roughness --clear
+```
+
+Supported property names are `BaseColor`, `AlbedoTexture`, `NormalTexture`, `OrmTexture`, `Metallic`, `Roughness`, `NormalScale`, `Emissive`, `AlphaMode`, `AlphaCutoff`, `DoubleSided`, `SpecularFactor`, and `SpecularColor`. Use the material file's literal syntax, such as `Color(0.4, 0.2, 0.1, 1)`, `MASK`, or `true`. Assign an instance to a mesh through the `Material` property in a regular scene command.
+
+## Documents and references in 0.2.0
+
+Use `AntEditor --scene-command-schema` to discover the supported operations. A version 1 batch can keep multiple scenes open for the duration of the process. Use `open-tab` with `path`, `tabs` without arguments and `switch-tab` or `close-tab` with the scene GUID in `scene`. Each tab remembers the selection, history and disk fingerprint. Save dirty documents before closing. A version 2 transaction owns one scene. Use its explicit `scene` field to target an additive district.
+
+```json
+{
+  "version": 2,
+  "mode": "preview",
+  "scene": "asset://Game/Scenes/DinerInterior.antscene",
+  "save": true,
+  "commands": [
+    {"op":"types"},
+    {"op":"managed-types"},
+    {"op":"assets"},
+    {"op":"list"},
+    {"op":"references"}
+  ]
+}
+```
+
+- Filter `references` with `value` equal to the exact asset path, ID, scene object GUID or `missing`. Each result records the owning actor, target object, property and resolution state. `dependencies` takes `asset` and returns the direct dependencies and users.
+- `replace-references` takes `from` and `to` for a compatible asset replacement within the open document. Use `repair-references` as the **first** command with an explicit scene in version 2 when a missing asset prevents normal loading. Supply the missing logical path and an existing replacement path. This stages the repair before validating the document.
+- Use `preview-pose` with the mesh component GUID in `target`, a clip name in `clip` and a nonnegative sample time in `seconds`. The response includes the clip names and joint count.
+- Preview the actual mutation batch, check `changes`, then repeat the same batch with `mode` set to `commit`, copying `documentVersion` to `expectedDocumentVersion` and `diskFingerprint` to `expectedDiskFingerprint`. On conflict, query and preview again. Reopen to verify the saved references. [VerifyWorkspace.py](../../Samples/AlderCreek/VerifyWorkspace.py) exercises the full sequence, including rollback after a failed command.
+
+## Planting a district
+
+Use **Window → Foliage brush** or the `paint-foliage` operation. In local Ant coordinates, `center` is XYZ in metres and each `exclude` entry is X, Y and radius. The optional `project` casts onto blocking geometry and rejects steep surfaces. For a hand placement use zero radius, count 1, a specified yaw in degrees and `project=false`. For a brush, supply the seed, count, radius and minimum spacing. Reusing a stroke reproduces the transforms on the same ground. Each invocation allocates fresh scene IDs. Read back `placements` to see how many attempts succeeded.
+
+The following stroke uses the triangle from the unit fixture as a stand-in. In a project, query `assets` for actual mesh paths. List up to three additive layers in silhouette, middle and near order. A distance of zero keeps the layer at all ranges within its region. Only the silhouette casts shadows.
+
+```json
+{
+  "op":"paint-foliage",
+  "stroke":{
+    "species":3, "seed":1228, "center":[0,0,0], "count":8, "project":false,
+    "radius":4, "spacing":0.56, "exclude":[[0,0,1]],
+    "layers":[{"asset":"asset://Game/Meshes/Triangle.antmesh","distance":0}]
+  }
+}
+```
+
+[PlantTown.py](../../Samples/AlderCreek/SourceArt/Nursery/PlantTown.py) shows the actual hill survey, exclusion disks and tree collisions used in Alder Creek.
+
+## Following a frame through the player
+
+Start a bounded hidden player with `--timings=<work>/timing.json`, an isolated save, log and settings directory and a fixed route. Keep both CPU and GPU trace files alongside the timing JSON. The detailed trace has a length limit. Reproduce long journeys as a shorter segment before requesting a detailed frame outside that limit.
+
+```powershell
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
+python -B programs/AntEditor/Tools/InspectFrame.py --stage $stage --timings "$work/timing.json" --frame 193 --output "$work/push.antframe.json"
+```
+
+If the frame is omitted, the tool selects a slow CPU frame after warmup. Pass `--actor` with a GUID or `--asset` with a logical path or ID to follow a dependency. Open the report in **Window → Frame diagnostics**. The frame and submission fence join the CPU and GPU work. A separate wait fence can point to a previous GPU frame. The collection frame of an I/O event may be later than its actual read. Traces bind to the verified manifest hash. Older captures also require the original manifest file.

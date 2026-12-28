@@ -4,6 +4,7 @@
 #include "AssetPath.h"
 #include "AssetReference.h"
 #include "AssetType.h"
+#include "Cryptography/Sha256.h"
 #include "Templates/SharedPtr.h"
 
 #include <filesystem>
@@ -24,6 +25,7 @@ namespace Ant::Asset
         std::vector<AssetReference> m_Dependencies;
         bool m_bHasPersistentMetadata = false;
         std::string m_SourceContentError;
+        Ant::Sha256Digest m_MaterialSourceDigest{};
         // Verified package bytes, absent for authoring entries.
         Ant::SharedPtr<const std::string> m_StagedContent;
         // Manifest-indexed entries are materialized by the verified package decoder.

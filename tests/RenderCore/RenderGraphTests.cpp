@@ -6,6 +6,7 @@
 #include <catch_amalgamated.hpp>
 
 #include <array>
+#include <deque>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -24,6 +25,7 @@ namespace
         std::string m_Name;
         Ant::RHI::ResourceAccess m_Before = Ant::RHI::ResourceAccess::Unknown;
         Ant::RHI::ResourceAccess m_After = Ant::RHI::ResourceAccess::Unknown;
+        Ant::RHI::TextureSubresourceRange m_Mips;
     };
 
     class TestTexture final : public Ant::RHI::IRHITexture
@@ -70,6 +72,7 @@ namespace
                 .m_Name = "Transition",
                 .m_Before = desc.m_Before,
                 .m_After = desc.m_After,
+                .m_Mips = desc.m_TextureRange,
             });
         }
         void BeginSwapChainRenderPass(
@@ -230,6 +233,82 @@ TEST_CASE("RenderGraph executes linear raster passes with explicit texture trans
     CHECK(events[5].m_Name == "BeginSwapChain");
     CHECK(events[6].m_Name == "DrawDebugUI");
     CHECK(events[7].m_Name == "EndSwapChain");
+}
+
+TEST_CASE("RenderGraph keeps all disjoint ranges in large passes and scopes trace ownership to one epoch",
+    "[RenderCore][RenderGraph]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    std::deque<TestTexture> textures;
+    std::vector<Event> events;
+    std::vector<RenderCpuEvent> timings;
+    RecordingCommandList commands(events);
+    RenderGraphBuilder graph("Indexed ranges");
+    graph.SetCpuTrace(&timings);
+    RenderGraphComputePassDesc pass{.m_Name = "Large"};
+    std::vector<RenderGraphTextureHandle> handles;
+    for (int index = 0; index != 57; ++index)
+    {
+        auto& texture = textures.emplace_back(TextureDesc{.m_Width = 4, .m_Height = 4,
+            .m_Format = Format::R8G8B8A8Unorm, .m_Usage = TextureUsage::ShaderResource | TextureUsage::UnorderedAccess,
+            .m_MipLevels = 3});
+        const auto handle = graph.ImportTexture({.m_Texture = &texture, .m_InitialAccess = ResourceAccess::ShaderResource,
+            .m_FinalAccess = ResourceAccess::ShaderResource});
+        handles.push_back(handle);
+        pass.m_TextureUses.push_back({handle, ResourceAccess::UnorderedAccess, {1, 1}});
+    }
+    for (const auto handle : handles)
+        pass.m_TextureUses.push_back({handle, ResourceAccess::ShaderResource, {0, 1}});
+    const auto record = [](RenderGraphComputeEncoder&) {};
+    for (const auto handle : {handles.front(), handles.back()})
+    {
+        auto conflict = pass;
+        conflict.m_TextureUses.push_back({handle, ResourceAccess::ShaderResource, {1, 2}});
+        CHECK_THROWS_AS(graph.AddComputePass(conflict, record), std::invalid_argument);
+    }
+    graph.AddComputePass(pass, record);
+    graph.Execute(commands);
+    CHECK(events.size() == 2 * handles.size());
+    REQUIRE(timings.size() == 2);
+    CHECK(timings[0].m_Name == "Graph.CompileAndPlace");
+    CHECK(timings[1].m_Name == "Record.Large");
+    CHECK(timings[1].m_End >= timings[1].m_Begin);
+    graph.Reset();
+    graph.Trace("After reset").End();
+    CHECK(timings.size() == 2);
+}
+
+TEST_CASE("RenderGraph tracks individual mip transitions when the command recorder does not publish backend access",
+    "[RenderCore][RenderGraph]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    std::vector<Event> events;
+    RecordingCommandList commands(events);
+    TestTexture texture({.m_Width = 4, .m_Height = 4, .m_Format = Format::R8G8B8A8Unorm,
+        .m_Usage = TextureUsage::ShaderResource | TextureUsage::UnorderedAccess, .m_MipLevels = 3});
+    RenderGraphBuilder graph("Reported mip access");
+    const auto handle = graph.ImportTexture({.m_Texture = &texture, .m_InitialAccess = ResourceAccess::ShaderResource,
+        .m_FinalAccess = ResourceAccess::ShaderResource});
+    graph.AddComputePass({.m_Name = "Write mip one", .m_TextureUses = {{handle, ResourceAccess::UnorderedAccess, {1, 1}}}},
+        [](RenderGraphComputeEncoder&) {});
+    graph.AddComputePass({.m_Name = "Write mip two", .m_TextureUses = {{handle, ResourceAccess::UnorderedAccess, {2, 1}}}},
+        [](RenderGraphComputeEncoder&) {});
+    graph.AddComputePass({.m_Name = "Read mip one", .m_TextureUses = {{handle, ResourceAccess::ShaderResource, {1, 1}}}},
+        [](RenderGraphComputeEncoder&) {});
+    graph.Execute(commands);
+
+    REQUIRE(events.size() == 4);
+    for (std::size_t index = 0; index < events.size(); ++index)
+    {
+        const auto& event = events[index];
+        CHECK(event.m_Name == "Transition");
+        CHECK(event.m_Mips.m_FirstMip == index % 2 + 1);
+        CHECK(event.m_Mips.m_MipCount == 1);
+        CHECK(event.m_Before == (index < 2 ? ResourceAccess::ShaderResource : ResourceAccess::UnorderedAccess));
+        CHECK(event.m_After == (index < 2 ? ResourceAccess::UnorderedAccess : ResourceAccess::ShaderResource));
+    }
 }
 
 TEST_CASE("RenderGraph validates pass targets and handle usage", "[RenderCore][RenderGraph]")
@@ -524,6 +603,44 @@ TEST_CASE("RenderGraph schedules an out-of-order shadow producer and records a d
     CHECK(replacement != depth);
     CHECK_THROWS_AS(graph.AddRasterPass({.m_Name = "Stale", .m_DepthTarget = depth}, [](auto&) {}),
                     std::invalid_argument);
+}
+
+TEST_CASE("RenderGraph surface outputs are distinct full-precision targets sharing prepass depth", "[RenderCore][RenderGraph]")
+{
+    using namespace Ant::Render;
+    using namespace Ant::RHI;
+    RenderGraphBuilder graph("Surface");
+    const auto make = [&](Format format, std::uint32_t width = 16) {
+        return graph.CreateTexture({.m_Width = width, .m_Height = 16, .m_Format = format,
+            .m_Usage = TextureUsage::RenderTarget | TextureUsage::ShaderResource});
+    };
+    const auto depth = graph.CreateTexture({.m_Width = 16, .m_Height = 16, .m_Format = Format::D32Float,
+        .m_Usage = TextureUsage::DepthStencil | TextureUsage::ShaderResource});
+    const auto header = make(Format::R16G16B16A16Float);
+    const auto draw = [](auto&) {};
+    graph.AddRasterPass({.m_Name = "Depth", .m_DepthTarget = depth}, draw);
+    RenderGraphRasterPassDesc pass{.m_Name = "Store", .m_ColorTarget = header, .m_DepthTarget = depth};
+    pass.m_DepthAttachment.m_bPrepassedDepth = true;
+    pass.m_DepthLoad = AttachmentLoadOp::Load;
+    auto& targets = pass.m_SurfaceTargets;
+    for (auto& target : targets) target = make(Format::R32G32B32A32Float);
+    const auto last = targets.back();
+    targets.back() = {};
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, draw), std::invalid_argument);
+    targets.back() = targets.front();
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, draw), std::invalid_argument);
+    targets.back() = make(Format::R16G16B16A16Float);
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, draw), std::invalid_argument);
+    targets.back() = make(Format::R32G32B32A32Float, 32);
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, draw), std::invalid_argument);
+    targets.back() = last;
+    pass.m_DepthLoad = AttachmentLoadOp::Clear;
+    CHECK_THROWS_AS(graph.AddRasterPass(pass, draw), std::invalid_argument);
+    pass.m_DepthLoad = AttachmentLoadOp::Load;
+    graph.AddRasterPass(pass, draw);
+    graph.AddRasterPass({.m_Name = "Resolve", .m_ColorTarget = make(Format::R16G16B16A16Float),
+        .m_ReadTextures = {header, targets[0], targets[1], targets[2], targets[3]}}, draw);
+    CHECK_NOTHROW(graph.Dump());
 }
 
 TEST_CASE("RenderGraph rejects cycles, unproduced contents, and resource handles from other graphs", "[RenderCore][RenderGraph]")

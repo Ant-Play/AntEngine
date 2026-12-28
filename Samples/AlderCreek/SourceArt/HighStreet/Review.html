@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桤木溪 · R26 实机对照</title>
+<style>
+:root{color-scheme:dark;--ink:#eee9df;--quiet:#a6ada6;--line:#35413e;--gold:#e4b578;--bg:#101715;--accent:#9bdcc9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif}
+main{width:min(1540px,95%);margin:auto;padding:15px 0 50px}
+header,.bar,.actions,.tabs,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+header{padding-bottom:9px;border-bottom:1px solid var(--line);font-size:13px;letter-spacing:.12em;color:var(--quiet)}
+header strong{font:italic 25px/1.35 Georgia,serif;letter-spacing:.02em;color:var(--ink)}
+.accent{color:var(--gold)}
+h1,h2{font-weight:550;margin:0;line-height:1.4}
+h1{font-size:clamp(21px,2vw,32px)}
+h2{font-size:21px;margin:26px 0 10px}
+.sub{font:13px Consolas,monospace;color:var(--quiet);margin-left:16px}
+.bar{margin:14px 0}
+.actions,.tabs{justify-content:flex-start}
+button,a{color:var(--ink);font:inherit}
+a{color:var(--accent);text-decoration:underline;text-underline-offset:4px;text-decoration-color:#517568}
+button{background:transparent;border:1px solid var(--line);border-radius:5px;padding:5px 14px;cursor:pointer}
+button:hover,button:focus-visible{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--gold);color:#211a10;border-color:var(--gold)}
+#stage{position:relative;overflow:hidden;background:#070a09;aspect-ratio:16/9;width:min(100%,119vh);margin:auto;--pct:43%;--point:50% 50%;--scale:1}
+#stage img,#mask{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}
+#stage img{transform:scale(var(--scale));transform-origin:var(--point);object-fit:contain}
+#mask{clip-path:inset(0 calc(100% - var(--pct)) 0 0)}
+.badge{position:absolute;top:12px;background:#0a1617de;letter-spacing:.06em;font-size:13px;padding:3px 10px;border-radius:3px}
+#left{left:12px}#right{right:12px;color:var(--gold)}
+#handle{position:absolute;left:var(--pct);inset-block:0;border-left:2px solid white;filter:drop-shadow(0 0 2px #0009)}
+#handle:before{content:'↔';color:#131a18;background:white;position:absolute;top:48%;left:-17px;border-radius:50%;width:32px;text-align:center;line-height:32px;font-size:20px}
+#slider{cursor:ew-resize;position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0}
+#stage:focus-within{outline:2px solid var(--gold)}
+#hint{font-size:14px;color:var(--quiet);margin:6px 0}
+#zones{margin:12px 0 9px}#zones button{font-size:14px;padding:4px 12px}
+#strip{display:flex;gap:10px;overflow:auto;position:relative;padding-bottom:10px;scrollbar-color:#58665c transparent}
+#strip button{font-size:13px;flex:0 0 clamp(109px,10.2vw,152px);padding:0 0 5px;overflow:hidden}
+#strip img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:5px}
+p{margin:6px 0 12px;color:var(--quiet)}
+section{margin-top:15px;border-top:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1.06fr 1fr;gap:36px}
+.split>div{min-width:0}.box{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--quiet);font-weight:400}
+th:first-child,td:first-child{text-align:left}
+tbody tr:hover{background:#1a2722}
+td:nth-child(3),td:nth-child(5){color:var(--gold)}
+footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;font-size:14px}
+kbd{border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--ink)}
+@media(max-width:960px){.split{grid-template-columns:1fr;gap:0}button{padding:4px 9px}.sub{font-size:12px}header{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header><strong>Alder Creek <span class="accent">·</span> 桤木溪</strong><span>ANT ENGINE &nbsp; / &nbsp; D3D12 &nbsp; / &nbsp; R25 → <b class="accent">R26</b></span></header>
+<div class="bar">
+<h1><span id="title"></span><span id="number" class="sub"></span></h1>
+<div class="actions"><button id="prev" aria-label="上个机位">←</button><button id="next" aria-label="下个机位">→</button>
+<button id="day">午后</button><button id="dusk">蓝调</button><button id="zoom">放大 2×</button></div>
+</div>
+<div id="stage">
+<img id="new" alt="R26 新版实机画面" draggable="false">
+<div id="mask"><img id="old" alt="R25 旧版实机画面" draggable="false"></div>
+<span class="badge" id="left">R25</span><span class="badge" id="right">R26</span><div id="handle"></div>
+<input id="slider" type="range" min="0" max="100" value="43" aria-label="左右拖动分界线比较版本">
+</div>
+<div class="bar">
+<div class="actions"><button id="before">R25</button><button id="compare">拖动对照</button><button id="after">R26</button></div>
+<div class="actions"><a id="oldLink" target="_blank" rel="noopener">旧版原图</a> · <a id="newLink" target="_blank" rel="noopener">新版原图</a></div>
+</div>
+<div id="hint"></div>
+<nav class="tabs" id="zones" aria-label="地点"></nav>
+<div id="strip"></div>
+<p><kbd>←</kbd> <kbd>→</kbd> 切换机位，<kbd>空格</kbd> 切换版本，<kbd>Z</kbd> 放大。拖动分界线查看差异。放大后移动指针可检查局部。</p>
+<section class="split">
+<div>
+<h2>行走视角的帧间隔</h2>
+<div class="box"><table><thead><tr><th>路线</th><th>旧版中位</th><th>新版中位</th><th>旧版 P95</th><th>新版 P95</th></tr></thead><tbody id="routes"></tbody></table></div>
+<p>RTX 5070，1920 × 1080，单位为毫秒。每轮跳过 120 帧，按旧、新、新、旧轮换，取两次相应分位数的均值。关闭帧率上限，隐藏窗口采用 Present 返回时间计算提交间隔，显示器实际帧率未测。</p>
+<p>主街 600 帧。街区全程 1,536 帧，使用原生直方图，分别测试正常异步加载和强制等待资源。其余地点独立重放相同区段，保留完整时间线。<a href="live/streaming.json">街区加载</a> · <a href="district/district.json">分段记录</a></p>
+</div>
+<div>
+<h2>主街开销</h2>
+<div class="box"><table><thead><tr><th>工作项</th><th>旧版中位</th><th>新版中位</th><th>旧版 P95</th><th>新版 P95</th></tr></thead><tbody id="costs"></tbody></table></div>
+<p>单位为毫秒。CPU 工作和 GPU 通道可能重叠，不能相加。比较时已核对几何误差、光照探针数量、纹理页和阴影页预算。<a href="cadence.json">详细开销</a></p>
+</div>
+</section>
+<section class="split">
+<div>
+<h2>阴影工作量</h2>
+<p id="pageNote"></p>
+<p id="syncNote"></p>
+<p id="windNote"></p>
+<p><a href="shadow-validation.json">阴影页表依赖</a> · <a href="wind/proof.json">风动网格对照</a> · <a href="resident-wind/proof.json">全驻留复测</a></p>
+<h2>慢帧</h2>
+<div class="box"><table><thead><tr><th>范围</th><th>旧版 P99</th><th>新版 P99</th><th>旧版最大</th><th>新版最大</th></tr></thead><tbody id="tail"></tbody></table></div>
+<p>单位为毫秒。最大值取对应版本两次预热后的最慢间隔。强制等待会在餐馆附近遇到山坡街区加载，比默认游戏路径的停顿更长。<a href="profiles.json">逐次记录</a></p>
+</div>
+<div>
+<h2>明暗切换</h2>
+<p id="switchNote"></p><p><a href="switches/112-afternoon.png" target="_blank" rel="noopener">初始午后</a> · <a href="switches/224-blue-hour.png" target="_blank" rel="noopener">第一次切换</a> · <a href="switches/560-afternoon.png" target="_blank" rel="noopener">第四次切换</a></p>
+<h2>静止与横移</h2>
+<div class="box"><table><thead><tr><th>区域</th><th>旧版静止</th><th>新版静止</th><th>旧版横移</th><th>新版横移</th><th>横移边缘比</th></tr></thead><tbody id="motion"></tbody></table></div>
+<p>静止 11 帧后横移 64 毫米，数值是 8 位 RGB 各通道相邻帧绝对差的平均值。边缘比取横移期间亮度梯度均方根之比，100% 表示强度相同。叶片、反光、光照和运动都可能影响这些读数。<a href="detail.json">测量值</a></p>
+</div>
+</section>
+<footer><span>同一机位、同一帧号。车辆、行人和资源逐帧加载会有差别。</span>
+<!--START_FRAME-->
+<div class="actions"><a href="4k/remedy.png" target="_blank" rel="noopener">4K 橱窗</a> · <a href="resize/resize.json">窗口变化</a> · <a href="switches/switches.json">F6 切灯</a> · <a href="sources.json">源网格</a> · <a href="results.json">完整数据</a></div></footer>
+</main>
+<script>
+const proof=/*REVIEW_DATA*/null;
+const get=id=>document.getElementById(id);
+const mark=(el,on)=>el.setAttribute('aria-pressed',String(on));
+let zone='all',night=false,index=0,zoom=false,pct=43,rows=[];
+function url(item,old){return '../runs/'+(old?'old':'new')+item[3]+(night?'-night':'')+'/'+item[0]+'.png'}
+function split(x){
+ pct=Number(x);get('slider').value=pct;get('stage').style.setProperty('--pct',pct+'%');
+ get('left').hidden=pct<9;get('right').hidden=pct>91;get('handle').hidden=pct===0||pct===100;
+ mark(get('before'),pct===100);mark(get('compare'),pct>0&&pct<100);mark(get('after'),pct===0);
+}
+function select(i){
+ index=(i+rows.length)%rows.length;
+ const item=rows[index];
+ get('number').textContent=String(index+1).padStart(2,'0')+' / '+rows.length;
+ get('title').textContent=item[1];
+ get('hint').textContent=item[2];
+ get('newLink').href=get('new').src=url(item,false);
+ get('oldLink').href=get('old').src=url(item,true);
+ const strip=get('strip');
+ [...strip.children].forEach((el,j)=>mark(el,index===j));
+ const pos=strip.children[index];
+ strip.scrollLeft=pos.offsetLeft-.5*(strip.clientWidth-pos.clientWidth);
+ get('stage').style.setProperty('--point','50% 50%');
+}
+function refresh(){
+ const id=rows[index]?.[0];
+ rows=proof.views.filter(r=>(zone==='all'||zone===r[4])&&(!night||r[5]));
+ mark(get('day'),!night);mark(get('dusk'),night);
+ for(const b of get('zones').children)mark(b,b.dataset.id===zone);
+ get('strip').replaceChildren();
+ rows.forEach((item,i)=>{
+  const b=document.createElement('button'),img=new Image();
+  img.alt='';img.loading='lazy';img.src=url(item,false);
+  b.append(img,item[1]);b.onclick=()=>select(i);get('strip').append(b);
+ });
+ select(Math.max(0,rows.findIndex(r=>id===r[0])));
+}
+function enlarge(){
+ zoom=!zoom;mark(get('zoom'),zoom);
+ get('zoom').textContent=zoom?'恢复比例':'放大 2×';
+ get('stage').style.setProperty('--scale',zoom?'2':'1');
+}
+get('stage').onpointermove=e=>{
+ if(!zoom)return;
+ const rect=get('stage').getBoundingClientRect();
+ const clamp=x=>Math.min(100,Math.max(0,x*100));
+ get('stage').style.setProperty('--point',clamp((e.clientX-rect.left)/rect.width)+'% '+clamp((e.clientY-rect.top)/rect.height)+'%');
+};
+for(const [id,name] of Object.entries({all:'全部机位',road:'斑马线与路沿',street:'主街',north:'北街商铺',south:'南街商铺',diner:'餐馆',hall:'影院'})){
+ const b=document.createElement('button');b.textContent=name;b.dataset.id=id;
+ b.onclick=()=>{zone=id;refresh()};get('zones').append(b);
+}
+get('slider').oninput=e=>split(e.target.value);
+get('day').onclick=()=>{night=false;refresh()};
+get('dusk').onclick=()=>{night=true;refresh()};
+get('prev').onclick=()=>select(index-1);get('next').onclick=()=>select(index+1);
+get('before').onclick=()=>split(100);get('after').onclick=()=>split(0);get('compare').onclick=()=>split(43);
+get('zoom').onclick=enlarge;
+document.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.target===get('slider'))return;
+ if(e.code==='Space'&&!['BUTTON','A'].includes(e.target.tagName)){e.preventDefault();split(pct===0?100:0)}
+ if(e.key==='ArrowLeft')select(index-1);if(e.key==='ArrowRight')select(index+1);
+ if(e.code==='KeyZ'&&!e.repeat)enlarge();
+});
+for (const id of ['routes','costs','tail','motion']){
+ for (const [name,...values] of proof[id]){
+    const row=get(id).insertRow();row.insertCell().textContent=name;
+    values.forEach((x,i)=>{row.insertCell().textContent=id==='motion'&&i===4?(100*x).toFixed(1)+'%':x.toFixed(id==='motion'?3:2)});
+ }
+}
+for (const [id,content] of Object.entries(proof.notes))get(id).textContent=content;
+refresh();split(43);mark(get('zoom'),false);
+</script></body></html>

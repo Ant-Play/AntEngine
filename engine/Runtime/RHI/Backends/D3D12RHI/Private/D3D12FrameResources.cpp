@@ -101,10 +101,12 @@ namespace Ant::D3D12
     void D3D12FrameContext::RetainSubmittedResources(
         std::vector<ComPtr<ID3D12Resource>>& resources,
         std::vector<ComPtr<ID3D12DescriptorHeap>>& attachmentHeaps,
+        std::vector<ComPtr<IUnknown>>& pipelineObjects,
         ID3D12QueryHeap* timestampHeap) noexcept
     {
         m_SubmittedResources.swap(resources);
         m_SubmittedAttachmentHeaps.swap(attachmentHeaps);
+        m_SubmittedPipelineObjects.swap(pipelineObjects);
         m_SubmittedTimestampHeap = timestampHeap;
     }
 
@@ -112,6 +114,7 @@ namespace Ant::D3D12
     {
         m_SubmittedResources.clear();
         m_SubmittedAttachmentHeaps.clear();
+        m_SubmittedPipelineObjects.clear();
         m_SubmittedTimestampHeap.Reset();
     }
 
@@ -120,6 +123,7 @@ namespace Ant::D3D12
         ThrowIfFailed(m_CommandAllocator->Reset(), "Reset D3D12 frame command allocator");
         ReleaseSubmittedResources();
         m_TransientUniformAllocator.Reset();
+        m_TransferUploadAllocator.Reset();
         m_ShaderResourceDescriptors.Reset();
         m_SamplerDescriptors.Reset();
     }
@@ -158,6 +162,27 @@ namespace Ant::D3D12
     D3D12FrameContext& D3D12FrameResourceRing::GetInitialFrameContext() const
     {
         return *m_FrameContexts.front();
+    }
+
+    void D3D12FrameResourceRing::PrimePeers(ID3D12Device* device, D3D12FrameContext& first)
+    {
+        // Only the first substantial graphics recording can prime untouched ring
+        // slots. Never reset a cursor or touch any slot after the first submission.
+        if (m_State.GetLastSubmittedFenceValue() || &first != m_FrameContexts.front().get() ||
+            first.GetShaderResourceDescriptors().GetUsedCount() < 512) return;
+        const auto srvs = first.GetShaderResourceDescriptors().GetPageCount();
+        const auto samplers = first.GetSamplerDescriptors().GetPageCount();
+        const auto transfers = first.GetTransferUploadAllocator().GetUsage().m_UsedBytes;
+        for (auto& slot : m_FrameContexts)
+        {
+            if (slot.get() == &first) continue;
+            slot->GetShaderResourceDescriptors().ReservePages(device, srvs > 2 ? 2 : srvs);
+            slot->GetSamplerDescriptors().ReservePages(device, samplers > 1 ? 1 : samplers);
+            if (first.GetTransientUniformAllocator().GetUsage().m_UsedBytes)
+                slot->GetTransientUniformAllocator().ReservePages(device, 1);
+            if (transfers)
+                slot->GetTransferUploadAllocator().ReservePages(device, transfers > 2 * 1024 * 1024 ? 2 : 1);
+        }
     }
 
     void D3D12FrameResourceRing::MarkSubmitted(

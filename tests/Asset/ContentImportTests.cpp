@@ -1,4 +1,5 @@
 #include "AntMeshLoader.h"
+#include "AssetSerializer.h"
 #include "AssetManager.h"
 #include "ContentImport.h"
 #include "EditorContext.h"
@@ -13,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <sstream>
 
 namespace
@@ -133,6 +135,55 @@ namespace
         return result.m_Assets.front();
     }
 
+    Ant::Json::Value::Array SeedFromManifest(const fs::path& group)
+    {
+        using Ant::Json::Value;
+        const auto file = group / "import.antimport.json";
+        const auto document = Ant::Json::Parse(Read(file), file.string());
+        REQUIRE(document);
+        Value::Array seed;
+        for (const auto& row : document.GetValue().GetObject().at("Assets").GetArray())
+        {
+            const auto& fields = row.GetObject();
+            Value::Object identity;
+            for (const auto* name : {"Key", "Id", "File", "Type"}) identity.emplace(name, fields.at(name));
+            if (fields.at("Key").GetString().starts_with("locator:"))
+                identity.emplace("Fingerprint", fields.at("Fingerprint"));
+            seed.push_back(Value::FromObject(std::move(identity)));
+        }
+        return seed;
+    }
+
+    void WriteIdentitySeed(const fs::path& path, Ant::Json::Value::Array assets)
+    {
+        using Ant::Json::Value;
+        Write(path, Ant::Json::Write(Value::FromObject({{"FileVersion", Value::FromInt64(1)},
+                                                       {"Assets", Value::FromArray(std::move(assets))}})));
+    }
+
+    void ChangeIdentitySeedField(Ant::Json::Value::Array& assets, std::string_view assetKey,
+                                 std::string field, std::string value)
+    {
+        using Ant::Json::Value;
+        for (auto& asset : assets)
+        {
+            if (asset.GetObject().at("Key").GetString() != assetKey) continue;
+            auto fields = asset.GetObject();
+            fields.insert_or_assign(std::move(field), Value::FromString(std::move(value)));
+            asset = Value::FromObject(std::move(fields));
+            return;
+        }
+        FAIL("Missing seed row " << assetKey);
+    }
+
+    std::map<fs::path, std::string> ReadGroup(const fs::path& group)
+    {
+        std::map<fs::path, std::string> result;
+        for (const auto& file : fs::directory_iterator(group))
+            result.emplace(file.path().filename(), Read(file.path()));
+        return result;
+    }
+
     StaticMeshAsset ReadMesh(const ImportedAsset& asset)
     {
         const auto decoded = LoadAntMesh(asset.m_File);
@@ -196,6 +247,9 @@ TEST_CASE("External GLB becomes sectioned native geometry with usable material d
     CHECK(mesh.GetIndices()[1] == 2);
     CHECK(mesh.GetVertices()[0].m_Tangent.W() == -mesh.GetVertices()[3].m_Tangent.W());
     CHECK(mesh.GetVertices()[0].m_Tangent.W() != 0);
+    const auto tangent = mesh.GetVertices()[0].m_Tangent;
+    const auto bitangent = mesh.GetVertices()[0].m_Normal.Cross(Vector3(tangent.X(), tangent.Y(), tangent.Z())) * tangent.W();
+    CHECK(bitangent.Dot(Vector3(0, 0, -1)) > .99);
 
     AssetRegistry registry;
     const auto scan = registry.ScanContentRoots("Sample", {{"Game", fixture.m_Path / "Content"}});
@@ -213,6 +267,327 @@ TEST_CASE("External GLB becomes sectioned native geometry with usable material d
         REQUIRE(manager.ResolveMaterial(
                     manager.ResolveMeshSectionMaterial(loaded.m_Handle, section)) != nullptr);
     }
+}
+
+TEST_CASE("GLTF blend requires explicit thin glass and preserves material instance inheritance", "[ContentImport][Material]")
+{
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "window.glb";
+    const ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+        .m_AssetPrefix = "asset://Game/Kit"};
+    const auto writeGlass = [&](std::string_view fields) {
+        auto gltf = Gltf(R"({"mesh":0,"name":"Window","extras":{"antId":"window"}})", true, false);
+        const std::string_view original = R"("extras":{"antId":"brass"})";
+        const auto offset = gltf.find(original);
+        REQUIRE(offset != std::string::npos);
+        gltf.replace(offset, original.size(), fields);
+        Write(source, Glb(std::move(gltf), Geometry()));
+    };
+    writeGlass(R"("alphaMode":"BLEND","extras":{"antId":"brass"})");
+    const auto unmarked = Import(request);
+    CHECK_FALSE(unmarked.m_bPublished);
+    CHECK(unmarked.m_ErrorMessage.find("extras.antThinGlass") != std::string::npos);
+    writeGlass(R"("alphaMode":"MASK","extras":{"antId":"brass","antThinGlass":true})");
+    CHECK_FALSE(Import(request).m_bPublished);
+    writeGlass(R"("alphaMode":"BLEND","extras":{"antId":"brass","antThinGlass":true})");
+    const auto imported = Import(request);
+    INFO(imported.m_ErrorMessage);
+    REQUIRE(imported.m_bPublished);
+    const auto& parent = FindBy(imported, "material:brass");
+    CHECK(Read(parent.m_File).starts_with("AntMaterial 5\n"));
+    const auto definition = Ant::Serialization::AssetSerializer::LoadMaterial(Read(parent.m_File));
+    REQUIRE_FALSE(definition.m_Diagnostics.HasErrors());
+    CHECK(definition.m_Document.m_Surface.m_bThinGlass);
+    Write(fixture.m_Path / "Content" / "Inherited.antmat", "AntMaterial 4\nParent = " + parent.m_AssetPath.ToString() +
+        "\nOverride.Roughness = 0.22\n");
+    Write(fixture.m_Path / "Content" / "Masked.antmat", "AntMaterial 4\nParent = " + parent.m_AssetPath.ToString() +
+        "\nOverride.AlphaMode = MASK\n");
+    AssetRegistry registry;
+    REQUIRE(registry.ScanContentRoots("Sample", {{"Game", fixture.m_Path / "Content"}}).m_bPublished);
+    const auto decoder = Ant::Serialization::CreateRuntimeAssetImporter({});
+    AssetManager manager(registry, decoder);
+    const auto inherited = manager.Load(AssetPath::Parse("asset://Game/Inherited.antmat").GetValue());
+    const auto masked = manager.Load(AssetPath::Parse("asset://Game/Masked.antmat").GetValue());
+    REQUIRE(inherited.IsValid());
+    REQUIRE(masked.IsValid());
+    const auto glassMaterial = manager.ResolveMaterial(inherited.m_Handle);
+    const auto maskMaterial = manager.ResolveMaterial(masked.m_Handle);
+    REQUIRE(glassMaterial);
+    REQUIRE(maskMaterial);
+    CHECK(glassMaterial->GetSurfaceParameters().m_bThinGlass);
+    CHECK(glassMaterial->GetSurfaceParameters().m_Roughness == .22f);
+    CHECK(maskMaterial->GetSurfaceParameters().m_bAlphaMasked);
+    CHECK_FALSE(maskMaterial->GetSurfaceParameters().m_bThinGlass);
+    // Default panes must remain on v5. Optical surfaces opt into v12/v13.
+    using Ant::Serialization::AssetSerializer;
+    writeGlass(R"("alphaMode":"BLEND","extras":{"antId":"brass","antThinGlass":true,"antGlassThickness":0.007,"antGlassIor":1.47})");
+    const auto thick = Import(request);
+    INFO(thick.m_ErrorMessage);
+    REQUIRE(thick.m_bPublished);
+    const auto data = Read(FindBy(thick, "material:brass").m_File);
+    CHECK(data.starts_with("AntMaterial 12\n"));
+    const auto decoded = AssetSerializer::LoadMaterial(data);
+    REQUIRE_FALSE(decoded.m_Diagnostics.HasErrors());
+    CHECK(decoded.m_Document.m_Surface.m_GlassThickness == .007f);
+    CHECK(decoded.m_Document.m_Surface.m_GlassIor == 1.47f);
+    auto child = AssetSerializer::LoadMaterial("AntMaterial 4\nParent = " + parent.m_AssetPath.ToString() + "\n");
+    REQUIRE(AssetSerializer::EditMaterialOverride(child.m_Document,"GlassIor","1.33"));
+    REQUIRE(AssetSerializer::EditMaterialOverride(child.m_Document,"SurfaceRipple","0.064"));
+    const auto saved = AssetSerializer::SaveMaterial(child.m_Document);
+    CHECK(saved.m_Text.starts_with("AntMaterial 13\n"));
+    const auto loaded = AssetSerializer::LoadMaterial(saved.m_Text);
+    REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+    CHECK(loaded.m_Document.m_Surface.m_GlassIor == 1.33f);
+    CHECK(loaded.m_Document.m_Surface.m_SurfaceRipple == .064f);
+    CHECK_FALSE(AssetSerializer::EditMaterialOverride(child.m_Document,"GlassIor","0.83"));
+    CHECK(AssetSerializer::LoadMaterial("AntMaterial 10\nGlassThickness = 0.54\n").m_Diagnostics.HasErrors());
+    writeGlass(R"("alphaMode":"BLEND","extras":{"antId":"brass","antThinGlass":true,"antGlassIor":3.0})");
+    CHECK_FALSE(Import(request).m_bPublished);
+    writeGlass(R"("alphaMode":"BLEND","extras":{"antId":"brass","antThinGlass":true,"antGlassThickness":0.01,"antVaporDensity":0.2})");
+    CHECK_FALSE(Import(request).m_bPublished);
+    writeGlass(R"("alphaMode":"OPAQUE","extras":{"antId":"brass","antGlassThickness":0.003})");
+    CHECK_FALSE(Import(request).m_bPublished);
+}
+
+TEST_CASE("Constant glTF specular factors survive import and material instance resolution", "[ContentImport][Material]")
+{
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "eye.glb";
+    const ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+        .m_AssetPrefix = "asset://Game/Kit"};
+    const auto importWith = [&](std::string_view extensions) {
+        auto gltf = Gltf(R"({"mesh":0,"extras":{"antId":"eye"}})", true, false);
+        const std::string_view key = R"("extras":{"antId":"brass"})";
+        const auto offset = gltf.find(key);
+        REQUIRE(offset != std::string::npos);
+        const std::string supplied = ",\"extensions\":" + std::string(extensions);
+        gltf.insert(offset + key.size(), supplied);
+        Write(source, Glb(std::move(gltf), Geometry()));
+        return Import(request);
+    };
+    const auto imported = importWith(R"({"KHR_materials_specular":{"specularFactor":0.32,"specularColorFactor":[2,0.25,1]}})");
+    INFO(imported.m_ErrorMessage);
+    REQUIRE(imported.m_bPublished);
+    const auto& parent = FindBy(imported, "material:brass");
+    const auto materialBytes = Read(parent.m_File);
+    CHECK(materialBytes.starts_with("AntMaterial 5\n"));
+    const auto material = Ant::Serialization::AssetSerializer::LoadMaterial(materialBytes);
+    REQUIRE_FALSE(material.m_Diagnostics.HasErrors());
+    CHECK(material.m_Document.m_Surface.m_SpecularFactor == .32f);
+    CHECK(material.m_Document.m_Surface.m_SpecularColor.R() == 2.f);
+    CHECK(material.m_Document.m_Surface.m_SpecularColor.G() == .25f);
+
+    const auto missingTexture = importWith(R"({"KHR_materials_specular":{"specularTexture":{"index":0}}})");
+    CHECK_FALSE(missingTexture.m_bPublished);
+    CHECK(missingTexture.m_ErrorMessage.find("materials[0].extensions.KHR_materials_specular.specularTexture") != std::string::npos);
+    const auto invalid = importWith(R"({"KHR_materials_specular":{"specularFactor":1.2}})");
+    CHECK_FALSE(invalid.m_bPublished);
+    CHECK(invalid.m_ErrorMessage.find("KHR_materials_specular.specularFactor") != std::string::npos);
+    CHECK_FALSE(importWith(R"({"KHR_materials_specular":{"specularColorFactor":[1,-0.2,1]}})").m_bPublished);
+    const auto unsupported = importWith(R"({"KHR_materials_ior":{"ior":1.5}})");
+    CHECK_FALSE(unsupported.m_bPublished);
+    CHECK(unsupported.m_ErrorMessage.find("materials[0].extensions.KHR_materials_ior") != std::string::npos);
+    CHECK(Read(parent.m_File) == materialBytes);
+
+    Write(fixture.m_Path / "Content" / "EyeFinish.antmat", "AntMaterial 4\nParent = " + parent.m_AssetPath.ToString() +
+        "\nOverride.SpecularFactor = 0.2\n");
+    AssetRegistry registry;
+    REQUIRE(registry.ScanContentRoots("Sample", {{"Game", fixture.m_Path / "Content"}}).m_bPublished);
+    const auto decoder = Ant::Serialization::CreateRuntimeAssetImporter({});
+    AssetManager manager(registry, decoder);
+    const auto loaded = manager.Load(AssetPath::Parse("asset://Game/EyeFinish.antmat").GetValue());
+    REQUIRE(loaded.IsValid());
+    const auto finish = manager.ResolveMaterial(loaded.m_Handle);
+    REQUIRE(finish);
+    CHECK(finish->GetSurfaceParameters().m_SpecularFactor == .2f);
+    CHECK(finish->GetSurfaceParameters().m_SpecularColor.R() == 2.f);
+}
+
+TEST_CASE("Emissive strength survives glTF import into scene-linear materials", "[ContentImport][Material]")
+{
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "neon.glb";
+    const ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+        .m_AssetPrefix = "asset://Game/Kit"};
+    const auto importLight = [&](std::string_view extension) {
+        auto gltf = Gltf(R"({"mesh":0,"extras":{"antId":"neon"}})", true, false);
+        constexpr std::string_view key = R"("extras":{"antId":"brass"})";
+        const auto offset = gltf.find(key);
+        REQUIRE(offset != std::string::npos);
+        gltf.insert(offset + key.size(), R"(,"emissiveFactor":[1,0.25,0.0625],"extensions":{"KHR_materials_emissive_strength":)" +
+            std::string(extension) + "}");
+        gltf.insert(1, R"("extensionsRequired":["KHR_materials_emissive_strength"],)");
+        Write(source, Glb(std::move(gltf), Geometry()));
+        return Import(request);
+    };
+    for (float scale : {0.f, 1.f, 4.f})
+    {
+        const auto imported = importLight(scale == 1 ? "{}" : "{\"emissiveStrength\":" + std::to_string(scale) + "}");
+        REQUIRE(imported.m_bPublished);
+        const auto material = Ant::Serialization::AssetSerializer::LoadMaterial(Read(FindBy(imported, "material:brass").m_File));
+        REQUIRE_FALSE(material.m_Diagnostics.HasErrors());
+        const auto color = material.m_Document.m_Surface.m_Emissive;
+        CHECK(color.R() == scale);
+        CHECK(color.G() == scale * .25f);
+        CHECK(color.B() == scale * .0625f);
+    }
+    CHECK_FALSE(importLight(R"({"emissiveStrength":-1})").m_bPublished);
+    CHECK_FALSE(importLight(R"({"emissiveStrength":"2"})").m_bPublished);
+}
+
+TEST_CASE("Cloth sheen and diffuse wrap survive authoring, round trips and instance edits", "[asset][import]")
+{
+    using Ant::Serialization::AssetSerializer;
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "fibre.glb";
+    const ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+        .m_AssetPrefix = "asset://Game/Kit"};
+    const auto importProfile = [&](std::string_view extras) {
+        auto gltf = Gltf(R"({"mesh":0,"extras":{"antId":"uniform"}})", true, false);
+        constexpr std::string_view key = R"("extras":{"antId":"brass")";
+        const auto at = gltf.find(key);
+        REQUIRE(at != std::string::npos);
+        gltf.insert(at+key.size(), extras);
+        Write(source, Glb(std::move(gltf), Geometry()));
+        return Import(request);
+    };
+    const auto imported = importProfile(R"(,"antFabricSheen":0.46,"antDiffuseWrap":0.17)");
+    REQUIRE(imported.m_bPublished);
+    const auto& parent = FindBy(imported,"material:brass");
+    const auto original = Read(parent.m_File);
+    REQUIRE(original.starts_with("AntMaterial 8\n"));
+    const auto base = AssetSerializer::LoadMaterial(original);
+    REQUIRE_FALSE(base.m_Diagnostics.HasErrors());
+    CHECK(base.m_Document.m_Surface.m_DiffuseWrap == .17f);
+    CHECK(base.m_Document.m_Surface.m_FabricSheen == .46f);
+    CHECK_FALSE(importProfile(R"(,"antFabricSheen":-1)").m_bPublished);
+    CHECK_FALSE(importProfile(R"(,"antDiffuseWrap":1.01)").m_bPublished);
+    CHECK(Read(parent.m_File) == original);
+    CHECK(AssetSerializer::LoadMaterial("AntMaterial 6\nDiffuseWrap = .25\n").m_Diagnostics.HasErrors());
+    auto edit = AssetSerializer::LoadMaterial("AntMaterial 4\nParent = "+parent.m_AssetPath.ToString()+"\n");
+    REQUIRE_FALSE(edit.m_Diagnostics.HasErrors());
+    REQUIRE(AssetSerializer::EditMaterialOverride(edit.m_Document,"DiffuseWrap","0"));
+    REQUIRE(AssetSerializer::EditMaterialOverride(edit.m_Document,"FabricSheen","0.81"));
+    CHECK_FALSE(AssetSerializer::EditMaterialOverride(edit.m_Document,"FabricSheen","3"));
+    const auto saved = AssetSerializer::SaveMaterial(edit.m_Document);
+    REQUIRE(saved.m_Text.starts_with("AntMaterial 9\n"));
+    const auto loaded = AssetSerializer::LoadMaterial(saved.m_Text);
+    REQUIRE_FALSE(loaded.m_Diagnostics.HasErrors());
+    CHECK(loaded.m_Document.m_Surface.m_FabricSheen == .81f);
+    CHECK(loaded.m_Document.m_Surface.m_DiffuseWrap == 0.f);
+
+    auto optics = importProfile(R"(,"antFiberAnisotropy":0.62,"antIrisDepth":0.34)");
+    REQUIRE(optics.m_bPublished);
+    const auto optical = Read(FindBy(optics,"material:brass").m_File);
+    REQUIRE(optical.starts_with("AntMaterial 10\n"));
+    const auto lens = AssetSerializer::LoadMaterial(optical);
+    REQUIRE_FALSE(lens.m_Diagnostics.HasErrors());
+    CHECK(lens.m_Document.m_Surface.m_FiberAnisotropy == .62f);
+    CHECK(lens.m_Document.m_Surface.m_IrisDepth == .34f);
+    CHECK_FALSE(importProfile(R"(,"antIrisDepth":1.2)").m_bPublished);
+    CHECK_FALSE(importProfile(R"(,"antFiberAnisotropy":-0.1)").m_bPublished);
+    REQUIRE(AssetSerializer::EditMaterialOverride(edit.m_Document,"IrisDepth","0.47"));
+    REQUIRE(AssetSerializer::EditMaterialOverride(edit.m_Document,"FiberAnisotropy","0"));
+    const auto optSaved = AssetSerializer::SaveMaterial(edit.m_Document);
+    REQUIRE(optSaved.m_Text.starts_with("AntMaterial 11\n"));
+    const auto optRead = AssetSerializer::LoadMaterial(optSaved.m_Text);
+    REQUIRE_FALSE(optRead.m_Diagnostics.HasErrors());
+    CHECK(optRead.m_Document.m_Surface.m_IrisDepth == .47f);
+    CHECK(optRead.m_Document.m_Surface.m_FiberAnisotropy == 0.f);
+    CHECK(optRead.m_Document.m_Surface.m_PortraitResponse == 0.f);
+    auto character = importProfile(R"(,"antPortraitResponse":0.85,"antDiffuseWrap":0.31)");
+    REQUIRE(character.m_bPublished);
+    const auto portrait = Read(FindBy(character,"material:brass").m_File);
+    REQUIRE(portrait.starts_with("AntMaterial 14\n"));
+    const auto decodedPortrait = AssetSerializer::LoadMaterial(portrait);
+    REQUIRE_FALSE(decodedPortrait.m_Diagnostics.HasErrors());
+    CHECK(decodedPortrait.m_Document.m_Surface.m_PortraitResponse == .85f);
+    REQUIRE(AssetSerializer::EditMaterialOverride(edit.m_Document,"PortraitResponse","0.76"));
+    const auto savedPortrait = AssetSerializer::SaveMaterial(edit.m_Document);
+    REQUIRE(savedPortrait.m_Text.starts_with("AntMaterial 15\n"));
+    const auto readPortrait = AssetSerializer::LoadMaterial(savedPortrait.m_Text);
+    REQUIRE_FALSE(readPortrait.m_Diagnostics.HasErrors());
+    CHECK(readPortrait.m_Document.m_Surface.m_PortraitResponse == .76f);
+    CHECK_FALSE(importProfile(R"(,"antPortraitResponse":1.1)").m_bPublished);
+    CHECK_FALSE(AssetSerializer::EditMaterialOverride(edit.m_Document,"PortraitResponse","-0.1"));
+    CHECK(AssetSerializer::LoadMaterial(original+"PortraitResponse = 0.5\n").m_Diagnostics.HasErrors());
+    CHECK(AssetSerializer::LoadMaterial(original + "IrisDepth = 0.5\n").m_Diagnostics.HasErrors());
+}
+
+TEST_CASE("Constant glTF clearcoat survives import, instance editing and material reload", "[ContentImport][Material]")
+{
+    using Ant::Serialization::AssetSerializer;
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "enamel.glb";
+    const ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+        .m_AssetPrefix = "asset://Game/Kit"};
+    const auto importWith = [&](std::string_view coat) {
+        auto gltf = Gltf(R"({"mesh":0,"extras":{"antId":"enamel"}})", true, false);
+        constexpr std::string_view key = R"("extras":{"antId":"brass"})";
+        const auto offset = gltf.find(key);
+        REQUIRE(offset != std::string::npos);
+        gltf.insert(offset + key.size(), ",\"extensions\":{\"KHR_materials_clearcoat\":" + std::string(coat) + "}");
+        gltf.insert(1, "\"extensionsRequired\":[\"KHR_materials_clearcoat\"],");
+        Write(source, Glb(std::move(gltf), Geometry()));
+        return Import(request);
+    };
+    const auto imported = importWith(R"({"clearcoatFactor":0.52,"clearcoatRoughnessFactor":0.28})");
+    INFO(imported.m_ErrorMessage);
+    REQUIRE(imported.m_bPublished);
+    const auto& parent = FindBy(imported, "material:brass");
+    const auto bytes = Read(parent.m_File);
+    REQUIRE(bytes.starts_with("AntMaterial 6\n"));
+    const auto base = AssetSerializer::LoadMaterial(bytes);
+    REQUIRE_FALSE(base.m_Diagnostics.HasErrors());
+    CHECK(base.m_Document.m_Surface.m_ClearcoatFactor == .52f);
+    CHECK(base.m_Document.m_Surface.m_ClearcoatRoughness == .28f);
+    for (const std::string_view field : {"clearcoatTexture", "clearcoatRoughnessTexture", "clearcoatNormalTexture"})
+    {
+        const auto unsupported = importWith("{\"" + std::string(field) + "\":{\"index\":0}}");
+        CHECK_FALSE(unsupported.m_bPublished);
+        CHECK(unsupported.m_ErrorMessage.find("materials[0].extensions.KHR_materials_clearcoat." + std::string(field)) != std::string::npos);
+    }
+    CHECK_FALSE(importWith(R"({"clearcoatFactor":1.2})").m_bPublished);
+    CHECK_FALSE(importWith(R"({"clearcoatRoughnessFactor":-0.1})").m_bPublished);
+    CHECK(Read(parent.m_File) == bytes);
+
+    const auto content = fixture.m_Path / "Content";
+    const auto legacyText = "AntMaterial 4\nParent = " + parent.m_AssetPath.ToString() + "\nOverride.Roughness = 0.8\n";
+    Write(content / "Inherited.antmat", legacyText);
+    auto edited = AssetSerializer::LoadMaterial(legacyText);
+    REQUIRE_FALSE(edited.m_Diagnostics.HasErrors());
+    REQUIRE(AssetSerializer::EditMaterialOverride(edited.m_Document, "ClearcoatFactor", "0"));
+    REQUIRE(AssetSerializer::EditMaterialOverride(edited.m_Document, "ClearcoatRoughness", "0.67"));
+    CHECK_FALSE(AssetSerializer::EditMaterialOverride(edited.m_Document, "ClearcoatRoughness", "1.25"));
+    const auto saved = AssetSerializer::SaveMaterial(edited.m_Document);
+    REQUIRE_FALSE(saved.m_Diagnostics.HasErrors());
+    CHECK(saved.m_Text.starts_with("AntMaterial 7\n"));
+    Write(content / "Edited.antmat", saved.m_Text);
+    REQUIRE(AssetSerializer::EditMaterialOverride(edited.m_Document, "ClearcoatFactor", std::nullopt));
+    const auto restored = AssetSerializer::SaveMaterial(edited.m_Document);
+    REQUIRE_FALSE(restored.m_Diagnostics.HasErrors());
+    Write(content / "Restored.antmat", restored.m_Text);
+    const auto oldBase = AssetSerializer::LoadMaterial("AntMaterial 5\nSpecularFactor = 0.25\n");
+    REQUIRE_FALSE(oldBase.m_Diagnostics.HasErrors());
+    CHECK(oldBase.m_Document.m_Surface.m_ClearcoatFactor == 0);
+    CHECK(oldBase.m_Document.m_Surface.m_ClearcoatRoughness == 0);
+
+    AssetRegistry registry;
+    REQUIRE(registry.ScanContentRoots("Sample", {{"Game", content}}).m_bPublished);
+    const auto decoder = Ant::Serialization::CreateRuntimeAssetImporter({});
+    AssetManager manager(registry, decoder);
+    const auto verify = [&](std::string path, float coverage, float roughness) {
+        const auto loaded = manager.Load(AssetPath::Parse("asset://Game/" + path + ".antmat").GetValue());
+        REQUIRE(loaded.IsValid());
+        const auto material = manager.ResolveMaterial(loaded.m_Handle);
+        REQUIRE(material);
+        CHECK(material->GetSurfaceParameters().m_ClearcoatFactor == coverage);
+        CHECK(material->GetSurfaceParameters().m_ClearcoatRoughness == roughness);
+        CHECK(material->GetSurfaceParameters().m_Roughness == .8f);
+    };
+    verify("Inherited", .52f, .28f);
+    verify("Edited", 0, .67f);
+    verify("Restored", .52f, .67f);
 }
 
 TEST_CASE("M19 reimport preserves identity across moved sources and reordered renamed nodes",
@@ -280,6 +655,138 @@ TEST_CASE("Ambiguous reimport preserves all published files until explicit mappi
     REQUIRE(mapped.m_bPublished);
     CHECK(FindBy(mapped, "mesh:0", true).m_Id == right.m_Id);
     CHECK(FindBy(mapped, "mesh:1", true).m_Id == left.m_Id);
+}
+
+TEST_CASE("Identity seed restores a clean group and follows authored identity through renames and edits",
+          "[ContentImport][IdentitySeed]")
+{
+    FixtureDirectory original, clean;
+    const auto source = original.m_Path / "Fixture.glb";
+    const auto write = [&](std::string_view nodes) { Write(source, Glb(Gltf(nodes, true), Geometry())); };
+    write(R"({"mesh":0,"name":"Left","extras":{"antId":"left"}},
+             {"mesh":0,"name":"Right","translation":[2,0,0],"extras":{"antId":"right"}})");
+    ImportRequest request{.m_Source = source, .m_Destination = original.m_Path / "Content" / "Kit",
+                          .m_AssetPrefix = "asset://Game/Kit"};
+    const auto first = Import(request);
+    INFO(first.m_ErrorMessage);
+    REQUIRE(first.m_bPublished);
+    CHECK_FALSE(first.m_UnusedIdentitySeedKeys.has_value());
+    request.m_IdentitySeedFile = original.m_Path / "seed.json";
+    WriteIdentitySeed(request.m_IdentitySeedFile, SeedFromManifest(request.m_Destination));
+    request.m_Destination = clean.m_Path / "Content" / "Kit";
+    const auto restored = Import(request);
+    INFO(restored.m_ErrorMessage);
+    REQUIRE(restored.m_bPublished);
+    REQUIRE(restored.m_UnusedIdentitySeedKeys);
+    CHECK(restored.m_UnusedIdentitySeedKeys->empty());
+    REQUIRE(restored.m_Assets.size() == first.m_Assets.size());
+    for (const auto& old : first.m_Assets)
+    {
+        const auto& published = FindBy(restored, old.m_Key);
+        CHECK(published.m_Id == old.m_Id);
+        CHECK(published.m_File.filename() == old.m_File.filename());
+        CHECK(published.m_AssetPath == old.m_AssetPath);
+        CHECK(Read(published.m_File) == Read(old.m_File));
+    }
+
+    write(R"({"mesh":0,"name":"Starboard","translation":[2,0,0],"extras":{"antId":"right"}},
+             {"mesh":0,"name":"Port","extras":{"antId":"left"}})");
+    const auto renamed = Import(request);
+    INFO(renamed.m_ErrorMessage);
+    REQUIRE(renamed.m_bPublished);
+    CHECK(FindBy(renamed, "mesh:left").m_DisplayName == "Port");
+    CHECK(FindBy(renamed, "mesh:left").m_File == FindBy(restored, "mesh:left").m_File);
+    CHECK(FindBy(renamed, "mesh:left").m_Id == FindBy(restored, "mesh:left").m_Id);
+
+    write(R"({"mesh":0,"name":"Port","extras":{"antId":"left"}},
+             {"mesh":0,"name":"New","translation":[3,0,0],"extras":{"antId":"added"}})");
+    const auto edited = Import(request);
+    INFO(edited.m_ErrorMessage);
+    REQUIRE(edited.m_bPublished);
+    REQUIRE(edited.m_UnusedIdentitySeedKeys);
+    CHECK(*edited.m_UnusedIdentitySeedKeys == std::vector<std::string>{"mesh:right"});
+    CHECK(FindBy(edited, "mesh:left").m_Id == FindBy(first, "mesh:left").m_Id);
+    CHECK(FindBy(edited, "mesh:added").m_Id != FindBy(first, "mesh:right").m_Id);
+}
+
+TEST_CASE("Guarded locator seeds follow the same payload through locator order changes", "[ContentImport][IdentitySeed]")
+{
+    FixtureDirectory original, clean;
+    const auto source = original.m_Path / "Fixture.glb";
+    Write(source, Glb(Gltf(R"({"mesh":0,"name":"Left"},{"mesh":0,"name":"Right","translation":[2,0,0]})",
+                          true), Geometry()));
+    ImportRequest request{.m_Source = source, .m_Destination = original.m_Path / "Content" / "Kit",
+                          .m_AssetPrefix = "asset://Game/Kit"};
+    const auto first = Import(request);
+    INFO(first.m_ErrorMessage);
+    REQUIRE(first.m_bPublished);
+    request.m_IdentitySeedFile = original.m_Path / "seed.json";
+    WriteIdentitySeed(request.m_IdentitySeedFile, SeedFromManifest(request.m_Destination));
+    request.m_Destination = clean.m_Path / "Content" / "Kit";
+    Write(source, Glb(Gltf(R"({"mesh":0,"name":"Starboard","translation":[2,0,0]},{"mesh":0,"name":"Port"})",
+                          true), Geometry()));
+    const auto restored = Import(request);
+    INFO(restored.m_ErrorMessage);
+    REQUIRE(restored.m_bPublished);
+    REQUIRE(restored.m_UnusedIdentitySeedKeys);
+    CHECK(restored.m_UnusedIdentitySeedKeys->empty());
+    CHECK(FindBy(restored, "mesh:1", true).m_Id == FindBy(first, "mesh:0", true).m_Id);
+    CHECK(FindBy(restored, "mesh:0", true).m_File.filename() == FindBy(first, "mesh:1", true).m_File.filename());
+
+    FixtureDirectory changed;
+    request.m_Destination = changed.m_Path / "Content" / "Kit";
+    Write(source, Glb(Gltf(R"({"mesh":0,"name":"New surface","translation":[4,0,0]},
+                              {"mesh":0,"name":"Right","translation":[2,0,0]})", true), Geometry()));
+    const auto edited = Import(request);
+    INFO(edited.m_ErrorMessage);
+    REQUIRE(edited.m_bPublished);
+    REQUIRE(edited.m_UnusedIdentitySeedKeys);
+    CHECK(*edited.m_UnusedIdentitySeedKeys == std::vector<std::string>{"locator:mesh:0"});
+    CHECK(FindBy(edited, "mesh:0", true).m_Id != FindBy(first, "mesh:0", true).m_Id);
+    CHECK(FindBy(edited, "mesh:1", true).m_Id == FindBy(first, "mesh:1", true).m_Id);
+}
+
+TEST_CASE("Identity seed conflicts and invalid basenames preserve each published file", "[ContentImport][IdentitySeed]")
+{
+    FixtureDirectory fixture;
+    const auto source = fixture.m_Path / "Fixture.glb";
+    Write(source, Glb(Gltf(R"({"mesh":0,"name":"Left","extras":{"antId":"left"}},
+                              {"mesh":0,"name":"Right","extras":{"antId":"right"}})", true), Geometry()));
+    ImportRequest request{.m_Source = source, .m_Destination = fixture.m_Path / "Content" / "Kit",
+                          .m_AssetPrefix = "asset://Game/Kit"};
+    const auto first = Import(request);
+    INFO(first.m_ErrorMessage);
+    REQUIRE(first.m_bPublished);
+    const auto published = ReadGroup(request.m_Destination);
+    const auto& right = FindBy(first, "mesh:right");
+    request.m_IdentitySeedFile = fixture.m_Path / "seed.json";
+    auto seed = SeedFromManifest(request.m_Destination);
+    SECTION("duplicate Key") { ChangeIdentitySeedField(seed, "mesh:left", "Key", "mesh:right"); }
+    SECTION("duplicate UUID") { ChangeIdentitySeedField(seed, "mesh:left", "Id", right.m_Id.ToString()); }
+    SECTION("duplicate File") { ChangeIdentitySeedField(seed, "mesh:left", "File", right.m_File.filename().string()); }
+    SECTION("case-folded sidecar collision")
+    {
+        ChangeIdentitySeedField(seed, "mesh:left", "File", "Same.antmesh");
+        ChangeIdentitySeedField(seed, "material:brass", "File", "same.antmat");
+    }
+    SECTION("outside basename") { ChangeIdentitySeedField(seed, "mesh:left", "File", "../shadow.antmesh"); }
+    SECTION("wrong type") { ChangeIdentitySeedField(seed, "mesh:left", "Type", "Material"); }
+    SECTION("Windows reserved basename") { ChangeIdentitySeedField(seed, "mesh:left", "File", "CON.antmesh"); }
+    SECTION("conflicts with existing UUID")
+    {
+        ChangeIdentitySeedField(seed, "mesh:left", "Id", Ant::Guid::NewGuid().ToString());
+    }
+    SECTION("conflicts with existing filename") { ChangeIdentitySeedField(seed, "mesh:left", "File", "Replacement.antmesh"); }
+    SECTION("conflicts with explicit map")
+    {
+        request.m_MappingFile = fixture.m_Path / "map.json";
+        Write(request.m_MappingFile, R"({"mesh:0":"new"})");
+    }
+    WriteIdentitySeed(request.m_IdentitySeedFile, std::move(seed));
+    const auto failure = Import(request);
+    CHECK_FALSE(failure.m_bPublished);
+    CHECK_FALSE(failure.m_ErrorMessage.empty());
+    CHECK(ReadGroup(request.m_Destination) == published);
 }
 
 TEST_CASE("Native skin carries inverse bind, evaluates two clips and includes the animated mesh in "

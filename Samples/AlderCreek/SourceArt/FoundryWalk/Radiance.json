@@ -1,0 +1,562 @@
+{
+  "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+  "positions": {
+    "exterior": [
+      -6.32,
+      0.44,
+      1.41
+    ],
+    "grid-0": [
+      -6.32,
+      -22.476666666666667,
+      1.41
+    ],
+    "grid-1": [
+      -6.32,
+      -13.31,
+      1.41
+    ],
+    "grid-2": [
+      -6.32,
+      -4.143333333333332,
+      1.41
+    ],
+    "grid-3": [
+      -6.32,
+      5.023333333333336,
+      1.41
+    ],
+    "grid-4": [
+      -6.32,
+      14.19,
+      1.41
+    ],
+    "grid-5": [
+      -6.32,
+      23.356666666666666,
+      1.41
+    ],
+    "room-0": [
+      4.04,
+      14.0,
+      1.64
+    ],
+    "room-1": [
+      -15.47,
+      0.0,
+      1.66
+    ],
+    "room-2": [
+      2.739,
+      16.287,
+      1.649
+    ],
+    "room-3": [
+      5.468,
+      16.346,
+      1.684
+    ]
+  },
+  "sky": "a24b227c946c2e2f62f3f5cd91c341d6a59c256b5f90558fa9b0553852aed1e9",
+  "atlas": "3e7403ce92154896382ed67aa89c32a41d2e40a2707ecdf18f5552f36028d4b8",
+  "mips": [
+    {
+      "level": 0,
+      "width": 2048,
+      "height": 8192,
+      "sky": "4168174a34d49d472f9735c796b1467c9faa9372b449e61500ca3598d9583a12",
+      "panels": "f90fe69c101f19c33afb286f7b190635d77518f517fca8d06bd3a807d0016281"
+    },
+    {
+      "level": 1,
+      "width": 1024,
+      "height": 4096,
+      "sky": "820f9067258701794f6a76d2ab73257686ff59f7695ae55fde6f21bdd2ae1672",
+      "panels": "94965107e734b489636214a30e5bb6759a06eacfbd58fdb085e56c7428483a26"
+    },
+    {
+      "level": 2,
+      "width": 512,
+      "height": 2048,
+      "sky": "acaf25b4761764ac37743501074b1f15a7a7b67a5169ba44b35922b9dbab2714",
+      "panels": "2a067bbd492bfb65f2c7e6e2fbfaf548bdcc648a7a3dbd49d75385da0b315f37"
+    },
+    {
+      "level": 3,
+      "width": 256,
+      "height": 1024,
+      "sky": "861d873b72963be4c4721955d98b8de105fc5874ea6610750611d06044dbe532",
+      "panels": "6e12e944360d8ec70097ef64245e3b514073fa26db6d4fffaed35ebbcbf87ead"
+    },
+    {
+      "level": 4,
+      "width": 128,
+      "height": 512,
+      "sky": "940233eb219adb63f23c2871a569c9b21fd7319a0541e41e3b1bc49ad05b5f81",
+      "panels": "f11c0a0088d50251b1052b2cbea9ceb70fe6e889556684795e1b738d37d2d474"
+    },
+    {
+      "level": 5,
+      "width": 64,
+      "height": 256,
+      "sky": "562848269c7f6007dac50cf813332469157fb8eba369b654202a9a941799e056",
+      "panels": "57bbad6d665a40b12d826adcba719aa652ef9f666b52b303ac9afba272fa9209"
+    },
+    {
+      "level": 6,
+      "width": 32,
+      "height": 128,
+      "sky": "9080e9b5035e9d75d3b3136c0556e075b61d7180d8f2ce449c3acb95a1e16cbe",
+      "panels": "3b948c09f576a76d7ec91d9880c941495f0cb2bf6372b1d8bb135f5b50ae2d81"
+    },
+    {
+      "level": 7,
+      "width": 16,
+      "height": 64,
+      "sky": "bedb98c5df90e112c7ccc5d40bdaa97b61f1709219434cd65dfa733b2637d15b",
+      "panels": "739f5e507b590483cd9274f2910ab8a229006426027ce6977fb3e811e2a151e3"
+    }
+  ],
+  "captures": {
+    "exterior-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          0.44,
+          1.41
+        ],
+        "frames": [
+          "5c2351229bb34ade331ec76db3ed1fa006257e8db21dcfe02283fa41a7769c9a",
+          "77182fd0a79655e7d0008a63771350f85a57ce1dd108d438958c22831c5721cf",
+          "473a8199f31aa520e7d54bf86b68d600471cd8a72b3e92a4fb0499434f52a79c",
+          "9baca5ea139cb4a2655beca8a865941e42e90b28c927e406be716744f3a25515",
+          "e0091acd45ff0ad74c48686ef738e53deb39deb40ae129773431fdfa8de0178a",
+          "2864f7a830b724d1584f0b2d302c20a1ca69f268b1a8fd80105f85b966018870"
+        ]
+      },
+      "sha256": "f56e2b7d1f655db7b8c59537a4d1e5f6b2134096900ec816510b3e4329522813",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "exterior-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          0.44,
+          1.41
+        ],
+        "frames": [
+          "bbc1538820114769b6e0b2d2f29590696d888957ea3ffe0b8f1ef9a462b4b328",
+          "f681a6d5dfb75db6217385044b69c9393329aebc8c2a2ce421fb9fb252db6235",
+          "1fd5fb90fdd25959a5b4c0259f06ab44a4f5c338ee1b4db161e841f57ac7e327",
+          "77185ba96421af5b5e0b2b790d2e8fc3bbad570572ba9183be2426b07dbdfc19",
+          "002d170a47369cbee5ec26c35f89fc1a8d22e61e8e2e8047b052a7b016d99681",
+          "ad668ed8167087922b21c75db117232eb3ed668daf129b1a5ad1f7c0011e5f08"
+        ]
+      },
+      "sha256": "045055c575eeb2f89a55d90df38ad334f104c300af4c19bded0b64b2fde2c3c7",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-0-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -22.476666666666667,
+          1.41
+        ],
+        "frames": [
+          "052b94d0d9f1f25972e30779ea53bbd2ee2d84e91319a29de1975c1b425ae429",
+          "7f2a7c5805fd7dbadc2688392587cd50c0da82c9d8af70cdb593e0ad90e893be",
+          "7956e411aa1c11a6cf16ecf60ce7f4d2ae1202e62cb6f5dacabd956eb5caff63",
+          "8eaf149f9d512bed7caedf08e61292cd654016abc52b80bd07cc5f47a925965c",
+          "577511eea0ef051996cc24da1dfae57a96706f0c00f362dbd05f114935a8f994",
+          "84d8a1af242d80db0f76a3ad6b57c46434647936f01ede37d5d029eebb85ac2d"
+        ]
+      },
+      "sha256": "b1ded2fd7088b6cc796de37214c8d472e8e726e0984159d94b5568d06cab3c2d",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-0-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -22.476666666666667,
+          1.41
+        ],
+        "frames": [
+          "98d9d197ed01468d807bc0e4394cc52ec6fa9cf342c384e4f7556b8f8ea7097b",
+          "bddeace7d54d14451e99f979afc5a172c34d6a55a78732bffbc3b95d676b95c1",
+          "2b9a757089532138c9d2163073de4d8483c298a3dc55d39c9692083ad41e06d9",
+          "5916b4cc91fdadd33923fc6b2fa03c18419e8101e0e09376a5674b867e520e65",
+          "a55a7a87d105cbf490b3324e7dbc877b77bfc9fdf0e89e664bdc7a03ae75b486",
+          "903bfcfe80719f0655eecbd1e8f7412724e2a6233e8be0f2e8f2863074c57325"
+        ]
+      },
+      "sha256": "7e015cd50e7ea4b600da08516e46fb35d5764518679c2ae9ff2ef0f7f5a45b22",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-1-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -13.31,
+          1.41
+        ],
+        "frames": [
+          "4b487423b36e0397d11f837beef9975cb367f4ce11d58da8ee3988b19015e58b",
+          "f14daed277343d3399774f591d9a92de3d8f80f55f625d038d0ca5e6815c0745",
+          "0fe9a266d7905416d1c99adc01e34a6cfa7f5e28b08a1cd701dbd7d345459e84",
+          "13acbfd873c7f60de46f0642b74f4cc78b0697abf4dd364e11cf889ede581b35",
+          "d6d894fd97b1229487642c332c4ce82b6ad08ec9d6ff4a32809b2e7f0777896f",
+          "95bcda84c54b03d82a16dbc5265c2d03af6dc6fc2135e4d8f073c7c21d056b29"
+        ]
+      },
+      "sha256": "675d5d6a51e2acbbc5e36fb261e204c6f8f2ec12a5bb3a0e0bb3c43d1002918d",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-1-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -13.31,
+          1.41
+        ],
+        "frames": [
+          "bf47492c00f0cfdbec05f252b2cd67286cbaf34a7232d3e7d731a004365c4924",
+          "aac1072be6a24f775021833c8a8c879a3c90b32c247e8688a87a092fc481b653",
+          "809437600ce7638d873f79eac39178c621c5d7b7fe0d5d28c4a62e135275c342",
+          "168916d0d0069713a14911a2c9925d91635027c34196e7fc3ff22404d28babb5",
+          "45a371bef298ba7a97d542891644f0b1f184b62f7b2beb6c845f8d010799745f",
+          "fb73f7a104149f43edef4e2ec5b4be9e80f50ab7f06b43d22dd11d4d53d15f04"
+        ]
+      },
+      "sha256": "b0e6f23eacec14fda9a02e5fd9b41131d47562b3f10885ecee5a0cec65f9973b",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-2-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -4.143333333333332,
+          1.41
+        ],
+        "frames": [
+          "29c7b0b877dae9ee22aa06fc24396cd80e11418448e48833de4f9ef3ee0c5b2f",
+          "885adb844f7757f1bc1610fdf7b3e05a204204097104e83cf6f76cc57fa33048",
+          "3a1f378458c5d226e6c43171b2019580c020bfe512e2b3f0773418afcda9eaa0",
+          "2f599c671c0c75ea9aaeeb18e9b561a4af65cb454255b3c29a927daae8c7cfcf",
+          "eb1de9f360948af4a24c1c4a8cf2e632758657926c55495ad7c0f7e42e20b9a3",
+          "736aee720d465079aa685b7a3a9bb5bb3b6258a0aaa00d2893fb4bff9db16f87"
+        ]
+      },
+      "sha256": "ca2300b2fcea75777c3f24a274ac6257fc1d8487e9cb021ad90196f393337181",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-2-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          -4.143333333333332,
+          1.41
+        ],
+        "frames": [
+          "a85a7e833563f65dc212ddb678cd4f5f7764052a992995700af0ffaef39dd1f1",
+          "9b6bd79a7385b1a9ea63447eea81a333a51add6a9c357e4c6effa8c339bca8fb",
+          "403d91c5309a0408a86cb5ce48dc9c710eb5b22115de3e4fdf26743a3821d217",
+          "f96a82b20c9024b467b138c96f2a2558f27330122a936d48451a2b0b341b86f8",
+          "90b069d23bf29b7ba416077d0d12d353c26ccfbf049c1f7085029768b8b0fff3",
+          "93bd9b1ec26caa197a0a254ca5ce54139d4b8f347341201a151aa8e4e57d92bc"
+        ]
+      },
+      "sha256": "eeb58b55bb6f5b553c8a02b93a0d340a48f49ac92d23979c794d1f1e522d8c7d",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-3-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          5.023333333333336,
+          1.41
+        ],
+        "frames": [
+          "5e49089c03bf7e3e8fb095af2371982933612b31f292e726362fd688bd0ec54d",
+          "68cc6ee008acaa73a413db1ff04333a935c9388e603981e4d59c459eab41f7eb",
+          "ceac403810c0883e8a080b6fe3575c33de23760c81aebf5ce449fbf776564c3f",
+          "e0531e6ce0f04e524943eef3105331fe703448ca0456ed91c09ceaa43b3c3a63",
+          "49777e77c60808366a0ca99114c2b78a5f0782559e8272608f78a007fe955b2b",
+          "66a967ffdce4b3bc062aee34a5fc1529fb348901a6fd3c2307cdec57810fac80"
+        ]
+      },
+      "sha256": "a41e293cbd722fdfb78143443ae3a7fb4ed30d44d300c128427a04fe62defa71",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-3-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          5.023333333333336,
+          1.41
+        ],
+        "frames": [
+          "f45b79845339970e98600c8ef07b752ea5e53a668a3d8f76bd7bd97ca5917bfb",
+          "f2f95a56ccee944156cce6bf9a426ff7780f0714446b8401d712487040b39093",
+          "17cdc413b5838fa2432b7f043392160e7f246dfca648cbea397026826d68ee65",
+          "fe170a34f8619e4778938e0b4ab8191dfc75d7ce0b0c3a37471e4682cd7f197a",
+          "c1ffedd890dfdf28200d7d2b4f68b0e043031bc6e9e64aeadd390cd8d7d2129e",
+          "935fb3cf9cabd98b31dd947c397cdbe249937977299546716c584aeac315f8be"
+        ]
+      },
+      "sha256": "2149b465dba1d350b33e1ed4e0c07a10b6069cc39236b7489f5843a97b9e6662",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-4-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          14.19,
+          1.41
+        ],
+        "frames": [
+          "c944a09643b74ff427415e55fc07ea93a0a00e766219c37fed37f3cce704b6b0",
+          "f3b4cf8a8264eb0af9b4739d4227eb52f476ff48618ae768f7c05d91426d60c8",
+          "722b05a529c2df84375ea3aa2d9b7890ef0cd3cf1f6da16b0df618e30bc2eeb6",
+          "df1341dca38263d3c1160268e170bc14948f226266512f939cd25ca9060abb6e",
+          "d2b68293e6ed3e6506ffe0f7859691358e320e31b3378306000c7a853fd51d8b",
+          "f4230043f09a01d878ce2e01097b495f5991dffd7691ab454502274f487d87bc"
+        ]
+      },
+      "sha256": "cd39eafedc57e52fd924be7032f101240e5d9c4cc73a491906b56496e115371c",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-4-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          14.19,
+          1.41
+        ],
+        "frames": [
+          "5d60cbf00608a64237ba326a481035c807f4a2298ac25964a4f0cc121a07c572",
+          "0794495290919c72bcddd05e8774a2bf0ddf7a08a93c5bf4f8e01e4b07e19729",
+          "8803e4ab5ebff1eb9070c67dc9a5d0f2bb367181e77e37f2e768678a62fe733c",
+          "a67b948ff85c48ff7c96921b5e83875abdf199d9884c55f8090596bf4439d20c",
+          "9f31d767c7d41995671d0df9c0a4a2eb1256a9e68e01681a83ef019a10e1bbea",
+          "cc56fdc746c09268b878881c26c4de2cd656b1415f5ee98768884c18d072ee15"
+        ]
+      },
+      "sha256": "526a7469f554dcda94c7120d4a5ea13d227b69d07d1bfceb3ce83e52feb74fcf",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-5-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          23.356666666666666,
+          1.41
+        ],
+        "frames": [
+          "e126acbadc44c066fc8e2c8854781179f11dbafebe66ce142c933858d44f9fb8",
+          "b3ceaaec84133ace63f5e2a29248d1ccb747c69adc6932bf9666c42e1be3fc16",
+          "7c6588ef1e6427a5053e69566483f3a212758058915712855e25677d4bd78d4b",
+          "f65af02a2c0981f9e7343838cc4b53819ef590ba299945efd91fe6b93fb96562",
+          "e1309b2293668bd9b181b24d08ef03d3c27e66633e460ae86ab8351799e75444",
+          "49744e22f8774c40c65dd9a1a6716c348aa62a0e6776e19deb1230c13a400a27"
+        ]
+      },
+      "sha256": "ff106e1cde9e76ff5a14bcef43ad6231a3e4bbe2f0cadcdcfad206527e8702bc",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "grid-5-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -6.32,
+          23.356666666666666,
+          1.41
+        ],
+        "frames": [
+          "8d9098718eec3c3c2bbff0d33e4446437a9cf9b2b332be39bbdb86ffca7aaba5",
+          "61ee598538b2e9d28cce375a6117d83b731b400185a681ad86d84c19f5b7d96f",
+          "ce464b6549d1ea7ec4eaed665bdbd05f5704030c781cb15996934d21a0c9ea00",
+          "c20de6ef8f51c31a29315c71a564f260923b9847aa05c57609a7d8d89ce060e7",
+          "6416ac16b5a387661a1c387469ed86147236a5c7d3912c83d25c1748ad9b06f5",
+          "05d3342f78935d185509d8a352f22fa655d9029a4724a0f65788b3c82035f846"
+        ]
+      },
+      "sha256": "d986872d672d572d1ca2ed0253f7740c209814ff2c2536121b3b51d80c108106",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-0-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          4.04,
+          14.0,
+          1.64
+        ],
+        "frames": [
+          "2914eedd0ce683ac807c22da4022eacedbd7b7af8baf9ca58d8f8d4f5d525bbd",
+          "6e2d5a5191f3ae009a831a11d1741b4cb065aa1cc4ab2de8870f95633c95b2ba",
+          "a234917eb9fbb42ffa17d4726c911aeb45d94ba2043eb95ea62be49e9341ec64",
+          "9d7198a673647fe52d122b058d5e0e8a82cd0e0d95beeb456b43c3c4d7d08fa7",
+          "6837b8f1d4dc3effb25834bff11c1268a29736b73351f2a47b72ba5a307cc261",
+          "dd1e2996b8a4e8e502ab4453a67189aeee2051e77c89f8d6b7b6e8f07bb18d68"
+        ]
+      },
+      "sha256": "7dd4608ea800ffe290b13e070ca570dcc0668f7253b0b0561d0e70637cb200f3",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-0-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          4.04,
+          14.0,
+          1.64
+        ],
+        "frames": [
+          "f317fc3443c9ab81f58c7a68af4afe4a1ec4c610b582939a82813c9d3e5369d6",
+          "b434e368a6806eeef26008dd44ae3606fa0c526dbd3bda31b88cd85cc9238f2a",
+          "52149f9c23cb8be5a52c5c2a9252113b22c7cf777637fa51e1d9647d1e985da5",
+          "25d161d26f270f0ca2b87d6708979bda06f1b045ac509972e187117023252cc5",
+          "ad4c1934eab3962cc0150db226b9d578ac02c565960ec495ce7667e20f98dbeb",
+          "01477d29618c2b0b7a749a51b55757cb0e210373f782fbf6da8fa7347dc7a7d5"
+        ]
+      },
+      "sha256": "41d048b6e6966071523eee2fbaa73e53aea7f9f55cd62fe33e19126017d23c36",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-1-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -15.47,
+          0.0,
+          1.66
+        ],
+        "frames": [
+          "6a8a509a8f822953cd1b7943c710af2ccacb2df08ae991bbce3ace3095f057fa",
+          "7422f15af8f8ba51fecec6d30bc3d64eaf2dc664e97eb3cb6f77cbb7d4c1bf51",
+          "d50c73f34e8557e0b1796d54940d541304a9aab6d17c56fbc3b7da9163b76ce8",
+          "3baf69c6d7745d331d457c2816e3b9ee8aa6900a40835505ba623aef137fd232",
+          "cbde2aa53a987045ad89a5e00b02fecfa3c3969a097622e26a5ec1577c146dd0",
+          "4a412e35604182d26ab51eae9719163c1da295a0ae1e7ea294be0b93de848634"
+        ]
+      },
+      "sha256": "4b7ad1c54e779f84c5bfb04c1293a3ac5a2534a98e479b7cf55c2b7439c2ae1f",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-1-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          -15.47,
+          0.0,
+          1.66
+        ],
+        "frames": [
+          "e14feddee846ffd906acab0667f35c0127bda0bdb75921e2171afbb48649e97d",
+          "a76388a13d3fa49f780e27c05b68a5d38cba78307a2b950c9889bc29a2d04919",
+          "17f601521b2e9b117866a8a40b663e7fdd5c7e4de3edd1f7a1e576d1c8c7a509",
+          "3b274c9ee0c823dc9ea7396abbcf384815c860303a5bc967d26fec7b3aa7fdee",
+          "f54e1020c9b517a09a9c24686730148980ec27def0feb929531b927dff1926fc",
+          "9278361399216c06f7d0910ad29205d1519ecacdeb1314136278ef37771d03a5"
+        ]
+      },
+      "sha256": "31bdabf2af4b5f8fcb95e4645e061174781d04329a303e96aef9e584cd8f194a",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-2-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          2.739,
+          16.287,
+          1.649
+        ],
+        "frames": [
+          "8ee2edbdf38e8ac3d0d843ab030a9b42c26f9dcfa8a7e688b7f8e30e22547726",
+          "3bf5d356399b31c4a5a8ea727e97725bb2344fec7832bccdb1d72e2c39e0718b",
+          "287d504c2aaf0c10dbee6a7fa3f6499fbfbdf244ad733668366361fd7938bcb0",
+          "29ee6dfce94b2579f99370f7c4cddef01d1b8c6d748583935bfe09d4db176965",
+          "81ae52a1b973933909d2e437507f510e48829d9e328d4b529829cb8d4a6c033c",
+          "7d942a6e47d637ff7061719cd05af20d1ec7f74eda76908769dd78e33983114b"
+        ]
+      },
+      "sha256": "a99bff1177a218c344d9a890e783a05a8db064077b3d9fe3ae91b680fe3506e7",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-2-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          2.739,
+          16.287,
+          1.649
+        ],
+        "frames": [
+          "f2db43547442a6da03d0334d6c980d47bf9c6969ebf38471c52af9b8e57259a1",
+          "4fdc49dfd8fdcfcc5c7c909aa7e2ffa50b4ee2e19382f60a4ee8f13078739df2",
+          "326a14c467d9de41e46b451b3e23950529af8f18004c823491794ff4570da71c",
+          "7e34a6e7c01bda4a3e6cbb0401e6d4b9d68168083f9f103ce5109b4dc9e0e911",
+          "2e3f650f9713e6e5dfb45344b9c7777b2507c0e59c5ac8f2ac6714d8390389ff",
+          "6101e942ac25c4c2578bceb21ac70605781019c82939e8b7c09c2e5bcd2ba3f0"
+        ]
+      },
+      "sha256": "7971d7d73fbff13884f27689f5fd4a990c662b739689c52b87cc23c31c851a09",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-3-afternoon": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          5.468,
+          16.346,
+          1.684
+        ],
+        "frames": [
+          "ebdc7af942ebbab7d583360218c5d5b528bdfc722f2e4c2bb90451f8e1f9311b",
+          "6438f21f9a05a453b716e5e16110dd28480a1f46f6e2942f324a3d68f1746a2c",
+          "ca4104309746e397389460330143ee5e8cd29ed01eb436a07ec4e42e40e9eb43",
+          "7a43344332614bf050f4a0e0acccb1cc05c65ceff6575c8367f0cbdfb7790ae5",
+          "19867cad41a8f18fdcf6fc13729474d6ca8dfcc2b0bef12be360935c848bd5a6",
+          "5ec4b82b7c44a6b7980e039508cfb06378de61d19399054ea22602d98c9cb56a"
+        ]
+      },
+      "sha256": "b0dc3215e848800f5d1c05ee99f618ae858b087a9260b27c76c9cf1f90c83c4b",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    },
+    "room-3-blue-hour": {
+      "source": {
+        "manifest": "5c9595cbc668ee1a4544933841d9e90148d08471bcc325f785b517065fcdd78d",
+        "position": [
+          5.468,
+          16.346,
+          1.684
+        ],
+        "frames": [
+          "b536d4c04ed48f9a4dec93ba1504694838586fd46a2672a64d911f8754ff7c8f",
+          "22d12b07184fdd5f6128f117842547417e13f5e5919f5c28b34fa83f2dafb280",
+          "43445ba7cbb0d364c92702fd6a7b1e416cb450bad4374de07493b39a2c914484",
+          "9f901ea196e62850b71f73c2df9a25b3e0471c5809264f5b215f2bac48dcd378",
+          "d725b6287a22fefad149be127cd6368f891bd891ea63f560163e7898dea4c0ce",
+          "d42c910c5a18bc836809ab608a427c938ffb8af45be7223de83e855f83b9ba71"
+        ]
+      },
+      "sha256": "7b37611773d71a7cfd3659df41926ac37a2cc6702ce1ea2412cd9557b48b759d",
+      "baker": "bef5af8a20eafe9df903f9966befe4a1f1b9f63ac8ea2d28cb7f4d25ff5e8fae"
+    }
+  }
+}

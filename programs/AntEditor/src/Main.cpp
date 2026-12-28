@@ -1,4 +1,5 @@
 #include "AntEditorListener.h"
+#include "AntEditorMaterialInstanceCommands.h"
 #include "AntEditorRunMode.h"
 #include "AntEditorSceneCommands.h"
 #include "AntEditorStageCommands.h"
@@ -81,6 +82,8 @@ static int RunEditor(int argc, char** argv)
         if (argc == 2 && std::string_view(argv[1]) == "--scene-command-schema")
             return Ant::Editor::PrintSceneCommandSchema();
         const std::string_view first = argc > 1 ? std::string_view(argv[1]) : std::string_view{};
+        if (first == "--material-instance")
+            return Ant::Editor::RunMaterialInstanceCommand(argc, argv);
         if (first == "--new-project" || first.starts_with("--new-project="))
         {
             const bool inlineValue = first.starts_with("--new-project=");

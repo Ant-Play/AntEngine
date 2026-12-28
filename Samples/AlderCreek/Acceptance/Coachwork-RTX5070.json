@@ -1,0 +1,2169 @@
+{
+  "date": "2026-12-15",
+  "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+  "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+  "previousStage": "1de41a788b3435565bd73aa48d8b4c707f151838896f871a0b677503a5005ac0",
+  "packages": {
+    "Stage": {
+      "manifest": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+      "assets": 968,
+      "files": 1130,
+      "mode": "use-asset-tags",
+      "bytes": 4619519476,
+      "shader": "6366e63fa8795cee3c9be6b37153f810a122d0d75e2740ebb6b2f85820798e60"
+    },
+    "PortableStage": {
+      "manifest": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013",
+      "assets": 968,
+      "files": 1322,
+      "mode": "use-asset-tags",
+      "bytes": 4700033821,
+      "shader": "6366e63fa8795cee3c9be6b37153f810a122d0d75e2740ebb6b2f85820798e60"
+    },
+    "ReferenceStage": {
+      "manifest": "03d6822ce1fcdd599b4654c21d1f5f94401ec2457f2d0e13a2022823082089e1",
+      "assets": 968,
+      "files": 990,
+      "mode": "full-resident",
+      "bytes": 4312351301,
+      "shader": "6366e63fa8795cee3c9be6b37153f810a122d0d75e2740ebb6b2f85820798e60"
+    }
+  },
+  "tests": {
+    "Debug": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "e4701650fdba905e6969fb330e0cb4d0022ba9825e9a07ea12719a2c05c0637f",
+      "buildLog": "82a8530fd04748ae109d46047209f52e5ac0ad035eb7fd5e849b4bbefae84c24"
+    },
+    "Optimized": {
+      "passed": 26,
+      "failed": 0,
+      "testLog": "56a85876e659ed9bddb19afdb445cc7bf41c271a4887100032aa902792b53864",
+      "buildLog": "721812673435341e802921515dfef85bb6c1fd84664fcb31f8e9fe37ea9097c0"
+    }
+  },
+  "density": {
+    "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+    "sourceLibraryTriangles": 14177117,
+    "usedUniqueTriangles": 14172537,
+    "placedTriangles": 295026441,
+    "placedVirtualTriangles": 292629230,
+    "uniqueMeshes": 349,
+    "placements": 590,
+    "virtualTextures": 45,
+    "placedByScene": {
+      "asset://Game/Scenes/CinemaQuarter.antscene": 230020,
+      "asset://Game/Scenes/Startup.antscene": 293936475,
+      "asset://Game/Scenes/DinerInterior.antscene": 472824,
+      "asset://Game/Scenes/CedarHeights.antscene": 387122
+    },
+    "newVirtualAssets": {
+      "alder.pavement.macadam": {
+        "instances": 50,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.broomfinish": {
+        "instances": 64,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.chipseal": {
+        "instances": 42,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.roadmend": {
+        "instances": 4,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "alder.pavement.terrazzo": {
+        "instances": 39,
+        "full": 786432,
+        "resident": 229376,
+        "clusters": 8192,
+        "groups": 2730,
+        "pages": 16384,
+        "payloadBytes": 48365568
+      },
+      "alder.pavement.sierrafired": {
+        "instances": 36,
+        "full": 1572864,
+        "resident": 458752,
+        "clusters": 16384,
+        "groups": 5461,
+        "pages": 32768,
+        "payloadBytes": 96731136
+      },
+      "street.auto.butter": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277846,
+        "clusters": 4436,
+        "groups": 238,
+        "pages": 11931,
+        "payloadBytes": 56553768
+      },
+      "street.auto.delivery": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 255862,
+        "clusters": 4076,
+        "groups": 208,
+        "pages": 10860,
+        "payloadBytes": 51619152
+      },
+      "street.auto.harbor": {
+        "instances": 1,
+        "full": 390372,
+        "resident": 256132,
+        "clusters": 4076,
+        "groups": 206,
+        "pages": 10902,
+        "payloadBytes": 51908712
+      },
+      "street.auto.merlot": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277232,
+        "clusters": 4436,
+        "groups": 240,
+        "pages": 11973,
+        "payloadBytes": 56576304
+      },
+      "street.auto.pear": {
+        "instances": 1,
+        "full": 425120,
+        "resident": 277780,
+        "clusters": 4436,
+        "groups": 237,
+        "pages": 11932,
+        "payloadBytes": 56276208
+      }
+    }
+  },
+  "assetVerification": {
+    "MainStreet": {
+      "idsAndFilesVerified": 261,
+      "glb": "79624aa1141db85cbae6a6b71aedec5ee0c739931a36870ab98c2ef6b8473f53"
+    },
+    "SierraFired": {
+      "idsAndFilesVerified": 5,
+      "glb": "06a807e2222e0fd02f03a482e638aa062ff385794125104866c1a0f7bb70e399"
+    },
+    "Macadam": {
+      "idsAndFilesVerified": 5,
+      "glb": "644bd0d78745ac335b20c20e313428aa40c376c395435011e93daf915da08382"
+    },
+    "ChipSeal": {
+      "idsAndFilesVerified": 5,
+      "glb": "b08adb3ad58fa7bab48177d5daa53e3f4cf46eb884e8c735d53a927a2dbbd0e5"
+    },
+    "RoadMend": {
+      "idsAndFilesVerified": 5,
+      "glb": "7c2927459089dc03cd894be58c9a79729944d5e6d25324c8d2096fca18ec2867"
+    },
+    "BroomFinish": {
+      "idsAndFilesVerified": 5,
+      "glb": "ff74a31fac841fe5637281c37317cdb427bec979616df6f7c4c8412466fdf634"
+    },
+    "Terrazzo": {
+      "idsAndFilesVerified": 5,
+      "glb": "e75dd9bee0685da203d227cc8ae82199fa2a6b54c9752f00b70927f6e9e0eac6"
+    }
+  },
+  "street": {
+    "manifestSHA256": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+    "layout": {
+      "surveySHA256": "57badd6bba7f992f207e3fcfa4c108ffc53e8c39c81cb3bd855fd500ec5658b9",
+      "colliders": 214,
+      "lamps": 15
+    },
+    "contacts": {
+      "parked-car": {
+        "feet": [
+          -5.250987858037984,
+          0.44,
+          -0.12514807184467988
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "fruit-stand": {
+        "feet": [
+          -0.884,
+          3.4174901254905885,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      },
+      "bakery": {
+        "feet": [
+          -0.251,
+          1.44,
+          0.02200000000000002
+        ],
+        "blocker": "Market Row and valley approaches (e4fb9d89-b8c7-5820-b98c-bd308402a395)",
+        "grounded": true
+      }
+    },
+    "wheelClearanceMm": {
+      "pear": [
+        -1.919,
+        -1.5986,
+        -1.5421,
+        -1.2772
+      ],
+      "delivery": [
+        -1.5171,
+        -1.8814,
+        -1.6092,
+        -1.4731
+      ],
+      "butter": [
+        -1.7475,
+        -1.7165,
+        -1.5477,
+        -1.5404
+      ],
+      "harbor": [
+        -1.7176,
+        -1.5374,
+        -1.6668,
+        -1.4963
+      ],
+      "merlot": [
+        -1.7838,
+        -1.5025,
+        -1.5493,
+        -1.5527
+      ]
+    }
+  },
+  "nullRoutes": {
+    "waypoints": 59,
+    "restored": [
+      44.98097550577781,
+      39.99983389906412,
+      5.441
+    ],
+    "probes": [
+      "field",
+      "south",
+      "north",
+      "min-x",
+      "max-x",
+      "min-y",
+      "max-y"
+    ]
+  },
+  "coldStarts": {
+    "refined": {
+      "stage": "9d7ff099f39605bc23aafc074063fd842287c14d981928c37713fd956eb679fd",
+      "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": 414,
+      "cleanTailSamples": 227,
+      "final": {
+        "frame": 1200,
+        "feedback": 1197,
+        "vgFallback": 0,
+        "vtMissing": 0,
+        "vgPages": 10971,
+        "vtPages": 9075,
+        "virtualTriangles": 4832522,
+        "ordinaryTriangles": 767000,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 2732036096
+      },
+      "peakLocalBytes": 2738524160,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "668c0f1294b830eab91a720521ace029b052a6d0ed3fabc08bd47322744ac457"
+        },
+        {
+          "frame": 60,
+          "sha256": "20c488f0dded3224a1e68c0f1f78572bf995b7595540aea4f814defbe3b6dff8"
+        },
+        {
+          "frame": 120,
+          "sha256": "db92007e6ae87ee228fe52294d3d111396042f3a8d300c023695cf553458b749"
+        },
+        {
+          "frame": 240,
+          "sha256": "bf9cb3c1efa3f5fe47d559b0109c14614e03e0de4160959fd27e17342c93f42f"
+        },
+        {
+          "frame": 480,
+          "sha256": "0a8cf86eaca7313bcb32333eec78ef059a31abb7cc2ac2c63bc33b1b486a4503"
+        },
+        {
+          "frame": 720,
+          "sha256": "ee19bd60d1b559ef7157a03a90c41a040587a78a0f78ed2edc6f8312e0d08b4f"
+        },
+        {
+          "frame": 960,
+          "sha256": "9484011f5cf385b41f57c3d927680880c9d2eb0cbde05f3e208a079796ad106b"
+        },
+        {
+          "frame": 1200,
+          "sha256": "e3bcd12a9cc0a9073f74863ada8521b4befb031085420e0c14f6ed72baf7cbf0"
+        }
+      ]
+    },
+    "limited": {
+      "stage": "14b8dbd97969366449c6f46c35548ecd2d23b87f859ecc20c5d209a823333e41",
+      "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+      "resolution": "2560x1440",
+      "routeSHA256": "d33a09a1fa9a517d4eb91fd44cdeb6289483e59413797e1c36ac9d4888cd49b7",
+      "samples": 639,
+      "firstSettledSample": null,
+      "cleanTailSamples": 0,
+      "final": {
+        "frame": 1200,
+        "feedback": 1197,
+        "vgFallback": 5914,
+        "vtMissing": 1440,
+        "vgPages": 8427,
+        "vtPages": 7633,
+        "virtualTriangles": 4430370,
+        "ordinaryTriangles": 767000,
+        "vsmRendered": 12,
+        "vsmReused": 231,
+        "localMemory": 2290847744
+      },
+      "peakLocalBytes": 2298974208,
+      "frames": [
+        {
+          "frame": 1,
+          "sha256": "668c0f1294b830eab91a720521ace029b052a6d0ed3fabc08bd47322744ac457"
+        },
+        {
+          "frame": 60,
+          "sha256": "587092327399434c00ab9640be51ca08c015f7e3cac47f20164ba14251f295fa"
+        },
+        {
+          "frame": 120,
+          "sha256": "80a7985ebefd029aef7ef00c79283f8f7df3e975259b59c1207d4d9edec98a63"
+        },
+        {
+          "frame": 240,
+          "sha256": "88a860df487dfa16c8e24b0cd9b4bdbc5d4fed2325f5b629acbed6ae2bc34a1a"
+        },
+        {
+          "frame": 480,
+          "sha256": "69e87667b3e461aa8def10c036cb9d61eb10345aefc5b303d77f969193a8664e"
+        },
+        {
+          "frame": 720,
+          "sha256": "e712c4eb120f274ce16845fa3edc4da549463953ec33c4adcf45505ae976e40f"
+        },
+        {
+          "frame": 960,
+          "sha256": "43def199ca8e754c7e6a0ec3675ef91cd32571a74f9d16ff409db569530bd289"
+        },
+        {
+          "frame": 1200,
+          "sha256": "69a9769eb359bf889a30405bc081a69143d750ef8a55e933d17e092304f5ddc4"
+        }
+      ]
+    }
+  },
+  "stills": {
+    "newer": {
+      "route": "9e57c2a7774e9ae1e5867ba890838b4dd70c452fb7cb32827578caabb6284d1d",
+      "size": "2560x1440",
+      "lighting": "afternoon",
+      "frames": {
+        "profile": [
+          "e944326baa58ff7d92354205ff0cfabb88e32744feb1757d658ce90f728bd2f0",
+          "d86142aa06acca173b6045608d0e8db2b90e0f7a3125226953e5f55a30cb4567"
+        ],
+        "parked": [
+          "518bf76d4049583b996bb318cbcf765a9097947a4e84e590bfa2d3f8cc781bcf",
+          "13d624a1512fc24454051283040244905bf1826a757b5eb1c0fb3887a62ed7cf"
+        ],
+        "inside": [
+          "b1b967dc263fc86b32ba6da88c09f56ab00e164f7a89369695324279395a5e39",
+          "d394677e6301d0b53f2f7e7afda627658b806a0a3d94cf827bf3a4aaee7b07c3"
+        ],
+        "courtyard": [
+          "c57e678867e6bf7ebc122455dac16f4dd7f493a53974102e704ab3e432ca88d0",
+          "ff463191285900440cc566e94d34d4f7ecff91a89e977306f6765d5aa00b2920"
+        ]
+      }
+    },
+    "day": {
+      "route": "273a466e210774ecaeb2d133b5f977ce00fe2d161b49e8f5fcb1a44b46536248",
+      "size": "1920x1080",
+      "lighting": "afternoon",
+      "frames": {
+        "pear": [
+          "a5591e85881b74eeec5ed05df73806d9753f45625591f118ddf56707065a6d5b",
+          "6ebb0e892fae2f48155f49f74fd0b5c946fd4476c4783107c167e5d43dbedb68"
+        ],
+        "nose": [
+          "c66a9a38447b8a1c3ab74223f831e5063b16b9fedfb4cfe47e2826eae0d03f4d",
+          "b3adaa209a825232b7af95aad48aeb1e23d983a1cc2daf57d0821e5323bc212f"
+        ],
+        "rear": [
+          "779e21cdc7dbfb27ae463a804e60cb246aa148a70024647c70bc439fb36d38b5",
+          "76286a0090b894f3c587d179b060cd44d55ba99e5b057f4cb59c0dba5315feda"
+        ],
+        "cabin": [
+          "cfc37bab0040a6943946fbab314afa0f2cda3a0a67782ee36ad6b47b50399e01",
+          "d546892bca0c0e400c7c59c06a5747fa42d620bdd65cc3ddc9aacc2030f6b503"
+        ],
+        "wheel": [
+          "6ab18c847834271da00f8877ebb41f8d27586f9c15a7b13ac595f46f6daa5fe5",
+          "653cc7a5043e7c5512f6cb2cc59365dc430f999cf4eda6a38675cfdc06611dab"
+        ],
+        "delivery": [
+          "e8dfb9456114bd361b3d89c1595a5e735f0e8f3ca335d9dbd1ddfb9f42b2815a",
+          "5c7d2732cda1b1bc9349e796a29232424f699f0698ecf248a6b3938fdf0ec134"
+        ],
+        "plate": [
+          "56a46db0f0f5f180de0e15a026c88a72ddd5e1708ae88245c1b3bf8f03cfb37a",
+          "17d8ccc28b1733fde89e825c2ebb5b68e64ed8e7db455c7fdea937c4d17eceee"
+        ],
+        "walk": [
+          "cd6e0cbbb66399566f9bbe6a2ac3080ff0cba521ebf3057ad0707d368d2b296b",
+          "d5d1222e0eaeffe5949a7541d929ed82fc2818530933edf14f8ffe89502418fb"
+        ],
+        "block": [
+          "5a210dc14ad776de5a8fbb10883c65dca7a1e359cad3b1cfd3b94883f56b3493",
+          "fcf8cc0b2a08e5c031fa3f5be8c20141208af7fe7d7a7253a90ebd0822867e6b"
+        ],
+        "ramp": [
+          "7067dde792ab76e3a1e5e2e71e06ced59d72b46d224187f2b7bf193f73afe337",
+          "d1f844fe9944e13a7a22ba8ab2a4b5adc567823d3638f6957c1477801e1e8799"
+        ],
+        "arrival": [
+          "17cec6168e03e196510c4d54d73f14fa4b42089ad954cc608ba873d3af17c91d",
+          "5e29eb84615746a9f1b9facae14be220ffd69b6027b3a0d27f94d6f5ad41e93d"
+        ],
+        "main": [
+          "b7243065e72b5047ab3d3bc5c6928004960d1646a4bea30d628c90681fa6d892",
+          "56d41e37475adbf351320ec285b8e96e4fa31b4ccf4904823cf709e82354490c"
+        ],
+        "east": [
+          "29b1a5794fe0f06f005b25830a053e9a0f7c503a2f6f80c61b3d3b255490333c",
+          "16e0000b0dbb7d258568fc86ce5ecf4467a68ae378223cfe1ca0b69606cc6368"
+        ],
+        "diner": [
+          "4a5b5d3a643905d627b75bfaca979d26c4beb7dc70946b71c67671e8f7c1848f",
+          "a7ea3589365a85b98c382b8e2d653f8996514577ee258aadedb2891b97ed41d1"
+        ],
+        "redbird": [
+          "9fa3d68d09da0a0cd056827877813bcf268f0fa529c219c0153d7b85f39eee26",
+          "702012d1968d019a3d0e16effbd859294b5329dd7b7f76aece6ae7dad1fe850b"
+        ],
+        "counter": [
+          "ec3209f283650e0b43e04f5256cc4f1a156cb7c7732e62e007a26445d3b205d0",
+          "4f74181d1a4f92e3107244e5b0ca25dc86153b9367109b0b702be2ada5aa690e"
+        ],
+        "coffee": [
+          "c31e8edd989b7a18c55450c2588d0c3978ed57e6cb8bdf588d72d870cdda5d08",
+          "46e2a9b98f8cfc67a39204e28ce80a1eae239fe090d084bc794a29199928cc04"
+        ],
+        "lobby": [
+          "85035dedfa51bbd74ebcbeac3c5697629457432b8cf52e157beff11a27462ba0",
+          "fc0a109266caeb5520f558508a3cf1add5716266d6125e68f978590796899094"
+        ],
+        "cinema": [
+          "030151fe7d7b601c428fc35f5074a7c3f54b49c071126c7103e1306bd4ec87de",
+          "5ffe6a1198243cce7f09964ec6ada258086b8df16b46383b2a30a25952f1734b"
+        ],
+        "print": [
+          "69ee8df0efa7c952763e0f5f4322fcd0fba72841ba376bdc92d0a22873f64be5",
+          "2700c999226441e072c4b1bb09e519025e4f5a958105bdbf7d78f1ab4988144f"
+        ],
+        "square": [
+          "797167a524b4969f4cf1bc13d4bf2a527b315da2df4e8f0c5645dcf7abeb04bf",
+          "7e2d1f485b3a02426331a969dba2ba1360b6ed62409f74fb66df1b1eb753e723"
+        ],
+        "dusk": [
+          "61ec7cfee487198ea1728e3cff4e3846a54f3f5a7e66d73ed3da3adba5d50edd",
+          "40d8a33fecedc53b1b6b36215408d699ef4b6d45ca7418f302fc88551b0560bf"
+        ],
+        "hill": [
+          "91ad92fe90f9e302dfb6b706a597ff5295de35f67b422e42a726cb63029d1687",
+          "3b028affe9deb6ff3e4d6cf9efd311701e6828c77aae3f13291a1c59d23f1294"
+        ],
+        "alley": [
+          "32d41a3a3fb9f1300f4a6dfbb3d25452d220f52ea721bd3416a6967a643ec834",
+          "4c83f8aa808029a1444cc68cb74679d83474bcc4743885fb0a9aad0ed4f59f9d"
+        ],
+        "overlook": [
+          "c5609fe6c4bca89f93b537449c258a6f90379291c153dccc4f8284afa16db042",
+          "b4be5ff6ad6654727152911bdf5b72838f1ea7c0e71fda53211ad604233be201"
+        ]
+      }
+    }
+  },
+  "comparison": "f96c98b1482747593da1634c366d8d9761cd7e03b2ab9416fb712ec787675d3f",
+  "captures": {
+    "newer": {
+      "profile": {
+        "frame": 240,
+        "feedbackFrame": 237,
+        "vgInputs": 455756,
+        "vgSelectedTriangles": 3789224,
+        "groupTriangles": 1220506,
+        "vgFallbackClusters": 15349,
+        "vtMissing": 1946,
+        "vtResident": 7225,
+        "vgResident": 4199,
+        "nonVirtualTriangles": 767000,
+        "surfaceDraws": 478,
+        "frameMemoryBytes": 2709102592,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 206
+      },
+      "parked": {
+        "frame": 480,
+        "feedbackFrame": 477,
+        "vgInputs": 1586195,
+        "vgSelectedTriangles": 2079208,
+        "groupTriangles": 688736,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 8311,
+        "vgResident": 8945,
+        "nonVirtualTriangles": 1260489,
+        "surfaceDraws": 806,
+        "frameMemoryBytes": 2734288896,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 239
+      },
+      "inside": {
+        "frame": 720,
+        "feedbackFrame": 717,
+        "vgInputs": 275532,
+        "vgSelectedTriangles": 3135758,
+        "groupTriangles": 604786,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 8965,
+        "vgResident": 12919,
+        "nonVirtualTriangles": 883104,
+        "surfaceDraws": 464,
+        "frameMemoryBytes": 2732494848,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 8,
+        "vsmReused": 248
+      },
+      "courtyard": {
+        "frame": 960,
+        "feedbackFrame": 958,
+        "vgInputs": 164069,
+        "vgSelectedTriangles": 5101724,
+        "groupTriangles": 725144,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 4157,
+        "vgResident": 13796,
+        "nonVirtualTriangles": 388501,
+        "surfaceDraws": 255,
+        "frameMemoryBytes": 2725003264,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 6,
+        "vsmReused": 250
+      }
+    },
+    "day": {
+      "pear": {
+        "frame": 120,
+        "feedbackFrame": 118,
+        "vgInputs": 431180,
+        "vgSelectedTriangles": 1313888,
+        "groupTriangles": 553322,
+        "vgFallbackClusters": 2201,
+        "vtMissing": 1823,
+        "vtResident": 3754,
+        "vgResident": 1910,
+        "nonVirtualTriangles": 763316,
+        "surfaceDraws": 463,
+        "frameMemoryBytes": 2561404928,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 209
+      },
+      "nose": {
+        "frame": 240,
+        "feedbackFrame": 238,
+        "vgInputs": 1426535,
+        "vgSelectedTriangles": 1406976,
+        "groupTriangles": 543358,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 5127,
+        "vgResident": 5706,
+        "nonVirtualTriangles": 1256811,
+        "surfaceDraws": 749,
+        "frameMemoryBytes": 2564423680,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 243
+      },
+      "rear": {
+        "frame": 360,
+        "feedbackFrame": 358,
+        "vgInputs": 857384,
+        "vgSelectedTriangles": 1345420,
+        "groupTriangles": 387286,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 6131,
+        "vgResident": 9056,
+        "nonVirtualTriangles": 619586,
+        "surfaceDraws": 510,
+        "frameMemoryBytes": 2564554752,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 232
+      },
+      "cabin": {
+        "frame": 480,
+        "feedbackFrame": 477,
+        "vgInputs": 201755,
+        "vgSelectedTriangles": 1108348,
+        "groupTriangles": 330624,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 7253,
+        "vgResident": 10781,
+        "nonVirtualTriangles": 532494,
+        "surfaceDraws": 374,
+        "frameMemoryBytes": 2581786624,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "wheel": {
+        "frame": 600,
+        "feedbackFrame": 598,
+        "vgInputs": 226331,
+        "vgSelectedTriangles": 1445736,
+        "groupTriangles": 311416,
+        "vgFallbackClusters": 816,
+        "vtMissing": 0,
+        "vtResident": 8674,
+        "vgResident": 14848,
+        "nonVirtualTriangles": 524330,
+        "surfaceDraws": 363,
+        "frameMemoryBytes": 2582159360,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "delivery": {
+        "frame": 720,
+        "feedbackFrame": 717,
+        "vgInputs": 1329874,
+        "vgSelectedTriangles": 2160346,
+        "groupTriangles": 586720,
+        "vgFallbackClusters": 4033,
+        "vtMissing": 0,
+        "vtResident": 8199,
+        "vgResident": 17162,
+        "nonVirtualTriangles": 576853,
+        "surfaceDraws": 537,
+        "frameMemoryBytes": 2582261760,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "plate": {
+        "frame": 840,
+        "feedbackFrame": 838,
+        "vgInputs": 1799248,
+        "vgSelectedTriangles": 1985796,
+        "groupTriangles": 670882,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 8339,
+        "vgResident": 21046,
+        "nonVirtualTriangles": 1242068,
+        "surfaceDraws": 863,
+        "frameMemoryBytes": 2586034176,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "walk": {
+        "frame": 960,
+        "feedbackFrame": 958,
+        "vgInputs": 471581,
+        "vgSelectedTriangles": 498802,
+        "groupTriangles": 264712,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 8222,
+        "vgResident": 18074,
+        "nonVirtualTriangles": 711884,
+        "surfaceDraws": 431,
+        "frameMemoryBytes": 2581671936,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 176
+      },
+      "block": {
+        "frame": 1080,
+        "feedbackFrame": 1078,
+        "vgInputs": 2030748,
+        "vgSelectedTriangles": 2206688,
+        "groupTriangles": 619504,
+        "vgFallbackClusters": 3057,
+        "vtMissing": 0,
+        "vtResident": 8881,
+        "vgResident": 23015,
+        "nonVirtualTriangles": 1394717,
+        "surfaceDraws": 946,
+        "frameMemoryBytes": 2589487104,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "ramp": {
+        "frame": 1200,
+        "feedbackFrame": 1198,
+        "vgInputs": 557728,
+        "vgSelectedTriangles": 799588,
+        "groupTriangles": 421722,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 9730,
+        "vgResident": 24489,
+        "nonVirtualTriangles": 1049924,
+        "surfaceDraws": 489,
+        "frameMemoryBytes": 2589151232,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 9,
+        "vsmReused": 247
+      },
+      "arrival": {
+        "frame": 1320,
+        "feedbackFrame": 1318,
+        "vgInputs": 1783442,
+        "vgSelectedTriangles": 1409804,
+        "groupTriangles": 656620,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 10117,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 1253831,
+        "surfaceDraws": 849,
+        "frameMemoryBytes": 2589323264,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "main": {
+        "frame": 1440,
+        "feedbackFrame": 1438,
+        "vgInputs": 1200104,
+        "vgSelectedTriangles": 1399322,
+        "groupTriangles": 392776,
+        "vgFallbackClusters": 839,
+        "vtMissing": 0,
+        "vtResident": 10477,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 680359,
+        "surfaceDraws": 663,
+        "frameMemoryBytes": 2589458432,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "east": {
+        "frame": 1560,
+        "feedbackFrame": 1558,
+        "vgInputs": 1368346,
+        "vgSelectedTriangles": 1136770,
+        "groupTriangles": 493992,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 10408,
+        "vgResident": 22698,
+        "nonVirtualTriangles": 748607,
+        "surfaceDraws": 578,
+        "frameMemoryBytes": 2587320320,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "diner": {
+        "frame": 1680,
+        "feedbackFrame": 1677,
+        "vgInputs": 688965,
+        "vgSelectedTriangles": 1521814,
+        "groupTriangles": 635026,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 9898,
+        "vgResident": 23602,
+        "nonVirtualTriangles": 1035495,
+        "surfaceDraws": 514,
+        "frameMemoryBytes": 2613657600,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 220
+      },
+      "redbird": {
+        "frame": 1800,
+        "feedbackFrame": 1797,
+        "vgInputs": 557679,
+        "vgSelectedTriangles": 2352366,
+        "groupTriangles": 796082,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 6618,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 965932,
+        "surfaceDraws": 471,
+        "frameMemoryBytes": 2613829632,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 161
+      },
+      "counter": {
+        "frame": 1920,
+        "feedbackFrame": 1918,
+        "vgInputs": 98880,
+        "vgSelectedTriangles": 1968734,
+        "groupTriangles": 348544,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 2407,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 706130,
+        "surfaceDraws": 293,
+        "frameMemoryBytes": 2615529472,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "coffee": {
+        "frame": 2040,
+        "feedbackFrame": 2037,
+        "vgInputs": 163887,
+        "vgSelectedTriangles": 2042256,
+        "groupTriangles": 402976,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 2761,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 495643,
+        "surfaceDraws": 258,
+        "frameMemoryBytes": 2613497856,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 3,
+        "vsmReused": 253
+      },
+      "lobby": {
+        "frame": 2160,
+        "feedbackFrame": 2158,
+        "vgInputs": 179,
+        "vgSelectedTriangles": 2496,
+        "groupTriangles": 0,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 342,
+        "vgResident": 19530,
+        "nonVirtualTriangles": 376466,
+        "surfaceDraws": 171,
+        "frameMemoryBytes": 2611630080,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 9,
+        "vsmReused": 247
+      },
+      "cinema": {
+        "frame": 2280,
+        "feedbackFrame": 2278,
+        "vgInputs": 457510,
+        "vgSelectedTriangles": 1265046,
+        "groupTriangles": 152320,
+        "vgFallbackClusters": 2195,
+        "vtMissing": 0,
+        "vtResident": 1960,
+        "vgResident": 22985,
+        "nonVirtualTriangles": 554189,
+        "surfaceDraws": 405,
+        "frameMemoryBytes": 2612785152,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "print": {
+        "frame": 2400,
+        "feedbackFrame": 2398,
+        "vgInputs": 701184,
+        "vgSelectedTriangles": 655098,
+        "groupTriangles": 237216,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 1485,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 522572,
+        "surfaceDraws": 397,
+        "frameMemoryBytes": 2615861248,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "square": {
+        "frame": 2520,
+        "feedbackFrame": 2518,
+        "vgInputs": 1344615,
+        "vgSelectedTriangles": 1194598,
+        "groupTriangles": 416354,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 1881,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 1270027,
+        "surfaceDraws": 733,
+        "frameMemoryBytes": 2615984128,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "dusk": {
+        "frame": 2640,
+        "feedbackFrame": 2638,
+        "vgInputs": 1391950,
+        "vgSelectedTriangles": 2291316,
+        "groupTriangles": 510730,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 3057,
+        "vgResident": 23134,
+        "nonVirtualTriangles": 585949,
+        "surfaceDraws": 563,
+        "frameMemoryBytes": 2616991744,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "hill": {
+        "frame": 2760,
+        "feedbackFrame": 2758,
+        "vgInputs": 186,
+        "vgSelectedTriangles": 864,
+        "groupTriangles": 0,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 0,
+        "vgResident": 23418,
+        "nonVirtualTriangles": 306627,
+        "surfaceDraws": 186,
+        "frameMemoryBytes": 2949287936,
+        "virtualProxyTriangles": 2293424,
+        "virtualReferenceTriangles": 292629230,
+        "vsmRedrawn": 0,
+        "vsmReused": 256
+      },
+      "alley": {
+        "frame": 2880,
+        "feedbackFrame": 2878,
+        "vgInputs": 2068712,
+        "vgSelectedTriangles": 2463344,
+        "groupTriangles": 609448,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 1560,
+        "vgResident": 24576,
+        "nonVirtualTriangles": 1594459,
+        "surfaceDraws": 1100,
+        "frameMemoryBytes": 2951774208,
+        "virtualProxyTriangles": 2293424,
+        "virtualReferenceTriangles": 292629230,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "overlook": {
+        "frame": 3000,
+        "feedbackFrame": 2998,
+        "vgInputs": 3047475,
+        "vgSelectedTriangles": 2801144,
+        "groupTriangles": 1068892,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 1560,
+        "vgResident": 24544,
+        "nonVirtualTriangles": 1564671,
+        "surfaceDraws": 1460,
+        "frameMemoryBytes": 2554150912,
+        "virtualProxyTriangles": 2253040,
+        "virtualReferenceTriangles": 292581734,
+        "vsmRedrawn": 0,
+        "vsmReused": 256
+      }
+    },
+    "night": {
+      "pear": {
+        "frame": 144,
+        "feedbackFrame": 142,
+        "vgInputs": 431180,
+        "vgSelectedTriangles": 1335946,
+        "groupTriangles": 553322,
+        "vgFallbackClusters": 1625,
+        "vtMissing": 1247,
+        "vtResident": 4330,
+        "vgResident": 2486,
+        "nonVirtualTriangles": 763316,
+        "surfaceDraws": 463,
+        "frameMemoryBytes": 2563702784,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "nose": {
+        "frame": 288,
+        "feedbackFrame": 285,
+        "vgInputs": 1426535,
+        "vgSelectedTriangles": 1406976,
+        "groupTriangles": 543358,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 5466,
+        "vgResident": 6638,
+        "nonVirtualTriangles": 1256811,
+        "surfaceDraws": 749,
+        "frameMemoryBytes": 2566995968,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 226
+      },
+      "rear": {
+        "frame": 432,
+        "feedbackFrame": 430,
+        "vgInputs": 857384,
+        "vgSelectedTriangles": 1345420,
+        "groupTriangles": 387286,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 6423,
+        "vgResident": 11296,
+        "nonVirtualTriangles": 619586,
+        "surfaceDraws": 510,
+        "frameMemoryBytes": 2587824128,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "arrival": {
+        "frame": 576,
+        "feedbackFrame": 574,
+        "vgInputs": 1783442,
+        "vgSelectedTriangles": 1409804,
+        "groupTriangles": 656620,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 7119,
+        "vgResident": 16542,
+        "nonVirtualTriangles": 1253831,
+        "surfaceDraws": 849,
+        "frameMemoryBytes": 2589323264,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 9,
+        "vsmReused": 247
+      },
+      "square": {
+        "frame": 720,
+        "feedbackFrame": 718,
+        "vgInputs": 1344615,
+        "vgSelectedTriangles": 1194598,
+        "groupTriangles": 416354,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 7119,
+        "vgResident": 16774,
+        "nonVirtualTriangles": 1270027,
+        "surfaceDraws": 733,
+        "frameMemoryBytes": 2589184000,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 232
+      }
+    },
+    "relief": {
+      "overview": {
+        "frame": 200,
+        "feedbackFrame": 198,
+        "vgInputs": 542129,
+        "vgSelectedTriangles": 671568,
+        "groupTriangles": 215376,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 2769,
+        "vgResident": 5450,
+        "nonVirtualTriangles": 527334,
+        "surfaceDraws": 440,
+        "frameMemoryBytes": 2550611968,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "contact": {
+        "frame": 400,
+        "feedbackFrame": 398,
+        "vgInputs": 201059,
+        "vgSelectedTriangles": 1292076,
+        "groupTriangles": 227528,
+        "vgFallbackClusters": 0,
+        "vtMissing": 0,
+        "vtResident": 4695,
+        "vgResident": 11337,
+        "nonVirtualTriangles": 204014,
+        "surfaceDraws": 101,
+        "frameMemoryBytes": 2548043776,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 76
+      },
+      "print-wall": {
+        "frame": 600,
+        "feedbackFrame": 598,
+        "vgInputs": 237932,
+        "vgSelectedTriangles": 1176018,
+        "groupTriangles": 153552,
+        "vgFallbackClusters": 3831,
+        "vtMissing": 0,
+        "vtResident": 9033,
+        "vgResident": 16582,
+        "nonVirtualTriangles": 318187,
+        "surfaceDraws": 218,
+        "frameMemoryBytes": 2554224640,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 244
+      },
+      "return": {
+        "frame": 1200,
+        "feedbackFrame": 1198,
+        "vgInputs": 201059,
+        "vgSelectedTriangles": 1220744,
+        "groupTriangles": 227528,
+        "vgFallbackClusters": 1049,
+        "vtMissing": 0,
+        "vtResident": 5148,
+        "vgResident": 10955,
+        "nonVirtualTriangles": 204014,
+        "surfaceDraws": 101,
+        "frameMemoryBytes": 2552500224,
+        "virtualProxyTriangles": 2275708,
+        "virtualReferenceTriangles": 292611498,
+        "vsmRedrawn": 12,
+        "vsmReused": 76
+      }
+    }
+  },
+  "adapter": "NVIDIA GeForce RTX 5070",
+  "temporal": {
+    "bank/lit": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.00196078431372549,
+          "ceramicEdge": 0.004395604395604396,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.00196078431372549,
+          "ceramicEdge": 0.002197802197802198,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "bank/shadow": {
+      "frames": 46,
+      "peakOver8Fraction": {
+        "fixed": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftForward": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        },
+        "driftBack": {
+          "bankPartyWall": 0.0,
+          "ceramicEdge": 0.0,
+          "brickControl": 0.0
+        }
+      }
+    },
+    "foyer-lights/lit": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0011943915527090185,
+          "lobbyWall": 0.0009285714285714286
+        },
+        "return": {
+          "foyerFloor": 0.005859442617275402,
+          "lobbyWall": 0.0009464285714285715
+        }
+      },
+      "active": 32,
+      "direct": 32,
+      "gi": 32,
+      "invalidated": 0
+    },
+    "foyer-lights/gi": {
+      "frames": 11,
+      "peakOver8Fraction": {
+        "crossing": {
+          "foyerFloor": 0.0001557902025272633,
+          "lobbyWall": 0.0
+        },
+        "return": {
+          "foyerFloor": 0.005495932144711788,
+          "lobbyWall": 0.0
+        }
+      },
+      "active": 32,
+      "direct": 32,
+      "gi": 32,
+      "invalidated": 0
+    }
+  },
+  "cadence": {
+    "route": "887e6aa273882e9bbc070002399c7952ca204c816e8daeb672f82249240f3efc",
+    "packages": {
+      "new": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013",
+      "previous": "5bc394bcb95c5aa378d2a4a05c87b51a8358ea86d672ce7103a920508d66b9cd"
+    },
+    "cases": {
+      "previous": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 101.95622127303811,
+                "onePercentLowFps": 46.52850801686193,
+                "p50Ms": 9.497499999999999,
+                "p95Ms": 14.102649999999997,
+                "p99Ms": 17.092439999999982,
+                "maxMs": 27.702,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 102.31040464362843,
+                "onePercentLowFps": 38.89184178798761,
+                "p50Ms": 9.236,
+                "p95Ms": 14.105300000000002,
+                "p99Ms": 20.47545999999999,
+                "maxMs": 38.47,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 3,
+              "prelaunchUsedMiB": 2811
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 101.95622127303811,
+            "onePercentLowFps": 46.52850801686193,
+            "p50Ms": 9.497499999999999,
+            "p95Ms": 14.102649999999997,
+            "p99Ms": 17.092439999999982,
+            "maxMs": 27.702,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 30.039582782738027,
+                "onePercentLowFps": 27.37116393137502,
+                "p50Ms": 33.347,
+                "p95Ms": 34.89245,
+                "p99Ms": 36.064029999999995,
+                "maxMs": 36.966,
+                "over33_33ms": 242,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 30.100906378995134,
+                "onePercentLowFps": 23.132797680551484,
+                "p50Ms": 33.355,
+                "p95Ms": 35.053599999999996,
+                "p99Ms": 36.80038,
+                "maxMs": 62.312,
+                "over33_33ms": 303,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 4
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 9
+                }
+              ],
+              "prelaunchGpuPercent": 7,
+              "prelaunchUsedMiB": 2950
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 30.039582782738027,
+            "onePercentLowFps": 27.37116393137502,
+            "p50Ms": 33.347,
+            "p95Ms": 34.89245,
+            "p99Ms": 36.064029999999995,
+            "maxMs": 36.966,
+            "over33_33ms": 242,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 41.40928566998024,
+                "onePercentLowFps": 32.84654749939234,
+                "p50Ms": 24.113500000000002,
+                "p95Ms": 27.786599999999996,
+                "p99Ms": 29.758689999999994,
+                "maxMs": 31.212,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 42.1455830866046,
+                "onePercentLowFps": 24.249674650198443,
+                "p50Ms": 23.402,
+                "p95Ms": 27.922800000000006,
+                "p99Ms": 33.357399999999984,
+                "maxMs": 61.977,
+                "over33_33ms": 7,
+                "over50ms": 1,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 4
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 9
+                }
+              ],
+              "prelaunchGpuPercent": 6,
+              "prelaunchUsedMiB": 3045
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 41.40928566998024,
+            "onePercentLowFps": 32.84654749939234,
+            "p50Ms": 24.113500000000002,
+            "p95Ms": 27.786599999999996,
+            "p99Ms": 29.758689999999994,
+            "maxMs": 31.212,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 60.00026250114844,
+                "onePercentLowFps": 48.53614972431467,
+                "p50Ms": 16.6625,
+                "p95Ms": 17.4915,
+                "p99Ms": 17.77066,
+                "maxMs": 29.563,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 59.89907156439075,
+                "onePercentLowFps": 39.73378364954803,
+                "p50Ms": 16.649,
+                "p95Ms": 17.4892,
+                "p99Ms": 17.893039999999992,
+                "maxMs": 37.402,
+                "over33_33ms": 1,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 71,
+              "prelaunchUsedMiB": 2800
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 60.00026250114844,
+            "onePercentLowFps": 48.53614972431467,
+            "p50Ms": 16.6625,
+            "p95Ms": 17.4915,
+            "p99Ms": 17.77066,
+            "maxMs": 29.563,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      },
+      "new": {
+        "1920x1080-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 70.33598768651309,
+                "onePercentLowFps": 43.26120248838436,
+                "p50Ms": 14.259,
+                "p95Ms": 19.693449999999995,
+                "p99Ms": 22.054049999999997,
+                "maxMs": 24.168,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 67.80280318747883,
+                "onePercentLowFps": 29.532209796818396,
+                "p50Ms": 14.79,
+                "p95Ms": 19.9659,
+                "p99Ms": 24.18923999999998,
+                "maxMs": 44.72,
+                "over33_33ms": 2,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 99,
+              "prelaunchUsedMiB": 2832
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 70.33598768651309,
+            "onePercentLowFps": 43.26120248838436,
+            "p50Ms": 14.259,
+            "p95Ms": 19.693449999999995,
+            "p99Ms": 22.054049999999997,
+            "maxMs": 24.168,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 24.82944113738704,
+                "onePercentLowFps": 18.264640022209804,
+                "p50Ms": 36.286,
+                "p95Ms": 51.36919999999999,
+                "p99Ms": 53.78395,
+                "maxMs": 55.601,
+                "over33_33ms": 370,
+                "over50ms": 73,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 25.28281829052778,
+                "onePercentLowFps": 15.066216019405287,
+                "p50Ms": 35.04,
+                "p95Ms": 51.4418,
+                "p99Ms": 55.627199999999974,
+                "maxMs": 76.628,
+                "over33_33ms": 449,
+                "over50ms": 82,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 6
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 11
+                }
+              ],
+              "prelaunchGpuPercent": 6,
+              "prelaunchUsedMiB": 2871
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 24.82944113738704,
+            "onePercentLowFps": 18.264640022209804,
+            "p50Ms": 36.286,
+            "p95Ms": 51.36919999999999,
+            "p99Ms": 53.78395,
+            "maxMs": 55.601,
+            "over33_33ms": 370,
+            "over50ms": 73,
+            "over100ms": 0
+          }
+        },
+        "3840x2126-uncapped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 29.66138745465438,
+                "onePercentLowFps": 22.78226082043478,
+                "p50Ms": 34.111000000000004,
+                "p95Ms": 41.8518,
+                "p99Ms": 43.4157,
+                "maxMs": 44.596,
+                "over33_33ms": 252,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 29.276325403766467,
+                "onePercentLowFps": 17.095673085142153,
+                "p50Ms": 34.537,
+                "p95Ms": 41.8698,
+                "p99Ms": 48.447919999999996,
+                "maxMs": 69.479,
+                "over33_33ms": 346,
+                "over50ms": 4,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 0,
+                "tearingActive": true,
+                "tearingRequested": true,
+                "tearingSupported": true,
+                "uncapped": true,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "3840x2126-uncapped/run-1/present.csv",
+              "verifiedClientPixels": [
+                3840,
+                2126
+              ],
+              "resizeEvents": [
+                {
+                  "pixels": "3846x2143",
+                  "presented": 7
+                },
+                {
+                  "pixels": "3840x2126",
+                  "presented": 12
+                }
+              ],
+              "prelaunchGpuPercent": 89,
+              "prelaunchUsedMiB": 3157
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 29.66138745465438,
+            "onePercentLowFps": 22.78226082043478,
+            "p50Ms": 34.111000000000004,
+            "p95Ms": 41.8518,
+            "p99Ms": 43.4157,
+            "maxMs": 44.596,
+            "over33_33ms": 252,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        },
+        "1920x1080-capped": {
+          "runs": [
+            {
+              "steady": {
+                "intervals": 480,
+                "meanFps": 58.09580821799097,
+                "onePercentLowFps": 40.783034257748774,
+                "p50Ms": 16.912,
+                "p95Ms": 21.155449999999995,
+                "p99Ms": 23.583459999999995,
+                "maxMs": 26.08,
+                "over33_33ms": 0,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "allAfterFirst": {
+                "intervals": 599,
+                "meanFps": 57.59584925272029,
+                "onePercentLowFps": 28.146285628506558,
+                "p50Ms": 16.892,
+                "p95Ms": 21.334400000000002,
+                "p99Ms": 26.08971999999999,
+                "maxMs": 49.965,
+                "over33_33ms": 3,
+                "over50ms": 0,
+                "over100ms": 0
+              },
+              "acceptedPresentCount": 600,
+              "presentMode": {
+                "presentHz": 60,
+                "tearingActive": false,
+                "tearingRequested": false,
+                "tearingSupported": true,
+                "uncapped": false,
+                "vsync": false,
+                "windowFrameLatency": 0
+              },
+              "csv": "1920x1080-capped/run-1/present.csv",
+              "verifiedClientPixels": [
+                1920,
+                1080
+              ],
+              "resizeEvents": [],
+              "prelaunchGpuPercent": 9,
+              "prelaunchUsedMiB": 3010
+            }
+          ],
+          "allRuns": {
+            "intervals": 480,
+            "meanFps": 58.09580821799097,
+            "onePercentLowFps": 40.783034257748774,
+            "p50Ms": 16.912,
+            "p95Ms": 21.155449999999995,
+            "p99Ms": 23.583459999999995,
+            "maxMs": 26.08,
+            "over33_33ms": 0,
+            "over50ms": 0,
+            "over100ms": 0
+          }
+        }
+      }
+    }
+  },
+  "profile": {
+    "new": {
+      "gpuFrame": {
+        "maxMs": 41.201727999999996,
+        "p50Ms": 29.400000000000002,
+        "p95Ms": 35.35,
+        "p99Ms": 38.35,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.017759999999999998,
+          "p50Ms": 0.017759999999999998,
+          "p95Ms": 0.017759999999999998,
+          "p99Ms": 0.017759999999999998,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 6.428736,
+          "p50Ms": 4.5,
+          "p95Ms": 5.5,
+          "p99Ms": 6.050000000000001,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.850784,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.30000000000000004,
+          "samples": 320
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.125408,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.05,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 1.4419199999999999,
+          "p50Ms": 0.5,
+          "p95Ms": 0.8,
+          "p99Ms": 1.05,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.55168,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 1.9716479999999998,
+          "p50Ms": 0.7000000000000001,
+          "p95Ms": 1.2000000000000002,
+          "p99Ms": 1.4500000000000002,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 1.85184,
+          "p50Ms": 0.65,
+          "p95Ms": 1.1,
+          "p99Ms": 1.3,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 30.084576,
+          "p50Ms": 22.200000000000003,
+          "p95Ms": 26.700000000000003,
+          "p99Ms": 29.150000000000002,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.127296,
+          "p50Ms": 0.127296,
+          "p95Ms": 0.127296,
+          "p99Ms": 0.127296,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 2.335936,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.3,
+          "p99Ms": 1.9000000000000001,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 1.064384,
+          "p50Ms": 0.4,
+          "p95Ms": 0.6000000000000001,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.46703999999999996,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.2,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.017984,
+          "p50Ms": 0.017984,
+          "p95Ms": 0.017984,
+          "p99Ms": 0.017984,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.015071999999999999,
+          "p50Ms": 0.015071999999999999,
+          "p95Ms": 0.015071999999999999,
+          "p99Ms": 0.015071999999999999,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.877184,
+          "p50Ms": 0.05,
+          "p95Ms": 0.25,
+          "p99Ms": 0.7000000000000001,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 0.17612799999999998,
+          "p50Ms": 0.1,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.17612799999999998,
+          "samples": 471
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 1.05888,
+          "p50Ms": 0.25,
+          "p95Ms": 0.4,
+          "p99Ms": 0.75,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.601664,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.2,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.00848,
+          "p50Ms": 0.00848,
+          "p95Ms": 0.00848,
+          "p99Ms": 0.00848,
+          "samples": 449
+        }
+      }
+    },
+    "previous": {
+      "gpuFrame": {
+        "maxMs": 28.11904,
+        "p50Ms": 20.55,
+        "p95Ms": 23.650000000000002,
+        "p99Ms": 26.1,
+        "samples": 480
+      },
+      "gpuPasses": {
+        "DiffuseGI.ReduceProbes": {
+          "maxMs": 0.016736,
+          "p50Ms": 0.016736,
+          "p95Ms": 0.016736,
+          "p99Ms": 0.016736,
+          "samples": 480
+        },
+        "DiffuseGI.TraceProbes": {
+          "maxMs": 6.444128,
+          "p50Ms": 4.45,
+          "p95Ms": 5.5,
+          "p99Ms": 5.9,
+          "samples": 480
+        },
+        "DiffuseGI.UploadMovingGeometry": {
+          "maxMs": 0.32576,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.25,
+          "samples": 320
+        },
+        "DiffuseGI.UploadProbeSchedule": {
+          "maxMs": 0.007104,
+          "p50Ms": 0.007104,
+          "p95Ms": 0.007104,
+          "p99Ms": 0.007104,
+          "samples": 480
+        },
+        "DirectionalShadowDepth": {
+          "maxMs": 0.5828479999999999,
+          "p50Ms": 0.25,
+          "p95Ms": 0.45,
+          "p99Ms": 0.55,
+          "samples": 480
+        },
+        "InteractionReticle": {
+          "maxMs": 0.32383999999999996,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.2,
+          "samples": 480
+        },
+        "ScreenOcclusion.CameraDepth": {
+          "maxMs": 0.7847999999999999,
+          "p50Ms": 0.25,
+          "p95Ms": 0.45,
+          "p99Ms": 0.5,
+          "samples": 480
+        },
+        "ScreenOcclusion.Horizons": {
+          "maxMs": 0.9583039999999999,
+          "p50Ms": 0.65,
+          "p95Ms": 0.8500000000000001,
+          "p99Ms": 0.9500000000000001,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass": {
+          "maxMs": 20.459552,
+          "p50Ms": 13.4,
+          "p95Ms": 17.150000000000002,
+          "p99Ms": 19.3,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.DaylightSky": {
+          "maxMs": 0.11046399999999999,
+          "p50Ms": 0.1,
+          "p95Ms": 0.11046399999999999,
+          "p99Ms": 0.11046399999999999,
+          "samples": 480
+        },
+        "SwapChainSceneBasePass.ThinGlass": {
+          "maxMs": 1.6672639999999999,
+          "p50Ms": 0.15000000000000002,
+          "p95Ms": 1.1500000000000001,
+          "p99Ms": 1.5,
+          "samples": 471
+        },
+        "SwapChainSceneBasePass.Tonemap": {
+          "maxMs": 0.8408,
+          "p50Ms": 0.35000000000000003,
+          "p95Ms": 0.5,
+          "p99Ms": 0.65,
+          "samples": 480
+        },
+        "VirtualGeometry.Select": {
+          "maxMs": 0.10083199999999999,
+          "p50Ms": 0.1,
+          "p95Ms": 0.1,
+          "p99Ms": 0.1,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadCandidates": {
+          "maxMs": 0.003616,
+          "p50Ms": 0.003616,
+          "p95Ms": 0.003616,
+          "p99Ms": 0.003616,
+          "samples": 480
+        },
+        "VirtualGeometry.UploadGroupArguments": {
+          "maxMs": 0.003136,
+          "p50Ms": 0.003136,
+          "p95Ms": 0.003136,
+          "p99Ms": 0.003136,
+          "samples": 480
+        },
+        "VirtualPages.CopyFeedback": {
+          "maxMs": 0.51584,
+          "p50Ms": 0.05,
+          "p95Ms": 0.05,
+          "p99Ms": 0.35000000000000003,
+          "samples": 480
+        },
+        "VirtualPages.Upload": {
+          "maxMs": 0.18223999999999999,
+          "p50Ms": 0.1,
+          "p95Ms": 0.15000000000000002,
+          "p99Ms": 0.18223999999999999,
+          "samples": 405
+        },
+        "VirtualShadow.RenderPages": {
+          "maxMs": 0.611648,
+          "p50Ms": 0.2,
+          "p95Ms": 0.30000000000000004,
+          "p99Ms": 0.5,
+          "samples": 480
+        },
+        "VirtualTexture.ClearFeedback": {
+          "maxMs": 0.00976,
+          "p50Ms": 0.00976,
+          "p95Ms": 0.00976,
+          "p99Ms": 0.00976,
+          "samples": 480
+        },
+        "VirtualTexture.ResolvePages": {
+          "maxMs": 0.008576,
+          "p50Ms": 0.008576,
+          "p95Ms": 0.008576,
+          "p99Ms": 0.008576,
+          "samples": 363
+        }
+      }
+    }
+  },
+  "launch": {
+    "path": "G:\\AntEngine\\out\\m28-m35\\town\\PortableStage\\Game\\Play.cmd",
+    "modes": [
+      "default",
+      "uncapped"
+    ],
+    "extractedWalkWaypoints": 6,
+    "extractedWalkPresents": 805
+  },
+  "archive": {
+    "sha256": "7637d10bc930e6eedd94fa4fdb0a0b221587db6035089011b9631d0f2cdec828",
+    "bytes": 1324743502,
+    "stage": "974bd344314340ff7db5c860f7b75c7116ce90d07de413cef87f96e57e380013",
+    "executable": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+    "verifiedExtractedFiles": 1322,
+    "inventorySHA256": "21f006f9ac4523cbcd1c7245e0e239a25ecf8be58f64e168915260c68609a375",
+    "file": "out/m28-m35/town/AlderCreek-Win64-974bd3443143.zip"
+  },
+  "resize": {
+    "exe": "9411460a5a02f5959d1b6a81db0e2e2e31e3959cc7dbc554eae8837a74c77cbd",
+    "tearingActive": true,
+    "observations": [
+      {
+        "width": 3840,
+        "height": 2126,
+        "resizedAt": 66,
+        "lastAccepted": 119
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "resizedAt": 125,
+        "lastAccepted": 171
+      }
+    ],
+    "exit": 0
+  }
+}

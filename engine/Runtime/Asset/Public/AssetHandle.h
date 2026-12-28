@@ -9,9 +9,11 @@
 
 namespace Ant::Asset
 {
+    class HeightfieldAsset;
     class MaterialAsset;
     class StaticMeshAsset;
     class TextureAsset;
+    struct VirtualAssetIndex;
 }
 
 namespace Ant::Serialization
@@ -47,6 +49,8 @@ namespace Ant::Asset
         Ant::SharedPtr<StaticMeshAsset> m_StaticMesh;
         Ant::SharedPtr<MaterialAsset> m_Material;
         Ant::SharedPtr<TextureAsset> m_Texture;
+        Ant::SharedPtr<const HeightfieldAsset> m_Heightfield;
+        Ant::SharedPtr<const VirtualAssetIndex> m_VirtualAsset;
         Ant::SharedPtr<const Ant::Serialization::SceneDocument> m_SceneDocument;
         Ant::SharedPtr<const Ant::Script::ScriptProgram> m_ScriptProgram;
         Ant::SharedPtr<const Ant::Serialization::PrefabDocument> m_PrefabDocument;

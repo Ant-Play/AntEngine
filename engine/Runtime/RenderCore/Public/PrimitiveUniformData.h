@@ -22,6 +22,7 @@ namespace Ant::Render
         std::uint32_t m_PrimitiveIndex = 0;
         std::uint32_t m_PrimitiveGeneration = 0;
         std::uint32_t m_Flags = 0;
+        std::uint32_t m_SurfaceMaterialIndex = 0;
 
         Ant::RHI::MeshPrimitiveUniformData ToRHI() const noexcept
         {
@@ -32,6 +33,9 @@ namespace Ant::Render
             uniform.m_BoundsOrigin[0] = static_cast<float>(m_BoundsOrigin.X());
             uniform.m_BoundsOrigin[1] = static_cast<float>(m_BoundsOrigin.Y());
             uniform.m_BoundsOrigin[2] = static_cast<float>(m_BoundsOrigin.Z());
+            // The spare component carries a per-view table row. Stable
+            // primitive IDs remain intact for motion and selection.
+            uniform.m_BoundsOrigin[3] = static_cast<float>(m_SurfaceMaterialIndex);
             uniform.m_BoundsExtent[0] = static_cast<float>(m_BoundsExtent.X());
             uniform.m_BoundsExtent[1] = static_cast<float>(m_BoundsExtent.Y());
             uniform.m_BoundsExtent[2] = static_cast<float>(m_BoundsExtent.Z());

@@ -23,6 +23,8 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12MeshUniformUpload.h
   Private/D3D12Pipeline.cpp
   Private/D3D12Pipeline.h
+  Private/D3D12ProgrammablePipeline.cpp
+  Private/D3D12ProgrammablePipeline.h
   Private/D3D12ShaderVisibleDescriptorAllocator.cpp
   Private/D3D12ShaderVisibleDescriptorAllocator.h
   Private/D3D12ShadowPipeline.cpp
@@ -31,6 +33,7 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12SwapChain.h
   Private/D3D12Texture.cpp
   Private/D3D12Texture.h
+  Private/D3D12TransientHeap.cpp
   Private/D3D12UploadPages.cpp
   Private/D3D12UploadPages.h
   Private/D3D12RHI.cpp

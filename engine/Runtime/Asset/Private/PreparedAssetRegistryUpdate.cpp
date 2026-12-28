@@ -30,6 +30,7 @@ namespace Ant::Asset
             case AssetType::StaticMesh:
             case AssetType::Material:
             case AssetType::Texture:
+            case AssetType::Heightfield:
             case AssetType::Scene:
             case AssetType::Prefab:
                 return true;
@@ -670,6 +671,62 @@ namespace Ant::Asset
                         .m_Message = "asset Registry preparation threw",
                     },
                 });
+        }
+    }
+
+    AssetRegistryPublicationPreparation AssetRegistry::PrepareMaterialContentUpdate(
+        const AssetReference& reference, std::span<const std::byte> content)
+    {
+        if (m_bMutationActive)
+        {
+            m_bMutationViolation = true;
+            return MakePreparationFailure(AssetRegistryPrepareErrorCode::RegistryBusy);
+        }
+        const auto* material = reference.IsPersistent() ? FindById(reference.GetId()) : FindByPath(reference.GetAssetPath());
+        if (!material || material->m_Type != AssetType::Material || material->m_bPackageEntry ||
+            (reference.GetAssetPath().IsValid() && reference.GetAssetPath() != material->m_Path))
+            return MakePreparationFailure(AssetRegistryPrepareErrorCode::InvalidAssetType);
+        if (content.empty())
+            return MakePreparationFailure(AssetRegistryPrepareErrorCode::MissingAuthoritativeContent);
+        const auto extractor = m_DependencyExtractors.find(AssetType::Material);
+        if (extractor == m_DependencyExtractors.end())
+            return MakePreparationFailure(AssetRegistryPrepareErrorCode::DependencyExtractionFailure);
+        RegistryPreparationGuard guard(m_bMutationActive, m_bMutationViolation);
+        try
+        {
+            auto extraction = extractor->second->DescribeContent({
+                .m_AssetData = *material, .m_AuthoritativeContent = content});
+            if (!extraction || m_bMutationViolation ||
+                std::ranges::any_of(extraction.GetValue().m_Dependencies,
+                    [](const auto& dependency) { return !IsStructurallyValidDependencyReference(dependency); }))
+                return MakePreparationFailure(AssetRegistryPrepareErrorCode::DependencyExtractionFailure);
+            auto state = Ant::MakeUnique<PreparedAssetRegistryPublication::State>();
+            state->m_Destination = this;
+            state->m_CapturedRevision = m_Revision;
+            state->m_CapturedConfigurationRevision = m_ExtractorConfigurationRevision;
+            state->m_PublishedRevision = NextRevision(m_Revision);
+            state->m_Assets = m_Assets;
+            state->m_Diagnostics = m_Diagnostics;
+            state->m_ByPath = m_ByPath;
+            state->m_ById = m_ById;
+            state->m_ByType = m_ByType;
+            state->m_AuthoritativeAssetId = material->m_Id;
+            state->m_AuthoritativeAssetPath = material->m_Path;
+            state->m_AuthoritativeContent.assign(content.begin(), content.end());
+            state->m_bMaterialUpdate = true;
+            auto& entry = state->m_Assets[state->m_ByPath.at(material->m_Path.ToString())];
+            entry.m_Dependencies = std::move(extraction.GetValue().m_Dependencies);
+            entry.m_SourceContentError.clear();
+            entry.m_MaterialSourceDigest = Ant::ComputeSha256(content);
+            return AssetRegistryPublicationPreparation::Success(PreparedAssetRegistryPublication(std::move(state)));
+        }
+        catch (const std::exception& error)
+        {
+            return MakePreparationFailure(AssetRegistryPrepareErrorCode::DependencyExtractionFailure, {{
+                .m_Severity = AssetDiagnosticSeverity::Error,
+                .m_Message = error.what(),
+                .m_AssetPath = material->m_Path,
+            }});
         }
     }
 

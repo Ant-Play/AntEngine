@@ -1,0 +1,314 @@
+{
+  "provider": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assets": {
+    "leather_red_02": {
+      "url": "https://polyhaven.com/a/leather_red_02",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions": [
+        600.0000238418579,
+        600.0000238418579
+      ],
+      "files": {
+        "Diffuse": {
+          "file": "leather_red_02_coll1_2k.jpg",
+          "sha256": "a900630e541991b7ee63aab820f425610fbf2db32f7ae6c63b6ef4fc2325ab60",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/leather_red_02/leather_red_02_coll1_2k.jpg",
+          "bytes": 4160234
+        },
+        "nor_gl": {
+          "file": "leather_red_02_nor_gl_2k.png",
+          "sha256": "4f3981aa345a7d40cb6ac51d970e2d36afaa55c66fe1aba512fdc9a4d8b990f5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leather_red_02/leather_red_02_nor_gl_2k.png",
+          "bytes": 8759882
+        },
+        "arm": {
+          "file": "leather_red_02_arm_2k.png",
+          "sha256": "884a1df2e79004a54a0eb1c3f9061a98da614c018f3c8542cad649e1d7e3f3b1",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/leather_red_02/leather_red_02_arm_2k.png",
+          "bytes": 18045321
+        }
+      }
+    },
+    "leather_white": {
+      "url": "https://polyhaven.com/a/leather_white",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions": [
+        300.00001192092896,
+        300.00001192092896
+      ],
+      "files": {
+        "Diffuse": {
+          "file": "leather_white_diff_1k.jpg",
+          "sha256": "4d916dfe89c9d2b88bf52e0c70c6a9798a5c29c8c2fcb6ba1ab7b7ded9ef3ed5",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/leather_white/leather_white_diff_1k.jpg",
+          "bytes": 728363
+        },
+        "nor_gl": {
+          "file": "leather_white_nor_gl_1k.png",
+          "sha256": "b4a323a1249b2d68fc4098f16ac774b2beaec6868290b271143c44dea7890ee4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leather_white/leather_white_nor_gl_1k.png",
+          "bytes": 1766429
+        },
+        "arm": {
+          "file": "leather_white_arm_1k.png",
+          "sha256": "876df73d612dc8077a990e14725a3ff34ae2ace92cb36e381f1a32b9d109778b",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/leather_white/leather_white_arm_1k.png",
+          "bytes": 1842444
+        }
+      }
+    },
+    "marble_01": {
+      "url": "https://polyhaven.com/a/marble_01",
+      "authors": {
+        "Rob Tuytel": "All"
+      },
+      "dimensions": [
+        1500,
+        1500
+      ],
+      "files": {
+        "Diffuse": {
+          "file": "marble_01_diff_2k.jpg",
+          "sha256": "d403786171716f86718bdd67eba923d4fb6125c0636bacef0e6a21dd5d623a48",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/marble_01/marble_01_diff_2k.jpg",
+          "bytes": 1269188
+        },
+        "nor_gl": {
+          "file": "marble_01_nor_gl_2k.png",
+          "sha256": "85cd2342c9afb9a49360dfdfd7c9193a35061111e5e1a3a0d83890684f2e54b3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/marble_01/marble_01_nor_gl_2k.png",
+          "bytes": 1811923
+        },
+        "arm": {
+          "file": "marble_01_arm_2k.png",
+          "sha256": "630b001c445bd720217d5cba4e3ef374d46d4eb54cea06c4be10cd4ba30fddc0",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/2k/marble_01/marble_01_arm_2k.png",
+          "bytes": 3403868
+        }
+      }
+    },
+    "CashRegister_01": {
+      "url": "https://polyhaven.com/a/CashRegister_01",
+      "authors": {
+        "Joe Seabuhr": "All"
+      },
+      "dimensions": [
+        600.4907041788101,
+        624.2051124572754,
+        621.3557496666908
+      ],
+      "files": {
+        "mesh": {
+          "file": "CashRegister_01_2k.gltf",
+          "sha256": "9e7cd6c659466b56f3e8dd3375d3e9a47751556dcddca5b305badda95ea65bf9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/CashRegister_01/CashRegister_01_2k.gltf",
+          "bytes": 6300
+        },
+        "textures/CashRegister_01_glass_arm_2k.jpg": {
+          "file": "CashRegister_01_glass_arm_2k.jpg",
+          "sha256": "858244b4434f417a4af43fb10a839f53598ea175253f8fa02e2152bc45c92f26",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_glass_arm_2k.jpg",
+          "bytes": 202947
+        },
+        "CashRegister_01.bin": {
+          "file": "CashRegister_01.bin",
+          "sha256": "51cfd1329ae1700faaf4d1ce6116f73e795b6a31af7e86fbbb1047b57aa0fe3f",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/CashRegister_01/CashRegister_01.bin",
+          "bytes": 356396
+        },
+        "textures/CashRegister_01_diff_2k.jpg": {
+          "file": "CashRegister_01_diff_2k.jpg",
+          "sha256": "222144e43c9df703685cc4cbbbc7ade26c8ce1beb81b8e410b91328a9443f0fb",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_diff_2k.jpg",
+          "bytes": 400846
+        },
+        "textures/CashRegister_01_nor_gl_2k.jpg": {
+          "file": "CashRegister_01_nor_gl_2k.jpg",
+          "sha256": "1e2e6aaa8267b77f2911b2c9d2cbbd0821c2aa3e34ff9aa04718ed93e00d35df",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_nor_gl_2k.jpg",
+          "bytes": 414931
+        },
+        "textures/CashRegister_01_arm_2k.jpg": {
+          "file": "CashRegister_01_arm_2k.jpg",
+          "sha256": "ebdb551da131b20ad38bf1fc24d5acfaf6d1a024f0d282631a5254474307f280",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_arm_2k.jpg",
+          "bytes": 626244
+        },
+        "textures/CashRegister_01_glass_nor_gl_2k.jpg": {
+          "file": "CashRegister_01_glass_nor_gl_2k.jpg",
+          "sha256": "15ec1f4a61b4bf50c71d147f7c99e1a37a7dba4d6a47f6b782a80b5eb2b54ed6",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_glass_nor_gl_2k.jpg",
+          "bytes": 66229
+        },
+        "textures/CashRegister_01_glass_diff_2k.jpg": {
+          "file": "CashRegister_01_glass_diff_2k.jpg",
+          "sha256": "7ec614d0b53c8e807594dfa4d9f7f5e60126fa4add96bff65a04477652a75259",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/CashRegister_01/CashRegister_01_glass_diff_2k.jpg",
+          "bytes": 288714
+        }
+      }
+    },
+    "vintage_electric_kettle": {
+      "url": "https://polyhaven.com/a/vintage_electric_kettle",
+      "authors": {
+        "SV Garip": "All"
+      },
+      "dimensions": [
+        320.89072465896606,
+        248.55303764343262,
+        304.7400116920471
+      ],
+      "files": {
+        "mesh": {
+          "file": "vintage_electric_kettle_2k.gltf",
+          "sha256": "21db2a404702527ddf0ec1cede88cfc98fd284cc24d5dbcd0dc2324197f5582c",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/vintage_electric_kettle/vintage_electric_kettle_2k.gltf",
+          "bytes": 4801
+        },
+        "textures/vintage_electric_kettle_nor_gl_2k.jpg": {
+          "file": "vintage_electric_kettle_nor_gl_2k.jpg",
+          "sha256": "6b2eef6085f51cecda56d24dec251537f35102c4cdffdbb4e5c93e759273bd8d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_electric_kettle/vintage_electric_kettle_nor_gl_2k.jpg",
+          "bytes": 2521188
+        },
+        "textures/vintage_electric_kettle_diff_2k.jpg": {
+          "file": "vintage_electric_kettle_diff_2k.jpg",
+          "sha256": "6861d30b8cbeab6214d4afb5793fd7b2147a356aca3f437a3aaf06c2acb65a6e",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_electric_kettle/vintage_electric_kettle_diff_2k.jpg",
+          "bytes": 1995436
+        },
+        "textures/vintage_electric_kettle_arm_2k.jpg": {
+          "file": "vintage_electric_kettle_arm_2k.jpg",
+          "sha256": "e11dc1cd2eaa23759c65d8f864647dbbde31a599ea23a1726c8f2494df2f96c9",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/vintage_electric_kettle/vintage_electric_kettle_arm_2k.jpg",
+          "bytes": 2613993
+        },
+        "vintage_electric_kettle.bin": {
+          "file": "vintage_electric_kettle.bin",
+          "sha256": "6be39ebc1893feaef3aa05bec6d2bf069af65fec0c1500422aaedf14357dab59",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/vintage_electric_kettle/vintage_electric_kettle.bin",
+          "bytes": 416612
+        }
+      }
+    },
+    "food_lime_01": {
+      "url": "https://polyhaven.com/a/food_lime_01",
+      "authors": {
+        "Oliver Harries": "All"
+      },
+      "dimensions": [
+        60.0700993090868,
+        61.33793853223324,
+        75.4411633242853
+      ],
+      "files": {
+        "mesh": {
+          "file": "food_lime_01_1k.gltf",
+          "sha256": "a3287904a7b56acb806c00803b9c8e0b71163649e2c87a5db3d18ac23c68e3ce",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/food_lime_01/food_lime_01_1k.gltf",
+          "bytes": 2696
+        },
+        "textures/food_lime_01_rough_1k.jpg": {
+          "file": "food_lime_01_rough_1k.jpg",
+          "sha256": "d3cfc62bd5337f5bdafe5a07d8b550636b661c81a4f16e5221c43a0ceafe40fc",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_rough_1k.jpg",
+          "bytes": 104346
+        },
+        "textures/food_lime_01_nor_gl_1k.jpg": {
+          "file": "food_lime_01_nor_gl_1k.jpg",
+          "sha256": "badf6365c08a237dcb99dc881de4e697022db22d090496e9533aeb9216b30d6d",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_nor_gl_1k.jpg",
+          "bytes": 132792
+        },
+        "food_lime_01.bin": {
+          "file": "food_lime_01.bin",
+          "sha256": "a504f452f8f94c3017e46e03851c4941efed4f5f4020afa3945fdf824d47aa8a",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/food_lime_01/food_lime_01.bin",
+          "bytes": 188600
+        },
+        "textures/food_lime_01_diff_1k.jpg": {
+          "file": "food_lime_01_diff_1k.jpg",
+          "sha256": "7091c1a130c317f13ff6c43c60b13d23b3303b687c90845f2d9d87e5bc043cc3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/food_lime_01/food_lime_01_diff_1k.jpg",
+          "bytes": 150868
+        }
+      }
+    },
+    "wooden_cutting_board": {
+      "url": "https://polyhaven.com/a/wooden_cutting_board",
+      "authors": {
+        "Kuutti Siitonen": "All"
+      },
+      "dimensions": [
+        449.8896151781082,
+        246.6525286436081,
+        41.25304119224893
+      ],
+      "files": {
+        "mesh": {
+          "file": "wooden_cutting_board_1k.gltf",
+          "sha256": "89fa89f6987c5087c0c7a8ac8ccbe451cfa8976ae46377d83a423e658cff9de4",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/wooden_cutting_board/wooden_cutting_board_1k.gltf",
+          "bytes": 2852
+        },
+        "textures/wooden_cutting_board_arm_1k.jpg": {
+          "file": "wooden_cutting_board_arm_1k.jpg",
+          "sha256": "f35dec51ff94e279a9d43a4ee64b75235cc3d6701107ae22a1eea797e3d236d3",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_cutting_board/wooden_cutting_board_arm_1k.jpg",
+          "bytes": 401619
+        },
+        "textures/wooden_cutting_board_diff_1k.jpg": {
+          "file": "wooden_cutting_board_diff_1k.jpg",
+          "sha256": "79274fb86cc7f62363e4448b4597f06933d640a79c746ff6f823d2e4e27ad143",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_cutting_board/wooden_cutting_board_diff_1k.jpg",
+          "bytes": 788732
+        },
+        "textures/wooden_cutting_board_nor_gl_1k.jpg": {
+          "file": "wooden_cutting_board_nor_gl_1k.jpg",
+          "sha256": "b123d7ca0d0be01a31686240c925e85a1d2499172586f119482924b06b0b0c93",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/wooden_cutting_board/wooden_cutting_board_nor_gl_1k.jpg",
+          "bytes": 677881
+        },
+        "wooden_cutting_board.bin": {
+          "file": "wooden_cutting_board.bin",
+          "sha256": "d7fa7549afcae99eb4739dfb13039f1e56f03327c2936cb021bfd05c3afad839",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/wooden_cutting_board/wooden_cutting_board.bin",
+          "bytes": 94688
+        }
+      }
+    },
+    "oak_wood_planks": {
+      "name": "Oak Wood Planks",
+      "authors": {
+        "Dimitrios Savva": "All"
+      },
+      "url": "https://polyhaven.com/a/oak_wood_planks",
+      "files": {
+        "Diffuse": {
+          "file": "oak_wood_planks_diff_1k.jpg",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_wood_planks/oak_wood_planks_diff_1k.jpg",
+          "sha256": "f715ed3e4346e94f971ef8dd61221ff6cc774886c20f65381e01e1dc0bb0a634",
+          "bytes": 696814
+        },
+        "nor_gl": {
+          "file": "oak_wood_planks_nor_gl_1k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_nor_gl_1k.png",
+          "sha256": "7d6b3a8a4982e3adaad8ddcf69b4a41ec5d30c76a4d52172c8176a1bc8a6790c",
+          "bytes": 4910752
+        },
+        "arm": {
+          "file": "oak_wood_planks_arm_1k.png",
+          "url": "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/oak_wood_planks/oak_wood_planks_arm_1k.png",
+          "sha256": "2e9f5cab845c4b9641d67d2d14ed54eb04e5f3b02cd790158326b30be0567a93",
+          "bytes": 4506921
+        }
+      }
+    }
+  }
+}

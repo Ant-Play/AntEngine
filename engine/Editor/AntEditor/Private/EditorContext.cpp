@@ -1,10 +1,13 @@
 #include "EditorContext.h"
+#include "EditorVirtualPreview.h"
 
 #include "Actor.h"
 #include "ActorComponent.h"
 #include "CameraComponent.h"
 #include "GameBuild.h"
+#include "GameInstance.h"
 #include "GameplaySession.h"
+#include "HeightfieldColliderComponent.h"
 #include "RuntimePackage.h"
 #include "SceneAssetServices.h"
 #include "SceneDocumentPublication.h"
@@ -12,6 +15,7 @@
 #include "ScriptCompiler.h"
 #include "ScriptProgram.h"
 #include "ScriptReflection.h"
+#include "SkyLightComponent.h"
 #include "StaticMeshComponent.h"
 #include "TypeRegistry.h"
 #include "World.h"
@@ -80,6 +84,16 @@ namespace Ant::Editor
                 actor->ForEachComponent(
                     [&](Ant::Scene::ActorComponent& component)
                     {
+                        if (auto* sky = dynamic_cast<Ant::Scene::SkyLightComponent*>(&component))
+                        {
+                            sky->SetLoadedEnvironmentHandle({});
+                            return;
+                        }
+                        if (auto* collider = dynamic_cast<Ant::Scene::HeightfieldColliderComponent*>(&component))
+                        {
+                            collider->SetLoadedHeightfieldHandle({});
+                            return;
+                        }
                         auto* staticMesh =
                             dynamic_cast<Ant::Scene::StaticMeshComponent*>(&component);
                         if (staticMesh == nullptr)
@@ -139,6 +153,7 @@ namespace Ant::Editor
         m_AssetManager = Ant::MakeUnique<Ant::Asset::AssetManager>(
             m_AssetRegistry,
             m_AssetImporter);
+        m_VirtualPreview = Ant::MakeUnique<EditorVirtualPreview>(m_AssetRegistry, *m_AssetManager, m_ProjectContext);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(m_AssetManager.Get());
     }
@@ -206,9 +221,11 @@ namespace Ant::Editor
             const auto scripts = BindPlayScripts();
             if (!scripts) return fail(scripts.GetError());
             const auto root = m_ProjectContext.GetProjectRoot();
-            if (!root.empty() && std::filesystem::is_regular_file(root / Ant::Game::GameplayConfigPath))
+            const auto gameplaySource = GetGameplayConfigurationPath();
+            if (!root.empty() && std::filesystem::is_regular_file(gameplaySource))
             {
                 Ant::Game::GameplayOptions options{.m_bTransient = true};
+                options.m_TransientConfigFile = gameplaySource;
                 const auto profile = Ant::GameBuild::CookProfile::Load(m_ProjectContext.GetProjectFile());
                 if (profile.m_Managed)
                 {
@@ -220,7 +237,7 @@ namespace Ant::Editor
                         return fail("the managed build cache must stay in the project's Saved directory");
                     const auto built = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache);
                     options.m_TransientModule = Ant::Game::GameplayOptions::TransientModule{
-                        built.m_Assembly, built.m_RuntimeConfig};
+                        built.m_Assembly, built.m_RuntimeConfig, built.m_Schema};
                     m_PlayAssembly = built.m_Assembly;
                     m_PlayBuildCacheHit = built.m_bCacheHit;
                 }
@@ -231,12 +248,26 @@ namespace Ant::Editor
                             return Ant::Status::Failure("requested Play scene is not a registered project asset");
                         m_RequestedPlayScene = asset.GetValue();
                         return Ant::Status::Success();
-                    });
+                    }, Ant::Game::GameplaySession::SceneRequest{}, Ant::Game::GameplaySession::PrefetchCancellation{},
+                    [this](std::string_view asset) {
+                        return Ant::Game::LoadGameplayPrefabAsset(m_AssetRegistry, *m_AssetManager, asset, nullptr,
+                            [](const Ant::Asset::AssetData& script) {
+                                const auto source = Ant::Asset::ReadAssetSourceFile(script.m_SourceFile);
+                                if (!source)
+                                    throw std::runtime_error(source.GetError());
+                                const auto bytes = script.m_SourceFile.extension() == ".antbc" ? source.GetValue() :
+                                    Ant::GameBuild::CompileScript(source.GetValue(), script.m_Path.ToString());
+                                auto program = Ant::Script::DecodeScriptProgram(bytes);
+                                if (!program)
+                                    throw std::runtime_error(program.GetError());
+                                return Ant::MakeShared<Ant::Script::ScriptProgram>(std::move(program.GetValue()));
+                            });
+                    }, Ant::Game::GameplaySession::RegionAccess{}, m_AssetManager.Get());
                 auto id = m_Document.GetSceneId().ToString();
                 if (const auto path = m_ProjectContext.MakeAssetPath(m_Document.GetPath()); path.IsValid())
                     if (const auto* asset = m_AssetRegistry.FindByPath(path.m_Path); asset && asset->m_Id.IsPersistent())
                         id = asset->m_Id.ToString();
-                const auto activated = m_PlayGameplay->ActivateScene(id);
+                const auto activated = m_PlayGameplay->ActivateScene(id, m_Document.GetLegacyGameplayBindingDigest());
                 if (!activated) return fail(activated.GetError());
                 m_PlayGameplay->SetUiInputCapture(true);
             }
@@ -292,6 +323,7 @@ namespace Ant::Editor
         const SceneValidationServices services{&m_TypeRegistry, &m_ActorTypeCatalog};
         auto scene = PrepareSceneAssetDocument(SceneBytes(bytes.GetValue()), asset->m_Id, services, asset->m_SourceFile.string());
         if (!scene) return Ant::Status::Failure(DescribeSceneFailure(scene.GetError()));
+        const auto bindingDigest = scene.GetValue().GetDocument().m_LegacyGameplayBindingDigest;
         auto pending = m_AssetManager->PreparePathlessSceneDependencyAcquisitionReplacement(
             {SceneBytes(bytes.GetValue()), &m_PlayLedger});
         if (!pending) return Ant::Status::Failure(pending.GetError().m_Message);
@@ -317,7 +349,7 @@ namespace Ant::Editor
         m_AssetManager->DrainDeferredRetiredReleases();
         const auto scripts = BindPlayScripts();
         if (!scripts) return scripts;
-        const auto activated = m_PlayGameplay->ActivateScene(asset->m_Id.ToString());
+        const auto activated = m_PlayGameplay->ActivateScene(asset->m_Id.ToString(), bindingDigest);
         if (!activated) return activated;
         m_PlayWorld->BeginPlay();
         return Ant::Status::Success();
@@ -385,6 +417,7 @@ namespace Ant::Editor
 
     EditorContext::~EditorContext()
     {
+        m_VirtualPreview.Reset();
         try { StopPlay(); }
         catch (const std::exception&) {}
         m_PlayGameplay.Reset();
@@ -392,6 +425,16 @@ namespace Ant::Editor
         ReleasePlayAssets();
         m_Document.ResetForProject();
         ReleaseWorldAssetAcquisitions();
+    }
+
+    const Ant::Asset::IRenderAssetResolver& EditorContext::GetViewportAssetResolver() const noexcept
+    {
+        return *m_VirtualPreview;
+    }
+
+    EditorVirtualPreviewStats EditorContext::GetVirtualPreviewStats() const noexcept
+    {
+        return m_VirtualPreview->GetStats();
     }
 
     Ant::Scene::World& EditorContext::GetWorld() noexcept
@@ -502,7 +545,7 @@ namespace Ant::Editor
             return Ant::Status::Failure("stop Play before creating a project");
         if (m_Document.IsTransactionActive())
             return Ant::Status::Failure("finish the active document transaction first");
-        if (!discard && m_Document.IsDirty())
+        if (m_Document.HasDirtyBackgroundTab() || (!discard && m_Document.IsDirty()))
             return Ant::Status::Failure("the current scene has unsaved changes");
 
         Ant::Scene::World startup;
@@ -534,7 +577,7 @@ namespace Ant::Editor
             return EditorProjectOpenResult{ .m_ErrorMessage = "stop Play before opening a project" };
         if (m_Document.IsTransactionActive())
             return EditorProjectOpenResult{ .m_ErrorMessage = "finish the active document transaction first" };
-        if (!discard && m_Document.IsDirty())
+        if (m_Document.HasDirtyBackgroundTab() || (!discard && m_Document.IsDirty()))
         {
             return EditorProjectOpenResult{ .m_ErrorMessage = "the current scene has unsaved changes" };
         }
@@ -581,6 +624,10 @@ namespace Ant::Editor
         m_Selection.Clear();
 
         m_ProjectContext = std::move(candidateContext);
+        m_ManagedComponentSchema = {};
+        m_ManagedComponentSchemaDiagnostic.clear();
+        m_ManagedSchemaBuildCacheHit.reset();
+        m_bManagedComponentSchemaChecked = false;
         m_AssetImporter = std::move(candidateImporter);
         m_AssetRegistry = std::move(candidateRegistry);
         m_AssetManager->Reset(m_AssetRegistry, m_AssetImporter);
@@ -646,9 +693,74 @@ namespace Ant::Editor
         };
     }
 
+    std::filesystem::path EditorContext::GetGameplayConfigurationPath() const
+    {
+        const auto& file = m_ProjectContext.GetProjectFile();
+        if (file.empty()) return {};
+        const auto root = m_ProjectContext.GetProjectRoot();
+        return Ant::GameBuild::CookProfile::Load(file).FindFileSource(root, Ant::Game::GameplayConfigPath)
+            .value_or(root / Ant::Game::GameplayConfigPath);
+    }
+
     const Ant::Project::ProjectContext& EditorContext::GetProjectContext() const noexcept
     {
         return m_ProjectContext;
+    }
+
+    void EditorContext::EnsureManagedComponentSchema()
+    {
+        if (!m_bManagedComponentSchemaChecked)
+            (void)RefreshManagedComponentSchema();
+    }
+
+    std::optional<Ant::Script::ManagedAuthoredComponent> EditorContext::InspectManagedComponent(
+        Ant::Scene::SceneObjectId target) const
+    {
+        const auto resolved = m_World.GetSceneObjectRegistry().ResolveComponent(target);
+        if (!resolved.IsResolved() || !resolved.m_Component->GetOwner())
+            return {};
+        return Ant::Script::ReadAuthoredManagedComponent(*resolved.m_Component->GetOwner(), target);
+    }
+
+    Ant::Status EditorContext::RefreshManagedComponentSchema()
+    {
+        if (IsPlaying())
+            return Ant::Status::Failure("stop Play before refreshing managed types");
+        m_bManagedComponentSchemaChecked = true;
+        m_ManagedSchemaBuildCacheHit.reset();
+        if (m_ProjectContext.GetProjectFile().empty())
+            return Ant::Status::Failure("open a project before refreshing managed types");
+        try
+        {
+            const auto profile = Ant::GameBuild::CookProfile::Load(m_ProjectContext.GetProjectFile());
+            if (!profile.m_Managed)
+            {
+                m_ManagedComponentSchema = {};
+                m_ManagedComponentSchemaDiagnostic.clear();
+                return Ant::Status::Success();
+            }
+            const auto root = m_ProjectContext.GetProjectRoot();
+            const auto cache = Ant::Project::NormalizeProjectPath(Ant::GameBuild::DefaultCacheDirectory(root));
+            const auto managed = Ant::Project::NormalizeProjectPath(cache / "Managed");
+            if (!Ant::Project::IsPathInsideDirectory(cache, root) ||
+                !Ant::Project::IsPathInsideDirectory(managed, cache))
+                throw std::runtime_error("the managed build cache must stay in the project's Saved directory");
+            if (m_ManagedComponentSchema.m_Types.empty())
+                if (const auto prior = Ant::GameBuild::LastManagedComponentSchema(*profile.m_Managed, cache))
+                    m_ManagedComponentSchema = Ant::Script::LoadManagedComponentSchema(*prior);
+            const auto built = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache);
+            m_ManagedComponentSchema = Ant::Script::LoadManagedComponentSchema(built.m_Schema);
+            m_ManagedSchemaBuildCacheHit = built.m_bCacheHit;
+            m_ManagedComponentSchemaDiagnostic.clear();
+            return Ant::Status::Success();
+        }
+        catch (const std::exception& error)
+        {
+            m_ManagedComponentSchemaDiagnostic =
+                std::string("Managed types could not be refreshed. Fix the C# project or .NET SDK and refresh again. ") +
+                error.what();
+            return Ant::Status::Failure(m_ManagedComponentSchemaDiagnostic);
+        }
     }
 
     const Ant::Asset::AssetRegistry& EditorContext::GetAssetRegistry() const noexcept

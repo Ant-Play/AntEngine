@@ -1,4 +1,5 @@
 #include "ShaderArtifact.h"
+#include "ProjectShaderCompiler.h"
 
 #include <Windows.h>
 #include <d3d11shader.h>
@@ -12,6 +13,8 @@
 #include <atomic>
 #include <filesystem>
 #include <fstream>
+#include <future>
+#include <thread>
 #include <iostream>
 #include <iterator>
 #include <map>
@@ -163,8 +166,9 @@ namespace
     }
 
     template <bool Sm6, class Reflection>
-    std::string ReflectEntry(Reflection& reflection, std::string_view profile)
+    std::string ReflectEntry(Reflection& reflection, const Ant::Render::BuiltinShaderDescription& description)
     {
+        const std::string_view profile = description.m_Profile;
         std::conditional_t<Sm6, D3D12_SHADER_DESC, D3D11_SHADER_DESC> shader{};
         Check(reflection.GetDesc(&shader), "entry point");
         std::vector<std::string> lines;
@@ -205,6 +209,10 @@ namespace
             {
                 lines.push_back("resource." + name + "=u" + point + "raw-uav");
             }
+            else if (resource.Type == D3D_SIT_BYTEADDRESS)
+            {
+                lines.push_back("resource." + name + "=t" + point + "raw-srv");
+            }
             else if (resource.Type == D3D_SIT_SAMPLER)
             {
                 lines.push_back("resource." + name + "=s" + point +
@@ -223,6 +231,22 @@ namespace
             reflection.GetThreadGroupSize(&x, &y, &z);
             lines.push_back("threads=" + std::to_string(x) + "," + std::to_string(y) + "," + std::to_string(z));
         }
+        using Ant::Render::BuiltinShader;
+        if (description.m_Shader == BuiltinShader::SurfaceStorePixel ||
+            description.m_Shader == BuiltinShader::SurfaceStoreTexturedPixel ||
+            description.m_Shader == BuiltinShader::SurfaceStoreVirtualPixel ||
+            description.m_Shader == BuiltinShader::SurfaceResolvePixel)
+        {
+            for (UINT index = 0; index < shader.OutputParameters; ++index)
+            {
+                std::conditional_t<Sm6, D3D12_SIGNATURE_PARAMETER_DESC, D3D11_SIGNATURE_PARAMETER_DESC> output{};
+                Check(reflection.GetOutputParameterDesc(index, &output), "output " + std::to_string(index));
+                const bool rgba = output.SystemValueType == D3D_NAME_TARGET && output.Mask == 15 &&
+                    output.ComponentType == D3D_REGISTER_COMPONENT_FLOAT32;
+                lines.push_back("output.SV_Target." + std::to_string(output.SemanticIndex) +
+                    (rgba ? "=float4" : "=unsupported"));
+            }
+        }
         if (profile.starts_with("vs_"))
         {
             for (UINT index = 0; index < shader.InputParameters; ++index)
@@ -235,7 +259,8 @@ namespace
                     input.ComponentType == D3D_REGISTER_COMPONENT_UINT32 ? "uint" :
                     std::to_string(input.ComponentType);
                 const char* semantic = input.SystemValueType == D3D_NAME_VERTEX_ID
-                    ? "SV_VertexID" : input.SemanticName;
+                    ? "SV_VertexID" : input.SystemValueType == D3D_NAME_INSTANCE_ID
+                    ? "SV_InstanceID" : input.SemanticName;
                 lines.push_back("input." + std::string(semantic) + "." +
                     std::to_string(input.SemanticIndex) + "=" + type + mask);
             }
@@ -249,12 +274,22 @@ namespace
         return layout;
     }
 
-    std::string Reflect(ID3DBlob& bytecode, std::string_view profile)
+    std::string Reflect(ID3DBlob& bytecode, const Ant::Render::BuiltinShaderDescription& description)
     {
         ComPtr<ID3D11ShaderReflection> reflection;
         Check(D3DReflect(bytecode.GetBufferPointer(), bytecode.GetBufferSize(),
             IID_PPV_ARGS(&reflection)), "entry point");
-        return ReflectEntry<false>(*reflection.Get(), profile);
+        using Ant::Render::BuiltinShader;
+        const bool earlyVirtualTexture = description.m_Shader == BuiltinShader::OpaqueVirtualTexturedBasePassPixel ||
+            description.m_Shader == BuiltinShader::StandardVirtualSurfacePixel ||
+            description.m_Shader == BuiltinShader::SurfaceStoreVirtualPixel;
+        if (earlyVirtualTexture || description.m_Shader == BuiltinShader::VirtualTexturedBasePassPixel)
+        {
+            const bool hasEarlyDepth = (reflection->GetRequiresFlags() & D3D_SHADER_REQUIRES_EARLY_DEPTH_STENCIL) != 0;
+            if (hasEarlyDepth != earlyVirtualTexture)
+                throw std::runtime_error(std::string(description.m_EntryPoint) + " has an unexpected early depth flag");
+        }
+        return ReflectEntry<false>(*reflection.Get(), description);
     }
 
     class DxcIncludes final : public IDxcIncludeHandler
@@ -366,6 +401,7 @@ namespace
                 L"-D", description.m_DefineValue && description.m_DefineValue[0] == '1'
                     ? L"ANT_TEXTURED_BASE_COLOR=1" : L"ANT_TEXTURED_BASE_COLOR=0",
                 L"-D", description.m_bSkinned ? L"ANT_SKINNED_MESH=1" : L"ANT_SKINNED_MESH=0",
+                L"-D", description.m_bVirtualTexture ? L"ANT_VIRTUAL_TEXTURE=1" : L"ANT_VIRTUAL_TEXTURE=0",
             };
             auto* includes = new DxcIncludes(root, *m_Utils.Get());
             ComPtr<IDxcIncludeHandler> ownership;
@@ -390,7 +426,7 @@ namespace
             const DxcBuffer reflected{metadata->GetBufferPointer(), metadata->GetBufferSize(), 0};
             ComPtr<ID3D12ShaderReflection> reflection;
             Check(m_Utils->CreateReflection(&reflected, IID_PPV_ARGS(&reflection)), "DXC shader reflection");
-            const auto layout = ReflectEntry<true>(*reflection.Get(), description.m_Profile);
+            const auto layout = ReflectEntry<true>(*reflection.Get(), description);
             if (layout != entry.m_Reflection)
                 throw std::runtime_error(std::string("SM6 shader artifact layout mismatch for ") + description.m_Source +
                     "." + description.m_EntryPoint + "\nExpected:\n" + entry.m_Reflection + "Reflected:\n" + layout);
@@ -450,6 +486,7 @@ namespace
         const D3D_SHADER_MACRO macros[] = {
             {"ANT_TEXTURED_BASE_COLOR", description.m_DefineValue ? description.m_DefineValue : "0"},
             {"ANT_SKINNED_MESH", description.m_bSkinned ? "1" : "0"},
+            {"ANT_VIRTUAL_TEXTURE", description.m_bVirtualTexture ? "1" : "0"},
             {nullptr, nullptr},
         };
         ShaderIncludes includes(sourceRoot);
@@ -475,7 +512,7 @@ namespace
             throw std::runtime_error(std::move(message));
         }
         const auto* bytes = static_cast<const std::uint8_t*>(bytecode->GetBufferPointer());
-        auto layout = Reflect(*bytecode.Get(), description.m_Profile);
+        auto layout = Reflect(*bytecode.Get(), description);
         return {
             .m_Shader = description.m_Shader,
             .m_SourceHash = Ant::Render::HashShaderText(source),
@@ -493,24 +530,60 @@ int wmain(int argc, wchar_t** argv)
 {
     try
     {
+        if (argc == 5 && std::wstring_view(argv[1]) == L"--project")
+        {
+            const auto build = Ant::Render::BuildProjectShaderPack(argv[2], argv[3], argv[4]);
+            if (!build)
+            {
+                std::cerr << build.GetError() << '\n';
+                return 1;
+            }
+            return 0;
+        }
         if (argc != 3 && argc != 4)
         {
-            std::cerr << "usage: AntShaderBuild <shader-source-root> <artifact-file> [dxcompiler.dll]\n";
+            std::cerr << "usage: AntShaderBuild <shader-source-root> <artifact-file> [dxcompiler.dll]\n"
+                         "       AntShaderBuild --project <project-root> <shader-cache-root> <output-shader-directory>\n";
             return 2;
         }
 
         const auto compilerHash = IdentifyCompiler();
-        std::optional<DxcCompiler> dxc;
-        if (argc == 4)
-            dxc.emplace(argv[3]);
-        std::vector<Ant::Render::ShaderArtifactEntry> entries;
-        for (const auto& shader : Ant::Render::DescribeBuiltinShaders())
-        {
-            auto entry = Compile(argv[1], shader, compilerHash);
-            if (dxc)
-                dxc->Compile(argv[1], shader, entry);
-            entries.push_back(std::move(entry));
-        }
+        // Give each worker its own compiler and include handler. The table
+        // and diagnostic order remain deterministic regardless of task order.
+        const auto shaders = Ant::Render::DescribeBuiltinShaders();
+        std::vector<Ant::Render::ShaderArtifactEntry> entries(shaders.size());
+        std::vector<std::exception_ptr> errors(shaders.size());
+        std::atomic<std::size_t> next{0};
+        const auto compileBatch = [&]() {
+            std::optional<DxcCompiler> dxc;
+            if (argc == 4)
+                dxc.emplace(argv[3]);
+            for (;;)
+            {
+                const auto i = next.fetch_add(1, std::memory_order_relaxed);
+                if (i >= shaders.size()) break;
+                try
+                {
+                    auto entry = Compile(argv[1], shaders[i], compilerHash);
+                    if (dxc)
+                        dxc->Compile(argv[1], shaders[i], entry);
+                    entries[i] = std::move(entry);
+                }
+                catch (...)
+                {
+                    errors[i] = std::current_exception();
+                }
+            }
+        };
+        // Bound peak memory on editor machines and in multi-config CI.
+        const auto concurrency = std::clamp(std::thread::hardware_concurrency() / 2u, 1u, 4u);
+        std::vector<std::future<void>> workers;
+        for (unsigned i = 1; i < concurrency; ++i)
+            workers.push_back(std::async(std::launch::async, compileBatch));
+        compileBatch();
+        for (auto& worker : workers) worker.get();
+        for (const auto& error : errors)
+            if (error) std::rethrow_exception(error);
         Ant::Render::WriteBuiltinShaderArtifact(argv[2], entries);
         return 0;
     }

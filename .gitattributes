@@ -13,3 +13,20 @@ Samples/RepairStation/**/*.glb binary
 Samples/RepairStation/**/*.png binary
 Samples/RepairStation/**/*.wav binary
 Samples/RepairStation/**/*.cmd text eol=crlf
+
+# Keep cooked inputs byte-identical to the Alder Creek source and import receipts.
+Samples/AlderCreek/*.antproject -text
+Samples/AlderCreek/*.antcook -text
+Samples/AlderCreek/Game/** -text whitespace=cr-at-eol
+Samples/AlderCreek/Config/** -text whitespace=cr-at-eol
+Samples/AlderCreek/Content/** -text !eol whitespace=cr-at-eol
+Samples/AlderCreek/SourceArt/**/*.json -text whitespace=cr-at-eol
+Samples/AlderCreek/**/*.antheight binary
+Samples/AlderCreek/**/*.hdr binary
+Samples/AlderCreek/**/*.ttf binary
+Samples/AlderCreek/**/*.wav binary
+Samples/AlderCreek/**/*.png binary
+Samples/AlderCreek/**/*.jpg binary
+Samples/BlenderAssetLab/**/*.blend binary
+Setup.bat text eol=crlf
+BuildAlderCreek.cmd text eol=crlf

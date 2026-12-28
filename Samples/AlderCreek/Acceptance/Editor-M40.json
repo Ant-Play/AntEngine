@@ -1,0 +1,1989 @@
+{
+  "editor": {
+    "editor": "49ec92a98ed8333ca0589f68dc2b3e00847a6bfd314b60f5206eaad596d6685b",
+    "operations": [
+      {
+        "name": "schema",
+        "elapsedMs": 48.59120002947748,
+        "status": 0,
+        "report": "cdd976019a2863adebc6b0c8d6a283cbc78e952c9e9d3133464e90afea772895",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "query",
+        "elapsedMs": 20097.530200029723,
+        "status": 0,
+        "report": "cd223fba97eb7677b8fb740f192fb0eccbd033c9a6659119cb10ce29aa9afa67",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "preview",
+        "elapsedMs": 13126.20749999769,
+        "status": 0,
+        "report": "50e7861996ebed5d46502abba2c5c20fd52bd90bf027b318224030d4f7e86796",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "rollback",
+        "elapsedMs": 13093.966200016439,
+        "status": 4,
+        "report": "e7028d9973cb33694e6fc1326b8f0bf2158d9916273f032a2859df79652621b5",
+        "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+      },
+      {
+        "name": "commit",
+        "elapsedMs": 13062.264900072478,
+        "status": 0,
+        "report": "eeace0a865f414aaa1cb20b5e3a1323458d3c766fad3e625462854e282a8739e",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      },
+      {
+        "name": "conflict",
+        "elapsedMs": 12819.805899984203,
+        "status": 4,
+        "report": "ee2561e03231cd585f933585ff714379e9050ee95b8f44ae18fb923b60753835",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      },
+      {
+        "name": "reopen",
+        "elapsedMs": 12920.838999911211,
+        "status": 0,
+        "report": "4b43d7f8901985ac024c6de4d4013f627ce93f680d19eeff8af5e16432112261",
+        "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+      }
+    ],
+    "verified": true,
+    "affected": [
+      {
+        "actor": "dcc44aef-0325-44c3-8097-2433b05a7351",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 1",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "7b418514-e176-4202-9b73-44f9325e71e0"
+      },
+      {
+        "actor": "4291973f-20d9-4d01-bc9b-0910b3c50fc7",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 2",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+      },
+      {
+        "actor": "69d2a00c-5600-4195-ad63-e0d4f6b6256b",
+        "asset": true,
+        "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+        "label": "Produce / apple bin 3",
+        "missing": false,
+        "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+        "property": "StaticMesh",
+        "target": "d751d189-087b-4598-b9ea-177e81d8c51e"
+      }
+    ],
+    "oldAsset": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+    "newAsset": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+    "material": "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+    "conflict": {
+      "code": "version_conflict",
+      "message": "scene versions changed; preview against the current document"
+    },
+    "failure": {
+      "code": "command_failed",
+      "index": 2,
+      "message": "Actor to rename was not found"
+    },
+    "changes": {
+      "assets": [
+        "AssetRef(Id=2083e990-c39a-4634-a558-15d730c9c72a, Path=asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh, Type=StaticMesh)",
+        "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+        "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh"
+      ],
+      "files": [
+        "G:/AntEngine/out/m36-m42/m40b/Project/Content/Scenes/DinerInterior.antscene"
+      ],
+      "objects": [
+        {
+          "change": "modified",
+          "id": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+        },
+        {
+          "change": "modified",
+          "id": "7b418514-e176-4202-9b73-44f9325e71e0"
+        },
+        {
+          "change": "modified",
+          "id": "d751d189-087b-4598-b9ea-177e81d8c51e"
+        }
+      ]
+    }
+  },
+  "pose": {
+    "changes": {
+      "assets": [],
+      "files": [],
+      "objects": []
+    },
+    "diskFingerprint": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f",
+    "documentVersion": "5a53cd8ddfd1cc06f8c03208cf804bab46c36da4b4f06382f0e9df96c48dc51a",
+    "mode": "preview",
+    "newIdsProvisional": true,
+    "ok": true,
+    "results": [
+      {
+        "dependencies": [
+          "asset://Game/Imported/Nora/Nora_graphite-knit_792b651f-5f6f-42f8-900b-c4f05b361529.antmat",
+          "asset://Game/Imported/Nora/Nora_bottle-green_c80465e9-6671-4abf-bf46-e4f95389d5bb.antmat",
+          "asset://Game/Imported/Nora/Nora_buttercream-cotton_dd5ca35e-3f9f-4c17-b733-306f77141605.antmat",
+          "asset://Game/Imported/Nora/Nora_garnet-silk_78882d89-ce3d-4fe5-95c8-b12da4ff7e81.antmat",
+          "asset://Game/Imported/Nora/Nora_cordovan_1afe2d3e-646e-4290-867e-584069ccf565.antmat",
+          "asset://Game/Imported/Nora/Apricot_complexion_d5693669-3a68-4282-81ce-7effca2084d2.antmat",
+          "asset://Game/Imported/Nora/Nora_porcelain_b5829b3a-8b2b-4ddf-bf6f-5764e05e398e.antmat",
+          "asset://Game/Imported/Nora/Nora_lake_518c9e32-2951-4762-8c16-b60869daedde.antmat",
+          "asset://Game/Imported/Nora/Cuff_backstitch_7cb335df-0dae-4651-bd44-c51ec9b67aac.antmat",
+          "asset://Game/Imported/Nora/Walnut_serving_tray_3c5a28dc-3ced-411c-8dc6-0da942f2947a.antmat",
+          "asset://Game/Imported/Nora/Antique_tray_rim_7d63dd9c-78e4-42cb-9541-f2e0df62fab8.antmat",
+          "asset://Game/Imported/Nora/Ivory_restaurant_ceramic_0795a33b-825c-4243-affe-83f487cd4b66.antmat",
+          "asset://Game/Imported/Nora/Espresso_and_crema_52fc2158-dc78-4d0a-a19d-fee4eebcab22.antmat",
+          "asset://Game/Imported/Nora/Redbird_cup_band_a914f7a5-5fa1-4cb1-acd4-3b1ec077daa2.antmat",
+          "asset://Game/Imported/Nora/Pressed_linen_napkin_c8d13eb2-3aa9-4032-9810-b68f3940e52d.antmat",
+          "asset://Game/Imported/Nora/Crumb_67fd0562-3f49-4f76-8555-4216f3a83800.antmat",
+          "asset://Game/Imported/Nora/Fine_foam_c9dc0576-ff37-438e-a0f9-3ffccc324956.antmat",
+          "asset://Game/Imported/Nora/Champagne_vermeil_0cb3ce74-31ae-4ec9-b7d5-78ddcd61acd3.antmat",
+          "asset://Game/Imported/Nora/Shell_pearl_9e473e6e-a98b-4e40-9c95-1f3df6b55ca1.antmat",
+          "asset://Game/Imported/Nora/Nora_flat-felled-seam_40c01dfc-bf06-4fb2-8334-3c26d3ae3e00.antmat",
+          "asset://Game/Imported/Nora/Latigo_leather_609bff14-e2b6-416e-8fd7-60160c0bbf2e.antmat",
+          "asset://Game/Imported/Nora/Fine_flax_8591d2e2-2352-4579-81e5-b280af3725f8.antmat",
+          "asset://Game/Imported/Nora/Gold_badge_rail_2b794637-5ea6-40b8-9381-57eb1bb499cc.antmat",
+          "asset://Game/Imported/Nora/Sea_glass_pendant_74706918-420f-4724-ab3f-f1e9f3c2d7c3.antmat",
+          "asset://Game/Imported/Nora/Cream_hand_stitch_6541f68e-08aa-4942-b6f7-636951cb7cef.antmat",
+          "asset://Game/Imported/Nora/Fired_badge_enamel_10742de0-4763-48ed-95e3-958ef61f58da.antmat",
+          "asset://Game/Imported/Nora/Antique_eyelet_83a448fc-9acb-474a-bc93-d7fbe8edfea4.antmat",
+          "asset://Game/Imported/Nora/Inside_belt_punch_a8ede49b-0e35-4a73-914d-fdffff2226ef.antmat",
+          "asset://Game/Imported/Nora/Waxed_thread_7eac4200-3c61-4c07-b99d-08b15cc07b88.antmat",
+          "asset://Game/Imported/Nora/Saddle_wax_722ef254-bb63-4072-bccf-bcbebd4a82e6.antmat",
+          "asset://Game/Imported/Nora/Brass_hooks_047bd5cc-1574-473b-854b-da7612106286.antmat",
+          "asset://Game/Imported/Nora/Dark_waxed_cotton_d5911f63-6dbb-4de5-87a6-ada1fb5058ee.antmat",
+          "asset://Game/Imported/Nora/Ebony_lash_33533268-b77d-4114-866e-782d7f1f3bb3.antmat",
+          "asset://Game/Imported/Nora/Plum_lid_e82be881-9488-4897-95c4-60dbe859826e.antmat",
+          "asset://Game/Imported/Nora/Wet_lid_91985b1b-ed09-40c5-86e3-12fa1e6c34ae.antmat",
+          "asset://Game/Imported/Nora/Walnut_brow_afc3b3cf-ddd3-4dfb-bab2-178efadec5a2.antmat",
+          "asset://Game/Imported/Nora/Vermilion_seam_74925e79-6bb3-4b41-bcba-77262463e57e.antmat",
+          "asset://Game/Imported/Nora/Nora_roast_efe4e155-9964-403c-9651-7afb87d6ae8e.antmat",
+          "asset://Game/Imported/Nora/Nora_chestnut_11c7ff36-8cb5-486f-8df1-745ea3f721db.antmat",
+          "asset://Game/Imported/Nora/Nora_cocoa_3defb3f2-294e-423a-af72-c5b303f342c0.antmat",
+          "asset://Game/Imported/Nora/Nora_gossamer_abcee840-59c8-4de5-9f21-b4eead511e80.antmat",
+          "asset://Game/Imported/Nora/Nora_caramel_6f05963d-5f40-46a2-a76f-75ae2a9a2f4a.antmat",
+          "asset://Game/Imported/Nora/Burnished_brass_18a2b5fb-0c81-4670-815d-7867f4c5e560.antmat",
+          "asset://Game/Imported/Nora/Ivory_enamel_f822954e-f96d-4c6d-8d36-33336bfeb0d6.antmat",
+          "asset://Game/Imported/Nora/Shell_enamel_dc92af2f-4d80-4a13-a270-9ee2b69147a9.antmat",
+          "asset://Game/Imported/Nora/Gold_orient_bcc74ddf-f839-430f-8c3a-88faf4ee2b89.antmat",
+          "asset://Game/Imported/Nora/Jade_enamel_09da5d20-846c-411d-addc-26bb9b721573.antmat",
+          "asset://Game/Imported/Nora/Myrtle_silk_9fea30c9-0250-46b6-9f7a-10c516d1f998.antmat"
+        ],
+        "id": "7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3",
+        "op": "dependencies",
+        "type": "StaticMesh",
+        "users": [
+          "asset://Game/Scenes/DinerInterior.antscene"
+        ]
+      },
+      {
+        "clips": [
+          "Idle",
+          "ServeTray",
+          "Talk",
+          "WalkInPlace"
+        ],
+        "joints": 64,
+        "op": "preview-pose",
+        "seconds": 1.5
+      },
+      {
+        "op": "references",
+        "references": [
+          {
+            "actor": "3d594f36-1eac-4dc8-a54d-14feeae55188",
+            "asset": true,
+            "id": "7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3",
+            "label": "Nora",
+            "missing": false,
+            "path": "asset://Game/Imported/Nora/Nora_7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3.antmesh",
+            "property": "StaticMesh",
+            "target": "ff44dfff-9609-48c0-b8d6-2f77e4b66ac8"
+          }
+        ]
+      }
+    ],
+    "state": {
+      "actorCount": 18,
+      "canRedo": false,
+      "canUndo": false,
+      "dirty": false,
+      "gameplayUpgradePending": false,
+      "path": "G:/AntEngine/Samples/AlderCreek/Content/Scenes/DinerInterior.antscene",
+      "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+      "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+      "transactionActive": false
+    },
+    "version": 2
+  },
+  "before": {
+    "error": {
+      "code": "scene_open_failed",
+      "message": "dependency identity is missing from the Registry snapshot"
+    },
+    "mode": "preview",
+    "ok": false,
+    "results": [],
+    "version": 2
+  },
+  "repair": {
+    "changes": {
+      "assets": [
+        "AssetRef(Id=2083e990-c39a-4634-a558-15d730c9c72a, Path=asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh, Type=StaticMesh)",
+        "asset://Game/Imported/Receiving/Missing.antmesh"
+      ],
+      "files": [
+        "G:/AntEngine/out/m36-m42/m40b/Project/Content/Scenes/DinerInterior.antscene"
+      ],
+      "objects": [
+        {
+          "change": "modified",
+          "id": "1ad07c8b-e019-4dd4-8c32-48ec2c43da9a"
+        }
+      ]
+    },
+    "diskFingerprint": "de94183514045ff943f0e1f527776453b93b1daa29467e3491deaeaa3483d8d7",
+    "documentVersion": "de94183514045ff943f0e1f527776453b93b1daa29467e3491deaeaa3483d8d7",
+    "mode": "commit",
+    "ok": true,
+    "results": [
+      {
+        "from": "asset://Game/Imported/Receiving/Missing.antmesh",
+        "op": "repair-references",
+        "to": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh"
+      }
+    ],
+    "state": {
+      "actorCount": 18,
+      "canRedo": false,
+      "canUndo": false,
+      "dirty": false,
+      "gameplayUpgradePending": false,
+      "path": "G:/AntEngine/out/m36-m42/m40b/Project/Content/Scenes/DinerInterior.antscene",
+      "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+      "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+      "transactionActive": false
+    },
+    "version": 2
+  },
+  "reopened": {
+    "changes": {
+      "assets": [],
+      "files": [],
+      "objects": []
+    },
+    "diskFingerprint": "de94183514045ff943f0e1f527776453b93b1daa29467e3491deaeaa3483d8d7",
+    "documentVersion": "de94183514045ff943f0e1f527776453b93b1daa29467e3491deaeaa3483d8d7",
+    "mode": "preview",
+    "newIdsProvisional": true,
+    "ok": true,
+    "results": [
+      {
+        "op": "references",
+        "references": [
+          {
+            "actor": "51773d98-95f8-4a4f-b88f-555d1211408b",
+            "asset": true,
+            "id": "2083e990-c39a-4634-a558-15d730c9c72a",
+            "label": "Produce / freight lift",
+            "missing": false,
+            "path": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+            "property": "StaticMesh",
+            "target": "1ad07c8b-e019-4dd4-8c32-48ec2c43da9a"
+          },
+          {
+            "actor": "dcc44aef-0325-44c3-8097-2433b05a7351",
+            "asset": true,
+            "id": "2083e990-c39a-4634-a558-15d730c9c72a",
+            "label": "Produce / apple bin 1",
+            "missing": false,
+            "path": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+            "property": "StaticMesh",
+            "target": "7b418514-e176-4202-9b73-44f9325e71e0"
+          },
+          {
+            "actor": "4291973f-20d9-4d01-bc9b-0910b3c50fc7",
+            "asset": true,
+            "id": "2083e990-c39a-4634-a558-15d730c9c72a",
+            "label": "Produce / apple bin 2",
+            "missing": false,
+            "path": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+            "property": "StaticMesh",
+            "target": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+          },
+          {
+            "actor": "69d2a00c-5600-4195-ad63-e0d4f6b6256b",
+            "asset": true,
+            "id": "2083e990-c39a-4634-a558-15d730c9c72a",
+            "label": "Produce / apple bin 3",
+            "missing": false,
+            "path": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+            "property": "StaticMesh",
+            "target": "d751d189-087b-4598-b9ea-177e81d8c51e"
+          }
+        ]
+      }
+    ],
+    "state": {
+      "actorCount": 18,
+      "canRedo": false,
+      "canUndo": false,
+      "dirty": false,
+      "gameplayUpgradePending": false,
+      "path": "G:/AntEngine/out/m36-m42/m40b/Project/Content/Scenes/DinerInterior.antscene",
+      "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+      "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+      "transactionActive": false
+    },
+    "version": 2
+  },
+  "event": {
+    "format": "AntFrame",
+    "version": 1,
+    "manifest": "1e997ffe30844bebe3b04a47aa3f8ebca7272b0823829b41c6ba9c0578f55607",
+    "runtime": "1ce079aa96a6b76bf0242257c05b898691feb88531a28aa24b0a71d167588502",
+    "frame": 193,
+    "fence": 2625,
+    "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+    "firstStep": 193,
+    "lastStep": 193,
+    "controls": {
+      "forward": 0,
+      "interact": true,
+      "lookX": 0,
+      "lookY": 4,
+      "right": 0
+    },
+    "events": [
+      {
+        "event": "BodyPushed",
+        "step": 193,
+        "subject": "89efe8bf-c2df-45bf-9b86-00e66e4533e3"
+      }
+    ],
+    "omittedEvents": 0,
+    "cpu": [
+      {
+        "stage": "BuildRenderGraph",
+        "ms": 8.5597
+      },
+      {
+        "stage": "Prepare.View",
+        "ms": 7.056
+      },
+      {
+        "stage": "Prepare.FinishGI",
+        "ms": 6.2851
+      },
+      {
+        "stage": "ExecuteRenderGraph",
+        "ms": 3.8728
+      },
+      {
+        "stage": "Prepare.DeclarePasses",
+        "ms": 1.2189
+      },
+      {
+        "stage": "Record.VirtualShadow.RenderPages",
+        "ms": 1.1199
+      },
+      {
+        "stage": "Prepare.JoinProbeSchedule",
+        "ms": 0.8652
+      },
+      {
+        "stage": "Record.DiffuseGI.UploadMovingGeometry",
+        "ms": 0.629
+      }
+    ],
+    "cpuFrameMs": 13.9611,
+    "gpu": [
+      {
+        "stage": "SwapChainSceneBasePass",
+        "ms": 1.554912
+      },
+      {
+        "stage": "DiffuseGI.TraceProbes",
+        "ms": 1.200928
+      },
+      {
+        "stage": "VirtualShadow.RenderPages",
+        "ms": 0.4992
+      },
+      {
+        "stage": "ScreenOcclusion.Radiance",
+        "ms": 0.28224
+      },
+      {
+        "stage": "DiffuseGI.UploadMovingGeometry",
+        "ms": 0.20192
+      },
+      {
+        "stage": "DirectionalShadowDepth",
+        "ms": 0.15792
+      },
+      {
+        "stage": "Temporal.Resolve",
+        "ms": 0.105376
+      },
+      {
+        "stage": "Camera.Film",
+        "ms": 0.054368
+      }
+    ],
+    "gpuFrameMs": 4.382208,
+    "acquireWaitFence": 0,
+    "acquireWaitMs": 0.0,
+    "presentApiMs": 0.1465,
+    "waitedGpuFrame": null,
+    "waitedPasses": [],
+    "objects": [
+      {
+        "scene": "asset://Game/Scenes/DinerInterior.antscene",
+        "actor": "89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+        "label": "Produce / swing gate",
+        "references": [
+          {
+            "component": "5987e9b2-8c8b-4348-b104-254114cebd4e",
+            "field": "StaticMesh",
+            "asset": "87b94bac-f9a0-4eb8-a32e-cadd2d534fa0"
+          }
+        ]
+      }
+    ],
+    "resources": [
+      {
+        "id": "af7d6ccb-6326-4928-ac20-9e80613a5e97",
+        "path": "asset://Game/Imported/Receiving/Receiving_Machine_green_ORM_af7d6ccb-6326-4928-ac20-9e80613a5e97.anttex",
+        "type": "Texture",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1633
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 4850,
+          "decode": 1203
+        }
+      },
+      {
+        "id": "c0853149-c6fe-4159-85e4-64be2cfd4889",
+        "path": "asset://Game/Imported/Receiving/receiving-364-512-Normal_c0853149-c6fe-4159-85e4-64be2cfd4889.anttex",
+        "type": "Texture",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1632
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 4903,
+          "decode": 1063
+        }
+      },
+      {
+        "id": "d0af7134-2595-4f89-935a-502137fd9c3c",
+        "path": "asset://Game/Imported/Receiving/receiving-364-512-Albedo_d0af7134-2595-4f89-935a-502137fd9c3c.anttex",
+        "type": "Texture",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1631
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 4893,
+          "decode": 933
+        }
+      },
+      {
+        "id": "87b94bac-f9a0-4eb8-a32e-cadd2d534fa0",
+        "path": "asset://Game/Imported/Receiving/Swing_gate_____dispatch_87b94bac-f9a0-4eb8-a32e-cadd2d534fa0.antmesh",
+        "type": "StaticMesh",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1628
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 2230,
+          "decode": 493
+        }
+      },
+      {
+        "id": "3af6ad07-aeb3-4166-8ab0-41a6446e8b6b",
+        "path": "asset://Game/Imported/Receiving/Receiving_caution_enamel_3af6ad07-aeb3-4166-8ab0-41a6446e8b6b.antmat",
+        "type": "Material",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1629
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 116,
+          "decode": 27
+        }
+      },
+      {
+        "id": "2c1e6f1c-f580-48c1-a2b7-eed91b00a0e6",
+        "path": "asset://Game/Imported/Receiving/Receiving_Machine_green_2c1e6f1c-f580-48c1-a2b7-eed91b00a0e6.antmat",
+        "type": "Material",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1630
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 74,
+          "decode": 44
+        }
+      },
+      {
+        "id": "1fbab695-e8c9-4bb6-8d7a-e01101435792",
+        "path": "asset://Game/Imported/Receiving/Receiving_ink_1fbab695-e8c9-4bb6-8d7a-e01101435792.antmat",
+        "type": "Material",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1526
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 85,
+          "decode": 21
+        }
+      },
+      {
+        "id": "19160d90-90ab-4e08-badd-6b4babcd551e",
+        "path": "asset://Game/Imported/Receiving/Receiving_zinc_19160d90-90ab-4e08-badd-6b4babcd551e.antmat",
+        "type": "Material",
+        "requestIds": [
+          2
+        ],
+        "workIds": [
+          1527
+        ],
+        "collected": [
+          1
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 60,
+          "decode": 12
+        }
+      }
+    ],
+    "lostStreamEvents": 0,
+    "sourcePaths": [
+      "programs/AntRuntime/src/Main.cpp",
+      "programs/AntRuntime/src/RuntimeFramePacer.cpp",
+      "engine/Runtime/Renderer/Private/FirstLightRenderer.cpp",
+      "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12CommandQueue.cpp",
+      "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12SwapChain.cpp"
+    ],
+    "trace": "be443527767553d5353ac40e8812d81412c43bfa9c060228609fc8d009eabcae",
+    "lines": [
+      "Frame 193    Fence 2625    Step 193",
+      "CPU 13.9611 ms    GPU 4.382208 ms    Present 0.146 ms",
+      "Acquire 0.000 ms    Wait fence 0    GPU frame None",
+      "CPU  8.560 ms  BuildRenderGraph",
+      "CPU  7.056 ms  Prepare.View",
+      "CPU  6.285 ms  Prepare.FinishGI",
+      "CPU  3.873 ms  ExecuteRenderGraph",
+      "CPU  1.219 ms  Prepare.DeclarePasses",
+      "GPU  1.555 ms  SwapChainSceneBasePass",
+      "GPU  1.201 ms  DiffuseGI.TraceProbes",
+      "GPU  0.499 ms  VirtualShadow.RenderPages",
+      "GPU  0.282 ms  ScreenOcclusion.Radiance",
+      "GPU  0.202 ms  DiffuseGI.UploadMovingGeometry",
+      "Step 193  BodyPushed   89efe8bf-c2df-45bf-9b86-00e66e4533e3",
+      "Texture  asset://Game/Imported/Receiving/Receiving_Machine_green_ORM_af7d6ccb-6326-4928-ac20-9e80613a5e97.anttex  Read 4850 us",
+      "Texture  asset://Game/Imported/Receiving/receiving-364-512-Normal_c0853149-c6fe-4159-85e4-64be2cfd4889.anttex  Read 4903 us",
+      "Texture  asset://Game/Imported/Receiving/receiving-364-512-Albedo_d0af7134-2595-4f89-935a-502137fd9c3c.anttex  Read 4893 us",
+      "StaticMesh  asset://Game/Imported/Receiving/Swing_gate_____dispatch_87b94bac-f9a0-4eb8-a32e-cadd2d534fa0.antmesh  Read 2230 us",
+      "Material  asset://Game/Imported/Receiving/Receiving_caution_enamel_3af6ad07-aeb3-4166-8ab0-41a6446e8b6b.antmat  Read 116 us",
+      "Material  asset://Game/Imported/Receiving/Receiving_Machine_green_2c1e6f1c-f580-48c1-a2b7-eed91b00a0e6.antmat  Read 74 us",
+      "Material  asset://Game/Imported/Receiving/Receiving_ink_1fbab695-e8c9-4bb6-8d7a-e01101435792.antmat  Read 85 us",
+      "Material  asset://Game/Imported/Receiving/Receiving_zinc_19160d90-90ab-4e08-badd-6b4babcd551e.antmat  Read 60 us"
+    ]
+  },
+  "slow": {
+    "format": "AntFrame",
+    "version": 1,
+    "manifest": "1e997ffe30844bebe3b04a47aa3f8ebca7272b0823829b41c6ba9c0578f55607",
+    "runtime": "1ce079aa96a6b76bf0242257c05b898691feb88531a28aa24b0a71d167588502",
+    "frame": 203,
+    "fence": 2723,
+    "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+    "firstStep": 203,
+    "lastStep": 203,
+    "controls": {
+      "forward": 0,
+      "interact": false,
+      "lookX": -125,
+      "lookY": 0,
+      "right": 0
+    },
+    "events": [],
+    "omittedEvents": 0,
+    "cpu": [
+      {
+        "stage": "ExecuteRenderGraph",
+        "ms": 35.1941
+      },
+      {
+        "stage": "BuildRenderGraph",
+        "ms": 17.6959
+      },
+      {
+        "stage": "Record.SwapChainSceneBasePass",
+        "ms": 11.4308
+      },
+      {
+        "stage": "Prepare.VirtualDraws",
+        "ms": 8.219
+      },
+      {
+        "stage": "Record.LocalShadow.RenderFaces",
+        "ms": 7.3821
+      },
+      {
+        "stage": "Prepare.DeclarePasses",
+        "ms": 4.2253
+      },
+      {
+        "stage": "Prepare.View",
+        "ms": 3.9838
+      },
+      {
+        "stage": "Record.DirectionalShadowDepth",
+        "ms": 3.9763
+      }
+    ],
+    "cpuFrameMs": 57.0171,
+    "gpu": [
+      {
+        "stage": "LocalShadow.RenderFaces",
+        "ms": 4.06208
+      },
+      {
+        "stage": "SwapChainSceneBasePass",
+        "ms": 3.002432
+      },
+      {
+        "stage": "DiffuseGI.TraceProbes",
+        "ms": 1.360928
+      },
+      {
+        "stage": "DirectionalShadowDepth",
+        "ms": 1.24336
+      },
+      {
+        "stage": "ScreenOcclusion.CameraDepth",
+        "ms": 1.203936
+      },
+      {
+        "stage": "VirtualShadow.RenderPages",
+        "ms": 0.751296
+      },
+      {
+        "stage": "Temporal.ObjectMotion",
+        "ms": 0.550528
+      },
+      {
+        "stage": "VirtualPages.Upload",
+        "ms": 0.313568
+      }
+    ],
+    "gpuFrameMs": 13.394624,
+    "acquireWaitFence": 0,
+    "acquireWaitMs": 0.0,
+    "presentApiMs": 0.2061,
+    "waitedGpuFrame": null,
+    "waitedPasses": [],
+    "objects": [],
+    "resources": [],
+    "lostStreamEvents": 0,
+    "sourcePaths": [
+      "programs/AntRuntime/src/Main.cpp",
+      "programs/AntRuntime/src/RuntimeFramePacer.cpp",
+      "engine/Runtime/Renderer/Private/FirstLightRenderer.cpp",
+      "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12CommandQueue.cpp",
+      "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12SwapChain.cpp"
+    ],
+    "trace": "be443527767553d5353ac40e8812d81412c43bfa9c060228609fc8d009eabcae",
+    "lines": [
+      "Frame 203    Fence 2723    Step 203",
+      "CPU 57.0171 ms    GPU 13.394624 ms    Present 0.206 ms",
+      "Acquire 0.000 ms    Wait fence 0    GPU frame None",
+      "CPU  35.194 ms  ExecuteRenderGraph",
+      "CPU  17.696 ms  BuildRenderGraph",
+      "CPU  11.431 ms  Record.SwapChainSceneBasePass",
+      "CPU  8.219 ms  Prepare.VirtualDraws",
+      "CPU  7.382 ms  Record.LocalShadow.RenderFaces",
+      "GPU  4.062 ms  LocalShadow.RenderFaces",
+      "GPU  3.002 ms  SwapChainSceneBasePass",
+      "GPU  1.361 ms  DiffuseGI.TraceProbes",
+      "GPU  1.243 ms  DirectionalShadowDepth",
+      "GPU  1.204 ms  ScreenOcclusion.CameraDepth"
+    ]
+  },
+  "tabs": [
+    {
+      "op": "tabs",
+      "tabs": [
+        {
+          "active": true,
+          "dirty": false,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27"
+        }
+      ]
+    },
+    {
+      "op": "references",
+      "references": 64
+    },
+    {
+      "op": "replace-references",
+      "references": 64
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 21,
+        "canRedo": false,
+        "canUndo": true,
+        "dirty": true,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+        "sceneId": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "selectedActor": "7f599580-61b1-4389-a73f-45492cffa182",
+        "transactionActive": false
+      }
+    },
+    {
+      "op": "open-tab",
+      "tabs": [
+        {
+          "active": true,
+          "dirty": false,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+          "scene": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        },
+        {
+          "active": false,
+          "dirty": true,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27"
+        }
+      ]
+    },
+    {
+      "op": "rename-actor"
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 18,
+        "canRedo": false,
+        "canUndo": true,
+        "dirty": true,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+        "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+        "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+        "transactionActive": false
+      }
+    },
+    {
+      "op": "switch-tab",
+      "tabs": [
+        {
+          "active": true,
+          "dirty": true,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27"
+        },
+        {
+          "active": false,
+          "dirty": true,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+          "scene": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        }
+      ]
+    },
+    {
+      "op": "references",
+      "references": 0
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "references",
+      "references": 64
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 21,
+        "canRedo": true,
+        "canUndo": false,
+        "dirty": false,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+        "sceneId": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "selectedActor": "7f599580-61b1-4389-a73f-45492cffa182",
+        "transactionActive": false
+      }
+    },
+    {
+      "op": "switch-tab",
+      "tabs": [
+        {
+          "active": true,
+          "dirty": true,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+          "scene": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2"
+        },
+        {
+          "active": false,
+          "dirty": false,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27"
+        }
+      ]
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 18,
+        "canRedo": false,
+        "canUndo": true,
+        "dirty": true,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+        "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+        "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+        "transactionActive": false
+      }
+    },
+    {
+      "op": "undo"
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 18,
+        "canRedo": true,
+        "canUndo": false,
+        "dirty": false,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/DinerInterior.antscene",
+        "sceneId": "61c2bdb7-bc6a-4df6-8a74-318f152fd7a2",
+        "selectedActor": "ea44aed8-2669-49a3-9390-c0a79f1a738b",
+        "transactionActive": false
+      }
+    },
+    {
+      "op": "close-tab",
+      "tabs": [
+        {
+          "active": true,
+          "dirty": false,
+          "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+          "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27"
+        }
+      ]
+    },
+    {
+      "op": "status",
+      "state": {
+        "actorCount": 21,
+        "canRedo": true,
+        "canUndo": false,
+        "dirty": false,
+        "gameplayUpgradePending": false,
+        "path": "G:/AntEngine/out/m36-m42/town/Project/Content/Scenes/Startup.antscene",
+        "sceneId": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+        "selectedActor": "7f599580-61b1-4389-a73f-45492cffa182",
+        "transactionActive": false
+      }
+    }
+  ],
+  "version": 1,
+  "timings": "be443527767553d5353ac40e8812d81412c43bfa9c060228609fc8d009eabcae",
+  "uiAutomation": false,
+  "maintenance": {
+    "inspectionBefore": {
+      "format": "AntFrame",
+      "version": 1,
+      "manifest": "8660d2d6eef456072f26dd346c3bae694e4d8ff1c15a49599b0c74f2a1d50a32",
+      "runtime": "cb0f7e0df8a935a66a61d2cd9033d1aca87e09ba19a9dda03df0841634f039ed",
+      "frame": 360,
+      "fence": 2900,
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "firstStep": 360,
+      "lastStep": 360,
+      "controls": {
+        "forward": 0,
+        "interact": false,
+        "lookX": 0,
+        "lookY": 0,
+        "right": 0
+      },
+      "events": [],
+      "omittedEvents": 0,
+      "cpu": [
+        {
+          "stage": "BuildRenderGraph",
+          "ms": 4.3538
+        },
+        {
+          "stage": "ExecuteRenderGraph",
+          "ms": 3.621
+        },
+        {
+          "stage": "Prepare.View",
+          "ms": 3.1002
+        },
+        {
+          "stage": "Prepare.FinishGI",
+          "ms": 1.3063
+        },
+        {
+          "stage": "Record.DirectionalShadowDepth",
+          "ms": 0.9913
+        },
+        {
+          "stage": "Prepare.DeclarePasses",
+          "ms": 0.8017
+        },
+        {
+          "stage": "Prepare.SunShadows",
+          "ms": 0.7635
+        },
+        {
+          "stage": "Record.SwapChainSceneBasePass",
+          "ms": 0.6665
+        }
+      ],
+      "cpuFrameMs": 84.4401,
+      "gpu": [
+        {
+          "stage": "SwapChainSceneBasePass",
+          "ms": 8.038688
+        },
+        {
+          "stage": "DiffuseGI.TraceProbes",
+          "ms": 1.808992
+        },
+        {
+          "stage": "VirtualShadow.RenderPages",
+          "ms": 0.73584
+        },
+        {
+          "stage": "DirectionalShadowDepth",
+          "ms": 0.491552
+        },
+        {
+          "stage": "ScreenOcclusion.CameraDepth",
+          "ms": 0.464928
+        },
+        {
+          "stage": "ScreenOcclusion.Radiance",
+          "ms": 0.2872
+        },
+        {
+          "stage": "Temporal.ObjectMotion",
+          "ms": 0.15168
+        },
+        {
+          "stage": "Temporal.Resolve",
+          "ms": 0.116096
+        }
+      ],
+      "gpuFrameMs": 12.546656,
+      "acquireWaitFence": 0,
+      "acquireWaitMs": 0.0,
+      "presentApiMs": 0.361,
+      "waitedGpuFrame": null,
+      "waitedPasses": [],
+      "objects": [
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "097c1a0c-a75d-45b7-a2a5-e22bcd264928",
+          "label": "Nursery / pine 2380213376",
+          "references": [
+            {
+              "component": "28416fd5-1547-430a-a45a-89d0c7c2a4fa",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "98ca4e84-8aa0-4e3f-a979-14a8788e2c08",
+          "label": "Nursery / pine 2769783081",
+          "references": [
+            {
+              "component": "5dbbdecd-79cb-4517-acc0-68e981df3b6e",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "52e9b738-7962-4fec-805f-d29207856e60",
+          "label": "Nursery / pine 3159352786",
+          "references": [
+            {
+              "component": "1e08c1f2-6577-412b-bcdc-b3054640a5a7",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "0505a070-e785-448e-a793-e4e520d6a96b",
+          "label": "Nursery / willow 3548922491",
+          "references": [
+            {
+              "component": "eca112aa-c004-425c-9920-92b46c8e7bad",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "fdee9c66-ef05-4e7b-9088-c874da919b30",
+          "label": "Nursery / willow 3938492196",
+          "references": [
+            {
+              "component": "c55e4aa4-43d3-452a-813c-68ff6c4937b7",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "cc380d17-519d-4abe-8dd8-e9a68c41bc69",
+          "label": "Nursery / willow 33094605",
+          "references": [
+            {
+              "component": "ef3140fd-9c6a-45b9-a940-9be68d86e363",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "49a7ca02-c57b-44de-8c62-8b6c553806d1",
+          "label": "Nursery / pine 422664310",
+          "references": [
+            {
+              "component": "99cd49bc-960d-4e3b-bf73-4ef6dbaae1fd",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "9e844521-b7df-46e6-89ca-18169435f2de",
+          "label": "Nursery / pine 812234015",
+          "references": [
+            {
+              "component": "feefb093-c157-465f-b7af-b43a309f54bf",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "494a6db0-a523-4a36-a01f-aa6549eb6e41",
+          "label": "Nursery / pine 1201803720",
+          "references": [
+            {
+              "component": "dcc331e3-470c-4fd0-a8e8-8e1d602bba31",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "id": "e6f68e10-261e-4da2-a646-33763802b404",
+          "path": "asset://Game/Imported/Nursery/Nursery_bark_e6f68e10-261e-4da2-a646-33763802b404.antmat",
+          "type": "Material",
+          "requestIds": [
+            4
+          ],
+          "workIds": [
+            2082
+          ],
+          "collected": [
+            121
+          ],
+          "stageUs": {
+            "dependsOn": 0,
+            "read": 136,
+            "decode": 25
+          }
+        }
+      ],
+      "lostStreamEvents": 0,
+      "sourcePaths": [
+        "programs/AntRuntime/src/Main.cpp",
+        "programs/AntRuntime/src/RuntimeFramePacer.cpp",
+        "engine/Runtime/Renderer/Private/FirstLightRenderer.cpp",
+        "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12CommandQueue.cpp",
+        "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12SwapChain.cpp"
+      ],
+      "trace": "750273ad091ae29d3c77008dbbb89169398c83edea0ff649616b6e0487475f33",
+      "lines": [
+        "Frame 360    Fence 2900    Step 360",
+        "CPU 84.4401 ms    GPU 12.546656 ms    Present 0.361 ms",
+        "Acquire 0.000 ms    Wait fence 0    GPU frame None",
+        "CPU  4.354 ms  BuildRenderGraph",
+        "CPU  3.621 ms  ExecuteRenderGraph",
+        "CPU  3.100 ms  Prepare.View",
+        "CPU  1.306 ms  Prepare.FinishGI",
+        "CPU  0.991 ms  Record.DirectionalShadowDepth",
+        "GPU  8.039 ms  SwapChainSceneBasePass",
+        "GPU  1.809 ms  DiffuseGI.TraceProbes",
+        "GPU  0.736 ms  VirtualShadow.RenderPages",
+        "GPU  0.492 ms  DirectionalShadowDepth",
+        "GPU  0.465 ms  ScreenOcclusion.CameraDepth",
+        "Material  asset://Game/Imported/Nursery/Nursery_bark_e6f68e10-261e-4da2-a646-33763802b404.antmat  Read 136 us"
+      ],
+      "inspectionMs": 254.48,
+      "materialSha": "bf33f4dc89de398d3ced6e5890ac4b94ca55d763d47482774284c1e1c15c2a9f",
+      "capture": "365790b5bfde1a1a02406e8fe46692a5c9e7dc05cc100914380fd5cc5738c327"
+    },
+    "inspectionAfter": {
+      "format": "AntFrame",
+      "version": 1,
+      "manifest": "d63a3ba224541382e2d107116afbc273ec4435ff45645c26061f108091074315",
+      "runtime": "6c08d3bbbed054dcd5df167d105d7b1255b778e8a5016fc462c0e8e06d34a638",
+      "frame": 360,
+      "fence": 2869,
+      "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+      "firstStep": 360,
+      "lastStep": 360,
+      "controls": {
+        "forward": 0,
+        "interact": false,
+        "lookX": 0,
+        "lookY": 0,
+        "right": 0
+      },
+      "events": [],
+      "omittedEvents": 0,
+      "cpu": [
+        {
+          "stage": "ExecuteRenderGraph",
+          "ms": 4.0457
+        },
+        {
+          "stage": "BuildRenderGraph",
+          "ms": 3.7045
+        },
+        {
+          "stage": "Prepare.View",
+          "ms": 2.1817
+        },
+        {
+          "stage": "Prepare.DeclarePasses",
+          "ms": 1.0593
+        },
+        {
+          "stage": "Record.DirectionalShadowDepth",
+          "ms": 1.0085
+        },
+        {
+          "stage": "Prepare.FinishGI",
+          "ms": 0.8522
+        },
+        {
+          "stage": "Prepare.SunShadows",
+          "ms": 0.7191
+        },
+        {
+          "stage": "Record.SwapChainSceneBasePass",
+          "ms": 0.6984
+        }
+      ],
+      "cpuFrameMs": 60.8077,
+      "gpu": [
+        {
+          "stage": "SwapChainSceneBasePass",
+          "ms": 4.963136
+        },
+        {
+          "stage": "DiffuseGI.TraceProbes",
+          "ms": 1.311424
+        },
+        {
+          "stage": "VirtualShadow.RenderPages",
+          "ms": 0.988896
+        },
+        {
+          "stage": "DirectionalShadowDepth",
+          "ms": 0.492128
+        },
+        {
+          "stage": "ScreenOcclusion.CameraDepth",
+          "ms": 0.41728
+        },
+        {
+          "stage": "ScreenOcclusion.Radiance",
+          "ms": 0.296448
+        },
+        {
+          "stage": "Temporal.ObjectMotion",
+          "ms": 0.125728
+        },
+        {
+          "stage": "Temporal.Resolve",
+          "ms": 0.118368
+        }
+      ],
+      "gpuFrameMs": 8.963136,
+      "acquireWaitFence": 0,
+      "acquireWaitMs": 0.0,
+      "presentApiMs": 0.2757,
+      "waitedGpuFrame": null,
+      "waitedPasses": [],
+      "objects": [
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "097c1a0c-a75d-45b7-a2a5-e22bcd264928",
+          "label": "Nursery / pine 2380213376",
+          "references": [
+            {
+              "component": "28416fd5-1547-430a-a45a-89d0c7c2a4fa",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "98ca4e84-8aa0-4e3f-a979-14a8788e2c08",
+          "label": "Nursery / pine 2769783081",
+          "references": [
+            {
+              "component": "5dbbdecd-79cb-4517-acc0-68e981df3b6e",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "52e9b738-7962-4fec-805f-d29207856e60",
+          "label": "Nursery / pine 3159352786",
+          "references": [
+            {
+              "component": "1e08c1f2-6577-412b-bcdc-b3054640a5a7",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "0505a070-e785-448e-a793-e4e520d6a96b",
+          "label": "Nursery / willow 3548922491",
+          "references": [
+            {
+              "component": "eca112aa-c004-425c-9920-92b46c8e7bad",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "fdee9c66-ef05-4e7b-9088-c874da919b30",
+          "label": "Nursery / willow 3938492196",
+          "references": [
+            {
+              "component": "c55e4aa4-43d3-452a-813c-68ff6c4937b7",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "cc380d17-519d-4abe-8dd8-e9a68c41bc69",
+          "label": "Nursery / willow 33094605",
+          "references": [
+            {
+              "component": "ef3140fd-9c6a-45b9-a940-9be68d86e363",
+              "field": "StaticMesh",
+              "asset": "e74d7be8-61a4-40e6-a60e-34b5cd1420e7"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "49a7ca02-c57b-44de-8c62-8b6c553806d1",
+          "label": "Nursery / pine 422664310",
+          "references": [
+            {
+              "component": "99cd49bc-960d-4e3b-bf73-4ef6dbaae1fd",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "9e844521-b7df-46e6-89ca-18169435f2de",
+          "label": "Nursery / pine 812234015",
+          "references": [
+            {
+              "component": "feefb093-c157-465f-b7af-b43a309f54bf",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        },
+        {
+          "scene": "asset://Game/Scenes/CedarHeights.antscene",
+          "actor": "494a6db0-a523-4a36-a01f-aa6549eb6e41",
+          "label": "Nursery / pine 1201803720",
+          "references": [
+            {
+              "component": "dcc331e3-470c-4fd0-a8e8-8e1d602bba31",
+              "field": "StaticMesh",
+              "asset": "769bc4d8-81ef-4572-bfaa-d092fb25eccc"
+            }
+          ]
+        }
+      ],
+      "resources": [
+        {
+          "id": "233fe86d-ab27-406e-ac85-1ea2cb259969",
+          "path": "asset://Game/Imported/Nursery/street-bark-v2-normal_233fe86d-ab27-406e-ac85-1ea2cb259969.anttex",
+          "type": "Texture",
+          "requestIds": [
+            4
+          ],
+          "workIds": [
+            2084
+          ],
+          "collected": [
+            121
+          ],
+          "stageUs": {
+            "dependsOn": 0,
+            "read": 190,
+            "decode": 159
+          }
+        },
+        {
+          "id": "d38054b2-6ffd-4848-b9bb-bfc387e047c5",
+          "path": "asset://Game/Imported/Nursery/street-bark-v2-color_d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex",
+          "type": "Texture",
+          "requestIds": [
+            4
+          ],
+          "workIds": [
+            2083
+          ],
+          "collected": [
+            121
+          ],
+          "stageUs": {
+            "dependsOn": 0,
+            "read": 140,
+            "decode": 193
+          }
+        },
+        {
+          "id": "080c4965-6755-4981-9058-5f08df379f4b",
+          "path": "asset://Game/Imported/Nursery/Nursery_bark_ORM_080c4965-6755-4981-9058-5f08df379f4b.anttex",
+          "type": "Texture",
+          "requestIds": [
+            4
+          ],
+          "workIds": [
+            2085
+          ],
+          "collected": [
+            121
+          ],
+          "stageUs": {
+            "dependsOn": 0,
+            "read": 123,
+            "decode": 132
+          }
+        },
+        {
+          "id": "e6f68e10-261e-4da2-a646-33763802b404",
+          "path": "asset://Game/Imported/Nursery/Nursery_bark_e6f68e10-261e-4da2-a646-33763802b404.antmat",
+          "type": "Material",
+          "requestIds": [
+            4
+          ],
+          "workIds": [
+            2082
+          ],
+          "collected": [
+            121
+          ],
+          "stageUs": {
+            "dependsOn": 0,
+            "read": 115,
+            "decode": 51
+          }
+        }
+      ],
+      "lostStreamEvents": 0,
+      "sourcePaths": [
+        "programs/AntRuntime/src/Main.cpp",
+        "programs/AntRuntime/src/RuntimeFramePacer.cpp",
+        "engine/Runtime/Renderer/Private/FirstLightRenderer.cpp",
+        "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12CommandQueue.cpp",
+        "engine/Runtime/RHI/Backends/D3D12RHI/Private/D3D12SwapChain.cpp"
+      ],
+      "trace": "497ccf19aa6ad7db70a2cb5fa2d1014452df629bddd2a04d198440bbd67d4bd3",
+      "lines": [
+        "Frame 360    Fence 2869    Step 360",
+        "CPU 60.8077 ms    GPU 8.963136 ms    Present 0.276 ms",
+        "Acquire 0.000 ms    Wait fence 0    GPU frame None",
+        "CPU  4.046 ms  ExecuteRenderGraph",
+        "CPU  3.704 ms  BuildRenderGraph",
+        "CPU  2.182 ms  Prepare.View",
+        "CPU  1.059 ms  Prepare.DeclarePasses",
+        "CPU  1.008 ms  Record.DirectionalShadowDepth",
+        "GPU  4.963 ms  SwapChainSceneBasePass",
+        "GPU  1.311 ms  DiffuseGI.TraceProbes",
+        "GPU  0.989 ms  VirtualShadow.RenderPages",
+        "GPU  0.492 ms  DirectionalShadowDepth",
+        "GPU  0.417 ms  ScreenOcclusion.CameraDepth",
+        "Texture  asset://Game/Imported/Nursery/street-bark-v2-normal_233fe86d-ab27-406e-ac85-1ea2cb259969.anttex  Read 190 us",
+        "Texture  asset://Game/Imported/Nursery/street-bark-v2-color_d38054b2-6ffd-4848-b9bb-bfc387e047c5.anttex  Read 140 us",
+        "Texture  asset://Game/Imported/Nursery/Nursery_bark_ORM_080c4965-6755-4981-9058-5f08df379f4b.anttex  Read 123 us",
+        "Material  asset://Game/Imported/Nursery/Nursery_bark_e6f68e10-261e-4da2-a646-33763802b404.antmat  Read 115 us"
+      ],
+      "inspectionMs": 194.87,
+      "materialSha": "d52beee3532ffa445296cc0130ff38fbb7304f9ba303511708a21a9aed4d0614",
+      "capture": "95aa9e1cec88af5fb56f9d54cadf33fe69fbedfcd12bf99ea70ca90ce8180a5a"
+    },
+    "references": {
+      "elapsed": 27.447828200063668,
+      "scene": "5f8d7c0107ab2620eaeb21fa571d090c1db173fed753ebb83ec5afa1c1f0273f",
+      "willow": 3,
+      "pine": 6,
+      "users": 2,
+      "dependencies": 3,
+      "missing": 0
+    },
+    "commands": {
+      "editor": "effce218aafedc14063e27d2cd8815a5f8d17e7e3607c20075c8a8c4dc895db6",
+      "operations": [
+        {
+          "name": "schema",
+          "elapsedMs": 67.7239999640733,
+          "status": 0,
+          "report": "ba8d045923aae94bf36280e9bfbe44f523a0a3df29d1d37e1ddaf7e960df8c2f",
+          "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+        },
+        {
+          "name": "query",
+          "elapsedMs": 16725.839899969287,
+          "status": 0,
+          "report": "056242440f0c12e8ce7930a9b357f17fc8b7796aa0740412b4d4a2b2fe5b3b33",
+          "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+        },
+        {
+          "name": "preview",
+          "elapsedMs": 13710.728500038385,
+          "status": 0,
+          "report": "fc471155f2f3fc066431f1802829611f38202fe247e0b3b5b68931068402f052",
+          "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+        },
+        {
+          "name": "rollback",
+          "elapsedMs": 13481.411100015976,
+          "status": 4,
+          "report": "d4b807bc62aa46734639ffb3f691e57ab7b50645af83effc18d40edb26744aa1",
+          "scene": "c6e1ec05776c41ea660959c01e7ff354f04faadd81eafeb5ef6a8d6f115cbc2f"
+        },
+        {
+          "name": "commit",
+          "elapsedMs": 13703.59519997146,
+          "status": 0,
+          "report": "8eaa2484a0b9c1e7be6c6c474266ca3fc6ff0bb056c34c255fdf641c387ffbcf",
+          "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+        },
+        {
+          "name": "conflict",
+          "elapsedMs": 13168.068300001323,
+          "status": 4,
+          "report": "03137e0cc6bbd4b6244197b35db5dc5c76ba3ff5e01f526e79fed148f13a051e",
+          "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+        },
+        {
+          "name": "reopen",
+          "elapsedMs": 13434.848599950783,
+          "status": 0,
+          "report": "f6b39987a2a6e3287cc74cf756e8e6f27a93baddeab27ba0b90c15b164908442",
+          "scene": "b01652792c42f752d06e529b4384e9dd996cc56c36d938d4ed539d63c067375c"
+        }
+      ],
+      "verified": true,
+      "affected": [
+        {
+          "actor": "dcc44aef-0325-44c3-8097-2433b05a7351",
+          "asset": true,
+          "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+          "label": "Produce / apple bin 1",
+          "missing": false,
+          "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+          "property": "StaticMesh",
+          "target": "7b418514-e176-4202-9b73-44f9325e71e0"
+        },
+        {
+          "actor": "4291973f-20d9-4d01-bc9b-0910b3c50fc7",
+          "asset": true,
+          "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+          "label": "Produce / apple bin 2",
+          "missing": false,
+          "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+          "property": "StaticMesh",
+          "target": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+        },
+        {
+          "actor": "69d2a00c-5600-4195-ad63-e0d4f6b6256b",
+          "asset": true,
+          "id": "e762f103-365a-44c0-b3bc-0fc4a3f023fb",
+          "label": "Produce / apple bin 3",
+          "missing": false,
+          "path": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+          "property": "StaticMesh",
+          "target": "d751d189-087b-4598-b9ea-177e81d8c51e"
+        }
+      ],
+      "oldAsset": "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh",
+      "newAsset": "asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh",
+      "material": "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+      "conflict": {
+        "code": "version_conflict",
+        "message": "scene versions changed; preview against the current document"
+      },
+      "failure": {
+        "code": "command_failed",
+        "index": 2,
+        "message": "Actor to rename was not found"
+      },
+      "changes": {
+        "assets": [
+          "AssetRef(Id=2083e990-c39a-4634-a558-15d730c9c72a, Path=asset://Game/Imported/Receiving/Freight_lift_____tread_plate_2083e990-c39a-4634-a558-15d730c9c72a.antmesh, Type=StaticMesh)",
+          "asset://Game/Imported/Receiving/Receiving_Black_oxide_7150c5b9-c24f-4691-8f47-ccb7c840add5.antmat",
+          "asset://Game/Imported/Receiving/Valley_____apple_return_e762f103-365a-44c0-b3bc-0fc4a3f023fb.antmesh"
+        ],
+        "files": [
+          "G:/AntEngine/out/m36-m42/editor-release/Project/Content/Scenes/DinerInterior.antscene"
+        ],
+        "objects": [
+          {
+            "change": "modified",
+            "id": "5fc3119f-5c3a-4eaf-9fe0-9e27afa04425"
+          },
+          {
+            "change": "modified",
+            "id": "7b418514-e176-4202-9b73-44f9325e71e0"
+          },
+          {
+            "change": "modified",
+            "id": "d751d189-087b-4598-b9ea-177e81d8c51e"
+          }
+        ]
+      }
+    },
+    "historicalTrace": "M28 source traces were no longer present. New frames in same town."
+  },
+  "queuedReturn": {
+    "frame": 541,
+    "manifest": "05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4",
+    "fence": 3429,
+    "scene": "5e92d69a-de75-4577-88e1-e9fb2bb2cb27",
+    "cpu": [
+      {
+        "stage": "StreamPump",
+        "ms": 1181.6024
+      },
+      {
+        "stage": "SyncWorld",
+        "ms": 198.9415
+      },
+      {
+        "stage": "BuildRenderGraph",
+        "ms": 98.4273
+      },
+      {
+        "stage": "Prepare.View",
+        "ms": 79.9142
+      },
+      {
+        "stage": "Prepare.FinishGI",
+        "ms": 60.7849
+      },
+      {
+        "stage": "GameTick",
+        "ms": 34.776
+      },
+      {
+        "stage": "ExecuteRenderGraph",
+        "ms": 14.8987
+      },
+      {
+        "stage": "Prepare.VirtualDraws",
+        "ms": 14.4581
+      }
+    ],
+    "gpu": [
+      {
+        "stage": "LocalShadow.RenderFaces",
+        "ms": 13.865184
+      },
+      {
+        "stage": "SwapChainSceneBasePass",
+        "ms": 3.701632
+      },
+      {
+        "stage": "DiffuseGI.TraceProbes",
+        "ms": 1.002176
+      },
+      {
+        "stage": "VirtualShadow.RenderPages",
+        "ms": 0.737056
+      },
+      {
+        "stage": "DirectionalShadowDepth",
+        "ms": 0.69856
+      },
+      {
+        "stage": "ScreenOcclusion.CameraDepth",
+        "ms": 0.619936
+      },
+      {
+        "stage": "SwapChainSceneBasePass.ThinGlass",
+        "ms": 0.204832
+      },
+      {
+        "stage": "LocalShadow.CacheStationary",
+        "ms": 0.188672
+      }
+    ],
+    "cpuMs": 1529.7707,
+    "gpuMs": 21.783104,
+    "groups": 187,
+    "largest": [
+      {
+        "id": "7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3",
+        "path": "asset://Game/Imported/Nora/Nora_7a4ec40d-a0db-4ce0-ac2d-e7ed349f27e3.antmesh",
+        "type": "StaticMesh",
+        "requestsCollectedHere": [
+          6
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 230592,
+          "decode": 373047
+        },
+        "requestIds": [
+          3,
+          6
+        ],
+        "workIds": [
+          1818,
+          2703
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 451759,
+          "decode": 766155
+        }
+      },
+      {
+        "id": "d1c9823f-0201-42c6-851b-c4ffe4e269f0",
+        "path": "asset://Game/Imported/June/June_d1c9823f-0201-42c6-851b-c4ffe4e269f0.antmesh",
+        "type": "StaticMesh",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 192247,
+          "decode": 313973
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1450,
+          2335
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 386039,
+          "decode": 632120
+        }
+      },
+      {
+        "id": "c671aaef-5893-4d5e-adb2-a84e739bfcdb",
+        "path": "asset://Game/Imported/Tess/Tess_c671aaef-5893-4d5e-adb2-a84e739bfcdb.antmesh",
+        "type": "StaticMesh",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 184247,
+          "decode": 305981
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1532,
+          2417
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 370307,
+          "decode": 610288
+        }
+      },
+      {
+        "id": "9cf1b54c-882f-4494-ab1d-5204002afbd1",
+        "path": "asset://Game/Imported/June/female_casualsuit01_normal_9cf1b54c-882f-4494-ab1d-5204002afbd1.anttex",
+        "type": "Texture",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 299852,
+          "decode": 61716
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1471,
+          2356
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 603338,
+          "decode": 117051
+        }
+      },
+      {
+        "id": "27e3f3c0-bce8-4700-ac1a-3e807bbd87f2",
+        "path": "asset://Game/Imported/June/june-skin-normal_27e3f3c0-bce8-4700-ac1a-3e807bbd87f2.anttex",
+        "type": "Texture",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 79890,
+          "decode": 17285
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1467,
+          2352
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 159002,
+          "decode": 36461
+        }
+      },
+      {
+        "id": "29314902-46ba-4fc7-8325-d479175816af",
+        "path": "asset://Game/Imported/June/June-complexion_29314902-46ba-4fc7-8325-d479175816af.anttex",
+        "type": "Texture",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 79348,
+          "decode": 17616
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1466,
+          2351
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 157920,
+          "decode": 35364
+        }
+      },
+      {
+        "id": "bce57144-ac16-4fa5-b2bf-bb3a8abba4e7",
+        "path": "asset://Game/Imported/June/female_casualsuit01_diffuse_bce57144-ac16-4fa5-b2bf-bb3a8abba4e7.anttex",
+        "type": "Texture",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 77917,
+          "decode": 17869
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1470,
+          2355
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 157273,
+          "decode": 36799
+        }
+      },
+      {
+        "id": "3131b39d-81d9-4a5e-9e60-7d743f3bea74",
+        "path": "asset://Game/Imported/Tess/Tess-complexion_3131b39d-81d9-4a5e-9e60-7d743f3bea74.anttex",
+        "type": "Texture",
+        "requestsCollectedHere": [
+          5
+        ],
+        "collectedHereUs": {
+          "dependsOn": 0,
+          "read": 77491,
+          "decode": 16340
+        },
+        "requestIds": [
+          2,
+          5
+        ],
+        "workIds": [
+          1538,
+          2423
+        ],
+        "collected": [
+          1,
+          541
+        ],
+        "stageUs": {
+          "dependsOn": 0,
+          "read": 156717,
+          "decode": 33856
+        }
+      }
+    ],
+    "dropped": 0
+  }
+}

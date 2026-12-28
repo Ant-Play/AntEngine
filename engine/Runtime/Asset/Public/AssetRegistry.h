@@ -99,6 +99,8 @@ namespace Ant::Asset
         [[nodiscard]] AssetRegistryPublicationPreparation PrepareAdditivePublication(
             AssetData entry,
             std::span<const std::byte> authoritativeContent = {});
+        [[nodiscard]] AssetRegistryPublicationPreparation PrepareMaterialContentUpdate(
+            const AssetReference& material, std::span<const std::byte> authoritativeContent);
         [[nodiscard]] AssetRegistryPublishStatus PublishPreparedPublication(
             PreparedAssetRegistryPublication&& prepared) noexcept;
 
