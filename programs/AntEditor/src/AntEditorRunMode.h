@@ -10,10 +10,6 @@
 #include <string_view>
 #include <system_error>
 
-#ifndef ANT_DEFAULT_PROJECT_FILE
-#define ANT_DEFAULT_PROJECT_FILE "tests/Fixtures/SampleProject/Sample.antproject"
-#endif
-
 namespace Ant::Editor
 {
     struct AntEditorRunMode
@@ -29,7 +25,11 @@ namespace Ant::Editor
         std::uint32_t m_MaxFrames = 0;
         std::string m_ErrorMessage;
         std::string m_LogCommands;
-        std::string m_ProjectFile = ANT_DEFAULT_PROJECT_FILE;
+        std::string m_ProjectFile;
+        bool m_bShowProjectBrowser = false;
+        bool m_bRenderHidden = false;
+        std::optional<std::string> m_WindowCapture;
+        std::optional<std::string> m_StartupSmokeProject;
         std::optional<std::string> m_SceneCommands;
         std::optional<std::string> m_PlaySmokeScene;
         std::optional<std::string> m_ViewportCapture;
@@ -93,7 +93,7 @@ namespace Ant::Editor
         return {};
     }
 
-    inline std::string ResolveProjectArgument(int argc, char** argv)
+    inline std::optional<std::string> ResolveProjectArgument(int argc, char** argv)
     {
         constexpr std::string_view Prefix = "--project=";
         for (int index = 1; index < argc; ++index)
@@ -103,7 +103,7 @@ namespace Ant::Editor
             {
                 if (index + 1 >= argc)
                 {
-                    return {};
+                    return std::string{};
                 }
                 const std::string_view value(argv[index + 1]);
                 return value.empty() || value.starts_with("--") ? std::string{} : std::string(value);
@@ -114,7 +114,7 @@ namespace Ant::Editor
             }
         }
 
-        return ANT_DEFAULT_PROJECT_FILE;
+        return std::nullopt;
     }
 
     inline void ResolveSmokeFailureStageArgument(
@@ -183,7 +183,14 @@ namespace Ant::Editor
             argv,
             bSmokeResize ? 6u : ((bSmoke || bSmokeRender) ? 3u : 0u));
         mode.m_LogCommands = ResolveLogCommandsArgument(argc, argv);
-        mode.m_ProjectFile = ResolveProjectArgument(argc, argv);
+        const auto project = ResolveProjectArgument(argc, argv);
+        if (project) mode.m_ProjectFile = *project;
+#if defined(ANT_EDITOR_SMOKE_PROJECT)
+        else if (bSmoke || bSmokeRender || bSmokeResize) mode.m_ProjectFile = ANT_EDITOR_SMOKE_PROJECT;
+#endif
+        mode.m_bRenderHidden = HasArgument(argc, argv, "--render-hidden");
+        constexpr std::string_view windowCapture = "--window-capture=";
+        constexpr std::string_view startupSmoke = "--smoke-open-project=";
         constexpr std::string_view prefix = "--scene-commands=";
         constexpr std::string_view playSmokePrefix = "--smoke-play-saved=";
         constexpr std::string_view capturePrefix = "--viewport-capture=";
@@ -191,6 +198,19 @@ namespace Ant::Editor
         for (int index = 1; index < argc; ++index)
         {
             const std::string_view arg(argv[index]);
+            if (arg.starts_with(windowCapture) || arg.starts_with(startupSmoke))
+            {
+                const bool capture = arg.starts_with(windowCapture);
+                auto& output = capture ? mode.m_WindowCapture : mode.m_StartupSmokeProject;
+                const auto value = arg.substr(capture ? windowCapture.size() : startupSmoke.size());
+                if (value.empty() || output)
+                {
+                    mode.m_ErrorMessage = "Specify a single nonempty capture or smoke project path";
+                    break;
+                }
+                output.emplace(value);
+                continue;
+            }
             if (arg == "--aa" || arg.starts_with(aaPrefix))
             {
                 if (mode.m_ScreenAntialiasing || !arg.starts_with(aaPrefix))
@@ -258,6 +278,17 @@ namespace Ant::Editor
         {
             mode.m_ErrorMessage = "--viewport-capture requires a rendered editor viewport, --rhi=d3d12 and a positive --max-frames";
         }
+        mode.m_bShowProjectBrowser = !project && !bSmoke && !bSmokeRender && !bSmokeResize &&
+            !mode.m_SceneCommands && !mode.m_PlaySmokeScene && mode.m_bEnableDebugUI &&
+            !HasArgument(argc, argv, "--smoke-play-viewport");
+        if (mode.m_bRenderHidden && !mode.m_MaxFrames)
+            mode.m_ErrorMessage = "--render-hidden requires a positive --max-frames";
+        if (mode.m_WindowCapture && (!mode.m_bRenderHidden || !mode.m_bEnableRenderer ||
+            mode.m_RHIBackend != Ant::RHI::RHIBackendType::D3D12))
+            mode.m_ErrorMessage = "--window-capture requires a bounded hidden D3D12 window";
+        if (mode.m_StartupSmokeProject && (!mode.m_bShowProjectBrowser || !mode.m_bRenderHidden ||
+            mode.m_MaxFrames < 4))
+            mode.m_ErrorMessage = "--smoke-open-project needs a hidden project browser and at least four frames";
         return mode;
     }
 }

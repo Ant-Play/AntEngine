@@ -6,6 +6,7 @@
 #include "DebugUISystem.h"
 #include "EditorContext.h"
 #include "EditorPanelRegistry.h"
+#include "EditorProjectBrowser.h"
 #include "EditorSceneDocument.h"
 #include "EngineLoop.h"
 #include "FirstLightRenderer.h"
@@ -76,8 +77,17 @@ namespace Ant::Editor
                 Ant::Core::LogBacklogReplay::Replay);
             ANT_LOG(LogAntEditor, Display, "AntEditor context created");
 
+            if (m_RunMode.m_bShowProjectBrowser)
+            {
+                if (auto* window = loop.GetMainWindow())
+                    m_ProjectBrowser.SetWindow(window->GetNativeHandle());
+                m_BrowserHandle = m_DebugUI.RegisterPanel(m_ProjectBrowser, 0);
+                ANT_LOG(LogAntEditor, Display, "AntEditor project browser ready");
+                return InitRenderer(loop);
+            }
+
             EditorProjectOpenResult projectOpenResult =
-                m_Context.OpenProject(std::filesystem::u8path(m_RunMode.m_ProjectFile));
+                m_Context.OpenProject(PathFromUtf8(m_RunMode.m_ProjectFile));
             if (!projectOpenResult.IsValid())
             {
                 ANT_LOG(
@@ -158,6 +168,40 @@ namespace Ant::Editor
 
         Ant::Status Tick(Ant::Application::EngineLoop& loop, double seconds) override
         {
+            if (m_RunMode.m_bShowProjectBrowser)
+            {
+                auto request = m_ProjectBrowser.TakeRequest();
+                if (m_RunMode.m_StartupSmokeProject && m_BrowserFrames > 0)
+                    request = EditorProjectBrowser::Request{PathFromUtf8(*m_RunMode.m_StartupSmokeProject)};
+                if (request)
+                {
+                    const auto status = EditorProjectBrowser::Activate(m_Context, *request);
+                    if (!status)
+                    {
+                        if (m_RunMode.m_StartupSmokeProject) return status;
+                        m_ProjectBrowser.ReportError(status.GetError());
+                    }
+                    else
+                    {
+                        // Renderer initialization depends on the chosen project's lighting,
+                        // shader directory and content roots. Keep the same editor window.
+                        if (auto shutdown = m_Renderer->Shutdown(); !shutdown) return shutdown;
+                        m_Renderer.reset();
+                        // The new renderer owns a fresh frame sequence starting at one.
+                        m_RenderSmokeTracker = {};
+                        (void)m_DebugUI.UnregisterPanel(m_BrowserHandle);
+                        m_RunMode.m_bShowProjectBrowser = false;
+                        m_PanelRegistry = Ant::MakeUnique<EditorPanelRegistry>(m_Context);
+                        m_PanelRegistry->Register(m_DebugUI);
+                        ANT_LOG(LogAntEditor, Display, "Project opened: {}",
+                            m_Context.GetProjectContext().GetProjectName());
+                        ANT_LOG(LogAntEditor, Display, "AntEditor panels registered");
+                        if (auto init = InitRenderer(loop); !init) return init;
+                    }
+                }
+                ++m_BrowserFrames;
+            }
+
             if (const auto play = m_Context.TickPlay(seconds); !play)
             {
                 if (m_PanelRegistry) m_PanelRegistry->SetScenePlayStatus({EditorScenePlayPhase::Failed, play.GetError()});
@@ -322,6 +366,8 @@ namespace Ant::Editor
                 m_Renderer.reset();
             }
 
+            if (m_RunMode.m_bShowProjectBrowser)
+                (void)m_DebugUI.UnregisterPanel(m_BrowserHandle);
             if (m_PanelRegistry != nullptr)
             {
                 m_PanelRegistry->Unregister(m_DebugUI);
@@ -381,6 +427,11 @@ namespace Ant::Editor
         }
 
     private:
+        static std::filesystem::path PathFromUtf8(std::string_view text)
+        {
+            return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(text.data()), text.size()));
+        }
+
         void UpdateRecoverySnapshot()
         {
             const auto now = std::chrono::steady_clock::now();
@@ -527,7 +578,7 @@ namespace Ant::Editor
             try
             {
                 const auto image = Ant::D3D12::ReadbackTexturePixels(*source.m_Texture);
-                const auto stats = Ant::Program::WriteBgra8Ppm(std::filesystem::u8path(*m_RunMode.m_ViewportCapture), image);
+                const auto stats = Ant::Program::WriteBgra8Ppm(PathFromUtf8(*m_RunMode.m_ViewportCapture), image);
                 const auto projectFile = m_Context.GetProjectContext().GetProjectFile().u8string();
                 using Ant::Json::Value;
                 const auto capture = Ant::Json::Write(Value::FromObject({
@@ -672,8 +723,9 @@ namespace Ant::Editor
             Ant::Render::FirstLightRendererDesc rendererDesc;
             try
             {
-                m_RenderSettings = Ant::Render::ReadProjectRenderSettings(
-                    m_Context.GetProjectContext().GetProjectRoot());
+                if (!m_RunMode.m_bShowProjectBrowser)
+                    m_RenderSettings = Ant::Render::ReadProjectRenderSettings(
+                        m_Context.GetProjectContext().GetProjectRoot());
                 if (m_RunMode.m_ScreenAntialiasing)
                     m_RenderSettings.m_ScreenAntialiasing = *m_RunMode.m_ScreenAntialiasing;
                 rendererDesc.m_RenderSettings = m_RenderSettings;
@@ -692,6 +744,17 @@ namespace Ant::Editor
                 return Ant::Render::BuildProjectShaderPack(projectRoot, shaderDirectory, shaderDirectory);
             };
             rendererDesc.m_bCaptureFrameReport = m_RunMode.m_bCaptureFrameReport;
+#if defined(_WIN32)
+            if (m_RunMode.m_WindowCapture)
+            {
+                rendererDesc.m_BeforePresent = [this](std::uint64_t, Ant::RHI::IRHISwapChain& swapChain)
+                {
+                    if (++m_WindowFrames != m_RunMode.m_MaxFrames) return;
+                    const auto image = Ant::D3D12::ReadbackBackBufferPixels(swapChain);
+                    (void)Ant::Program::WriteBgra8Ppm(PathFromUtf8(*m_RunMode.m_WindowCapture), image);
+                };
+            }
+#endif
             rendererDesc.m_AssetManager = &m_Context.GetViewportAssetResolver();
             rendererDesc.m_DebugUIIniFilename = "AntEditorDebugUI.ini";
             if (m_RunMode.m_bEnableDebugUI)
@@ -721,6 +784,7 @@ namespace Ant::Editor
                 m_Renderer.reset();
                 return Ant::Status::Failure("Failed to initialize first-light renderer");
             }
+            if (m_RunMode.m_bShowProjectBrowser) m_ProjectBrowser.ConfigureFonts();
             m_bRendererInitialized = true;
             return Ant::Status::Success();
         }
@@ -739,6 +803,10 @@ namespace Ant::Editor
         Ant::Guid m_RecoveryScene;
         std::uint64_t m_RecoveryRevision = 0;
         EditorContext m_Context;
+        EditorProjectBrowser m_ProjectBrowser;
+        Ant::DebugUI::DebugUIPanelHandle m_BrowserHandle = 0;
+        std::uint32_t m_BrowserFrames = 0;
+        std::uint32_t m_WindowFrames = 0;
         Ant::DebugUI::DebugUISystem m_DebugUI;
         Ant::UniquePtr<EditorPanelRegistry> m_PanelRegistry;
         Ant::UniquePtr<Ant::Render::FirstLightRenderer> m_Renderer;

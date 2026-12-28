@@ -43,3 +43,4 @@ __pycache__/
 # Logs
 *.log
 AntEngineDebugUI.ini
+AntEditorDebugUI.ini

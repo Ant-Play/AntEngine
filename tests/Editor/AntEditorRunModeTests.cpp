@@ -1,4 +1,7 @@
 #include "AntEditorRunMode.h"
+#include "EditorProjectBrowser.h"
+#include "EditorContext.h"
+#include "EditorSceneDocument.h"
 #include "EditorSceneDialogs.h"
 
 #include <catch_amalgamated.hpp>
@@ -48,7 +51,60 @@ TEST_CASE("AntEditor default mode is interactive and renderer-enabled", "[Editor
     CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 0);
     CHECK_FALSE(mode.m_SceneCommands.has_value());
-    CHECK(mode.m_ProjectFile.find("Sample.antproject") != std::string::npos);
+    CHECK(mode.m_ProjectFile.empty());
+    CHECK(mode.m_bShowProjectBrowser);
+    CHECK_FALSE(mode.m_bRenderHidden);
+}
+
+TEST_CASE("AntEditor keeps the project browser out of commands and hidden runs bounded", "[Editor][RunMode]")
+{
+    CHECK_FALSE(Resolve({"AntEditor","--scene-commands=edit.json"}).m_bShowProjectBrowser);
+    CHECK_FALSE(Resolve({"AntEditor","--smoke-render"}).m_bShowProjectBrowser);
+    CHECK_FALSE(Resolve({"AntEditor","--render-hidden"}).m_ErrorMessage.empty());
+    CHECK_FALSE(Resolve({"AntEditor","--window-capture=editor.ppm"}).m_ErrorMessage.empty());
+    const auto background=Resolve({"AntEditor","--render-hidden","--max-frames","8","--rhi=d3d12",
+        "--window-capture=editor.ppm","--smoke-open-project=Hello.antproject"});
+    CHECK(background.m_bRenderHidden);
+    CHECK(background.m_bShowProjectBrowser);
+    CHECK(background.m_ErrorMessage.empty());
+    CHECK(background.m_StartupSmokeProject.value()=="Hello.antproject");
+    CHECK(background.m_WindowCapture.value()=="editor.ppm");
+    CHECK_FALSE(Resolve({"AntEditor","--project=Mine.antproject","--smoke-open-project=Other.antproject",
+        "--render-hidden","--max-frames","8"}).m_ErrorMessage.empty());
+}
+
+TEST_CASE("The project browser creates and reopens an independent project", "[Editor][Projects]")
+{
+    using Browser = Ant::Editor::EditorProjectBrowser;
+    namespace fs = std::filesystem;
+    const auto parent = fs::temp_directory_path() / ("AntStart-" + Ant::Guid::NewGuid().ToString());
+    struct Cleanup
+    {
+        fs::path m_Path;
+        ~Cleanup() { std::error_code ec; fs::remove_all(m_Path,ec); }
+    } cleanup{parent};
+    REQUIRE_FALSE(fs::exists(parent));
+    CHECK(Browser::NewProjectFile(parent,"../outside").empty());
+    CHECK(Browser::NewProjectFile(parent,"bad/name").empty());
+    CHECK(Browser::NewProjectFile(parent,"..").empty());
+    CHECK(Browser::NewProjectFile(parent,"").empty());
+    const auto path = Browser::NewProjectFile(parent, "My First Project");
+    CHECK(path == parent/"My First Project"/"My First Project.antproject");
+    Ant::Editor::EditorContext first;
+    REQUIRE_FALSE(first.GetDocument().IsOpen());
+    CHECK_FALSE(Browser::Activate(first,{path,false}));
+    CHECK_FALSE(fs::exists(path));
+    const auto created = Browser::Activate(first,{path,true});
+    INFO(created.GetError());
+    REQUIRE(created);
+    CHECK(first.GetWorld().GetActorCount() == 1);
+    CHECK(first.GetDocument().GetPath().filename() == "Startup.antscene");
+    const auto scene = first.GetDocument().GetSceneId();
+    Ant::Editor::EditorContext second;
+    CHECK_FALSE(Browser::Activate(second,{path,true}));
+    REQUIRE(Browser::Activate(second,{path,false}));
+    CHECK(second.GetDocument().GetSceneId() == scene);
+    CHECK_FALSE(second.GetDocument().IsDirty());
 }
 
 TEST_CASE("AntEditor smoke mode is bounded and renderer-free", "[Editor][RunMode]")
@@ -56,6 +112,8 @@ TEST_CASE("AntEditor smoke mode is bounded and renderer-free", "[Editor][RunMode
     const Ant::Editor::AntEditorRunMode mode = Resolve({ "AntEditor", "--smoke" });
 
     CHECK_FALSE(mode.m_bEnableRenderer);
+    CHECK_FALSE(mode.m_bShowProjectBrowser);
+    CHECK(mode.m_ProjectFile.find("Sample.antproject") != std::string::npos);
     CHECK(mode.m_bEnableDebugUI);
     CHECK(mode.m_RHIBackend == Ant::RHI::RHIBackendType::Default);
     CHECK(mode.m_MaxFrames == 3);
@@ -202,6 +260,8 @@ TEST_CASE("AntEditor captures explicit project path arguments", "[Editor][RunMod
     const Ant::Editor::AntEditorRunMode separatedMode =
         Resolve({ "AntEditor", "--project", "Other.antproject" });
 
+    CHECK_FALSE(equalsMode.m_bShowProjectBrowser);
+    CHECK_FALSE(separatedMode.m_bShowProjectBrowser);
     CHECK(equalsMode.m_ProjectFile == "Custom.antproject");
     CHECK(separatedMode.m_ProjectFile == "Other.antproject");
 }
@@ -298,6 +358,8 @@ TEST_CASE("AntEditor rejects a project flag without a value", "[Editor][RunMode]
     const Ant::Editor::AntEditorRunMode optionMode =
         Resolve({ "AntEditor", "--project", "--smoke" });
 
+    CHECK_FALSE(terminalMode.m_bShowProjectBrowser);
+    CHECK_FALSE(optionMode.m_bShowProjectBrowser);
     CHECK(terminalMode.m_ProjectFile.empty());
     CHECK(optionMode.m_ProjectFile.empty());
 }

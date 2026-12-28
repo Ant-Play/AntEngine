@@ -1,66 +1,58 @@
 # AntEngine
 
-AntEngine 是一款面向 **Windows x64** 的开源 3D 游戏引擎。引擎用 C++20 编写，使用 Direct3D 12 渲染，游戏逻辑可以用 C# 开发。仓库提供场景编辑器、资源导入工具、独立游戏运行时和可编辑的示例项目。
+AntEngine 是一款面向 Windows x64 的开源 3D 游戏引擎。你可以在 **AntEditor** 中创建项目、搭建场景、编辑组件和预制体，用 C# 编写游戏逻辑，再把项目打包为独立的 Windows 游戏。引擎使用 C++20 和 Direct3D 12。
 
-[快速开始](#快速开始) · [打开场景编辑器](#打开场景编辑器) · [示例项目](#示例项目) · [开发文档](#开发文档)
-
-![AntEngine 实机画面，蓝调时刻的桤木溪主街](docs/images/alder-creek.png)
-
-*桤木溪（Alder Creek）是随引擎提供的示例游戏。你可以走进餐馆点一杯咖啡，去影院领票，再沿山坡走到屋顶看小镇亮灯。*
+[快速开始](#快速开始) · [创建第一个项目](#创建第一个项目) · [用 Visual Studio 开发](#用-visual-studio-开发) · [示例项目](#示例项目) · [开发文档](#开发文档)
 
 ## 功能特点
 
-| | 可以做什么 |
-|---|---|
-| 实时渲染 | 同时使用动态漫反射全局光照、虚拟几何、虚拟纹理和虚拟阴影贴图。支持物理材质、屏幕空间反射和时域抗锯齿。 |
-| 场景编辑 | 在多个场景之间切换，编辑物体层级、组件和预制体。支持撤销、恢复、查找引用、批量替换和植被画刷。 |
-| 游戏开发 | 用 C# 编写交互，使用固定步角色移动、Jolt 刚体与关节、骨骼动画、脚部 IK、空间音频和可重绑定的输入。 |
-| 内容制作 | 从 Blender 和 glTF 导入模型、贴图与动画。将场景分区加载，打包为可独立运行的 Windows 游戏。 |
-| 自动化 | 用 JSON 命令查询和编辑场景，预览修改后再保存。可以记录和回放输入，按帧检查 CPU、GPU 和资源加载。 |
+- **场景编辑**　多个场景可以同时打开。通过层级面板、视口和属性面板编辑对象，支持撤销、恢复、预制体覆盖和批量替换引用。
+- **实时渲染**　支持物理材质、动态漫反射全局光照、虚拟几何、虚拟纹理、虚拟阴影贴图、屏幕空间反射和时域抗锯齿。
+- **游戏开发**　用 C# 驱动交互，结合角色移动、Jolt 刚体与关节、骨骼动画、脚部 IK、空间音频和可重绑定的输入制作玩法。
+- **资源与发行**　从 Blender 和 glTF 导入模型、贴图与动画，按区域加载场景，生成可独立运行的游戏包。
+- **开发工具**　通过 JSON 命令查询和修改场景，预览修改后再保存。支持输入回放、CPU 和 GPU 帧分析以及资源加载追踪。
 
 ## 快速开始
 
 ### 1. 准备开发环境
 
-- **系统与显卡**　Windows x64，支持 Direct3D 12 的显卡。
-- **磁盘空间**　建议预留 **50 GiB**。一次完整的 Windows 构建实测约占 38.6 GiB，含源码、素材、编译缓存和游戏。
-- **C++ 工具链**　Visual Studio 2026，安装“使用 C++ 的桌面开发”和 Windows SDK。
-- **构建工具**　CMake 4.2 或更高版本、Python 3.11 或更高版本，以及 .NET 10 SDK。安装后确认终端能运行 `cmake`、`python` 或 `py`，以及 `dotnet`。
+使用支持 Direct3D 12 的 Windows x64 电脑，安装 **Visual Studio 2026**，勾选“使用 C++ 的桌面开发”、Windows SDK 和 C++ CMake 工具。需要 CMake 4.2 或更高版本。使用 C# 项目时还需安装 .NET 10 SDK。
 
-首次运行示例可以直接使用发布素材。只有修改模型并重新导出时才需要 Blender。
+### 2. 获取源码并启动编辑器
 
-### 2. 获取源码和素材
-
-从 GitHub 下载并解压 [源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip)，或使用 Git 克隆仓库。
+[下载源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip) 并解压，双击根目录的 **`AntEditor.cmd`**。也可以在 PowerShell 中运行以下命令。
 
 ```powershell
 git clone https://github.com/Ant-Play/AntEngine.git
 cd AntEngine
+.\AntEditor.cmd
 ```
 
-在仓库根目录双击 **`Setup.bat`**。它会从 GitHub Releases 自动下载约 **3.62 GiB** 的完整示例素材，逐个校验并放到工程目录。无需 Git LFS，也无需手动下载或解压附件。中断后可以重新运行，已经校验通过的文件会跳过。
+首次运行会生成 Visual Studio 工程，编译编辑器、资源工具和运行时，然后打开项目选择界面。以后双击同一个脚本即可启动已编译的编辑器。创建自己的项目无需先下载任何示例素材。
 
-### 3. 编译并启动桤木溪
+## 创建第一个项目
 
-双击 **`BuildAlderCreek.cmd`**。脚本生成 Visual Studio 工程，编译引擎和工具，再导入素材并打包小镇。第一次构建需要编译着色器并处理两千多项资源，完成后会显示游戏的启动路径。
+![AntEditor 的项目选择界面，提供新建项目和打开项目两个入口](docs/images/ant-editor-projects.png)
 
-完成后，双击 **`out\AlderCreek\Stage\Game\Play.cmd`** 进入主街。用 **WASD** 移动，鼠标环顾，**E** 交互，**F6** 切换午后与蓝调时刻，**Esc** 打开设置。
+1. 选择 **New Project**，输入项目名，例如 `MyProject`。
+2. 在 **Parent folder** 旁点击 **Browse...**，选择项目的上级目录，再点击 **Create project**。编辑器会创建 `MyProject\MyProject.antproject`，并打开带有一台相机的初始场景。
+3. 在右侧 **Scene Hierarchy** 点击 **Create actor**。选中对象后，在左侧 **Inspector** 编辑属性和组件，按 **Ctrl+S** 保存场景。
 
-[查看小镇导览、分辨率与存档说明 →](Samples/AlderCreek/README.md)
-
-## 打开场景编辑器
-
-完成上面的构建后，在仓库根目录打开 PowerShell，执行以下命令。
+重新进入项目时，选择 **Open Project**，浏览或粘贴 `.antproject` 文件路径。也可以在命令行直接打开指定项目。
 
 ```powershell
-& .\out\build\windows-vs2026\programs\AntEditor\RelWithDebInfo\AntEditor.exe --project .\Samples\AlderCreek\AlderCreek.antproject
+.\AntEditor.cmd --project "D:\Projects\MyProject\MyProject.antproject"
 ```
 
-试着移动一件街道家具，或者修改一盏灯的颜色。保存后重新运行 `BuildAlderCreek.cmd`，就能在独立游戏中查看改动。
+## 用 Visual Studio 开发
 
-只想调试引擎时，也可以直接双击 `GenerateVS2026Solution.cmd`，打开 `out\build\windows-vs2026\AntEngine.slnx`，选择 `AntSandbox` 并按 **F5** 运行基础渲染场景。
+双击 `GenerateVS2026Solution.cmd`，打开 `out\build\windows-vs2026\AntEngine.slnx`。新生成的解决方案以 **AntEditor** 为启动项目，按 **F5** 调试编辑器。如果已有解决方案记住了其他启动项，右键 AntEditor 并选择“设为启动项目”。
+
+更新引擎源码后，关闭编辑器，运行 `.\AntEditor.cmd --build-only` 增量编译，再运行 `.\AntEditor.cmd`。需要指定 CMake 版本时，可以在当前 PowerShell 窗口中将 `$env:ANT_CMAKE` 设为 `cmake.exe` 的完整路径。
 
 ## 示例项目
+
+以下项目可按需体验。根目录的 `Setup.bat` 用于下载桤木溪的完整素材（约 3.62 GiB），仅在准备这个示例时需要运行。
 
 | 项目 | 适合了解 |
 |---|---|

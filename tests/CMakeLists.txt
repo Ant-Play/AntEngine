@@ -265,6 +265,7 @@ target_include_directories(AntEditorTests PRIVATE
 
 target_compile_definitions(AntEditorTests PRIVATE
   ANT_EDITOR_EXECUTABLE="$<TARGET_FILE:AntEditor>"
+  ANT_EDITOR_SMOKE_PROJECT="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Sample.antproject"
   ANT_ASSET_TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Asset/Fixtures"
   ANT_SAMPLE_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject"
   ANT_DEFAULT_PROJECT_FILE="${CMAKE_CURRENT_SOURCE_DIR}/Fixtures/SampleProject/Sample.antproject"
@@ -275,6 +276,7 @@ target_compile_definitions(AntEditorTests PRIVATE
 
 target_link_libraries(AntEditorTests PRIVATE
   Ant::EditorCore
+  Ant::DebugUI
   Ant::RHI
   Ant::Renderer
 )

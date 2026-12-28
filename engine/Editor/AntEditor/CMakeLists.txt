@@ -6,6 +6,7 @@ add_library(AntEditorCore STATIC
   Public/EditorInspectorModel.h
   Public/EditorLogBuffer.h
   Public/EditorPanelRegistry.h
+  Public/EditorProjectBrowser.h
   Public/EditorSceneModel.h
   Public/EditorSelection.h
   Private/EditorAssetBrowserModel.cpp
@@ -36,6 +37,7 @@ add_library(AntEditorCore STATIC
   Private/ImGui/EditorImGuiPanels.h
   Private/ImGui/EditorSceneDialogs.h
   Private/ImGui/EditorPropertyFields.h
+  Private/ImGui/EditorProjectBrowser.cpp
   Private/ImGui/EditorViewportPanel.cpp
   Private/ImGui/EnsurePanel.cpp
   Private/ImGui/InspectorPanel.cpp
@@ -76,6 +78,8 @@ target_link_libraries(AntEditorCore
 if(WIN32)
   target_link_libraries(AntEditorCore PRIVATE
     Ant::ImGui
+    ole32
+    uuid
   )
 
   target_compile_definitions(AntEditorCore PRIVATE

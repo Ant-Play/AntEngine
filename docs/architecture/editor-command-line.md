@@ -2,7 +2,9 @@
 
 ## Start a project
 
-Choose **File → New Project** or pass a descriptor filename to the same project service.
+Launch AntEditor without arguments for the project browser. **New Project** creates a dedicated subdirectory in the chosen parent. **Open Project** opens an existing `.antproject` descriptor. Use `--project <file>` to bypass the browser.
+
+From an open project, choose **File → New Project** or pass a descriptor filename to the same project service.
 Use an empty directory or a new directory under a writable parent.
 
 ```powershell

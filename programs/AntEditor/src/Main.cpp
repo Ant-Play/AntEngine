@@ -146,6 +146,8 @@ static int RunEditor(int argc, char** argv)
 
             Ant::Application::EngineLoopDesc desc;
             desc.m_MainWindowDesc.m_Title = "AntEditor";
+            desc.m_MainWindowDesc.m_bShowImmediately = !runMode.m_bRenderHidden;
+            desc.m_MainWindowDesc.m_bAcceptsInput = !runMode.m_bRenderHidden;
             desc.m_MainWindowDesc.m_Width = 1280;
             desc.m_MainWindowDesc.m_Height = 720;
             desc.m_Listener = &listener;

@@ -4,11 +4,25 @@
 
 ![蓝调时刻的 Orpheum 影院入口](../../docs/images/orpheum.png)
 
-## 第一次运行
+## 在编辑器中打开示例
 
-先按 [引擎快速开始](../../README.md#快速开始) 安装开发工具并获取源码。在仓库根目录依次双击 `Setup.bat` 和 `BuildAlderCreek.cmd`，等待素材下载和游戏构建完成。
+先按 [引擎快速开始](../../README.md#快速开始) 编译 AntEditor。桤木溪是可选的演示与测试项目，另需 Python 3.11 或更高版本和 .NET 10 SDK。首次完整构建建议预留 50 GiB，包含源码、素材、缓存和游戏包。
 
-打开 `out\AlderCreek\Stage\Game`，根据显示器分辨率选择启动脚本。
+1. 在仓库根目录双击 **`Setup.bat`**，从 GitHub Releases 自动下载并校验约 3.62 GiB 的完整素材。无需 Git LFS 或手动解压。中断后重新运行即可继续。
+2. 在仓库根目录打开 PowerShell，执行下面的导入命令。这一步会还原编辑器需要的原生资源，不打包游戏。
+
+```powershell
+$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
+python -B Samples/AlderCreek/BuildTown.py --in-place --tools out/build/windows-vs2026 --work out/AlderCreek --through import
+```
+
+3. 双击根目录的 `AntEditor.cmd`，选择 **Open Project**，打开 [AlderCreek.antproject](AlderCreek.antproject)。也可以直接运行 `.\AntEditor.cmd --project .\Samples\AlderCreek\AlderCreek.antproject`。
+
+## 打包并运行示例游戏
+
+如果想直接体验游戏，完成素材下载后双击本目录下的 **[BuildAlderCreek.cmd](BuildAlderCreek.cmd)**。它会自动编译工具、导入资源并打包，不需要单独运行上面的导入命令。
+
+在仓库根目录下打开 `out\AlderCreek\Stage\Game`，根据显示器分辨率选择启动脚本。
 
 | 脚本 | 输出分辨率 |
 |---|---|
@@ -34,7 +48,7 @@
 
 ## 修改工程
 
-[打开编辑器](../../README.md#打开场景编辑器)后载入 [AlderCreek.antproject](AlderCreek.antproject)。保存修改，再运行 `BuildAlderCreek.cmd` 更新游戏。
+[打开编辑器](../../README.md#创建第一个项目)后载入 [AlderCreek.antproject](AlderCreek.antproject)。保存修改，再运行 `BuildAlderCreek.cmd` 更新游戏。
 
 | 想改什么 | 从这里开始 |
 |---|---|

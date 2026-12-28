@@ -68,7 +68,7 @@ add_subdirectory(programs/AntRuntime)
 add_subdirectory(programs/AntCook)
 add_subdirectory(programs/AntImport)
 add_subdirectory(programs/AntEditor)
-set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT AntSandbox)
+set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT AntEditor)
 
 if(ANT_BUILD_TESTS)
   add_subdirectory(tests)

@@ -137,9 +137,21 @@ namespace Ant::GameBuild
                 if (!output)
                     throw std::runtime_error("could not finish cached asset");
 #if defined(_WIN32)
-                if (!MoveFileExW(ToNativeIoPath(temporary).c_str(), ToNativeIoPath(file).c_str(),
-                                 MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
-                    throw std::runtime_error("could not publish cached asset " + key);
+                // A recently closed cache file can still be held by a Windows reader.
+                // Keep the completed payload and the per-key lock across short sharing delays.
+                const auto source = ToNativeIoPath(temporary);
+                const auto target = ToNativeIoPath(file);
+                for (unsigned retry = 0; ; ++retry)
+                {
+                    if (MoveFileExW(source.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+                        break;
+                    const auto code = GetLastError();
+                    if (retry == 6 || (code != ERROR_SHARING_VIOLATION && code != ERROR_LOCK_VIOLATION &&
+                                       code != ERROR_ACCESS_DENIED))
+                        throw std::runtime_error("could not publish cached asset " + key +
+                                                 " (Windows error " + std::to_string(code) + ")");
+                    Sleep(5u << retry);
+                }
 #else
                 fs::rename(temporary, file);
 #endif

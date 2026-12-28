@@ -13,9 +13,11 @@ add_executable(AntEditor
   src/Main.cpp
 )
 
-target_compile_definitions(AntEditor PRIVATE
-  ANT_DEFAULT_PROJECT_FILE="${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject/Sample.antproject"
-)
+if(ANT_BUILD_TESTS)
+  target_compile_definitions(AntEditor PRIVATE
+    ANT_EDITOR_SMOKE_PROJECT="${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject/Sample.antproject"
+  )
+endif()
 
 target_link_libraries(AntEditor PRIVATE
   Ant::Application
@@ -211,6 +213,20 @@ endif()
         "-DANT_SMOKE_EXPECTED_PASSES=9"
         -P "${PROJECT_SOURCE_DIR}/cmake/VerifyRenderSmoke.cmake"
     )
+
+    add_test(NAME AntEditorProjectBrowserSmoke
+      COMMAND AntEditor --render-hidden --max-frames 5 --rhi=d3d12)
+    set_tests_properties(AntEditorProjectBrowserSmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION "AntEditor project browser ready"
+      FAIL_REGULAR_EXPRESSION "Project opened:|Engine loop failed|Failed to open project"
+      TIMEOUT 60)
+    add_test(NAME AntEditorProjectActivationSmoke
+      COMMAND AntEditor --render-hidden --max-frames 8 --rhi=d3d12
+        "--smoke-open-project=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject/Sample.antproject")
+    set_tests_properties(AntEditorProjectActivationSmoke PROPERTIES
+      PASS_REGULAR_EXPRESSION "Project scene rendered frames=7 presented=7"
+      FAIL_REGULAR_EXPRESSION "Engine loop failed|Failed to open project"
+      TIMEOUT 60)
 
     add_test(
       NAME AntEditorNullRHISmoke

@@ -29,4 +29,6 @@ Samples/AlderCreek/**/*.png binary
 Samples/AlderCreek/**/*.jpg binary
 Samples/BlenderAssetLab/**/*.blend binary
 Setup.bat text eol=crlf
-BuildAlderCreek.cmd text eol=crlf
+AntEditor.cmd text eol=crlf
+GenerateVS2026Solution.cmd text eol=crlf
+Samples/AlderCreek/BuildAlderCreek.cmd text eol=crlf

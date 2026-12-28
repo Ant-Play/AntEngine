@@ -1,15 +1,14 @@
 # Build Guide
 
-AntEngine uses CMake and C++20.
+AntEngine uses CMake and C++20. To start the editor on Windows, run
+`AntEditor.cmd` from the repository root. It builds the editor and content tools
+on first use, then opens the project browser. Select **New Project** or
+**Open Project**. Use `AntEditor.cmd --build-only` to compile without launching.
+The sample games have their own build instructions under `Samples`.
 
 ## Windows MSVC Debug
 
-Open a PowerShell session and enter the Visual Studio developer shell from
-`D:\VS2026`:
-
-```powershell
-& 'D:\VS2026\Common7\Tools\Launch-VsDevShell.ps1' -Arch amd64 -HostArch amd64
-```
+Open Developer PowerShell for Visual Studio 2026 with the x64 toolchain.
 
 Configure, build, and test:
 
@@ -28,7 +27,6 @@ Run Sandbox smoke mode:
 Expected output includes:
 
 ```text
-[Display][LogSandbox] AntEngine 0.1.0
 [Display][LogSandbox] Vector3 dot: 32
 ```
 
@@ -47,8 +45,8 @@ root:
 GenerateVS2026Solution.cmd
 ```
 
-The script uses `G:\cmake-4.3.2-windows-x86_64\bin\cmake.exe` when it exists,
-then falls back to `cmake.exe` from `PATH`.
+The script uses `ANT_CMAKE` if set, then checks the Visual Studio installation
+for its bundled CMake and falls back to `cmake.exe` on `PATH`. Use CMake 4.2 or newer.
 
 It generates:
 
@@ -57,9 +55,10 @@ out/build/windows-vs2026/AntEngine.slnx
 ```
 
 The generated Visual Studio Solution Explorer uses the same physical folder
-layout as the repository. `AntSandbox` is the default startup project, and
-running it without arguments starts the D3D12 first-light view until the window
-is closed.
+layout as the repository. `AntEditor` is the default startup project. Press F5
+to open the project browser. Older solutions can retain an explicit startup
+choice in Visual Studio. Select AntEditor as the startup project in that case.
+`AntSandbox` is an optional rendering test program.
 
 The same workflow can be run from a terminal:
 
