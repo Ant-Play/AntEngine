@@ -45,11 +45,15 @@ if ($LASTEXITCODE -ne 0) { throw '桤木溪打包失败' }
 .\out\AlderCreek\Stage\Game\Play.cmd
 ```
 
-看到 `Alder Creek is ready` 才表示本轮成功。游戏入口是 **`out\AlderCreek\Stage\Game\Play.cmd`**。它默认以 1920 × 1080、60 Hz 上限运行。同目录的 `Play-1440p.cmd` 和 `Play-2160p.cmd` 分别选择 2560 × 1440 和 3840 × 2160。保留整个 `Stage` 目录结构。换一台电脑运行时还需要兼容的 x64 .NET 10 运行时。
+看到 `Alder Creek is ready` 才表示本轮成功。游戏入口是 **`out\AlderCreek\Stage\Game\Play.cmd`**。启动脚本默认请求 1920 × 1080，帧率上限为 60 FPS。同目录的 `Play-1440p.cmd` 和 `Play-2160p.cmd` 分别请求 2560 × 1440 和 3840 × 2160。窗口模式下，实际客户区可能小于请求尺寸。
+
+保留整个 `Stage` 目录结构。换一台电脑运行时还需要兼容的 x64 .NET 10 运行时。
 
 存档、设置和日志保存在 `out\AlderCreek\AlderCreekUserData`，与打包目录分开。再次运行会尝试读档。从头开始可运行 `.\out\AlderCreek\Stage\Game\Play.cmd new`。
 
-游戏启动异常时，按修改时间查看 `out\AlderCreek\AlderCreekUserData\Logs\Player-*` 中最新的目录。`launcher.txt` 记录退出码，`runtime.log` 记录引擎输出。打包过程的日志在 `out\AlderCreek\logs`。
+游戏启动异常时，按修改时间查看 `out\AlderCreek\AlderCreekUserData\Logs\Player-*` 中最新的目录。`launcher.txt` 记录退出码，`runtime.log` 中的 `resolution=` 是启动时请求的尺寸，`Window size=` 记录实际窗口客户区的变化。
+
+打包日志在 `out\AlderCreek\logs`。再次打包时，如果新旧包内容不同，脚本会把上一次的整包移到 `out\AlderCreek\Revisions`，并将新包发布到 `Stage`。多次迭代前请检查磁盘余量。
 
 ## 在镇上走一圈
 
