@@ -1,11 +1,46 @@
-"""Exercise the public setup command against small offline attachments in an isolated checkout."""
+"""Check HTTP recovery and exercise the public setup command in an isolated checkout."""
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
+import runpy
 import shutil
 import subprocess
 import sys
+from unittest.mock import patch
+
+
+def check_partial_download(tool):
+    blocks = runpy.run_path(str(tool))['download_blocks']
+
+    class Reply(io.BytesIO):
+        def __init__(self, data, start=None):
+            super().__init__(data)
+            self.status = 200 if start is None else 206
+            self.headers = {} if start is None else {'Content-Range': f'bytes {start}-5/6'}
+
+    class Server:
+        def __init__(self, second):
+            self.replies = [Reply(b'abc'), second]
+            self.requests = []
+
+        def open(self, req, timeout):
+            self.requests.append(req.get_header('Range'))
+            return self.replies.pop(0)
+
+    with patch('time.sleep'):
+        url = 'https://github.com/Ant-Play/AntEngine/releases/download/test/sample.blend'
+        server = Server(Reply(b'def', 3))
+        assert b''.join(blocks(url, 6, server)) == b'abcdef'
+        assert server.requests == [None, 'bytes=3-']
+        for response in (Reply(b'abcdef'), Reply(b'cdef', 2)):
+            try:
+                b''.join(blocks(url, 6, Server(response)))
+            except ValueError:
+                continue
+            raise AssertionError('A mismatched range must not be appended')
+    print('Interrupted response, range retry and wrong-offset rejection passed.')
 
 
 def exercise(work):
@@ -17,6 +52,7 @@ def exercise(work):
     tool=root/'tools'/source.name
     tool.parent.mkdir()
     shutil.copyfile(source,tool)
+    check_partial_download(tool)
     local=work/'Release files'
     local.mkdir()
     home=sample/'SourceArt/Districts'
