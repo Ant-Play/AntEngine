@@ -1,11 +1,9 @@
-# Repair Station source art
+# 检修站美术源文件
 
-`StationKit.gltf` contains twelve original equipment models, with stable `extras.antId` keys. `Technician.glb` contains the T-07 mobile repair robot, its 11-joint skin and the `Idle` and `Service Walk` clips. The glTF may be opened for editing in a tool that supports glTF 2.0. External binary data and four material PNG maps are in this directory.
+正常使用请按[检修站教程](../README.md)从根目录的 `AntEditor.cmd` 打开工程。仓库已经包含可编辑的场景和原生资产。
 
-`StationEnvironment.png` is a 512×256 linear equirectangular reflection map. It represents a cold overhead skylight, amber service strips and their floor bounce. The assembler imports it with `AntImport --linear` and binds the resulting texture to the sky light in both scenes.
+- [StationKit.gltf](StationKit.gltf) 包含十二个设备模型，使用 `extras.antId` 维持重导入时的对象身份。保留与它配套的外部二进制数据和纹理。
+- [Technician.glb](Technician.glb) 是 T-07 机器人，附带十一关节蒙皮和 `Idle`、`Service Walk` 动画。
+- [StationEnvironment.png](StationEnvironment.png) 是 512 × 256 的线性全景环境贴图，导入时使用线性颜色。
 
-Run `python Samples/RepairStation/Tools/BakeSourceArt.py` from the repository root to regenerate the original geometry and texture fixtures. The tool requires Python's standard library. It prints each mesh key, local Ant bounds in meters, and material section count. Each station model is centered for placement. The technician is grounded at local Z zero, and faces Ant +X. The door hinges are authored on its negative Y edge.
-
-`python Samples/RepairStation/Tools/AssembleStation.py --project-root <project-directory> --tools <build-directory>` imports the equipment and rebuilds the two playable scene documents. The tool copies this source directory into an empty project, resolves assets through the AntImport receipts, and opens and saves both scenes through AntEditor CLI. Run `AssembleStation.py --layout-only` to inspect the static colliders, stable scene/actor IDs, and service-panel approach positions.
-
-The geometry, textures, and animations are generated solely from this repository's source. The repository MIT license applies. There are no third-party art dependencies.
+[BakeSourceArt.py](../Tools/BakeSourceArt.py) 生成原始模型和纹理，[AssembleStation.py](../Tools/AssembleStation.py) 负责导入和组装场景。这些维护工具会写入源资产或场景，需要重建时先在独立副本上工作。具体格式限制见[资源导入参考](../../../docs/architecture/content-import.md)。

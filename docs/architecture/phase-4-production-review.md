@@ -27,15 +27,15 @@
 | 连续前进 240 步 | 最终 X=11.20，穿过新门 | 最终 X=8.53，被新门挡住 |
 | 前进并周期性按交互键 | 拾取成功，新门的开门事件为 0 | 拾取成功，新门产生 1 次开门事件 |
 
-两个实验分别使用独立存档，并按新门 ID 统计事件。检修站把网格、变换存在场景里，把碰撞和项目脚本实例按 Actor ID 写在另一份文件里。编辑器成功复制了它知道的对象。样片生成脚本承担了两份数据之间的装配工作，常规的复制、撤销和 prefab 覆盖无法统一管理它们。这是直接影响每次布关的缺口。[玩法数据读取](../../engine/Runtime/GameFramework/Private/GameplayData.cpp#L240) · [样片玩法文件生成](../../Samples/RepairStation/Tools/BakeGameData.py#L228) · [本机对照实测回执](../../out/phase4-review-20261202/authoring-and-import.json)
+两个实验分别使用独立存档，并按新门 ID 统计事件。检修站把网格、变换存在场景里，把碰撞和项目脚本实例按 Actor ID 写在另一份文件里。编辑器成功复制了它知道的对象。样片生成脚本承担了两份数据之间的装配工作，常规的复制、撤销和 prefab 覆盖无法统一管理它们。这是直接影响每次布关的缺口。[玩法数据读取](../../engine/Runtime/GameFramework/Private/GameplayData.cpp#L240) · [样片玩法文件生成](../../Samples/RepairStation/Tools/BakeGameData.py#L228)
 
 ### 把原有的门转 90°
 
-这次保留原门及其玩法绑定，只在编辑器里绕 Z 轴转 90°，保存后重新 Cook。用同一份运行时和游戏程序集，在三个本机 NullRHI 发行包里分别重放 360 步前进输入。原门把人挡在 X=12.510，旋转后仍在 X=12.510。场景中根组件的旋转矩阵确实变了。第三次保留旋转后的场景，只在玩法文件中把阻挡盒的 X、Y 半边长从 0.20、0.74 米对调，停止点变为 X=11.986。样片文档约定使用世界轴，生产查询按 Actor 位置和世界轴半边长算包围盒。单人布景时，即便只想把同一扇门横过来，也要自己同步碰撞配置。GeometryCore 已有空间树，可在扩展实际查询路径时复用。[玩法碰撞约定](../../Samples/RepairStation/Game/README.md#L6) · [查询实现](../../engine/Runtime/GameFramework/Private/GameplayQueries.cpp#L27) · [空间树](../../engine/Runtime/GeometryCore/Public/Spatial/DynamicAABBTree.h#L14) · [三组打包实测](../../out/phase4-review-20261202/door-rotation.json)
+这次保留原门及其玩法绑定，只在编辑器里绕 Z 轴转 90°，保存后重新 Cook。用同一份运行时和游戏程序集，在三个本机 NullRHI 发行包里分别重放 360 步前进输入。原门把人挡在 X=12.510，旋转后仍在 X=12.510。场景中根组件的旋转矩阵确实变了。第三次保留旋转后的场景，只在玩法文件中把阻挡盒的 X、Y 半边长从 0.20、0.74 米对调，停止点变为 X=11.986。样片文档约定使用世界轴，生产查询按 Actor 位置和世界轴半边长算包围盒。单人布景时，即便只想把同一扇门横过来，也要自己同步碰撞配置。GeometryCore 已有空间树，可在扩展实际查询路径时复用。[玩法碰撞约定](../../Samples/RepairStation/Game/README.md) · [查询实现](../../engine/Runtime/GameFramework/Private/GameplayQueries.cpp#L27) · [空间树](../../engine/Runtime/GeometryCore/Public/Spatial/DynamicAABBTree.h#L14)
 
 ### 换一种常见材质
 
-另取一份 `StationKit.gltf`，正常导入发布 24 个资产。只把一份材质设为 glTF 定义的 `alphaMode=MASK`、`alphaCutoff=0.5`，用同一目的地重导入，AntImport 明确拒绝。比对拒绝前后的整个发布目录，49 个文件逐一哈希相同。由此可以信任这条失败路径对已有工作的保护。要在关卡里使用镂空的栅格、铁网或树叶，现在仍需改造素材或材质管线。样片自己的模型和贴图均可由仓库脚本生成，外部工具与资产库产生的差异值得单独测试。[导入实现](../../engine/Tools/ContentImport/Private/GltfTranslation.cpp#L1264) · [Khronos glTF 2.0 材质规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#alpha-coverage) · [本机导入回执](../../out/phase4-review-20261202/authoring-and-import.json)
+另取一份 `StationKit.gltf`，正常导入发布 24 个资产。只把一份材质设为 glTF 定义的 `alphaMode=MASK`、`alphaCutoff=0.5`，用同一目的地重导入，AntImport 明确拒绝。比对拒绝前后的整个发布目录，49 个文件逐一哈希相同。由此可以信任这条失败路径对已有工作的保护。要在关卡里使用镂空的栅格、铁网或树叶，现在仍需改造素材或材质管线。样片自己的模型和贴图均可由仓库脚本生成，外部工具与资产库产生的差异值得单独测试。[导入实现](../../engine/Tools/ContentImport/Private/GltfTranslation.cpp#L1264) · [Khronos glTF 2.0 材质规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#alpha-coverage)
 
 ### 已有深度和仍会遇到的瓶颈
 
@@ -60,7 +60,7 @@
 
 **如何收工。** 用属性面板或公开命令复制检修站的门，把副本转 90°。在发行包里从两个方向走近，阻挡和交互范围跟随新朝向，解锁后能通过，原门仍照常工作。接着在最小工程里放两个分流器，运行后留下有货物的存档，关闭编辑器。重开工程，改其中一台的投递目标，把升降机容量从 3 改为 5，再打包读回这份存档，验证货物数量、两个分流器各自的投递结果和新容量。记录从修改到可玩的时间、需要手工维护的文件和引用，以及是否触及引擎源码。如果普通玩法改动还得补引擎或手填对象 ID，就修好通用接口，用同一份项目输入重跑。千对象场景的拟议目标是各采样 30 次，单选松手 p95 ≤50 ms，全选松手 p95 ≤150 ms。
 
-本机 UE 5.8.3 的 `FTransaction::SaveObject` 在事务内按对象复用记录，`FComponentInstanceDataCache::ApplyToActor` 会把匹配到的实例数据重新应用到组件。前者可借鉴到局部撤销，后者可借鉴到模板更新后的实例覆盖。Godot 的 C# 导出字段同时用于随场景序列化和 Inspector 编辑，提供了适合小引擎的参考。Ant 可以保留自己的稳定 ID、场景格式和命令协议。[UE 对象事务](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Editor/UnrealEd/Private/EditorTransaction.cpp#L701>) · [UE 实例数据](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/ComponentInstanceDataCache.cpp#L751>) · [Godot C# 导出属性](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_exports.html)
+本机 UE 5.8.3 的 `FTransaction::SaveObject` 在事务内按对象复用记录，`FComponentInstanceDataCache::ApplyToActor` 会把匹配到的实例数据重新应用到组件。前者可借鉴到局部撤销，后者可借鉴到模板更新后的实例覆盖。Godot 的 C# 导出字段同时用于随场景序列化和 Inspector 编辑，提供了适合小引擎的参考。Ant 可以保留自己的稳定 ID、场景格式和命令协议。[Godot C# 导出属性](https://docs.godotengine.org/en/stable/tutorials/scripting/c_sharp/c_sharp_exports.html)
 
 ### M28　用实际美术内容验证材质、渲染与加载预算
 
@@ -68,7 +68,7 @@
 
 - **修改素材。** 重导出一个网格、改一张贴图、调整一个镂空材质。场景中的身份、摆放和实例覆盖保留，主画面和阴影都体现材质变化。损坏输入能定位到源元素，上一版仍可用。用实际资产与小型可诊断夹具各验一次。
 - **玩家能走。** 在正常 1080p 发行模式跑相同路线，分别记录 CPU 录制/提交、GPU 各 pass、呈现间隔 p95/p99、首个输入生效时间、切区最慢帧及显存峰值。用真实输入和正常窗口另算稳态，再单列切区、首次加载和窗口变更。60 Hz 是体验目标，首轮基线冻结场景规模及阈值。
-- **性能改动能解释。** 先比较重复物件与异质材质的提交分布。若 CPU 录制是主要成本，按兼容网格、材质和 pass 试做实例化或静态绘制命令缓存，保留拾取、剔除和阴影结果，逐帧核对收益。若长帧来自加载，则优先分开量化读取、解码、上传和游戏线程发布。UE 的绘制命令缓存与实例化组件分别解决不同问题。[UE 静态绘制命令缓存](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp#L583>) · [Epic 实例化静态网格](https://dev.epicgames.com/documentation/en-us/unreal-engine/instanced-static-mesh-component-in-unreal-engine)
+- **性能改动能解释。** 先比较重复物件与异质材质的提交分布。若 CPU 录制是主要成本，按兼容网格、材质和 pass 试做实例化或静态绘制命令缓存，保留拾取、剔除和阴影结果，逐帧核对收益。若长帧来自加载，则优先分开量化读取、解码、上传和游戏线程发布。UE 的绘制命令缓存与实例化组件分别解决不同问题。[Epic 实例化静态网格](https://dev.epicgames.com/documentation/en-us/unreal-engine/instanced-static-mesh-component-in-unreal-engine)
 
 **如何收工。** 交付可编辑工程与本机可运行发行包，展示同一场景修改素材前后的画面、帧时间和重新打包耗时。原有检修站和 M27 的最小工程都能打开和发行。之后是否投入角色动画控制、通用物理或更多渲染特性，由单人制作中反复遇到的问题和每次改动的成本决定。
 
@@ -78,7 +78,7 @@
 
 | 方向 | 当前实现的边界 | 下一层能力如何验证 |
 | --- | --- | --- |
-| 可扩展的渲染管线 | 渲染图已有光栅、复制和计算 pass，图会追踪资源读写与首次、末次使用。公开 RHI 的计算管线只列出 `FillUint32`，其分发描述固定绑定一个存储缓冲和这一算法的常量。 | 让两个有不同输入输出的实际效果通过同一接口接入，例如亮度直方图和纹理 mip 生成。着色器、管线状态、资源绑定、依赖、GPU 回读各能独立验证。M28 里的实机帧数据再决定提交批处理和临时显存复用的优先级。[Ant 计算管线](../../engine/Runtime/RHI/Public/RHIResource.h#L103) · [Ant 渲染图](../../engine/Runtime/RenderCore/Public/RenderGraphBuilder.h#L25) · [UE 5.8.3 计算管线创建](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/RHI/Public/DynamicRHI.h#L398>) · [D3D12 计算管线描述](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_compute_pipeline_state_desc) |
+| 可扩展的渲染管线 | 渲染图已有光栅、复制和计算 pass，图会追踪资源读写与首次、末次使用。公开 RHI 的计算管线只列出 `FillUint32`，其分发描述固定绑定一个存储缓冲和这一算法的常量。 | 让两个有不同输入输出的实际效果通过同一接口接入，例如亮度直方图和纹理 mip 生成。着色器、管线状态、资源绑定、依赖、GPU 回读各能独立验证。M28 里的实机帧数据再决定提交批处理和临时显存复用的优先级。[Ant 计算管线](../../engine/Runtime/RHI/Public/RHIResource.h#L103) · [Ant 渲染图](../../engine/Runtime/RenderCore/Public/RenderGraphBuilder.h#L25) · UE 5.8.3 计算管线创建（`Engine/Source/Runtime/RHI/Public/DynamicRHI.h#L398`） · [D3D12 计算管线描述](https://learn.microsoft.com/en-us/windows/win32/api/d3d12/ns-d3d12-d3d12_compute_pipeline_state_desc) |
 | 世界管理与模拟 | 资源可以异步预取、取消和共享。普通切关通过替换当前世界的场景内容发布结果。玩法的射线、胶囊扫掠和触发查询遍历碰撞列表。 | 若关卡需要无缝相邻区域，验证两片内容能分别激活和卸载，共用的对象和资源仍有效。用能旋转、移动的障碍验证形状、过滤和触发，再在大量对象中测查询开销。需要推动、堆叠或约束时，再评估刚体求解的实现或集成成本。[切关时的世界替换](../../engine/Runtime/GameFramework/Private/GameInstance.cpp#L219) · [玩法查询](../../engine/Runtime/GameFramework/Private/GameplayQueries.cpp#L149) |
 | 角色与玩法表现 | 蒙皮、动画采样和两段混合已经能在 GPU 上显示。普通项目加载带骨骼的网格时，自动取前两段动画按 0.5 权重播放。 | 让项目自己决定待机、移动、交互的切换与中断。用一名角色实测交互取消、离开视野再返回和读档恢复，动画事件与玩法状态保持一致。采用状态机还是较小的项目 API，由实际玩法决定。[常规动画绑定](../../engine/Runtime/GameFramework/Private/GameInstanceGameplay.cpp#L70) |
 | 可持续的单人制作与发布 | 目前有明确版本的场景和存档迁移、单次发布校验、增量 Cook、AI 编辑预演和回滚。已有回执覆盖了具体格式与版本组合。 | 留下一版实际在玩的工程和存档。下一次真实需求变更时，例如给组件改字段名、给资产换结构或移动引用，验证旧工程能打开、旧档能继续、失败能恢复、增量打包只重建受影响内容。AI 的错误信息能定位到对象和字段。同机跨版本迭代积累的记录，才足以判断这套引擎能否长期用于自己的游戏。[发布和迁移回归](phase-3-closure.md) · [编辑命令](editor-command-line.md) |

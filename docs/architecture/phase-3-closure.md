@@ -1,10 +1,12 @@
 # Phase 3 验收 · 检修站
 
+> 历史开发记录。当前操作请看[检修站教程](../../Samples/RepairStation/README.md)。
+
 M17–M26 以一个 Windows x64 游戏工程贯通了外部资产导入、布景、C# 玩法、渲染、声音、中文 HUD 与发行。工程里有入口气锁和涡轮机房两个区域，含五个可选检修台、两种结局和返回入口的终端。[编辑与运行检修站](../../Samples/RepairStation/README.md) · [原制作计划](phase-3-production-roadmap.md)
 
 按本次约定，开发、独立作者操作、玩家窗口操作、重新解压和长时间运行都在同一台机器完成。参考环境为 Windows 10 19045、Core Ultra 7 265K、RTX 5070、驱动 581.29、Visual Studio 2026、CMake 4.3.2 和 x64 .NET 10.0.12。引擎与样片、构建树、缓存、符号和验收输出使用 G 盘。
 
-## 里程碑与普通使用入口
+## 里程碑与验收范围
 
 | 里程碑 | 交付与验证 |
 | --- | --- |
@@ -47,10 +49,3 @@ M17–M26 以一个 Windows x64 游戏工程贯通了外部资产导入、布景
 ### 适用范围
 
 验收覆盖本机 Windows x64 D3D12 与 NullRHI。千摆件开启调试层时，CPU 高于正常发行模式的 8 ms 目标。目前导入能力表限定了受支持的 glTF 几何、材质、图像与动画子集。实际交付包携带的引擎、程序集和着色器以清单里的 SHA-256 为准。[导入能力表](content-import.md)
-
-## 复跑入口
-
-- 完整 CTest 包含 `AntPrefabAuthoringScale_Production1000`、`AntStreamingCook1000`、`AntContentImportTests`、`AntEditorViewportManagedPlay`、`AntPhase3RenderProof` 与 `AntRepairStationPlayable`。
-- 在优化构建的 `tests` 目录运行 `AntPhase3FrameBenchmark.exe <report.json>`。可独立附加 `--diagnostics` 或 `--vsync`，回执同时保留每帧绘制度量与 GPU 队列时间。
-- 使用 `python tests/Integration/MakeStationExploration.py route.json` 生成纯玩家输入，再运行 `AntRuntime.exe --rhi=d3d12 --render-hz=60 --replay=route.json --resolution=1920x1080 --timings=timings.json`。CPU 与 GPU 各自的时钟域、fence 和帧号写入 Perfetto 可读文件。
-- 发行入口、打包参数和中文 HUD 截图在[样片说明](../../Samples/RepairStation/README.md)中。本机汇总回执位于 `out/phase3-m17-m26/verification.json`。

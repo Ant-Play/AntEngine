@@ -42,19 +42,19 @@
 | 3. 修订方向光阴影范围 | 以当前视图的接收区域和设定阴影距离构造保守体积，沿光线纳入能贡献的镜头外遮挡物。保留已有的纹素对齐和偏移。小房间先用一张图。 | 两个独立夹具。一是远处无贡献物体移动时，近场参考区域的阴影覆盖稳定。二是能投影进来的镜头外遮挡物仍会遮住已知接收点。记录 shadow caster 数、阴影纹素世界尺寸、depth 和 shadow-factor 回读。调整 Gallery 原先固定为四个投影体的假设。 |
 | 4. 让测量可以复跑 | 让人和工具可以指定场景、命令、随机种子与输出目录。输出操作耗时、真实对象数、错误字段及提交版本。 | Debug 与优化版继续跑现有回归。性能另用同一台参考机、优化构建，记录完整样本；复杂度变化必须能从计数器或时间分解解释。 |
 
-UE 值得借鉴的是事务按对象登记、工具提交到事务、阴影视图有自己的主体筛选。Ant 已有持久 ID 和场景事务，无须为了这些改动引入另一套对象生命周期。[Ant 实际编辑路径](phase-3-source-audit.md#编辑一份真实场景) · [UE 对象事务](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Editor/UnrealEd/Private/EditorTransaction.cpp:701>) · [UE 工具目标](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/InteractiveToolsFramework/Private/BaseGizmos/CombinedTransformGizmo.cpp:1328>) · [UE 投影体资格](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Renderer/Private/ShadowSetup.cpp:2021>)
+UE 值得借鉴的是事务按对象登记、工具提交到事务、阴影视图有自己的主体筛选。Ant 已有持久 ID 和场景事务，无须为了这些改动引入另一套对象生命周期。[Ant 实际编辑路径](phase-3-source-audit.md#编辑一份真实场景) · UE 对象事务（`EditorTransaction.cpp:701`） · UE 工具目标（`CombinedTransformGizmo.cpp:1328`） · UE 投影体资格（`ShadowSetup.cpp:2021`）
 
 ## M18–M21 的制作链
 
 ### M18　玩家、查询和游戏时钟
 
-平台层保留原始键鼠事件，游戏层增加 `Move`、`Look`、`Interact` 等动作及上下文。UI 焦点或窗口失焦能释放按键，避免切回窗口后角色继续移动。世界先提供射线、胶囊 Sweep 和重叠进入/离开事件，复用 GeometryCore。角色移动负责地面、台阶和滑移，玩法模块负责“零件和门”。固定步长模拟与渲染时间分开，明确输入采样、模拟、触发通知、相机更新以及帧末销毁的顺序。组件注册和解绑采用可失效句柄，异步完成不能写入已替换世界。[现有运行帧](../../programs/AntRuntime/src/Main.cpp#L143) · [UE Tick 顺序](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/LevelTick.cpp:1750>) · [UE 世界查询](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/Collision/WorldCollision.cpp:162>)
+平台层保留原始键鼠事件，游戏层增加 `Move`、`Look`、`Interact` 等动作及上下文。UI 焦点或窗口失焦能释放按键，避免切回窗口后角色继续移动。世界先提供射线、胶囊 Sweep 和重叠进入/离开事件，复用 GeometryCore。角色移动负责地面、台阶和滑移，玩法模块负责“零件和门”。固定步长模拟与渲染时间分开，明确输入采样、模拟、触发通知、相机更新以及帧末销毁的顺序。组件注册和解绑采用可失效句柄，异步完成不能写入已替换世界。[现有运行帧](../../programs/AntRuntime/src/Main.cpp#L143) · UE Tick 顺序（`LevelTick.cpp:1750`） · UE 世界查询（`WorldCollision.cpp:162`）
 
 验收用实际键鼠走完全程，另将同一输入序列按固定模拟步回放，在 30/60/144 Hz 渲染节奏下比较最终位置容差和触发顺序。门开启事件恰好一次，删除触发器、带脚本对象、暂停和恢复各有正反例。早期玩法放在项目原生模块，沿用动作和事件接口，供 M24 的 C# 接入。
 
 ### M19　内容作者能带进自己的资产
 
-先支持明确列出的 glTF 2.0/GLB 静态内容和 PNG 贴图。把读取源格式、生成中间描述、应用导入策略、发布原生资产分开。保存源文件、导入设置、导入器版本、子资产 ID 和依赖。支持多 primitive 与材质槽、UV、法线/切线、sRGB 基色和线性法线/ORM。同一资源重导入仍能对应到持久身份。glTF 名称可能重复，元素索引也会随导出重排。优先采用导出器提供的持久 ID，必要时使用显式映射；匹配冲突要列出候选供作者确认。[UE 源格式翻译](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Plugins/Interchange/Runtime/Source/Import/Private/Gltf/InterchangeGltfTranslator.cpp:500>) · [UE 导入策略](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Plugins/Interchange/Runtime/Source/Pipelines/Private/InterchangeGenericAssetsPipeline.cpp:1238>) · [Khronos glTF 2.0 格式规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+先支持明确列出的 glTF 2.0/GLB 静态内容和 PNG 贴图。把读取源格式、生成中间描述、应用导入策略、发布原生资产分开。保存源文件、导入设置、导入器版本、子资产 ID 和依赖。支持多 primitive 与材质槽、UV、法线/切线、sRGB 基色和线性法线/ORM。同一资源重导入仍能对应到持久身份。glTF 名称可能重复，元素索引也会随导出重排。优先采用导出器提供的持久 ID，必要时使用显式映射；匹配冲突要列出候选供作者确认。UE 源格式翻译（`InterchangeGltfTranslator.cpp:500`） · UE 导入策略（`InterchangeGenericAssetsPipeline.cpp:1238`） · [Khronos glTF 2.0 格式规范](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
 
 验收资产包含一米标尺、左右非对称的门、多材质网格和镜像 UV。核对米制、Y 向上及右手坐标到 Ant 的一次性转换。重排节点、更名、只换纹理后，已有摆放、覆盖和材质绑定保持正确。两件同名资源无法可靠匹配时，原发布态完整可用。首批格式覆盖写进能力表，GUI 与无窗口导入命令共享实现。
 
@@ -62,15 +62,15 @@ Godot 用资源 UID 维持文件移动、更名后的引用。Ant 已有顶层�
 
 ### M20　按需载入与可复用构建结果
 
-清单拆分启动必需资源和软引用的后续内容。文件 I/O、解码和 GPU 上传分阶段，世界和渲染资源在各自拥有者处发布。申请同一资源能合并任务，引用释放后能取消或回收，无效世界世代的完成回调安全退出。运行时文件读取继续校验哈希，`--validate-only` 保留全包巡检。将编辑器源导入与运行时载荷解码分成可验证的构建依赖。[当前加载路径](../../engine/Runtime/GameFramework/Private/GameInstance.cpp#L57) · [UE 异步资源句柄](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/StreamableManager.cpp:1966>) · [UE 取消语义](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/StreamableManager.cpp:981>)
+清单拆分启动必需资源和软引用的后续内容。文件 I/O、解码和 GPU 上传分阶段，世界和渲染资源在各自拥有者处发布。申请同一资源能合并任务，引用释放后能取消或回收，无效世界世代的完成回调安全退出。运行时文件读取继续校验哈希，`--validate-only` 保留全包巡检。将编辑器源导入与运行时载荷解码分成可验证的构建依赖。[当前加载路径](../../engine/Runtime/GameFramework/Private/GameInstance.cpp#L57) · UE 异步资源句柄（`StreamableManager.cpp:1966`） · UE 取消语义（`StreamableManager.cpp:981`）
 
-派生缓存键覆盖输入内容、导入设置、工具与格式版本、平台和依赖签名。不可变产物先写缓存，再从已验证产物发布新的 stage。统计“重建了几个产物”和“为新发行目录复制了几份文件”两个值。验收含 1,000 条内容记录和两个区域；玩家可动前对标记为延后加载的第二区域大载荷读取量为零。相同输入重复 Cook 的派生构建作业为零，只改一张图时，失效集合符合独立依赖预期。覆盖取消、重复请求、损坏载荷和构建中断。[UE 派生数据输入](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Developer/DerivedDataCache/Public/DerivedDataBuildDefinition.h:59>) · [包提交边界](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Core/Public/Serialization/PackageWriter.h:145>)
+派生缓存键覆盖输入内容、导入设置、工具与格式版本、平台和依赖签名。不可变产物先写缓存，再从已验证产物发布新的 stage。统计“重建了几个产物”和“为新发行目录复制了几份文件”两个值。验收含 1,000 条内容记录和两个区域；玩家可动前对标记为延后加载的第二区域大载荷读取量为零。相同输入重复 Cook 的派生构建作业为零，只改一张图时，失效集合符合独立依赖预期。覆盖取消、重复请求、损坏载荷和构建中断。UE 派生数据输入（`DerivedDataBuildDefinition.h:59`） · 包提交边界（`PackageWriter.h:145`）
 
 Unity 的导入数据库同时跟踪导入前已知的设置和导入过程中发现的依赖。Ant 可让每个导入任务记录实际读取的外部贴图、包含文件与平台选项，生成反向索引。任务分清等待 I/O、解码、等待发布、完成和取消状态，工作线程产出不可变数据，主线程或渲染线程消费。用并发请求同一资源、取消其中一个请求、切换世界后三种情况核对状态与释放顺序。[Unity Asset Database 依赖跟踪](https://docs.unity.com/en-us/engine/6000.6/manual/assets-and-media/asset-database/refreshing)
 
 ### M21　作者能在视口里做事
 
-实现编辑相机、可视选取、轴和面的拖动、世界/本地坐标、多选、吸附与材质拖放。用一份隔离的试玩世界或快照进入 Play，支持停止、暂停、单步，退出后恢复编辑选择和未保存内容。保留独立进程 Stage 作为发行验证入口。单 Actor 模板先支持组件结构变动后的覆盖差异预览；等门组等多 Actor 复用出现，再把关卡片段作为独立资产建模。[现有视口拖动](../../engine/Editor/AntEditor/Private/ImGui/EditorViewportPanel.cpp#L280) · [现有预制体格式](../../engine/Runtime/Serialization/Private/PrefabDocument.cpp#L303) · [UE 试玩世界](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Editor/UnrealEd/Private/PlayLevel.cpp:2313>)
+实现编辑相机、可视选取、轴和面的拖动、世界/本地坐标、多选、吸附与材质拖放。用一份隔离的试玩世界或快照进入 Play，支持停止、暂停、单步，退出后恢复编辑选择和未保存内容。保留独立进程 Stage 作为发行验证入口。单 Actor 模板先支持组件结构变动后的覆盖差异预览；等门组等多 Actor 复用出现，再把关卡片段作为独立资产建模。[现有视口拖动](../../engine/Editor/AntEditor/Private/ImGui/EditorViewportPanel.cpp#L280) · [现有预制体格式](../../engine/Runtime/Serialization/Private/PrefabDocument.cpp#L303) · UE 试玩世界（`PlayLevel.cpp:2313`）
 
 验收让一名未参与实现的作者摆放十扇门、替换一个材质、批量对齐、撤销、试玩未保存状态并继续编辑。CLI 对同一组对象执行等价命令，比较场景语义和历史记录。当前 v1 批次允许先前命令已经保存文件；新增原子事务须显式标出边界。
 
@@ -78,10 +78,10 @@ Unity 的导入数据库同时跟踪导入前已知的设置和导入过程中�
 
 | 里程碑 | 工程选择 | 验收证据 |
 | --- | --- | --- |
-| M22 实际帧与资源 | CPU 分开记录游戏、剔除、绘制包生成、图编译、提交和等待；D3D12 用时间戳查询记录每个主要 pass。保留两视图/世代/栅栏约束。给纹理增加 mip 与子资源描述，网格支持 section/材质槽。以测量决定静态绘制命令复用、实例合批和瞬态池。DXC/SM6 在离线构建中按硬件能力引入，重新校验反射、绑定和 artifact 版本。 | 用同一可移动镜头、1,000 个摆件和明确的可见数测完整 D3D12 帧；CPU 与 GPU 各出时间线，开关诊断分别测，附实际提交批次和显存高水位。改变材质、切镜头、改变窗口尺寸都不能复用错误资源。[DXC 官方实现](https://github.com/microsoft/DirectXShaderCompiler) · [UE 绘制命令缓存](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Renderer/Private/PrimitiveSceneInfo.cpp:583>) |
-| M23 画面质量 | 引入线性 HDR 场景色，独立曝光/色调映射；为环境贴图做漫反射和粗糙度相关的镜面采样。先做点光与聚光的有界影响，再按阴影覆盖率决定分级阴影。材质模型和作者参数保持清晰，近远景使用真实 mip。 | 在灰卡、金属球、法线/粗糙度阶梯、远处重复纹理、室内外过渡五个镜头记录数值读回与图像；关直接光、关环境、改变曝光各自只影响预期项。再次通过 M17 的阴影正反例。[当前颜色出口](../../engine/Shaders/Private/BasePass.ash#L245) · [UE 独立后处理](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Renderer/Private/PostProcess/PostProcessTonemap.cpp:611>) |
+| M22 实际帧与资源 | CPU 分开记录游戏、剔除、绘制包生成、图编译、提交和等待；D3D12 用时间戳查询记录每个主要 pass。保留两视图/世代/栅栏约束。给纹理增加 mip 与子资源描述，网格支持 section/材质槽。以测量决定静态绘制命令复用、实例合批和瞬态池。DXC/SM6 在离线构建中按硬件能力引入，重新校验反射、绑定和 artifact 版本。 | 用同一可移动镜头、1,000 个摆件和明确的可见数测完整 D3D12 帧；CPU 与 GPU 各出时间线，开关诊断分别测，附实际提交批次和显存高水位。改变材质、切镜头、改变窗口尺寸都不能复用错误资源。[DXC 官方实现](https://github.com/microsoft/DirectXShaderCompiler) · UE 绘制命令缓存（`PrimitiveSceneInfo.cpp:583`） |
+| M23 画面质量 | 引入线性 HDR 场景色，独立曝光/色调映射；为环境贴图做漫反射和粗糙度相关的镜面采样。先做点光与聚光的有界影响，再按阴影覆盖率决定分级阴影。材质模型和作者参数保持清晰，近远景使用真实 mip。 | 在灰卡、金属球、法线/粗糙度阶梯、远处重复纹理、室内外过渡五个镜头记录数值读回与图像；关直接光、关环境、改变曝光各自只影响预期项。再次通过 M17 的阴影正反例。[当前颜色出口](../../engine/Shaders/Private/BasePass.ash#L245) · UE 独立后处理（`PostProcessTonemap.cpp:611`） |
 | M24 项目玩法与存档 | 采用总设计建议的 C# 路线。先通过 `IScriptBackend` 接一份项目程序集，导出小型有版本的原生接口，向脚本暴露身份句柄、输入事件与场景命令。存档只写游戏状态与版本，内容引用使用稳定 ID。先让重启游戏进程完成代码迭代，之后再评估热重载。 | 作者只改项目脚本即可增加交互。覆盖组件销毁、切关、脚本异常及旧版存档迁移。分发小样单独验证框架依赖式宿主及运行时发现；无 SDK 的运行机要么按声明使用已装 runtime，要么验证随产品部署的私有 runtime。记录版本、包体和实际搜索路径。[Ant 后端接口](../../engine/Runtime/Script/Public/ScriptBackend.h#L7) · [微软 .NET 原生宿主约束](https://learn.microsoft.com/en-us/dotnet/core/tutorials/netcore-hosting) |
-| M25 角色、音频和 HUD | 角色先做骨架、逆绑定矩阵、动画采样、两段动作混合、蒙皮和保守边界。声音先做一个短音效和一个流式环境声，隔开游戏事件和音频回调。玩家界面先做提示、暂停、设置和输入焦点。 | CPU 参考骨姿与 GPU 蒙皮结果对照；角色离开再进入镜头正常。开门只响一次，切关或暂停能停止声音。发行包可显示中文提示，关闭开发 UI 后仍可完成关卡。[UE 姿态更新](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/Engine/Private/Components/SkeletalMeshComponent.cpp:1938>) · [UE 音频回调](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/AudioMixer/Private/AudioMixerDevice.cpp:1666>) · [UE 玩家界面](<D:/Epic/ue5/UE_5.8/UnrealEngine/Engine/Source/Runtime/UMG/Private/UserWidget.cpp:1380>) |
+| M25 角色、音频和 HUD | 角色先做骨架、逆绑定矩阵、动画采样、两段动作混合、蒙皮和保守边界。声音先做一个短音效和一个流式环境声，隔开游戏事件和音频回调。玩家界面先做提示、暂停、设置和输入焦点。 | CPU 参考骨姿与 GPU 蒙皮结果对照；角色离开再进入镜头正常。开门只响一次，切关或暂停能停止声音。发行包可显示中文提示，关闭开发 UI 后仍可完成关卡。UE 姿态更新（`SkeletalMeshComponent.cpp:1938`） · UE 音频回调（`AudioMixerDevice.cpp:1666`） · UE 玩家界面（`UserWidget.cpp:1380`） |
 | M26 作者和玩家双验收 | 交付项目模板、两区域关卡及发行包。版本、渲染能力、依赖、许可证、符号和故障回执与该包关联；符号保留在开发侧。用本机和一台干净 Windows 环境覆盖安装目录、中文路径、用户可写配置与存档。 | 第二位作者从模板制作一个新区域并重导出，另一位玩家完成、退出、续玩；30 分钟运行含反复切关、窗口变化、失焦、设备或进程关闭。交付加载与帧分布、内存趋势、截图、包清单和可复跑的输入记录。 |
 
 ## AI 友好是制作接口的一部分

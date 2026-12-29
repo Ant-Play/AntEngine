@@ -1,69 +1,58 @@
 # AntEngine
 
-AntEngine 是一款面向 Windows x64 的开源 3D 游戏引擎。你可以在 **AntEditor** 中创建项目、搭建场景、编辑组件和预制体，用 C# 编写游戏逻辑，再把项目打包为独立的 Windows 游戏。引擎使用 C++20 和 Direct3D 12。
+AntEngine 是面向 Windows x64 的开源 3D 游戏引擎，使用 C++20 和 Direct3D 12，支持用 C# 编写游戏逻辑。**从根目录的 `AntEditor.cmd` 开始。创建自己的工程无需运行 `Setup.bat`，也无需下载桤木溪素材。**
 
-[快速开始](#快速开始) · [创建第一个项目](#创建第一个项目) · [用 Visual Studio 开发](#用-visual-studio-开发) · [示例项目](#示例项目) · [开发文档](#开发文档)
-
-## 功能特点
-
-- **场景编辑**　多个场景可以同时打开。通过层级面板、视口和属性面板编辑对象，支持撤销、恢复、预制体覆盖和批量替换引用。
-- **实时渲染**　支持物理材质、动态漫反射全局光照、虚拟几何、虚拟纹理、虚拟阴影贴图、屏幕空间反射和时域抗锯齿。
-- **游戏开发**　用 C# 驱动交互，结合角色移动、Jolt 刚体与关节、骨骼动画、脚部 IK、空间音频和可重绑定的输入制作玩法。
-- **资源与发行**　从 Blender 和 glTF 导入模型、贴图与动画，按区域加载场景，生成可独立运行的游戏包。
-- **开发工具**　通过 JSON 命令查询和修改场景，预览修改后再保存。支持输入回放、CPU 和 GPU 帧分析以及资源加载追踪。
+[快速开始](#快速开始) · [创建第一个项目](#创建第一个项目) · [打开已有项目](#打开已有项目) · [示例项目](#示例项目) · [构建与排错](docs/build.md)
 
 ## 快速开始
 
-### 1. 准备开发环境
+1. 准备支持 Direct3D 12 的 Windows x64 电脑。安装 Visual Studio 2026，选择“使用 C++ 的桌面开发”、Windows SDK 和 C++ CMake 工具。需要 CMake 4.2 或更新版本。开发含 C# 的游戏还需 .NET 10 SDK。
+2. [下载最新 master 源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip)，完整解压到可写目录。也可以用 Git 获取源码。
 
-使用支持 Direct3D 12 的 Windows x64 电脑，安装 **Visual Studio 2026**，勾选“使用 C++ 的桌面开发”、Windows SDK 和 C++ CMake 工具。需要 CMake 4.2 或更高版本。使用 C# 项目时还需安装 .NET 10 SDK。
+   ```powershell
+   git clone --branch master --single-branch https://github.com/Ant-Play/AntEngine.git
+   cd AntEngine
+   ```
 
-### 2. 获取源码并启动编辑器
+3. 双击仓库根目录的 **`AntEditor.cmd`**。也可以在包含该文件的目录打开 PowerShell，运行以下命令。
 
-[下载源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip) 并解压，双击根目录的 **`AntEditor.cmd`**。也可以在 PowerShell 中运行以下命令。
+   ```powershell
+   .\AntEditor.cmd
+   ```
 
-```powershell
-git clone https://github.com/Ant-Play/AntEngine.git
-cd AntEngine
-.\AntEditor.cmd
-```
+首次启动会生成 Visual Studio 解决方案，编译编辑器、导入工具、打包工具和运行时。等项目选择界面出现后，再选择创建或打开。平时继续使用同一个脚本。更新源码后的重新构建见[构建指南](docs/build.md)。
 
-首次运行会生成 Visual Studio 工程，编译编辑器、资源工具和运行时，然后打开项目选择界面。以后双击同一个脚本即可启动已编译的编辑器。创建自己的项目无需先下载任何示例素材。
+![AntEditor 项目选择界面，左侧入口用于新建项目，右侧入口用于打开已有项目](docs/images/ant-editor-projects.png)
 
 ## 创建第一个项目
 
-![AntEditor 的项目选择界面，提供新建项目和打开项目两个入口](docs/images/ant-editor-projects.png)
+1. 选择 **New Project**，在 **Project name** 输入 `MyProject`。
+2. 在 **Parent folder** 旁点击 **Browse...**，选择存放项目的上级目录。编辑器会新建同名子目录，请选择未被占用的项目名。
+3. 点击 **Create project**。编辑器打开带有相机的启动场景。记住刚生成的 `MyProject\MyProject.antproject`，下次由它进入工程。
+4. 在 **Scene Hierarchy** 点击 **Create actor**，选中对象，在 **Inspector** 修改属性。按 **Ctrl+S** 保存。重新打开项目就能检查修改是否保留。
 
-1. 选择 **New Project**，输入项目名，例如 `MyProject`。
-2. 在 **Parent folder** 旁点击 **Browse...**，选择项目的上级目录，再点击 **Create project**。编辑器会创建 `MyProject\MyProject.antproject`，并打开带有一台相机的初始场景。
-3. 在右侧 **Scene Hierarchy** 点击 **Create actor**。选中对象后，在左侧 **Inspector** 编辑属性和组件，按 **Ctrl+S** 保存场景。
+准备导入自己的模型或贴图时，从 **Asset Browser → Import...** 进入。参见[资源格式和重导入](docs/architecture/content-import.md)。
 
-重新进入项目时，选择 **Open Project**，浏览或粘贴 `.antproject` 文件路径。也可以在命令行直接打开指定项目。
+## 打开已有项目
 
-```powershell
-.\AntEditor.cmd --project "D:\Projects\MyProject\MyProject.antproject"
-```
+从根目录启动 `AntEditor.cmd`，选择 **Open Project**。在 **Project file** 旁点击 **Browse...** 或粘贴已有的 `.antproject` 文件路径，点击 **Open project**。进入工程后，**File → Open...** 用于打开场景文件。
 
-## 用 Visual Studio 开发
-
-双击 `GenerateVS2026Solution.cmd`，打开 `out\build\windows-vs2026\AntEngine.slnx`。新生成的解决方案以 **AntEditor** 为启动项目，按 **F5** 调试编辑器。如果已有解决方案记住了其他启动项，右键 AntEditor 并选择“设为启动项目”。
-
-更新引擎源码后，关闭编辑器，运行 `.\AntEditor.cmd --build-only` 增量编译，再运行 `.\AntEditor.cmd`。需要指定 CMake 版本时，可以在当前 PowerShell 窗口中将 `$env:ANT_CMAKE` 设为 `cmake.exe` 的完整路径。
+想先试用仓库自带的小场景，可以直接选择 `Samples\Phase2Gallery\Gallery.antproject`。如果选择桤木溪，先完成它的素材安装和导入。
 
 ## 示例项目
 
-以下项目可按需体验。根目录的 `Setup.bat` 用于下载桤木溪的完整素材（约 3.62 GiB），仅在准备这个示例时需要运行。
-
-| 项目 | 适合了解 |
+| 示例 | 从哪里开始 |
 |---|---|
-| [桤木溪 · Alder Creek](Samples/AlderCreek/README.md) | 从可编辑场景到独立游戏的完整流程，包含跨区探索、居民动画、室内外光照和植被。 |
-| [Repair Station](Samples/RepairStation/README.md) | 两个区域之间的任务、角色动作、空间音频和存档恢复。 |
-| [Sorting Room](Samples/SortingRoom/README.md) | C# 组件、碰撞、预制体和可保存的交互物件。 |
-| [Blender Asset Lab](Samples/BlenderAssetLab/README.md) | 模型导出、导入、修改与重导入。 |
-| [Phase 2 Gallery](Samples/Phase2Gallery/README.md) | 用小场景学习预制体、材质和编辑器操作。 |
+| [桤木溪 · Alder Creek](Samples/AlderCreek/README.md) | 可选的大型步行探索示例。仅这个示例需要根目录的 `Setup.bat`。下载、导入、打开、打包和运行统一见左侧教程。 |
+| [Phase 2 Gallery](Samples/Phase2Gallery/README.md) | 直接打开，检查同一预制体的不同材质。 |
+| [Repair Station](Samples/RepairStation/README.md) | 直接打开，体验双区域任务、C# 交互与存档。 |
+| [Sorting Room](Samples/SortingRoom/README.md) | 先生成分拣室工程，再打开并编辑投递规则。 |
+| [Blender Asset Lab](Samples/BlenderAssetLab/README.md) | 用 Blender 原件生成工程，练习导入与重导入。 |
 
 ## 开发文档
 
-[资源导入](docs/architecture/content-import.md) · [编辑器命令](docs/architecture/editor-command-line.md) · [场景文档设计](docs/adr/0001-scene-document-transactions.md) · [开发路线](docs/architecture/long-term-engine-roadmap.md)
+- [构建指南](docs/build.md)涵盖工具链、增量编译、调试和项目打包。
+- [编辑器命令参考](docs/architecture/editor-command-line.md)介绍如何用 JSON 查询场景、预览和保存修改。
+- [项目着色器](docs/architecture/project-shaders.md)介绍项目自己的渲染程序和资源绑定。
 
-引擎代码使用 [MIT 许可](LICENSE)。第三方库和示例素材的来源见 [依赖说明](third_party/README.md) 与 [桤木溪素材署名](Samples/AlderCreek/Game/ArtCredits.txt)。
+引擎代码使用 [MIT 许可](LICENSE)。参见[第三方依赖](third_party/README.md)和[桤木溪素材署名](Samples/AlderCreek/Game/ArtCredits.txt)。

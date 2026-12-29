@@ -1,76 +1,97 @@
 # 桤木溪 · Alder Creek
 
-桤木溪是一款用 [AntEngine](../../README.md) 制作的第一人称步行探索游戏。沿着主街，可以在影院领票、去餐馆找 Nora 点咖啡，也可以绕到后巷的装卸区试试升降台。小镇的建筑、人物、交互脚本和 Blender 工程都可以修改。
+桤木溪是 AntEngine 的**可选示例**。你可以在编辑器中修改街区，也可以直接打包游玩。只想做自己的游戏，请回到[引擎快速开始](../../README.md#快速开始)，跳过本页。
 
 ![蓝调时刻的 Orpheum 影院入口](../../docs/images/orpheum.png)
 
-## 在编辑器中打开示例
+**第一次使用**　先完成[准备素材](#准备素材)。接下来按目标选择[导入并打开工程](#导入并打开工程)或[打包并运行游戏](#打包并运行游戏)。打包脚本已包含导入步骤。
 
-先按 [引擎快速开始](../../README.md#快速开始) 编译 AntEditor。桤木溪是可选的演示与测试项目，另需 Python 3.11 或更高版本和 .NET 10 SDK。首次完整构建建议预留 50 GiB，包含源码、素材、缓存和游戏包。
+## 准备素材
 
-1. 在仓库根目录双击 **`Setup.bat`**，从 GitHub Releases 自动下载并校验约 3.62 GiB 的完整素材。无需 Git LFS 或手动解压。中断后重新运行即可继续。
-2. 在仓库根目录打开 PowerShell，执行下面的导入命令。这一步会还原编辑器需要的原生资源，不打包游戏。
+1. 从 [AntEngine 最新 master](https://github.com/Ant-Play/AntEngine/tree/master) 获取完整源码，按[构建指南](../../docs/build.md)准备 Windows x64、Direct3D 12、Visual Studio 2026 和 CMake 4.2 或更新版本。另需 **Python 3.11 或更新版本**和 **.NET 10 SDK**。首次完整构建建议在源码所在盘预留至少 50 GiB 可用空间。使用发布好的素材无需安装 Blender。
+2. 在仓库根目录双击 **[Setup.bat](../../Setup.bat)**，或在该目录的 PowerShell 中执行以下命令。本页所有命令均从仓库根目录运行。
+
+   ```powershell
+   .\Setup.bat
+   ```
+
+3. 等待 `OK | 65 files verified.`。脚本根据 [Dependencies.json](Dependencies.json) 从 [GitHub Release](https://github.com/Ant-Play/AntEngine/releases/tag/alder-creek-assets-0.2.0) 获取约 3.62 GiB 素材，按文件大小和 SHA-256 校验后写到工程对应位置。无需 Git LFS 或逐一解压。Release 页面自动附带的源码压缩包对应标签快照，开发请使用最新 master。
+
+## 导入并打开工程
+
+下载后还要把素材转换为原生资源。**首次导入**先构建工具，等编译完成再运行导入脚本。
 
 ```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-python -B Samples/AlderCreek/BuildTown.py --in-place --tools out/build/windows-vs2026 --work out/AlderCreek --through import
+.\AntEditor.cmd --build-only
+if ($LASTEXITCODE -ne 0) { throw '编辑器工具构建失败' }
+python -B .\Samples\AlderCreek\BuildTown.py --in-place --tools .\out\build\windows-vs2026 --work .\out\AlderCreek --through import
+if ($LASTEXITCODE -ne 0) { throw '导入失败，请检查 out\AlderCreek\logs' }
+.\AntEditor.cmd
 ```
 
-3. 双击根目录的 `AntEditor.cmd`，选择 **Open Project**，打开 [AlderCreek.antproject](AlderCreek.antproject)。也可以直接运行 `.\AntEditor.cmd --project .\Samples\AlderCreek\AlderCreek.antproject`。
+如果本机使用 Python 启动器，可将上面命令中的 `python` 换成 `py -3`。`--through import` 会准备编辑器所需的资源，不生成游戏包。大型建筑和街道导入可能比较久，进度与诊断可在 `out\AlderCreek\logs` 查看。
 
-## 打包并运行示例游戏
+在项目选择界面点击 **Open Project → Browse...**，选择 **[Samples\AlderCreek\AlderCreek.antproject](AlderCreek.antproject)**，点击 **Open project**。日常编辑直接从根目录双击 `AntEditor.cmd` 再打开同一文件。已经在同一份源码下成功打包过，也可以直接打开这个工程。
 
-如果想直接体验游戏，完成素材下载后双击本目录下的 **[BuildAlderCreek.cmd](BuildAlderCreek.cmd)**。它会自动编译工具、导入资源并打包，不需要单独运行上面的导入命令。
+## 打包并运行游戏
 
-在仓库根目录下打开 `out\AlderCreek\Stage\Game`，根据显示器分辨率选择启动脚本。
+完成素材安装后，双击 **[Samples\AlderCreek\BuildAlderCreek.cmd](BuildAlderCreek.cmd)**。它会调用根目录的 `AntEditor.cmd --build-only`，然后导入资源、烘焙并验证游戏包。无需提前手动导入。若在编辑器中改过场景，先保存并关闭相应程序，再重新打包。
 
-| 脚本 | 输出分辨率 |
-|---|---|
-| `Play.cmd` | 1920 × 1080 |
-| `Play-1440p.cmd` | 2560 × 1440 |
-| `Play-2160p.cmd` | 3840 × 2160 |
+也可以用 PowerShell 完成相同操作。
 
-默认限制为 60 Hz。重新启动时会尝试读取存档。存档、按键设置和日志在 `out\AlderCreek\AlderCreekUserData`。想从头开始时，可以从仓库根目录运行 `.\out\AlderCreek\Stage\Game\Play.cmd new`。
+```powershell
+.\Samples\AlderCreek\BuildAlderCreek.cmd
+if ($LASTEXITCODE -ne 0) { throw '桤木溪打包失败' }
+.\out\AlderCreek\Stage\Game\Play.cmd
+```
+
+看到 `Alder Creek is ready` 才表示本轮成功。游戏入口是 **`out\AlderCreek\Stage\Game\Play.cmd`**。它默认以 1920 × 1080、60 Hz 上限运行。同目录的 `Play-1440p.cmd` 和 `Play-2160p.cmd` 分别选择 2560 × 1440 和 3840 × 2160。保留整个 `Stage` 目录结构。换一台电脑运行时还需要兼容的 x64 .NET 10 运行时。
+
+存档、设置和日志保存在 `out\AlderCreek\AlderCreekUserData`，与打包目录分开。再次运行会尝试读档。从头开始可运行 `.\out\AlderCreek\Stage\Game\Play.cmd new`。
+
+游戏启动异常时，按修改时间查看 `out\AlderCreek\AlderCreekUserData\Logs\Player-*` 中最新的目录。`launcher.txt` 记录退出码，`runtime.log` 记录引擎输出。打包过程的日志在 `out\AlderCreek\logs`。
 
 ## 在镇上走一圈
 
+从斑马线走向 Orpheum 影院找 Tess 领票，再到对面的 Redbird 餐馆找 Nora 点咖啡。沿后巷走到装卸平台，可以尝试推动周转箱。
+
 | 操作 | 默认按键 |
 |---|---|
-| 移动与环顾 | WASD 和鼠标 |
-| 打开门、和居民交谈、推动箱子 | E 或鼠标左键 |
-| 查看或收起当前目标 | I |
-| 切换午后和蓝调时刻 | F6 |
-| 暂停、设置音量和改键 | Esc 打开菜单，Tab 切页，方向键选择，Enter 确认 |
+| 行走、环顾 | WASD、鼠标 |
+| 开门、交谈、推动箱子 | E 或鼠标左键 |
+| 查看或收起目标 | I |
+| 切换午后与蓝调时刻 | F6 |
+| 暂停、设置音量、改键 | Esc 打开菜单，Tab 切页，方向键选择，Enter 确认 |
 
-从斑马线出发，先到 Orpheum 影院找 Tess。回到街对面的 Redbird 餐馆，推门进去找 Nora。走到后门外的谷仓，可以把周转箱推下平台。沿住宅区的坡道上山，在屋顶观景台留言并存档。
+![午后的 Redbird 餐馆](../../docs/images/redbird.png)
 
-![午后的 Redbird 餐馆，窗外是主街和对面的影院](../../docs/images/redbird.png)
+## 修改场景和素材
 
-## 修改工程
+`Startup` 场景保留相机、玩家和街道。`CinemaQuarter`、`DinerInterior` 和 `CedarHeights` 会根据玩家与区域的距离加载和卸载。
 
-[打开编辑器](../../README.md#创建第一个项目)后载入 [AlderCreek.antproject](AlderCreek.antproject)。保存修改，再运行 `BuildAlderCreek.cmd` 更新游戏。
-
-| 想改什么 | 从这里开始 |
+| 内容 | 编辑位置 |
 |---|---|
-| 主街、影院、餐馆与住宅区 | [Content/Scenes](Content/Scenes) 中的四个场景，分区配置在 [regions.json](Config/regions.json) |
-| 光照和渲染选项 | [Rendering.json](Config/Rendering.json) |
-| 操作、菜单与交互提示 | [gameplay.json](Game/gameplay.json) 和 [presentation.json](Game/presentation.json) |
-| 居民的日程与交互 | [TownLife.cs](Game/TownLife.cs)、[Activities.cs](Game/Activities.cs) 和 [Game/Motion](Game/Motion) |
-| 行道树、花箱和林缘 | [苗圃](SourceArt/Nursery) 中的 Blender 原件与编辑器的 Foliage brush |
+| 主街、影院、餐馆、住宅区 | [四个场景](Content/Scenes) 和 [分区配置](Config/regions.json) |
+| 光照和渲染 | [Rendering.json](Config/Rendering.json) |
+| 输入、菜单与提示 | [gameplay.json](Game/gameplay.json)、[presentation.json](Game/presentation.json) |
+| 居民与活动 | [TownLife.cs](Game/TownLife.cs)、[Activities.cs](Game/Activities.cs)、[动作数据](Game/Motion) |
+| 美术与植被 | [SourceArt](SourceArt)、[苗圃](SourceArt/Nursery)、[素材署名](Game/ArtCredits.txt) |
 
-### 重新导出模型
-
-首次构建使用经过校验的导出归档。修改 `.blend` 后，在仓库根目录运行以下命令，将示例中的路径换成本机 Blender 可执行文件的路径。制作时使用 Blender 5.3。
+修改 `.blend` 原件后，构建时需提供本机 Blender 的路径。再次构建仍有改动的原件时也要传入该路径。素材制作使用 Blender 5.3。下面的命令先检查输入，然后导入并打包，假设编辑器工具已按上文构建完成。
 
 ```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-python -B Samples/AlderCreek/BuildTown.py --in-place --tools out/build/windows-vs2026 --work out/AlderCreek --blender "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe"
+$blender = Read-Host '请输入 blender.exe 的完整路径，不加引号'
+python -B .\Samples\AlderCreek\BuildTown.py --in-place --tools .\out\build\windows-vs2026 --work .\out\AlderCreek --blender "$blender"
 ```
 
-脚本按 [发布清单](SourceArt/Published/manifest.json) 判断哪些原件有变化。原件和大体积纹理由 [Setup.bat](../../Setup.bat) 下载，本地修改需要自行备份。重新运行安装程序时，如果文件与已安装版本不同，程序会保留修改并列出冲突路径。
+## 下载与导入排错
 
-### 校验素材
+- **网络中断**　重新运行 `.\Setup.bat`。已通过校验的文件会跳过。单个附件中断时，脚本会在本次运行内尝试从已接收的字节处继续。关闭后未完成的文件需要重新下载。
+- **检查已有文件**　运行 `.\Setup.bat --verify`。它只校验，不下载，也不会替你完成原生资源导入。
+- **提示本地文件有改动**　先检查列出的路径。安装程序会保留未识别的本地改动。需要恢复发布版时，先把要保留的改动移到其他位置。
+- **离线安装**　把[素材 Release](https://github.com/Ant-Play/AntEngine/releases/tag/alder-creek-assets-0.2.0) 的 65 个附件按原文件名放入同一文件夹，不要解压 `.glb.gz`。按下面的命令选择该文件夹，成功后继续上面的导入或打包步骤。
 
-在仓库根目录执行 `.\Setup.bat --verify` 可以离线检查 65 个素材文件。若下载中断，重新运行 `.\Setup.bat` 即可继续。离线机器可以在另一台机器上准备好 [同版本的附件](https://github.com/Ant-Play/AntEngine/releases/tag/alder-creek-assets-0.2.0)，保持原文件名并集中放在一个文件夹，执行 `.\Setup.bat --from-directory "D:\AlderCreekAssets"`。
-
-[素材署名](Game/ArtCredits.txt) · [开发记录](DevelopmentNotes.md) · [渲染与性能测量](../../docs/architecture/m36-42-progress.md)
+```powershell
+$assets = Read-Host '请输入包含 65 个附件的文件夹完整路径，不加引号'
+.\Setup.bat --from-directory "$assets"
+```

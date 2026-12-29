@@ -1,5 +1,7 @@
 # 桤木溪镇民
 
+> 历史开发记录。当前操作请看[桤木溪教程](../../README.md)。
+
 角色源文件各有独立的 `Export` 集合、可编辑的服装和道具网格、变形骨架、动作曲线和打包贴图。`Reference Lighting` 单独保存，里面的灯光和摄影机不进入游戏。场景用米制，鞋底静态绑定姿势对齐原点，Blender 模型面向 `-Y`，glTF 输出面向 `+Z`。
 
 | 角色 | 造型与道具 | `Idle` | `WalkInPlace` | 职业动作 |
@@ -14,33 +16,8 @@
 
 制服节点使用对应服装 UV 的 CC0 折痕、原创织纹和线性粗糙度图。皮肤用低幅切线法线、线性粗糙度和校准过的介电反射保留面部层次。发片法线沿现有发束纹理生成，透明裁切沿用原来的 MASK。新图均已打包到 `.blend`。`PeopleSurface.py` 可从 CC0 服装法线和当前角色文件重新生成这些纹理。
 
-Nora 的 R21 造型从既有角色源文件继续制作。`BuildPeople.py` 与早期参考图记录的是原始版本。需要复现当前的模型和材质时，请使用 [Camellia](../Camellia/README.md) 的流程。
-
-## 重新导出
-
-从 `G:\AntEngine` 运行，在 `.blend` 中编辑完成后直接通过正式桥重新导出。下面以 Nora 为例。
-
-```powershell
-$personArt = 'G:\AntEngine\Samples\AlderCreek\SourceArt\People'
-$personWork = 'G:\AntEngine\out\m28-m35\people'
-$env:BLENDER_USER_RESOURCES = "$personWork\blender-user"
-$env:TEMP = "$personWork\tmp"
-$env:TMP = "$personWork\tmp"
-foreach ($name in 'Nora', 'June', 'Tess') {
-    & 'G:\Blender\blender.exe' -b "$personArt\$name.blend" --python-exit-code 1 --python "$personArt\ExportPerson.py" -- --output "$personWork\glb\$name.glb"
-    if ($LASTEXITCODE -ne 0) { throw "Export failed for $name" }
-}
-python -B "$personArt\VerifyPeople.py" --glb "$personWork\glb" --blends $personArt --report "$personWork\characters.json"
-```
-
-从上游素材重新生成时，先将系统资产包解压到 `out\m28-m35\people\system`，再运行下方命令。`--blends` 指向独立目录可保护已经手动修改的原件。`--person Nora` 可单独生成某一位，`--no-render` 可略过参考渲染。
-
-```powershell
-& 'G:\Blender\blender.exe' -b --factory-startup -t 10 --python-exit-code 1 --python "$personArt\BuildPeople.py" -- --mpfb 'G:\AntEngine\out\m28-m35\sources\mpfb-d9648f3.zip' --system "$personWork\system" --work "$personWork\work" --blends "$personWork\rebuilt" --glb "$personWork\glb" --reference "$personWork\reference"
-```
-
 `Reference` 内的 `Portrait`、`Costume`、`Action` 和 `SideLight` 记录 M35 首次发行时的角色外观。`Portrait` 使用柔和正侧日光，`SideLight` 使用同一摄影机与曝光，改变主光方位并降低填光。GLB 静查核验分段、内嵌纹理、权重、骨骼索引、动画和原地步态。实机场景和帧耗由打包运行验收。
 
 ## 来源
 
-人体拓扑、权重、面部和体型变形来源于 MPFB2 的 CC0 资产。服装基础裁片、皮肤、眼球主体、虹膜、眉睫及发片素材来自 MakeHuman CC0 系统资产包。角色身份、形体组合、导出权重修整、服装重塑、部分纹理与辅料、毛束、道具、打光和动画为本工程制作。来源下载、检查点及哈希见 [Sources.json](Sources.json)。[MPFB2 资产许可](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) · [MakeHuman 系统资产包](https://www.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)
+人体拓扑、权重、面部和体型变形来源于 MPFB2 的 CC0 资产。服装基础裁片、皮肤、眼球主体、虹膜、眉睫及发片素材来自 MakeHuman CC0 系统资产包。角色身份、形体组合、导出权重修整、服装重塑、部分纹理与辅料、毛束、道具、打光和动画为本工程制作。来源下载、检查点及哈希见 [Sources.json](Sources.json)。[MPFB2 资产许可](https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md) · MakeHuman 系统资产包（来源见 [Sources.json](Sources.json)）

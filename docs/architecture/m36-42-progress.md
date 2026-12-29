@@ -1,12 +1,14 @@
 # M36–M42 · 桤木溪集成与验收
 
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
+
 范围按[长期路线图](long-term-engine-roadmap.md#各里程碑的工程分解)的每个工作项核对。所有玩家路径都在可编辑的桤木溪工程和它的独立候选包中实现。小型夹具用于比对算法，正式验收还要覆盖真实街区。保留旧工程兼容测试。
 
 ## 起点
 
-2026-12-28 的本地工作区包含尚未进入 Git 的引擎和工程。起始安装为 R33，便携包清单 SHA-256 为 `3098d912bf787bdc36a8cea0ee4d3c6d26720674e9717b2b56c4eea6d6322bf5`。核对了 2,263 项源资产、2,259 份元数据、29 组 Blender 原件与发布归档、托管构建输入和便携包的 3,011 个文件。采集前后按原始值和类型核对持久化 Path。测试输出保存在 G 盘 `out/m36-m42`，不使用玩家存档。
+2026-12-28 的本地工作区包含尚未进入 Git 的引擎和工程。起始安装为 R33，便携包清单 SHA-256 为 `3098d912bf787bdc36a8cea0ee4d3c6d26720674e9717b2b56c4eea6d6322bf5`。核对了 2,263 项源资产、2,259 份元数据、29 组 Blender 原件与发布归档、托管构建输入和便携包的 3,011 个文件。采集前后按原始值和类型核对持久化 Path。验收使用独立测试目录和存档。
 
-初始实机参照为 [午后](../../out/m36-m42/baseline-day/receipt.json) 和 [蓝调](../../out/m36-m42/baseline-blue/receipt.json)，各 12 个固定机位，原生 1920 × 1080，每机位 64 帧，D3D12 隐藏窗口。更高分辨率及专项路线按需从保留的起始安装采集。
+初始实机参照为 午后 和 蓝调，各 12 个固定机位，原生 1920 × 1080，每机位 64 帧，D3D12 隐藏窗口。更高分辨率及专项路线按需从保留的起始安装采集。
 
 ## 进度
 
@@ -27,14 +29,14 @@
 - [空间查询](../../engine/Runtime/GameFramework/Private/GameplayQueries.cpp)沿用 GeometryCore 的包围盒树，按单个 Actor 的形状数将大组合体和小型活动物件隔开。查询以双精度生成包围盒，向外取整后进入单精度索引，最后恢复原有命中顺序。高度场继续裁剪本地网格，旧版兼容碰撞继续读取实时变换。固定种子的 3,072 次查询覆盖 128 次门运动、三类碰撞掩码、同距离命中、细杆及触发器。另测大坐标、切换分组、删除与句柄复用。
 - [刚体模块](../../engine/Runtime/Physics/Private/PhysicsWorld.cpp)采用 Jolt Physics 5.3.0，按米、千克、秒和 Z 朝上约定工作。只编译库，用稳定的组件 ID 接入游戏，Jolt 对象和句柄不进入存档。单线程独立世界、60 Hz 游戏步，每步两次碰撞求解。单次求解时长杆撞限位有约 11.9 mm 的轴心漂移，修订后两次 180 步均满足 7 mm 容差。活动刚体采用单一局部盒，铰链固定到世界。普通原生阻挡盒和高度场格三角面同步为静态环境，角色仍通过原双精度查询接地。求解器对薄盒的最小半边长为 1 mm。
 - [游戏绑定](../../engine/Runtime/GameFramework/Private/GameplayPhysics.cpp)在移动前同步世界，按区域释放约束与刚体，使用 v5 存档保存线速度、角速度、旋转、休眠及平台相位。无新增状态的工程仍写旧格式。开启 `--physics-debug` 可在 D3D12 下检查角色和局部碰撞。
-- [装卸区建模](../../Samples/AlderCreek/SourceArt/Receiving/MakeDock.py)和[场景命令](../../Samples/AlderCreek/SourceArt/Receiving/Author.py)为谷仓添加装卸台、升降台、护栏与周转箱，沿用 DinerInterior 的流送生命周期。原有玩家从 Redbird 后门可到达。对照图见[施工前谷仓](../../out/m36-m42/barn-before/front.png)。
-- [Debug](../../out/m36-m42/m36debug2.log) 和 [RelWithDebInfo](../../out/m36-m42/m36contact.log) 的 Gameplay 测试均通过 23 个用例、11,988 条断言。覆盖低顶、窄门、活动墙体挤压后的有限恢复、斜坡、休眠唤醒、跨区销毁与非法存档。
+- [装卸区建模](../../Samples/AlderCreek/SourceArt/Receiving/MakeDock.py)和[场景命令](../../Samples/AlderCreek/SourceArt/Receiving/Author.py)为谷仓添加装卸台、升降台、护栏与周转箱，沿用 DinerInterior 的流送生命周期。原有玩家从 Redbird 后门可到达。对照图见施工前谷仓。
+- Debug 和 RelWithDebInfo 的 Gameplay 测试均通过 23 个用例、11,988 条断言。覆盖低顶、窄门、活动墙体挤压后的有限恢复、斜坡、休眠唤醒、跨区销毁与非法存档。
 - [D3D12 实景验证](../../Samples/AlderCreek/Acceptance/Physics-M36-RTX5070.json)使用开启校验的隐藏窗口。通过 [VerifyPhysics.py](../../Samples/AlderCreek/VerifyPhysics.py) 在 30、60、120 Hz 下重放 252 个固定步，入区、开门、离区分别在第 16、193、232 步，角色终点和五个活动体的对比误差均为零。周转箱可推落，在人行道和野地的箱底与地面高度差分别为 14.22、0.001 mm 以内。推箱后原地续档通过。加载屋顶存档时五个物体均未驻留，返回后五个物体均恢复。
 - R33 原游览第 14 个点位于后来增加的咖啡台内，原包和候选均停在同一位置。把柜台后两个点移至实测通道，未改动原有碰撞。完整 59 点路线通过，共 5,192 步。另从屋顶读档走回主街，共 2,566 步。安装切换和全工程回归与后续里程碑统一执行。
 
 ## M37 实施记录
 
-[实景结果与硬件测试](../../Samples/AlderCreek/Acceptance/Rendering-M37-RTX5070.json)对应 M36 内容及 M37 的两次候选构建。第二次增加隐藏窗口缩放入口。每项数据附被测包的清单哈希。32 个原生、渲染、着色器与材质回归通过，见 [CTest](../../out/m28-m35/logs/m37proof-Optimized-tests.xml)。
+[实景结果与硬件测试](../../Samples/AlderCreek/Acceptance/Rendering-M37-RTX5070.json)对应 M36 内容及 M37 的两次候选构建。第二次增加隐藏窗口缩放入口。每项数据附被测包的清单哈希。32 个原生、渲染、着色器与材质回归通过，见 CTest。
 
 - [实例绘制](../../engine/Runtime/Renderer/Private/SceneDrawSubmission.cpp)按实际网格、索引区间、材质资源、选中标志及 VT 绑定分组。每批上限 64 份变换。阴影、深度、运动、透明、蒙皮、GPU 间接几何各走专用路径。诊断可用 `MeshInstancing` 切换。132 个物件的控制组保留单件选中和材质覆盖，132 次绘制降到 5 次，逐像素相同，取消选中后为 4 次。
 - [主街测量](../../Samples/AlderCreek/VerifyRenderingScale.py)在同一候选包按关、开、开、关执行四轮，每轮 600 帧，去除 120 帧预热，1920 × 1080、模拟 60 Hz、D3D12 隐藏、无读回。常规路径每帧平均表面绘制 848.55 → 840.85，CPU 录制 6.95 → 6.90 ms，提交间隔 14.48 → 14.56 ms。关闭 VG 的直接绘制负载 774.14 → 729.73 次，提交间隔 21.12 → 21.16 ms。两组的普通三角形总数各自不变。在这些负载下未证实帧率收益。透明顺序和独立的 VG 间接参数仍是合批边界。
@@ -54,7 +56,7 @@
 - 项目在 [gameplay.json](../../Samples/AlderCreek/Game/gameplay.json) 中定义菜单、输入来源、操作名、输入环境和优先级。[输入派发](../../engine/Runtime/GameFramework/Private/GameInterface.cpp)按设备来源记录按住和释放，失焦清空活动状态。设置 v2 保留音量和改键，兼容 v1。项目 HUD 使用 DirectWrite 排版，更新后经游戏交换链合成，帧读回包含暂停菜单。
 - [VerifyInterface.py](../../Samples/AlderCreek/VerifyInterface.py) 的 [初测](../../Samples/AlderCreek/Acceptance/Controls-M39-RTX5070.json)通过真实程序的设备事件入口重放键盘、鼠标移动、滚轮和焦点。92 帧内模拟推进 55 步，拒绝占用的 S，前进键改为 K 后重启可移动。1080p 共 11 次 HUD 绘制，累计更新 4,795 行，720p、1440p 另测重开。测试窗口隐藏，没有注入桌面输入。
 - 播放器实际打开 XAudio2 设备。环境流、位置声源、总线和事件使用现有项目素材。专用声部测试覆盖优先级抢占和拒绝各 1 次、释放 15 个对象声源、重建设备 1 次。观察到 7,718 个流样本，未见欠载和 glitch。测试设置中游戏静音，没有变更系统音量。设备数据不代表人工听感。
-- 在 [720p 的 144 DPI 菜单](../../out/m36-m42/menu-shipping/small/ui-12.png) 检查到改键后多个键名在目标提示里会挤到一起。改为单独显示前进键，完整键表留在菜单里。[新的游戏画面](../../out/m36-m42/menu-shipping/small/ui-50.png)显示 K 前进。另测 1440p 模拟 192 DPI 和 1080p 窗口实际 DPI。没有更改系统缩放。中文标题、列表和底部说明在较小窗口也可见。
+- 在 720p 的 144 DPI 菜单 检查到改键后多个键名在目标提示里会挤到一起。改为单独显示前进键，完整键表留在菜单里。新的游戏画面显示 K 前进。另测 1440p 模拟 192 DPI 和 1080p 窗口实际 DPI。没有更改系统缩放。中文标题、列表和底部说明在较小窗口也可见。
 - 新增静音主音量之前的立体声子混音测量，仅在设备事件重放和专用测试时启用。1080p 的 92 次读数中，左右声道最大峰值均为 0.0359，最大的单次处理块 RMS 均为 0.01388。三种分辨率的回归均无欠载和设备 glitch。未操作实体键鼠，也没有以实际拔插声卡进行验证。
 
 ## M40 实施记录
@@ -76,7 +78,7 @@
 
 在旧版场景先转换广场第 3 棵行道树的树干、树冠和相邻花箱的花簇。通过编辑器保存后，再迁移其余手工布景。[迁移及布景脚本](../../Samples/AlderCreek/SourceArt/Nursery/PlantTown.py)保留原组件、父节点、网格、相对变换和材质。主街 82 个、住宅区 37 个旧组件迁移为 FoliageComponent。旧布景有些本身就是一组花或一片林子，不能把组件数量直接当作植物数量。
 
-[苗圃 Blender 文件](../../Samples/AlderCreek/SourceArt/Nursery/Nursery.blend)与[生成脚本](../../Samples/AlderCreek/SourceArt/Nursery/BuildNursery.py)包含柳树、松树、茶藨子、罂粟和福禄考。每种有常驻轮廓、中距离枝叶和近景细节三份互补网格。花箱中手工指定 15 株，住宅坡地与公园增加 9 棵树、48 株灌木与 72 株花。9 棵新增树各有独立树干碰撞。画刷按局部坐标投射到阻挡表面，拒绝坡度过陡的点，使用最小间距和排除圆。手放可关闭投射。首个画刷样本两次生成的 7 株变换相同，两次撤销均恢复未修改状态。
+苗圃 Blender 文件（`Nursery.blend`）与[生成脚本](../../Samples/AlderCreek/SourceArt/Nursery/BuildNursery.py)包含柳树、松树、茶藨子、罂粟和福禄考。每种有常驻轮廓、中距离枝叶和近景细节三份互补网格。花箱中手工指定 15 株，住宅坡地与公园增加 9 棵树、48 株灌木与 72 株花。9 棵新增树各有独立树干碰撞。画刷按局部坐标投射到阻挡表面，拒绝坡度过陡的点，使用最小间距和排除圆。手放可关闭投射。首个画刷样本两次生成的 7 株变换相同，两次撤销均恢复未修改状态。
 
 三维地形射线结果和独立高度场三角插值最大偏差小于 0.001 mm。按住宅区的坡道宽度、平台、门廊和房屋外框测量，最近的新增中心间隙为 0.54 m，树干中心为 2.25 m。编辑器重新打开 CedarHeights 后查到 3 棵柳树和 6 棵松树，没有失效引用。
 
@@ -84,36 +86,23 @@
 
 1. 从 [FoliageComponent](../../engine/Runtime/Scene/Public/FoliageComponent.h) 读取物种、种子、细节层与可见距离。相机视锥剔除后按包围球最近距离筛选，种子提供 ±6% 的距离变化，降低成片同时切换的概率。选择物体时保留它的编辑细节。树的轮廓层随分区驻留，中层与近层分别以 32 m、12 m 为基准。花草和灌木的基准更短。距离筛选减少绘制，资源随区域卸载。
 2. [风动](../../engine/Shaders/Private/Foliage.ash)使用已有的双面遮罩材质和叶梗 UV 权重，枝干保持刚性。薄叶背光以包裹漫反射近似，未模拟叶片内部的多次散射。检查用的 [着色器](../../engine/Shaders/Private/BasePass.ash) 以白色标出深度测试通过的植被。过度绘制模式只绘制植被，关闭深度，保留透明度裁剪，按红色通道累加。该计数不包含裁剪掉的片元，单像素饱和值为 255。
-3. 首轮在柳树近景发现树干表面过于光滑。[修订前](../../out/m36-m42/pilot-wind/willow.png)和[修订后](../../out/m36-m42/review/wind-lit/willow.png)使用相同相机。修改根部、纹理和叶簇后，原 26 项 ID 和路径均保留，增加 3 个贴图资源。第二次从 Blender 完整导出，GLB 字节和重新导入的 29 项原生载荷一致。追踪第 360 帧时，同一材质的 9 个使用者保持不变，依赖从零项变为颜色、法线和 ORM 三项。修订前后解析分别用时 254 和 195 ms，仅统计已有追踪的解析时间。
+3. 首轮在柳树近景发现树干表面过于光滑。修订前和修订后使用相同相机。修改根部、纹理和叶簇后，原 26 项 ID 和路径均保留，增加 3 个贴图资源。第二次从 Blender 完整导出，GLB 字节和重新导入的 29 项原生载荷一致。追踪第 360 帧时，同一材质的 9 个使用者保持不变，依赖从零项变为颜色、法线和 ORM 三项。修订前后解析分别用时 254 和 195 ms，仅统计已有追踪的解析时间。
 4. 首轮近景层虽然未写阴影深度，仍进入了 VSM 及局部阴影缓存的候选集。将筛选提前到 [HasShadowCastingSurface](../../engine/Runtime/Renderer/Private/MaterialRenderResource.cpp)，并用原生测试固定这一行为。相同机位下，主街风动候选 95 → 65，住宅入口 501 → 213。风动时 600 帧的 VSM 更新仍为 7,200 页，没有突破每帧 12 页预算。不能推断出更新页数降低。
 
-### 分包与复测
-
-原生 GPU 回归由引擎测试和项目脚本组成。可用以下 PowerShell 命令复查安装与工程。脚本要求新的工作目录，读取已安装内容，不改玩家存档。批量运行前后应核对用户级和系统级 Path 的原始值及注册表类型。
-
-```powershell
-Set-Location -LiteralPath 'G:\AntEngine'
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-$tools = Join-Path $PWD 'out\m28-m35\optimized'
-$town = Join-Path $PWD 'out\m36-m42\AlderCreek'
-$run = Join-Path $PWD ('out\verify-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
-& 'C:\Python314\python.exe' -B -X utf8 Samples/AlderCreek/VerifyDelivery.py --tools $tools --town $town --work $run
-if ($LASTEXITCODE) { throw '发行校验失败' }
-```
+### 分包与验证结果
 
 [VerifyCanopy.py](../../Samples/AlderCreek/VerifyCanopy.py) 用 NumPy 统计原始读回，需要 M41 发行包、只标记旧植物的对照包和 M42 发行包。固定相机路线 10 个机位，每个 60 帧。截图与性能测试分开运行，性能轮用最后 36 帧报告 GPU 均值和提交分位数，单镜头最慢间隔包含瞬移相机时的强制分区等待（`--wait-regions`）。步行环线另用真实角色输入验证地面、交互与存档。所有阶段的隐藏窗口测量均不等同于显示器实测。
 
 ## 交付版实测
 
-[安装与回归清单](../../Samples/AlderCreek/Acceptance/Delivery-M42-RTX5070.json) · [植被数据](../../Samples/AlderCreek/Acceptance/Foliage-M42-RTX5070.json) · [十机位互动对照](../../out/m36-m42/review/index.html) · [花箱近景](../../out/m36-m42/review/wind-lit/planter.png) · [林缘](../../out/m36-m42/review/wind-lit/edge.png)
+[安装与回归清单](../../Samples/AlderCreek/Acceptance/Delivery-M42-RTX5070.json) · [植被数据](../../Samples/AlderCreek/Acceptance/Foliage-M42-RTX5070.json)
 
 ### 发行和升级
 
-- [可编辑工程](../../Samples/AlderCreek/AlderCreek.antproject) 与 [便携包](../../out/m36-m42/AlderCreek/PortableStage/Game/Play.cmd) 已就位。便携包约 9.88 GiB，清单 SHA-256 为 `05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4`。仅在本地交付。新包与原 R33 分开使用玩家目录，R33 三份安装的 8,131 个文件仍匹配原收据。
-- 最后的中文提示修订，通过 BuildTown 直接从可编辑工程重新生成三套包。与前一个演练包相比，每套包只有 Game/presentation.json、Manifest.json 和 Runtime.antproject 发生变化。改键后四个方向的多键名原先连在一起。由[问题读回](../../out/m36-m42/final-interface/small/ui-50.png)到[修复读回](../../out/m36-m42/menu-shipping/small/ui-50.png)相隔 454 秒，包含重新打包、校验和回放。游戏 UI 在最终包复测。植被截图、LOD 运动对照、无风步行和动画比对沿用提示修订前的记录，计时、有风步行、交互、续档与主界面使用最终包。各项保留各自的清单标识。
-- 三种包均通过 [VerifyDelivery.py](../../Samples/AlderCreek/VerifyDelivery.py)，逐项核对 8,406 个文件、程序与符号、2,321 个入包资产、5 项托管工程输入、53 项附加文件，以及 31 组 Blender 资源的原件、归档和稳定标识。以 M41 为基包，M42 改动 47 个文件，补丁内容 58,250,662 字节，复用 3,059 个文件。用错基包时没有目标目录。用正确基包装到新位置后，全部 3,106 个文件相符。补丁在 [update/Patch](../../out/m36-m42/update/Patch)。
-- Debug 的 11 项回归通过。优化版 33 项通过，其中包括 7 项着色器测试。修订投影候选后，最终优化版再跑 26 项引擎与编辑器测试并通过。两批有重叠。见 [Debug](../../out/m28-m35/logs/caster-Debug-tests.xml)、[含着色器的回归](../../out/m28-m35/logs/m42suite-Optimized-tests.xml) 和 [最终优化版](../../out/m28-m35/logs/m42shipping-Optimized-tests.xml)。
+- [可编辑工程](../../Samples/AlderCreek/AlderCreek.antproject) 与 便携包 已就位。便携包约 9.88 GiB，清单 SHA-256 为 `05cf647f88f821a7ee6bfa1b712d2fb126f525afc37f2fcdcb857faf04d920a4`。仅在本地交付。新包与原 R33 分开使用玩家目录，R33 三份安装的 8,131 个文件仍匹配原收据。
+- 最后的中文提示修订，通过 BuildTown 直接从可编辑工程重新生成三套包。与前一个演练包相比，每套包只有 Game/presentation.json、Manifest.json 和 Runtime.antproject 发生变化。改键后四个方向的多键名原先连在一起。由问题读回到修复读回相隔 454 秒，包含重新打包、校验和回放。游戏 UI 在最终包复测。植被截图、LOD 运动对照、无风步行和动画比对沿用提示修订前的记录，计时、有风步行、交互、续档与主界面使用最终包。各项保留各自的清单标识。
+- 三种包均通过 [VerifyDelivery.py](../../Samples/AlderCreek/VerifyDelivery.py)，逐项核对 8,406 个文件、程序与符号、2,321 个入包资产、5 项托管工程输入、53 项附加文件，以及 31 组 Blender 资源的原件、归档和稳定标识。以 M41 为基包，M42 改动 47 个文件，补丁内容 58,250,662 字节，复用 3,059 个文件。用错基包时没有目标目录。用正确基包装到新位置后，全部 3,106 个文件相符。补丁在 update/Patch。
+- Debug 的 11 项回归通过。优化版 33 项通过，其中包括 7 项着色器测试。修订投影候选后，最终优化版再跑 26 项引擎与编辑器测试并通过。两批有重叠。见 Debug、含着色器的回归 和 最终优化版。
 - [物理回放](../../Samples/AlderCreek/Acceptance/Physics-M36-RTX5070.json) 在交付便携包重复了装卸区推箱、落地、铰链与升降台。30、60、120 Hz 的玩家和刚体对比误差为零。M41 静态与 M42 无风、有风三次 D3D12 步行验证的 59 个点全程接地，均为 5,192 步。输入文件逐字节一致，交互对象、终点和 244 个动作标记的数量一致。植被组件驻留为 127 → 551 → 127。从屋顶存档恢复时为 551 个，装卸区的 5 个刚体均离区。再走 2,566 步，植被恢复到 127 个，5 个刚体均驻留。
 
 ### 仍需手工处理的环节
@@ -151,6 +140,6 @@ if ($LASTEXITCODE) { throw '发行校验失败' }
 
 ### 对下一轮有用的结论
 
-- [强制等待的返程帧](../../out/m36-m42/review/return.antframe.json) 可在帧诊断面板打开。第 541 帧 CPU 1,529.77 ms，GPU 21.78 ms，CPU StreamPump 为 1,181.60 ms，同帧收集 187 个资源的请求记录。首次载入和返程分别使用不同请求。诊断工具现在区分本帧收集和全部请求的累计值。Nora 网格第 6 号请求的读取和解码分别约 231、373 ms。多条工作可以并行，不能按加和推算帧时。它是强制等区的压力测试，不能视作 4K 连续游览的卡帧成因。
+- 强制等待的返程帧 可在帧诊断面板打开。第 541 帧 CPU 1,529.77 ms，GPU 21.78 ms，CPU StreamPump 为 1,181.60 ms，同帧收集 187 个资源的请求记录。首次载入和返程分别使用不同请求。诊断工具现在区分本帧收集和全部请求的累计值。Nora 网格第 6 号请求的读取和解码分别约 231、373 ms。多条工作可以并行，不能按加和推算帧时。它是强制等区的压力测试，不能视作 4K 连续游览的卡帧成因。
 - 另测主街 → 屋顶 → 主街并保持机位，使用交付包、D3D12 校验和默认风力。折返后待补 VT 页峰值为 201，最后 60 帧均为 0。运动中的步行环线最后一个采样点，M41、M42 无风、M42 有风三次均还缺 8 页。连续移动与原地停留应分别验收。
 - 以后若安排性能工作，可优先拆开餐馆返程的表面绘制、材质遮罩、局部灯面和 VSM 风动更新成本，再查大幅相机跳转时角色网格能否提前加载。若安排画质工作，可先比较叶簇的卡片感、分枝连接和花箱的近景材质。尚未做可见窗口及实体输入验收，未用人工听感判断混音，M28 的旧原始长帧也无法逐帧重放。

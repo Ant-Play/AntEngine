@@ -1,6 +1,8 @@
 # 桤木溪 · 车辆近景和高密度场景
 
-2026 年 12 月 15 日 · [本机启动器](../../out/m28-m35/town/PortableStage/Game/Play.cmd) · [便携包](../../out/m28-m35/town/AlderCreek-Win64-974bd3443143.zip) · [29 组实拍对照](../../out/coach/accepted/9d7ff099f396/Compare.html) · [加载回放](../../out/coach/accepted/9d7ff099f396/Residency.html) · [测量数据](../../Samples/AlderCreek/Acceptance/Coachwork-RTX5070.json)
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
+
+2026 年 12 月 15 日 · [测量数据](../../Samples/AlderCreek/Acceptance/Coachwork-RTX5070.json)
 
 ![同角度的车身、前脸、车轮和皮卡对照，左列为旧包，右列为本版。](../../Samples/AlderCreek/Acceptance/Coachwork-before-after.jpg)
 
@@ -31,7 +33,7 @@
 
 ## 引擎改动和边界
 
-[Epic 最初的 UE5 展示](https://www.unrealengine.com/blog/a-first-look-at-unreal-engine-5)描述了高精度源资产的导入规模。[Nanite 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine)也将实例数、分辨率、材质和性能列为需要实际测量的因素。桤木溪的结果仅代表这套引擎和这组资产。
+Epic 最初的 UE5 展示描述了高精度源资产的导入规模。[Nanite 文档](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-virtualized-geometry-in-unreal-engine)也将实例数、分辨率、材质和性能列为需要实际测量的因素。桤木溪的结果仅代表这套引擎和这组资产。
 
 * **VG** 按簇和投影误差选细节。通用路径仍用于车辆。新增的[规则网格识别](../../engine/Runtime/Asset/Private/ReliefGrid.h)验证高程单值、表面完整、两种对角线、绕序与分件。满精度叶片为 8 × 6 格、96 面，常驻层保留周边全部采样点，用 28 面连接中心。父组保留整条外边，允许相邻区域用不同精度。高度区间提供局部几何偏差的保守上界。运行时由 CPU 裁剪组、GPU 对候选簇计算细节并发出间接绘制，缺页时有回退。当前没有证明能处理数亿独立的任意拓扑雕刻面。
 * **VT** 独立管理纹理页。新加的六个模块共 18 张虚拟贴图，整个包内共 45 张。颜色和线性数据使用不同的物理页池。
@@ -56,7 +58,7 @@
 
 ## 同机帧率
 
-RTX 5070 上用相同的[相机路线](../../Samples/AlderCreek/Acceptance/TownCadenceCameras.json)交替跑旧包 `5bc394bcb95c` 和新包 `974bd3443143`。每组一次 600 帧，排除前 120 帧。平均帧率按 480 个呈现间隔计算，1% Low 取最慢 5 个间隔的均值后求倒数。采样采用正常的异步区域调入和实测客户区尺寸，未启用截图读回。下表所有对照都来自本轮，未使用上次 UE 与小镇争用显卡时的历史数据。单次结果存在负载和时钟波动。[逐项运行记录](../../out/coach/accepted/9d7ff099f396/cadence/results.json)
+RTX 5070 上用相同的[相机路线](../../Samples/AlderCreek/Acceptance/TownCadenceCameras.json)交替跑旧包 `5bc394bcb95c` 和新包 `974bd3443143`。每组一次 600 帧，排除前 120 帧。平均帧率按 480 个呈现间隔计算，1% Low 取最慢 5 个间隔的均值后求倒数。采样采用正常的异步区域调入和实测客户区尺寸，未启用截图读回。下表所有对照都来自本轮，未使用上次 UE 与小镇争用显卡时的历史数据。单次结果存在负载和时钟波动。
 
 | 客户区 | 模式 | 平均 FPS，上版 → 本版 | 1% Low，上版 → 本版 | P99 毫秒，上版 → 本版 |
 | --- | --- | ---: | ---: | ---: |
@@ -74,35 +76,8 @@ RTX 5070 上用相同的[相机路线](../../Samples/AlderCreek/Acceptance/TownC
 * Debug、Optimized 两个配置各通过 26 项指定回归。首次测试发现小型平面墙进入了新的追踪代理路径，影响原有异步发布测试。修正后源网格和常驻网格使用相同的最小覆盖范围，每边至少 8 个簇。原有墙体测试保留，新增了窄网格、缺面、两种绕序和层级边界测试。
 * 重新导入七组发布 GLB，291 项原生资产的 ID、文件名、内容均一致。标准包和便携包的独立网格、组件和簇统计相同。全常驻包通过构建和加载验证，没有以其实际帧率作对比。
 * 59 个路点、存档恢复、三处阻挡、7 条地形检查使用 Null RHI。银行亮度和阴影、影院门口近距离移动使用 D3D12。影院测试的 32 盏局部光始终同时参与直射与 GI，检查帧没有因局部光源变化导致探针失效。
-* 正式目录的默认和不限帧启动均成功。ZIP 解压后逐个核对 1,322 个文件。解压包在 D3D12 下完成 1,800 帧窗口放大及恢复，另一次异步运行走完人行道、野地和返回路线，6 个路点均接地，共呈现 805 帧。[本机启动记录](../../out/coach/accepted/9d7ff099f396/official.json) · [缩放记录](../../out/coach/accepted/9d7ff099f396/zip-resize.json) · [步行记录](../../out/coach/accepted/9d7ff099f396/zip-field-walk/walk.json)
+* 正式目录的默认和不限帧启动均成功。ZIP 解压后逐个核对 1,322 个文件。解压包在 D3D12 下完成 1,800 帧窗口放大及恢复，另一次异步运行走完人行道、野地和返回路线，6 个路点均接地，共呈现 805 帧。
 
-## 本机复测
-
-以下脚本均使用项目盘，运行时不更改玩家存档。渲染前先关闭本次测量之外的高负载任务可减少波动。重建资源参考[街区源文件](../../Samples/AlderCreek/SourceArt/Districts/README.md)与[工程说明](../../Samples/AlderCreek/README.md)。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-$sample = 'G:/AntEngine/Samples/AlderCreek'
-$stage = 'G:/AntEngine/out/m28-m35/town/PortableStage'
-$work = 'G:/AntEngine/out/coach-review'
-python -B "$sample/VerifyDensity.py" --stage $stage --report "$work/density.json"
-python -B "$sample/VerifyCoachwork.py" --stage $stage --work "$work/cold" --resolution 2560x1440
-python -B "$sample/VerifyStreet.py" --stage $stage --work "$work/contacts"
-python -B "$sample/VerifyEffects.py" --stage $stage --work "$work/full" --study coach --hold 120
-python -B "$sample/VerifyEffects.py" --stage $stage --work "$work/relief" --study relief --hold 200
-python -B "$sample/BenchmarkCadence.py" --stage $stage --work "$work/fps" --repeats 1 --warmup 120 --compact-window
-```
-
-### 重做反射采集
-
-天空原图和局部反射分别保留。修改建筑后可以在新工作目录中重新采集。先按照样例说明还原 `Content/Imported`。采集脚本会在副本中移除车辆，使用普通天空并关闭明暗曲线。每个光照预设采集六张 1024 × 1024 的面，回读时核对哈希。第二条命令生成线性半浮点的三层全景图及粗糙度 mip。检查通过后，把生成的 `Street.anttex` 用在工程的 `Content/Environment/ValleySky.anttex`，重新烘焙即可。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-$art = 'G:/AntEngine/Samples/AlderCreek/SourceArt/Environment'
-$work = 'G:/AntEngine/out/street-probe-rebake'
-python -B "$art/CaptureBlock.py" --work $work --tools G:/AntEngine/out/m28-m35/optimized
-python -B "$art/BakeBlock.py" --work $work
-```
+### 反射区域
 
 `ReflectionBox` 的前三个数是 Ant 世界坐标中的采集中心，后三个数是正的 XYZ 半长，单位为米。图集从上到下排列 2:1 全景图，0 号为天空，午后使用 1 号反射，蓝调使用 2 号。没有指定包围盒的工程使用原有环境路径。只想看局部反射的差异时，可对光照预设覆盖 `ReflectionLayer=0` 并保留包围盒。
