@@ -1,8 +1,10 @@
 # 桤木溪玩家画面与日志修订
 
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
+
 2026-12-03。在原发行程序里，站在影院前保持镜头不动，入口仍然会明暗跳变。之前的 M35 验收检查了每项技术的像素贡献和帧耗，固定机位每次留一张图，漏掉了相邻帧的变化。这一轮同时保留连续帧、光照分量和原始可游玩包做对照。
 
-当天下午，玩家日志记录了最大化后的退出，新动图也给出了银行外墙的具体位置。后续修订和当前发行包见[最大化、银行门面与近景阴影](alder-creek-window-and-shadows.md)。
+当天下午，玩家日志记录了最大化后的退出，新动图也给出了银行外墙的具体位置。后续修订见[最大化、银行门面与近景阴影](alder-creek-window-and-shadows.md)。
 
 ## 闪烁来自哪些地方
 
@@ -20,9 +22,9 @@ VG 选择实际建好的几何层级，VT 管理贴图页，VSM 提供方向光�
 
 天空、玻璃与金属使用同一份线性 RGBA16F 全景，天空读取清晰层，镜面按粗糙度读取 GGX 预过滤层，漫反射读取余弦积分层。烘焙时移除照片中的太阳盘与强光晕，再对齐引擎方向光。打开 HDR 环境与 GI 时，探针从已有的 96 条射线估计方向天空可见度，使室内减少来自室外天空的漫反射。实拍原图来自 Greg Zaal、Jarod Guest 的 CC0 天空。[Poly Haven 原始资产](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) · [授权](https://polyhaven.com/license) · [烘焙输入和哈希](../../Samples/AlderCreek/SourceArt/Environment/Sources.json)
 
-把同一张灰卡依次放在遮蔽处和室外，开启天空可见度后，室内读数从 156 降到 79，室外的前后读数都是 156。两条不同角度的测试斜边在运动时，空间抗锯齿将覆盖误差分别从 42.58 降至 9.67、从 41.68 降至 15.08。[本机 GPU 测试输出](../../out/m28-m35/logs/player-delivery-Optimized-tests.xml)
+把同一张灰卡依次放在遮蔽处和室外，开启天空可见度后，室内读数从 156 降到 79，室外的前后读数都是 156。两条不同角度的测试斜边在运动时，空间抗锯齿将覆盖误差分别从 42.58 降至 9.67、从 41.68 降至 15.08。
 
-编辑器发布场景文档时也会给 `SkyLightComponent` 绑定已加载的环境贴图。更换贴图、撤销、重做和重开场景均有测试。直接用 AntEditor 打开源工程并呈现 230 帧后，视口回报 `skySource=environment` 和 `screenAntialiasing=spatial`。[源工程视口截图](../../out/town-player-fix/qualified/dec113ae3880/editor-bound/editor.png)
+编辑器发布场景文档时也会给 `SkyLightComponent` 绑定已加载的环境贴图。更换贴图、撤销、重做和重开场景均有测试。直接用 AntEditor 打开源工程并呈现 230 帧后，视口回报 `skySource=environment` 和 `screenAntialiasing=spatial`。
 
 ## 同一条街道的连续帧
 
@@ -37,18 +39,18 @@ RTX 5070 在 1920×1080 下运行原版与新版玩家程序。相机在同一�
 
 首次抵达的第 2 至 14 帧仍可看到光照逐步就绪，右墙最终画面的跳变占比峰值从 30.69% 降到 5.30%。在另外一段缓慢移动镜头的前庭地面上，相邻帧每通道平均绝对变化从 0.785 降到 0.238 个色阶。新版关闭空间抗锯齿后为 0.278。后一项也包含移动镜头造成的正常画面变化。[左右墙面逐帧动画](../../Samples/AlderCreek/Acceptance/Wall-indirect-sequence.png) · [完整读数与取样范围](../../Samples/AlderCreek/Acceptance/PlayerImage-RTX5070.json)
 
-复测脚本使用真实交换链，默认在后台采集，不占用鼠标。给 `VerifyTemporal.py` 加 `--check-fixed` 会检查这两个固定取样区的亮度和连续性，通道变化超过 8/255 的像素占比上限为 1%。任一取样区变黑也会导致检查失败。录制仍然保存原始帧和逐项读数。[复测命令](../../Samples/AlderCreek/README.md#渲染与实测)
+复测脚本使用真实交换链，默认在后台采集，不占用鼠标。给 `VerifyTemporal.py` 加 `--check-fixed` 会检查这两个固定取样区的亮度和连续性，通道变化超过 8/255 的像素占比上限为 1%。任一取样区变黑也会导致检查失败。录制仍然保存原始帧和逐项读数。[当时使用的脚本](../../Samples/AlderCreek/VerifyTemporal.py)
 
 下图左右分别为原版和新版，第一排主街，第二排餐馆。图像取自相同镜头的原生 GPU 回读，每边按三分之一缩小。
 
 ![原版和新版的主街与餐馆](../../Samples/AlderCreek/Acceptance/Street-and-diner-comparison.png)
 
-同机另外跑了 360 帧的 1080p 路线，未开启逐帧图像回读。去掉前 120 帧预热后，CPU 提交耗时 P95 为 6.70 ms，GPU 帧耗 P95 为 10.35 ms。[短程帧耗记录](../../out/town-player-fix/qualified/dec113ae3880/timing/timings.json)
+同机另外跑了 360 帧的 1080p 路线，未开启逐帧图像回读。去掉前 120 帧预热后，CPU 提交耗时 P95 为 6.70 ms，GPU 帧耗 P95 为 10.35 ms。
 
 ## 实际启动的记录
 
-`Game/Play.cmd` 自动在发行目录旁的 `AlderCreekUserData/Logs/Player-*` 创建独立会话。运行期间 `runtime.log` 逐条落盘，包含程序身份、显卡、已呈现帧、玩家位置、移动与交互按键、窗口尺寸、关闭消息和引擎错误。`launcher.txt` 另外保存启动和结束时间、子进程退出码。原发行入口只写控制台，反馈发生时没有可还原那次退出原因的玩家日志。
+当时的启动脚本 自动在发行目录旁的 `AlderCreekUserData/Logs/Player-*` 创建独立会话。运行期间 `runtime.log` 逐条落盘，包含程序身份、显卡、已呈现帧、玩家位置、移动与交互按键、窗口尺寸、关闭消息和引擎错误。`launcher.txt` 另外保存启动和结束时间、子进程退出码。原发行入口只写控制台，反馈发生时没有可还原那次退出原因的玩家日志。
 
-便携包的普通启动测试记录到了第 19 帧和第 52 帧的两次前进按键。玩家位置随之变化，F6 切换光照正常，收到关窗消息后停在第 847 帧，子进程退出码为 0。另一次故意指定不存在的光照预设，落盘日志写出了具体错误，退出码为 1。此前反馈的偶发闪退原因仍待真实故障记录。[走动和关窗日志](../../out/town-player-fix/ordinary-dec113ae3880/AlderCreekUserData/Logs/Player-22075-29540/runtime.log) · [处理错误的日志](../../out/town-player-fix/qualified/dec113ae3880/handled-error.log)
+便携包的普通启动测试记录到了第 19 帧和第 52 帧的两次前进按键。玩家位置随之变化，F6 切换光照正常，收到关窗消息后停在第 847 帧，子进程退出码为 0。另一次故意指定不存在的光照预设，落盘日志写出了具体错误，退出码为 1。此前反馈的偶发闪退原因仍待真实故障记录。
 
-发布回原目录后，又从原 `Game/Play.cmd` 打开游戏，实际呈现 539 帧，正常关窗并记录了退出码 0。三个发行目录均与受测包逐文件比对。本轮便携 ZIP 解压后共有 885 个文件。[正式入口的运行日志](../../out/m28-m35/town/AlderCreekUserData/Logs/Player-23946-27993/runtime.log) · [便携 ZIP](../../out/m28-m35/town/AlderCreek-Win64-bcd7e1781545.zip) · [目录与解压验证](../../out/town-player-fix/qualified/dec113ae3880/delivery.json)
+发布回原目录后，又从当时的启动脚本 打开游戏，实际呈现 539 帧，正常关窗并记录了退出码 0。三个发行目录均与受测包逐文件比对。本轮便携 ZIP 解压后共有 885 个文件。

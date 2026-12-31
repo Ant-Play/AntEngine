@@ -1,6 +1,8 @@
 # Redbird 餐馆与 Nora
 
-[本机对比页](../../../../out/r19/checked/index.html) · [独立静态模型](../../../../out/r19/checked/Nora-Static.blend) · [通用 GLB](../../../../out/r19/checked/Nora-Static.glb) · [项目中的角色源文件](../People/Nora.blend)
+> 历史开发记录。当前操作请看[桤木溪教程](../../README.md)。
+
+独立静态模型（`Nora-Static.blend`） · 项目中的角色源文件（`Nora.blend`）
 
 ## 角色
 
@@ -33,19 +35,4 @@ glTF 材质的 `extras.antPortraitResponse` 是 0 到 1 的可选强度。缺省
 * `Pendant.py` 调整常驻场景的两盏过道灯，并在餐厅区域内加入两条窗边灯和菜单灯。布局参数同步至 `TownLayout.py`。
 * `Parlor/Probes.py` 的 `--street` 模式同时更新室内和街道反射。四个位置各采集午后与蓝调六个方向，按区域分开预滤波。逐级按字节核对天空和影院。
 
-## 复查
-
-在仓库根目录执行下列命令。以下两项读现有便携包，不启动游戏窗口。项目内的 `SourceArt/Published/manifest.json` 保留源文件和发布缓存之间的映射。常规构建可直接复用缓存。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'
-$env:TEMP=$env:TMP=(Resolve-Path 'out/r19/tmp').Path
-python -B Samples/AlderCreek/SourceArt/Redbird/CheckRedbird.py out/m28-m35/town/PortableStage out/r19/checked/recheck.json
-python -B Samples/AlderCreek/SourceArt/Redbird/Revision.py out/r19
-```
-
-用 `CompareProfiles.py out/r19` 可重查同机位的 GPU 对照。它核对两个包中的着色器、程序、场景资产差异和固定镜头，并把面部与背景的像素差异分开统计。渲染器的 `AntDynamicLightingProof` 还用同一受光平面测试参数的分档变化和恢复。
-
-本机美术重建脚本的参数为工作目录。需保留 `out/r19/base` 中记录哈希的改版前源文件、`maps` 里的原有授权材质、`exchange/glb` 和 `sizes.json`。先执行 `Lettering.ps1` 生成印刷图集，再用 Blender 后台运行 `Room.py <工作目录> all` 和 `Nora.py <工作目录> 2`。静态副本由 `PortraitStudio.py <工作目录> static-final figure uniform three front rear side hair` 和 `Still.py <工作目录>` 依次生成。脚本读取基线，在工作目录输出新版本。不要把新版源文件再当成旧版输入。
-
-在本机中文 MSVC 和 Ninja 下，隐藏构建进程的代码页会影响头文件依赖。构建时使用隔离进程的 UTF-8 输出编码。可用 `ninja -t deps` 核对包含 `MaterialAsset.h` 的对象文件。若旧目录曾显示 0 条依赖，改用干净的构建目录。
+这次测试发现，中文 MSVC 和 Ninja 在后台构建时可能因代码页不同而漏掉头文件依赖。测试采用独立进程和 UTF-8 输出，并核对了包含 `MaterialAsset.h` 的对象文件。

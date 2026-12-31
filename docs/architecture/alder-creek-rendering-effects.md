@@ -1,12 +1,14 @@
 # 桤木溪 · 高密度资产与近场光照
 
-2026 年 12 月 4 日，D3D12、RTX 5070。当前玩家包和可单独观看的千万面展示都从压缩包解出后运行过。[启动小镇](../../out/m28-m35/town/PortableStage/Game/Play.cmd) · [小镇便携 ZIP](../../out/m28-m35/town/AlderCreek-Win64-2e026d9ec859.zip) · [启动千万面展示](../../out/effects-focus/ultra/ReleaseStage/Game/Play.cmd) · [千万面展示 ZIP](../../out/effects-focus/ultra/Orpheum-Relief-10M-Win64-b6f12977a129.zip)
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
+
+2026 年 12 月 4 日，D3D12、RTX 5070。受测玩家包和千万面展示都从压缩包解出后运行过。
 
 ![实际玩家中的影院、青铜浮雕和烤漆冠饰](../../Samples/AlderCreek/Acceptance/Orpheum-rendered-effects.jpg)
 
 ## 玩家能走近的资产
 
-Orpheum 门口的铜浮雕和石座有 **1,124,190** 个源三角面，面积约一米见方。河槽、山脊、铸字、叶脉和边缘破损具有真实几何。三张独有的 4096² Base Color、法线和 ORM 图描述风化石材、裸铜、铜锈和积垢。雨棚两端增加了 **553,600** 面的镂空铸翼，使用独有的 2048² 三图。裸铜滚边和烤漆腹板分段着色，腹板的介质清漆强度 0.52、粗糙度 0.28，由 glTF 导入、原生材质序列化至 D3D12。直接光、局部光和环境都能在罩层产生自己的高光。当前支持常数清漆参数。遇到清漆专用贴图会给出属性路径诊断。[4K 玩家原帧](../../out/effects-focus/accepted/bc9e0f0b0244/Orpheum-detail-4K.png) · [美术清单](../../Samples/AlderCreek/SourceArt/AssetInventory.json) · [Khronos 清漆规范](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_clearcoat)
+Orpheum 门口的铜浮雕和石座有 **1,124,190** 个源三角面，面积约一米见方。河槽、山脊、铸字、叶脉和边缘破损具有真实几何。三张独有的 4096² Base Color、法线和 ORM 图描述风化石材、裸铜、铜锈和积垢。雨棚两端增加了 **553,600** 面的镂空铸翼，使用独有的 2048² 三图。裸铜滚边和烤漆腹板分段着色，腹板的介质清漆强度 0.52、粗糙度 0.28，由 glTF 导入、原生材质序列化至 D3D12。直接光、局部光和环境都能在罩层产生自己的高光。当前支持常数清漆参数。遇到清漆专用贴图会给出属性路径诊断。[美术清单](../../Samples/AlderCreek/SourceArt/AssetInventory.json) · [Khronos 清漆规范](https://github.com/KhronosGroup/glTF/tree/main/extensions/2.0/Khronos/KHR_materials_clearcoat)
 
 按全常驻源包中的唯一网格统计，小镇由 1,477,010 增至 **3,154,800 面**，旧版最大的 VG 网格为 47,496 面。常规包增加两件主资产，独立展示档使用同一雕刻设计的另一套精度，源网格有 **10,619,766 面、5,337,994 个导入顶点**。它经 Blender、glTF、AntImport、AntCook 和真实玩家完整跑通。[可编辑源资产与复建方法](../../Samples/AlderCreek/README.md) · [独立展示生成工具](../../Samples/AlderCreek/BuildUltraRelief.py)
 
@@ -14,7 +16,7 @@ Orpheum 门口的铜浮雕和石座有 **1,124,190** 个源三角面，面积约
 
 常规小镇同时启用 VG、VT、VSM、屏幕 AO、太阳接触阴影和二跳间接光。独立千万面展示单独观察 VG 与 VT，几何池固定 4,096 页，每个纹理格式池 3,072 页，GI 与 VSM 在该展示中关闭。
 
-原先索引数上限为 100 万，单个三角网格最多约 33.3 万面。新入口支持本次 3,185.9 万索引的真实模型。Cook 从叶簇生成同材质多级父组，保留外边界，累计几何误差。运行时从当前视图自上而下选取符合屏幕误差的层级，近处的叶簇页按预算读入。相机深度、表面和阴影使用同一个视图已经选好的几何。相同网格段的分散父组共用间接绘制提交。GPU 测试中 4,096 个分散父组以一次提交绘制，整图通过像素比对。当前以视锥、屏幕误差和深度测试控制可见工作，叶级保底网格仍占常驻空间。[VG 选择验证](../../out/effects-focus/accepted/bc9e0f0b0244/ultra-scale-check.json) · [Epic 的 Nanite 技术说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-technical-details)
+原先索引数上限为 100 万，单个三角网格最多约 33.3 万面。新入口支持本次 3,185.9 万索引的真实模型。Cook 从叶簇生成同材质多级父组，保留外边界，累计几何误差。运行时从当前视图自上而下选取符合屏幕误差的层级，近处的叶簇页按预算读入。相机深度、表面和阴影使用同一个视图已经选好的几何。相同网格段的分散父组共用间接绘制提交。GPU 测试中 4,096 个分散父组以一次提交绘制，整图通过像素比对。当前以视锥、屏幕误差和深度测试控制可见工作，叶级保底网格仍占常驻空间。[Epic 的 Nanite 技术说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/nanite-technical-details)
 
 下表取固定视图最后一段的中位数。三角数记录主表面送入绘制的几何，页反馈来自已完成的 GPU 帧。最后一列仅含分页 mip 的不同纹理页，远处能直接使用常驻的小 mip。
 
@@ -26,15 +28,15 @@ Orpheum 门口的铜浮雕和石座有 **1,124,190** 个源三角面，面积约
 | 转身离开 | 0 | 0 | 0 | 0 | 0 |
 | 96 m 正面 | 10,619,766 | 608,634 | 1,394 | 1 | 0 |
 
-这件独立模型的进程本地显存峰值，分页模式为 732 MiB，全常驻为 766 MiB。虚拟页池、索引和常驻叶级保底都会占显存。本例最明显的收益在远距离提交量和开包速度。96 米处的实际选级也仍有 608,634 面。[两种模式的真实提交](../../out/effects-focus/accepted/bc9e0f0b0244/ultra/effects.json) · [全常驻参照](../../out/effects-focus/accepted/bc9e0f0b0244/ultra-full/effects.json)
+这件独立模型的进程本地显存峰值，分页模式为 732 MiB，全常驻为 766 MiB。虚拟页池、索引和常驻叶级保底都会占显存。本例最明显的收益在远距离提交量和开包速度。96 米处的实际选级也仍有 608,634 面。
 
-同一可执行文件交替开包两轮，旧文本保底网格的首帧等待为 25.2–27.9 秒，本次层级与二进制保底包为 2.5–2.5 秒。保底网格从 1,234,661,446 B 降至 525,690,873 B，顶点属性、索引和材质段经过回环比对。D3D12 的大初始缓冲按暂存页分段上传。[开包记录](../../out/effects-focus/accepted/bc9e0f0b0244/startup-scale/results.json) · [逐属性回环](../../out/effects-focus/evidence/vg-check/ultra-binary-roundtrip.json)
+同一可执行文件交替开包两轮，旧文本保底网格的首帧等待为 25.2–27.9 秒，本次层级与二进制保底包为 2.5–2.5 秒。保底网格从 1,234,661,446 B 降至 525,690,873 B，顶点属性、索引和材质段经过回环比对。D3D12 的大初始缓冲按暂存页分段上传。
 
 ![相同机位的常驻小 mip、分页渲染与完整源资产](../../Samples/AlderCreek/Acceptance/Orpheum-virtual-detail.jpg)
 
-浮雕和冠饰的六张原生纹理连同所有 mip 合计约 320 MiB。完整小镇的同机位采样中，分页包的进程本地显存峰值为 1163 MiB，全常驻参照为 1429 MiB。这是整个进程的测量，包含几何、纹理和渲染目标。[分页包计时](../../out/effects-focus/accepted/bc9e0f0b0244/town/timings.json) · [全常驻计时](../../out/effects-focus/accepted/bc9e0f0b0244/full-source/timings.json)
+浮雕和冠饰的六张原生纹理连同所有 mip 合计约 320 MiB。完整小镇的同机位采样中，分页包的进程本地显存峰值为 1163 MiB，全常驻参照为 1429 MiB。这是整个进程的测量，包含几何、纹理和渲染目标。
 
-每张 4K 图有 13 个源 mip，每张 2K 图有 12 个。小镇实测后将每个纹理格式池调至 4,608 页、几何池调至 8,192 页。固定两处近景各观察 300 帧，旧候选预算 3,072 / 4,096 的缺页中位数分别为 1,010、1,402，当前预算为 0、0。同一实验的进程本地显存峰值由 1039 增至 1160 MiB。最终小镇的浮雕正面固定区域相对全常驻参照的 RGB 平均绝对差为 1.93/255，使用常驻小 mip 的对照为 6.83/255。[原始机位与逐 mip 反馈](../../out/effects-focus/accepted/bc9e0f0b0244/town/effects.json) · [预算对照](../../out/effects-focus/quality-study/50c6ad0be711)
+每张 4K 图有 13 个源 mip，每张 2K 图有 12 个。小镇实测后将每个纹理格式池调至 4,608 页、几何池调至 8,192 页。固定两处近景各观察 300 帧，旧候选预算 3,072 / 4,096 的缺页中位数分别为 1,010、1,402，当前预算为 0、0。同一实验的进程本地显存峰值由 1039 增至 1160 MiB。最终小镇的浮雕正面固定区域相对全常驻参照的 RGB 平均绝对差为 1.93/255，使用常驻小 mip 的对照为 6.83/255。
 
 ## 投影、AO 与间接光
 
@@ -55,17 +57,12 @@ Orpheum 门口的铜浮雕和石座有 **1,124,190** 个源三角面，面积约
 
 次射线经真实漫反射表面、向天空逃逸时会乘该表面的 RGB 反照率，并在全场景距离上检测遮挡。HDR 天空使用两个纬度带的低频辐亮度，保留色调与强度。白墙测试读数从 0 增至 85，在近段以外加屋顶后为 0，撤掉屋顶恢复到 85，关闭天空为 0。
 
-实景对照保留镇民运动，使用同一包、相机、曝光与光照预设，每处固定观察 240 帧。在仅显示间接光的 8 位读回里，蓝调餐馆固定区域的一跳/二跳平均绝对差从首轮实现的 0.018 提升至 2.99 级。最终包午后餐馆为 0.87 级，午后门厅为 0.11 级。蓝调餐馆的一跳待刷新数在开关二跳两组分别为 220 和 220。后者与二跳待刷新数独立记录。[逐机位数据](../../out/effects-focus/gi-real/bc9e0f0b0244/comparison.json)
+实景对照保留镇民运动，使用同一包、相机、曝光与光照预设，每处固定观察 240 帧。在仅显示间接光的 8 位读回里，蓝调餐馆固定区域的一跳/二跳平均绝对差从首轮实现的 0.018 提升至 2.99 级。最终包午后餐馆为 0.87 级，午后门厅为 0.11 级。蓝调餐馆的一跳待刷新数在开关二跳两组分别为 220 和 220。后者与二跳待刷新数独立记录。
 
 ![门厅和餐馆内的两组间接光原生读回，第三列为标明倍率的差值](../../Samples/AlderCreek/Acceptance/Orpheum-GI-bounce.jpg)
+该轮对照分别测量了近场遮蔽、接触阴影、间接光和单跳反弹。
 
-玩家命令行可用 `--lighting-view=ao`、`--lighting-view=contact` 或 `--lighting-view=gi` 分别检查三种效果，`--gi-second-bounce=off` 可在同一包内对照单跳。下面的命令固定真实镇民场景的三个机位，保存每个机位的图像、时序和资产身份。
-
-```powershell
-python -B Samples/AlderCreek/VerifyEffects.py --stage out/m28-m35/town/PortableStage --work out/inspect-real-gi --study indirect --lighting-preset blue-hour --view gi --hold 240 --resolution 960x540
-```
-
-AntEngine 本次提供有界的两跳探针 GI、屏幕空间近场遮蔽和有限采样的太阳软阴影。Lumen 使用的表面缓存、硬件光追和反射系统仍属于另外的能力范围。屏幕射线只能利用当前相机深度。[原生读回数据](../../out/effects-focus/accepted/bc9e0f0b0244/native-proofs.json) · [Epic 的 VSM 说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine) · [Lumen 技术说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine)
+AntEngine 本次提供有界的两跳探针 GI、屏幕空间近场遮蔽和有限采样的太阳软阴影。Lumen 使用的表面缓存、硬件光追和反射系统仍属于另外的能力范围。屏幕射线只能利用当前相机深度。[Epic 的 VSM 说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/virtual-shadow-maps-in-unreal-engine) · [Lumen 技术说明](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-technical-details-in-unreal-engine)
 
 ## 普通玩家窗口
 
@@ -80,6 +77,6 @@ AntEngine 本次提供有界的两跳探针 GI、屏幕空间近场遮蔽和有�
 | 3840 × 2126 | 解除限帧 | 130.1 → 62.3 | 55.6 → 39.6 | 12.7 → 24.3 |
 | 3840 × 2126 | 限 60 FPS | 60.0 → 54.7 | 53.6 → 39.9 | 17.7 → 24.4 |
 
-内容预先就绪的独立 4K GPU 采样中，主着色 P95 从 7.35 变为 15.00 ms。相同新包只将太阳角半径设为 0 时，主着色为 8.85 ms，软阴影过滤是本次最大的单项增量。新版相机深度通道为 0.25 ms，屏幕遮蔽计算为 0.70 ms。各单项开关和显存在机器回执中。[玩家逐帧记录](../../out/effects-focus/accepted/bc9e0f0b0244/cadence/results.json) · [机器回执](../../Samples/AlderCreek/Acceptance/RenderingEffects-RTX5070.json)
+内容预先就绪的独立 4K GPU 采样中，主着色 P95 从 7.35 变为 15.00 ms。相同新包只将太阳角半径设为 0 时，主着色为 8.85 ms，软阴影过滤是本次最大的单项增量。新版相机深度通道为 0.25 ms，屏幕遮蔽计算为 0.70 ms。各单项开关和显存在机器回执中。[机器回执](../../Samples/AlderCreek/Acceptance/RenderingEffects-RTX5070.json)
 
-Debug 与优化版各通过 26 项相关 CTest。银行立面、门厅光照、4K 窗口切换和野地路线均已复测。千万面 ZIP 解出后通过自己的启动器完整播放 1500 帧。[复测工具](../../Samples/AlderCreek/VerifyEffects.py) · [两个包的校验](../../out/effects-focus/accepted/bc9e0f0b0244/delivery.json) · [独立展示启动日志](../../out/effects-focus/accepted/bc9e0f0b0244/ultra-play.json)
+Debug 与优化版各通过 26 项相关 CTest。银行立面、门厅光照、4K 窗口切换和野地路线均已复测。千万面 ZIP 解出后通过自己的启动器完整播放 1500 帧。[复测工具](../../Samples/AlderCreek/VerifyEffects.py)

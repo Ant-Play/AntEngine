@@ -2,7 +2,7 @@
 
 AntEngine 是一款面向 Windows x64 的开源 3D 游戏引擎。你可以在 **AntEditor** 中创建项目、搭建场景、编辑组件和预制体，用 C# 编写游戏逻辑，再把项目打包为独立的 Windows 游戏。引擎使用 C++20 和 Direct3D 12。
 
-[快速开始](#快速开始) · [创建第一个项目](#创建第一个项目) · [用 Visual Studio 开发](#用-visual-studio-开发) · [示例项目](#示例项目) · [开发文档](#开发文档)
+[快速开始](#快速开始) · [创建第一个项目](#创建第一个项目) · [打开已有项目](#打开已有项目) · [用 Visual Studio 开发](#用-visual-studio-开发) · [示例项目](#示例项目) · [开发文档](#开发文档)
 
 ## 功能特点
 
@@ -22,15 +22,15 @@ AntEngine 是一款面向 Windows x64 的开源 3D 游戏引擎。你可以在 *
 
 ### 2. 获取源码并启动编辑器
 
-[下载源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip) 并解压，双击根目录的 **`AntEditor.cmd`**。也可以在 PowerShell 中运行以下命令。
+[下载源码 ZIP](https://github.com/Ant-Play/AntEngine/archive/refs/heads/master.zip) 并完整解压到可写目录，双击根目录的 **`AntEditor.cmd`**。也可以在 PowerShell 中运行以下命令。
 
 ```powershell
-git clone https://github.com/Ant-Play/AntEngine.git
+git clone --branch master --single-branch https://github.com/Ant-Play/AntEngine.git
 cd AntEngine
 .\AntEditor.cmd
 ```
 
-首次运行会生成 Visual Studio 工程，编译编辑器、资源工具和运行时，然后打开项目选择界面。以后双击同一个脚本即可启动已编译的编辑器。创建自己的项目无需先下载任何示例素材。
+首次运行会生成 Visual Studio 工程，编译编辑器、资源工具和运行时，然后打开项目选择界面。以后双击同一个脚本即可启动已编译的编辑器。创建自己的项目无需运行 `Setup.bat` 或下载桤木溪素材。更新源码或排查编译问题时，参见[构建指南](docs/build.md)。
 
 ## 创建第一个项目
 
@@ -74,13 +74,15 @@ cd AntEngine
 
 [编辑器操作指南](docs/architecture/editor-production.md) · [常用操作与快捷键](docs/architecture/editor-controls.md)
 
-### 打开已有项目
+## 打开已有项目
 
 下次启动时，在 **My projects** 双击工程，或用 **Open project...** 选择已有的 `.antproject`。右侧的图钉可把工程固定到 **Pinned** 列表。在关卡编辑器中也可通过 **File → New Project...** 或 **File → Open Project...** 切换项目。命令行可直接打开指定项目。
 
 ```powershell
 .\AntEditor.cmd --project "D:\Projects\MyProject\MyProject.antproject"
 ```
+
+想先看一个小型示例，可以直接打开 `Samples\Phase2Gallery\Gallery.antproject`。桤木溪需要先按[示例教程](Samples/AlderCreek/README.md)安装并导入素材。
 
 ## 用 Visual Studio 开发
 
@@ -96,12 +98,12 @@ cd AntEngine
 |---|---|
 | [桤木溪 · Alder Creek](Samples/AlderCreek/README.md) | 从可编辑场景到独立游戏的完整流程，包含跨区探索、居民动画、室内外光照和植被。 |
 | [Repair Station](Samples/RepairStation/README.md) | 两个区域之间的任务、角色动作、空间音频和存档恢复。 |
-| [Sorting Room](Samples/SortingRoom/README.md) | C# 组件、碰撞、预制体和可保存的交互物件。 |
+| [Sorting Room](Samples/SortingRoom/README.md) | 先生成分拣室工程，再查看 C# 组件、碰撞、预制体和可保存的交互物件。 |
 | [Blender Asset Lab](Samples/BlenderAssetLab/README.md) | 模型导出、导入、修改与重导入。 |
 | [Phase 2 Gallery](Samples/Phase2Gallery/README.md) | 用小场景学习预制体、材质和编辑器操作。 |
 
 ## 开发文档
 
-[编辑器制作指南](docs/architecture/editor-production.md) · [关卡编辑](docs/architecture/level-editor-redesign.md) · [材质与光照](docs/architecture/editor-studio.md) · [游戏模板](docs/architecture/editor-game-templates.md) · [资源导入](docs/architecture/content-import.md) · [编辑器命令](docs/architecture/editor-command-line.md) · [场景文档设计](docs/adr/0001-scene-document-transactions.md) · [开发路线](docs/architecture/long-term-engine-roadmap.md)
+[构建与排错](docs/build.md) · [项目着色器](docs/architecture/project-shaders.md) · [编辑器制作指南](docs/architecture/editor-production.md) · [关卡编辑](docs/architecture/level-editor-redesign.md) · [材质与光照](docs/architecture/editor-studio.md) · [游戏模板](docs/architecture/editor-game-templates.md) · [资源导入](docs/architecture/content-import.md) · [编辑器命令](docs/architecture/editor-command-line.md) · [场景文档设计](docs/adr/0001-scene-document-transactions.md) · [开发路线](docs/architecture/long-term-engine-roadmap.md)
 
 引擎代码使用 [MIT 许可](LICENSE)。第三方库和示例素材的来源见 [依赖说明](third_party/README.md) 与 [桤木溪素材署名](Samples/AlderCreek/Game/ArtCredits.txt)。

@@ -1,6 +1,8 @@
 # 桤木溪 Juniper 开发与实测记录
 
-[启动保留的 Juniper](../../out/juniper/final/PortableStage/Game/Play.cmd) · [Windows 便携包](../../out/m28-m35/town/AlderCreek-Win64-6b3333b9568e.zip) · [玩法与存档](../../Samples/AlderCreek/README.md) · [实机短片](../../out/juniper/accepted/6331dc659fc4/AlderCreek-Juniper.mp4) · [画面对照与帧间隔](../../out/juniper/accepted/6331dc659fc4/index.html) · [分辨率和性能](#最终便携包的性能)
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
+
+[玩法与存档](../../Samples/AlderCreek/README.md) · [分辨率和性能](#最终便携包的性能)
 
 本文前半按开发顺序记录阶段实验。最终玩家包为 `6b3333b9568e`，画面、内容和帧耗都和 R8 初期版本有区别。新版支持进入 Marigold、让 Nora 向卡座送餐、找 June 拍照和在影院看微型剧场。人物表现、远景丰富度和连续帧率仍有差距。
 
@@ -31,20 +33,6 @@
 * 渲染图逐资源索引仍执行重叠检查。材质描述符限定在图管理的同一通道内。完成围栏后取回反馈，CPU 处理和场景准备重叠，VSM 查询驻留版本前合并。显存中小页表可提前创建，页面的调入和驱逐仍按真实反馈。多个各向异性采样点访问同页时合并相同反馈，颜色采样点保留。
 * 阶段包之后追加的帧槽预分配实验为 `492603c83732`，见 followUp。交替两轮的第 2 帧从 34.16 和 31.47 ms 降到 28.07 和 27.77 ms，但这一批的平均帧率都在 55–57 fps，不能据此宣称持续提速。
 
-### 本机复现
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'
-$env:PYTHONDONTWRITEBYTECODE='1'
-$python='G:\Blender\5.3\python\bin\python.exe'
-$stage='G:\AntEngine\out\juniper\r8\PortableStage'
-& $python -B Samples/AlderCreek/BenchmarkCadence.py --stage $stage --work G:\AntEngine\out\juniper\recheck-main --modes uncapped --repeats 5 --resolutions 1920x1080
-& $python -B Samples/AlderCreek/BenchmarkCadence.py --stage $stage --work G:\AntEngine\out\juniper\recheck-return --modes uncapped --repeats 1 --resolutions 1920x1080 2560x1440 3840x2126 --route Samples/AlderCreek/Acceptance/TownRegionReturn.json
-```
-
-加入 `--wait-regions` 可测区域就绪对照。原始实测保留在 [R8 呈现记录](../../out/juniper/cadence/r8)、[窗口记录](../../out/juniper/window)和[读档记录](../../out/juniper/save-check/r8)。
-
-
 ## R9　从街口走进 Redbird
 
 [实测记录](../../Samples/AlderCreek/Acceptance/Juniper-R9-RTX5070.json) 包含改动前、发光面、天光、平滑遮挡和相机调整的对照。R9a 为独立 Cook 包，随后用于分离变量的运行时和场景变体保留在工程盘，最终发行包需另验。
@@ -54,7 +42,6 @@ $stage='G:\AntEngine\out\juniper\r8\PortableStage'
 * 测光历史与图像重投影历史独立。正常转身继续使用上帧曝光，传送或跳帧重新测光。固定步长回放采用世界时间。日夜两趟输入测试各 621 帧，第 486、492、554 帧图像历史重置，测光仅在第 1 帧初始化。另以保存了开门状态的副本运行[门口相机](../../Samples/AlderCreek/Acceptance/RedbirdExposure.json)，每种光照读取 98 帧。相机路径只测成像，交互另跑输入路线。
 * 4%、18%、72% 反射率的灰卡实机读数为 55、109、173。封闭无光室从 79 降至 5，邻墙和室外分别为 147、156，渐进收敛最大单帧亮度变化 16。墙面选区相邻像素亮度差的第 99 百分位从未过滤版的 6.69 降至 2.14。蓝调入口第 96 帧，低于 7 级亮度的像素比例从首次平滑方案的 6.09% 降至 0.84%。
 * CTest 的 AntDynamicLightingProof 包括独立 CPU 射线积分、遮光墙、灰卡、粗糙度球、光源半径和转身曝光测试。可运行 `AntDynamicLightingProof.exe <输出目录> --light-bench` 单独检查校准场景。校准和读回使用硬件 D3D12 验证层。
-
 
 ## R10　运动、反射和阴影
 
@@ -66,17 +53,6 @@ $stage='G:\AntEngine\out\juniper\r8\PortableStage'
 * 对比脚本采用餐馆卡座改动前的 26 个静态网格，共 702,062 个三角形。餐具和整座餐馆都按不透明处理。两个视角都用 640 × 360 接收面、1 盏灯、20 厘米光源半径。用光线重建立方体贴图中心深度，再用同一份 LocalVisibility 和软件双线性比较滤波。有效分辨率 256，含保护边的物理图块为 260。原版与修订版的硬件射线结果逐像素相同。128 采样是有限样本参照。
 * 修正接收平面投影后，蛋糕架和杯碟平均可见度绝对误差分别从 0.06654 降到 0.03863、从 0.09569 降到 0.03600。16 射线估计的半影平均误差为 0.0307 和 0.0326，六次查询耗时中位数约 0.21 和 0.28 ms。加速结构分配约 41.5 MiB，构建临时缓冲约 9.61 MiB。查询时间不含主射线、表面着色、骨骼更新、构建、读回和时间滤波。这是独立候选评估。玩家仍走光栅路径。
 
-### 复测硬件可见性
-
-构建可选目标 `AntRayVisibilityStudy`，使用支持 DXR 1.1 的设备。本机留存输入在 [rays](../../out/juniper/rays)，去掉 reuse 参数可直接从当前 Blender 文件提取更新后的餐馆。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'
-$env:PYTHONDONTWRITEBYTECODE='1'
-& G:\Blender\5.3\python\bin\python.exe -B Samples/AlderCreek/StudyLocalVisibility.py --work G:\AntEngine\out\juniper\new-ray-study --reuse G:\AntEngine\out\juniper\rays --blender G:\Blender\blender.exe --program G:\AntEngine\out\m28-m35\optimized\tests\AntRayVisibilityStudy.exe --dxc 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64\dxc.exe'
-```
-
-
 ## R11　从迎客到把两杯咖啡放稳
 
 使用 [三人源文件和制作说明](../../Samples/AlderCreek/SourceArt/Juniper/README.md) 重做了眼睑包裹、角膜曲率与虹膜、眉毛和嘴角控制、分区粗糙度、发际与轮廓发丝、衣袖褶皱、托盘和杯碟。新增的材质参数沿 Blender、导入、序列化、实例继承、绘制常量到着色器贯通。对比同一动画关键帧的法线、GI、阴影和接触遮挡，近看时的硬斑还来自长距离屏幕接触射线和局部阴影过滤。限制前者的像素跨度，并给蒙皮接收面加一层局部遮罩滤波。关闭阴影等视图只用于隔离问题。
@@ -84,11 +60,8 @@ $env:PYTHONDONTWRITEBYTECODE='1'
 [6ffd01c3d853 阶段数据](../../Samples/AlderCreek/Acceptance/Juniper-R11-RTX5070.json) 来自在本机独立制作的可移植包。Nora、June、Tess 分别有 589,116、607,257、602,882 个源三角形，含祖先的调色板分别有 64、63、63 个槽位。每人有原地行走、休息、交谈和职业动作。脚掌着地时段从动画与游戏平移合成后测量，左右鞋中心的最大位移在 4.1 到 5.8 毫米之间。第一轮行走曾测到双脚同时悬空 3.2 厘米。已据此重做落脚、步幅与髋部起伏。
 
 1. 在 Blender 的 151 帧端盘动作里，上桌和再拿起之间连续 48 个关键帧的盘底固定在 0.8495 米。持物时两手最近接触点的间隙小于 0.13 毫米，桌面区采样到的最低手指离桌面约 3 毫米。松手期手腕最大单步转角由 23.8° 降到 13.0°。上臂穿出衣袖的问题在斜侧视图暴露。四组动作每 5 帧抽检一次，限制在袖口上方的上臂和衣袖网格，调整前端盘累计相交 9,736 对三角形，调整后四组共 65 个姿势为零。
-2. D3D12 读回按机位、演员、包摘要和文件摘要核对。中间版在下午和蓝调共 186 张，修袖后复拍三人下午、Nora 蓝调和两套服务动作，共 166 张。可对照 [袖口返修前](../../out/juniper/portraits/second/afternoon/nora/three-quarter.png)、[返修后](../../out/juniper/portraits/third/afternoon/nora/three-quarter.png)、[落桌](../../out/juniper/portraits/third/afternoon/service/service-110.png) 和 [松手](../../out/juniper/portraits/third/afternoon/service/service-150.png)。原路线 Null 行走、资产检查与 [Foxtail 存档副本恢复](../../out/juniper/save-check/third/1920x1080/resume.json) 通过。
+2. D3D12 读回按机位、演员、包摘要和文件摘要核对。中间版在下午和蓝调共 186 张，修袖后复拍三人下午、Nora 蓝调和两套服务动作，共 166 张。可对照 袖口返修前、返修后、落桌 和 松手。原路线 Null 行走、资产检查与 Foxtail 存档副本恢复 通过。
 3. 近景仍能辨认成组发束和表情循环，衣领局部有造型感。几何接触仅验证原动作，玩家改变方向时的动作混合需另看。这个阶段的端盘仍是职业动作循环，持续点单与就座在 R14 处理。
-
-复拍使用独立路径，避免覆盖旧截图。可用 `Samples/AlderCreek/VerifyPortraits.py --stage <包目录> --work <新目录>/afternoon --preset afternoon`，再以 `blue-hour` 和独立目录复拍。对同一批源文件运行 `VerifyService.py --work out/juniper --stage out/juniper/r11c/PortableStage --portraits out/juniper/portraits/third --report out/juniper/r11c/recheck.json`。
-
 
 ## R12　从 Marigold 橱窗走到柜台
 
@@ -102,18 +75,16 @@ $env:PYTHONDONTWRITEBYTECODE='1'
 
 可在独立目录运行 `VerifyMarigold.py --backend d3d12`、`VerifyStreet.py`、`VerifyRetail.py`，均传入 `--stage <包目录> --work <不同的新目录>`。用 `--preset blue-hour` 复拍黄昏。长路线追踪超过采样上限后每 15 帧保留一次记录。机位按 135 帧对齐，记录渲染帧和原始反馈帧。验收文件中每帧的普通三角形、VG 选择和主视图遮挡分开报告。
 
-
 ## R13　从街边到屋顶
 
 [R13b 阶段数据](../../Samples/AlderCreek/Acceptance/Juniper-R13-RTX5070.json) 对应中间包 `1f7a85b9e305`。引擎使用 D3D12。坡地脚本在 [Juniper](../../Samples/AlderCreek/SourceArt/Juniper/README.md)。区内放置使用测绘坐标，在查询碰撞时互换水平轴，叠加当前区域原点。坡面材质是三张 4,096 平方的虚拟图。模型和材质使用同一套坡度、凹地、树下和维护范围参数。
 
-这轮将 7 棵桤木重新接地，另外种了 3 棵阔叶树和 5 棵松树。坡地共有 3,151 处新草簇、33,106 片草叶和 147 丛蕨类。步道附近平均草长 11.5 厘米，其余野地采样约 24 厘米。住宅窗洞加入帘幕、内层和家具，花坛改为叶片和花序。可看 [上山](../../out/juniper/r13b/lucent/entry.png)、[草地](../../out/juniper/r13b/lucent/grass.png)、[屋顶](../../out/juniper/r13b/lucent/roof.png)。贴地视角能看出若干草叶的平面轮廓，远坡仍有重复树形。水分是分布模型，住宅窗后只有有限的内景深度。
+这轮将 7 棵桤木重新接地，另外种了 3 棵阔叶树和 5 棵松树。坡地共有 3,151 处新草簇、33,106 片草叶和 147 丛蕨类。步道附近平均草长 11.5 厘米，其余野地采样约 24 厘米。住宅窗洞加入帘幕、内层和家具，花坛改为叶片和花序。可看 上山、草地、屋顶。贴地视角能看出若干草叶的平面轮廓，远坡仍有重复树形。水分是分布模型，住宅窗后只有有限的内景深度。
 
-原本西坡第一棵树最低点高出树心下方地面约 51 厘米，最后一棵树在房屋轮廓内。修正树位、树冠和根部后，首次加树干碰撞使西坡旧线路受阻。[原位测试](../../out/juniper/r13a/terrain/south/walk.json) 准确记录了阻挡。将树木及对应碰撞一起向路侧移动 1.233 米，组件 ID 未变，原路线未变。五个树干碰撞探针均在约 25.1 厘米处停止且保持接地，野地、南北走动和四个边界 [全部通过](../../out/juniper/r13b/terrain/receipt.json)。导出地形重建的高度场与作者文件逐字节相同。
+原本西坡第一棵树最低点高出树心下方地面约 51 厘米，最后一棵树在房屋轮廓内。修正树位、树冠和根部后，首次加树干碰撞使西坡旧线路受阻。原位测试 准确记录了阻挡。将树木及对应碰撞一起向路侧移动 1.233 米，组件 ID 未变，原路线未变。五个树干碰撞探针均在约 25.1 厘米处停止且保持接地，野地、南北走动和四个边界 全部通过。导出地形重建的高度场与作者文件逐字节相同。
 
 - 在大植被网格内部按连通部件划分，保留 UV、材质和原 1,261,134 个三角形。常驻场景新接入 24 个分块，坡地区域 11 个。沿用同程序和同一街景路线，首次拆分后的整帧测量出现反向波动。之后按旧、新、新、旧交替运行，去前 120 帧的 GPU 均值分别为 14.49、14.37、14.32、14.68 毫秒，局部阴影分别为 0.96、0.85、0.84、0.97 毫秒。分块减少了无效提交。实际耗时仍随系统负荷波动。
 - 相机深度、主着色、运动矢量两端和阴影共用弯曲函数。局部灯按位置错开更新，同一盏灯的各个面共享相位，混合网格静态树皮和动态叶片分别提交。R13b 同一段 986 步的 GPU 路线，去前 120 帧后，无风两轮均值 11.54 毫秒，有风 11.88 毫秒，有风但局部投影保持静止的单轮 11.88 毫秒。局部阴影工序从 0.09 增到 0.14 毫秒。每帧细化太阳阴影未超过 12 页。这些是有 GPU 追踪、等待区域就绪的诊断，不能直接换算成玩家帧率。
-
 
 ## R14　会继续的订单、摄影和影院
 
@@ -130,33 +101,9 @@ $env:PYTHONDONTWRITEBYTECODE='1'
 
 ### 独立项目的自动化
 
-[交互测试](../../Samples/AlderCreek/VerifyActivities.py) 总共覆盖 11 种情形，包含送餐、玩家挡路、订单阶段恢复、离店卸载返回、摄影与入场。[回放](../../Samples/AlderCreek/VerifyActivityReplay.py) 读取实际按键与视角输入，比较相同模拟步上的交互、位置和持久状态，磁盘提交时刻单独记录。以下命令使用工程盘独立的输出目录。复跑时换一个未被占用的目录。示例以项目根目录为工作位置。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH='0'
-$env:PYTHONDONTWRITEBYTECODE='1'
-$base='G:/AntEngine/out/juniper'
-$python='G:/Blender/5.3/python/bin/python.exe'
-$stage="$base/final/PortableStage"
-& $python -B Samples/AlderCreek/VerifyActivities.py --stage $stage --work "$base/check-life"
-& $python -B Samples/AlderCreek/VerifyActivityReplay.py --stage $stage --work "$base/check-replay" --source "$base/dining/full" "$base/theatreProof/photo" "$base/theatreProof/show"
-& $python -B Samples/AlderCreek/NightShift.py --stage $stage --work "$base/check-long" --laps 24 --play --silent
-```
+[交互测试](../../Samples/AlderCreek/VerifyActivities.py) 总共覆盖 11 种情形，包含送餐、玩家挡路、订单阶段恢复、离店卸载返回、摄影与入场。[回放](../../Samples/AlderCreek/VerifyActivityReplay.py) 读取实际按键与视角输入，比较相同模拟步上的交互、位置和持久状态，磁盘提交时刻单独记录。
 
 [SceneActions](../../Samples/AlderCreek/SceneActions.py) 支持查询、规划、应用、重放和回退。生成的计划含场景、演员、组件和资产标识，并记录原场景、旧资源和新资源的摘要。修改前重新核对这些条件。保存后再独立读取场景，只允许指定属性变化。真实验收在工程盘的独立项目副本进行，原作者工程不接收替换。测试将月亮临时换成飞鸟的网格。每次修改都通过编辑器执行查询、写入、撤销、重做与保存，独立重开回退后还原原始字节。重复提交过期计划在调用编辑器前被拒绝。
-
-```powershell
-$sample='Samples/AlderCreek/SceneActions.py'
-$editor='G:/AntEngine/out/m28-m35/optimized/programs/AntEditor/AntEditor.exe'
-$mirror="$base/author/Project/AlderCreek.antproject"
-& $python -B $sample query --project $mirror --scene CinemaQuarter --actor "Night Train moon"
-& $python -B $sample plan --project $mirror --scene CinemaQuarter --actor "Night Train moon" --group Orpheum --asset mesh:orpheum.theatre.flock --report "$base/plan-recheck.json"
-& $python -B $sample apply --project $mirror --editor $editor --action "$base/plan-recheck.json" --work "$base/recheck-edit"
-& $python -B $sample rollback --project $mirror --editor $editor --action "$base/recheck-edit/action.json" --work "$base/recheck-back"
-& $python -B $sample replay --project $mirror --editor $editor --action "$base/recheck-edit/action.json" --work "$base/recheck-again"
-& $python -B $sample rollback --project $mirror --editor $editor --action "$base/recheck-again/action.json" --work "$base/recheck-restore"
-```
-
 
 ### 24 圈连续游戏
 
@@ -172,7 +119,7 @@ $mirror="$base/author/Project/AlderCreek.antproject"
 
 ## 最终便携包的性能
 
-[原始测量](../../out/juniper/accepted/6331dc659fc4/cadence/report.json) 和 [独立复测](../../out/juniper/accepted/6331dc659fc4/cadence2/report.json) 都在这台 RTX 5070 上交替启动 Foxtail 与 Juniper。每轮原生分辨率、隐藏客户区、普通异步加载、不限帧、600 帧。实际像素尺寸通过窗口句柄只读核对。没有注入图形验证层、截图或 GPU 追踪。两版使用各自发行的资产与渲染配置。下表的每个平均和 1% Low 都从整组原始间隔重算。第一帧只有启动时间。
+原始测量 和 独立复测 都在这台 RTX 5070 上交替启动 Foxtail 与 Juniper。每轮原生分辨率、隐藏客户区、普通异步加载、不限帧、600 帧。实际像素尺寸通过窗口句柄只读核对。没有注入图形验证层、截图或 GPU 追踪。两版使用各自发行的资产与渲染配置。下表的每个平均和 1% Low 都从整组原始间隔重算。第一帧只有启动时间。
 
 | 分辨率与批次 | 版本 | 全程平均 / 1% Low，fps | 自第 121 帧起平均 / 1% Low，fps | 全程 P99 / 最长，ms |
 | --- | --- | ---: | ---: | ---: |
@@ -185,14 +132,13 @@ $mirror="$base/author/Project/AlderCreek.antproject"
 | 3840 × 2126 单轮 | Foxtail | 23.46 / 4.57 | 25.30 / 10.27 | 94.37 / 700.81 |
 | 3840 × 2126 单轮 | Juniper | 23.88 / 12.04 | 25.88 / 16.31 | 77.16 / 108.96 |
 
-* 首组 Juniper 的第 2 帧为 43.32、32.77、38.84、58.98、35.65 ms。有三轮未能在首次呈现前准备完两个区域。影院、餐馆后来加入的间隔最高为 113.19、126.66 ms。第 4 轮第 425 帧达到 645.01 ms，当帧没有切换灯组。首组后段才开始的[整卡采样](../../out/juniper/accepted/6331dc659fc4/load.csv) 中，显存占用最高 11,564 / 12,227 MiB，189 次采样中有 45 次 GPU 利用率超过 90%。无法从整卡数据把慢帧归到特定进程上。
+* 首组 Juniper 的第 2 帧为 43.32、32.77、38.84、58.98、35.65 ms。有三轮未能在首次呈现前准备完两个区域。影院、餐馆后来加入的间隔最高为 113.19、126.66 ms。第 4 轮第 425 帧达到 645.01 ms，当帧没有切换灯组。首组后段才开始的整卡采样 中，显存占用最高 11,564 / 12,227 MiB，189 次采样中有 45 次 GPU 利用率超过 90%。无法从整卡数据把慢帧归到特定进程上。
 * 复测时两版启动前整卡显存为 2,122–2,994 MiB。旧版第 2 帧为 55.77–59.35 ms，随后在第 44–46 帧和第 73–80 帧改变灯组。新版五轮首帧都已有 52 盏直接和间接光源，第 2 帧为 32.89、30.91、33.16、30.89、32.40 ms。首帧日志时间为 3.67–3.97 秒。复测开场都没有超过 50 ms 的间隔，但第 2 轮第 151 帧有 176.39 ms 的尖峰。第 121 帧起的 1% Low 仍低于同期旧版约 1.06 fps。
 * **未达到持续 60 fps、1% Low 40 fps、开场事件均小于 33.3 ms 的目标。** 即使采用复测结果，完整平均与 1% Low 仍分别差 8.02、12.12 fps。高分辨率的单轮数据只能说明当时的情况。开启等待区域就绪后，新版 1080p、1440p、3840 × 2126 单轮为 52.45、49.27、25.88 fps。该模式改变了加载时序，只用于对照。
 
-
 ### 诊断进程里的 CPU 与 GPU
 
-[独立追踪摘要和慢帧邻居](../../out/juniper/accepted/6331dc659fc4/profiling.json) 保留每次追踪文件的摘要。原始数据在工程盘的 [perf 目录](../../out/juniper/perf)。以下 CPU 和 GPU 耗时分别取 121–600 帧算术平均，两者重叠。DXGI 本地占用取全程峰值。VT 缺页与 VG 回退取 600 帧指标的均值。同一页和同一簇可能重复出现。
+独立追踪摘要和慢帧邻居 保留每次追踪文件的摘要。原始数据在工程盘的 perf 目录。以下 CPU 和 GPU 耗时分别取 121–600 帧算术平均，两者重叠。DXGI 本地占用取全程峰值。VT 缺页与 VG 回退取 600 帧指标的均值。同一页和同一簇可能重复出现。
 
 | 按实测顺序 | CPU / GPU，ms | 主着色 / 探针追踪，ms | DXGI 本地 MiB | VT 缺页 / VG 回退簇 |
 | --- | ---: | ---: | ---: | ---: |
@@ -209,28 +155,25 @@ $mirror="$base/author/Project/AlderCreek.antproject"
 
 便携包使用 1,646 项资产。按唯一网格去重后实际使用的三角形为 22,157,894，按场景放置求和为 303,024,020，其中 295,284,981 属于虚拟几何。上述首轮 1080p 追踪中，单帧表面三角形计数最高为 4,188,979。三个数字分别反映源资产、场景实例和当帧工作量。
 
-- [银行](../../out/juniper/accepted/6331dc659fc4/bank/lit/measurements.json) 正常画面和阴影视图各读回 46 帧。静止、微移、返回三段里，墙面和瓷砖边缘相邻样本的任一通道变化超过 8 个色阶的像素占比均为零。阴影视图里的原有三个选区完全背光。另取[影院雨篷边缘](../../out/juniper/accepted/6331dc659fc4/bank/shadow/canopy.json)，逐帧确认至少有 32% 亮部和 62% 暗部，再检查相邻样本变化。该比例在停住、微移 0.6 毫米并转动 0.004°、返回时分别最高为 0%、0.0348%、0.0328%。常规检查已加入亮暗覆盖下限，避免空画面通过。
-- [影院门厅](../../out/juniper/accepted/6331dc659fc4/foyer-lights/lit/measurements.json) 正常画面和 GI 视图各 11 帧。相机在旧灯组切换边界来回跨越，地面和墙面对应的最差比例为 0.8551% 和 0.0911%。GI 单独测量的峰值为 0.0251%。同一路径另查 7 个姿态下 52 盏光的直接和间接光成员。沿用 1% 阈值，结果只覆盖被测视角。
+- 银行 正常画面和阴影视图各读回 46 帧。静止、微移、返回三段里，墙面和瓷砖边缘相邻样本的任一通道变化超过 8 个色阶的像素占比均为零。阴影视图里的原有三个选区完全背光。另取影院雨篷边缘，逐帧确认至少有 32% 亮部和 62% 暗部，再检查相邻样本变化。该比例在停住、微移 0.6 毫米并转动 0.004°、返回时分别最高为 0%、0.0348%、0.0328%。常规检查已加入亮暗覆盖下限，避免空画面通过。
+- 影院门厅 正常画面和 GI 视图各 11 帧。相机在旧灯组切换边界来回跨越，地面和墙面对应的最差比例为 0.8551% 和 0.0911%。GI 单独测量的峰值为 0.0251%。同一路径另查 7 个姿态下 52 盏光的直接和间接光成员。沿用 1% 阈值，结果只覆盖被测视角。
 - 普通回归隐藏窗口并保留真实交换链。旧脚本的 `--compact-window` 参数现在也只读检查隐藏客户区。自动化不再调用 `SetWindowPos` 露出窗口一角。主副屏 DPI 实验属于 R8 阶段。最终程序没有重新唤起可见启动器、最大化或跨屏。两种构建的离屏回归均排除了会显示窗口的 `WindowFrameWait` 测试。
-
 
 ### 最终版的玩家路径
 
-- [D3D12 步行记录](../../out/juniper/accepted/6331dc659fc4/play-d3d12/receipt.json) 对应安装验证层、等待区域就绪的专项测试。5,138 帧完成 59 个检查点，包含门、三位镇民和山顶访客簿。另用旧版测试存档副本，分别在 1920 × 1080、2560 × 1440 和 3840 × 2126 恢复同一处山坡位置与活动区域。三份副本各 180 帧后字节均未变化。
-- [光照追踪](../../out/juniper/accepted/6331dc659fc4/lighting.json) 包含 902 个样本，每帧的直接光和 GI 局部光数量均与活动灯数相等，分别出现 51、52、57、60 盏。该路径没有读页失败。相机侧 VG 反馈中单次选中最多 3,238,276 个三角形。阴影单帧最多重用 244 页、更新 12 页，动态几何最大姿势年龄为两个采样帧。灯数一致只能排查整组光源消失的问题，局部遮挡和材质闪动仍需逐项观察。
-- [绿车侧面](../../out/juniper/accepted/6331dc659fc4/stationary/car.png) 的 2560 × 1440 固定镜头运行 1,200 帧。从第 100 帧开始的 541 个记录样本均无 VG 回退和 VT 缺页。最后 240 帧里实际采样了 16 次，覆盖 8 种时域投影偏移，每种两次。第 1,200 帧记录的是第 1,197 帧的反馈。
-- [43 组同机位](../../out/juniper/accepted/6331dc659fc4/comparison.json) 使用普通 Stage 的相同相机文件、光照预设、尺寸和取帧号。下午 13 组、近景 18 组、蓝调 12 组。43 个取图点最近一份有效反馈中均无 VT 缺页、VG 回退。另由便携包进行 [19 个街区近景](../../out/juniper/accepted/6331dc659fc4/details/checks.json) 和 [12 个山坡视角](../../out/juniper/accepted/6331dc659fc4/hill/report.json) 的专项检查。对照图会停留等细节稳定，衡量移动中何时失去细节请看独立追踪。
+- D3D12 步行记录 对应安装验证层、等待区域就绪的专项测试。5,138 帧完成 59 个检查点，包含门、三位镇民和山顶访客簿。另用旧版测试存档副本，分别在 1920 × 1080、2560 × 1440 和 3840 × 2126 恢复同一处山坡位置与活动区域。三份副本各 180 帧后字节均未变化。
+- 光照追踪 包含 902 个样本，每帧的直接光和 GI 局部光数量均与活动灯数相等，分别出现 51、52、57、60 盏。该路径没有读页失败。相机侧 VG 反馈中单次选中最多 3,238,276 个三角形。阴影单帧最多重用 244 页、更新 12 页，动态几何最大姿势年龄为两个采样帧。灯数一致只能排查整组光源消失的问题，局部遮挡和材质闪动仍需逐项观察。
+- 绿车侧面 的 2560 × 1440 固定镜头运行 1,200 帧。从第 100 帧开始的 541 个记录样本均无 VG 回退和 VT 缺页。最后 240 帧里实际采样了 16 次，覆盖 8 种时域投影偏移，每种两次。第 1,200 帧记录的是第 1,197 帧的反馈。
+- 43 组同机位 使用普通 Stage 的相同相机文件、光照预设、尺寸和取帧号。下午 13 组、近景 18 组、蓝调 12 组。43 个取图点最近一份有效反馈中均无 VT 缺页、VG 回退。另由便携包进行 19 个街区近景 和 12 个山坡视角 的专项检查。对照图会停留等细节稳定，衡量移动中何时失去细节请看独立追踪。
 - Marigold 在下午和蓝调各自完成 13 个交互与通行检查点。Redbird 在蓝调完成 16 个挡路与就座检查点，出现两次让行、两次恢复通行，一次送达、取用与撤盘。另有 30 张角色画面、63 张托盘动作画面。近看仍能看出脸部的对称性和偏硬的高光、植被轮廓的重复、远景住宅与可进入店铺之间的精度差距。
-
 
 ### 实机短片与验收页
 
-[短片](../../out/juniper/accepted/6331dc659fc4/AlderCreek-Juniper.mp4) 共 13 段，1920 × 1080，2,148 帧，30 fps，71.6 秒。每两个固定模拟步读回一帧，镜头来自场景相机、行走路线和录制输入回放。输入回放段的游戏时间连续，按下 E 发出的门、座位、点单和影院事件均由游戏触发。为适配单次读回的数量上限，同一份输入分批回放，检查了 6 个重复帧，平均绝对通道差最高 0.0139 个色阶。没有插帧和后期调色。导出时先核对原始 RGB 与 PNG 的每一个像素，再用 Blender 后台编码，按每段首、中、末帧解码复核。39 个解码帧中最差的整帧平均绝对通道差为 4.14 个色阶。
+短片 共 13 段，1920 × 1080，2,148 帧，30 fps，71.6 秒。每两个固定模拟步读回一帧，镜头来自场景相机、行走路线和录制输入回放。输入回放段的游戏时间连续，按下 E 发出的门、座位、点单和影院事件均由游戏触发。为适配单次读回的数量上限，同一份输入分批回放，检查了 6 个重复帧，平均绝对通道差最高 0.0139 个色阶。没有插帧和后期调色。导出时先核对原始 RGB 与 PNG 的每一个像素，再用 Blender 后台编码，按每段首、中、末帧解码复核。39 个解码帧中最差的整帧平均绝对通道差为 4.14 个色阶。
 
-音轨由便携包内的环境声与 17 条事件音效对时混合。游戏实际测试进程保持静音。固定步长成片仅展示画面和动作，实时表现看呈现记录。[素材与编码摘要](../../out/juniper/accepted/6331dc659fc4/reel.json) 记录各段帧号和来源。面包房约在第 10 秒，进餐馆约在第 20 秒，端送与放盘约在第 28 秒，June 摄影约在第 37 秒，夜车约在第 55 秒。
+音轨由便携包内的环境声与 17 条事件音效对时混合。游戏实际测试进程保持静音。固定步长成片仅展示画面和动作，实时表现看呈现记录。素材与编码摘要 记录各段帧号和来源。面包房约在第 10 秒，进餐馆约在第 20 秒，端送与放盘约在第 28 秒，June 摄影约在第 37 秒，夜车约在第 55 秒。
 
-[本机验收页](../../out/juniper/accepted/6331dc659fc4/index.html) 可拖动比较 43 组原图，也可打开 31 个近景、两批测试中任意轮次的原始帧间隔与长跑内存曲线。页面包含本地数据，无需服务端。检查了静态资源、图像摘要与解码、JavaScript 语法，并用无界面测试替身调用章节跳转、对照切换和 30 个帧图组合的处理函数。没有打开浏览器做最终目视或音频试听。
-
+本机验收页 可拖动比较 43 组原图，也可打开 31 个近景、两批测试中任意轮次的原始帧间隔与长跑内存曲线。页面包含本地数据，无需服务端。检查了静态资源、图像摘要与解码、JavaScript 语法，并用无界面测试替身调用章节跳转、对照切换和 30 个帧图组合的处理函数。没有打开浏览器做最终目视或音频试听。
 
 ## 本机发行与复核
 
@@ -242,10 +185,6 @@ Debug 与 Optimized 均完成整合构建。两种配置各通过 19 个 CPU 与
 | ReferenceStage | `68769c368517` | 1,681 |
 | PortableStage | `6b3333b9568e` | 2,305 |
 
-[原版入口](../../out/juniper/final/PortableStage/Game/Play.cmd) 保留供手动双击，当前默认入口已更新。旧目录保留在 [Revisions](../../out/m28-m35/town/Revisions/b44d1f663a9143aeb915583e935ad4d7)，[原 Foxtail 压缩包](../../out/m28-m35/town/AlderCreek-Win64-3be9e5d639b2.zip) 也保留。切换只涉及发布的构建目录和构建记录，用户数据留在原处。所有自动测试使用与个人数据隔离的目录。
+Juniper 便携包 大小为 2,473,040,544 字节，SHA-256 为 `efb44ed08aa1ea1c3f02ec24b0e1f8808325fc7d5608c52e1099fda73f9e097d`。解压后对 2,305 个文件比对并执行包验证。玩家程序的 SHA-256 为 `f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f`。完整的版本、验证范围和性能记录见 [Juniper-RTX5070.json](../../Samples/AlderCreek/Acceptance/Juniper-RTX5070.json)。
 
-[Juniper 便携包](../../out/m28-m35/town/AlderCreek-Win64-6b3333b9568e.zip) 大小为 2,473,040,544 字节，SHA-256 为 `efb44ed08aa1ea1c3f02ec24b0e1f8808325fc7d5608c52e1099fda73f9e097d`。解压后对 2,305 个文件比对并执行包验证。玩家程序的 SHA-256 为 `f62a257b65922e667005338fb14ec438ab7e82a56b21141d5fc3f6445a5edc1f`。完整的版本、验证范围和性能记录见 [Juniper-RTX5070.json](../../Samples/AlderCreek/Acceptance/Juniper-RTX5070.json)。
-
-
-最终从默认目录直接以 60 Hz 目标隐藏运行 320 帧，解压版以不限帧隐藏运行 320 帧。再用解压版异步走完 6 个野地检查点，共 805 帧，各检查点均接地。启动器的命令和默认参数只读核对。独立追踪和验收阶段另有 [46 次启动的后台观察](../../out/juniper/accepted/6331dc659fc4/visibility.json)，每 5 秒采样游戏进程的窗口可见性和前台归属，共 301 次，均未发现可见或前台窗口。这个计数不包含长跑的 436 次采样，也不能排除采样间隙。运行时使用 `--render-hidden` 从创建时隐藏窗口并关闭原始鼠标输入，子进程使用 `SW_HIDE` 与 `CREATE_NO_WINDOW`。
-
+最终从默认目录直接以 60 Hz 目标隐藏运行 320 帧，解压版以不限帧隐藏运行 320 帧。再用解压版异步走完 6 个野地检查点，共 805 帧，各检查点均接地。启动器的命令和默认参数只读核对。独立追踪和验收阶段另有 46 次启动的后台观察，每 5 秒采样游戏进程的窗口可见性和前台归属，共 301 次，均未发现可见或前台窗口。这个计数不包含长跑的 436 次采样，也不能排除采样间隙。运行时使用 `--render-hidden` 从创建时隐藏窗口并关闭原始鼠标输入，子进程使用 `SW_HIDE` 与 `CREATE_NO_WINDOW`。

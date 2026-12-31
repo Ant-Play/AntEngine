@@ -1,35 +1,6 @@
 # 桤木溪 · Foxtail 制作说明
 
-当前 `SourceArt` 下的十个 Blender 文件可以直接打开、编辑和导出。首次构建可复用 `Published/manifest.json` 记录的交换文件。只有源文件哈希匹配时才会直接解压 GLB。修改过源文件时，按 [PrepareArt.py](../../PrepareArt.py) 的导出路径重新生成交换文件和导入记录。
-
-## 从上一版造型开始复建
-
-这里的脚本是从 Silver 源文件到 Foxtail 源文件的一次建模过程。输入应使用保留的 Silver 版 `SourceArt`，其中的工程目录结构保持原样。同一个处理过程重复叠加会让门窗、花草和服装重复出现。本机备份在 `out/foxtail/backup/SourceArt`，扫描材质在 `out/silver/maps`。处理结果写到指定工作目录的 `finishedV2`。角色和场景的原文件哈希、结果哈希与网格清单写在对应的 JSON 中。
-
-以下命令从仓库根目录运行。Blender 脚本使用本机已安装的 Blender 5.3 和它附带的 NumPy。场景纹理来源与授权信息见 [StreetStudy](../StreetStudy/README.md) 和 [People](../People/README.md)。
-
-```powershell
-$work = 'G:/AntEngine/out/foxtail-rebuild'
-$source = 'G:/AntEngine/Samples/AlderCreek/SourceArt/Foxtail'
-$originals = 'G:/AntEngine/out/foxtail/backup/SourceArt'
-$maps = 'G:/AntEngine/out/silver/maps'
-$blender = 'G:/Blender/blender.exe'
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-$env:TEMP = "$work/tmp"
-$env:TMP = $env:TEMP
-$env:TMPDIR = $env:TEMP
-$env:CUDA_CACHE_PATH = "$work/cuda"
-$env:OPTIX_CACHE_PATH = "$work/optix"
-New-Item -ItemType Directory -Force -Path $env:TEMP,$env:CUDA_CACHE_PATH,$env:OPTIX_CACHE_PATH
-$options = @('--background','--factory-startup','--disable-autoexec','--threads','8','--python-exit-code','17')
-& $blender @options --python "$source/Rebuild.py" -- --originals $originals --maps $maps --work $work --passes Buildings,Finish,TreesAndFields,Life MainStreet PublicRealm Harvest
-& $blender @options --python "$source/Rebuild.py" -- --originals $originals --maps $maps --work $work --passes TreesAndFields Canopy Hillside
-& $blender @options --python "$source/Rebuild.py" -- --originals $originals --maps $maps --work $work --passes Buildings,Finish Redbird
-& $blender @options --python "$source/Rebuild.py" -- --originals $originals --maps $maps --work $work ShopGoods
-& $blender @options --python "$source/Residents.py" -- --originals $originals --work $work Nora June Tess
-& $blender @options --python "$source/Studio.py" -- "$work/studio" front rear wheel glass lamp profile clay
-```
+> 历史开发记录。当前操作请看[桤木溪教程](../../README.md)。
 
 ## 需要保留的约定
 

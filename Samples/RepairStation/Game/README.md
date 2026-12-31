@@ -1,5 +1,7 @@
 # Repair Station 游戏组件
 
+本页说明[检修站示例](../README.md)随附的玩法配置。新工程的组件编辑见[编辑器参考](../../../docs/architecture/editor-command-line.md#project-gameplay-components)。
+
 `StationComponents.cs` 定义零件、门、检查点和出口。项目组件继承 `Ant.Managed.GameComponent`，以公开的 `JsonElement` 构造函数读取场景参数。在 `Game/gameplay.json` 的 `components` 中给 Actor 的稳定 ID 绑定完整的 C# 类型名和 `args`。每个区域分别声明玩家、相机和世界轴对齐的碰撞盒。
 
 - 场景 ID 使用 Scene Asset ID。玩家、相机、组件归属和碰撞体归属使用 Actor 的 `SceneObjectId`。
@@ -17,19 +19,15 @@
 
 最终 `Exit` 的 `endingRequires` 可列出可选检修状态。完成主线时，游戏保存 `ending/fullyServiced`，发送一次 `LevelCompleted`，并追加对应结局事件 `EndingFullyServiced` 或 `EndingMainRoute`。用 `fullyServicedNotice` 和 `mainRouteNotice` 配置这两种事件的提示信息。
 
-## 构建和运行
+## 编辑、打包与存档
 
-在 Windows 安装 .NET 10 SDK。下列命令从仓库根生成框架依赖式项目程序集。
-
-```powershell
-dotnet publish Samples/RepairStation/Game/RepairStation.Game.csproj -c Release --artifacts-path out/phase3-dotnet/production -o out/phase3-dotnet/game
-```
+请按[检修站工程教程](../README.md)从根目录的 `AntEditor.cmd` 打开工程，并通过编辑器命令打包。打包工具会编译 [RepairStation.Game.csproj](RepairStation.Game.csproj)。改动 C# 后需重新打包并启动新程序。
 
 发行机需要相同体系结构的 .NET 10 Runtime。原生宿主按包目录下的 `dotnet`、`DOTNET_ROOT_X64`、`DOTNET_ROOT` 和 Windows Program Files 下的 `dotnet` 查找 `hostfxr.dll`。`AntRuntimeResult` 记录实际宿主路径和 CLR 版本。更换 C# 代码后重启运行时进程。
 
 - `WASD` 移动，鼠标观察，`E` 或鼠标左键交互。
 - `Esc` 暂停或继续，暂停时 `F10` 单步，`+` 和 `-` 调节音量。
-- `--resume` 恢复已写入的检查点。`--save=<path>` 可选择其他存档路径。默认位置是 `%LOCALAPPDATA%\AntEngine\RepairStation\save.json`。
+- `--resume` 恢复已写入的检查点。`--save=<path>` 可选择其他存档路径。使用 `out\RepairStation\Stage\Game\Play.cmd` 时，以启动脚本指定的 `RepairStationUserData` 目录为准。
 - `--record=<path>` 在退出时写入固定步输入。用 `--replay=<path> --render-hz=30` 回放，可将 30 改为 60 或 144。`--pace-render` 让渲染循环按指定频率实时推进。
 
 存档 v2 记录区域 ID、玩家 ID、脚底位置、朝向和项目状态键。v1 的 `flags` 迁入 v2 状态，以对应区域配置补齐玩家 ID 和初始朝向。读取后必须再次到达检查点才会写入新版本。
@@ -47,10 +45,3 @@ dotnet publish Samples/RepairStation/Game/RepairStation.Game.csproj -c Release -
 ## 回归夹具
 
 发行包的独立回归脚本是 `tests/Integration/VerifyRepairStationGameplay.ps1`。它保存三个渲染频率的完整结果，并从新的进程恢复 v1 和 v2 存档。可选的私有探针模块覆盖触发器销毁、组件注销、切换区域后的陈旧句柄和托管异常。
-
-```powershell
-dotnet publish Samples/RepairStation/Game/RepairStation.Game.csproj -c Release -p:AntGameplayValidation=true --artifacts-path out/phase3-dotnet/probe-build -o out/phase3-dotnet/probe
-pwsh -File tests/Integration/VerifyRepairStationGameplay.ps1 -Stage <stage> -Evidence <evidence> -ProbePublishDirectory out/phase3-dotnet/probe
-```
-
-运行回归时加 `-PaceRender` 按实际渲染节奏跑三种频率，加 `-CapturePresentation` 检查 HUD 图像和音频回执，或用 `-CaptureTimings` 生成 1080p 的双区计时证据。通过 `-ExplorationReplay <path>` 增加探索路线和完整检修结局的存档恢复。加 `-SoakMinutes 30` 在探针版安装副本中持续替换区域。探针组件仅进入测试程序集。

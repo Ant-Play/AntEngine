@@ -1,11 +1,16 @@
 # External content import
 
+Open [AntEditor.cmd](../../AntEditor.cmd) at the repository root. In the project browser, create a project or open its `.antproject` file. Choose **Asset Browser → Import...**. Enter the source file in **glTF, GLB, or PNG** and a dedicated directory such as `Content/Studio` in **Project content directory**. Check **Linear PNG** only for linear data. Press **Import**.
+
 The asset browser and `AntImport` use `Ant::ContentImport::Import`. Importers read the DCC files and publish ordinary Ant native assets. Stage only needs the native mesh, texture, and material readers.
 
 Blender can supply an editable source collection through its glTF exporter and the same native import service. The pressure-regulator sample includes its packed source textures, an editable Ant scene workflow, and a reimport check against D3D12 frames. [Blender asset workflow](../../Samples/BlenderAssetLab/README.md)
 
+For automation, build the tools as described in the [build guide](../build.md). Here is the equivalent of importing the included linear environment into a fresh project. Run from the repository root and supply the directory that contains your `.antproject` file.
+
 ```powershell
-AntImport --source Samples/RepairStation/SourceArt/StationKit.gltf --destination Samples/RepairStation/Content/StationKit --asset-prefix asset://Game/StationKit
+$projectRoot = Read-Host 'Absolute project directory, without quotes'
+.\out\build\windows-vs2026\programs\AntImport\RelWithDebInfo\AntImport.exe --source Samples\RepairStation\SourceArt\StationEnvironment.png --destination "$projectRoot\Content\Studio" --asset-prefix asset://Game/Studio --linear
 ```
 
 The destination's folder suffix must match the path in `--asset-prefix`. It must be under an existing content root. Use the same destination for subsequent imports and pass the source's current path, including if the source was moved. The command writes JSON to standard output with `Published`, `Assets`, `InputDependencies`, and `Error`. Exit status 0 indicates publication, 1 indicates an import failure, and 2 indicates invalid command arguments. Each published asset reports its `Key`, `Locator`, `Id`, native `File`, logical `AssetPath`, `Type`, and `DisplayName`.

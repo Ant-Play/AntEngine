@@ -74,7 +74,7 @@ def atomic_state(previous):
         Path(f.name).unlink(missing_ok=True)
 
 
-def copy_verified(source, dest, info, existing):
+def copy_verified(blocks, dest, info, existing):
     dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.resolve()!=dest or dest.is_symlink():
         raise ValueError('File location changed: '+info['path'])
@@ -85,7 +85,7 @@ def copy_verified(source, dest, info, existing):
             count = 0
             h = hashlib.sha256()
             next_progress = time.monotonic() + 8
-            while buf := source.read(BLOCK):
+            for buf in blocks:
                 count += len(buf)
                 if count > info['size']:
                     raise ValueError('Unexpected length for '+dest.name)
@@ -108,21 +108,40 @@ def copy_verified(source, dest, info, existing):
             tmp.unlink(missing_ok=True)
 
 
+def download_blocks(url, size, opener):
+    # A short EOF can otherwise bypass the transport retry and reach the
+    # digest check. Only append bytes at a verified offset in this attempt.
+    received = 0
+    for attempt in range(4):
+        headers = {'User-Agent': 'AntEngine-Setup'}
+        if received:
+            headers['Range'] = f'bytes={received}-'
+        try:
+            with opener.open(Request(url, headers=headers), timeout=120) as source:
+                if received or source.status == 206:
+                    expected = f'bytes {received}-{size-1}/{size}'
+                    if source.status != 206 or source.headers.get('Content-Range') != expected:
+                        raise ValueError('Unexpected response range. Run Setup.bat again.')
+                while buf := source.read(BLOCK):
+                    received += len(buf)
+                    yield buf
+            if received >= size:
+                return
+            raise EOFError(f'Incomplete download ({received} of {size} bytes)')
+        except (OSError, EOFError, HTTPException) as error:
+            if attempt == 3 or isinstance(error, HTTPError) and error.code in (401,403,404,416):
+                raise
+            print(f'    Retrying from byte {received}...', flush=True)
+            time.sleep(2**attempt)
+
+
 def install(dest, item, tag, existing, local):
     if local:
         with (local/dest.name).open('rb') as source:
-            copy_verified(source, dest, item, existing)
+            copy_verified(iter(lambda: source.read(BLOCK), b''), dest, item, existing)
         return
-    request = Request(RELEASES+tag+'/'+quote(dest.name),headers={'User-Agent':'AntEngine-Setup'})
-    for attempt in range(4):
-        try:
-            with build_opener(AssetRedirect()).open(request, timeout=120) as source:
-                copy_verified(source, dest, item, existing)
-            return
-        except (OSError, EOFError, HTTPException) as error:
-            if attempt==3 or isinstance(error,HTTPError) and error.code in (401,403,404):
-                raise
-            time.sleep(2**attempt)
+    url = RELEASES+tag+'/'+quote(dest.name)
+    copy_verified(download_blocks(url, item['size'], build_opener(AssetRedirect())), dest, item, existing)
 
 
 def main():
@@ -167,7 +186,7 @@ def main():
             atomic_state(prior)
         if not queued and (not STATE.exists() or json.loads(STATE.read_bytes())!=prior):
             atomic_state(prior)
-    print(f'OK | {len(entries)} files verified. See README.md for the build and play steps.')
+    print(f'OK | {len(entries)} files verified. See Samples/AlderCreek/README.md for the build and play steps.')
     return 0
 
 

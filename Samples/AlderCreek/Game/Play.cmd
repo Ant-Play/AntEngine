@@ -39,7 +39,7 @@ if /i "%~1"=="new" (
     echo Play.cmd [new] [vsync ^| uncapped] [720p ^| 1080p ^| 1440p ^| 2160p ^| 2K ^| 4K]
     exit /b 2
 )
-shift
+shift /1
 goto options
 :mode_conflict
 echo Play.cmd: vsync and uncapped are mutually exclusive. 1>&2

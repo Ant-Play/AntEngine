@@ -31,6 +31,12 @@ def locate_tool(root, name):
     for item in candidates:
         if item.is_file():
             return item
+    # AntEditor.cmd generates a multi-configuration Visual Studio tree.
+    for config in ("RelWithDebInfo", "Release", "Debug", "MinSizeRel"):
+        for item in candidates:
+            configured = item.parent / config / item.name
+            if configured.is_file():
+                return configured
     raise FileNotFoundError(f"Could not locate {name} in {root}")
 
 

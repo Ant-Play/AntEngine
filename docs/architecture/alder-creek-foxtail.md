@@ -1,6 +1,6 @@
 # 桤木溪 · Foxtail
 
-[实机预览](../../out/foxtail/accepted/5168f77d0616/AlderCreek-Foxtail.mp4) · [43 组同机位](../../out/foxtail/accepted/5168f77d0616/index.html) · [人物与开关](../../out/foxtail/accepted/5168f77d0616/switches.html) · [闪烁逐帧](../../out/foxtail/accepted/5168f77d0616/edges.html) · [帧间隔曲线](../../out/foxtail/accepted/5168f77d0616/FrameTimes.html)
+> 历史开发记录。当前操作请看[桤木溪教程](../../Samples/AlderCreek/README.md)。
 
 本版的目标是在玩家能走到的位置提高真实感，并把低帧、光照跳变与画面上的问题对应起来。视觉参照来自 [Rockstar 官方公开画面](https://www.rockstargames.com/VI/media/screenshots) 中的安柏西亚街道、经典车收藏和卡拉加山国家公园。观察重点包括不同距离的空气透视、逆光下树冠的明暗分层、车顶与后翼子板上的连续反射、轮胎接地和室内外亮度关系。车身也参考了 [1968 年双门硬顶汽车的实拍](https://commons.wikimedia.org/wiki/File:1968_AMC_Javelin_SST_Hardtop_%2813577585864%29.jpg) 中车顶、窗框和门槛的比例。镇名、建筑、汽车和人物沿用项目自己的设定。公开画面仅用于观察，没有放入游戏包。
 
@@ -23,7 +23,6 @@ Canyon 双门硬顶车由连续截面、轮拱和共用边界的前后风挡构�
 [相机](../../engine/Shaders/Private/PhotographicCamera.ash) 从 4096 个采样建立中心加权的 64 档对数亮度直方图，截取加权分布的 10% 到 91% 区间估计曝光，明暗适应使用不同时间常数。测光结果保留在 GPU 上。镜头散射在低分辨率提取，高亮肩部、边缘衰减和可选的薄透镜散焦在合成阶段处理。默认游玩保持全景清晰，近景测试有单独的对焦组。局部灯根据遮挡者和接收点的间距改变滤波宽度，限制最大采样范围以保护相邻阴影面。
 
 [时域重建](../../engine/Shaders/Private/TemporalResolve.ash) 在静止轮廓处处理前后景交替采样。前一帧的深度如果仍能在附近找到，则保留覆盖率估计。超出颜色邻域、运动过大或新露出的表面仍会拒绝历史。仍缺少每个变形顶点的完整速度场，快速挥手和高速平移需要继续检查。控制台实测应同时看停住、轻动与大幅转向，避免只盯一个静止截图。
-
 
 ## 风场与人物
 
@@ -48,7 +47,6 @@ Canyon 双门硬顶车由连续截面、轮拱和共用边界的前后风挡构�
 
 两次均值相差约 88.5%。这个结果衡量解码与校验，也受文件缓存和并行编译影响。渲染器创建和流送到显存还需要时间。实际冷启动另用带相机的 D3D12 玩家包核对。
 
-
 ## 本机交付与实测
 
 本次使用 Windows、D3D12 和 RTX 5070。在同一台开发机上进行自动测试，没有第二台独立设备或外部玩家的验收。实机截图均为游戏程序输出，短片按每秒 60 个游戏步取隔帧采样，编码为 1920 × 1080、30 fps 的静音 H.264。每段 56 帧，8 段共 448 帧。没有插帧或离线画面替换。短片的播放帧率独立于窗口帧时间测量。
@@ -59,7 +57,7 @@ Canyon 双门硬顶车由连续截面、轮拱和共用边界的前后风挡构�
 | PortableStage | `3be9e5d639b2` | 2118 | 1508 | 198 |
 | ReferenceStage | `a05502b2ea32` | 1530 | 1508 | 0 |
 
-- [便携 ZIP](../../out/m28-m35/town/AlderCreek-Win64-3be9e5d639b2.zip) 共 2,151,119,194 字节。SHA-256 为 `c2cea91c8d4ff4ff4b5ca14d1209151b865d71f05a4f8533f74736472cae0b40`。解压后逐文件比对 2118 项。
+- 便携 ZIP 共 2,151,119,194 字节。SHA-256 为 `c2cea91c8d4ff4ff4b5ca14d1209151b865d71f05a4f8533f74736472cae0b40`。解压后逐文件比对 2118 项。
 - 三种构建共用播放器 `9b08ca516c6eeebb` 和内置着色器库 `cfdc64c3a2e3bb7a`。两套配置各通过 26 项定向回归。10 组艺术交换文件独立重新导入后比对了 1,152 个 ID、文件和内容哈希。
 - D3D12 验证层全程步行 5,129 帧，59 个检查点通过。无渲染路线的存档哈希相同。用上一版测试存档副本恢复屋顶位置并核实文件未改变。另测野地、南北坡、四个世界边界，检查五辆车的 20 个轮胎接地。
 - 实际启动默认和不限帧入口，测试 F6 的下午、蓝调和回到下午。解压版测试窗口共记录 1800 次提交，另走完异步野地路线 6 个路点。主屏为 3840 × 2160、144 DPI。标题栏最大化到 3840 × 2126 后还原到 1920 × 1080，随后主动切换两种分辨率，进程完成 1,800 次呈现并正常退出。还有一组窗口大部分移出屏幕、只在虚拟桌面边缘露出一角的测试，最大化后还原为 1926 × 1097。两次尺寸与引擎记录一致，脚本因未恢复原客户区而主动结束进程。这个场景的还原尺寸仍有偏差，未将它计入主屏通过项。变更窗口大小和最大化的结果见 [结构化记录](../../Samples/AlderCreek/Acceptance/Foxtail-RTX5070.json)。
@@ -116,35 +114,6 @@ Canyon 双门硬顶车由连续截面、轮拱和共用边界的前后风挡构�
 | Foxtail | 25.65 ms | 33.10 ms | 16.45 ms | 2.85 ms | 0.60 ms |
 
 去掉前 120 帧后，1080p 三轮汇总的最慢一帧从 45.0 降到 32.6 毫秒。等待区域就绪的对照中，两种分辨率的平均帧率和 1% Low 都有回退。新版尚未稳定达到 60 fps。高分辨率下的主要耗时是主着色和 GI 追踪。局部动态阴影的成本也有增长。后续应分别测量遮罩植被的像素覆盖、灯光覆盖区域和运动投影物更新，压低长帧后再提升内容密度。
-
-## 复测入口
-
-先在工程盘指定测试目录，再从仓库根目录执行以下命令。使用以前没有采集过的工作目录，可保留每次的证据和独立存档。评审页需要 Python 环境中已有的 NumPy。若比较旧版，`$previous` 应指向已保留的 Silver 常规包。
-
-```powershell
-$env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
-$env:PYTHONDONTWRITEBYTECODE = '1'
-$py = 'G:/Blender/5.3/python/bin/python.exe'
-$test = 'G:/AntEngine/out/foxtail-replay'
-$env:TEMP = "$test/tmp"
-$env:TMP = $env:TEMP
-$env:TMPDIR = $env:TEMP
-New-Item -ItemType Directory -Force -Path $env:TEMP
-$stage = 'G:/AntEngine/out/m28-m35/town/Stage'
-$previous = 'G:/AntEngine/out/silver/final/Stage'
-$sample = 'Samples/AlderCreek'
-& $py -B "$sample/VerifyFoxtail.py" --stage $previous --work "$test/previous" --legacy --studies portraits control details
-& $py -B "$sample/VerifyFoxtail.py" --stage $stage --work "$test/current"
-& $py -B "$sample/ReviewFoxtail.py" --work $test --output "$test/review"
-& $py -B "$sample/CaptureStreet.py" --stage $stage --work "$test/street"
-& $py -B "$sample/VerifyTemporal.py" --stage $stage --work "$test/bank" --subject bank --views lit shadow --check-fixed
-& $py -B "$sample/VerifyTemporal.py" --stage $stage --work "$test/foyer" --subject foyer-lights --views lit gi --check-fixed
-& $py -B "$sample/VerifyDensity.py" --stage $stage --report "$test/density.json"
-& $py -B "$sample/VerifyStreet.py" --stage $stage --work "$test/fixtures"
-& $py -B "$sample/VerifyTerrain.py" --stage $stage --work "$test/terrain"
-```
-
-单次采集的 `shots.json` 记录运行程序、包清单和相机路径哈希、帧号、实际动作片段及设置差异。检查脚本会核对运行时生效的灯光、镜头和近场反弹参数。对焦测试使用实际角色机位、0.795 米对焦距离与 f/2.8 光圈。对比显示的是所有渲染阶段形成的最终差别，包含曝光和流送进度的影响。单看亮度差不能推断真实感或性能。
 
 ## 当前可见的差距
 
