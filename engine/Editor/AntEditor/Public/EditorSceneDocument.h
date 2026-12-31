@@ -21,6 +21,7 @@ namespace Ant::Scene { class World; }
 namespace Ant::Editor
 {
     class EditorContext;
+    struct EditorLightRow;
 
     struct EditorEditTiming final
     {
@@ -29,8 +30,15 @@ namespace Ant::Editor
         double m_TemplateReadMs = 0;
         double m_IndexMs = 0;
         double m_WorldPublicationMs = 0;
+        // Subtimings inside validation and publication. Do not add these to the totals.
+        double m_ResolveTargetsMs = 0;
+        double m_CheckPrefabsMs = 0;
+        double m_HistoryPreparationMs = 0;
+        double m_PublishTransformsMs = 0;
         double m_SaveMs = 0;
         std::size_t m_AffectedObjects = 0;
+        bool m_ReusedDependencies = false;
+        bool m_ReusedSavepoint = false;
     };
 
     struct EditorActorTransform final
@@ -123,6 +131,15 @@ namespace Ant::Editor
         [[nodiscard]] bool HasPendingGameplayUpgrade() const noexcept;
         [[nodiscard]] EditorEditTiming GetLastEditTiming() const noexcept;
         [[nodiscard]] std::size_t GetHistoryBytes() const noexcept;
+        struct HistoryEntry
+        {
+            std::uint64_t m_Version;
+            std::string m_Label;
+            std::size_t m_Bytes;
+            bool m_bCurrent=false,m_bSaved=false,m_bWritesAsset=false;
+        };
+        [[nodiscard]] std::vector<HistoryEntry> History() const;
+        [[nodiscard]] Ant::Status RestoreHistory(Ant::Guid scene,std::uint64_t version);
         [[nodiscard]] Ant::Result<std::string, std::string> GetCanonicalScene();
         [[nodiscard]] std::string GetOpenedDiskFingerprint() const;
         [[nodiscard]] Ant::Scene::SceneObjectId GetSelectedActorId() const noexcept;
@@ -130,7 +147,10 @@ namespace Ant::Editor
         [[nodiscard]] std::vector<Ant::Scene::SceneObjectId> GetSelectedActorIds() const;
         [[nodiscard]] Ant::Status SelectActor(Ant::Scene::SceneObjectId id);
 
+        enum class LevelTemplate { Empty, Daylight, Basic };
         [[nodiscard]] Ant::Status New(bool discard = false);
+        [[nodiscard]] Ant::Status NewLevel(LevelTemplate type,bool discard=false);
+        [[nodiscard]] Ant::Status SaveNamedTabs();
         [[nodiscard]] Ant::Status Open(const std::filesystem::path& path, bool discard = false);
         [[nodiscard]] Ant::Status OpenStartup(bool discard = false);
         [[nodiscard]] Ant::Status Reopen(bool discard = false);
@@ -143,13 +163,41 @@ namespace Ant::Editor
         [[nodiscard]] Ant::Status Undo();
         [[nodiscard]] Ant::Status Redo();
         [[nodiscard]] bool IsTransactionActive() const noexcept;
+        // A viewport drag modifies only render previews until a single atomic
+        // release. Reserve the document without serializing its entire scene.
+        [[nodiscard]] bool IsTransformGestureActive() const noexcept;
+        [[nodiscard]] Ant::Status BeginTransformGesture();
+        [[nodiscard]] Ant::Status CommitTransformGesture(std::span<const EditorActorTransform> transforms);
         [[nodiscard]] Ant::Status BeginTransaction();
         [[nodiscard]] Ant::Status CommitTransaction();
         [[nodiscard]] Ant::Status CancelTransaction();
 
         [[nodiscard]] Ant::Status CreateActor(std::string label);
+        [[nodiscard]] Ant::Status CreateComponentActor(std::string label, std::string_view component,
+            const Ant::Math::Transform& transform);
         [[nodiscard]] Ant::Status CreateMeshActor(const Ant::Asset::AssetReference& mesh);
         [[nodiscard]] Ant::Status DeleteActor(Ant::Scene::SceneObjectId id);
+        [[nodiscard]] Ant::Status DeleteActors(std::span<const Ant::Scene::SceneObjectId> ids);
+        [[nodiscard]] Ant::Status MoveToFolder(std::span<const Ant::Scene::SceneObjectId> ids, std::string folder);
+        struct FolderEntry { Ant::Scene::SceneObjectId m_Actor; std::string m_Folder; };
+        [[nodiscard]] std::vector<FolderEntry> GetActorFolders() const;
+        struct Folder { std::string m_Path; std::uint32_t m_Color=0; };
+        [[nodiscard]] std::vector<Folder> GetFolders() const;
+        [[nodiscard]] std::uint64_t GetFolderRevision() const noexcept;
+        [[nodiscard]] Ant::Status CreateFolder(std::string path,std::uint32_t rgb=0);
+        [[nodiscard]] Ant::Status SetFolderColor(std::string_view path,std::uint32_t rgb);
+        [[nodiscard]] Ant::Status MoveFolder(std::string_view from,std::string_view to);
+        [[nodiscard]] Ant::Status DissolveFolder(std::string_view path);
+        // A modular shape is one actor, one selection and one history entry.
+        [[nodiscard]] Ant::Status PlaceAssembly(std::string label, const Ant::Math::Transform& transform,
+            const Ant::Asset::AssetReference& mesh, std::span<const Ant::Math::Transform> parts, bool collision,
+            const Ant::Asset::AssetReference& material={});
+        [[nodiscard]] Ant::Status PlaceActor(std::string label, const Ant::Math::Transform& transform,
+            const Ant::Asset::AssetReference* mesh=nullptr, std::string_view component={}, bool collision=false);
+        // A project-local snapshot survives tab switches but never follows the user to another project.
+        [[nodiscard]] std::size_t ClipboardCount() const noexcept;
+        [[nodiscard]] Ant::Status CopySelection(bool cut=false);
+        [[nodiscard]] Ant::Status PasteActors(std::optional<Ant::Math::Vector3> groundPoint=std::nullopt);
         [[nodiscard]] Ant::Status DuplicateActor(Ant::Scene::SceneObjectId id);
         // The ordered copies form a selection with one shared object-ID mapping and undo step.
         [[nodiscard]] Ant::Status DuplicateActors(std::span<const Ant::Scene::SceneObjectId> ids,
@@ -161,6 +209,11 @@ namespace Ant::Editor
         [[nodiscard]] Ant::Status SetProperty(Ant::Scene::SceneObjectId target,
                                               std::string_view name,
                                               const Ant::Reflection::PropertyValue& value);
+        [[nodiscard]] Ant::Status AssignMaterial(std::span<const Ant::Scene::SceneObjectId> meshes,
+                                                 const Ant::Asset::AssetReference& material);
+        [[nodiscard]] Ant::Status SetCommonProperty(std::span<const Ant::Scene::SceneObjectId> components,
+                                                     std::string_view name,
+                                                     const Ant::Reflection::PropertyValue& value);
         [[nodiscard]] Ant::Status AddComponent(Ant::Scene::SceneObjectId actor,
                                                std::string_view typeName);
         [[nodiscard]] Ant::Result<Ant::Scene::SceneObjectId, std::string> AddManagedComponent(
@@ -184,10 +237,15 @@ namespace Ant::Editor
 
       private:
         friend class EditorContext;
+        friend class EditorLightMixer;
+        [[nodiscard]] Ant::Status WriteLightValues(std::span<const EditorLightRow> rows);
         [[nodiscard]] Ant::Result<Ant::UniquePtr<Ant::Scene::World>, std::string> CreatePlayWorld();
         void ResetForProject();
+        void OnMaterialRebind(std::uint64_t previous, std::uint64_t published) noexcept;
         class Impl;
         Ant::UniquePtr<Impl> m_Impl;
+        struct Clipboard;
+        Ant::UniquePtr<Clipboard> m_Clipboard;
         struct Suspended
         {
             Ant::UniquePtr<Impl> m_State;

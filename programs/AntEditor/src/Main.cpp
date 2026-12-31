@@ -23,6 +23,8 @@
 
 #if defined(_WIN32)
 #include "D3D12RHI.h"
+#include <algorithm>
+#include <Windows.h>
 #endif
 #include "NullRHI.h"
 
@@ -88,16 +90,20 @@ static int RunEditor(int argc, char** argv)
         {
             const bool inlineValue = first.starts_with("--new-project=");
             const std::string_view filename = inlineValue ? first.substr(std::string_view("--new-project=").size())
-                : argc == 3 ? std::string_view(argv[2]) : std::string_view{};
-            if (filename.empty() || argc != (inlineValue ? 2 : 3))
+                : argc >= 3 ? std::string_view(argv[2]) : std::string_view{};
+            const int next = inlineValue ? 2 : 3;
+            const std::string_view option = next < argc ? argv[next] : "--template=blank";
+            const auto kind = option.starts_with("--template=") ?
+                Ant::Editor::FindGameTemplate(option.substr(11)) : std::nullopt;
+            if (filename.empty() || !kind || argc < next || argc > next+1)
             {
-                std::cerr << "Usage: AntEditor --new-project <directory/Name.antproject>\n";
+                std::cerr << "Usage: AntEditor --new-project <directory/Name.antproject> [--template=blank|first-person|third-person]\n";
                 return 1;
             }
             Ant::Editor::EditorContext context;
             const std::filesystem::path path(std::u8string(
                 reinterpret_cast<const char8_t*>(filename.data()), filename.size()));
-            const auto result = context.CreateProject(path);
+            const auto result = context.CreateProject(path, false, *kind);
             if (!result)
             {
                 std::cerr << result.GetError() << '\n';
@@ -146,10 +152,26 @@ static int RunEditor(int argc, char** argv)
 
             Ant::Application::EngineLoopDesc desc;
             desc.m_MainWindowDesc.m_Title = "AntEditor";
-            desc.m_MainWindowDesc.m_bShowImmediately = !runMode.m_bRenderHidden;
-            desc.m_MainWindowDesc.m_bAcceptsInput = !runMode.m_bRenderHidden;
-            desc.m_MainWindowDesc.m_Width = 1280;
-            desc.m_MainWindowDesc.m_Height = 720;
+            desc.m_MainWindowDesc.m_bShowImmediately = runMode.ShowWindow();
+            desc.m_MainWindowDesc.m_bAcceptsInput = runMode.ShowWindow();
+            desc.m_MainWindowDesc.m_Width = runMode.m_WindowWidth;
+            desc.m_MainWindowDesc.m_Height = runMode.m_WindowHeight;
+#if defined(_WIN32)
+            // Let the first interactive workspace breathe on a large desktop. Keep
+            // capture, smoke and explicitly sized clients deterministic.
+            if (!runMode.m_bExplicitWindowSize && !runMode.m_bRenderHidden &&
+                runMode.m_MaxFrames == 0 && !runMode.m_PlaySmokeScene)
+            {
+                RECT area{};
+                if (SystemParametersInfoW(SPI_GETWORKAREA, 0, &area, 0))
+                {
+                    desc.m_MainWindowDesc.m_Width = static_cast<std::uint32_t>(
+                        std::clamp<LONG>((area.right - area.left) * 9 / 10, 800, 1800));
+                    desc.m_MainWindowDesc.m_Height = static_cast<std::uint32_t>(
+                        std::clamp<LONG>((area.bottom - area.top) * 9 / 10, 480, 1120));
+                }
+            }
+#endif
             desc.m_Listener = &listener;
             desc.m_MaxFrames = runMode.m_MaxFrames;
 

@@ -25,8 +25,10 @@ namespace Ant::Editor
 
     SceneObjectId EditorSceneDocument::Impl::Selection() const noexcept
     {
-        const auto* actor =
-            m_Context.GetWorld().ResolveActor(m_Context.GetSelection().GetSelectedActor());
+        // Selection is read-only. A pending mutation may reject writable
+        // access, but it must not hide the primary actor from the outliner.
+        const auto& world = m_Context.GetWorld();
+        const auto* actor = world.ResolveActor(m_Context.GetSelection().GetSelectedActor());
         return actor ? actor->GetSceneObjectId() : SceneObjectId{};
     }
 
@@ -80,13 +82,28 @@ namespace Ant::Editor
     {
         auto captured = CaptureSceneDocument(m_Context.GetWorld(), m_SceneId, Services());
         const auto* snapshot = Snapshot();
-        if (!captured || !snapshot ||
-            (snapshot->m_PrefabInstances.empty() && snapshot->m_LegacyGameplayBindingDigest.empty()))
-            return captured;
+        if (!captured || !snapshot) return captured;
+        std::unordered_map<Id,std::string_view> folders;
+        for (const auto& actor:snapshot->m_Actors)
+            if (!actor.m_EditorFolder.empty()) folders.emplace(actor.m_Id,actor.m_EditorFolder);
+        if (snapshot->m_PrefabInstances.empty() && snapshot->m_LegacyGameplayBindingDigest.empty() &&
+            folders.empty() && snapshot->m_EditorFolders.empty()) return captured;
         Document draft = captured.GetValue().GetDocument();
+        for(auto& actor:draft.m_Actors)
+            if(const auto it=folders.find(actor.m_Id);it!=folders.end()) actor.m_EditorFolder=it->second;
+        draft.m_EditorFolders = snapshot->m_EditorFolders;
         draft.m_PrefabInstances = snapshot->m_PrefabInstances;
         draft.m_LegacyGameplayBindingDigest = snapshot->m_LegacyGameplayBindingDigest;
         return ValidateSceneDocument(std::move(draft), Services());
+    }
+
+    void EditorSceneDocument::Impl::ResetCleanFields() noexcept
+    {
+        m_CleanTransforms.clear();
+        m_CleanManagedScalars.clear();
+        m_CleanPaths.clear();
+        m_CleanPalette.reset();
+        m_TracksCleanProperties = false;
     }
 
     bool EditorSceneDocument::Impl::Dirty() const
@@ -101,7 +118,8 @@ namespace Ant::Editor
             if (m_ImageInvalid)
             {
                 if (m_TracksCleanProperties)
-                    return !m_CleanTransforms.empty() || !m_CleanManagedScalars.empty();
+                    return !m_CleanTransforms.empty() || !m_CleanManagedScalars.empty() ||
+                           !m_CleanPaths.empty() || m_CleanPalette.has_value();
                 return m_ContentVersion != m_CleanVersion ||
                     (m_Group && (m_Group->m_HasGenericEdit || !m_Group->m_Transforms.empty()));
             }
@@ -153,9 +171,7 @@ namespace Ant::Editor
         m_Snapshot = std::move(snapshot);
         m_Working.reset();
         m_Index.reset();
-        m_CleanTransforms.clear();
-        m_CleanManagedScalars.clear();
-        m_TracksCleanProperties = false;
+        ResetCleanFields();
         m_ImageInvalid = false;
     }
 
@@ -171,10 +187,68 @@ namespace Ant::Editor
         };
         const auto scalar = m_ManagedScalar
             ? sizeof(ManagedScalarPatch) + extra(m_ManagedScalar->m_Before) + extra(m_ManagedScalar->m_After) : 0;
-        return sizeof(Change) + scalar + m_Removed.capacity() + m_Inserted.capacity() +
-               m_Property.m_Name.capacity() + asset + (m_Actor ? m_Actor->m_Bytes : 0) +
+        return sizeof(Change) + scalar + m_Removed.capacity() + m_Inserted.capacity() + m_Description.capacity() +
+               m_Property.m_Name.capacity() + asset + (m_Actor ? m_Actor->m_Bytes : 0) + (m_Append ? m_Append->m_Bytes : 0) +
+               (m_Folders ? m_Folders->m_Bytes : 0) +
                m_Transforms.capacity() * sizeof(TransformPatch) +
                (m_AdditionalBefore.capacity() + m_AdditionalAfter.capacity()) * sizeof(Id);
+    }
+
+    Ant::SharedPtr<const EditorSceneDocument::Impl::Document> EditorSceneDocument::Impl::LoadedSavepoint() const
+    {
+        const auto* root=m_Ledger.GetScene();
+        if(!root || m_StorageUncertain || m_LegacyGameplayUpgradePending || !m_DiskDigest ||
+           !m_CleanDigest || m_Path.empty() || m_DiskRegistryRevision!=m_Context.GetAssetRegistry().GetRevision())
+            return {};
+        const auto& assets=m_Context.GetAssetManager();
+        auto source=assets.ResolveSceneDocument(root->m_Handle);
+        if(!source || source->m_SceneId!=m_SceneId || !source->m_PrefabInstances.empty() ||
+           !std::ranges::all_of(m_Ledger.GetDependencies(),[&](const auto& row){return assets.IsLoaded(row.m_Handle);}))
+            return {};
+        return source;
+    }
+
+    namespace
+    {
+        // The scene dependency extractor visits asset-valued actor and
+        // component properties and prefab links. Only reuse the savepoint
+        // ledger for an identical, prefab-free layout with identical links.
+        bool SameBindings(const SceneDocument& saved,const SceneDocument& candidate)
+        {
+            if(saved.m_SceneId!=candidate.m_SceneId || saved.m_Actors.size()!=candidate.m_Actors.size() ||
+               !candidate.m_PrefabInstances.empty() || candidate.m_ComponentOrder!=saved.m_ComponentOrder ||
+               candidate.m_LegacyGameplayBindingDigest!=saved.m_LegacyGameplayBindingDigest)
+                return false;
+            const auto properties=[](const auto& a,const auto& b){
+                if(a.size()!=b.size()) return false;
+                for(std::size_t i=0;i<a.size();++i)
+                {
+                    if(a[i].m_Name!=b[i].m_Name || a[i].m_DeclaredType!=b[i].m_DeclaredType) return false;
+                    using Type=Ant::Reflection::PropertyValueType;
+                    const auto type=a[i].m_DeclaredType;
+                    if(type==Type::AssetReference || type==Type::SceneObjectReference || type==Type::String)
+                        if(!a[i].m_Value.IsSemanticallyEqual(b[i].m_Value)) return false;
+                }
+                return true;
+            };
+            for(std::size_t i=0;i<saved.m_Actors.size();++i)
+            {
+                const auto& old=saved.m_Actors[i];
+                const auto& next=candidate.m_Actors[i];
+                if(old.m_Id!=next.m_Id || old.m_TypeName!=next.m_TypeName ||
+                   old.m_RootComponentId!=next.m_RootComponentId || old.m_Components.size()!=next.m_Components.size() ||
+                   !properties(old.m_Properties,next.m_Properties)) return false;
+                for(std::size_t j=0;j<old.m_Components.size();++j)
+                {
+                    const auto& a=old.m_Components[j];
+                    const auto& b=next.m_Components[j];
+                    if(a.m_Id!=b.m_Id || a.m_TypeName!=b.m_TypeName || a.m_OwnerId!=b.m_OwnerId ||
+                       a.m_ParentId!=b.m_ParentId || a.m_SiblingOrder!=b.m_SiblingOrder ||
+                       !properties(a.m_Properties,b.m_Properties)) return false;
+                }
+            }
+            return true;
+        }
     }
 
     Ant::Status EditorSceneDocument::Impl::ApplyToWorld(Validated&& validated,
@@ -254,6 +328,29 @@ namespace Ant::Editor
                 return Ant::Status::Failure("property disappeared from the authored object");
             }
         }
+        if(!prefab)
+        {
+            if(auto saved=LoadedSavepoint();saved && SameBindings(*saved,validated.GetDocument()))
+            {
+                // Instantiation and resolved validation are still required.
+                // Keep the original acquisition ledger alive across value
+                // edits instead of replacing it with a pathless ledger.
+                auto& world=m_Context.GetWorld();
+                const auto assetVersion=m_Context.GetAssetManager().GetMutationRevision();
+                const auto worldVersion=world.GetMutationRevision();
+                auto prepared=PrepareSceneInWorld(std::move(validated),Services(),m_Ledger.GetDependencies(),world);
+                if(!prepared) return Ant::Status::Failure(prepared.GetError());
+                if(m_Context.GetAssetRegistry().GetRevision()!=m_DiskRegistryRevision ||
+                   m_Context.GetAssetManager().GetMutationRevision()!=assetVersion || world.GetMutationRevision()!=worldVersion)
+                    return Ant::Status::Failure("the scene or its assets changed during preparation");
+                const auto published=world.CommitPreparedReplacement(std::move(prepared.GetValue()));
+                if(!published.m_bPublished) return Ant::Status::Failure("could not publish the edited scene");
+                m_WorldRevision=published.m_bAuthoredMutationDuringActivation?0:published.m_PublishedMutationRevision;
+                m_Timing.m_ReusedDependencies=true;
+                return Ant::Status::Success();
+            }
+        }
+
         Ant::Asset::PrefabContentUpdateRequest update;
         if (prefab)
             update = {&m_Context.GetAssetRegistry(), prefab->m_Asset,
@@ -314,16 +411,23 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::Impl::Apply(const Edit& edit, PropertyTarget property,
                                                 std::optional<PrefabChange> prefab,
-                                                const std::vector<Id>* groupSelection)
+                                                const std::vector<Id>* groupSelection, EditTarget target,
+                                                std::string_view description, EditorEditTiming initialTiming)
     {
+        m_Timing = initialTiming;
+        if(m_Group && m_Group->m_GestureSelectionRevision)
+            return Ant::Status::Failure("finish the interactive transform before editing the scene");
         if (prefab && prefab->m_Before && m_Group)
             return Ant::Status::Failure("finish the scene transaction before changing a prefab asset");
         const auto synced = SyncExternalChanges();
         if (!synced)
             return synced;
-        const auto image = EnsureImage();
-        if (!image)
-            return image;
+        // Append-only edits do not need a serialized before image unless they
+        // introduce dependencies, references or other document-level changes.
+        const bool append = target == EditTarget::AppendActors && !m_Group;
+        const bool folders=target==EditTarget::Folders && !m_Group && !prefab;
+        if (!append && !folders)
+            if (const auto image = EnsureImage(); !image) return image;
         Document draft;
         {
             EditTimer timer(m_Timing.m_DocumentCopyMs);
@@ -340,6 +444,13 @@ namespace Ant::Editor
         }();
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
+        if(folders) return RecordFolders(validated.GetValue().GetDocument(),description);
+        if (append)
+        {
+            if (auto fast = TryAppend(validated.GetValue().GetDocument(), after, groupSelection, description))
+                return *fast;
+            if (const auto image = EnsureImage(); !image) return image;
+        }
         auto written = WriteSceneDocument(validated.GetValue());
         if (!written)
             return Ant::Status::Failure(DescribeSceneFailure(written.GetError()));
@@ -347,7 +458,7 @@ namespace Ant::Editor
         auto nextSnapshot = validated.GetValue().GetDocumentSnapshot();
         if (next == m_Image && !prefab)
         {
-            RestoreSelection(after);
+            if (!groupSelection || groupSelection->empty()) RestoreSelection(after);
             return Ant::Status::Success();
         }
 
@@ -359,10 +470,24 @@ namespace Ant::Editor
         if (groupSelection)
         {
             change->m_AdditionalBefore = AdditionalSelection();
-            change->m_AdditionalAfter.assign(groupSelection->begin(), groupSelection->end() - 1);
+            if (!groupSelection->empty())
+                change->m_AdditionalAfter.assign(groupSelection->begin(), groupSelection->end() - 1);
             selectionHandles.reserve(change->m_AdditionalAfter.size());
         }
         change->m_Property = std::move(property);
+        change->m_bFoldersOnly = target==EditTarget::Folders;
+        change->m_Description=description;
+        if(change->m_Description.empty())
+        {
+            const auto previous=Snapshot()->m_Actors.size();
+            const auto count=nextSnapshot->m_Actors.size();
+            if (count!=previous)
+                change->m_Description=count>previous ?
+                    (count-previous==1?"Add actor":"Add "+std::to_string(count-previous)+" actors") :
+                    (previous-count==1?"Delete actor":"Delete "+std::to_string(previous-count)+" actors");
+            else if (const auto size=Snapshot()->m_ComponentOrder.size();size!=nextSnapshot->m_ComponentOrder.size())
+                change->m_Description=size<nextSnapshot->m_ComponentOrder.size()?"Add component":"Remove component";
+        }
         const bool writesAsset = prefab && prefab->m_Before.has_value();
         if (writesAsset)
             change->m_Prefab = std::move(prefab);
@@ -370,6 +495,9 @@ namespace Ant::Editor
             return Ant::Status::Failure("the change exceeds the document undo memory budget");
         const auto result = [&] {
             EditTimer timer(m_Timing.m_WorldPublicationMs);
+            // The validated scene image owns editor-only organization. A
+            // folder edit cannot require replacing live actors or components.
+            if (change->m_bFoldersOnly) return Ant::Status::Success();
             return ApplyToWorld(std::move(validated.GetValue()), next, change->m_Property,
                 writesAsset ? &*change->m_Prefab : prefab ? &*prefab : nullptr);
         }();
@@ -384,7 +512,8 @@ namespace Ant::Editor
         if (!m_Group && (writesAsset || next != m_Image))
             AppendHistory(std::move(change));
         AcceptImage(next, std::move(nextSnapshot));
-        if (groupSelection)
+        if (target==EditTarget::Folders) ++m_FolderRevision;
+        if (groupSelection && !groupSelection->empty())
             RestoreSelection(after, std::span(*groupSelection).first(groupSelection->size() - 1),
                              std::move(selectionHandles));
         else
@@ -416,6 +545,24 @@ namespace Ant::Editor
                 RestoreSelection(selected);
             return Ant::Status::Success();
         }
+        if(change.m_Folders)
+        {
+            const auto& additional=redo?change.m_AdditionalAfter:change.m_AdditionalBefore;
+            std::vector<Ant::Scene::ActorHandle> handles;
+            handles.reserve(additional.size());
+            if(auto status=ApplyFolders(*change.m_Folders,redo);!status) return status;
+            m_Cursor=redo?m_Cursor+1:m_Cursor-1;
+            m_ContentVersion=redo?change.m_VersionAfter:change.m_VersionBefore;
+            RestoreSelection(redo?change.m_SelectionAfter:change.m_SelectionBefore,additional,std::move(handles));
+            return Ant::Status::Success();
+        }
+        if (change.m_Append)
+        {
+            if (const auto status = ApplyAppend(change, redo); !status) return status;
+            m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
+            m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
+            return Ant::Status::Success();
+        }
         if (change.m_Actor)
         {
             const auto source = ValidateActorPatchSource(*change.m_Actor);
@@ -439,20 +586,43 @@ namespace Ant::Editor
             return Ant::Status::Failure("document content diverged from the transaction history");
         std::string candidate = m_Image;
         candidate.replace(change.m_Offset, expected.size(), replacement);
-        auto validated = ParseMigrateValidateSceneDocument(SceneBytes(candidate), Services());
+        auto validated = [&] {
+            EditTimer timer(m_Timing.m_ValidationMs);
+            const auto targetVersion=redo?change.m_VersionAfter:change.m_VersionBefore;
+            if(!change.m_Prefab && targetVersion==m_CleanVersion)
+            {
+                if(auto saved=LoadedSavepoint())
+                {
+                    auto checked=ValidateSceneDocument(Document(*saved),Services());
+                    if(checked)
+                    {
+                        auto bytes=WriteSceneDocument(checked.GetValue());
+                        if(bytes && bytes.GetValue()==candidate)
+                        {
+                            m_Timing.m_ReusedSavepoint=true;
+                            return checked;
+                        }
+                    }
+                }
+            }
+            return ParseMigrateValidateSceneDocument(SceneBytes(candidate), Services());
+        }();
         if (!validated)
             return Ant::Status::Failure(DescribeSceneFailure(validated.GetError()));
         auto snapshot = validated.GetValue().GetDocumentSnapshot();
         const auto& additional = redo ? change.m_AdditionalAfter : change.m_AdditionalBefore;
         std::vector<Ant::Scene::ActorHandle> selectionHandles;
         selectionHandles.reserve(additional.size());
-        auto result = ApplyToWorld(std::move(validated.GetValue()), candidate, change.m_Property,
+        EditTimer publish(m_Timing.m_WorldPublicationMs);
+        auto result = change.m_bFoldersOnly ? Ant::Status::Success() :
+            ApplyToWorld(std::move(validated.GetValue()), candidate, change.m_Property,
             change.m_Prefab ? &*change.m_Prefab : nullptr, !redo);
         if (!result)
             return result;
         m_Cursor = redo ? m_Cursor + 1 : m_Cursor - 1;
         m_ContentVersion = redo ? change.m_VersionAfter : change.m_VersionBefore;
         AcceptImage(candidate, std::move(snapshot));
+        if (change.m_bFoldersOnly) ++m_FolderRevision;
         RestoreSelection(redo ? change.m_SelectionAfter : change.m_SelectionBefore, additional,
                          std::move(selectionHandles));
         return Ant::Status::Success();

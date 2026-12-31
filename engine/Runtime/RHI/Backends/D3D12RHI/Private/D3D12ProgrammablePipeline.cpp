@@ -148,7 +148,8 @@ namespace Ant::D3D12
         }
     }
 
-    D3D12ProgrammablePipeline::D3D12ProgrammablePipeline(ID3D12Device& device, const ComputePipelineDesc& desc)
+    D3D12ProgrammablePipeline::D3D12ProgrammablePipeline(ID3D12Device& device, const ComputePipelineDesc& desc,
+        D3D12PipelineLibrary* library)
         : m_Device(&device), m_Name(desc.m_DebugName), m_Bindings(ReflectShader(desc.m_Shader, ShaderStage::Compute)),
           m_bCompute(true)
     {
@@ -156,11 +157,12 @@ namespace Ant::D3D12
         D3D12_COMPUTE_PIPELINE_STATE_DESC native{};
         native.pRootSignature = m_Root.Get();
         native.CS = NativeBytecode(desc.m_Shader);
-        CheckProgram(device, CreateComputePipelineTimed(device, native, m_Pipeline, m_Name), m_Name);
+        CheckProgram(device, CreateComputePipelineTimed(device, native, m_Pipeline, m_Name, {.m_Library=library}), m_Name);
         SetD3D12DebugName(*m_Pipeline.Get(), m_Name);
     }
 
-    D3D12ProgrammablePipeline::D3D12ProgrammablePipeline(ID3D12Device& device, const GraphicsPipelineDesc& desc)
+    D3D12ProgrammablePipeline::D3D12ProgrammablePipeline(ID3D12Device& device, const GraphicsPipelineDesc& desc,
+        D3D12PipelineLibrary* library)
         : m_Device(&device), m_Name(desc.m_DebugName), m_ColorFormat(ToDxgiFormat(desc.m_ColorFormat)),
           m_DepthFormat(ToDxgiFormat(desc.m_DepthFormat)), m_bCompute(false)
     {
@@ -213,7 +215,7 @@ namespace Ant::D3D12
         native.RTVFormats[0] = m_ColorFormat;
         native.DSVFormat = m_DepthFormat;
         native.SampleDesc.Count = 1;
-        CheckProgram(device, CreateGraphicsPipelineTimed(device, native, m_Pipeline, m_Name), m_Name);
+        CheckProgram(device, CreateGraphicsPipelineTimed(device, native, m_Pipeline, m_Name, {.m_Library=library}), m_Name);
         SetD3D12DebugName(*m_Pipeline.Get(), m_Name);
         CreateDrawSignatures();
     }
@@ -245,6 +247,7 @@ namespace Ant::D3D12
         ThrowIfFailed(result, "Serialize programmable root signature");
         ThrowIfFailed(m_Device->CreateRootSignature(0, bytes->GetBufferPointer(), bytes->GetBufferSize(), IID_PPV_ARGS(&m_Root)),
             "Create programmable root signature");
+        IdentifyPipelineRoot(*m_Root.Get(), *bytes.Get());
     }
 
     void D3D12ProgrammablePipeline::CreateDrawSignatures()

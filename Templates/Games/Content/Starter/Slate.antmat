@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Slate"
+BaseColor = Color(0.062, 0.1, 0.17, 1)
+Metallic = 0.22
+Roughness = 0.6

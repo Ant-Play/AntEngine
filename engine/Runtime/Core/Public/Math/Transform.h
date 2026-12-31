@@ -137,7 +137,53 @@ namespace Ant::Math
                 return m_MatrixOverride;
             }
 
-            return TMatrix4x4<T>::Scale(m_Scale) * RotationMatrix(m_Rotation) * TMatrix4x4<T>::Translation(m_Position);
+            // Row vectors, S * R * T. Scale the three rows of R directly.
+            // The fourth row holds the translation, even with a collapsed axis.
+            auto basis = RotationMatrix(m_Rotation);
+            if (m_Position.ContainsNaN() || m_Scale.ContainsNaN())
+            {
+                // Preserve the diagnostic behaviour for non-finite authored values.
+                return TMatrix4x4<T>::Scale(m_Scale) * basis * TMatrix4x4<T>::Translation(m_Position);
+            }
+            // Adding zero folds signed zero as in the original dense matrix product.
+            for (int column = 0; column < 3; ++column)
+            {
+                basis.Set(0, column, basis.At(0, column) * m_Scale.X() + T{});
+                basis.Set(1, column, basis.At(1, column) * m_Scale.Y() + T{});
+                basis.Set(2, column, basis.At(2, column) * m_Scale.Z() + T{});
+            }
+            basis.Set(3, 0, m_Position.X() + T{});
+            basis.Set(3, 1, m_Position.Y() + T{});
+            basis.Set(3, 2, m_Position.Z() + T{});
+            return basis;
+        }
+
+        // Reflected property equality is exact matrix equality, including cached
+        // affine matrices with shear. A different translation disproves equality
+        // without normalizing two quaternions on every gizmo sample.
+        [[nodiscard]] bool HasSameMatrix(const TTransform& other) const noexcept
+        {
+            if (m_Position.X() != other.m_Position.X() || m_Position.Y() != other.m_Position.Y() ||
+                m_Position.Z() != other.m_Position.Z())
+            {
+                return false;
+            }
+            // The common check is a copied authored transform against its
+            // live component. Equal, valid TRS inputs imply equal row products.
+            // Keep matrix equality for shear, sign-equivalent rotations,
+            // collapsed axes, and all non-finite inputs.
+            if (!m_bHasMatrixOverride && !other.m_bHasMatrixOverride &&
+                m_Scale.X() == other.m_Scale.X() && m_Scale.Y() == other.m_Scale.Y() &&
+                m_Scale.Z() == other.m_Scale.Z() && m_Rotation.X() == other.m_Rotation.X() &&
+                m_Rotation.Y() == other.m_Rotation.Y() && m_Rotation.Z() == other.m_Rotation.Z() &&
+                m_Rotation.W() == other.m_Rotation.W() && IsValid())
+                return true;
+            const auto a = ToMatrix();
+            const auto b = other.ToMatrix();
+            for (int i = 0; i < 4; ++i)
+                for (int j = 0; j < 4; ++j)
+                    if (a.At(i, j) != b.At(i, j)) return false;
+            return true;
         }
 
         TMatrix4x4<T> ToMatrixWithScale() const noexcept

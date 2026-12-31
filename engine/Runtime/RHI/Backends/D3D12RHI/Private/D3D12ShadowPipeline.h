@@ -1,6 +1,7 @@
 #pragma once
 
 #include "D3D12Helpers.h"
+#include "D3D12DrawBindings.h"
 #include "RHIFrame.h"
 
 namespace Ant::D3D12
@@ -32,7 +33,7 @@ namespace Ant::D3D12
             const D3D12Buffer& indices,
             D3D12_GPU_DESCRIPTOR_HANDLE alphaTexture, D3D12_GPU_DESCRIPTOR_HANDLE alphaSampler,
             ID3D12CommandSignature* signature, ID3D12Resource* arguments,
-            std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const;
+            std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline, D3D12DrawBindings& bindings) const;
 
     private:
         ComPtr<ID3D12RootSignature> m_RootSignature;

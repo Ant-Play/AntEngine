@@ -32,6 +32,11 @@ namespace Ant::Editor
                     call(property);
         }
 
+        bool Unbound(std::string_view path) noexcept
+        {
+            return path.empty() || path == "None";
+        }
+
         const Ant::Asset::AssetData* ResolveAsset(const Ant::Asset::AssetRegistry& registry,
                                                   std::string_view text)
         {
@@ -55,7 +60,7 @@ namespace Ant::Editor
             bool valid = true;
             ForEachProperty(actor, [&](const auto& property) {
                 if (property.m_DeclaredType != PropertyValueType::AssetReference ||
-                    property.m_Value.AsAssetReference().m_Path.empty())
+                    Unbound(property.m_Value.AsAssetReference().m_Path))
                     return;
                 if (const auto* asset =
                         ResolveAsset(registry, property.m_Value.AsAssetReference().m_Path))
@@ -75,7 +80,7 @@ namespace Ant::Editor
                 std::ranges::find(part.m_Properties, name, &ScenePropertyRecord::m_Name);
             if (field == part.m_Properties.end() ||
                 field->m_DeclaredType != PropertyValueType::AssetReference ||
-                field->m_Value.AsAssetReference().m_Path.empty())
+                Unbound(field->m_Value.AsAssetReference().m_Path))
                 return {};
             const auto* asset = ResolveAsset(registry, field->m_Value.AsAssetReference().m_Path);
             if (!asset)
@@ -105,6 +110,7 @@ namespace Ant::Editor
             target.m_ComponentOrder = source.m_ComponentOrder;
             target.m_PrefabInstances = source.m_PrefabInstances;
             target.m_LegacyGameplayBindingDigest = source.m_LegacyGameplayBindingDigest;
+            target.m_EditorFolders = source.m_EditorFolders;
             target.m_Actors.reserve(source.m_Actors.size() + 1);
             for (const auto& actor : source.m_Actors)
             {
@@ -115,6 +121,7 @@ namespace Ant::Editor
                                      actor.m_RootComponentId,
                                      {},
                                      {}};
+                row.m_EditorFolder = actor.m_EditorFolder;
                 row.m_Components.reserve(actor.m_Components.size());
                 for (const auto& part : actor.m_Components)
                     row.m_Components.push_back({part.m_Id,
@@ -146,7 +153,7 @@ namespace Ant::Editor
             };
             actor.m_Source = {};
             auto bytes =
-                actor.m_Label.capacity() + actor.m_TypeName.capacity() + rows(actor.m_Properties) +
+                actor.m_Label.capacity() + actor.m_TypeName.capacity() + actor.m_EditorFolder.capacity() + rows(actor.m_Properties) +
                 actor.m_Components.capacity() * sizeof(SceneComponentRecord) +
                 instance.m_Asset.ToSerializedString().size() +
                 instance.m_Mapping.size() * (sizeof(SceneObjectId) * 2 + 4 * sizeof(void*)) +
@@ -205,6 +212,8 @@ namespace Ant::Editor
         DocumentIndex index;
         const auto& doc = *Snapshot();
         index.m_Actors.reserve(doc.m_Actors.size());
+        index.m_RootRows.reserve(doc.m_Actors.size());
+        index.m_PrefabRows.resize(doc.m_Actors.size(),doc.m_PrefabInstances.size());
         index.m_Components.reserve(doc.m_ComponentOrder.size());
         index.m_ComponentRows.reserve(doc.m_ComponentOrder.size());
         index.m_Instances.reserve(doc.m_PrefabInstances.size());
@@ -214,14 +223,19 @@ namespace Ant::Editor
         {
             const auto& actor = doc.m_Actors[i];
             index.m_Actors.emplace(actor.m_Id, i);
+            auto root=actor.m_Components.size();
             for (std::size_t j = 0; j < actor.m_Components.size(); ++j)
-                index.m_ComponentRows.emplace(actor.m_Components[j].m_Id, std::pair{i, j});
+            {
+                index.m_ComponentRows.emplace(actor.m_Components[j].m_Id, std::pair{i,j});
+                if(actor.m_Components[j].m_Id==actor.m_RootComponentId) root=j;
+            }
+            index.m_RootRows.push_back(root);
             index.m_HasObjectReferences |= AnyProperty(actor, [](const auto& property) {
                 return property.m_DeclaredType == PropertyValueType::SceneObjectReference;
             });
             ForEachProperty(actor, [&](const auto& property) {
                 if (property.m_DeclaredType != PropertyValueType::AssetReference ||
-                    property.m_Value.AsAssetReference().m_Path.empty())
+                    Unbound(property.m_Value.AsAssetReference().m_Path))
                     return;
                 const std::string_view path = property.m_Value.AsAssetReference().m_Path;
                 const auto [it, inserted] = resolvedAssets.try_emplace(path, nullptr);
@@ -237,6 +251,8 @@ namespace Ant::Editor
         {
             const auto& instance = doc.m_PrefabInstances[i];
             index.m_Instances.emplace(instance.m_Actor, i);
+            if(const auto row=index.m_Actors.find(instance.m_Actor);row!=index.m_Actors.end())
+                index.m_PrefabRows[row->second]=i;
             ++index.m_AssetUses[instance.m_Asset.GetId()];
         }
         m_Index.emplace(std::move(index));
@@ -341,6 +357,279 @@ namespace Ant::Editor
         return Ant::Status::Success();
     }
 
+    Ant::Status EditorSceneDocument::Impl::StageActors(Ant::Scene::WorldMutationBatch& batch,
+        std::span<const SceneActorRecord> rows, std::size_t actorIndex,
+        std::span<const std::pair<std::size_t, Id>> order) const
+    {
+        // The global component sequence may interleave actors. A component's
+        // insertion position in its owner includes only already staged siblings.
+        struct Part {std::size_t actor, slot;};
+        std::unordered_map<Id, Part> parts;
+        parts.reserve(order.size());
+        std::vector<std::vector<bool>> seen;
+        seen.reserve(rows.size());
+        for (std::size_t i=0;i<rows.size();++i)
+        {
+            const auto& row=rows[i];
+            auto added=batch.StageCreate(WorldMutationActorCreate{row.m_TypeName,row.m_Label,
+                WorldMutationIdClaim::FreshExplicit(row.m_Id),actorIndex+i});
+            if(!added) return MutationError("stage actor creation",added.GetError());
+            seen.emplace_back(row.m_Components.size());
+            for(std::size_t j=0;j<row.m_Components.size();++j)
+                if(!parts.emplace(row.m_Components[j].m_Id,Part{i,j}).second)
+                    return Ant::Status::Failure("duplicate component in actor transaction");
+        }
+        if(parts.size()!=order.size()) return Ant::Status::Failure("incomplete component order");
+        for(const auto& [globalIndex,id]:order)
+        {
+            const auto found=parts.find(id);
+            if(found==parts.end()) return Ant::Status::Failure("missing component in actor transaction");
+            const auto [owner,slot]=found->second;
+            if(seen[owner][slot]) return Ant::Status::Failure("duplicate component in actor order");
+            const auto& row=rows[owner];
+            const auto& part=row.m_Components[slot];
+            const auto first=seen[owner].begin();
+            const auto ownerIndex=static_cast<std::size_t>(std::count(first,first+slot,true));
+            const auto component=batch.StageCreate(WorldMutationComponentCreate{
+                row.m_Id,part.m_TypeName,WorldMutationIdClaim::FreshExplicit(id),ownerIndex,globalIndex});
+            if(!component) return MutationError("stage component creation",component.GetError());
+            seen[owner][slot]=true;
+        }
+        for(const auto& row:rows)
+        {
+            if (row.m_RootComponentId.IsValid())
+            {
+                const auto root = batch.SetRoot(row.m_Id, row.m_RootComponentId);
+                if (!root)
+                    return MutationError("stage actor root", root.GetError());
+            }
+            std::vector<const SceneComponentRecord*> links;
+            for (const auto& component : row.m_Components)
+                if (component.m_ParentId.IsValid())
+                    links.push_back(&component);
+            std::ranges::sort(links, {}, [](const auto* row) { return row->m_SiblingOrder; });
+            for (const auto* link : links)
+            {
+                const auto attached = batch.Reparent(
+                    {link->m_Id, link->m_ParentId, static_cast<std::size_t>(link->m_SiblingOrder)});
+                if (!attached)
+                    return MutationError("stage component attachment", attached.GetError());
+            }
+            const auto write = [&](Id id, const std::string& type, const auto& properties) {
+                for (const auto& field : properties)
+                {
+                    const auto& types = *Services().m_TypeRegistry;
+                    const auto* declaring = types.FindType(type);
+                    while (declaring && !declaring->FindProperty(field.m_Name))
+                        declaring = declaring->GetBaseType()
+                                        ? types.FindType(*declaring->GetBaseType())
+                                        : nullptr;
+                    const auto key = declaring ? types.ResolveFrozenPropertyIdentity(
+                                                     declaring->GetName(), field.m_Name)
+                                               : std::nullopt;
+                    if (!key)
+                        return Ant::Status::Failure("could not resolve authored property " +
+                                                    field.m_Name);
+                    // The scene format uses an empty path for an unset slot. Reflection reads
+                    // it back through AssetReference::ToSerializedString as "None". Stage
+                    // that exact spelling so the transaction still checks the round trip.
+                    const bool emptyReference=field.m_DeclaredType==PropertyValueType::AssetReference &&
+                        field.m_Value.AsAssetReference().m_Path.empty();
+                    const auto staged = batch.StageAuthoredProperty({id, *key, emptyReference ?
+                        Ant::Reflection::PropertyValue::FromAssetReference(Ant::Asset::AssetReference{}.ToSerializedString())
+                        : field.m_Value});
+                    if (!staged)
+                        return MutationError(field.m_Name, staged.GetError());
+                }
+                return Ant::Status::Success();
+            };
+            auto staged = write(row.m_Id, row.m_TypeName, row.m_Properties);
+            if (!staged)
+                return staged;
+            for (const auto& part : row.m_Components)
+            {
+                staged = write(part.m_Id, part.m_TypeName, part.m_Properties);
+                if (!staged)
+                    return staged;
+                const auto* component = batch.ResolveComponent(part.m_Id);
+                if (const auto* heightfield = dynamic_cast<const HeightfieldColliderComponent*>(component))
+                {
+                    const auto handle = FindBinding(m_Context.GetAssetRegistry(), m_Ledger.GetDependencies(),
+                        part, "Heightfield");
+                    if (heightfield->GetHeightfieldReference().IsValid() &&
+                        !m_Context.GetAssetManager().ResolveHeightfield(handle))
+                        return Ant::Status::Failure("prefab heightfield is missing from the active asset ledger");
+                    const auto bound = batch.BindProvisionalHeightfieldAsset(part.m_Id, handle);
+                    if (!bound)
+                        return MutationError("bind prefab heightfield dependency", bound.GetError());
+                }
+                if (dynamic_cast<const StaticMeshComponent*>(component))
+                {
+                    const auto& registry = m_Context.GetAssetRegistry();
+                    const auto dependencies = m_Ledger.GetDependencies();
+                    const auto mesh = FindBinding(registry, dependencies, part, "StaticMesh");
+                    const auto material = FindBinding(registry, dependencies, part, "Material");
+                    const auto missingBinding = [&](std::string_view name,
+                                                    Ant::Asset::AssetHandle handle) {
+                        const auto field = std::ranges::find(part.m_Properties, name,
+                                                             &ScenePropertyRecord::m_Name);
+                        return field != part.m_Properties.end() &&
+                               field->m_DeclaredType == PropertyValueType::AssetReference &&
+                               !Unbound(field->m_Value.AsAssetReference().m_Path) &&
+                               !m_Context.GetAssetManager().IsLoaded(handle);
+                    };
+                    if (missingBinding("StaticMesh", mesh) || missingBinding("Material", material))
+                        return Ant::Status::Failure(
+                            "prefab mesh or material is missing from the active asset ledger");
+                    const auto bound = batch.BindProvisionalMeshAssets(part.m_Id, mesh, material);
+                    if (!bound)
+                        return MutationError("bind prefab render dependencies", bound.GetError());
+                }
+            }
+        }
+        return Ant::Status::Success();
+    }
+
+    std::optional<Ant::Status> EditorSceneDocument::Impl::TryAppend(
+        const Document& next, Id primary, const std::vector<Id>* selected, std::string_view label)
+    {
+        const auto& prior=*Snapshot();
+        if (m_Group || next.m_Actors.size()<=prior.m_Actors.size() ||
+            next.m_ComponentOrder.size()<prior.m_ComponentOrder.size() ||
+            next.m_EditorFolders!=prior.m_EditorFolders || !next.m_PrefabInstances.empty() ||
+            !prior.m_PrefabInstances.empty() || next.m_SceneId!=prior.m_SceneId)
+            return std::nullopt;
+        // Only the append-only commands enter here. The complete candidate has
+        // already passed schema, ownership, collider and reference validation.
+        // New dependencies, templates or reference fixups use full publication.
+        RebuildIndex();
+        if(m_Index->m_HasObjectReferences) return std::nullopt;
+        const auto dependencies=m_Ledger.GetDependencies();
+        const auto& registry=m_Context.GetAssetRegistry();
+        const auto requiresPublication=[&](const ScenePropertyRecord& field){
+            if(field.m_DeclaredType==PropertyValueType::SceneObjectReference) return true;
+            if(field.m_DeclaredType!=PropertyValueType::AssetReference) return false;
+            const auto& path=field.m_Value.AsAssetReference().m_Path;
+            if(Unbound(path)) return false;
+            const auto* asset=ResolveAsset(registry,path);
+            return !asset || !m_Index->m_AssetUses.contains(asset->m_Id) ||
+                std::ranges::none_of(dependencies,[&](const auto& dep){
+                    return dep.m_Reference.GetId()==asset->m_Id && m_Context.GetAssetManager().IsLoaded(dep.m_Handle);
+                });
+        };
+        // Some managed and custom fields require a full reflected publication.
+        // Choose the path before staging anything. Validation failures on the
+        // incremental path are never retried against the live world.
+        const auto& types=*Services().m_TypeRegistry;
+        const auto stageable=[&](const auto& item) {
+            using namespace Ant::Reflection;
+            const auto* type=types.FindType(item.m_TypeName);
+            return type && std::ranges::all_of(item.m_Properties,[&](const auto& field) {
+                const auto* property=type->FindPropertyRecursive(types,field.m_Name);
+                return property && property->HasPreparedStagedWrite() && property->HasGetter() &&
+                    property->HasSetter() && !property->HasFlag(PropertyFlags::ReadOnly) &&
+                    (property->HasFlag(PropertyFlags::Serializable) ||
+                     property->GetTransactionPolicy()==PropertyTransactionPolicy::AutomaticValue);
+            });
+        };
+        const auto rows=std::span(next.m_Actors).subspan(prior.m_Actors.size());
+        for(const auto& row:rows)
+            if(AnyProperty(row,requiresPublication) || !stageable(row) ||
+               !std::ranges::all_of(row.m_Components,stageable)) return std::nullopt;
+        auto change=Ant::MakeUnique<Change>();
+        change->m_Description=label.empty()?"Add actor":std::string(label);
+        change->m_SelectionBefore=Selection();
+        change->m_SelectionAfter=primary;
+        change->m_AdditionalBefore=AdditionalSelection();
+        if(selected && !selected->empty())
+            change->m_AdditionalAfter.assign(selected->begin(),selected->end()-1);
+        change->m_Append=Ant::MakeUnique<AppendPatch>();
+        auto& patch=*change->m_Append;
+        patch.m_ActorIndex=prior.m_Actors.size();
+        patch.m_ComponentIndex=prior.m_ComponentOrder.size();
+        patch.m_Actors.assign(rows.begin(),rows.end());
+        patch.m_Components.reserve(next.m_ComponentOrder.size()-patch.m_ComponentIndex);
+        for(auto i=patch.m_ComponentIndex;i<next.m_ComponentOrder.size();++i)
+            patch.m_Components.emplace_back(i,next.m_ComponentOrder[i]);
+        patch.m_Bytes=sizeof(AppendPatch)+patch.m_Actors.capacity()*sizeof(SceneActorRecord)+
+            patch.m_Components.capacity()*sizeof(std::pair<std::size_t,Id>);
+        for(auto& row:patch.m_Actors) patch.m_Bytes+=StripSourcesAndCount(row,{});
+        if(change->Cost()>MaxHistoryBytes) return std::nullopt;
+        if(auto applied=ApplyAppend(*change,true);!applied) return applied;
+        AppendHistory(std::move(change));
+        return Ant::Status::Success();
+    }
+
+    Ant::Status EditorSceneDocument::Impl::ApplyAppend(const Change& change, bool insert)
+    {
+        const auto& patch=*change.m_Append;
+        auto& doc=WorkingDocument();
+        auto& world=m_Context.GetWorld();
+        const auto& additional=insert?change.m_AdditionalAfter:change.m_AdditionalBefore;
+        std::vector<Ant::Scene::ActorHandle> handles;
+        handles.reserve(additional.size());
+        if(doc.m_Actors.size()!=patch.m_ActorIndex+(insert?0:patch.m_Actors.size()) ||
+           doc.m_ComponentOrder.size()!=patch.m_ComponentIndex+(insert?0:patch.m_Components.size()))
+            return Ant::Status::Failure("scene order diverged from the recorded append");
+        std::vector<SceneActorRecord> records;
+        if(insert)
+        {
+            // Finish every allocation before publication. The document switches
+            // to the validated rows only after World accepts the entire batch.
+            records=patch.m_Actors;
+            doc.m_Actors.reserve(doc.m_Actors.size()+records.size());
+            doc.m_ComponentOrder.reserve(doc.m_ComponentOrder.size()+patch.m_Components.size());
+        }
+        else
+        {
+            for(std::size_t i=0;i<patch.m_Actors.size();++i)
+                if(doc.m_Actors[patch.m_ActorIndex+i].m_Id!=patch.m_Actors[i].m_Id)
+                    return Ant::Status::Failure("actor diverged from the recorded append");
+            for(const auto& [pos,id]:patch.m_Components)
+                if(doc.m_ComponentOrder[pos]!=id)
+                    return Ant::Status::Failure("component diverged from the recorded append");
+        }
+        EditTimer timer(m_Timing.m_WorldPublicationMs);
+        auto opened=world.BeginMutationBatch();
+        if(!opened) return MutationError("begin actor append",opened.GetError());
+        auto& batch=opened.GetValue();
+        if(insert)
+        {
+            if(auto added=StageActors(batch,records,patch.m_ActorIndex,patch.m_Components);!added)
+                return added;
+        }
+        else
+        {
+            for(auto it=patch.m_Actors.rbegin();it!=patch.m_Actors.rend();++it)
+            {
+                auto removed=batch.StageDelete(it->m_Id);
+                if(!removed) return MutationError("stage actor removal",removed.GetError());
+            }
+        }
+        auto prepared=std::move(batch).PrepareCommit();
+        if(!prepared) return MutationError("prepare actor append",prepared.GetError());
+        const auto committed=world.CommitPreparedMutation(std::move(prepared.GetValue()));
+        if(!committed.m_bPublished)
+            return Ant::Status::Failure("could not publish the actor group");
+        if(insert)
+        {
+            for(auto& actor:records) doc.m_Actors.push_back(std::move(actor));
+            for(const auto& part:patch.m_Components) doc.m_ComponentOrder.push_back(part.second);
+        }
+        else
+        {
+            doc.m_Actors.resize(patch.m_ActorIndex);
+            doc.m_ComponentOrder.resize(patch.m_ComponentIndex);
+        }
+        m_Index.reset();
+        ResetCleanFields();
+        m_ImageInvalid=true;
+        m_WorldRevision=committed.m_ResultMutationRevision;
+        m_Timing.m_AffectedObjects=patch.m_Actors.size()+patch.m_Components.size();
+        RestoreSelection(insert?change.m_SelectionAfter:change.m_SelectionBefore,additional,std::move(handles));
+        return Ant::Status::Success();
+    }
+
     Ant::Status EditorSceneDocument::Impl::ApplyActorPatch(const ActorPatch& patch, bool insert)
     {
         m_Timing.m_AffectedObjects = 1 + patch.m_Components.size();
@@ -399,113 +688,8 @@ namespace Ant::Editor
         }
         else
         {
-            // Stage creation in final global order, then establish authored ownership,
-            // root, sibling order and properties using the reflected preflight API.
-            const auto& row = *actor;
-            const auto added = batch.StageCreate(WorldMutationActorCreate{
-                row.m_TypeName, row.m_Label, WorldMutationIdClaim::FreshExplicit(row.m_Id),
-                patch.m_ActorIndex});
-            if (!added)
-                return MutationError("stage actor creation", added.GetError());
-            std::vector<bool> seen(row.m_Components.size());
-            for (const auto& [globalIndex, id] : patch.m_Components)
-            {
-                const auto part =
-                    std::ranges::find(row.m_Components, id, &SceneComponentRecord::m_Id);
-                if (part == row.m_Components.end())
-                    return Ant::Status::Failure("actor transaction is missing a component record");
-                const auto index = static_cast<std::size_t>(part - row.m_Components.begin());
-                const auto ownerIndex =
-                    static_cast<std::size_t>(std::count(seen.begin(), seen.begin() + index, true));
-                const auto component = batch.StageCreate(WorldMutationComponentCreate{
-                    row.m_Id, part->m_TypeName, WorldMutationIdClaim::FreshExplicit(id), ownerIndex,
-                    globalIndex});
-                if (!component)
-                    return MutationError("stage component creation", component.GetError());
-                seen[index] = true;
-            }
-            if (row.m_RootComponentId.IsValid())
-            {
-                const auto root = batch.SetRoot(row.m_Id, row.m_RootComponentId);
-                if (!root)
-                    return MutationError("stage actor root", root.GetError());
-            }
-            std::vector<const SceneComponentRecord*> links;
-            for (const auto& component : row.m_Components)
-                if (component.m_ParentId.IsValid())
-                    links.push_back(&component);
-            std::ranges::sort(links, {}, [](const auto* row) { return row->m_SiblingOrder; });
-            for (const auto* link : links)
-            {
-                const auto attached = batch.Reparent(
-                    {link->m_Id, link->m_ParentId, static_cast<std::size_t>(link->m_SiblingOrder)});
-                if (!attached)
-                    return MutationError("stage component attachment", attached.GetError());
-            }
-            const auto write = [&](Id id, const std::string& type, const auto& properties) {
-                for (const auto& field : properties)
-                {
-                    const auto& types = *Services().m_TypeRegistry;
-                    const auto* declaring = types.FindType(type);
-                    while (declaring && !declaring->FindProperty(field.m_Name))
-                        declaring = declaring->GetBaseType()
-                                        ? types.FindType(*declaring->GetBaseType())
-                                        : nullptr;
-                    const auto key = declaring ? types.ResolveFrozenPropertyIdentity(
-                                                     declaring->GetName(), field.m_Name)
-                                               : std::nullopt;
-                    if (!key)
-                        return Ant::Status::Failure("could not resolve authored property " +
-                                                    field.m_Name);
-                    const auto staged = batch.StageAuthoredProperty({id, *key, field.m_Value});
-                    if (!staged)
-                        return MutationError(field.m_Name, staged.GetError());
-                }
-                return Ant::Status::Success();
-            };
-            auto staged = write(row.m_Id, row.m_TypeName, row.m_Properties);
-            if (!staged)
-                return staged;
-            for (const auto& part : row.m_Components)
-            {
-                staged = write(part.m_Id, part.m_TypeName, part.m_Properties);
-                if (!staged)
-                    return staged;
-                const auto* component = batch.ResolveComponent(part.m_Id);
-                if (const auto* heightfield = dynamic_cast<const HeightfieldColliderComponent*>(component))
-                {
-                    const auto handle = FindBinding(m_Context.GetAssetRegistry(), m_Ledger.GetDependencies(),
-                        part, "Heightfield");
-                    if (heightfield->GetHeightfieldReference().IsValid() &&
-                        !m_Context.GetAssetManager().ResolveHeightfield(handle))
-                        return Ant::Status::Failure("prefab heightfield is missing from the active asset ledger");
-                    const auto bound = batch.BindProvisionalHeightfieldAsset(part.m_Id, handle);
-                    if (!bound)
-                        return MutationError("bind prefab heightfield dependency", bound.GetError());
-                }
-                if (dynamic_cast<const StaticMeshComponent*>(component))
-                {
-                    const auto& registry = m_Context.GetAssetRegistry();
-                    const auto dependencies = m_Ledger.GetDependencies();
-                    const auto mesh = FindBinding(registry, dependencies, part, "StaticMesh");
-                    const auto material = FindBinding(registry, dependencies, part, "Material");
-                    const auto missingBinding = [&](std::string_view name,
-                                                    Ant::Asset::AssetHandle handle) {
-                        const auto field = std::ranges::find(part.m_Properties, name,
-                                                             &ScenePropertyRecord::m_Name);
-                        return field != part.m_Properties.end() &&
-                               field->m_DeclaredType == PropertyValueType::AssetReference &&
-                               !field->m_Value.AsAssetReference().m_Path.empty() &&
-                               !m_Context.GetAssetManager().IsLoaded(handle);
-                    };
-                    if (missingBinding("StaticMesh", mesh) || missingBinding("Material", material))
-                        return Ant::Status::Failure(
-                            "prefab mesh or material is missing from the active asset ledger");
-                    const auto bound = batch.BindProvisionalMeshAssets(part.m_Id, mesh, material);
-                    if (!bound)
-                        return MutationError("bind prefab render dependencies", bound.GetError());
-                }
-            }
+            auto staged=StageActors(batch,std::span(&*actor,1),patch.m_ActorIndex,patch.m_Components);
+            if(!staged) return staged;
         }
         auto prepared = std::move(batch).PrepareCommit();
         if (!prepared)
@@ -545,9 +729,7 @@ namespace Ant::Editor
                 doc.m_ComponentOrder.erase(doc.m_ComponentOrder.begin() + component->first);
         }
         m_Index.reset();
-        m_CleanTransforms.clear();
-        m_CleanManagedScalars.clear();
-        m_TracksCleanProperties = false;
+        ResetCleanFields();
         m_ImageInvalid = true;
         m_WorldRevision = committed.m_ResultMutationRevision;
         return Ant::Status::Success();

@@ -1,4 +1,5 @@
 #include "D3D12Helpers.h"
+#include "D3D12PipelineLibrary.h"
 #include "Logging/Log.h"
 
 #include <Windows.h>
@@ -34,14 +35,20 @@ namespace Ant::D3D12
     HRESULT CreateGraphicsPipelineTimed(ID3D12Device& device, const D3D12_GRAPHICS_PIPELINE_STATE_DESC& desc,
         ComPtr<ID3D12PipelineState>& pipeline, std::string_view name, D3D12PipelineCreationContext context)
     {
-        return TracePipelineCreate([&] { return device.CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline)); },
+        return TracePipelineCreate([&] {
+            return context.m_Library ? context.m_Library->Graphics(device, desc, pipeline) :
+                device.CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline));
+        },
             "graphics", name, context);
     }
 
     HRESULT CreateComputePipelineTimed(ID3D12Device& device, const D3D12_COMPUTE_PIPELINE_STATE_DESC& desc,
         ComPtr<ID3D12PipelineState>& pipeline, std::string_view name, D3D12PipelineCreationContext context)
     {
-        return TracePipelineCreate([&] { return device.CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline)); },
+        return TracePipelineCreate([&] {
+            return context.m_Library ? context.m_Library->Compute(device, desc, pipeline) :
+                device.CreateComputePipelineState(&desc, IID_PPV_ARGS(&pipeline));
+        },
             "compute", name, context);
     }
 

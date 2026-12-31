@@ -6,6 +6,7 @@
 #include "SceneComponent.h"
 #include "SceneReflection.h"
 
+#include <algorithm>
 #include <atomic>
 #include <limits>
 #include <stdexcept>
@@ -877,24 +878,76 @@ namespace Ant::Scene
         if (!CanRunPublicLifecycle() || m_MutationRevision != expectedRevision)
             return Ant::Status::Failure("the World changed or has another publication in progress");
 
+        // A gizmo drag, Undo and Redo normally visit the same ordered IDs. Keep
+        // only generational handles for the last large batch. A different World
+        // revision discards the shortcut. The component owner, ID and authored
+        // value are still checked before any writes, even when handles hit.
+        const bool keep = edits.size() >= 64 && edits.size() <= 65536;
+        const bool reuse = keep && m_TransformLookupRevision == expectedRevision &&
+            m_TransformLookup.size() == edits.size();
+        std::vector<TransformLookup> lookup;
+        // Preserve the last proven unique order when every generational
+        // handle still resolves. Rebuild the hints on the first miss only.
+        bool sameOrder = reuse;
+        if (keep && !reuse) lookup.reserve(edits.size());
         std::vector<SceneComponent*> targets;
         targets.reserve(edits.size());
-        std::unordered_map<const SceneComponent*, const Ant::Math::Transform*> proposed;
-        proposed.reserve(edits.size());
-        using Ant::Reflection::PropertyValue;
+        bool hierarchy = false;
         for (const auto& edit : edits)
         {
-            const auto found = m_SceneObjectRegistry.ResolveComponent(edit.m_Component);
-            const auto* component = found.IsResolved() ? TryGetSceneComponent(*found.m_Component) : nullptr;
+            const ActorComponent* resolved = nullptr;
+            if (reuse)
+            {
+                const auto& hint = m_TransformLookup[targets.size()];
+                if (hint.m_Id == edit.m_Component)
+                {
+                    const auto* owner = static_cast<const World&>(*this).ResolveActor(hint.m_Owner);
+                    if (owner)
+                    {
+                        const auto* candidate = owner->ResolveComponent(hint.m_Part);
+                        if (candidate && candidate->GetOwner() == owner &&
+                            candidate->GetSceneObjectId() == edit.m_Component)
+                            resolved = candidate;
+                    }
+                }
+            }
+            if (!resolved)
+            {
+                if (sameOrder)
+                {
+                    sameOrder = false;
+                    lookup.reserve(edits.size());
+                    lookup.insert(lookup.end(), m_TransformLookup.begin(), m_TransformLookup.begin()+targets.size());
+                }
+                const auto found = m_SceneObjectRegistry.ResolveComponent(edit.m_Component);
+                if (found.IsResolved()) resolved = found.m_Component;
+            }
+            const auto* component = resolved ? TryGetSceneComponent(*resolved) : nullptr;
             if (!component || !component->CanMutateAuthoredProperty() ||
-                !PropertyValue::FromTransform(component->GetRelativeTransform()).IsSemanticallyEqual(
-                    PropertyValue::FromTransform(edit.m_Expected)))
+                !component->GetRelativeTransform().HasSameMatrix(edit.m_Expected))
                 return Ant::Status::Failure("the live transform diverged from the document");
             if (!edit.m_Value.IsValid() || edit.m_Value.ToMatrix().ContainsNaN())
                 return Ant::Status::Failure("relative transform must have a finite matrix and normalized rotation");
-            if (!proposed.emplace(component, &edit.m_Value).second)
-                return Ant::Status::Failure("each transform must address a distinct component");
+            if (keep && !sameOrder)
+                lookup.push_back({edit.m_Component, component->GetOwner()->GetHandle(), component->GetHandle()});
+            if (!hierarchy)
+                hierarchy = component->GetAttachChildCount() != 0 || dynamic_cast<const BoxColliderComponent*>(component);
             targets.push_back(const_cast<SceneComponent*>(component));
+        }
+        std::unordered_map<const SceneComponent*, const Ant::Math::Transform*> proposed;
+        if (hierarchy)
+        {
+            proposed.reserve(edits.size());
+            for (std::size_t i=0; i<targets.size(); ++i)
+                if (!proposed.emplace(targets[i], &edits[i].m_Value).second)
+                    return Ant::Status::Failure("each transform must address a distinct component");
+        }
+        else if (!sameOrder && targets.size() > 1)
+        {
+            auto distinct = targets;
+            std::ranges::sort(distinct, std::less<SceneComponent*>{});
+            if (std::adjacent_find(distinct.begin(), distinct.end()) != distinct.end())
+                return Ant::Status::Failure("each transform must address a distinct component");
         }
 
         struct TransformNode
@@ -905,6 +958,7 @@ namespace Ant::Scene
         std::vector<TransformNode> pending;
         for (const auto* target : targets)
         {
+            if (!hierarchy) break;
             if (target->GetAttachChildCount() == 0 && !dynamic_cast<const BoxColliderComponent*>(target))
                 continue;
             // Visit each affected subtree once. An edited ancestor supplies the final
@@ -943,6 +997,8 @@ namespace Ant::Scene
         // All target resolution and validation must succeed before the first write.
         for (std::size_t i = 0; i < edits.size(); ++i)
             targets[i]->PublishRelativeTransform(edits[i].m_Value);
+        if (!sameOrder) m_TransformLookup.swap(lookup);
+        m_TransformLookupRevision = m_MutationRevision;
         return Ant::Status::Success();
     }
 

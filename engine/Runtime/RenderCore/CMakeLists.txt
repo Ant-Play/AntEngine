@@ -8,6 +8,8 @@ add_library(AntRenderCore STATIC
   Public/PrimitiveUniformData.h
   Public/ProjectShaderPack.h
   Public/RenderCamera.h
+  Public/LevelSequence.h
+  Private/LevelSequence.cpp
   Public/RenderFrame.h
   Public/RenderGraph.h
   Public/RenderGraphBuilder.h

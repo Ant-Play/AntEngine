@@ -143,6 +143,9 @@ namespace
         std::optional<Ant::Render::ScreenAntialiasing> m_ScreenAntialiasing;
         Ant::Render::LightingDebugView m_View = Ant::Render::LightingDebugView::Lit;
         std::string m_Preset;
+        std::optional<Ant::Render::LevelSequence> m_Sequence;
+        std::optional<int> m_SequenceFrame;
+        bool m_bPlaySequence=false,m_bLoopSequence=false;
         std::filesystem::path m_RenderOverrides;
         std::filesystem::path m_DeviceSource;
         std::vector<DeviceSample> m_DeviceSamples;
@@ -192,6 +195,21 @@ namespace
             if (argument == "--validate-only")
             {
                 options.m_bValidateOnly = true;
+            }
+            else if(argument=="--play-sequence" || argument=="--loop-sequence")
+            {
+                if(options.m_bPlaySequence) throw std::runtime_error("choose a single playback mode");
+                options.m_bPlaySequence=true;
+                options.m_bLoopSequence=argument=="--loop-sequence";
+            }
+            else if(argument.starts_with("--sequence-frame="))
+            {
+                const auto field=argument.substr(key.size()+1);
+                int frame=0;
+                const auto read=std::from_chars(field.data(),field.data()+field.size(),frame);
+                if(read.ec!=std::errc{} || read.ptr!=field.data()+field.size() || frame<0)
+                    throw std::runtime_error("invalid sequence frame");
+                options.m_SequenceFrame=frame;
             }
             else if (argument == "--frame-report")
             {
@@ -447,6 +465,10 @@ namespace
         if (options.m_HudDpi && (!options.m_bRenderHidden || options.m_bValidateOnly ||
             options.m_RHI != RHIBackendType::D3D12))
             throw std::runtime_error("--ui-dpi requires a bounded hidden D3D12 run");
+        if((options.m_bPlaySequence || options.m_SequenceFrame) &&
+           (options.m_bValidateOnly || (options.m_SequenceFrame && options.m_bPlaySequence) ||
+            !options.m_RegionRouteSource.empty() || !options.m_WalkSource.empty()))
+            throw std::runtime_error("choose one sequence mode in a running scene without a route camera");
         if (options.m_bRenderHidden && options.m_Frames == 0)
             throw std::runtime_error("--render-hidden requires a finite frame count");
         if (!options.m_Resizes.empty() && (!options.m_bRenderHidden || options.m_RHI != RHIBackendType::D3D12 ||
@@ -918,6 +940,19 @@ namespace
             }
             m_LastPacing.reset();
             Ant::Render::RenderFrameResult frame;
+            if(m_Options.m_Sequence && m_Game.GetActiveScene()==m_Manifest.m_StartupScene)
+            {
+                const auto& clip=*m_Options.m_Sequence;
+                const double position=m_Options.m_SequenceFrame?double(*m_Options.m_SequenceFrame):
+                    clip.PlaybackFrame(m_SequenceSeconds,m_Options.m_bLoopSequence);
+                if(auto applied=m_Renderer.SetSequenceFrame(clip,position);!applied) return Remember(std::move(applied));
+                m_SequenceSeconds+=deltaSeconds;
+            }
+            else if(m_Options.m_Sequence)
+            {
+                m_SequenceSeconds=0;
+                m_Renderer.ClearSequenceFrame();
+            }
             m_EnvironmentTime += deltaSeconds;
             m_Renderer.SetWorldTimeSeconds(m_EnvironmentTime);
             status = Remember(m_Frames.Tick(m_Renderer, m_Trace || m_PresentTelemetry ? &frame : nullptr));
@@ -1277,6 +1312,7 @@ namespace
 #endif
         Ant::Render::FirstLightRenderer m_Renderer;
         double m_EnvironmentTime = 0;
+        double m_SequenceSeconds = 0;
         Ant::Render::RenderSmokeTracker m_Frames;
         std::string m_Error;
     };
@@ -1347,6 +1383,9 @@ namespace
             { "discardedEvents", Value::FromUInt64(gameplay.GetDiscardedEventCount()) },
             { "scene", Value::FromString(snapshot.m_Scene) },
             { "position", Value::FromArray({ Value::FromDouble(p.X()), Value::FromDouble(p.Y()), Value::FromDouble(p.Z()) }) },
+            { "cameraPosition", xyz(snapshot.m_CameraPosition) },
+            { "heading", Value::FromDouble(snapshot.m_Heading) },
+            { "grounded", Value::FromBool(snapshot.m_bGrounded) },
             { "yaw", Value::FromDouble(snapshot.m_Yaw) },
             { "pitch", Value::FromDouble(snapshot.m_Pitch) },
             { "volume", Value::FromDouble(gameplay.GetVolume()) },
@@ -1488,6 +1527,16 @@ namespace
         const auto executable = GetExecutablePath();
         const auto root = executable.parent_path();
         const auto manifest = ReadRuntimePackage(root);
+        if(options.m_SequenceFrame || options.m_bPlaySequence)
+        {
+            const auto id=manifest.m_StartupScene.m_Guid;
+            const auto entry=std::ranges::find(manifest.m_Files,Ant::Render::SequenceFile(id,true),&RuntimeFile::m_Path);
+            if(entry==manifest.m_Files.end() || entry->m_Version!=1)
+                throw std::runtime_error("No supported sequence for this startup level");
+            options.m_Sequence=Ant::Render::LevelSequence::Parse(ReadPackageFile(root,*entry),id);
+            if(options.m_SequenceFrame && *options.m_SequenceFrame>options.m_Sequence->m_LastFrame)
+                throw std::runtime_error("Requested frame exceeds the end of the sequence");
+        }
         if (!options.m_LogFile.empty())
             ANT_LOG(LogPlayer, Display, "Package executableSHA256={} startupScene={} resolution={}x{} backend={}",
                 manifest.m_Executable.m_Sha256, manifest.m_StartupScene.ToString(), options.m_Width, options.m_Height,

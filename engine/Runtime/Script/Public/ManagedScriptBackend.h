@@ -62,7 +62,8 @@ namespace Ant::Script
         HasView,
         QueueCheckpoint,
         SetLocalMeshRotation,
-        PrepareForMotion
+        PrepareForMotion,
+        ShowMessage
     };
 
     struct ManagedActorHandle final
@@ -79,7 +80,9 @@ namespace Ant::Script
         std::int32_t m_LookX = 0;
         std::int32_t m_LookY = 0;
         std::uint32_t m_Interact = 0;
-        std::uint32_t m_Reserved = 0;
+        // Formerly reserved. Keep the host ABI and the existing Interact word unchanged.
+        std::uint32_t m_MotionFlags = 0;
+        static constexpr std::uint32_t Jump = 1, Sprint = 2, Grounded = 4;
     };
 
     struct ManagedCall final
@@ -116,6 +119,8 @@ namespace Ant::Script
     {
         ManagedActivationDispatchTiming m_Create;
         ManagedActivationDispatchTiming m_BeginPlay;
+        double m_HostMilliseconds = 0;
+        double m_LoadModuleMilliseconds = 0;
     };
 
     // Captures Create and BeginPlay dispatch on this thread for a single publication.
@@ -130,6 +135,10 @@ namespace Ant::Script
       private:
         ManagedActivationTiming* m_Previous;
     };
+
+    // Initialize the installed CLR only. Does not bind or invoke any game assembly.
+    [[nodiscard]] bool TryPrepareManagedHost(const std::filesystem::path& runtimeConfig,
+                                             const std::filesystem::path& packageRoot) noexcept;
 
     class ManagedScriptModule final
     {

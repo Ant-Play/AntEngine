@@ -39,6 +39,10 @@ __pycache__/
 *.blend1
 **/Saved/DerivedData/
 **/Saved/PlaySessions/
+**/Saved/Editor/AntEditorTools.json
+**/Saved/Editor/Views/*.json
+**/Saved/Editor/ProjectCover.png
+**/Saved/Screenshots/Viewport-*.png
 
 # Logs
 *.log

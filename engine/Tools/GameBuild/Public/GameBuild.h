@@ -5,6 +5,7 @@
 #include <functional>
 #include <atomic>
 #include <map>
+#include <optional>
 
 namespace Ant::GameBuild
 {
@@ -21,7 +22,13 @@ namespace Ant::GameBuild
     class DerivedAssetCache final
     {
       public:
-        explicit DerivedAssetCache(std::filesystem::path directory);
+        enum class Identity { CookExecutable, EditorVirtualPreview };
+        explicit DerivedAssetCache(std::filesystem::path directory, Identity identity = Identity::CookExecutable);
+        // Speculative editor reads never create directories, acquire writer
+        // locks, repair a record, or invoke a builder on a cache miss.
+        [[nodiscard]] static std::optional<CookedAsset> TryReadVirtualPreview(
+            const std::filesystem::path& directory, const Ant::Asset::AssetData& asset,
+            std::string_view sourceHash, std::string_view metadataHash);
         [[nodiscard]] CookedAsset GetOrBuild(const Ant::Asset::AssetData& asset,
                                              std::string_view sourceHash,
                                              std::string_view metadataHash,
@@ -44,6 +51,7 @@ namespace Ant::GameBuild
       private:
         std::filesystem::path m_Directory;
         std::string m_ToolHash;
+        Identity m_Identity;
         std::atomic_size_t m_Builds{0};
         std::atomic_size_t m_Hits{0};
     };
@@ -90,6 +98,11 @@ namespace Ant::GameBuild
     [[nodiscard]] ManagedPublishResult PublishManagedGame(
         const CookProfile::Managed& game, const std::filesystem::path& projectRoot,
         const std::filesystem::path& cacheDirectory);
+    // Check a just-prepared generation at the main-thread activation boundary.
+    // The SDK identity comes from this request's publish, not a persistent cache.
+    [[nodiscard]] bool IsManagedPublishCurrent(
+        const CookProfile::Managed& game, const std::filesystem::path& projectRoot,
+        const std::filesystem::path& cacheDirectory, const ManagedPublishResult& prepared);
     [[nodiscard]] std::optional<std::filesystem::path> LastManagedComponentSchema(
         const CookProfile::Managed& game, const std::filesystem::path& cacheDirectory);
 } // namespace Ant::GameBuild

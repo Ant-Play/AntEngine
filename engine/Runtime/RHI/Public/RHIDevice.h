@@ -3,6 +3,8 @@
 #include "RHIFrame.h"
 #include "RHIResource.h"
 #include <functional>
+#include <future>
+#include <filesystem>
 #include "RHIProgrammable.h"
 #include "RHITransientHeap.h"
 #include <vector>
@@ -100,6 +102,8 @@ namespace Ant::RHI
         // wait means there was no dependency on an in-flight allocator.
         std::uint64_t m_CompletedBeforeAcquire = 0;
         std::uint64_t m_AcquireWaitFence = 0;
+        std::uint32_t m_MeshBindingWrites = 0;
+        std::uint32_t m_MeshBindingReuses = 0;
     };
     enum class RHIBackendType
     {
@@ -114,6 +118,16 @@ namespace Ant::RHI
         bool m_bEnableDebugLayer = true;
         bool m_bEnableGpuValidation = false;
         bool m_bRequireValidation = false;
+        // Retain immutable programmable PSOs across frequent editor world switches.
+        bool m_bReuseProgramPipelines = false;
+        // Empty by default. Backends may persist device-specific pipeline data here.
+        std::filesystem::path m_PipelineLibraryDirectory;
+    };
+
+    struct ProgramPipelineStats
+    {
+        std::uint64_t m_Hits=0, m_Misses=0, m_Evictions=0;
+        std::size_t m_Entries=0, m_KeyBytes=0;
     };
 
     class IRHIGraphicsEncoder
@@ -175,6 +189,21 @@ namespace Ant::RHI
         [[nodiscard]] virtual bool SupportsMeshPipelinePrecache() const noexcept { return false; }
         virtual bool PrecacheMeshPipeline(const MeshPipelinePrecacheDesc&) { return false; }
         virtual bool PrecacheTonemapPipeline(Format) { return false; }
+        // Synchronous at the call boundary. Implementations can create
+        // independent native states concurrently without recording commands.
+        virtual std::size_t PrecacheMeshPipelineBatch(std::span<const MeshPipelinePrecacheDesc> meshes,
+            Format tonemap)
+        {
+            std::size_t created=0;
+            for(const auto& mesh:meshes) created+=PrecacheMeshPipeline(mesh);
+            if(tonemap!=Format::Unknown) created+=PrecacheTonemapPipeline(tonemap);
+            return created;
+        }
+        // Optional first-frame overlap. The backend owns the input snapshot and
+        // may only perform independent device/cache work until the owner joins.
+        // An invalid future asks the caller to use the synchronous path.
+        [[nodiscard]] virtual std::future<std::size_t> BeginMeshPipelineBatch(
+            std::span<const MeshPipelinePrecacheDesc>, Format) { return {}; }
         [[nodiscard]] virtual bool SupportsAsyncMeshPipelinePrecache() const noexcept { return false; }
         // Revisit pending owners between Begin and End. End releases requests no longer visited.
         virtual void BeginAsyncMeshPipelinePrecache() noexcept {}
@@ -308,6 +337,7 @@ namespace Ant::RHI
         virtual ~IRHIDevice() = default;
         virtual std::string GetAdapterName() const = 0;
         virtual std::string GetDriverVersion() const { return {}; }
+        virtual ProgramPipelineStats GetProgramPipelineStats() const { return {}; }
         virtual Ant::UniquePtr<IRHISwapChain> CreateSwapChain(const SwapChainDesc& desc) = 0;
         virtual Ant::UniquePtr<IRHICommandList> CreateCommandList() = 0;
         virtual Ant::UniquePtr<IRHIPipeline> CreateComputePipeline(const ComputePipelineDesc&)

@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Porcelain"
+BaseColor = Color(0.81, 0.865, 0.91, 1)
+Metallic = 0.1
+Roughness = 0.44

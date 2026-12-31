@@ -251,6 +251,12 @@ namespace
         auto& doc = context.GetDocument();
         const auto& objects = context.GetWorld().GetSceneObjectRegistry();
         Check(doc.New(), "create a viewport collider document");
+        // Fix the projection used by CheckWireframe explicitly. Empty levels
+        // open with an oblique Z-up edit view, independent of this fixture.
+        Check(doc.CreateActor("Wireframe camera"),"create projection camera");
+        const auto camera=doc.GetSelectedActorId();
+        Check(doc.AddComponent(camera,"CameraComponent"),"add projection camera");
+        Check(doc.SetTransform(camera,{{0,0,-8},Quaternion::Identity(),{1,1,1}}),"set projection camera");
         Check(doc.CreateActor("Parented colliders"), "create selected owner");
         const auto selected = doc.GetSelectedActorId();
         Check(doc.SetTransform(selected, {{0.6, -0.4, 0},
@@ -302,7 +308,17 @@ namespace
         auto panel = Ant::Editor::CreateEditorViewportPanel(context, dialogs);
         (void)Frame(*panel, {100, 100});
         auto* window = ImGui::FindWindowByName("Viewport");
-        const auto checkbox = window->GetID("Show all colliders");
+        const auto toggleColliders=[&]{
+            auto& io=ImGui::GetIO();
+            ImGui::FocusWindow(window);
+            io.AddKeyEvent(ImGuiMod_Alt,true);
+            (void)Frame(*panel,{100,100});
+            io.AddKeyEvent(ImGuiKey_C,true);
+            (void)Frame(*panel,{100,100});
+            io.AddKeyEvent(ImGuiKey_C,false);
+            io.AddKeyEvent(ImGuiMod_Alt,false);
+            (void)Frame(*panel,{100,100});
+        };
         const auto capture = [&](std::string_view name, std::array<bool, 3> visible) {
             const auto frame = Frame(*panel, {100, 100});
             const auto* drawData = ImGui::GetDrawData();
@@ -318,11 +334,19 @@ namespace
         };
         Json::Array cases;
         cases.push_back(capture("selected by default", {true, true, false}));
-        ImGui::ActivateItemByID(checkbox);
+        toggleColliders();
         cases.push_back(capture("show all with selection", {true, true, true}));
+        context.SceneView().m_Hidden.insert(unselected);
+        cases.push_back(capture("hidden actor is excluded", {true, true, false}));
+        context.SceneView().m_Hidden.clear();
+        Check(doc.SetTransform(unselected, {{-1000,0,0},Quaternion::Identity(),{1,1,1}}),
+              "move an unselected collider outside the frustum");
+        cases.push_back(capture("frustum rejects off-screen box", {true,true,false}));
+        Check(doc.Undo(),"restore the in-view collider");
+        cases.push_back(capture("restored collider invalidates overlay", {true,true,true}));
         Check(doc.SelectActor({}), "clear selection");
         cases.push_back(capture("show all without selection", {true, true, true}));
-        ImGui::ActivateItemByID(checkbox);
+        toggleColliders();
         cases.push_back(capture("default without selection", {false, false, false}));
         return Json::FromObject({
             {"probe", Json::FromString("Production ImGui collider wireframes")},
@@ -374,7 +398,8 @@ namespace
         Check(!doc.IsDirty() && !doc.CanUndo(), "gesture sample requires a clean document");
 
         Json::Array samples;
-        std::vector<double> panelMs, frameMs, undoMs;
+        std::vector<double> panelMs, frameMs, undoMs, pressMs, dragMs, holdMs;
+        std::size_t peakPreviewVertices=0;
         std::size_t retainedBytes = 0;
         (void)Frame(*panel, {100, 100});
         for (unsigned iteration = 0; iteration < Warmup + Samples; ++iteration)
@@ -395,7 +420,12 @@ namespace
                   world.GetMutationRevision() == before && doc.GetHistoryBytes() == history && !doc.IsDirty(),
                   "drag preview changed the authored world or history");
 
+            Check(context.GetTransformPreview().size()==selected,"missing actors in the live drag");
+            const auto stationaryDrag = Frame(*panel,end);
+            Check(stationaryDrag.m_Preview.m_Count && context.GetTransformPreview().size()==selected &&
+                world.GetMutationRevision()==before && !doc.IsDirty(),"stationary drag dropped its preview");
             const auto released = Frame(*panel, end, false);
+            Check(context.GetTransformPreview().empty(),"drag preview still active after release");
             Check(!dialogs.IsBusy() && doc.CanUndo() && !doc.CanRedo() && doc.IsDirty(),
                   "mouse release did not commit the document");
             const auto timing = doc.GetLastEditTiming();
@@ -417,11 +447,16 @@ namespace
             const auto undoStart = Clock::now();
             const auto undone = doc.Undo();
             const auto undo = Milliseconds(Clock::now() - undoStart);
+            const auto replay = doc.GetLastEditTiming();
             Check(undone, "undo one mouse release");
             Check(!doc.CanUndo() && doc.CanRedo() && !doc.IsDirty() && doc.GetSelectedActorIds() == ids,
                   "release did not produce one undoable command or changed selection");
             if (iteration >= Warmup)
             {
+                pressMs.push_back(pressed.m_PanelMs);
+                dragMs.push_back(dragged.m_PanelMs);
+                holdMs.push_back(stationaryDrag.m_PanelMs);
+                peakPreviewVertices=std::max(peakPreviewVertices,static_cast<std::size_t>(dragged.m_Preview.m_Count));
                 panelMs.push_back(released.m_PanelMs);
                 frameMs.push_back(released.m_ImGuiMs);
                 undoMs.push_back(undo);
@@ -431,6 +466,15 @@ namespace
                     {"undoMs", Json::FromDouble(undo)},
                     {"documentCopyMs", Json::FromDouble(timing.m_DocumentCopyMs)},
                     {"indexMs", Json::FromDouble(timing.m_IndexMs)},
+                    {"validateMs", Json::FromDouble(timing.m_ValidationMs)},
+                    {"resolveMs", Json::FromDouble(timing.m_ResolveTargetsMs)},
+                    {"checkPrefabsMs", Json::FromDouble(timing.m_CheckPrefabsMs)},
+                    {"templateReadMs", Json::FromDouble(timing.m_TemplateReadMs)},
+                    {"historyPrepareMs", Json::FromDouble(timing.m_HistoryPreparationMs)},
+                    {"publishTransformsMs", Json::FromDouble(timing.m_PublishTransformsMs)},
+                    {"undoValidateMs", Json::FromDouble(replay.m_ValidationMs)},
+                    {"undoHistoryPrepareMs", Json::FromDouble(replay.m_HistoryPreparationMs)},
+                    {"undoPublishTransformsMs", Json::FromDouble(replay.m_PublishTransformsMs)},
                     {"worldPublicationMs", Json::FromDouble(timing.m_WorldPublicationMs)},
                     {"historyBytes", Json::FromUInt64(doc.GetHistoryBytes())},
                 }));
@@ -440,9 +484,119 @@ namespace
               Require(Ant::Asset::ReadAssetSourceFile(doc.GetPath())) == disk,
               "undo did not restore the canonical scene or a gesture wrote to disk");
         return Json::FromObject({{"selectedActors", Json::FromUInt64(selected)},
+            {"press",Distribution(std::move(pressMs))}, {"drag",Distribution(std::move(dragMs))},
+            {"hold",Distribution(std::move(holdMs))}, {"previewVertices",Json::FromUInt64(peakPreviewVertices)},
             {"panelRelease", Distribution(std::move(panelMs))}, {"imguiReleaseFrame", Distribution(std::move(frameMs))},
             {"undo", Distribution(std::move(undoMs))}, {"maxRetainedHistoryBytes", Json::FromUInt64(retainedBytes)},
             {"samples", Json::FromArray(std::move(samples))}});
+    }
+
+    Json RunWorkspace(const fs::path& scratch,bool distribute)
+    {
+        using namespace Ant::Editor;
+        Json::Array cases;
+        for(const std::size_t count:{1000u,10000u})
+        {
+            const auto folder=fs::absolute(scratch)/("Workspace-"+Ant::Guid::NewGuid().ToString());
+            fs::create_directories(folder/"Content");
+            const auto project=folder/"Scale.antproject",scene=folder/"Content/Scale.antscene";
+            const auto fixture=CreateFixture(project,scene,folder/"Content/Module.antprefab",count,true,true);
+            EditorContext editor;
+            const auto opened=editor.OpenProject(project);
+            Check(opened.IsValid(),opened.GetErrorMessage());
+            auto& document=editor.GetDocument();
+            Check(document.Open(scene,true),"open mixed workspace");
+            auto& world=editor.GetWorld();
+            const auto& objects=world.GetSceneObjectRegistry();
+            const auto ids=objects.GetActorAuthoredOrderSnapshot();
+            Check(ids.size()==count,"incorrect number of registered actors");
+            if(distribute)
+            {
+                std::vector<EditorActorTransform> transforms;
+                const auto across=std::size_t(std::ceil(std::sqrt(double(count))));
+                for(std::size_t n=0;n<ids.size();++n)
+                {
+                    const auto* item=objects.ResolveActor(ids[n]).m_Actor;
+                    if(!item || item->GetComponent<Ant::Scene::CameraComponent>()) continue;
+                    auto pose=item->GetActorTransform();
+                    pose.SetLocation({(double(n%across)-across*.5)*1.5,(double(n/across)-across*.5)*1.5,0});
+                    transforms.push_back({ids[n],pose});
+                }
+                Check(document.SetTransforms(transforms),"distribute sample actors");
+                Check(document.Save(),"save grid layout");
+                Check(document.Reopen(),"reload grid layout");
+            }
+            const auto original=Require(document.GetCanonicalScene());
+            ScopedImGui imgui;
+            ImGui::GetIO().ConfigFlags|=ImGuiConfigFlags_DockingEnable;
+            ImGui::GetIO().DisplaySize={1600,900};
+            EditorSceneDialogs dialogs(editor);
+            auto dock=CreateEditorDockspacePanel(editor,dialogs);
+            auto viewport=CreateEditorViewportPanel(editor,dialogs);
+            auto outliner=CreateSceneHierarchyPanel(editor,dialogs);
+            auto inspector=CreateInspectorPanel(editor,dialogs);
+            auto assets=CreateAssetBrowserPanel(editor,dialogs);
+            const std::array panels{dock.Get(),viewport.Get(),outliner.Get(),inspector.Get(),assets.Get()};
+            for(const auto selected:{std::size_t{1},count})
+            {
+                std::vector<ActorHandle> handles;
+                for(std::size_t i=0;i<selected;++i)
+                {
+                    const auto* actor=objects.ResolveActor(ids[i]).m_Actor;
+                    Check(actor!=nullptr,"invalid authored actor");
+                    handles.push_back(actor->GetHandle());
+                }
+                const auto primary=handles.back();
+                handles.pop_back();
+                editor.GetSelection().SetSelectedActors(primary,std::move(handles));
+                Ant::DebugUI::DebugUIViewportRect view{};
+                const Ant::DebugUI::DebugUIFrameContext frame{
+                    .m_AdapterName="CPU workspace",.m_RenderViewport=&view};
+                std::array<std::vector<double>,5> timings;
+                std::array<double,5> startup{};
+                std::vector<double> elapsed;
+                std::size_t maxVertices=0;
+                double cold=0;
+                constexpr int warmup=5, samples=100;
+                for(int sample=0;sample<warmup+samples;++sample)
+                {
+                    const auto begin=Clock::now();
+                    ImGui::NewFrame();
+                    for(std::size_t index=0;index<panels.size();++index)
+                    {
+                        const auto t0=Clock::now();
+                        panels[index]->Draw(frame);
+                        const auto panelCost=Milliseconds(Clock::now()-t0);
+                        if(sample==0) startup[index]=panelCost;
+                        if(sample>=warmup) timings[index].push_back(panelCost);
+                    }
+                    ImGui::Render();
+                    const auto ms=Milliseconds(Clock::now()-begin);
+                    if(!sample) cold=ms;
+                    if(sample<warmup) continue;
+                    elapsed.push_back(ms);
+                    Check(view.m_bValid && ImGui::GetDrawData()->TotalVtxCount>0,"missing workspace");
+                    maxVertices=std::max(maxVertices,static_cast<std::size_t>(ImGui::GetDrawData()->TotalVtxCount));
+                }
+                Check(!dialogs.IsBusy() && !document.IsDirty() &&
+                    Require(document.GetCanonicalScene())==original,"measuring the UI changed authoring data");
+                Json::Object stats,first;
+                for(std::size_t k=0;k<panels.size();++k)
+                {
+                    stats.emplace(std::string(panels[k]->GetName()),Distribution(std::move(timings[k])));
+                    first.emplace(std::string(panels[k]->GetName()),Json::FromDouble(startup[k]));
+                }
+                cases.push_back(Json::FromObject({{"actors",Json::FromUInt64(count)},
+                    {"prefabs",Json::FromUInt64(fixture.m_Instances.size())},{"selected",Json::FromUInt64(selected)},
+                    {"firstFrameMs",Json::FromDouble(cold)},{"firstPanels",Json::FromObject(std::move(first))},
+                    {"maxVertices",Json::FromUInt64(maxVertices)},
+                    {"total",Distribution(std::move(elapsed))},{"panels",Json::FromObject(std::move(stats))}}));
+            }
+        }
+        return Json::FromObject({{"benchmark",Json::FromString("AntEditorWorkspaceCPU")},
+            {"layout",Json::FromString(distribute ? "grid" : "original")},
+            {"configuration",Json::FromString(ANT_PREFAB_SCALE_CONFIGURATION)},
+            {"cases",Json::FromArray(std::move(cases))}});
     }
 
     Json RunScene(const fs::path& scratch, std::size_t count, bool& withinBudget)
@@ -475,8 +629,16 @@ namespace
 int main(int argc, char** argv)
 try
 {
-    Check(argc == 3 || argc == 4, "usage: AntViewportReleaseScale scratch-directory report.json [actors|--colliders]");
+    Check(argc == 3 || argc == 4, "usage: AntViewportReleaseScale scratch-directory report.json [actors|--colliders|--workspace|--workspace-grid]");
     Ant::Core::Logger::Get().ClearSinks();
+    if(argc==4 && (std::string_view(argv[3])=="--workspace" || std::string_view(argv[3])=="--workspace-grid"))
+    {
+        const auto report=Ant::Json::TryWrite(RunWorkspace(argv[1],std::string_view(argv[3])=="--workspace-grid"),true);
+        Check(report.HasValue(),"could not encode workspace results");
+        WriteFile(argv[2],report.GetValue());
+        std::cout<<report.GetValue()<<'\n';
+        return 0;
+    }
     if (argc == 4 && std::string_view(argv[3]) == "--colliders")
     {
         const auto report = Ant::Json::TryWrite(RunColliderViewport(argv[1]), true);

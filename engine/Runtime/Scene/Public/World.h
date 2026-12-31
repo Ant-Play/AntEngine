@@ -476,6 +476,14 @@ namespace Ant::Scene
         const ActorTypeCatalog* m_ActorTypeCatalog = nullptr;
         std::uint64_t m_MutationRevision = 1;
         std::uint64_t m_AuthoringSnapshotIdentity = 0;
+        struct TransformLookup
+        {
+            SceneObjectId m_Id;
+            ActorHandle m_Owner;
+            ComponentHandle m_Part;
+        };
+        std::vector<TransformLookup> m_TransformLookup;
+        std::uint64_t m_TransformLookupRevision = 0;
         mutable Ant::UniquePtr<WorldChangeJournal> m_ChangeJournal;
         std::uint64_t m_NextReplacementPermitId = 0;
         std::uint64_t m_ActiveReplacementPermitId = 0;

@@ -25,6 +25,7 @@
 #include <future>
 #include <functional>
 #include <limits>
+#include <list>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -535,6 +536,12 @@ namespace Ant::Render
             nodes[index].m_CountAndEscape |= static_cast<std::uint32_t>(nodes.size());
         }
 
+    }
+
+#include "DiffuseGIPreview.inl"
+
+    namespace
+    {
 #include "DiffuseGIDynamicTrace.inl"
 
         template <class T>
@@ -1486,7 +1493,7 @@ namespace Ant::Render
             m_StaticCache = Ant::MakeShared<DiffuseGIStaticCache>();
         auto staticGeometry = Ant::MakeShared<DiffuseGIGeometry>();
         staticGeometry->m_Signature = signatures[0];
-        staticGeometry->m_Static = m_StaticCache->Prepare(device, sceneLayers[0], m_TraceOrigin, probeBudget == 0, stats);
+        staticGeometry->m_Static = m_StaticCache->Prepare(device, sceneLayers[0], m_TraceOrigin, probeBudget == 0, stats, m_PreviewCache.Get());
         auto staticUpdate = std::move(staticGeometry->m_Static.m_Update);
         const auto& staticView = staticGeometry->m_Static;
         staticGeometry->m_NodeCount = staticView.m_Nodes;
@@ -1538,7 +1545,7 @@ namespace Ant::Render
             geometry->m_Signature = movingSignature;
             const auto* previous = m_Geometry[1] ? &*m_Geometry[1]->m_Moving : nullptr;
             geometry->m_Moving = BuildMovingLayout(movingPrimitives, m_TraceOrigin, skinCell, movingFrame,
-                m_RefitWorkers, movingSources, previous, m_Warmup.Get(), stats);
+                m_RefitWorkers, movingSources, previous, m_Warmup.Get(), stats, m_PreviewCache.Get());
             auto& layout = *geometry->m_Moving;
             if (priorViewUnsubmitted)
             {
@@ -1630,6 +1637,7 @@ namespace Ant::Render
         if (stats.m_GeometryUploadBytes > 0)
             stats.m_BuildMilliseconds = work.m_GatherMs + std::chrono::duration<double, std::milli>(
                 std::chrono::steady_clock::now() - begin).count();
+        if (m_PreviewCache) stats.m_PreviewCacheBytes = m_PreviewCache->Size();
         stats.m_BvhNodes = m_Geometry[0]->m_NodeCount + m_Geometry[1]->m_NodeCount +
             static_cast<std::uint32_t>(m_Geometry[1]->m_MovingDirectory.size());
         stats.m_TracedTriangles = m_Geometry[0]->m_TriangleCount + m_Geometry[1]->m_TriangleCount;

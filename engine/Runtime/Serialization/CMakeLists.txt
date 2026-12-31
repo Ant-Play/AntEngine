@@ -1,5 +1,7 @@
 add_library(AntSerialization STATIC
   Public/AssetDocument.h
+  Public/MaterialGraph.h
+  Private/MaterialGraph.cpp
   Public/AssetSerializer.h
   Public/LegacySceneObjectId.h
   Public/LegacySceneDocument.h

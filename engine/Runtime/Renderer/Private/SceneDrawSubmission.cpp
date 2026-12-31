@@ -63,6 +63,7 @@ namespace Ant::Render
     void SceneDrawSubmission::Prepare(const RenderScene& scene, const RenderCamera& camera,
                                       bool cull, Vector3 previousOrigin,
                                       Ant::Scene::ActorHandle selection,
+                                      std::span<const Ant::Scene::ActorHandle> additionalSelection,
                                       ForwardLightUniformData light, std::span<const LocalLight> localLights,
                                       const Ant::Scene::DirectionalShadowSettings& settings,
                                       VisiblePrimitiveList& visible, IRHIDevice* lightingDevice,
@@ -73,6 +74,14 @@ namespace Ant::Render
                                       const Ant::Asset::TextureAsset* environment, const RenderGraphBuilder* trace)
     {
         m_Stats = {};
+        m_OutlinePipelines.Reset();
+        m_GridPipeline.Reset();
+        const auto selected=[&](Ant::Scene::ActorHandle actor) {
+            return actor==selection || std::ranges::binary_search(additionalSelection,actor,
+                [](const auto a,const auto b){
+                    return std::tie(a.m_Index,a.m_Generation)<std::tie(b.m_Index,b.m_Generation);
+                });
+        };
         m_Visible.clear();
         m_Transparent.clear();
         m_VirtualRendering.reset();
@@ -89,6 +98,8 @@ namespace Ant::Render
         m_Radiance.Reset();
         m_DaylightSky.Reset();
         m_ShadowResolution = 0;
+        m_StationaryDepth.Reset();
+        m_DepthKey.Reset();
         m_Light = light;
         m_bFilmicToneCurve = lightingOptions.m_bFilmicToneCurve;
         m_bMeshInstancing = lightingOptions.m_bMeshInstancing;
@@ -109,7 +120,7 @@ namespace Ant::Render
                 if (!plant || !plant->m_FoliageSpecies)
                     return light.m_DebugView==LightingDebugView::FoliageOverdraw;
                 if (lightingOptions.m_bFoliageDetailCulling && plant->m_FoliageDistance>0 &&
-                    plant->m_Key.m_Actor!=selection)
+                    !selected(plant->m_Key.m_Actor))
                 {
                     // Stagger the transition among neighbouring sprays. Use the nearest point
                     // on the sphere so a large crown does not vanish at the trunk's distance.
@@ -172,7 +183,8 @@ namespace Ant::Render
         beginGI.End();
         auto surfaces = trace ? trace->Trace("Prepare.Surfaces") : RenderCpuScope(nullptr, {});
         m_Visible.reserve(visible.m_Ids.size());
-        const auto addSurface = [&](BasePacket packet) {
+        const auto addSurface = [&](BasePacket packet,bool primary) {
+            packet.m_PrimarySelection=primary;
             if (packet.m_Material && packet.m_Material->GetBinding().m_bThinGlass)
             {
                 if (light.m_DebugView == LightingDebugView::Lit || light.m_DebugView == LightingDebugView::LightingOnly)
@@ -196,7 +208,7 @@ namespace Ant::Render
             data.m_BoundsRadius = static_cast<float>(p->m_WorldBounds.SphereRadius());
             data.m_PrimitiveIndex = id.m_Index;
             data.m_PrimitiveGeneration = id.m_Generation;
-            data.m_Flags = p->m_Key.m_Actor == selection ? 0x100u : 0u;
+            data.m_Flags = selected(p->m_Key.m_Actor) ? SelectedFlag : 0u;
             if (p->m_SkinPalette) data.m_Flags |= 0x200u;
             if (p->m_FoliageSpecies) data.m_Flags |= 0x400u;
             if (light.m_DebugView==LightingDebugView::FoliageOverdraw) data.m_Flags|=CountSurfaceFragments;
@@ -206,12 +218,12 @@ namespace Ant::Render
                 const auto& section = sections[i];
                 addSurface({p->m_Resource, p->m_SectionMaterials[i], p->m_SkinPalette,
                     section.m_FirstIndex, section.m_IndexCount, data, p->GetSectionVirtualTextures(i),
-                    p->GetVirtualGeometry(), static_cast<std::uint32_t>(i)});
+                    p->GetVirtualGeometry(), static_cast<std::uint32_t>(i)}, p->m_Key.m_Actor==selection);
             }
             if (sections.empty())
                 addSurface({p->m_Resource, p->m_MaterialResource, p->m_SkinPalette,
                     0, p->m_Resource->GetRenderMesh().m_IndexCount, data, p->GetVirtualTextures(),
-                    p->GetVirtualGeometry()});
+                    p->GetVirtualGeometry()}, p->m_Key.m_Actor==selection);
         }
         std::stable_sort(m_Transparent.begin(), m_Transparent.end(), [&](const BasePacket& a, const BasePacket& b) {
             return m_View.m_ViewMatrix.TransformPoint(a.m_Primitive.m_BoundsOrigin).Z() >
@@ -467,6 +479,88 @@ namespace Ant::Render
         // Extending the caster range must not increase receiver bias in world units.
         m_Light.m_ShadowConstantBias = settings.m_ConstantBias * biasScale;
         m_Light.m_ShadowSlopeBias = settings.m_SlopeBias * biasScale;
+    }
+
+    void SceneDrawSubmission::PrepareStationaryDepth(IRHIDevice& device,Ant::SharedPtr<StationaryDepth>& cache,
+        std::array<std::uint64_t,5> revisions,std::uint64_t frame)
+    {
+        // Cache only the coarse directional fallback of a virtual-shadow view.
+        // Fine pages, local shadows, lighting and virtual feedback keep their own
+        // schedules. Animation and editing opt out at the view boundary.
+        if(!m_ShadowResolution || m_Casters.empty() || !m_VirtualShadow || !frame || !device.SupportsSceneLightingCaches())
+            return;
+        if(!cache || cache->texture->GetDesc().m_Width!=m_ShadowResolution)
+        {
+            auto slot=Ant::MakeShared<StationaryDepth>();
+            slot->texture=device.CreateTexture({
+                .m_Width=m_ShadowResolution,.m_Height=m_ShadowResolution,.m_Format=Format::D32Float,
+                .m_Usage=TextureUsage::DepthStencil|TextureUsage::ShaderResource,
+                .m_DebugName="DirectionalShadowDepth"});
+            if(!slot->texture) return;
+            cache=std::move(slot);
+        }
+        // Compare the complete ordered depth packet state, not a screen-space
+        // heuristic. Store no mesh or texture references in the persistent key.
+        auto key=Ant::MakeShared<StationaryDepth::Key>();
+        key->reserve(m_Casters.size()*26+32);
+        key->insert(key->end(),revisions.begin(),revisions.end());
+        const auto pointer=[&](const auto* item) {key->push_back(reinterpret_cast<std::uintptr_t>(item));};
+        const auto scalar=[&](float value) {key->push_back(std::bit_cast<std::uint32_t>(value));};
+        const auto matrix=[&](const Matrix4x4& value){
+            for(int i=0;i<4;++i)
+                for(int j=0;j<4;++j)
+                    scalar(static_cast<float>(value.At(i,j)));
+        };
+        const auto residency=[&](const auto& virtualAsset) {
+            pointer(virtualAsset.Get());
+            key->push_back(virtualAsset && m_VirtualRendering?
+                m_VirtualRendering->GetShadowResidencyRevision(*virtualAsset):0);
+        };
+        matrix(m_Light.m_WorldToShadowClip);
+        scalar(m_View.m_WindTravel);
+        scalar(m_View.m_WindPhase);
+        scalar(m_View.m_FlutterPhase);
+        key->push_back(m_Casters.size());
+        for(const auto& row:m_Casters)
+        {
+            pointer(row.m_Mesh.Get());
+            pointer(row.m_SkinPalette.Get());
+            pointer(row.m_MaskMaterial.Get());
+            key->push_back(row.m_FirstIndex);
+            key->push_back(row.m_IndexCount);
+            key->push_back(row.m_Section);
+            key->push_back(row.m_VirtualDraw.UsesGeometry());
+            matrix(row.m_LocalToRender);
+            residency(row.m_VirtualGeometry);
+            if(row.m_MaskMaterial)
+            {
+                const auto& binding=row.m_MaskMaterial->GetBinding();
+                pointer(binding.m_BaseColor.m_View);
+                scalar(binding.m_AlphaCutoff);
+                scalar(row.m_MaskMaterial->GetBaseColor().A());
+                residency(row.m_VirtualTextures.front());
+                const auto& texture=row.m_VirtualDraw.m_Textures.front();
+                pointer(texture.m_Atlas);
+                pointer(texture.m_PageTable);
+            }
+        }
+        m_StationaryDepth=cache;
+        m_DepthFrame=frame;
+        m_Stats.m_StationaryDepthEligible=true;
+        m_Stats.m_StationaryDepthCasters=m_Casters.size();
+        // Only a successful graphics submission can publish the matching key.
+        // A skipped view, reconfiguration or interrupted graph forces a redraw.
+        if(cache->lastFrame+1==frame && cache->key && *cache->key==*key &&
+            cache->texture->GetCurrentAccess()==ResourceAccess::ShaderResource)
+        {
+            m_Stats.m_StationaryDepthReused=true;
+            m_DepthKey=cache->key;
+        }
+        else
+        {
+            cache->key.Reset();
+            m_DepthKey=std::move(key);
+        }
     }
 
     void SceneDrawSubmission::DisplayShadowMap(Ant::SharedPtr<StaticMeshRenderResource> triangle)
@@ -882,8 +976,13 @@ namespace Ant::Render
     }
 
     void SceneDrawSubmission::CollectPipelineVariants(ScenePipelineVariants& variants, const RenderScene& scene,
-        bool shadows, bool virtualTextures, bool cameraDepth)
+        bool shadows, bool virtualTextures, bool cameraDepth,const FutureTextureSlots* future)
     {
+        const auto predicted=[future](const auto& material,std::size_t slot) {
+            if(!future || !material) return false;
+            const auto it=future->find(material.Get());
+            return it!=future->end() && it->second[slot];
+        };
         const auto addSurface = [&](const auto& material, const VirtualTextureSources& sources, bool skinned,
                                     bool repeated) {
             const auto binding = material ? material->GetBinding() : MaterialBinding{};
@@ -891,8 +990,9 @@ namespace Ant::Render
             const bool normal = binding.m_Normal.m_View != nullptr;
             const bool orm = binding.m_Orm.m_View != nullptr;
             const MaterialPipelineFeatures features{.m_bTextured = albedo || normal || orm, .m_bAlbedo = albedo,
-                .m_bVirtualTexture = virtualTextures && ((albedo && sources[0]) || (normal && sources[1]) || (orm && sources[2])),
-                .m_bVirtualAlbedo = virtualTextures && albedo && sources[0],
+                .m_bVirtualTexture = virtualTextures && ((albedo && (sources[0] || predicted(material,0))) ||
+                    (normal && (sources[1] || predicted(material,1))) || (orm && (sources[2] || predicted(material,2)))),
+                .m_bVirtualAlbedo = virtualTextures && albedo && (sources[0] || predicted(material,0)),
                 .m_bDoubleSided = binding.m_bDoubleSided,
                 .m_bThinGlass = binding.m_bThinGlass, .m_bAlphaMasked = !(binding.m_AlphaCutoff < 0.0f),
                 .m_bExtendedSurface = RequiresExtendedSurface(binding)};
@@ -921,7 +1021,7 @@ namespace Ant::Render
             {
                 const auto binding = packet.m_MaskMaterial ? packet.m_MaskMaterial->GetBinding() : MaterialBinding{};
                 variants.AddDepth({.m_bAlbedo = binding.m_BaseColor.m_View != nullptr,
-                    .m_bVirtualAlbedo = virtualTextures && packet.m_VirtualTextures.front(),
+                    .m_bVirtualAlbedo = virtualTextures && (packet.m_VirtualTextures.front() || predicted(packet.m_MaskMaterial,0)),
                     .m_bDoubleSided = binding.m_bDoubleSided,
                     .m_bAlphaMasked = static_cast<bool>(packet.m_MaskMaterial)}, skinned, false);
             }
@@ -930,13 +1030,24 @@ namespace Ant::Render
 
     std::size_t SceneDrawSubmission::PrecachePipelines(IRHICommandList& commands, const RenderScene& scene,
         Format outputFormat, Format depthFormat, bool hdr, bool supportsHdr, bool shadows, bool virtualTextures,
-        bool cameraDepth)
+        bool cameraDepth, bool batch, std::future<std::size_t>* pending)
     {
         ScenePipelineVariants variants;
         CollectPipelineVariants(variants, scene, shadows, virtualTextures, cameraDepth);
         std::size_t created = 0;
         const bool canRenderHdr = supportsHdr && (hdr || variants.HasThinGlass());
-        for (const auto& desc : variants.Describe(outputFormat, depthFormat, hdr, canRenderHdr))
+        const auto meshes=variants.Describe(outputFormat, depthFormat, hdr, canRenderHdr);
+        if(batch)
+        {
+            const auto tonemap=canRenderHdr?outputFormat:Format::Unknown;
+            if(pending)
+            {
+                *pending=commands.BeginMeshPipelineBatch(meshes,tonemap);
+                if(pending->valid()) return 0;
+            }
+            return commands.PrecacheMeshPipelineBatch(meshes,tonemap);
+        }
+        for (const auto& desc : meshes)
             created += commands.PrecacheMeshPipeline(desc);
         if (canRenderHdr)
             created += commands.PrecacheTonemapPipeline(outputFormat);
@@ -1506,8 +1617,12 @@ namespace Ant::Render
                                            RenderGraphTextureHandle shadow, bool publish, RenderGraphBufferHandle occlusion,
                                            RenderGraphTextureHandle opaqueRadiance, bool commit) const
     {
-        if (shadow.IsValid())
-            encoder.SetShadowMap(shadow);
+        if(shadow.IsValid()) encoder.SetShadowMap(shadow);
+        if(publish && commit && m_StationaryDepth)
+            encoder.OnSuccessfulSubmit([slot=m_StationaryDepth,key=m_DepthKey,frame=m_DepthFrame]{
+                slot->key=key;
+                slot->lastFrame=frame;
+            });
         const auto gi = publish ? m_DiffuseGI : nullptr;
         const auto virtualShadow = m_VirtualShadow;
         if (!gi && !virtualShadow && !m_LocalShadow && !m_Radiance && !m_LocalLightBuffer && !occlusion.IsValid())
@@ -1603,8 +1718,8 @@ namespace Ant::Render
                 base.m_DepthTarget = graph.CreateTexture({
                     .m_Width = static_cast<std::uint32_t>(desc.m_Viewport.m_Width),
                     .m_Height = static_cast<std::uint32_t>(desc.m_Viewport.m_Height),
-                    .m_Format = (prepass || m_Radiance) ? Format::D32Float : desc.m_DepthAttachment.m_Format,
-                    .m_Usage = (prepass || m_Radiance) ? TextureUsage::DepthStencil | TextureUsage::ShaderResource : TextureUsage::DepthStencil,
+                    .m_Format = (prepass || m_Radiance || m_OutlinePipelines || m_GridPipeline) ? Format::D32Float : desc.m_DepthAttachment.m_Format,
+                    .m_Usage = (prepass || m_Radiance || m_OutlinePipelines || m_GridPipeline) ? TextureUsage::DepthStencil | TextureUsage::ShaderResource : TextureUsage::DepthStencil,
                     .m_DebugName = prepass ? "ScreenOcclusion.CameraDepth" : desc.m_DebugName + ".OpaqueDepth",
                 });
                 // The depth-only pass uses the same packets, alpha masks, skin,
@@ -1625,6 +1740,15 @@ namespace Ant::Render
                 transparent.m_ColorLoad = AttachmentLoadOp::Load;
                 transparent.m_DepthLoad = AttachmentLoadOp::Load;
             }
+        }
+        if ((m_OutlinePipelines || m_GridPipeline) && !base.m_DepthTarget.IsValid())
+        {
+            base.m_DepthTarget=graph.CreateTexture({
+                .m_Width=static_cast<std::uint32_t>(desc.m_Viewport.m_Width),
+                .m_Height=static_cast<std::uint32_t>(desc.m_Viewport.m_Height),
+                .m_Format=Format::D32Float,
+                .m_Usage=TextureUsage::DepthStencil | TextureUsage::ShaderResource,
+                .m_DebugName="Editor.SelectionDepth"});
         }
         if (m_DaylightSky && hdrColor.IsValid())
         {
@@ -1672,29 +1796,39 @@ namespace Ant::Render
         RenderGraphTextureHandle shadow;
         if (m_ShadowResolution)
         {
-            shadow = graph.CreateTexture(
-                {.m_Width = m_ShadowResolution,
-                 .m_Height = m_ShadowResolution,
-                 .m_Format = Format::D32Float,
-                 .m_Usage = TextureUsage::DepthStencil | TextureUsage::ShaderResource,
-                 .m_DebugName = "DirectionalShadowDepth"});
-            RenderGraphRasterPassDesc depth;
-            depth.m_Name = "DirectionalShadowDepth";
-            depth.m_DepthTarget = shadow;
-            depth.m_DepthAttachment.m_bEnabled = true;
-            depth.m_DepthAttachment.m_Format = Format::D32Float;
-            const auto size = static_cast<float>(m_ShadowResolution);
-            depth.m_Viewport = ViewportDesc(size, size);
-            DeclareInputs(graph, depth, PacketPass::Shadow);
-            if (m_VirtualRendering)
+            if(m_StationaryDepth)
             {
-                VirtualSceneFrame::RasterInputs inputs(*m_VirtualRendering, graph, depth);
-                for (const auto& packet : m_Casters)
-                    inputs.Add(packet.m_VirtualDraw);
+                auto& target=*m_StationaryDepth->texture;
+                shadow=graph.ImportTexture({std::string(target.GetDebugName()),&target,
+                    target.GetCurrentAccess(),ResourceAccess::ShaderResource,target.GetUploadDependency()});
             }
-            graph.AddRasterPass(std::move(depth), [owner](RenderGraphRasterEncoder& encoder) {
-                owner->DrawShadow(encoder, owner->m_Light.m_WorldToShadowClip, owner->m_Casters);
-            });
+            else
+            {
+                shadow=graph.CreateTexture(
+                    {.m_Width=m_ShadowResolution,.m_Height=m_ShadowResolution,
+                     .m_Format=Format::D32Float,.m_Usage=TextureUsage::DepthStencil|TextureUsage::ShaderResource,
+                     .m_DebugName="DirectionalShadowDepth"});
+            }
+            if(!m_Stats.m_StationaryDepthReused)
+            {
+                RenderGraphRasterPassDesc depth;
+                depth.m_Name = "DirectionalShadowDepth";
+                depth.m_DepthTarget = shadow;
+                depth.m_DepthAttachment.m_bEnabled = true;
+                depth.m_DepthAttachment.m_Format = Format::D32Float;
+                const auto size = static_cast<float>(m_ShadowResolution);
+                depth.m_Viewport = ViewportDesc(size, size);
+                DeclareInputs(graph, depth, PacketPass::Shadow);
+                if (m_VirtualRendering)
+                {
+                    VirtualSceneFrame::RasterInputs inputs(*m_VirtualRendering, graph, depth);
+                    for (const auto& packet : m_Casters)
+                        inputs.Add(packet.m_VirtualDraw);
+                }
+                graph.AddRasterPass(std::move(depth), [owner](RenderGraphRasterEncoder& encoder) {
+                    owner->DrawShadow(encoder, owner->m_Light.m_WorldToShadowClip, owner->m_Casters);
+                });
+            }
             base.m_ReadTextures.push_back(shadow);
         }
         if (m_VirtualShadow)
@@ -1921,5 +2055,9 @@ namespace Ant::Render
                 owner->m_Stats.m_bSpatialAntialiasingApplied = filterScene;
             });
         }
+        if (m_GridPipeline)
+            AddEditorGrid(graph,cameraDepth,desc,owner);
+        if (m_OutlinePipelines)
+            AddSelectionOutline(graph,cameraDepth,desc,owner);
     }
 } // namespace Ant::Render

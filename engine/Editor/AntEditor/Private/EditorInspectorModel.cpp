@@ -11,6 +11,7 @@
 #include "TypeRegistry.h"
 #include "World.h"
 
+#include <algorithm>
 #include <charconv>
 #include <optional>
 #include <string_view>
@@ -427,6 +428,86 @@ namespace Ant::Editor
             });
 
         return snapshot;
+    }
+
+    EditorInspectorSnapshot EditorInspectorModel::BuildSharedSnapshot(
+        const Ant::Scene::World& world, const EditorSelection& selection) const
+    {
+        auto result=BuildSnapshot(world,selection);
+        const auto others=selection.GetAdditionalActors();
+        if (!result.m_bHasActor || others.empty()) return result;
+
+        // A property path containing a component handle is only local to
+        // one actor. Never match those by guessed component order.
+        std::erase_if(result.m_PropertyRows,[](const auto& row){
+            return !row.m_bEditable || !row.m_Diagnostics.empty() ||
+                   !row.m_PropertyPath.starts_with("Components[") ||
+                   row.m_PropertyPath.find('#')!=std::string::npos ||
+                   row.m_PropertyName=="RelativeTransform";
+        });
+        // Resolve the reflection plan once. Reading a second full inspector
+        // snapshot for each selected actor would allocate labels, detailed
+        // diagnostics and paths that can never be displayed in this view.
+        struct UniqueComponent
+        {
+            const Ant::Scene::ActorComponent* match=nullptr;
+            bool ambiguous=false;
+        };
+        struct Field
+        {
+            EditorInspectorPropertyRow* row;
+            const Ant::Reflection::PropertyInfo* access;
+            UniqueComponent* owner;
+        };
+        std::unordered_map<std::string,UniqueComponent> required;
+        std::vector<Field> fields;
+        for(auto& row:result.m_PropertyRows)
+        {
+            const auto owner=std::ranges::find(result.m_Components,row.m_TargetId,&EditorInspectorComponentRow::m_Id);
+            if(owner==result.m_Components.end()) continue;
+            const auto* type=m_Registry.FindType(owner->m_TypeName);
+            const auto* property=type?type->FindPropertyRecursive(m_Registry,row.m_PropertyName):nullptr;
+            if(!property || property->GetValueType()!=row.m_ValueType) continue;
+            row.m_SelectionTargets.reserve(others.size()+1);
+            row.m_SelectionTargets.push_back(row.m_TargetId);
+            fields.push_back({&row,property,&required[owner->m_TypeName]});
+        }
+        for(const auto handle:others)
+        {
+            if(fields.empty()) break;
+            const auto* actor=world.ResolveActor(handle);
+            if(!actor || actor->IsPendingKill()) return {};
+            for(auto& [type,candidate]:required) candidate={};
+            actor->ForEachComponent([&](const auto& component) {
+                const auto it=required.find(Ant::Scene::GetComponentReflectionTypeName(component));
+                if(it==required.end()) return;
+                if(it->second.match) it->second.ambiguous=true;
+                it->second.match=&component;
+            });
+            std::erase_if(fields,[](const Field& field) {
+                const auto* target=field.owner->match;
+                if(!target || field.owner->ambiguous) return true;
+                const auto value=field.access->GetValue(target);
+                if(!value.m_bSuccess) return true;
+                field.row->m_bMixed |= !field.row->m_Value.IsSemanticallyEqual(value.m_Value);
+                field.row->m_SelectionTargets.push_back(target->GetSceneObjectId());
+                return false;
+            });
+        }
+        std::erase_if(result.m_PropertyRows,[&](const auto& row){
+            return row.m_SelectionTargets.size()!=others.size()+1;
+        });
+        std::erase_if(result.m_Components,[&](const auto& component){
+            return std::ranges::none_of(result.m_PropertyRows,[&](const auto& row){
+                    return row.m_TargetId==component.m_Id;
+                });
+        });
+        std::erase_if(result.m_PropertyRows,[&](const auto& row){
+            return std::ranges::none_of(result.m_Components,[&](const auto& component){
+                return row.m_TargetId==component.m_Id;
+            });
+        });
+        return result;
     }
 
     bool EditorInspectorModel::SetSelectedActorLabel(

@@ -7,7 +7,18 @@ add_library(AntGameBuild STATIC
   Private/ScriptCompiler.cpp
 )
 add_library(Ant::GameBuild ALIAS AntGameBuild)
-target_include_directories(AntGameBuild PUBLIC Public)
+set(virtual_builder_dir "${CMAKE_CURRENT_BINARY_DIR}/Generated/$<CONFIG>")
+set(virtual_builder_header "${virtual_builder_dir}/VirtualBuilderIdentity.h")
+add_custom_command(OUTPUT "${virtual_builder_header}"
+  COMMAND "${CMAKE_COMMAND}"
+    "-DOUTPUT=${virtual_builder_header}" "-DASSET=$<TARGET_FILE:AntAsset>"
+    "-DCORE=$<TARGET_FILE:AntCore>" "-DREFLECTION=$<TARGET_FILE:AntReflection>"
+    -P "${CMAKE_CURRENT_SOURCE_DIR}/Private/VirtualBuilderIdentity.cmake"
+  DEPENDS AntAsset AntCore AntReflection "${CMAKE_CURRENT_SOURCE_DIR}/Private/VirtualBuilderIdentity.cmake"
+  COMMENT "Fingerprinting the virtual asset builder"
+  VERBATIM)
+target_sources(AntGameBuild PRIVATE "${virtual_builder_header}")
+target_include_directories(AntGameBuild PUBLIC Public PRIVATE "${virtual_builder_dir}")
 target_link_libraries(AntGameBuild PUBLIC Ant::GameFramework)
 ant_configure_target(AntGameBuild)
 

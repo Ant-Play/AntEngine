@@ -38,6 +38,7 @@ namespace Ant::Render
     class DiffuseGI final
     {
       public:
+        void EnablePreviewCache(Ant::SharedPtr<DiffuseGIPreviewCache>& cache, bool level=false);
         void BeginWarmup();
         void PrepareSkinnedMeshes(std::uint64_t ticket, const Asset::ScenePipelineInputs& inputs,
             const Asset::IRenderAssetResolver& assets, float cell, bool virtualTextures);
@@ -62,5 +63,6 @@ namespace Ant::Render
         Ant::SharedPtr<DiffuseGIRefitWorkers> m_RefitWorkers;
         Ant::SharedPtr<DiffuseGIWarmup> m_Warmup;
         Ant::SharedPtr<DiffuseGIStaticCache> m_StaticCache;
+        Ant::SharedPtr<DiffuseGIPreviewCache> m_PreviewCache;
     };
 }

@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Graphite"
+BaseColor = Color(0.034, 0.045, 0.06, 1)
+Metallic = 0.53
+Roughness = 0.48

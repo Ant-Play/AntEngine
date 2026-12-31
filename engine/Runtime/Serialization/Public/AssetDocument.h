@@ -19,6 +19,8 @@ namespace Ant::Serialization
         Ant::Asset::AssetReference m_OrmTexture;
         Ant::Asset::AssetReference m_Parent;
         Ant::Asset::MaterialOverride m_Overrides = Ant::Asset::MaterialOverride::None;
+        // Version 16 authoring metadata is stripped from the cooked material.
+        std::string m_EditorGraph;
     };
 
     struct MaterialAssetLoadResult

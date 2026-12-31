@@ -1,6 +1,74 @@
 #include "D3D12Pipeline.h"
+#include "D3D12PipelineLibrary.h"
 
 #include <catch_amalgamated.hpp>
+
+TEST_CASE("Pipeline library keys include complete render state, root layout and shader contents",
+          "[RHI][D3D12][PipelineLibrary]")
+{
+    using namespace Ant;
+    using namespace Ant::D3D12;
+    Sha256Digest root{};
+    auto layout = root;
+    layout[2] = 1;
+    std::array<std::uint8_t, 4> shader{10,20,30,40};
+    auto copy = shader;
+    D3D12_INPUT_ELEMENT_DESC input{"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
+                                    D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0};
+    auto otherInput = input;
+    std::string alias(input.SemanticName);
+    otherInput.SemanticName = alias.c_str();
+    D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
+    d.InputLayout = {&input, 1};
+    d.VS = {shader.data(), shader.size()};
+    d.PS = {copy.data(), copy.size()};
+    d.NumRenderTargets = 1;
+    d.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM;
+    const auto base = GraphicsLibraryKey(d, root);
+    REQUIRE(base.has_value());
+    d.InputLayout = {&otherInput, 1};
+    CHECK(base == GraphicsLibraryKey(d, root));
+    CHECK(base != GraphicsLibraryKey(d, layout));
+    otherInput.AlignedByteOffset = 16;
+    CHECK(base != GraphicsLibraryKey(d, root));
+    otherInput = input;
+    ++shader[0];
+    CHECK(base != GraphicsLibraryKey(d, root));
+    --shader[0];
+    ++copy[1];
+    CHECK(base != GraphicsLibraryKey(d, root));
+    --copy[1];
+    CHECK(base == GraphicsLibraryKey(d, root));
+    const auto distinct = [&](const auto& change) {
+        auto variant = d;
+        change(variant);
+        const auto id = GraphicsLibraryKey(variant, root);
+        REQUIRE(id.has_value());
+        CHECK(base != id);
+    };
+    distinct([](auto& x) { x.RasterizerState.DepthBiasClamp = .75f; });
+    distinct([](auto& x) { x.DepthStencilState.DepthWriteMask = D3D12_DEPTH_WRITE_MASK_ALL; });
+    distinct([](auto& x) { x.DepthStencilState.BackFace.StencilPassOp = D3D12_STENCIL_OP_KEEP; });
+    distinct([](auto& x) { x.BlendState.RenderTarget[0].BlendEnable = TRUE; });
+    distinct([](auto& x) { x.RTVFormats[0] = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB; });
+    distinct([](auto& x) { x.DSVFormat = DXGI_FORMAT_D32_FLOAT; });
+    distinct([](auto& x) { x.SampleDesc.Count = 2; });
+    distinct([](auto& x) { x.NodeMask = 1; });
+    d.StreamOutput.NumEntries = 1;
+    CHECK_FALSE(GraphicsLibraryKey(d, root));
+    D3D12_COMPUTE_PIPELINE_STATE_DESC c{};
+    c.CS = {shader.data(),shader.size()};
+    const auto compute = ComputeLibraryKey(c, root);
+    REQUIRE(compute.has_value());
+    CHECK(compute != base);
+    CHECK(compute != ComputeLibraryKey(c, layout));
+    c.CS = {copy.data(), copy.size()};
+    CHECK(compute == ComputeLibraryKey(c, root));
+    ++copy[3];
+    CHECK(compute != ComputeLibraryKey(c, root));
+    c.CachedPSO.CachedBlobSizeInBytes = 3;
+    CHECK_FALSE(ComputeLibraryKey(c, root));
+}
 
 TEST_CASE("D3D12 mesh pipeline key distinguishes depth state", "[RHI][D3D12][Depth]")
 {

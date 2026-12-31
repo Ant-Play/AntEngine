@@ -1,0 +1,9 @@
+AntMaterial 2
+DebugName = "Asphalt"
+BaseColor = Color(0.125, 0.145, 0.167, 1)
+AlbedoTexture = AssetRef(Id=b0d3c437-67a0-5fec-b483-3ea300f1eaad, Path=asset://Game/Starter/TreadColor.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=64468650-476f-5bd6-beee-eebb2daa70c3, Path=asset://Game/Starter/TreadNormal.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=5bb02551-09b3-5d6e-a8df-88c5243b63dc, Path=asset://Game/Starter/TreadMasks.anttex, Type=Texture)
+Metallic = 0.07
+Roughness = 0.93
+NormalScale = 0.84

@@ -1,6 +1,7 @@
 #include "Math/Transform.h"
 
 #include <catch_amalgamated.hpp>
+#include <limits>
 
 namespace
 {
@@ -20,6 +21,49 @@ namespace
         CHECK(value.GetRotation().IsNearlyEqual(expected.GetRotation(), tolerance));
         CHECK(value.GetScale().IsNearlyEqual(expected.GetScale(), tolerance));
     }
+}
+
+TEMPLATE_TEST_CASE("Affine construction matches the full row-vector product and preserves overrides",
+    "[Math][Transform][Affine]", float, double)
+{
+    using Real = TestType;
+    using Transform = Ant::Math::TTransform<Real>;
+    using Matrix = typename Transform::MatrixType;
+    using Quat = typename Transform::QuatType;
+    using Vec = typename Transform::VectorType;
+    for (int step = 0; step <= 48; ++step)
+    {
+        const auto axis = Vec(Real(1), Real(2), Real(-1)).Normalized();
+        const auto rotation = Quat::FromAxisAngleDegrees(axis, Real(step * 15 - 360));
+        const Vec position(Real(32.5 * step), Real(1.0 - step * step), Real(-.375));
+        const Vec scale(Real(step % 3 - 1), Real(step * .01), Real(-7.25));
+        const auto unit = Transform(Vec::Zero(), rotation, Vec(1,1,1)).ToMatrix();
+        const auto product = Matrix::Scale(scale) * unit * Matrix::Translation(position);
+        const Transform value(position, rotation, scale);
+        CHECK(value.HasSameMatrix(Transform(position,rotation,scale)));
+        const auto direct = value.ToMatrix();
+        for (int r = 0; r < 4; ++r)
+            for (int c = 0; c < 4; ++c)
+                REQUIRE(direct.At(r, c) == product.At(r, c));
+        auto cached = Transform::FromMatrix(product);
+        CHECK(cached.HasSameMatrix(value));
+        cached.SetLocation(position + Vec(1, 0, 0));
+        CHECK_FALSE(cached.HasSameMatrix(value));
+        auto shear = product;
+        shear.Set(2, 1, shear.At(2, 1) + Real(.125));
+        CHECK_FALSE(Transform::FromMatrix(shear).HasSameMatrix(value));
+    }
+    auto changed = Transform::Identity();
+    changed.SetScale(Vec(std::nextafter(Real(1),Real(2)),Real(1),Real(1)));
+    CHECK_FALSE(changed.HasSameMatrix(Transform::Identity()));
+    auto invalid = Transform::Identity();
+    invalid.SetScale(Vec(std::numeric_limits<Real>::quiet_NaN(),1,1));
+    CHECK_FALSE(invalid.HasSameMatrix(invalid));
+    const auto q = Quat::FromAxisAngleDegrees(Vec(0,0,1), Real(67));
+    CHECK(Transform(Vec::Zero(), q, Vec::Zero()).HasSameMatrix(
+        Transform(Vec::Zero(), Quat::Identity(), Vec::Zero())));
+    CHECK(Transform(Vec::Zero(), q, Vec(1,1,1)).HasSameMatrix(
+        Transform(Vec::Zero(), Quat(-q.X(),-q.Y(),-q.Z(),-q.W()), Vec(1,1,1))));
 }
 
 TEST_CASE("Transform default and identity are no-op transforms", "[Math][Transform]")

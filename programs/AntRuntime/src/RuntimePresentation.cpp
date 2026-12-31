@@ -90,15 +90,25 @@ namespace Ant::Game
             for (const auto& v : Field(doc, "zones", ValueType::Array).GetArray())
             {
                 Zone z{Field(v, "title", ValueType::String).GetString(),
-                       Field(v, "objective", ValueType::String).GetString(),
-                       Field(v, "ambient", ValueType::String).GetString(), Number(v, "gain", 0, 1)};
-                if (!m_Files.contains(z.m_Ambient) ||
+                       Field(v, "objective", ValueType::String).GetString(), {}, 0};
+                if (v.GetObject().contains("ambient"))
+                {
+                    z.m_Ambient = Field(v, "ambient", ValueType::String).GetString();
+                    z.m_Gain = Number(v, "gain", 0, 1);
+                    if (z.m_Ambient.empty()) throw std::runtime_error("empty ambient file");
+                }
+                if ((!z.m_Ambient.empty() && !m_Files.contains(z.m_Ambient)) ||
                     !m_Zones.emplace(Field(v, "scene", ValueType::String).GetString(), std::move(z))
                          .second)
                     throw std::runtime_error("invalid area or ambient file in presentation");
             }
-            m_Audio = Ant::MakeUnique<Ant::Audio::AudioDevice>(meter);
-            for (const auto& v : Field(doc, "cues", ValueType::Array).GetArray())
+            const auto& cues = Field(doc, "cues", ValueType::Array).GetArray();
+            // HUD-only projects should not require an audio stream or a playback device.
+            if (!cues.empty() || std::ranges::any_of(m_Zones, [](const auto& zone) {
+                return !zone.second.m_Ambient.empty();
+            }))
+                m_Audio = Ant::MakeUnique<Ant::Audio::AudioDevice>(meter);
+            for (const auto& v : cues)
             {
                 auto event = Field(v, "event", ValueType::String).GetString();
                 Cue c{Field(v, "file", ValueType::String).GetString(),
@@ -123,7 +133,8 @@ namespace Ant::Game
                     throw std::runtime_error("duplicate presentation cue");
             }
             m_Hud.Initialize(window,doc.GetObject().contains("inFrameUI") &&
-                Field(doc,"inFrameUI",ValueType::Bool).GetBool(),dpi);
+                Field(doc,"inFrameUI",ValueType::Bool).GetBool(),dpi,
+                !doc.GetObject().contains("showReticle") || Field(doc,"showReticle",ValueType::Bool).GetBool());
             m_DpiOverride = dpi;
             m_Enabled = true;
         }
@@ -133,16 +144,27 @@ namespace Ant::Game
             if (!m_Enabled)
                 return;
             const auto snapshot = game.GetSnapshot();
-            const auto& zone = m_Zones.at(snapshot.m_Scene);
-            m_Audio->SetGains(game.GetUserControls().m_Gains);
-            m_Audio->TrackEmitters([&](std::string_view owner) { return game.GetEmitterPosition(owner); });
-            m_Audio->Update(snapshot.m_Position, snapshot.m_Yaw * 0.017453292519943295,
-                            game.IsPaused(), static_cast<float>(game.GetVolume()));
+            const auto activeZone = m_Zones.find(snapshot.m_Scene);
+            if (activeZone == m_Zones.end())
+                throw std::runtime_error("Game/presentation.json has no HUD zone for scene " + snapshot.m_Scene);
+            const auto& zone = activeZone->second;
+            if (m_Audio)
+            {
+                auto gains = game.GetUserControls().m_Gains;
+                if (zone.m_Ambient.empty()) gains[static_cast<unsigned>(Ant::Audio::MixBus::Ambient)] = 0;
+                m_Audio->SetGains(gains);
+                m_Audio->TrackEmitters([&](std::string_view owner) { return game.GetEmitterPosition(owner); });
+                m_Audio->Update(snapshot.m_Position, snapshot.m_Yaw * 0.017453292519943295,
+                                game.IsPaused(), static_cast<float>(game.GetVolume()));
+            }
             if (snapshot.m_Scene != m_Scene)
             {
-                const auto& file = m_Files.at(zone.m_Ambient);
-                m_Audio->SetAmbient(ResolveRuntimeFile(m_Root, file.m_Path), file.m_Sha256,
-                                    zone.m_Gain);
+                if (!zone.m_Ambient.empty())
+                {
+                    const auto& file = m_Files.at(zone.m_Ambient);
+                    m_Audio->SetAmbient(ResolveRuntimeFile(m_Root, file.m_Path), file.m_Sha256,
+                                        zone.m_Gain);
+                }
                 m_Scene = snapshot.m_Scene;
                 m_Objective = zone.m_Objective;
                 m_Notice.clear();
@@ -197,7 +219,7 @@ namespace Ant::Game
             m_Hud.Draw(m_ShowObjective?zone.m_Title:std::string_view{},
                        m_ShowObjective?hints(m_Objective):std::string{}, hints(game.GetPrompt()), hints(m_Notice), game.IsPaused(),
                        static_cast<float>(game.GetVolume()),game.GetMenu());
-            m_Stats = m_Audio->GetStats();
+            if (m_Audio) m_Stats = m_Audio->GetStats();
             if (m_Stats.m_bMetered)
             {
                 ++m_MeterReads;

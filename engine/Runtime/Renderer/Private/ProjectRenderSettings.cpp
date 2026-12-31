@@ -22,6 +22,45 @@ namespace Ant::Render
             return static_cast<float>(value);
         }
 
+        // A project opts into a common desktop baseline. Apply it before reading overrides,
+        // independent of the order of fields in JSON. Existing unprofiled projects keep their defaults.
+        void ApplyDesktopProfile(ProjectRenderSettings& settings)
+        {
+            auto& light = settings.m_Lighting;
+            light.m_bEnableDiffuseGI = true;
+            light.m_bEnableDiffuseGISecondBounce = true;
+            light.m_bEnableVirtualShadowMaps = true;
+            light.m_VirtualShadowPhysicalPages = 192;
+            light.m_VirtualShadowUpdatesPerFrame = 24;
+            light.m_DiffuseGIProbeSpacing = 1.65f;
+            light.m_DiffuseGIProbesPerFrame = 64;
+            light.m_bEnableAmbientOcclusion = true;
+            light.m_AmbientOcclusionRadius = .78f;
+            light.m_AmbientOcclusionStrength = 1.42f;
+            light.m_SunContactShadowLength = .22f;
+            light.m_SunShadowAngularRadiusDegrees = .53f;
+            light.m_LocalShadowResolution = 256;
+            light.m_LocalShadowSourceRadius = .075f;
+            light.m_bTemporalAA = true;
+            light.m_bScreenReflections = true;
+            light.m_ScreenDiffuseStrength = .82f;
+            light.m_bFilmicToneCurve = true;
+            light.m_bPhotographicCamera = true;
+            light.m_CameraExposureRangeEV = .58f;
+            light.m_CameraBloom = .043f;
+            light.m_CameraVignette = .16f;
+            light.m_AerialExtinction = .004f;
+            auto& streaming = settings.m_Virtual;
+            streaming.m_bEnableVirtualTexture = true;
+            streaming.m_bEnableVirtualGeometry = true;
+            streaming.m_bGeometryOcclusion = true;
+            streaming.m_TexturePoolPages = 1024;
+            streaming.m_GeometryPoolPages = 4096;
+            streaming.m_UploadBytesPerFrame = 4 * 1024 * 1024;
+            streaming.m_PendingPageLimit = 256;
+            streaming.m_GeometryPixelError = 1.2f;
+        }
+
         DaylightSettings ReadDaylight(const Ant::Json::Value& field, const std::string& source)
         {
             using Ant::Json::ValueType;
@@ -46,14 +85,25 @@ namespace Ant::Render
                 return Ant::Math::LinearColor(rgb[0], rgb[1], rgb[2], 1);
             };
             DaylightSettings settings;
-            const auto direction = triple("ToSun", -1, 1);
-            settings.m_ToSun = Ant::Math::Vector3(direction[0], direction[1], direction[2]).Normalized();
-            if (settings.m_ToSun.IsNearlyZero()) throw std::runtime_error(source + ".ToSun must have a direction");
-            settings.m_SunColor = color("SunColor");
-            settings.m_SkyColor = color("SkyColor");
-            settings.m_GroundColor = color("GroundColor");
-            settings.m_SunIntensity = Scalar(required("SunIntensity"), 0, 100000, source + ".SunIntensity");
-            settings.m_SkyIntensity = Scalar(required("SkyIntensity"), 0, 100000, source + ".SkyIntensity");
+            if (const auto it = values.find("UseSceneLights"); it != values.end())
+            {
+                if (it->second.GetType() != ValueType::Bool) throw std::runtime_error(source + ".UseSceneLights must be boolean");
+                settings.m_bUseSceneLights = it->second.GetBool();
+            }
+            if (!settings.m_bUseSceneLights)
+            {
+                const auto direction = triple("ToSun", -1, 1);
+                settings.m_ToSun = Ant::Math::Vector3(direction[0], direction[1], direction[2]).Normalized();
+                if (settings.m_ToSun.IsNearlyZero()) throw std::runtime_error(source + ".ToSun must have a direction");
+                settings.m_SunColor = color("SunColor");
+                settings.m_SkyColor = color("SkyColor");
+                settings.m_GroundColor = color("GroundColor");
+                settings.m_SunIntensity = Scalar(required("SunIntensity"), 0, 100000, source + ".SunIntensity");
+                settings.m_SkyIntensity = Scalar(required("SkyIntensity"), 0, 100000, source + ".SkyIntensity");
+            }
+            else if (values.contains("ToSun") || values.contains("SunColor") || values.contains("SkyColor") ||
+                     values.contains("GroundColor") || values.contains("SunIntensity") || values.contains("SkyIntensity"))
+                throw std::runtime_error(source + " cannot override authored lights with UseSceneLights");
             if (const auto it = values.find("ExposureEV"); it != values.end())
                 settings.m_ExposureEV = Scalar(it->second, -20, 20, source + ".ExposureEV");
             if (const auto it = values.find("LocalLightScale"); it != values.end())
@@ -73,7 +123,7 @@ namespace Ant::Render
                 settings.m_ReflectionLayer = static_cast<std::uint32_t>(layer.GetValue());
             }
             for (const auto& [key, unused] : values)
-                if (key != "ToSun" && key != "SunColor" && key != "SkyColor" && key != "GroundColor" &&
+                if (key != "UseSceneLights" && key != "ToSun" && key != "SunColor" && key != "SkyColor" && key != "GroundColor" &&
                     key != "SunIntensity" && key != "SkyIntensity" && key != "LocalLightScale" && key != "ExposureEV" &&
                     key != "EnvironmentTint" && key != "EnvironmentIntensity" && key != "EnvironmentYawDegrees" &&
                     key != "ReflectionLayer" && key != "EmissiveScale")
@@ -109,6 +159,12 @@ namespace Ant::Render
         const auto version = fields.find("Version");
         if (version == fields.end() || !version->second.ReadInt() || version->second.ReadInt().GetValue() != 1)
             throw std::runtime_error(std::string(source) + " requires Version 1");
+        if (const auto profile = fields.find("Profile"); profile != fields.end())
+        {
+            if (profile->second.GetType() != ValueType::String || profile->second.GetString() != "Desktop")
+                throw std::runtime_error(std::string(source) + ": unknown render profile");
+            ApplyDesktopProfile(result);
+        }
         for (const auto& [name, field] : fields)
         {
             const auto invalid = [&] { return std::runtime_error(std::string(source) + ": invalid " + name); };
@@ -127,7 +183,7 @@ namespace Ant::Render
             {
                 return Scalar(field, minimum, maximum, std::string(source) + "." + name);
             };
-            if (name == "Version") continue;
+            if (name == "Version" || name == "Profile") continue;
             if (name == "ScreenAntialiasing")
             {
                 if (field.GetType() != ValueType::String) throw invalid();

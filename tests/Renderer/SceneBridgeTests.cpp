@@ -43,6 +43,84 @@ namespace
     };
 } // namespace
 
+TEST_CASE("Viewport isolation resyncs selected actors without mutating the runtime world",
+          "[Renderer][Visibility][Editor]")
+{
+    using namespace Ant;
+    NullRHI::RegisterNullBackend();
+    auto device=RHI::CreateDevice({.m_Backend=RHI::RHIBackendType::Null});
+    REQUIRE(device);
+    Scene::World world;
+    BridgeMesh assets;
+    Render::SceneRenderer view;
+    view.SetAssetManager(&assets);
+    const auto id=world.SpawnActor("Box");
+    auto& part=world.ResolveActor(id)->AddComponent<Scene::StaticMeshComponent>();
+    part.SetRelativeLocation({0,0,4});
+    part.SetLoadedStaticMeshHandle({0,1});
+    const auto revision=world.GetMutationRevision();
+    REQUIRE(view.Build(*device,world));
+    Render::VisiblePrimitiveList listed;
+    const auto projection=Math::Matrix4x4::OrthographicLH(2,2,1,10);
+    view.QueryVisibility(projection,listed);
+    REQUIRE(listed.m_Ids.size()==1);
+    view.SetEditorHiddenActors(std::span(&id,1));
+    REQUIRE(view.SyncWorld(*device,world));
+    view.QueryVisibility(projection,listed);
+    CHECK(listed.m_Ids.empty());
+    CHECK(world.GetMutationRevision()==revision);
+    CHECK(part.IsActive());
+    view.SetEditorHiddenActors({});
+    REQUIRE(view.SyncWorld(*device,world));
+    view.QueryVisibility(projection,listed);
+    CHECK(listed.m_Ids.size()==1);
+    CHECK(world.GetMutationRevision()==revision);
+    CHECK_FALSE(view.GetLastSyncStats().m_FullScan);
+}
+
+TEST_CASE("Transient poses drive mesh bounds through attachment chains and revert without a world write",
+          "[Renderer][Visibility][Editor][Preview]")
+{
+    using namespace Ant;
+    NullRHI::RegisterNullBackend();
+    auto device=RHI::CreateDevice({.m_Backend=RHI::RHIBackendType::Null});
+    REQUIRE(device);
+    Scene::World world;
+    BridgeMesh assets;
+    Render::SceneRenderer renderer;
+    renderer.SetAssetManager(&assets);
+    const auto id=world.SpawnActor("Group");
+    auto& root=world.ResolveActor(id)->AddComponent<Scene::SceneComponent>();
+    root.SetRelativeLocation({-1,0,4});
+    auto& child=world.ResolveActor(id)->AddComponent<Scene::StaticMeshComponent>();
+    child.AttachTo(root);
+    child.SetRelativeLocation({1,0,0});
+    child.SetLoadedStaticMeshHandle({0,1});
+    const auto revision=world.GetMutationRevision();
+    REQUIRE(renderer.Build(*device,world));
+    const auto projection=Math::Matrix4x4::OrthographicLH(2,2,1,10);
+    const auto check=[&](bool visible,std::size_t visited){
+        REQUIRE(renderer.SyncWorld(*device,world));
+        CHECK_FALSE(renderer.GetLastSyncStats().m_FullScan);
+        CHECK(renderer.GetLastSyncStats().m_ActorsVisited==visited);
+        Render::VisiblePrimitiveList listed;
+        renderer.QueryVisibility(projection,listed);
+        CHECK((listed.m_Ids.size()==1)==visible);
+        CHECK(world.GetMutationRevision()==revision);
+        CHECK(child.GetWorldLocation().Equals({0,0,4},1.e-8));
+    };
+    check(true,0);
+    Render::SceneTransformPreview pose{id,root.GetWorldTransform()};
+    pose.m_Transform.SetScale({4,1,1});
+    renderer.SetTransformPreview(std::span(&pose,1));
+    check(false,1);
+    renderer.SetTransformPreview(std::span(&pose,1));
+    check(false,0);
+    renderer.SetTransformPreview({});
+    check(true,1);
+    CHECK(renderer.GetLastSyncStats().m_MeshUploads==0);
+}
+
 TEST_CASE("Changing active cameras starts a new view history", "[Renderer][Visibility][Camera]")
 {
     using namespace Ant;

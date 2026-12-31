@@ -11,6 +11,8 @@ add_executable(AntEditor
   src/AntEditorCommandValues.cpp
   src/AntEditorCommandValues.h
   src/Main.cpp
+  ../AntRuntime/src/RuntimeFramePacer.cpp
+  ../AntRuntime/src/RuntimeFramePacer.h
 )
 
 if(ANT_BUILD_TESTS)
@@ -51,6 +53,13 @@ if(WIN32)
 endif()
 
 ant_configure_program(AntEditor)
+
+# The templates travel with the editor. A generated project uses its own editable copy.
+add_custom_target(AntEditorGameTemplates
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${PROJECT_SOURCE_DIR}/Templates/Games" "$<TARGET_FILE_DIR:AntEditor>/Templates/Games"
+  VERBATIM)
+add_dependencies(AntEditor AntEditorGameTemplates)
 ant_stage_managed_authoring_sdk(AntEditor)
 if(WIN32)
   ant_stage_builtin_shaders(AntEditor)

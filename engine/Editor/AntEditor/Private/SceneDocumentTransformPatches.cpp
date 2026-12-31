@@ -18,7 +18,7 @@ namespace Ant::Editor
 
         bool SameTransform(const Ant::Math::Transform& lhs, const Ant::Math::Transform& rhs)
         {
-            return PropertyValue::FromTransform(lhs).IsSemanticallyEqual(PropertyValue::FromTransform(rhs));
+            return lhs.HasSameMatrix(rhs);
         }
 
         template <class Component> auto* TransformField(Component& component)
@@ -41,6 +41,8 @@ namespace Ant::Editor
         std::span<const EditorActorTransform> edits, bool componentIds)
     {
         m_Timing = {};
+        if(m_Group && m_Group->m_GestureSelectionRevision)
+            return Ant::Status::Failure("finish the interactive transform before changing authored transforms");
         if (edits.empty())
             return Ant::Status::Failure("no objects were provided for the transform edit");
         const auto synced = SyncExternalChanges();
@@ -49,38 +51,66 @@ namespace Ant::Editor
         RebuildIndex();
         auto change = Ant::MakeUnique<Change>();
         change->m_Transforms.reserve(edits.size());
+        if(m_Context.IsSimulating()) change->m_Description="Keep simulated transforms";
         change->m_SelectionBefore = change->m_SelectionAfter = Selection();
         const auto& types = *Services().m_TypeRegistry;
         const auto* sceneType = types.FindType("SceneComponent");
         const auto* nativeField = sceneType ? sceneType->FindProperty(RelativeTransform) : nullptr;
         const auto& doc = *Snapshot();
         std::unordered_set<Id> seen;
-        seen.reserve(edits.size());
+        const bool dense = !componentIds && edits.size() >= doc.m_Actors.size()/8;
+        std::vector<bool> edited;
+        if(dense) edited.resize(doc.m_Actors.size());
+        else seen.reserve(edits.size());
+        std::string_view lastNative;
         bool native = nativeField != nullptr;
         {
             EditTimer timer(m_Timing.m_ValidationMs);
+            EditTimer resolve(m_Timing.m_ResolveTargetsMs);
+            std::size_t nextActor=0;
             for (const auto& edit : edits)
             {
-                Id component = edit.m_Actor;
+                std::size_t actorAt, partAt;
                 if (!componentIds)
                 {
-                    const auto actor = m_Index->m_Actors.find(edit.m_Actor);
-                    if (actor == m_Index->m_Actors.end())
-                        return Ant::Status::Failure("Actor to transform was not found");
-                    component = doc.m_Actors[actor->second].m_RootComponentId;
+                    // The primary precedes the rest of an authored-order
+                    // selection. A mismatched hint is never an identity test.
+                    actorAt=nextActor;
+                    if(actorAt>=doc.m_Actors.size() || doc.m_Actors[actorAt].m_Id!=edit.m_Actor)
+                    {
+                        const auto actor=m_Index->m_Actors.find(edit.m_Actor);
+                        if(actor==m_Index->m_Actors.end())
+                            return Ant::Status::Failure("Actor to transform was not found");
+                        actorAt=actor->second;
+                    }
+                    nextActor=actorAt+1<doc.m_Actors.size()?actorAt+1:0;
+                    partAt=m_Index->m_RootRows[actorAt];
+                    if(partAt>=doc.m_Actors[actorAt].m_Components.size())
+                        return Ant::Status::Failure("Actor has no root SceneComponent");
                 }
-                const auto row = m_Index->m_ComponentRows.find(component);
-                if (row == m_Index->m_ComponentRows.end())
-                    return Ant::Status::Failure("Actor has no root SceneComponent or transform target is missing");
-                if (!seen.insert(component).second)
+                else
+                {
+                    const auto row = m_Index->m_ComponentRows.find(edit.m_Actor);
+                    if (row == m_Index->m_ComponentRows.end())
+                        return Ant::Status::Failure("transform target is missing");
+                    actorAt=row->second.first;
+                    partAt=row->second.second;
+                }
+                const auto& part = doc.m_Actors[actorAt].m_Components[partAt];
+                const auto component=part.m_Id;
+                if (dense ? edited[actorAt] : !seen.insert(component).second)
                     return Ant::Status::Failure("each transform must address a distinct component");
-                const auto& part = doc.m_Actors[row->second.first].m_Components[row->second.second];
+                if(dense) edited[actorAt]=true;
                 const auto* before = TransformField(part);
                 if (!before)
                     return Ant::Status::Failure("RelativeTransform is absent from the authored SceneComponent");
-                const auto* type = types.FindType(part.m_TypeName);
-                native &= type && type->FindPropertyRecursive(types, RelativeTransform) == nativeField;
-                change->m_Transforms.push_back({component, before->AsTransform(), edit.m_Transform});
+                if(native && (lastNative.empty() || lastNative!=part.m_TypeName))
+                {
+                    const auto* type=types.FindType(part.m_TypeName);
+                    native=type && type->FindPropertyRecursive(types,RelativeTransform)==nativeField;
+                    lastNative=part.m_TypeName;
+                }
+                change->m_Transforms.push_back({component,before->AsTransform(),edit.m_Transform,false,false,actorAt,partAt});
             }
         }
         if (!native)
@@ -108,7 +138,7 @@ namespace Ant::Editor
 
         if (!m_Group && change->Cost() > MaxHistoryBytes)
             return Ant::Status::Failure("the transform edit exceeds the document undo memory budget");
-        const auto applied = ApplyTransformPatch(change->m_Transforms, true, true);
+        const auto applied = ApplyTransformPatch(change->m_Transforms, true, true, false, &change->m_Transforms);
         if (!applied)
             return applied;
         std::erase_if(change->m_Transforms, IsNoOp<TransformPatch>);
@@ -118,15 +148,30 @@ namespace Ant::Editor
     }
 
     Ant::Status EditorSceneDocument::Impl::ApplyTransformPatch(
-        std::span<TransformPatch> patches, bool redo, bool prepareEdit, bool cancel)
+        std::span<TransformPatch> patches, bool redo, bool prepareEdit, bool cancel,
+        std::vector<TransformPatch>* owned)
     {
         RebuildIndex();
         auto& document = WorkingDocument();
         struct StagedPrefab
         {
-            SceneActorRecord m_Actor;
-            PrefabInstance m_Instance;
+            const SceneActorRecord* m_Actor;
+            std::set<PrefabOverride> m_Overrides;
             const PropertyPrefabSource* m_Source;
+            PrefabPendingValue m_First{};
+            std::vector<PrefabPendingValue> m_Multiple;
+
+            void Add(PrefabPendingValue field)
+            {
+                if(!m_First.m_Field) {m_First=field;return;}
+                if(m_Multiple.empty()) m_Multiple.push_back(m_First);
+                m_Multiple.push_back(field);
+            }
+            [[nodiscard]] std::span<const PrefabPendingValue> Pending() const
+            {
+                if(!m_Multiple.empty()) return m_Multiple;
+                return m_First.m_Field?std::span(&m_First,1):std::span<const PrefabPendingValue>{};
+            }
         };
         struct StagedField
         {
@@ -138,15 +183,23 @@ namespace Ant::Editor
         std::vector<Ant::Scene::WorldRelativeTransformEdit> worldEdits;
         std::vector<StagedField> fields;
         worldEdits.reserve(patches.size());
+        // Each patch appends at most one field. Staged prefab previews point into this fixed storage.
         fields.reserve(patches.size());
+        prefabs.reserve(std::min(patches.size(), document.m_PrefabInstances.size()));
         {
             EditTimer timer(m_Timing.m_ValidationMs);
             for (auto& patch : patches)
             {
-                const auto component = m_Index->m_ComponentRows.find(patch.m_Component);
-                if (component == m_Index->m_ComponentRows.end())
-                    return Ant::Status::Failure("the transform component diverged from the transaction history");
-                const auto [actorAt, componentAt] = component->second;
+                auto actorAt=patch.m_ActorRow, componentAt=patch.m_PartRow;
+                if(actorAt>=document.m_Actors.size() || componentAt>=document.m_Actors[actorAt].m_Components.size() ||
+                    document.m_Actors[actorAt].m_Components[componentAt].m_Id!=patch.m_Component)
+                {
+                    const auto component=m_Index->m_ComponentRows.find(patch.m_Component);
+                    if(component==m_Index->m_ComponentRows.end())
+                        return Ant::Status::Failure("the transform component diverged from the transaction history");
+                    actorAt=component->second.first;
+                    componentAt=component->second.second;
+                }
                 auto& actor = document.m_Actors[actorAt];
                 auto* field = TransformField(actor.m_Components[componentAt]);
                 const auto& expected = redo ? patch.m_Before : patch.m_After;
@@ -159,12 +212,15 @@ namespace Ant::Editor
                     continue;
 
                 auto value = PropertyValue::FromTransform(desired);
-                if (const auto prefab = m_Index->m_Instances.find(actor.m_Id);
-                    prefab != m_Index->m_Instances.end() &&
-                    !document.m_PrefabInstances[prefab->second].m_LocalComponents.contains(patch.m_Component))
+                StagedPrefab* changedPrefab = nullptr;
+                const auto prefab=m_Index->m_PrefabRows[actorAt];
+                if(prefab<document.m_PrefabInstances.size() &&
+                   !document.m_PrefabInstances[prefab].m_LocalComponents.contains(patch.m_Component))
                 {
-                    const auto& instance = document.m_PrefabInstances[prefab->second];
-                    auto staged = prefabs.find(prefab->second);
+                    const auto& instance=document.m_PrefabInstances[prefab];
+                    if(instance.m_Actor!=actor.m_Id)
+                        return Ant::Status::Failure("the prefab owner diverged from the transaction history");
+                    auto staged=prefabs.find(prefab);
                     if (staged == prefabs.end())
                     {
                         const PropertyPrefabSource* source = nullptr;
@@ -180,24 +236,23 @@ namespace Ant::Editor
                             }
                             source = &found->second;
                         }
-                        staged = prefabs.emplace(prefab->second, StagedPrefab{actor, instance, source}).first;
+                        staged = prefabs.emplace(prefab, StagedPrefab{&actor, instance.m_Overrides, source}).first;
                     }
                     auto& candidate = staged->second;
                     const PrefabOverride key{FindTemplateObject(instance, patch.m_Component), RelativeTransform};
-                    auto* candidateField = TransformField(candidate.m_Actor.m_Components[componentAt]);
-                    if (!key.m_TemplateObject.IsValid() || !candidateField)
+                    changedPrefab = &candidate;
+                    if (!key.m_TemplateObject.IsValid())
                         return Ant::Status::Failure("the transform component is absent from its prefab mapping");
-                    *candidateField = value;
                     const bool overridden = instance.m_Overrides.contains(key);
                     if (prepareEdit)
                     {
                         patch.m_OverrideBefore = overridden;
-                        const auto reconciled = ReconcilePrefabOverride(candidate.m_Actor, candidate.m_Instance,
-                            candidate.m_Source->m_Document, patch.m_Component, RelativeTransform);
+                        const auto reconciled = StagePrefabValue(actor, instance,
+                            candidate.m_Source->m_Document, patch.m_Component, RelativeTransform, value,
+                            candidate.m_Overrides);
                         if (!reconciled)
                             return reconciled;
-                        patch.m_OverrideAfter = candidate.m_Instance.m_Overrides.contains(key);
-                        value = *candidateField;
+                        patch.m_OverrideAfter = candidate.m_Overrides.contains(key);
                         patch.m_After = value.AsTransform();
                     }
                     else
@@ -205,9 +260,9 @@ namespace Ant::Editor
                         if (overridden != (redo ? patch.m_OverrideBefore : patch.m_OverrideAfter))
                             return Ant::Status::Failure("the prefab override diverged from the transaction history");
                         if (redo ? patch.m_OverrideAfter : patch.m_OverrideBefore)
-                            candidate.m_Instance.m_Overrides.insert(key);
+                            candidate.m_Overrides.insert(key);
                         else
-                            candidate.m_Instance.m_Overrides.erase(key);
+                            candidate.m_Overrides.erase(key);
                     }
                 }
                 else if (patch.m_OverrideBefore || patch.m_OverrideAfter)
@@ -218,14 +273,17 @@ namespace Ant::Editor
                     if (!SameTransform(value.AsTransform(), expected))
                         worldEdits.push_back({patch.m_Component, expected, value.AsTransform()});
                     fields.push_back({field, std::move(value)});
+                    if (changedPrefab)
+                        changedPrefab->Add({field, &fields.back().m_Value});
                 }
             }
+            EditTimer check(m_Timing.m_CheckPrefabsMs);
             for (const auto& [index, candidate] : prefabs)
             {
                 if (!candidate.m_Source)
                     continue;
-                const auto valid = ValidatePrefabMapping(candidate.m_Actor, candidate.m_Instance,
-                                                          candidate.m_Source->m_Document);
+                const auto valid = ValidateStagedPrefabMapping(*candidate.m_Actor, document.m_PrefabInstances[index],
+                    candidate.m_Source->m_Document, true, candidate.Pending(), candidate.m_Overrides);
                 if (!valid)
                     return valid;
             }
@@ -233,9 +291,19 @@ namespace Ant::Editor
         if (fields.empty())
             return Ant::Status::Success();
 
+        EditTimer history(m_Timing.m_HistoryPreparationMs);
         std::vector<TransformPatch> group;
         const bool mergeGroup = prepareEdit && m_Group && !m_Group->m_HasGenericEdit;
-        if (mergeGroup)
+        const bool takeBuffer=mergeGroup && owned && m_Group->m_Transforms.empty() &&
+            fields.size()==patches.size() && owned->data()==patches.data();
+        if (mergeGroup && !takeBuffer && m_Group->m_Transforms.empty())
+        {
+            // EditTransforms already checked uniqueness. The first set needs no merge index.
+            group.reserve(fields.size());
+            for (const auto& patch : patches)
+                if (!IsNoOp(patch)) group.push_back(patch);
+        }
+        else if (mergeGroup && !takeBuffer)
         {
             group = m_Group->m_Transforms;
             std::unordered_map<Id, std::size_t> index;
@@ -257,7 +325,8 @@ namespace Ant::Editor
             }
             std::erase_if(group, IsNoOp<TransformPatch>);
         }
-        if (mergeGroup && Change{}.Cost() + group.capacity() * sizeof(TransformPatch) > MaxHistoryBytes)
+        const auto capacity=takeBuffer?owned->capacity():group.capacity();
+        if (mergeGroup && Change{}.Cost() + capacity * sizeof(TransformPatch) > MaxHistoryBytes)
             return Ant::Status::Failure("the transform edit exceeds the document undo memory budget");
 
         {
@@ -276,6 +345,8 @@ namespace Ant::Editor
         std::vector<Id> reverted;
         if (trackClean)
         {
+            if(m_CleanTransforms.empty()) newBaselines.reserve(fields.size());
+            else reverted.reserve(std::min(m_CleanTransforms.size(),fields.size()));
             for (const auto& patch : patches)
             {
                 if (IsNoOp(patch))
@@ -289,25 +360,32 @@ namespace Ant::Editor
                          SameTransform(previous->second.m_Value, redo ? patch.m_After : patch.m_Before))
                     reverted.push_back(patch.m_Component);
             }
-            m_CleanTransforms.reserve(m_CleanTransforms.size() + newBaselines.size());
+            if(!m_CleanTransforms.empty() && !newBaselines.empty())
+                m_CleanTransforms.reserve(m_CleanTransforms.size() + newBaselines.size());
         }
 
+        history.Stop();
         EditTimer timer(m_Timing.m_WorldPublicationMs);
         auto& world = m_Context.GetWorld();
+        EditTimer publication(m_Timing.m_PublishTransformsMs);
         const auto applied = world.ApplyRelativeTransforms(m_WorldRevision, worldEdits);
+        publication.Stop();
         if (!applied)
             return applied;
         for (auto& field : fields)
             *field.m_Field = std::move(field.m_Value);
         for (auto& [index, candidate] : prefabs)
-            document.m_PrefabInstances[index].m_Overrides.swap(candidate.m_Instance.m_Overrides);
+            document.m_PrefabInstances[index].m_Overrides.swap(candidate.m_Overrides);
         if (mergeGroup)
-            m_Group->m_Transforms.swap(group);
+            m_Group->m_Transforms.swap(takeBuffer?*owned:group);
         if (trackClean)
         {
-            m_CleanTransforms.merge(newBaselines);
-            for (const auto id : reverted)
-                m_CleanTransforms.erase(id);
+            if(m_CleanTransforms.empty()) m_CleanTransforms.swap(newBaselines);
+            else if(!newBaselines.empty()) m_CleanTransforms.merge(newBaselines);
+            if(!reverted.empty() && reverted.size()==m_CleanTransforms.size())
+                m_CleanTransforms.clear();
+            else
+                for(const auto id:reverted) m_CleanTransforms.erase(id);
             m_TracksCleanProperties = true;
         }
         m_ImageInvalid = true;

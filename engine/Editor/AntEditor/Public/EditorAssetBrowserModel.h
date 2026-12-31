@@ -8,7 +8,10 @@
 #include "SerializationDiagnostics.h"
 
 #include <filesystem>
+#include <cstdint>
 #include <map>
+#include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -36,6 +39,30 @@ namespace Ant::Editor
         bool m_bHasPersistentMetadata = false;
         bool m_bLoaded = false;
         bool m_bHasWarning = false;
+    };
+
+    // Indices refer to a single browser revision. Saved references are indexed without loading assets.
+    class EditorAssetGraph final
+    {
+    public:
+        struct Link
+        {
+            std::size_t m_Index;
+            unsigned m_Depth;
+            std::size_t m_Via;
+            std::string m_Error;
+        };
+        void Build(std::span<const EditorAssetEntry> entries);
+        [[nodiscard]] std::optional<std::size_t> Find(std::string_view path) const;
+        [[nodiscard]] std::vector<Link> Traverse(std::size_t root,bool incoming,unsigned depth) const;
+    private:
+        struct Neighbors
+        {
+            std::vector<std::size_t> m_Referencers,m_Dependencies;
+            std::vector<std::string> m_Missing;
+        };
+        std::map<std::string,std::size_t,std::less<>> m_ByPath;
+        std::vector<Neighbors> m_Nodes;
     };
 
     struct EditorAssetLoadResult
@@ -66,6 +93,7 @@ namespace Ant::Editor
         void Refresh();
         [[nodiscard]] const std::vector<EditorAssetEntry>& GetEntries() const noexcept;
         [[nodiscard]] std::size_t GetDiagnosticsCount() const noexcept;
+        [[nodiscard]] std::uint64_t Revision() const noexcept { return m_Revision; }
         // LoadAsset transfers one manager acquisition to the caller. PreviewAsset
         // borrows its result from a single browser-owned preview slot.
         [[nodiscard]] EditorAssetLoadResult LoadAsset(const EditorAssetEntry& entry);
@@ -76,6 +104,7 @@ namespace Ant::Editor
     private:
         const Ant::Asset::AssetRegistry* m_Registry = nullptr;
         Ant::Asset::AssetManager* m_AssetManager = nullptr;
+        std::uint64_t m_Revision=0;
         std::vector<EditorAssetEntry> m_Entries;
         Ant::Asset::AssetHandle m_Preview;
     };

@@ -4,6 +4,7 @@
 #include "Templates/SharedPtr.h"
 
 #include <cstdint>
+#include <iosfwd>
 #include <span>
 #include <string>
 #include <string_view>
@@ -88,4 +89,16 @@ namespace Ant::Asset
     [[nodiscard]] std::string SaveAntTexture(const TextureAsset& texture);
     [[nodiscard]] Ant::Result<TextureAsset, std::string> LoadAntTexture(
         std::string_view content, std::string debugName = {});
+    // Seekable binary input, read from offset zero.
+    [[nodiscard]] Ant::Result<TextureAsset, std::string> ReadAntTextureFile(
+        std::istream& input, std::string debugName = {});
+    struct TexturePreviewSource
+    {
+        std::uint32_t m_Width = 0, m_Height = 0;
+        std::uint32_t m_Levels = 0, m_PreviewLevel = 0;
+    };
+
+    // One reduced mip for display only. Validates the chain and selected pixels.
+    [[nodiscard]] Ant::Result<TextureAsset, std::string> ReadAntTexturePreview(
+        std::istream& input, std::uint32_t edge, std::size_t byteBudget, TexturePreviewSource* source = nullptr);
 }

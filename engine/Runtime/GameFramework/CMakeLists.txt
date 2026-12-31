@@ -4,6 +4,8 @@ add_library(AntGameFramework STATIC
   Public/GameInterface.h
   Private/GameInterface.cpp
   Public/GameplayClock.h
+  Public/SceneSimulation.h
+  Private/SceneSimulation.cpp
   Public/GameplayQueries.h
   Public/GameplaySession.h
   Public/LegacyGameplayBindings.h

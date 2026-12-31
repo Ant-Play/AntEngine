@@ -10,6 +10,7 @@
 
 #include <array>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -98,6 +99,10 @@ namespace Ant::Render
         // Linear, energy-weighted diffuse reflectance including the ORM metalness channel.
         const Ant::Math::LinearColor& GetDiffuseTraceColor() const noexcept;
         Ant::Math::LinearColor TracePatch(double u, double v, double extent) const noexcept;
+        [[nodiscard]] std::span<const Ant::Math::LinearColor> GetTracePatchSamples() const noexcept
+        {
+            return m_Data.m_TracePatch;
+        }
         const MaterialTraceAlpha& GetTraceAlpha() const noexcept;
         const Ant::SharedPtr<const MaterialTraceAlpha>& ShareTraceAlpha() const noexcept;
         [[nodiscard]] const MaterialTraceAlphaInitStats& GetTraceAlphaInitStats() const noexcept

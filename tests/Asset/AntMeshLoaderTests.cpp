@@ -419,6 +419,103 @@ TEST_CASE("Asset public headers do not include rendering or scene modules", "[As
     }
 }
 
+TEST_CASE("Text mesh decoding keeps signed values and indices across input block boundaries", "[Asset][AntMesh]")
+{
+    using namespace Ant::Asset;
+    const std::string head="ANTMESH 3\nvertices 3\n";
+    const std::string number="+1.2345678901234567e-01";
+    const std::string vertices=number+" 0 0 0 0 0 0 1 1 0 0 1\r\n"
+        "1\t0 0 1 0 0 0 1 1 0 0 1\n0 1 0 0 1 0 0 1 1 0 0 1\n";
+    const std::string tail="indices 3\n0000000000 1 2\nsections 1\n0 3 \"\"\nskin 0\njoints 0\nclips 0\nend\n";
+    const std::string text=head+vertices+tail;
+    std::istringstream classic(text);
+    auto reference=LoadAntMesh(classic);
+    REQUIRE(reference.IsValid());
+    auto expected=SaveCookedAntMesh(reference.GetAsset());
+    REQUIRE(expected);
+    for(const auto start:{text.find(number),text.find("0000000000"),text.find("sections"),text.find("end")})
+    {
+        REQUIRE(start!=std::string::npos);
+        for(std::size_t cut=0;cut<=number.size();++cut)
+        {
+            CAPTURE(start,cut);
+            // The buffer starts immediately after the ANTMESH version.
+            auto split=text;
+            split.insert(head.size(),65536+9-start-cut,' ');
+            auto loaded=LoadAntMeshBytes(split);
+            REQUIRE(loaded.IsValid());
+            CHECK(SaveCookedAntMesh(loaded.GetAsset()).GetValue()==expected.GetValue());
+        }
+    }
+    for(const auto* broken:{"1e400","+-2","--1","inf","-nan","1.3junk","1e+","0x42","+","1.0,2"})
+    {
+        CAPTURE(broken);
+        CHECK_FALSE(LoadAntMeshBytes(head+broken+vertices.substr(number.size())+tail).IsValid());
+    }
+    const auto index=text.find("0000000000");
+    for(const auto* broken:{"-0","+0","0.0","0q","4294967296","3","18446744073709551618"})
+    {
+        auto bad=text;
+        bad.replace(index,10,broken);
+        CHECK_FALSE(LoadAntMeshBytes(bad).IsValid());
+    }
+    CHECK_FALSE(LoadAntMeshBytes(text+"trailing text").IsValid());
+    CHECK_FALSE(LoadAntMeshBytes(text.substr(0,index)).IsValid());
+}
+
+TEST_CASE("Large text meshes preserve ordered vertices and reject errors in the middle of a batch", "[Asset][AntMesh]")
+{
+    using namespace Ant::Asset;
+    using namespace Ant::Math;
+    std::vector<StaticMeshVertex> points(40002);
+    std::vector<std::uint32_t> indices;
+    indices.reserve(points.size());
+    for(std::uint32_t i=0;i<points.size();++i)
+    {
+        points[i].m_Position=Vector3(i*.3,i%3==1?1.:0.,.25);
+        indices.push_back(i);
+    }
+    const StaticMeshAsset mesh(std::move(points),std::move(indices),{{0,40002,{}}});
+    auto text=SaveAntMesh(mesh);
+    REQUIRE(text);
+    auto actual=LoadAntMeshBytes(text.GetValue());
+    REQUIRE(actual.IsValid());
+    CHECK(SaveCookedAntMesh(actual.GetAsset()).GetValue()==SaveCookedAntMesh(mesh).GetValue());
+    auto corrupt=text.GetValue();
+    const auto mid=corrupt.find('\n',corrupt.size()/2);
+    REQUIRE(mid!=corrupt.npos);
+    corrupt[mid+1]='?';
+    CHECK_FALSE(LoadAntMeshBytes(corrupt).IsValid());
+}
+
+TEST_CASE("Vertex batches handle every supported separator and signed zero at arbitrary alignments",
+    "[Asset][AntMesh]")
+{
+    using namespace Ant::Asset;
+    std::string text = "ANTMESH 3\nvertices 16387\n";
+    for (unsigned i = 0; i < 16387; ++i)
+    {
+        text += std::to_string(i) + "\t";
+        text += i % 2 ? "-2" : "+5";
+        text += "\r\n-0 \v0.12345678901234567\f+0\t0 0 1 -1 0 0 1";
+        text.append(i % 29, ' ');
+        text += '\n';
+    }
+    text += "indices 3\n0\t00001 16386\nsections 1\n0 3 \"\"\nskin 0\njoints 0\nclips 0\nend\n";
+    std::istringstream classic(text);
+    auto reference = LoadAntMesh(classic);
+    REQUIRE(reference.IsValid());
+    const auto expected = SaveCookedAntMesh(reference.GetAsset());
+    REQUIRE(expected);
+    auto parsed = LoadAntMeshBytes(text);
+    REQUIRE(parsed.IsValid());
+    CHECK(SaveCookedAntMesh(parsed.GetAsset()).GetValue() == expected.GetValue());
+    const auto i = text.find("-0 ", text.size()/2);
+    REQUIRE(i != std::string::npos);
+    text[i+2] = '\xA0';
+    CHECK_FALSE(LoadAntMeshBytes(text).IsValid());
+}
+
 TEST_CASE("Cooked deformation preserves bind matrices, four weights and clips", "[Asset][AntMesh]")
 {
     using namespace Ant::Asset;
@@ -452,6 +549,9 @@ TEST_CASE("Cooked deformation preserves bind matrices, four weights and clips", 
     REQUIRE(text);
     REQUIRE(roundtrip);
     CHECK(text.GetValue() == roundtrip.GetValue());
+    auto fromText=LoadAntMeshBytes(text.GetValue());
+    REQUIRE(fromText.IsValid());
+    CHECK(SaveCookedAntMesh(fromText.GetAsset()).GetValue()==bytes);
     auto again = SaveCookedAntMesh(restored.GetAsset());
     REQUIRE(again);
     CHECK(bytes == again.GetValue());

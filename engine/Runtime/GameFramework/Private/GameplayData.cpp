@@ -8,6 +8,7 @@
 #include "RuntimePackage.h"
 #include "Serialization/Json.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -122,6 +123,7 @@ namespace Ant::Game::Private
                 {"left", GameplayBinding::Left}, {"right", GameplayBinding::Right},
                 {"lookLeft", GameplayBinding::LookLeft}, {"lookRight", GameplayBinding::LookRight},
                 {"interact", GameplayBinding::Interact}, {"pause", GameplayBinding::Pause},
+                {"jump", GameplayBinding::Jump}, {"sprint", GameplayBinding::Sprint},
                 {"singleStep", GameplayBinding::SingleStep}, {"volumeUp", GameplayBinding::VolumeUp},
                 {"volumeDown", GameplayBinding::VolumeDown},
             };
@@ -419,6 +421,11 @@ namespace Ant::Game::Private
                 throw std::runtime_error("gameplay scene must specify only one of speed and walkSpeed");
             settings.m_WalkSpeed = OptionalNumber(object, object.contains("speed") ? "speed" : "walkSpeed",
                                                    settings.m_WalkSpeed, 0.1, 30);
+            settings.m_SprintSpeed = OptionalNumber(object, "sprintSpeed", settings.m_WalkSpeed, settings.m_WalkSpeed, 50);
+            settings.m_JumpSpeed = OptionalNumber(object, "jumpSpeed", 0, 0, 20);
+            settings.m_ArmLength = OptionalNumber(object, "cameraDistance", 0, 0, 25);
+            settings.m_Shoulder = OptionalNumber(object, "cameraShoulder", 0, -2, 2);
+            settings.m_TurnRate = OptionalNumber(object, "turnToMovement", 0, 0, 3600);
             settings.m_Acceleration = OptionalNumber(object, "acceleration", 0, 0, 500);
             settings.m_Radius = OptionalNumber(object, "radius", settings.m_Radius, 0.05, 5);
             settings.m_Height =
@@ -826,18 +833,20 @@ namespace Ant::Game::Private
     {
         const auto document = ReadDocument(path, 32 * 1024 * 1024);
         const auto& root = RequireType(document, ValueType::Object).GetObject();
-        (void)ReadInt(Require(root, "version"), 1, 1);
+        const bool extended = ReadInt(Require(root, "version"), 1, 2) == 2;
         (void)ReadInt(Require(root, "simulationHz"), GameplayClock::SimulationsPerSecond,
                       GameplayClock::SimulationsPerSecond);
         std::vector<GameplayActions> result;
         for (const auto& frame : RequireType(Require(root, "frames"), ValueType::Array).GetArray())
         {
             const auto& values = RequireType(frame, ValueType::Array).GetArray();
-            if (values.size() != 5)
-                throw std::runtime_error("gameplay action frame needs five values");
+            if (values.size() != (extended ? 7u : 5u))
+                throw std::runtime_error("unexpected gameplay action frame width");
             result.push_back({ReadInt(values[0], -1, 1), ReadInt(values[1], -1, 1),
                               ReadInt(values[2], -32768, 32767), ReadInt(values[3], -32768, 32767),
-                              RequireType(values[4], ValueType::Bool).GetBool()});
+                              RequireType(values[4], ValueType::Bool).GetBool(),
+                              extended && RequireType(values[5], ValueType::Bool).GetBool(),
+                              extended && RequireType(values[6], ValueType::Bool).GetBool()});
         }
         if (result.empty())
             throw std::runtime_error("gameplay recording has no fixed steps");
@@ -847,18 +856,25 @@ namespace Ant::Game::Private
     void WriteGameplayRecording(const std::filesystem::path& path,
                                 const std::vector<GameplayActions>& frames)
     {
+        const bool extended = std::ranges::any_of(frames, [](const auto& frame) {
+            return frame.m_bJump || frame.m_bSprint;
+        });
         Value::Array recorded;
         recorded.reserve(frames.size());
         for (const auto& frame : frames)
         {
-            recorded.push_back(Value::FromArray(
-                {Value::FromInt64(frame.m_MoveForward), Value::FromInt64(frame.m_MoveRight),
-                 Value::FromInt64(frame.m_LookX), Value::FromInt64(frame.m_LookY),
-                 Value::FromBool(frame.m_bInteract)}));
+            Value::Array values{Value::FromInt64(frame.m_MoveForward), Value::FromInt64(frame.m_MoveRight),
+                Value::FromInt64(frame.m_LookX), Value::FromInt64(frame.m_LookY), Value::FromBool(frame.m_bInteract)};
+            if (extended)
+            {
+                values.push_back(Value::FromBool(frame.m_bJump));
+                values.push_back(Value::FromBool(frame.m_bSprint));
+            }
+            recorded.push_back(Value::FromArray(std::move(values)));
         }
         WriteDocument(path,
                       Value::FromObject({
-                          {"version", Value::FromInt64(1)},
+                          {"version", Value::FromInt64(extended ? 2 : 1)},
                           {"simulationHz", Value::FromInt64(GameplayClock::SimulationsPerSecond)},
                           {"frames", Value::FromArray(std::move(recorded))},
                       }));
@@ -894,6 +910,21 @@ namespace Ant::Game
         const auto found = config.m_Scenes.find(sceneId);
         if (found == config.m_Scenes.end()) return std::nullopt;
         return std::move(static_cast<LegacyGameplayBindings&>(found->second));
+    }
+
+    GameplayControls ReadGameplayControls(std::string_view source)
+    {
+        const auto data=Private::ReadVerifiedGameplayConfig(source);
+        GameplayControls result;
+        result.m_SaveSlot=data.m_SaveSlot;
+        result.m_Levels.reserve(data.m_Scenes.size());
+        for(const auto& [id,scene]:data.m_Scenes)
+        {
+            const auto& settings=scene.m_Settings;
+            result.m_Levels.push_back({id,scene.m_Player,scene.m_Camera,settings.m_WalkSpeed,
+                settings.m_SprintSpeed,settings.m_JumpSpeed,settings.m_ArmLength,settings.m_Shoulder});
+        }
+        return result;
     }
 
     void ValidateGameplayConfiguration(const std::filesystem::path& packageRoot)

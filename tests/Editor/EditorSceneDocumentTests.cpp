@@ -1,5 +1,9 @@
 #include "EditorContext.h"
 #include "EditorSceneDialogs.h"
+#include "EditorSceneImports.h"
+#include "EditorVirtualPreview.h"
+#include "IO/AtomicFileWriter.h"
+#include "AntMeshLoader.h"
 
 #include "Actor.h"
 #include "BoxColliderComponent.h"
@@ -66,6 +70,201 @@ namespace
         return {std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     }
 } // namespace
+
+TEST_CASE("Startup geometry is staged from verified pages only after a successful scene load",
+    "[Editor][Imports][VirtualPreview]")
+{
+    using namespace Ant::Asset;
+    using Ant::Editor::EditorVirtualPreview;
+    DocumentProject fixture;
+    auto& context = fixture.context;
+    auto& manager = context.GetAssetManager();
+    const auto root = fixture.root / "Content";
+    const auto config = fixture.root / "Config/Rendering.json";
+    const auto file = root / "Preview.antmesh";
+    const auto meta = root / "Preview.antmeta";
+    fs::create_directories(config.parent_path());
+    const auto write = [](const fs::path& target, std::string_view data) {
+        std::ofstream stream(target, std::ios::binary | std::ios::trunc);
+        stream.write(data.data(), static_cast<std::streamsize>(data.size()));
+        REQUIRE(stream.good());
+    };
+    std::vector<StaticMeshVertex> vertices;
+    std::vector<std::uint32_t> indices;
+    for (unsigned y = 0; y <= 48; ++y)
+        for (unsigned x = 0; x <= 64; ++x)
+        {
+            vertices.push_back({{x / 64., y / 48., .0002 * ((x + y * 2) % 11)}, {x / 64., y / 48.}});
+            if (x == 64 || y == 48) continue;
+            const auto a = y * 65 + x;
+            indices.insert(indices.end(), {a, a+1, a+66, a, a+66, a+65});
+        }
+    const auto bytes = SaveAntMesh(StaticMeshAsset(std::move(vertices), std::move(indices)));
+    REQUIRE(bytes);
+    write(file, bytes.GetValue());
+    const auto hash = Ant::IO::AtomicFileWriter::ComputeFingerprint(bytes.GetValue()).ToHexString();
+    write(meta, R"({"FileVersion":1,"Id":"446ffa5c-0bf8-453d-a4b9-2c6eaabf5415","Type":"StaticMesh",)"
+        R"("Tags":{"VirtualGeometry":"true","AntImportPayloadSHA256":")" + hash + R"("}})");
+    write(config, R"({"Version":1,"Profile":"Desktop"})");
+    REQUIRE(context.RescanProject().IsValid());
+    const AssetReference ref("asset://Game/Preview.antmesh");
+    const auto loaded = manager.Load(ref);
+    INFO(loaded.m_Handle.IsValid());
+    REQUIRE(loaded.IsValid());
+    const auto handle = loaded.m_Handle;
+    const auto refs = manager.GetReferenceCountForTesting(handle);
+    const auto& live = context.GetViewportAssetResolver();
+    (void)live.GetMutationRevision();
+    REQUIRE_FALSE(live.ResolveVirtualAsset(handle));
+    Succeeds(context.WaitForVirtualPreviews(std::chrono::steady_clock::now()+std::chrono::seconds(15)));
+    const auto index = live.ResolveVirtualAsset(handle);
+    REQUIRE(index);
+    REQUIRE(index->ReadPage(0));
+    const auto page = index->m_PayloadFile;
+    const auto pages = ReadFile(page);
+    const auto metadata = ReadFile(meta);
+    const std::array candidates{context.GetAssetRegistry().FindByPath(ref.GetAssetPath())};
+    REQUIRE(candidates.front());
+
+    const auto check = [&](bool ready, bool abandon = false) {
+        EditorVirtualPreview resolver(context.GetAssetRegistry(),manager,context.GetProjectContext(),context.AssetViewer());
+        auto batch = resolver.BeginStartupReads(candidates);
+        if (!batch) SKIP("Startup geometry reads are disabled or unavailable on this machine");
+        CHECK(resolver.GetStats().m_Ready == 0);
+        if (abandon) batch.reset();
+        else resolver.PublishStartupReads(std::move(batch), true);
+        CHECK(resolver.GetStats().m_Ready == (ready ? 1u : 0u));
+        CHECK(resolver.GetStats().m_CacheHits == (ready ? 1u : 0u));
+        CHECK(resolver.GetStats().m_Failed == 0);
+        CHECK(manager.GetReferenceCountForTesting(handle) == refs);
+        if (ready)
+        {
+            const auto hit = resolver.ResolveVirtualAsset(handle);
+            REQUIRE(hit);
+            CHECK(hit->m_PayloadFile == page);
+            CHECK(hit->ReadPage(0).GetValue() == index->ReadPage(0).GetValue());
+            CHECK(resolver.ResolveVirtualMeshFallback(handle) != manager.ResolveStaticMesh(handle));
+        }
+    };
+
+    check(true);
+    check(false, true);
+    write(meta, metadata + "\n");
+    check(false);
+    write(meta, metadata);
+    auto other = bytes.GetValue();
+    other.back() ^= 1;
+    write(file, other);
+    check(false);
+    write(file, bytes.GetValue());
+    write(page, "truncated");
+    check(false);
+    CHECK(ReadFile(page) == "truncated");
+    write(page, pages);
+    check(true);
+    write(config, R"({"Version":1,"Profile":"Desktop","VirtualGeometry":false})");
+    EditorVirtualPreview disabled(context.GetAssetRegistry(),manager,context.GetProjectContext(),context.AssetViewer());
+    CHECK_FALSE(disabled.BeginStartupReads(candidates));
+    CHECK(manager.Release(handle));
+}
+
+TEST_CASE("The scene import window rejects changed input without publishing another asset",
+          "[Editor][Imports][Performance]")
+{
+    using namespace Ant::Asset;
+    DocumentProject project;
+    auto& context = project.context;
+    const auto folder = project.root / "Content/Textures";
+    AssetData scene;
+    scene.m_Type = AssetType::Scene;
+    const auto payload = SaveAntTexture(TextureAsset(256, 256, TexturePixelFormat::R8G8B8A8Unorm,
+        1024, std::vector<std::uint8_t>(256 * 256 * 4, 125)));
+    for (int i = 0; i < 28; ++i)
+    {
+        const auto name = "Input" + std::to_string(i);
+        std::ofstream out(folder/(name + ".anttex"), std::ios::binary);
+        out.write(payload.data(), static_cast<std::streamsize>(payload.size()));
+        REQUIRE(out.good());
+        std::ofstream(folder/(name+".antmeta")) << "{\"FileVersion\":1,\"Id\":\"" <<
+            Ant::Guid::NewGuid().ToString() << "\",\"Type\":\"Texture\"}";
+        scene.m_Dependencies.emplace_back("asset://Game/Textures/" + name + ".anttex");
+    }
+    REQUIRE(context.RescanProject().IsValid());
+    auto& manager = context.GetAssetManager();
+    const auto count = manager.GetLoadedCount();
+    {
+        Ant::Editor::EditorSceneImports window(context, true);
+        window.Schedule(scene);
+        const auto& stats = context.GetLastImportStats();
+        if (!stats.workers)
+            SKIP("Parallel decode is disabled or the system has insufficient headroom");
+        REQUIRE(stats.scheduled >= 2);
+        CHECK(stats.scheduled <= stats.workers * 3);
+        const auto* first = context.GetAssetRegistry().FindByPath(scene.m_Dependencies[0].GetAssetPath());
+        const auto* second = context.GetAssetRegistry().FindByPath(scene.m_Dependencies[1].GetAssetPath());
+        REQUIRE(first);
+        REQUIRE(second);
+        std::ofstream(first->m_SourceFile, std::ios::binary | std::ios::app).put('X');
+        const auto changed = window.Take(*first);
+        REQUIRE(changed);
+        CHECK_FALSE(changed->IsValid());
+        CHECK(changed->m_ErrorMessage.find("changed") != std::string::npos);
+        auto staged = *second;
+        staged.m_bPackageEntry = true;
+        CHECK_FALSE(window.Take(staged));
+        auto loaded = window.Take(*second);
+        REQUIRE(loaded);
+        REQUIRE(loaded->IsValid());
+        REQUIRE(loaded->m_LoadedAsset.m_Texture);
+        CHECK(loaded->m_LoadedAsset.m_Texture->GetWidth() == 256);
+        CHECK_FALSE(window.Take(*second));
+        CHECK(stats.consumed == 1);
+        CHECK(manager.GetLoadedCount() == count);
+    }
+    // Early scope exit joins or cancels all remaining work. The next
+    // ordinary open uses the original decoder and publishes normally.
+    CHECK(manager.GetLoadedCount() == count);
+    Succeeds(context.GetDocument().OpenStartup());
+}
+
+TEST_CASE("Cancelling a pending viewport launch never exchanges the editable world", "[Editor][Managed][Play]")
+{
+    DocumentProject project;
+    auto& ctx = project.context;
+    auto& doc = ctx.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto bytes = ReadFile(project.startup);
+    fs::create_directories(project.root / "Game");
+    std::ofstream(project.root / "Game/gameplay.json") << "{}";
+    std::ofstream(project.root / "Sample.antcook") <<
+        R"({"Version":1,"Managed":{"Project":"Game/Unavailable.csproj","Assembly":"Unavailable","Inputs":[]}})";
+
+    Succeeds(ctx.RequestViewportPlay());
+    CHECK(ctx.PreparingViewportPlay());
+    CHECK_FALSE(ctx.IsPlaying());
+    CHECK_FALSE(ctx.RequestViewportPlay());
+    CHECK_FALSE(ctx.Play(true));
+    ctx.StopPlay();
+    Succeeds(ctx.TickPlay(0));
+    CHECK_FALSE(ctx.PreparingViewportPlay());
+    CHECK_FALSE(ctx.IsPlaying());
+
+    Succeeds(ctx.RequestViewportPlay());
+    Succeeds(doc.CreateActor("Changed while preparing"));
+    CHECK_FALSE(ctx.TickPlay(0));
+    CHECK_FALSE(ctx.PreparingViewportPlay());
+    CHECK_FALSE(ctx.IsPlaying());
+    CHECK(&ctx.GetViewportWorld() == &ctx.GetWorld());
+    CHECK(doc.IsDirty());
+    Succeeds(doc.Undo());
+    Succeeds(ctx.RequestViewportPlay());
+    REQUIRE(ctx.OpenProject(project.file, true).IsValid());
+    CHECK_FALSE(ctx.PreparingViewportPlay());
+    CHECK_FALSE(ctx.IsManagedSchemaPending());
+    CHECK_FALSE(ctx.IsPlaying());
+    CHECK(ctx.GetManagedComponentSchemaDiagnostic().empty());
+    CHECK(ReadFile(project.startup) == bytes);
+}
 
 TEST_CASE("Foliage strokes preserve their seed, references and history across scene tabs", "[Editor][Document][M40][M42]")
 {
@@ -256,6 +455,34 @@ TEST_CASE("Tagged editor textures publish checked preview pages from the project
     REQUIRE(first->ReadPage(0));
     CHECK(static_cast<std::uint8_t>(first->ReadPage(0).GetValue().front()) == 111);
 
+    CHECK(context.GetVirtualPreviewStats().m_CacheHits == 0);
+    const auto rescan=[&]{
+        REQUIRE(context.RescanProject().IsValid());
+        (void)viewport.GetMutationRevision();
+        CHECK_FALSE(viewport.ResolveVirtualAsset(loaded.m_Handle));
+        auto next=ready();
+        REQUIRE(next);
+        return next;
+    };
+    const auto hit=rescan();
+    CHECK(hit->m_PayloadFile==first->m_PayloadFile);
+    CHECK(context.GetVirtualPreviewStats().m_CacheHits==1);
+    {
+        auto record=cache/"Records"/hit->m_PayloadFile.filename();
+        record.replace_extension(".asset");
+        REQUIRE(fs::is_regular_file(record));
+        std::ofstream(record,std::ios::binary|std::ios::trunc)<<"incomplete cached asset";
+    }
+    const auto repaired=rescan();
+    CHECK(context.GetVirtualPreviewStats().m_CacheHits==0);
+    REQUIRE(repaired->ReadPage(0));
+    CHECK(static_cast<std::uint8_t>(repaired->ReadPage(0).GetValue().front())==111);
+    std::ofstream(meta) <<
+        R"({"FileVersion":1,"Id":"ad0d7391-0678-4f5b-b4ab-66cc171faa21","Type":"Texture","Tags":{"VirtualTexture":"true","Note":"revision"}})";
+    const auto metadataChanged=rescan();
+    CHECK(metadataChanged->m_PayloadFile!=first->m_PayloadFile);
+    CHECK(context.GetVirtualPreviewStats().m_CacheHits==0);
+
     writeTexture(19);
     REQUIRE(context.RescanProject().IsValid());
     (void)viewport.GetMutationRevision();
@@ -263,9 +490,107 @@ TEST_CASE("Tagged editor textures publish checked preview pages from the project
     const auto changed = ready();
     REQUIRE(changed);
     CHECK(changed->m_PayloadFile != first->m_PayloadFile);
+    CHECK(changed->m_PayloadFile != metadataChanged->m_PayloadFile);
+    CHECK(context.GetVirtualPreviewStats().m_CacheHits==0);
     REQUIRE(changed->ReadPage(0));
     CHECK(static_cast<std::uint8_t>(changed->ReadPage(0).GetValue().front()) == 19);
     CHECK(manager.Release(loaded.m_Handle));
+}
+
+TEST_CASE("Preview publication drains a full queue and ignores unloaded tickets", "[Editor][Virtual][Cache]")
+{
+    using namespace Ant::Asset;
+    DocumentProject fixture;
+    auto& context=fixture.context;
+    auto& assets=context.GetAssetManager();
+    const auto folder=fixture.root/"Content/Textures";
+    // The queue can run at most 3 * 32 payloads concurrently. Even when
+    // admission is full, the remaining intents must progress without a rescan.
+    constexpr int count=103;
+    std::array<std::string,count> paths;
+    for(int i=0;i<count;++i)
+    {
+        const auto name="Pane"+std::to_string(i);
+        paths[i]="asset://Game/Textures/"+name+".anttex";
+        std::vector<std::uint8_t> data(128*128*4,255);
+        for(std::size_t k=0;k<data.size();k+=4) data[k]=std::uint8_t(i+1);
+        auto serialized=SaveAntTexture(TextureAsset(128,128,TexturePixelFormat::R8G8B8A8Srgb,512,std::move(data)));
+        std::ofstream output(folder/(name+".anttex"),std::ios::binary);
+        output.write(serialized.data(),static_cast<std::streamsize>(serialized.size()));
+        REQUIRE(output.good());
+        std::ofstream(folder/(name+".antmeta"))<<"{\"FileVersion\":1,\"Id\":\""<<Ant::Guid::NewGuid().ToString()
+            <<"\",\"Type\":\"Texture\",\"Tags\":{\"VirtualTexture\":\"true\"}}";
+    }
+    REQUIRE(context.RescanProject().IsValid());
+    const auto& resolver=context.GetViewportAssetResolver();
+    std::array<AssetHandle,count> handles;
+    for(int i=0;i<count;++i)
+    {
+        auto loaded=assets.Load(AssetReference(paths[i]));
+        REQUIRE(loaded.IsValid());
+        handles[i]=loaded.m_Handle;
+    }
+    (void)resolver.GetMutationRevision();
+    context.BeginVirtualPreviewFrame(false);
+    for(const auto h:handles) (void)resolver.ResolveVirtualAsset(h);
+    CHECK(context.GetVirtualPreviewStats().m_Pending==count);
+    const auto started=std::chrono::steady_clock::now();
+    const auto revision=resolver.GetMutationRevision();
+    while(context.GetVirtualPreviewStats().m_Staged<8 &&
+          std::chrono::steady_clock::now()-started<std::chrono::seconds(15))
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        (void)resolver.GetMutationRevision();
+    }
+    REQUIRE(resolver.GetMutationRevision()==revision);
+    // Compilation can outlive preview construction. No new texture may reach
+    // a live draw, even when multiple views poll in the same frame.
+    REQUIRE(context.GetVirtualPreviewStats().m_Staged>=8);
+    REQUIRE(context.GetVirtualPreviewStats().m_Ready==0);
+    CHECK_FALSE(resolver.ResolveVirtualAsset(handles.front()));
+    context.BeginVirtualPreviewFrame(true);
+    const auto publication=resolver.GetMutationRevision();
+    REQUIRE(publication>revision);
+    if (const auto* delta = resolver.LastVirtualPublication())
+    {
+        CHECK(delta->m_From == revision);
+        CHECK(delta->m_To == publication);
+        CHECK(delta->m_Changed.size() == 2);
+        for (const auto& h : delta->m_Changed) CHECK(resolver.ResolveVirtualAsset(h));
+    }
+    CHECK(context.GetVirtualPreviewStats().m_Ready==2);
+    CHECK(resolver.GetMutationRevision()==publication);
+    context.BeginVirtualPreviewFrame(true);
+    CHECK(resolver.GetMutationRevision()>publication);
+    CHECK(context.GetVirtualPreviewStats().m_Ready==4);
+    // The explicit capture barrier below drains even with a closed live gate.
+    context.BeginVirtualPreviewFrame(false);
+    for(int i=0;i<count;i+=3) CHECK(assets.Release(handles[i]));
+    (void)resolver.GetMutationRevision();
+    const auto deadline=std::chrono::steady_clock::now()+std::chrono::seconds(40);
+    if (const auto* delta = resolver.LastVirtualPublication())
+        CHECK(delta->m_From == 0);
+    Succeeds(context.WaitForVirtualPreviews(deadline));
+    const auto stats=context.GetVirtualPreviewStats();
+    CHECK(stats.m_Ready==count - (count+2)/3);
+    CHECK(stats.m_Failed==0);
+    CHECK(stats.m_Pending==0);
+    for(int i=0;i<count;++i)
+    {
+        if(i%3==0)
+        {
+            CHECK_FALSE(assets.IsLoaded(handles[i]));
+            continue;
+        }
+        const auto index=resolver.ResolveVirtualAsset(handles[i]);
+        REQUIRE(index);
+        const auto page=index->ReadPage(0);
+        REQUIRE(page);
+        CHECK(static_cast<unsigned char>(page.GetValue().front())==i+1);
+        CHECK(assets.Release(handles[i]));
+    }
+    (void)resolver.GetMutationRevision();
+    CHECK(context.GetVirtualPreviewStats().m_Ready==0);
 }
 
 TEST_CASE("Saved scene play uses the active savepoint and Save and Play saves first", "[Editor][Play]")
@@ -400,6 +725,60 @@ TEST_CASE("Viewport Play simulates unsaved edits in an isolated world and steps 
     CHECK(doc.IsDirty());
     CHECK(doc.CanUndo());
     CHECK(ReadFile(fixture.startup) == saved);
+}
+
+TEST_CASE("Batch transform validation inspects proposed prefab values without altering live objects",
+          "[Editor][Prefab][Transform]")
+{
+    using namespace Ant;
+    using namespace Ant::Serialization;
+    using Value=Ant::Reflection::PropertyValue;
+    DocumentProject fixture;
+    auto& context=fixture.context;
+    auto& doc=context.GetDocument();
+    Succeeds(doc.OpenStartup());
+    const auto path=fixture.root/"Content/Bounds.antprefab";
+    Succeeds(doc.CreatePrefab(path,doc.GetSelectedActorId()));
+    Succeeds(doc.PlacePrefab(Asset::AssetReference("asset://Game/Bounds.antprefab")));
+    const auto id=doc.GetSelectedActorId();
+    const SceneValidationServices services{&context.GetTypeRegistry(),&context.GetActorTypeCatalog()};
+    const auto asset=ParsePrefabDocument(ReadFile(path),services);
+    REQUIRE(asset);
+    const auto text=doc.GetCanonicalScene();
+    REQUIRE(text);
+    const auto parsed=ParseMigrateValidateSceneDocument(std::as_bytes(std::span(text.GetValue())),services);
+    REQUIRE(parsed);
+    const auto& level=parsed.GetValue().GetDocument();
+    const auto actor=std::ranges::find(level.m_Actors,id,&SceneActorRecord::m_Id);
+    REQUIRE(actor!=level.m_Actors.end());
+    const auto root=std::ranges::find(actor->m_Components,actor->m_RootComponentId,&SceneComponentRecord::m_Id);
+    REQUIRE(root!=actor->m_Components.end());
+    const auto field=std::ranges::find(root->m_Properties,"RelativeTransform",&ScenePropertyRecord::m_Name);
+    REQUIRE(field!=root->m_Properties.end());
+    const auto start=field->m_Value.AsTransform();
+    auto moved=start;
+    moved.SetLocation(start.GetLocation()+Math::Vector3(3,5,2));
+    const auto next=Value::FromTransform(moved);
+    const auto invalid=Value::FromBool(true);
+    auto candidate=*doc.GetPrefabInstance(id);
+    const std::array pending{PrefabPendingValue{&field->m_Value,&next}};
+    const std::array bad{PrefabPendingValue{&field->m_Value,&invalid}};
+    Succeeds(ValidatePrefabMapping(*actor,candidate,asset.GetValue()));
+    CHECK_FALSE(ValidatePrefabMapping(*actor,candidate,asset.GetValue(),true,pending));
+    CHECK_FALSE(ValidatePrefabMapping(*actor,candidate,asset.GetValue(),true,bad));
+    auto change=next;
+    Succeeds(ReconcilePrefabValue(*actor,candidate,asset.GetValue(),root->m_Id,"RelativeTransform",change));
+    Succeeds(ValidatePrefabMapping(*actor,candidate,asset.GetValue(),true,pending));
+    CHECK(field->m_Value.AsTransform().IsNearlyEqual(start));
+    CHECK(doc.GetCanonicalScene().GetValue()==text.GetValue());
+    Succeeds(doc.SetTransform(id,moved));
+    CHECK(doc.GetPrefabInstance(id)->m_Overrides.size()==1);
+    Succeeds(doc.SetTransform(id,start));
+    CHECK(doc.GetPrefabInstance(id)->m_Overrides.empty());
+    Succeeds(doc.Undo());
+    CHECK(doc.GetPrefabInstance(id)->m_Overrides.size()==1);
+    Succeeds(doc.Redo());
+    CHECK(doc.GetCanonicalScene().GetValue()==text.GetValue());
 }
 
 TEST_CASE("Repeated mesh prefabs retain unrelated actors, bindings, and last-use dependencies",

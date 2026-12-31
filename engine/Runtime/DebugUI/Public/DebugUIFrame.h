@@ -19,6 +19,9 @@ namespace Ant::DebugUI
         float m_Width = 0.0f;
         float m_Height = 0.0f;
         bool m_bValid = false;
+        float m_GridPixelScale = 0;
+        float m_GridSpacing = 0;
+        float m_GridOpacity = 1;
     };
 
     struct DebugUIViewportImage
@@ -47,5 +50,9 @@ namespace Ant::DebugUI
         DebugUIViewportRect* m_RenderViewport = nullptr;
         DebugUIViewportImage m_RenderViewportImage;
         IDebugUIImageRenderer* m_ImageRenderer = nullptr;
+        std::uint64_t m_TexturePages = 0;
+        std::uint64_t m_GeometryPages = 0;
+        DebugUIViewportImage m_ReferenceImage;
+        std::uint64_t m_ReferenceFrame = 0;
     };
 }

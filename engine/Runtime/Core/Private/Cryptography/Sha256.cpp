@@ -5,6 +5,15 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+
+#if defined(_WIN32)
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <bcrypt.h>
+#endif
 
 namespace Ant
 {
@@ -189,6 +198,19 @@ namespace Ant
 
     Sha256Digest ComputeSha256(std::span<const std::byte> bytes) noexcept
     {
+#if defined(_WIN32) && defined(BCRYPT_SHA256_ALG_HANDLE)
+        // Large immutable asset buffers can use the OS provider in one call.
+        // CNG documents pbInput as read-only despite the non-const signature.
+        // Never truncate a size or return a partial result on provider failure.
+        if (bytes.size() >= 64 * 1024 && bytes.size() <= std::numeric_limits<ULONG>::max())
+        {
+            Sha256Digest digest{};
+            auto* input = reinterpret_cast<PUCHAR>(const_cast<std::byte*>(bytes.data()));
+            if (BCRYPT_SUCCESS(BCryptHash(BCRYPT_SHA256_ALG_HANDLE, nullptr, 0,
+                    input, static_cast<ULONG>(bytes.size()), digest.data(), static_cast<ULONG>(digest.size()))))
+                return digest;
+        }
+#endif
         Sha256Hasher hasher;
         hasher.Update(bytes);
         return hasher.Finalize();

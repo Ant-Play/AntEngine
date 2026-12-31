@@ -16,6 +16,7 @@
 #include "StaticMeshComponent.h"
 #include "StaticMeshRenderResource.h"
 #include "TextureAsset.h"
+#include "VirtualAsset.h"
 #include "World.h"
 
 #include "Logging/Log.h"
@@ -201,6 +202,8 @@ namespace
     class TestDevice final : public Ant::RHI::IRHIDevice
     {
     public:
+        bool m_Virtual = false;
+        bool SupportsVirtualRendering() const noexcept override { return m_Virtual; }
         std::string GetAdapterName() const override { return "TestDevice"; }
 
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> CreateSwapChain(const Ant::RHI::SwapChainDesc&) override
@@ -1390,6 +1393,186 @@ TEST_CASE("SceneRenderer syncs the first enabled directional light into mesh uni
     CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[1] == Catch::Approx(0.5f));
     CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[2] == Catch::Approx(1.0f));
     CHECK(commandList.m_MeshUniformData[0].m_ForwardLight.m_ColorAndIntensity[3] == Catch::Approx(2.0f));
+}
+
+TEST_CASE("A preview borrows complete mesh and texture payloads only on the resident device",
+          "[Renderer][Preview][Resource]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    RendererAssetLibrary assets;
+    auto mesh = MakeShared<StaticMeshAsset>(
+        std::vector<StaticMeshVertex>{{{0,0,0}},{{1,0,0}},{{0,1,0}}}, std::vector<std::uint32_t>{0,1,2});
+    assets.RegisterStaticMesh("Meshes/Panel.antmesh", mesh);
+    assets.RegisterTexture("Textures/Panel.anttex", MakeShared<TextureAsset>(2, 2,
+        TexturePixelFormat::R8G8B8A8Unorm, 8, std::vector<std::uint8_t>(16, 120), "Pattern"));
+    assets.RegisterMaterial("Materials/Panel.antmat", MakeShared<MaterialAsset>(Math::LinearColor(1,1,1,1),
+        AssetReference("asset://Game/Textures/Panel.anttex"), AssetHandle{}, "Surface"));
+    Scene::World world, studio;
+    const auto model = assets.Load("Meshes/Panel.antmesh"), surface = assets.Load("Materials/Panel.antmat");
+    for (auto* scene : {&world, &studio})
+    {
+        auto& component = scene->ResolveActor(scene->SpawnActor("Mesh"))->AddComponent<Scene::StaticMeshComponent>();
+        component.SetLoadedStaticMeshHandle(model);
+        component.SetLoadedMaterialHandle(surface);
+    }
+    TestDevice device, other;
+    Render::SceneRenderer level, preview, independent;
+    for (auto* renderer : {&level, &preview, &independent}) renderer->SetAssetManager(&assets.GetManager());
+    REQUIRE(level.Build(device, world));
+    REQUIRE(preview.SyncWorld(device, studio, &level));
+    const auto& joined = preview.GetLastSyncStats();
+    CHECK(joined.m_ResidentMeshesReused == 1);
+    CHECK(joined.m_ResidentTexturesReused == 1);
+    CHECK(joined.m_MeshUploadBytes == 0);
+    CHECK(joined.m_TextureUploadBytes == 0);
+    CHECK(joined.m_MaterialUploads == 1);
+    CHECK(device.m_CreateBufferCount == 2);
+    CHECK(device.m_CreateTextureCount == 1);
+    REQUIRE(independent.SyncWorld(other, studio, &level));
+    CHECK(independent.GetLastSyncStats().m_ResidentMeshesReused == 0);
+    CHECK(independent.GetLastSyncStats().m_ResidentTexturesReused == 0);
+    CHECK(other.m_CreateBufferCount == 2);
+    CHECK(other.m_CreateTextureCount == 1);
+
+    // Dropping a suspended world cannot invalidate the preview's own leases.
+    level.Reset();
+    TestCommandList commands;
+    preview.Draw(commands);
+    REQUIRE(commands.m_MaterialBindings.size() == 1);
+    CHECK(commands.m_MaterialBindings.front().m_BaseColor.m_View != nullptr);
+}
+
+TEST_CASE("A virtual publication refreshes mesh and section consumers without removing siblings",
+          "[Renderer][Virtual][Sync]")
+{
+    using namespace Ant;
+    using namespace Ant::Asset;
+    struct Resolver final : IRenderAssetResolver
+    {
+        SharedPtr<StaticMeshAsset> main, section, coarse;
+        SharedPtr<MaterialAsset> material;
+        SharedPtr<TextureAsset> image, tail;
+        SharedPtr<VirtualAssetIndex> geometry, tiles;
+        VirtualAssetPublication delta;
+        std::uint64_t revision = 1;
+        mutable std::array<int, 16> reads{};
+
+        const VirtualAssetPublication* LastVirtualPublication() const noexcept override { return &delta; }
+        std::uint64_t GetMutationRevision() const noexcept override { return revision; }
+        SharedPtr<StaticMeshAsset> ResolveStaticMesh(AssetHandle h) const noexcept override
+        {
+            return h.m_Index == 4 ? section : main;
+        }
+        SharedPtr<StaticMeshAsset> ResolveVirtualMeshFallback(AssetHandle) const noexcept override { return coarse; }
+        AssetHandle ResolveMeshSectionMaterial(AssetHandle h, std::size_t i) const noexcept override
+        {
+            return h.m_Index == 4 && i == 0 ? AssetHandle(6, 1) : AssetHandle{};
+        }
+        SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle h) const noexcept override
+        {
+            return h == AssetHandle(6, 1) ? material : nullptr;
+        }
+        SharedPtr<TextureAsset> ResolveTexture(AssetHandle) const noexcept override { return image; }
+        SharedPtr<TextureAsset> ResolveVirtualTextureFallback(AssetHandle) const noexcept override { return tail; }
+        SharedPtr<const VirtualAssetIndex> ResolveVirtualAsset(AssetHandle h) const noexcept override
+        {
+            if (h.m_Index < reads.size()) ++reads[h.m_Index];
+            if (h == AssetHandle(1, 1)) return geometry;
+            if (h == AssetHandle(7, 1)) return tiles;
+            return {};
+        }
+        void Publish(AssetHandle h)
+        {
+            reads.fill(0);
+            delta = {revision, revision+1, {h}};
+            ++revision;
+        }
+    } assets;
+    const auto triangle = [](double extent, bool section) {
+        std::vector<StaticMeshSection> sections;
+        if (section) sections.push_back({0, 3, AssetReference("asset://Game/Stone.antmat")});
+        return MakeShared<StaticMeshAsset>(
+            std::vector<StaticMeshVertex>{{{0,0,0}},{{extent,0,0}},{{0,extent,0}}},
+            std::vector<std::uint32_t>{0,1,2}, std::move(sections));
+    };
+    assets.main = triangle(1, false);
+    assets.coarse = triangle(1.25, false);
+    assets.section = triangle(2, true);
+    assets.material = MakeShared<MaterialAsset>(Math::LinearColor(1,1,1,1),
+        AssetReference("asset://Game/Moss.anttex"), AssetHandle(7, 1));
+    assets.image = MakeShared<TextureAsset>(2, 2, TexturePixelFormat::R8G8B8A8Unorm, 8,
+        std::vector<std::uint8_t>(16, 191), "Moss");
+    assets.tail = MakeShared<TextureAsset>(1, 1, TexturePixelFormat::R8G8B8A8Unorm, 4,
+        std::vector<std::uint8_t>(4, 121), "Tail");
+
+    TestDevice device;
+    device.m_Virtual = true;
+    Render::SceneRenderer renderer;
+    renderer.SetAssetManager(&assets);
+    Scene::World world;
+    const auto addMesh = [&](Scene::ActorHandle h, unsigned index) -> Scene::StaticMeshComponent& {
+        auto& mesh = world.ResolveActor(h)->AddComponent<Scene::StaticMeshComponent>();
+        mesh.SetLoadedStaticMeshHandle({index, 1});
+        return mesh;
+    };
+    const auto a = world.SpawnActor("A");
+    const auto b = world.SpawnActor("B");
+    const auto c = world.SpawnActor("C");
+    auto& primary = addMesh(a, 1);
+    primary.SetLoadedMaterialHandle({6, 1});
+    auto& sibling = addMesh(a, 2);
+    addMesh(b, 3);
+    addMesh(c, 4);
+    REQUIRE(renderer.Build(device, world));
+    REQUIRE(renderer.GetStaticMeshDrawCount() == 4);
+    CHECK(assets.reads[7] >= 2);
+
+    assets.geometry = MakeShared<VirtualAssetIndex>();
+    assets.geometry->m_Type = AssetType::StaticMesh;
+    assets.Publish({1, 1});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK_FALSE(renderer.GetLastSyncStats().m_FullScan);
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 1);
+    CHECK(renderer.GetLastSyncStats().m_PrimitivesUpdated == 1);
+    CHECK(renderer.GetLastSyncStats().m_MeshUploads == 1);
+    CHECK(renderer.GetStaticMeshDrawCount() == 4);
+    CHECK(assets.reads[1] == 1);
+    CHECK(assets.reads[2] + assets.reads[3] + assets.reads[4] == 0);
+
+    assets.tiles = MakeShared<VirtualAssetIndex>();
+    assets.tiles->m_Type = AssetType::Texture;
+    assets.Publish({7, 1});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK_FALSE(renderer.GetLastSyncStats().m_FullScan);
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 2);
+    CHECK(renderer.GetLastSyncStats().m_PrimitivesUpdated == 2);
+    CHECK(renderer.GetLastSyncStats().m_TextureUploads == 1);
+    CHECK(assets.reads[2] + assets.reads[3] == 0);
+
+    // A reused slot with another generation is not a dependency.
+    assets.Publish({7, 2});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 0);
+
+    // A normal dirty actor takes precedence over a partial update.
+    sibling.SetActive(false);
+    assets.Publish({1, 1});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 1);
+    CHECK(renderer.GetLastSyncStats().m_PrimitivesRemoved == 1);
+    CHECK(renderer.GetStaticMeshDrawCount() == 3);
+    assets.Publish({2, 1});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 0);
+
+    // A skipped revision forces a full reconciliation.
+    assets.Publish({1, 1});
+    assets.Publish({4, 1});
+    REQUIRE(renderer.SyncWorld(device, world));
+    CHECK(renderer.GetLastSyncStats().m_FullScan);
+    CHECK(renderer.GetLastSyncStats().m_ActorsVisited == 3);
+    CHECK(renderer.GetStaticMeshDrawCount() == 3);
 }
 
 TEST_CASE("SceneRenderer SyncWorld rebuilds only primitives whose mesh asset changes", "[Renderer]")

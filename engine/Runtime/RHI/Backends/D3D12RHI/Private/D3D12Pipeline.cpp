@@ -66,6 +66,7 @@ namespace Ant::D3D12
                     signature->GetBufferSize(),
                     IID_PPV_ARGS(&rootSignature)),
                 debugName);
+            IdentifyPipelineRoot(*rootSignature.Get(), *signature.Get());
             return rootSignature;
         }
 
@@ -388,31 +389,31 @@ namespace Ant::D3D12
         D3D12_GPU_DESCRIPTOR_HANDLE shadowMap,
         D3D12_GPU_DESCRIPTOR_HANDLE materialSampler,
         ID3D12CommandSignature* indirectSignature, ID3D12Resource* indirectArguments,
-        std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const
+        std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline, D3D12DrawBindings& bindings) const
     {
         if (bindPipeline)
         {
+            bindings.Invalidate();
             SetViewportAndScissor(commandList, viewportDesc);
             commandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
             commandList->SetGraphicsRootSignature(m_RootSignature.Get());
             commandList->SetPipelineState(m_PipelineState.Get());
         }
-        commandList->SetGraphicsRootConstantBufferView(0, uniformBindings.m_PrimitiveConstantBuffer);
-        commandList->SetGraphicsRootConstantBufferView(1, uniformBindings.m_ViewConstantBuffer);
-        commandList->SetGraphicsRootConstantBufferView(2, uniformBindings.m_ForwardLightConstantBuffer);
+        bindings.Constant(*commandList, 0, uniformBindings.m_PrimitiveConstantBuffer);
+        bindings.Constant(*commandList, 1, uniformBindings.m_ViewConstantBuffer);
+        bindings.Constant(*commandList, 2, uniformBindings.m_ForwardLightConstantBuffer);
         if (shadowMap.ptr == 0 || (m_Key.m_bTextured && (materialTextures.ptr == 0 || materialSampler.ptr == 0)))
         {
             throw std::runtime_error("D3D12 mesh draw is missing the reflected shader descriptor tables");
         }
-        commandList->SetGraphicsRootDescriptorTable(3, shadowMap);
+        bindings.Table(*commandList, 3, shadowMap);
         if (m_Key.m_bTextured)
         {
-            commandList->SetGraphicsRootDescriptorTable(4, materialTextures);
-            commandList->SetGraphicsRootDescriptorTable(5, materialSampler);
+            bindings.Table(*commandList, 4, materialTextures);
+            bindings.Table(*commandList, 5, materialSampler);
         }
         if (m_Key.m_VertexLayout != D3D12MeshVertexLayout::PackedStaticMesh)
-            commandList->SetGraphicsRootConstantBufferView(
-                m_Key.m_bTextured ? 6u : 4u, uniformBindings.m_SkinConstantBuffer);
+            bindings.Constant(*commandList, m_Key.m_bTextured ? 6u : 4u, uniformBindings.m_SkinConstantBuffer);
         const D3D12_VERTEX_BUFFER_VIEW vertexBufferView{
             .BufferLocation = vertexBuffer.GetNativeResource()->GetGPUVirtualAddress(),
             .SizeInBytes = static_cast<UINT>(vertexBuffer.GetDesc().m_SizeInBytes),
@@ -424,8 +425,7 @@ namespace Ant::D3D12
             .Format = DXGI_FORMAT_R32_UINT,
         };
 
-        commandList->IASetVertexBuffers(0, 1, &vertexBufferView);
-        commandList->IASetIndexBuffer(&indexBufferView);
+        bindings.Geometry(*commandList, vertexBufferView, indexBufferView);
         if (indirectSignature)
         {
             commandList->ExecuteIndirect(indirectSignature, indirectCount, indirectArguments,

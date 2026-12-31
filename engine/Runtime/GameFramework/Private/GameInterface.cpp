@@ -17,6 +17,8 @@ namespace Ant::Game
         if (name=="left") return GameplayBinding::Left;
         if (name=="right") return GameplayBinding::Right;
         if (name=="interact") return GameplayBinding::Interact;
+        if (name=="jump") return GameplayBinding::Jump;
+        if (name=="sprint") return GameplayBinding::Sprint;
         if (name=="lookLeft") return GameplayBinding::LookLeft;
         if (name=="lookRight") return GameplayBinding::LookRight;
         return {};

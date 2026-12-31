@@ -1,4 +1,5 @@
 #include "GameBuild.h"
+#include "VirtualBuilderIdentity.h"
 #include "AssetImporter.h"
 #include "CacheKeyLock.h"
 #include "Cryptography/Sha256.h"
@@ -172,10 +173,14 @@ namespace Ant::GameBuild
         }
     } // namespace
 
-    DerivedAssetCache::DerivedAssetCache(fs::path directory) : m_Directory(std::move(directory))
+    DerivedAssetCache::DerivedAssetCache(fs::path directory, Identity identity)
+        : m_Directory(std::move(directory)), m_Identity(identity)
     {
         fs::create_directories(ToNativeIoPath(m_Directory));
-        m_ToolHash = ComputeContentSha256(Read(Game::GetExecutablePath()));
+        // Cooking still depends on the complete tool. The editor's virtual
+        // preview builder is fully contained in AntAsset and its link inputs.
+        m_ToolHash = m_Identity == Identity::EditorVirtualPreview
+            ? ANT_VIRTUAL_BUILDER_FINGERPRINT : ComputeContentSha256(Read(Game::GetExecutablePath()));
     }
 
     fs::path DefaultCacheDirectory(const fs::path& projectRoot)
@@ -183,13 +188,16 @@ namespace Ant::GameBuild
         return projectRoot / "Saved" / "DerivedData" / "Cook";
     }
 
-    CookedAsset DerivedAssetCache::GetOrBuild(const AssetData& asset, std::string_view sourceHash,
-                                              std::string_view metadataHash,
-                                              const std::function<CookedAsset()>& build,
-                                              std::string_view outputVariant)
+    static std::string RecordKey(const AssetData& asset, std::string_view sourceHash,
+        std::string_view metadataHash, std::string_view outputVariant, std::string_view toolHash,
+        DerivedAssetCache::Identity identity)
     {
+        if (identity == DerivedAssetCache::Identity::EditorVirtualPreview &&
+            (outputVariant != "virtual-pages" || (asset.m_Type != AssetType::Texture &&
+             asset.m_Type != AssetType::StaticMesh)))
+            throw std::invalid_argument("A virtual preview cache can only produce mesh and texture pages");
         std::string key = "Ant cooked native asset v3";
-        AddKeyField(key, m_ToolHash);
+        AddKeyField(key, toolHash);
         AddKeyField(key, asset.m_Path.ToString());
         AddKeyField(key, asset.m_Id.ToString());
         AddKeyField(key, AssetTypeToString(asset.m_Type));
@@ -203,7 +211,31 @@ namespace Ant::GameBuild
         }
         for (const auto& ref : asset.m_Dependencies)
             AddKeyField(key, ref.ToSerializedString());
-        key = ComputeContentSha256(key);
+        return ComputeContentSha256(key);
+    }
+
+    std::optional<CookedAsset> DerivedAssetCache::TryReadVirtualPreview(const fs::path& directory,
+        const AssetData& asset, std::string_view sourceHash, std::string_view metadataHash)
+    {
+        const auto key = RecordKey(asset, sourceHash, metadataHash, "virtual-pages",
+            ANT_VIRTUAL_BUILDER_FINGERPRINT, Identity::EditorVirtualPreview);
+        // StoreRecord installs a closed, checksummed file atomically. A miss or a
+        // racing replacement is harmless here. Only GetOrBuild may repair it.
+        auto result = ReadRecord(directory / (key + ".asset"), key);
+        if (result)
+        {
+            result->m_CacheKey = key;
+            result->m_CacheDisposition = "hit";
+        }
+        return result;
+    }
+
+    CookedAsset DerivedAssetCache::GetOrBuild(const AssetData& asset, std::string_view sourceHash,
+        std::string_view metadataHash,
+        const std::function<CookedAsset()>& build,
+        std::string_view outputVariant)
+    {
+        const auto key = RecordKey(asset, sourceHash, metadataHash, outputVariant, m_ToolHash, m_Identity);
         const auto file = m_Directory / (key + ".asset");
         const CacheKeyLock lock(m_Directory / (key + ".lock"));
         if (auto cached = ReadRecord(file, key))

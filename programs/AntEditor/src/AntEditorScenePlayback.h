@@ -4,6 +4,7 @@
 #include "EditorPanelRegistry.h"
 #include "Misc/Guid.h"
 
+#include <chrono>
 #include <fstream>
 #include <utility>
 
@@ -47,12 +48,16 @@ namespace Ant::Editor
             m_Scene = request.m_Scene.ToString();
             m_TaskId = request.m_TaskId.IsZero() ? Ant::Guid::NewGuid() : request.m_TaskId;
             m_CancelRequested = false;
+            m_Package=request.m_PackageOnly;
+            m_Start=std::chrono::steady_clock::now();
+            m_Count=m_Hits=0;
             m_RuntimeResult.reset();
             m_Stage.clear();
             try
             {
 #if defined(_WIN32)
-                const auto sessions = request.m_ProjectFile.parent_path() / "Saved" / "PlaySessions";
+                const auto saved=request.m_ProjectFile.parent_path()/"Saved";
+                const auto sessions=m_Package?saved/"Builds"/"Windows":saved/"PlaySessions";
                 std::filesystem::create_directories(Ant::Core::ToNativeIoPath(sessions));
                 const auto session = sessions / m_TaskId.ToString();
                 if (!std::filesystem::create_directory(Ant::Core::ToNativeIoPath(session)))
@@ -61,12 +66,15 @@ namespace Ant::Editor
                 }
                 m_Stage = session / "Game";
                 m_CookLog = session / "Cook.log";
-                m_RunLog = session / "Runtime.log";
-                m_Runtime = StageCommand::MakeRuntimeInvocation(m_Stage, true, frames, backend, requireValidation);
-                const auto cook = StageCommand::MakeCookInvocation(request.m_ProjectFile, m_Stage, m_Scene);
+                m_RunLog = session / (m_Package?"Validation.log":"Runtime.log");
+                m_Runtime = StageCommand::MakeRuntimeInvocation(m_Stage,!m_Package,frames,
+                    m_Package?Ant::RHI::RHIBackendType::Null:backend,!m_Package && requireValidation);
+                auto cook = StageCommand::MakeCookInvocation(request.m_ProjectFile,m_Stage,m_Scene);
+                if(m_Package)
+                    cook.m_Arguments.push_back(StageCommand::NativeArgument("--report=")+(session/"BuildReport.json").native());
                 EditorScenePlayStatus status{ EditorScenePlayPhase::Cooking, "Cooking " + m_Scene, m_TaskId };
                 m_Process = StageCommand::StartWin32Tool(cook, &m_CookLog);
-                m_Status = std::move(status);
+                SetStatus(std::move(status));
 #else
                 (void)backend;
                 (void)frames;
@@ -96,7 +104,7 @@ namespace Ant::Editor
             if (m_CancelRequested && wait == WAIT_OBJECT_0)
             {
                 CloseProcess();
-                m_Status = {EditorScenePlayPhase::Canceled, "Staged play canceled", m_TaskId};
+                SetStatus({EditorScenePlayPhase::Canceled,m_Package?"Build canceled":"Staged play canceled",m_TaskId});
                 return;
             }
 
@@ -125,18 +133,39 @@ namespace Ant::Editor
 
                 if (cooking)
                 {
-                    EditorScenePlayStatus status{ EditorScenePlayPhase::Running, "Playing " + m_Scene, m_TaskId };
+                    if(m_Package)
+                    {
+                        auto read=[&](const char* key){
+                            const auto* field=FindField(result,key);
+                            if(!field) return 0;
+                            auto number=field->ReadInt();
+                            return number ? number.GetValue():0;
+                        };
+                        m_Count=read("assets");
+                        m_Hits=read("cacheHits");
+                    }
+                    EditorScenePlayStatus status{EditorScenePlayPhase::Running,
+                        m_Package?"Validating the staged Windows game":"Playing "+m_Scene,m_TaskId};
                     m_Process = StageCommand::StartWin32Tool(m_Runtime, &m_RunLog);
-                    m_Status = std::move(status);
+                    SetStatus(std::move(status));
                     return;
                 }
 
+                if(m_Package)
+                {
+                    const auto* validation=FindField(result,"validatedOnly");
+                    if(!validation || validation->GetType()!=Json::ValueType::Bool || !validation->GetBool() ||
+                        !std::filesystem::is_regular_file(m_Stage/Ant::Game::RuntimeExecutableFile) ||
+                        !std::filesystem::is_regular_file(m_Stage/"Manifest.json"))
+                        throw std::runtime_error("The staged game was not validated");
+                }
                 m_RuntimeResult = std::move(result);
-                m_Status = { EditorScenePlayPhase::Completed, "Play finished for " + m_Scene, m_TaskId };
+                SetStatus({EditorScenePlayPhase::Completed,
+                    m_Package?"Windows build verified":"Play finished for "+m_Scene,m_TaskId});
             }
             catch (const std::exception& error)
             {
-                Fail(std::string(error.what()) + " (log " + log.generic_string() + ")");
+                Fail(std::string(error.what()) + " (log " + Utf8(log) + ")");
             }
 #endif
         }
@@ -172,7 +201,7 @@ namespace Ant::Editor
                 return;
             }
             m_CancelRequested = true;
-            m_Status.m_Message = "Canceling staged play";
+            m_Status.m_Message = m_Package?"Canceling Windows build":"Canceling staged play";
 #else
             m_Status = {EditorScenePlayPhase::Canceled, "Staged play canceled", m_TaskId};
 #endif
@@ -187,9 +216,15 @@ namespace Ant::Editor
                 { "phase", Value::FromString(ScenePlayPhaseName(status.m_Phase)) },
                 { "message", Value::FromString(status.m_Message) },
                 { "scene", Value::FromString(current ? m_Scene : std::string{}) },
-                { "stage", Value::FromString(current ? m_Stage.generic_string() : std::string{}) },
+                { "stage", Value::FromString(current ? Utf8(m_Stage) : std::string{}) },
                 { "taskId", Value::FromString(status.m_TaskId.ToString()) },
             };
+            if(status.m_PackageOnly)
+            {
+                fields.emplace("assets",Value::FromInt64(status.m_AssetCount));
+                fields.emplace("cacheHits",Value::FromInt64(status.m_CacheHits));
+                fields.emplace("seconds",Value::FromDouble(status.m_Duration));
+            }
             if (current && m_RuntimeResult)
             {
                 fields.emplace("runtime", *m_RuntimeResult);
@@ -247,10 +282,26 @@ namespace Ant::Editor
 #endif
         }
 
+        static std::string Utf8(const std::filesystem::path& path)
+        {
+            const auto bytes=path.generic_u8string();
+            return std::string(bytes.begin(),bytes.end());
+        }
+        void SetStatus(EditorScenePlayStatus status)
+        {
+            status.m_PackageOnly=m_Package;
+            status.m_Output=m_Stage;
+            status.m_AssetCount=m_Count;
+            status.m_CacheHits=m_Hits;
+            status.m_Entry=m_Scene;
+            status.m_Duration=std::chrono::duration<double>(std::chrono::steady_clock::now()-m_Start).count();
+            m_Status=std::move(status);
+        }
+
         void Fail(std::string error)
         {
             CloseProcess();
-            m_Status = { EditorScenePlayPhase::Failed, std::move(error), m_TaskId };
+            SetStatus({EditorScenePlayPhase::Failed,std::move(error),m_TaskId});
         }
 
 #if defined(_WIN32)
@@ -263,7 +314,9 @@ namespace Ant::Editor
         std::filesystem::path m_RunLog;
         std::string m_Scene;
         Ant::Guid m_TaskId;
-        bool m_CancelRequested = false;
+        bool m_CancelRequested=false,m_Package=false;
+        std::chrono::steady_clock::time_point m_Start{};
+        int m_Count=0,m_Hits=0;
         std::optional<Json::Value> m_RuntimeResult;
     };
 }

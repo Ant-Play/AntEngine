@@ -29,7 +29,8 @@ namespace Ant::Game
         RuntimeHud(const RuntimeHud&) = delete;
         RuntimeHud& operator=(const RuntimeHud&) = delete;
 
-        void Initialize(Ant::Application::IWindow* window, bool composite=false, std::uint32_t dpi=0);
+        void Initialize(Ant::Application::IWindow* window, bool composite=false, std::uint32_t dpi=0,
+                        bool showReticle=true);
         [[nodiscard]] HudSurface Surface() const noexcept;
         [[nodiscard]] std::uint64_t UpdatedRows() const noexcept;
         void Draw(std::string_view zone, std::string_view objective, std::string_view prompt,

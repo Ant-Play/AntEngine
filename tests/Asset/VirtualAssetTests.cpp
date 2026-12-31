@@ -204,6 +204,69 @@ TEST_CASE("virtual texture bakes wrapped borders and verifies independent ranges
         std::string_view(cooked.GetValue().m_Index).substr(0, 29), payload.m_Path));
 }
 
+TEST_CASE("Editor texture previews read a bounded mip and validate the entire layout", "[Asset][Texture]")
+{
+    struct Counted : std::stringbuf
+    {
+        using std::stringbuf::stringbuf;
+        std::streamsize bytes=0;
+        std::streamsize xsgetn(char* dst,std::streamsize count) override
+        {
+            bytes+=count;
+            return std::stringbuf::xsgetn(dst,count);
+        }
+    };
+    std::vector<TextureMip> mips;
+    for(unsigned edge=1024;edge>=16;edge/=2)
+    {
+        const auto height=edge/2;
+        const auto pitch=edge*4+4;
+        mips.push_back({edge,height,pitch,std::vector<std::uint8_t>(height*pitch,std::uint8_t(mips.size()+2))});
+    }
+    const auto original=SaveAntTexture(TextureAsset(TexturePixelFormat::R8G8B8A8Srgb,mips));
+    Counted storage(original,std::ios::in|std::ios::binary);
+    std::istream stream(&storage);
+    TexturePreviewSource info;
+    const auto selected=ReadAntTexturePreview(stream,125,mips[3].m_Pixels.size(),&info);
+    CHECK(info.m_Width==1024);
+    CHECK(info.m_Height==512);
+    CHECK(info.m_Levels==mips.size());
+    CHECK(info.m_PreviewLevel==3);
+    REQUIRE(selected);
+    CHECK(selected.GetValue().GetFormat()==TexturePixelFormat::R8G8B8A8Srgb);
+    CHECK(selected.GetValue().GetWidth()==128);
+    CHECK(selected.GetValue().GetHeight()==64);
+    REQUIRE(selected.GetValue().GetMips().size()==1);
+    CHECK(selected.GetValue().GetPixels()==mips[3].m_Pixels);
+    CHECK(storage.bytes<=std::streamsize(mips[3].m_Pixels.size()+128));
+    CHECK_FALSE(ReadAntTexturePreview(stream,125,mips[3].m_Pixels.size()-1));
+    CHECK_FALSE(ReadAntTexturePreview(stream,0,4096));
+    const auto full=ReadAntTextureFile(stream,"all levels");
+    REQUIRE(full);
+    CHECK(SaveAntTexture(full.GetValue())==original);
+
+    auto reject=[](const char* label,const std::string& text){
+        CAPTURE(label);
+        std::istringstream all(text),one(text);
+        CHECK_FALSE(ReadAntTexturePreview(one,125,8192*1024));
+        CHECK_FALSE(ReadAntTextureFile(all));
+        CHECK_FALSE(LoadAntTexture(text));
+    };
+    reject("truncated",original.substr(0,original.size()-1));
+    reject("trailing",original+"junk");
+    auto malformed=original;
+    malformed[17]=1; // The four padding bytes fit one more RGBA8 pixel.
+    REQUIRE(LoadAntTexture(malformed));
+    malformed[17]=2; // Now the row would overrun its pitch.
+    reject("too wide",malformed);
+    malformed=original;
+    malformed[17+12+mips[0].m_Pixels.size()+4]=1;
+    reject("wrong height",malformed);
+    malformed=original;
+    std::fill_n(malformed.begin()+25,4,'\xff');
+    reject("pitch",malformed);
+}
+
 TEST_CASE("ANTTEX 2 preserves HDR half values, row padding and authored mips without building RGBA8 pages",
     "[Asset][Texture][HdrEnvironment]")
 {
@@ -228,6 +291,12 @@ TEST_CASE("ANTTEX 2 preserves HDR half values, row padding and authored mips wit
     auto nonFinite = encoded;
     nonFinite[9 + 8 + 12 + 1] = '\x7c';
     CHECK_FALSE(LoadAntTexture(nonFinite));
+    std::istringstream input(encoded),invalid(nonFinite);
+    const auto small=ReadAntTexturePreview(input,1,8);
+    REQUIRE(small);
+    CHECK(small.GetValue().GetPixels()==last.m_Pixels);
+    CHECK_FALSE(ReadAntTextureFile(invalid));
+    CHECK_FALSE(ReadAntTexturePreview(invalid,2,1024));
     CHECK_FALSE(LoadAntTexture(std::string_view(encoded).substr(0, encoded.size() - 1)));
     const auto virtualPages = BuildVirtualAsset(AssetType::Texture, encoded);
     REQUIRE_FALSE(virtualPages);

@@ -883,6 +883,12 @@ namespace Ant::Game
                     return -1;
                 Emit(std::string(name), std::string(sourceId), text ? text : "");
                 return 1;
+            case ManagedCommand::ShowMessage:
+                if (!std::isfinite(x) || x < 0 || x > 60 || !text || std::string_view(text).size() > 4096)
+                    return -1;
+                m_Message = text;
+                m_MessageUntil = m_Steps + static_cast<std::uint64_t>(std::ceil(x / FixedDelta));
+                return 1;
             case ManagedCommand::SetPrompt:
                 if (!m_bUpdatingPrompt || (text && std::string_view(text).size() > 4096))
                     return -1;
@@ -957,6 +963,7 @@ namespace Ant::Game
             m_Triggers.clear();
             CancelActivePrefetch();
             m_Prompt.clear();
+            m_Message.clear();
             m_RetiredInstances = SnapshotPrefabInstances();
         }
 
@@ -1264,6 +1271,9 @@ namespace Ant::Game
             m_PlanarVelocity = {};
             m_Capsule = {player->GetActorLocation(), m_Settings.m_Radius, m_Settings.m_Height};
             m_Yaw = m_Settings.m_Yaw;
+            m_Heading = m_Yaw;
+            m_ArmFraction = 1;
+            m_JumpBuffer = m_GroundGrace = 0;
             m_Pitch = m_Settings.m_Pitch;
             m_VerticalSpeed = 0;
             m_bGrounded = false;
@@ -1354,8 +1364,21 @@ namespace Ant::Game
             const auto pitch = Quaternion::FromAxisAngleDegrees(Vector3::RightVector(), -m_Pitch);
             const Quaternion cameraBasis(0.5, 0.5, 0.5, 0.5);
             auto transform = camera->GetActorTransform();
-            transform.SetPosition(EyePosition());
-            transform.SetRotation(cameraBasis * pitch * yaw);
+            const auto rotation = cameraBasis * pitch * yaw;
+            m_CameraPosition = EyePosition();
+            if (m_Settings.m_ArmLength > 0 && !m_ViewAnchor.IsValid())
+            {
+                // Retract immediately against a wall and ease back only when the whole lens clears.
+                constexpr double radius = .145;
+                const auto offset = rotation.RotateVector(Vector3(m_Settings.m_Shoulder, 0, -m_Settings.m_ArmLength));
+                const GameplayCapsule lens{m_CameraPosition - Vector3::UpVector() * radius, radius, radius * 2};
+                const auto hit = m_Queries.SweepCapsule(lens, offset, m_Player);
+                const double limit = hit ? std::max(0., hit->m_Time - .02 / offset.Length()) : 1.;
+                m_ArmFraction = std::min(limit, m_ArmFraction + (1. - m_ArmFraction) * .21);
+                m_CameraPosition = m_CameraPosition + offset * m_ArmFraction;
+            }
+            transform.SetPosition(m_CameraPosition);
+            transform.SetRotation(rotation);
             camera->SetActorTransform(transform);
         }
 
@@ -1464,13 +1487,40 @@ namespace Ant::Game
             const auto direction = Vector3(static_cast<double>(actions.m_MoveForward),
                                            static_cast<double>(actions.m_MoveRight), 0)
                                        .Normalized();
-            const auto desired = yaw.RotateVector(direction) * m_Settings.m_WalkSpeed;
+            const auto speed = actions.m_bSprint && m_Settings.m_SprintSpeed > 0 ?
+                m_Settings.m_SprintSpeed : m_Settings.m_WalkSpeed;
+            const auto desired = yaw.RotateVector(direction) * speed;
+            if (m_Settings.m_JumpSpeed > 0)
+            {
+                // Both windows are measured in fixed steps. A held button never auto-repeats.
+                if (actions.m_bJump) m_JumpBuffer = 7;
+                if (m_bGrounded) m_GroundGrace = 5;
+                if (m_JumpBuffer && m_GroundGrace && !m_ViewAnchor.IsValid())
+                {
+                    m_VerticalSpeed = m_Settings.m_JumpSpeed;
+                    m_bGrounded = false;
+                    m_Support = {};
+                    m_JumpBuffer = m_GroundGrace = 0;
+                    Emit("Jumped", m_Scenes.at(m_CurrentScene).m_Player.ToString());
+                }
+                if (m_JumpBuffer) --m_JumpBuffer;
+                if (m_GroundGrace) --m_GroundGrace;
+            }
+            if (m_Settings.m_TurnRate > 0 && !desired.IsNearlyZero())
+            {
+                const auto target = std::atan2(desired.Y(),desired.X()) * (180. / std::acos(-1.));
+                const auto step = m_Settings.m_TurnRate * FixedDelta;
+                m_Heading = std::remainder(m_Heading + std::clamp(std::remainder(target - m_Heading,360.),-step,step),360.);
+                auto transform = player->GetActorTransform();
+                transform.SetRotation(Quaternion::FromAxisAngleDegrees(Vector3::UpVector(),m_Heading));
+                player->SetActorTransform(transform);
+            }
             const auto change = desired - m_PlanarVelocity;
             const auto maximum = m_Settings.m_Acceleration * FixedDelta;
             m_PlanarVelocity = maximum > 0 && change.LengthSquared() > maximum * maximum
                 ? m_PlanarVelocity + change.Normalized() * maximum : desired;
             const auto delta = m_Settings.m_Acceleration > 0 ? m_PlanarVelocity * FixedDelta :
-                yaw.RotateVector(direction) * (m_Settings.m_WalkSpeed * FixedDelta);
+                yaw.RotateVector(direction) * (speed * FixedDelta);
             auto walked = m_Capsule;
             const bool canStepUp = Slide(walked, delta, true);
             auto probe = GroundProbe;
@@ -1503,14 +1553,20 @@ namespace Ant::Game
             if (!m_LastStep.m_bSteppedUp)
             {
                 m_GroundHeightfieldNormal.reset();
-                m_bGrounded = SnapToGround(m_Capsule, probe);
+                m_bGrounded = m_VerticalSpeed <= 0 && SnapToGround(m_Capsule, probe);
             }
             if (!m_bGrounded)
             {
                 m_VerticalSpeed = std::max(-40.0, m_VerticalSpeed - 9.81 * FixedDelta);
-                m_bGrounded = SnapToGround(m_Capsule, -m_VerticalSpeed * FixedDelta);
+                const auto dz = m_VerticalSpeed * FixedDelta;
+                m_bGrounded = dz <= 0 && SnapToGround(m_Capsule, -dz);
                 if (!m_bGrounded)
-                    (void)Slide(m_Capsule, Vector3(0, 0, m_VerticalSpeed * FixedDelta));
+                {
+                    const auto z = m_Capsule.m_Feet.Z();
+                    (void)Slide(m_Capsule, Vector3(0, 0, dz));
+                    if (dz > 0 && m_Capsule.m_Feet.Z() < z + dz - ContactSkin)
+                        m_VerticalSpeed = 0;
+                }
             }
             if (m_bGrounded)
                 m_VerticalSpeed = 0;
@@ -1725,7 +1781,10 @@ namespace Ant::Game
             {
                 binding.m_Backend->SetInput({actions.m_MoveForward, actions.m_MoveRight,
                                              actions.m_LookX, actions.m_LookY,
-                                             actions.m_bInteract ? 1u : 0u});
+                                             actions.m_bInteract ? 1u : 0u,
+                                             (actions.m_bJump ? ManagedInput::Jump : 0u) |
+                                             (actions.m_bSprint ? ManagedInput::Sprint : 0u) |
+                                             (m_bGrounded ? ManagedInput::Grounded : 0u)});
             }
             PreparePoses();
             m_World.Tick(FixedDelta);
@@ -1813,6 +1872,8 @@ namespace Ant::Game
         std::string m_CurrentScene;
         std::string m_PendingScene;
         std::string m_Prompt;
+        std::string m_Message;
+        std::uint64_t m_MessageUntil = 0;
         std::string m_Error;
         std::string* m_PrefabInitializationError = nullptr;
         ActorHandle m_Player;
@@ -1837,6 +1898,10 @@ namespace Ant::Game
         double m_Yaw = 0;
         double m_Pitch = 0;
         double m_VerticalSpeed = 0;
+        Vector3 m_CameraPosition{};
+        double m_ArmFraction = 1;
+        double m_Heading = 0;
+        unsigned m_GroundGrace = 0, m_JumpBuffer = 0;
         double m_Volume = 1;
         std::uint64_t m_Generation = 0;
         std::uint64_t m_Steps = 0;
@@ -2129,6 +2194,8 @@ namespace Ant::Game
     }
     std::string_view GameplaySession::GetPrompt() const noexcept
     {
+        if (!m_State->m_Message.empty() && m_State->m_Steps < m_State->m_MessageUntil)
+            return m_State->m_Message;
         return m_State->m_Prompt;
     }
     std::span<const GameplayEvent> GameplaySession::GetEvents() const noexcept
@@ -2151,7 +2218,8 @@ namespace Ant::Game
         const auto& state = *m_State;
         return {state.m_Steps,     state.m_CurrentScene,  state.m_Capsule.m_Feet,
                 state.m_Yaw,       state.m_Pitch,         readManagedCount ? GetLiveManagedComponentCount() : 0,
-                state.m_bRestored, state.ReplayFinished(), state.m_LiveMovementSteps, state.m_LiveLookSteps};
+                state.m_bRestored, state.ReplayFinished(), state.m_LiveMovementSteps, state.m_LiveLookSteps,
+                state.m_CameraPosition, state.m_Heading, state.m_bGrounded};
     }
 
     std::size_t GameplaySession::GetLiveManagedComponentCount() const noexcept

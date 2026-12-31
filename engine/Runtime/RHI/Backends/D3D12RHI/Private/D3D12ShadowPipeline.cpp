@@ -61,6 +61,7 @@ namespace Ant::D3D12
                           0, signature->GetBufferPointer(), signature->GetBufferSize(),
                           IID_PPV_ARGS(&m_RootSignature)),
                       "Create D3D12 shadow depth root signature");
+        IdentifyPipelineRoot(*m_RootSignature.Get(), *signature.Get());
 
         using Ant::Render::BuiltinShader;
         using Ant::Render::PackedSkinnedMeshVertex;
@@ -136,7 +137,7 @@ namespace Ant::D3D12
         const D3D12Buffer& indices,
         D3D12_GPU_DESCRIPTOR_HANDLE alphaTexture, D3D12_GPU_DESCRIPTOR_HANDLE alphaSampler,
         ID3D12CommandSignature* signature, ID3D12Resource* arguments,
-        std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const
+        std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline, D3D12DrawBindings& bindings) const
     {
         const D3D12_VIEWPORT nativeViewport{
             viewport.m_X, viewport.m_Y, viewport.m_Width, viewport.m_Height,
@@ -154,24 +155,24 @@ namespace Ant::D3D12
 
         if (bindPipeline)
         {
+            bindings.Invalidate();
             commands.SetPipelineState(m_PipelineState.Get());
             commands.SetGraphicsRootSignature(m_RootSignature.Get());
             commands.RSSetViewports(1, &nativeViewport);
             commands.RSSetScissorRects(1, &scissor);
             commands.IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
         }
-        commands.SetGraphicsRootConstantBufferView(0, uniform.m_PrimitiveConstantBuffer);
-        commands.SetGraphicsRootConstantBufferView(1, uniform.m_ViewConstantBuffer);
+        bindings.Constant(commands, 0, uniform.m_PrimitiveConstantBuffer);
+        bindings.Constant(commands, 1, uniform.m_ViewConstantBuffer);
         if (m_bSkinned)
-            commands.SetGraphicsRootConstantBufferView(2, uniform.m_SkinConstantBuffer);
+            bindings.Constant(commands, 2, uniform.m_SkinConstantBuffer);
         if (m_Coverage == ShadowCoverage::Textured || m_Coverage == ShadowCoverage::VirtualTextured)
         {
             const auto root = m_bSkinned ? 3u : 2u;
-            commands.SetGraphicsRootDescriptorTable(root, alphaTexture);
-            commands.SetGraphicsRootDescriptorTable(root + 1u, alphaSampler);
+            bindings.Table(commands, root, alphaTexture);
+            bindings.Table(commands, root + 1u, alphaSampler);
         }
-        commands.IASetVertexBuffers(0, 1, &vertexView);
-        commands.IASetIndexBuffer(&indexView);
+        bindings.Geometry(commands, vertexView, indexView);
         if (signature)
             commands.ExecuteIndirect(signature, indirectCount, arguments, indirectOffset, nullptr, 0);
         else

@@ -7,12 +7,16 @@
 #include "RenderGraphBuilder.h"
 #include "RenderScene.h"
 #include "SceneVisibility.h"
+#include "SceneTransformPreview.h"
+#include "SceneLightPreview.h"
 #include "VirtualRendering.h"
 
 #include <cstddef>
+#include <future>
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <vector>
 #include <string>
 
 namespace Ant::Scene
@@ -89,6 +93,8 @@ namespace Ant::Render
         std::uint64_t m_DynamicTranslatedTriangles = 0;
         std::uint32_t m_DynamicPrototypeBuilds = 0, m_DynamicEntryBuilds = 0, m_DynamicRetainedEntries = 0;
         std::uint32_t m_DynamicWarmedEntries = 0;
+        std::uint32_t m_PreviewStaticHits = 0, m_PreviewMovingHits = 0;
+        std::uint64_t m_PreviewCacheBytes = 0;
         std::uint32_t m_DynamicPreparedPrototypes = 0, m_DynamicInitialRefits = 0;
         std::uint32_t m_DynamicMovingBufferAllocations = 0;
         std::uint64_t m_DynamicMovingArenaBytes = 0, m_DynamicReusedMovingBytes = 0;
@@ -141,12 +147,16 @@ namespace Ant::Render
 
     struct SceneRenderStats
     {
+        std::uint32_t m_SelectionDraws=0;
+        bool m_bEditorGrid=false;
         std::size_t m_PrimitiveCount = 0;
         std::size_t m_VisiblePrimitiveCount = 0;
         std::size_t m_DrawCount = 0;
         std::size_t m_InstancedSurfaceDraws = 0;
         std::size_t m_InstancedSurfaceObjects = 0;
         std::size_t m_ShadowDrawCount = 0;
+        bool m_StationaryDepthEligible=false,m_StationaryDepthReused=false;
+        std::size_t m_StationaryDepthCasters=0;
         std::size_t m_PostProcessDrawCount = 0;
         std::size_t m_SkyDrawCount = 0;
         std::size_t m_ThinGlassDrawCount = 0;
@@ -215,6 +225,8 @@ namespace Ant::Render
         std::size_t m_PrimitivesRemoved = 0;
         std::size_t m_LightCount = 0;
         std::size_t m_MeshUploads = 0;
+        std::size_t m_ResidentMeshesReused = 0;
+        std::size_t m_ResidentTexturesReused = 0;
         std::uint64_t m_MeshUploadBytes = 0;
         double m_MeshUploadMilliseconds = 0;
         StreamedMeshWarmupStats m_MeshWarmup;
@@ -251,8 +263,11 @@ namespace Ant::Render
         // displacement to the preceding image in pixels, Z is prior view depth,
         // W distinguishes opaque (1), glass (.5), camera (0) and rejection (-1).
         RenderGraphTextureHandle m_MotionTarget;
+        bool m_ReuseStationaryDepth=false;
+        float m_GridPixelScale=0,m_GridSpacing=0,m_GridOpacity=1;
     };
 
+    class DiffuseGIPreviewCache;
     class SceneRenderer final
     {
       public:
@@ -265,9 +280,17 @@ namespace Ant::Render
         SceneRenderer& operator=(SceneRenderer&&) = delete;
 
         bool Build(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
-        bool SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world);
+        void EnablePreviewCache(Ant::SharedPtr<DiffuseGIPreviewCache>& cache);
+        void PreparePlayGeometry(Ant::SharedPtr<DiffuseGIPreviewCache>& cache);
+        // A preview may borrow immutable, fully uploaded resources from a
+        // dormant level on the same device. It never borrows its bindings.
+        bool SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world,
+                       const SceneRenderer* residentLevel = nullptr);
+        [[nodiscard]] std::vector<Ant::RHI::MeshPipelinePrecacheDesc> PendingTexturePipelines(
+            Ant::RHI::Format outputFormat,Ant::RHI::Format depthFormat) const;
         std::size_t PrecachePipelines(Ant::RHI::IRHICommandList&, Ant::RHI::Format outputFormat,
-            Ant::RHI::Format depthFormat);
+            Ant::RHI::Format depthFormat,bool batch=false,
+            std::future<std::size_t>* pending=nullptr);
         [[nodiscard]] bool WarmStreamedPipelines(Ant::RHI::IRHICommandList&, std::uint64_t ticket,
             const Ant::Asset::ScenePipelineInputs&, Ant::RHI::Format outputFormat, Ant::RHI::Format depthFormat);
         // Begin once per frame before visiting pending tickets. Warm returns true when
@@ -290,7 +313,11 @@ namespace Ant::Render
         void SetLightingOptions(const SceneLightingOptions& options);
         void SetVirtualRenderingOptions(const VirtualRenderingOptions& options);
         const VirtualRenderingStats& GetVirtualRenderingStats() const noexcept;
-        void SetSelectedActor(Ant::Scene::ActorHandle actor) noexcept;
+        void SetSelectedActor(Ant::Scene::ActorHandle actor,
+                              std::span<const Ant::Scene::ActorHandle> others={}, bool outline=false);
+        void SetLightPreview(Ant::SharedPtr<const SceneLightPreview> preview);
+        void SetTransformPreview(std::span<const SceneTransformPreview> transforms);
+        void SetEditorHiddenActors(std::span<const Ant::Scene::ActorHandle> actors);
         void QueryVisibility(const Ant::Math::Matrix4x4& viewProjection,
                              VisiblePrimitiveList& list) const;
         const RenderPrimitive* ResolveProxy(RenderPrimitiveId id) const noexcept
@@ -314,8 +341,12 @@ namespace Ant::Render
         class State;
         Ant::UniquePtr<State> m_State;
         SceneSyncStats m_LastSyncStats;
+        std::vector<Ant::Scene::ActorHandle> m_EditorHidden;
+        std::vector<SceneTransformPreview> m_PreviewTransforms;
+        std::vector<Ant::Scene::ActorHandle> m_PendingViewActors;
         bool UpdateMeshProxy(Ant::RHI::IRHIDevice& device, const Ant::Scene::Actor& actor,
-                             const Ant::Scene::StaticMeshComponent& mesh, std::uint64_t serial);
+                             const Ant::Scene::StaticMeshComponent& mesh, std::uint64_t serial,
+                             const Ant::Math::Transform* rootPreview, bool refreshPreview, const State* resident);
         Ant::SharedPtr<SceneDrawSubmission> PrepareView(const SceneBasePassGraphDesc* desc,
             bool withShadow, const VirtualSceneFrame* virtualResources = nullptr,
             std::uint32_t shadowUpdatesAvailable = 0, const RenderGraphBuilder* trace = nullptr) const;

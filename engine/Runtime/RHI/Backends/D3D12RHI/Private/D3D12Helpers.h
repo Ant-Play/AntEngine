@@ -43,10 +43,13 @@ namespace Ant::D3D12
     }
 
     void ThrowIfFailed(HRESULT result, const char* operation);
+    class D3D12PipelineLibrary;
+    void IdentifyPipelineRoot(ID3D12RootSignature&, ID3DBlob&) noexcept;
     struct D3D12PipelineCreationContext
     {
         std::string_view m_Phase = "create";
         std::uint64_t m_Frame = 0;
+        D3D12PipelineLibrary* m_Library = nullptr;
     };
     HRESULT CreateGraphicsPipelineTimed(ID3D12Device&, const D3D12_GRAPHICS_PIPELINE_STATE_DESC&,
         ComPtr<ID3D12PipelineState>&, std::string_view name, D3D12PipelineCreationContext = {});

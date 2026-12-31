@@ -1,20 +1,63 @@
 add_library(AntEditorCore STATIC
   Public/EditorAssetBrowserModel.h
+  Public/EditorGameplaySetup.h
+  Public/EditorPerformance.h
+  Private/EditorPerformance.cpp
+  Private/ImGui/EditorPerformancePanel.cpp
+  Private/ImGui/EditorPreferences.cpp
+  Private/ImGui/EditorBindings.cpp
+  Private/ImGui/EditorBindings.h
+  Public/EditorContentQuery.h
+  Private/EditorContentQuery.cpp
+  Public/EditorSequence.h
+  Private/EditorSequence.cpp
+  Private/EditorMovieWriter.h
+  Private/EditorMovieWriter.cpp
+  Public/EditorAssetViewer.h
   Public/EditorContext.h
+  Public/EditorAppearance.h
+  Public/EditorGameTemplate.h
   Public/EditorSceneDocument.h
   Public/EditorDiagnosticsModel.h
   Public/EditorInspectorModel.h
   Public/EditorLogBuffer.h
   Public/EditorPanelRegistry.h
+  Public/EditorPlacement.h
+  Private/EditorPlacement.cpp
+  Private/EditorSurfaceIndex.h
+  Private/EditorSurfaceIndex.cpp
+  Public/EditorAxisFormula.h
+  Private/EditorAxisFormula.cpp
+  Public/EditorCameraPilot.h
+  Private/EditorCameraPilot.cpp
   Public/EditorProjectBrowser.h
+  Public/EditorProjectLoad.h
+  Private/EditorProjectLoad.cpp
+  Public/EditorProjectImage.h
   Public/EditorSceneModel.h
   Public/EditorSelection.h
   Private/EditorAssetBrowserModel.cpp
+  Private/EditorAssetViewer.cpp
+  Private/EditorStudioGeometry.h
+  Private/EditorStudioGeometry.cpp
   Private/EditorContext.cpp
+  Private/EditorManagedTypes.cpp
+  Private/EditorSceneImports.cpp
+  Private/EditorViewSettings.cpp
+  Private/EditorLightingSettings.cpp
+  Private/EditorLightMixer.h
+  Private/EditorLightMixer.cpp
+  Private/EditorGameplaySetup.cpp
+  Private/ImGui/EditorPlayerPanel.cpp
+  Private/ImGui/EditorPlayerPanel.h
+  Private/EditorFolders.cpp
+  Private/EditorProjectImage.cpp
+  Private/GameProjectTemplates.cpp
   Private/EditorMaterialInstance.cpp
   Private/EditorVirtualPreview.cpp
   Private/EditorVirtualPreview.h
   Private/EditorSceneDocument.cpp
+  Private/EditorSceneClipboard.cpp
   Private/LegacyGameplayMigration.cpp
   Private/LegacyGameplayMigration.h
   Private/EditorSceneDocumentImpl.h
@@ -32,17 +75,56 @@ add_library(AntEditorCore STATIC
   Private/EditorLogBuffer.cpp
   Private/EditorPanelRegistry.cpp
   Private/ImGui/AssetBrowserPanel.cpp
+  Private/ImGui/EditorAssetPanel.cpp
+  Private/ImGui/EditorLightingPanel.cpp
+  Private/ImGui/EditorLightControls.cpp
+  Private/ImGui/EditorOrthoSurface.h
+  Private/ImGui/EditorOrthoSurface.cpp
+  Private/ImGui/EditorOrthographicViews.h
+  Private/ImGui/EditorOrthographicViews.cpp
+  Private/ImGui/EditorGraphEditing.h
+  Private/ImGui/EditorGraphEditing.cpp
+  Private/ImGui/EditorMaterialGraphPanel.h
+  Private/ImGui/EditorMaterialGraphPanel.cpp
+  Private/ImGui/EditorSequencePanel.h
+  Private/ImGui/EditorSequencePanel.cpp
+  Private/ImGui/EditorMotionPath.h
+  Private/ImGui/EditorMotionPath.cpp
+  Private/ImGui/EditorSequenceKeys.h
+  Private/ImGui/EditorSequenceKeys.cpp
+  Private/ImGui/EditorReferenceViewer.cpp
+  Private/ImGui/EditorReferenceViewer.h
+  Private/ImGui/EditorSimulationReview.cpp
+  Private/ImGui/EditorSimulationReview.h
   Private/ImGui/DiagnosticsReportPanel.cpp
   Private/ImGui/EditorDockspacePanel.cpp
+  Private/ImGui/EditorQuickFind.h
+  Private/ImGui/EditorQuickFind.cpp
   Private/ImGui/EditorImGuiPanels.h
   Private/ImGui/EditorSceneDialogs.h
   Private/ImGui/EditorPropertyFields.h
+  Private/ImGui/EditorThumbnails.h
+  Private/ImGui/EditorThumbnails.cpp
+  Private/ImGui/EditorTextureInspector.h
+  Private/ImGui/EditorTextureInspector.cpp
+  Private/ImGui/EditorUI.h
+  Private/ImGui/EditorUI.cpp
+  Private/ImGui/EditorWorkbench.cpp
+  Private/ImGui/ProjectTools.cpp
+  Private/ImGui/EditorWorkbench.h
   Private/ImGui/EditorProjectBrowser.cpp
+  Private/ImGui/EditorCameraControls.h
+  Private/ImGui/EditorCameraControls.cpp
   Private/ImGui/EditorViewportPanel.cpp
+  Private/ImGui/EditorPlacementPreview.cpp
+  Private/ImGui/EditorPlacementPreview.h
+  Private/ImGui/EditorViewportComparison.cpp
+  Private/ImGui/EditorViewportComparison.h
   Private/ImGui/EnsurePanel.cpp
   Private/ImGui/InspectorPanel.cpp
   Private/ImGui/LogCategoryPanel.cpp
   Private/ImGui/LogConsolePanel.cpp
+  Private/ImGui/EditorOutlinerTree.h
   Private/ImGui/SceneHierarchyPanel.cpp
   Private/EditorSceneModel.cpp
   Private/EditorSelection.cpp
@@ -79,6 +161,8 @@ if(WIN32)
   target_link_libraries(AntEditorCore PRIVATE
     Ant::ImGui
     ole32
+    windowscodecs
+    mfuuid
     uuid
   )
 

@@ -208,6 +208,41 @@ namespace Ant::Script
         using CloseHost = std::int32_t(__cdecl*)(HostHandle);
         using LoadAssembly = int(__stdcall*)(const wchar_t*, const wchar_t*, const wchar_t*,
                                              const wchar_t*, void*, void**);
+
+        std::atomic_bool HostReady{false};
+
+        // hostfxr is process-wide. Serialize initialization with any foreground
+        // activation, but release the lock before binding project entry points.
+        LoadAssembly RuntimeLoader(const HostFxrLocation& host, const std::filesystem::path& configurationPath)
+        {
+            static std::mutex mutex;
+            const std::lock_guard guard(mutex);
+            const auto nativeConfiguration = HostIoPath(configurationPath);
+            const auto library = LoadProcessHostFxr(host);
+
+            const auto init =
+                HostSymbol<InitializeHost>(library, "hostfxr_initialize_for_runtime_config");
+            const auto delegate =
+                HostSymbol<GetRuntimeDelegate>(library, "hostfxr_get_runtime_delegate");
+            const auto close = HostSymbol<CloseHost>(library, "hostfxr_close");
+            const auto dotnetRoot = HostIoPath(host.m_DotnetRoot);
+            const HostParameters parameters{sizeof(HostParameters), nullptr, dotnetRoot.c_str()};
+            HostHandle context = nullptr;
+            const int initialized = init(nativeConfiguration.c_str(), &parameters, &context);
+            if (initialized < 0 || !context)
+                throw std::runtime_error(".NET runtime configuration failed (" +
+                                         std::to_string(initialized) + "), root " +
+                                         Utf8Path(host.m_DotnetRoot) + ", host " + Utf8Path(host.m_Library));
+
+            void* loader = nullptr;
+            const int loaded = delegate(context, HostDelegate::LoadAssemblyAndGetFunctionPointer, &loader);
+            (void)close(context);
+            if (loaded < 0 || !loader)
+                throw std::runtime_error(".NET assembly loader unavailable (" + std::to_string(loaded) +
+                                         ")");
+            HostReady.store(true);
+            return reinterpret_cast<LoadAssembly>(loader);
+        }
 #endif
     } // namespace
 
@@ -219,45 +254,47 @@ namespace Ant::Script
         ActiveActivationTiming = m_Previous;
     }
 
+    bool TryPrepareManagedHost(const std::filesystem::path& runtimeConfig,
+                               const std::filesystem::path& packageRoot) noexcept
+    {
+#if defined(_WIN32)
+        try
+        {
+            if (HostReady.load() || GetEnvironmentVariableW(L"ANT_EDITOR_LAZY_CLR", nullptr, 0)) return false;
+            const auto root = std::filesystem::absolute(packageRoot);
+            // Only warm an installed runtime. A project-local host belongs
+            // to normal activation and must not be loaded speculatively.
+            const auto host = FindHostFxr(root);
+            if (host.m_DotnetRoot == root / "dotnet") return false;
+            (void)RuntimeLoader(host, std::filesystem::absolute(runtimeConfig));
+            return true;
+        }
+        catch (const std::exception&) { return false; } // Activation owns diagnostics.
+#else
+        (void)runtimeConfig;
+        (void)packageRoot;
+        return false;
+#endif
+    }
+
     ManagedScriptModule::ManagedScriptModule(const std::filesystem::path& assembly,
                                              const std::filesystem::path& runtimeConfig,
                                              const std::filesystem::path& packageRoot)
     {
 #if defined(_WIN32)
+        const auto hostStart = ActiveActivationTiming ? Clock::now() : Clock::time_point{};
         const auto assemblyPath = std::filesystem::absolute(assembly);
         const auto configurationPath = std::filesystem::absolute(runtimeConfig);
         const auto nativeAssembly = HostIoPath(assemblyPath);
-        const auto nativeConfiguration = HostIoPath(configurationPath);
         const auto host = FindHostFxr(std::filesystem::absolute(packageRoot));
-        const auto library = LoadProcessHostFxr(host);
+        const auto load = RuntimeLoader(host, configurationPath);
         m_HostPath = host.m_Library;
         m_DotnetRoot = host.m_DotnetRoot;
 
-        const auto init =
-            HostSymbol<InitializeHost>(library, "hostfxr_initialize_for_runtime_config");
-        const auto delegate =
-            HostSymbol<GetRuntimeDelegate>(library, "hostfxr_get_runtime_delegate");
-        const auto close = HostSymbol<CloseHost>(library, "hostfxr_close");
-        const auto dotnetRoot = HostIoPath(host.m_DotnetRoot);
-        const HostParameters parameters{sizeof(HostParameters), nullptr, dotnetRoot.c_str()};
-        HostHandle context = nullptr;
-        const int initialized = init(nativeConfiguration.c_str(), &parameters, &context);
-        if (initialized < 0 || !context)
-            throw std::runtime_error(".NET runtime configuration failed (" +
-                                     std::to_string(initialized) + "), root " +
-                                     Utf8Path(m_DotnetRoot) + ", host " + Utf8Path(m_HostPath));
-
-        void* loader = nullptr;
-        const int loaded = delegate(context, HostDelegate::LoadAssemblyAndGetFunctionPointer, &loader);
-        (void)close(context);
-        if (loaded < 0 || !loader)
-            throw std::runtime_error(".NET assembly loader unavailable (" + std::to_string(loaded) +
-                                     ")");
-
+        const auto loadedHost = ActiveActivationTiming ? Clock::now() : Clock::time_point{};
         void* dispatch = nullptr;
         const auto entryType = L"Ant.Managed.EntryPoint, " + assemblyPath.stem().wstring();
         const auto unmanagedOnly = reinterpret_cast<const wchar_t*>(static_cast<std::intptr_t>(-1));
-        const auto load = reinterpret_cast<LoadAssembly>(loader);
         const int bound = load(nativeAssembly.c_str(), entryType.c_str(), L"Dispatch",
                                unmanagedOnly, nullptr, &dispatch);
         if (bound < 0 || !dispatch)
@@ -277,6 +314,13 @@ namespace Ant::Script
                 description.data(), static_cast<std::uint32_t>(description.size())) != 0)
             throw std::runtime_error("could not read .NET runtime version");
         m_RuntimeDescription = description.data();
+        if (ActiveActivationTiming)
+        {
+            ActiveActivationTiming->m_HostMilliseconds +=
+                std::chrono::duration<double, std::milli>(loadedHost-hostStart).count();
+            ActiveActivationTiming->m_LoadModuleMilliseconds +=
+                std::chrono::duration<double, std::milli>(Clock::now()-loadedHost).count();
+        }
 #else
         (void)assembly;
         (void)runtimeConfig;

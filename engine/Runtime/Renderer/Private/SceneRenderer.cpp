@@ -60,6 +60,11 @@ namespace Ant::Render
         using namespace Ant::Math;
         using Ant::Scene::ActorHandle;
 
+        bool ActorOrder(ActorHandle a, ActorHandle b) noexcept
+        {
+            return std::tie(a.m_Index,a.m_Generation) < std::tie(b.m_Index,b.m_Generation);
+        }
+
         constexpr std::uint64_t MeshUploadChunkBytes = 256 * 1024;
 
         bool NeedsCameraDepthPipelines(const Ant::RHI::IRHIDevice& device, Ant::RHI::Format depthFormat,
@@ -113,14 +118,14 @@ namespace Ant::Render
 
         // Local +X aims the spot. Local +Z follows the long side of its luminaire.
         // Match the packed float normal and the reference frame in LocalLights.ash.
-        float SourceRoll(const Ant::Scene::SpotLightComponent& spot) noexcept
+        float SourceRoll(const Transform& spot, Vector3 direction) noexcept
         {
-            const Vector3 direction = spot.GetDirection().Normalized();
+            direction = direction.Normalized();
             const auto basis = std::abs(static_cast<float>(direction.X())) < .95f
                 ? Vector3::ForwardVector() : Vector3::RightVector();
             const auto u = (basis - direction * basis.Dot(direction)).Normalized();
             const auto v = direction.Cross(u);
-            const auto longAxis = spot.GetWorldTransform().GetRotation().RotateVector(Vector3::UpVector());
+            const auto longAxis = spot.GetRotation().RotateVector(Vector3::UpVector());
             // A symmetric strip is unchanged by a half turn.
             const auto sign = longAxis.Dot(u) < 0 ? -1.0 : 1.0;
             return static_cast<float>(std::atan2(sign * longAxis.Dot(v), sign * longAxis.Dot(u)));
@@ -419,6 +424,20 @@ namespace Ant::Render
         };
     } // namespace
 
+    bool UseShadowCoverageKeys() noexcept
+    {
+        static const bool enabled = [] {
+#if defined(_WIN32)
+            char value[2]{};
+            return GetEnvironmentVariableA("ANT_RENDER_SHADOW_COVERAGE_KEYS", value, 2) != 1 || value[0] != '0';
+#else
+            const auto* value = std::getenv("ANT_RENDER_SHADOW_COVERAGE_KEYS");
+            return !value || std::strcmp(value, "0") != 0;
+#endif
+        }();
+        return enabled;
+    }
+
     class SceneRenderer::State
     {
       public:
@@ -430,6 +449,7 @@ namespace Ant::Render
         std::map<RenderPrimitiveKey, SkyProxy> m_Skies;
         std::map<RenderPrimitiveKey, LocalLightProxy> m_LocalLights;
         SceneLightingOptions m_LightingOptions;
+        Ant::SharedPtr<const SceneLightPreview> m_LightPreview;
         VirtualRenderingOptions m_VirtualRenderingOptions;
         Ant::UniquePtr<VirtualSceneRendering> m_VirtualRendering;
         using TableHint = std::pair<Ant::WeakPtr<const Asset::VirtualAssetIndex>, bool>;
@@ -446,6 +466,7 @@ namespace Ant::Render
         DiffuseGI m_DiffuseGI;
         VirtualShadowMap m_VirtualShadowMap;
         LocalShadowCache m_LocalShadowCache;
+        Ant::SharedPtr<StationaryDepth> m_StationaryDepth;
         Ant::SharedPtr<SceneSurfaceCache> m_SurfaceCache;
         RadianceCache m_RadianceCache;
         std::uint64_t m_VirtualShadowBudgetFrame = 0;
@@ -545,7 +566,27 @@ namespace Ant::Render
             return m_VerifiedTextureCache[{std::string(hash), source.GetFormat(), source.GetWidth(),
                 source.GetHeight(), source.GetMips().size()}];
         }
+        const TextureCacheEntry* ResidentTexture(const Ant::Asset::TextureAsset& source) const
+        {
+            const auto hash = source.GetVerifiedNativePayloadSha256();
+            if (hash.empty())
+            {
+                const auto found = m_TextureCache.find(&source);
+                return found == m_TextureCache.end() ? nullptr : &found->second;
+            }
+            const auto found = m_VerifiedTextureCache.find({std::string(hash), source.GetFormat(), source.GetWidth(),
+                source.GetHeight(), source.GetMips().size()});
+            return found == m_VerifiedTextureCache.end() ? nullptr : &found->second;
+        }
+
         std::vector<ActorHandle> m_Dirty;
+        // Entries exist only for resolvers supporting precise publication.
+        // Component generations protect against reused indices after edits.
+        bool m_TrackVirtualAssets = false;
+        bool m_CheckedPlayGeometry = false;
+        bool m_GeometryChanged = false;
+        std::uint64_t m_ShadowAssetRevision = 0;
+        std::map<RenderPrimitiveKey, std::vector<Asset::AssetHandle>> m_VirtualBindings;
         VisiblePrimitiveList m_Visible;
         Ant::SharedPtr<SceneDrawSubmission> m_LastSubmission;
         Ant::SharedPtr<StaticMeshRenderResource> m_ShadowPreviewMesh;
@@ -553,6 +594,10 @@ namespace Ant::Render
         Ant::Math::Vector3 m_PreviousOrigin = Ant::Math::Vector3::Zero();
         RenderPrimitiveKey m_ActiveCamera;
         Ant::Scene::ActorHandle m_Selected;
+        std::vector<Ant::Scene::ActorHandle> m_AlsoSelected;
+        bool m_bOutline=false;
+        Ant::SharedPtr<const MotionPipelines> m_OutlinePipelines;
+        Ant::SharedPtr<const EditorGridPipeline> m_EditorGrid;
         LightingDebugView m_DebugView = LightingDebugView::Lit;
     };
 
@@ -563,6 +608,26 @@ namespace Ant::Render
     {
         Reset();
         return SyncWorld(device, world);
+    }
+
+    void SceneRenderer::EnablePreviewCache(Ant::SharedPtr<DiffuseGIPreviewCache>& cache)
+    {
+        m_State->m_DiffuseGI.EnablePreviewCache(cache);
+    }
+
+    void SceneRenderer::PreparePlayGeometry(Ant::SharedPtr<DiffuseGIPreviewCache>& cache)
+    {
+        // Only prime small levels which can fit in the bounded cache. One
+        // check per world, never a full traversal on the normal frame path.
+        if (m_State->m_CheckedPlayGeometry) return;
+        m_State->m_CheckedPlayGeometry = true;
+        const auto count = m_RenderScene.GetPrimitiveCount();
+        if (!count || count > 192) return;
+        std::uint64_t triangles = 0;
+        m_RenderScene.ForEachPrimitive([&](const RenderPrimitive& p) {
+            if (p.m_StaticMesh) triangles += p.m_StaticMesh->GetIndexCount()/3;
+        });
+        if (triangles <= 240'000) m_State->m_DiffuseGI.EnablePreviewCache(cache, true);
     }
 
     void SceneRenderer::SetAssetManager(const Ant::Asset::IRenderAssetResolver* manager) noexcept
@@ -800,7 +865,8 @@ namespace Ant::Render
     bool SceneRenderer::UpdateMeshProxy(Ant::RHI::IRHIDevice& device,
                                         const Ant::Scene::Actor& actor,
                                         const Ant::Scene::StaticMeshComponent& mesh,
-                                        std::uint64_t serial)
+                                        std::uint64_t serial,
+                                        const Transform* rootPreview, bool refreshPreview, const State* resident)
     {
         auto& state = *m_State;
         const RenderPrimitiveKey key{actor.GetHandle(), mesh.GetHandle()};
@@ -817,8 +883,17 @@ namespace Ant::Render
         if (!meshAsset)
             return true;
         auto& proxy = m_RenderScene.AddPrimitive(key);
+        auto* bindings = state.m_TrackVirtualAssets ? &state.m_VirtualBindings[key] : nullptr;
+        if (bindings)
+        {
+            bindings->clear();
+            if (virtualMeshes)
+                bindings->push_back(meshHandle);
+        }
+
         const bool fresh = !proxy.m_Resource;
         const bool geometry = fresh || proxy.m_StaticMesh != meshAsset || proxy.GetVirtualGeometry() != virtualGeometry;
+        state.m_GeometryChanged |= geometry;
         auto virtualData = m_RenderScene.TakeVirtualData(proxy);
         const auto ensureVirtual = [&]() -> RenderPrimitiveVirtualData& {
             if (!virtualData)
@@ -851,6 +926,20 @@ namespace Ant::Render
         {
             auto& cached = state.m_MeshCache[meshAsset.Get()];
             auto gpu = cached.Resolve(*meshAsset);
+            if (!gpu && resident)
+            {
+                const auto found = resident->m_MeshCache.find(meshAsset.Get());
+                if (found != resident->m_MeshCache.end())
+                {
+                    auto ready = found->second.Resolve(*meshAsset);
+                    if (ready && ready->IsValid())
+                    {
+                        gpu = std::move(ready);
+                        cached = found->second;
+                        ++m_LastSyncStats.m_ResidentMeshesReused;
+                    }
+                }
+            }
             if (!gpu || !gpu->IsValid())
             {
                 const auto begin = std::chrono::steady_clock::now();
@@ -934,6 +1023,18 @@ namespace Ant::Render
             auto& cached = state.TextureEntry(*source);
             bool sameSource = false;
             auto resource = cached.Resolve(*source, sameSource);
+            if (!resource && resident)
+            {
+                if (const auto* match = resident->ResidentTexture(*source))
+                {
+                    resource = match->Resolve(*source, sameSource);
+                    if (resource)
+                    {
+                        cached = *match;
+                        ++m_LastSyncStats.m_ResidentTexturesReused;
+                    }
+                }
+            }
             const auto bytes = TexturePayloadBytes(*source);
             if (resource)
             {
@@ -997,12 +1098,16 @@ namespace Ant::Render
             return gpu;
         };
         using Ant::Asset::MaterialTextureSlot;
-        const auto virtualTextures = [this, virtualTexturesEnabled](const Ant::Asset::MaterialAsset* source) {
+        const auto virtualTextures = [this, virtualTexturesEnabled, bindings](const Ant::Asset::MaterialAsset* source) {
             VirtualTextureSources textures;
             if (source && virtualTexturesEnabled)
                 for (const auto slot : Ant::Asset::MaterialTextureSlots)
                     if (const auto handle = source->GetLoadedTextureHandle(slot); handle.IsValid())
+                    {
+                        if (bindings)
+                            bindings->push_back(handle);
                         textures[static_cast<std::size_t>(slot)] = m_AssetManager->ResolveVirtualAsset(handle);
+                    }
             return textures;
         };
         const auto hasVirtualTexture = [](const VirtualTextureSources& textures) {
@@ -1127,9 +1232,9 @@ namespace Ant::Render
             proxy.m_SkinPoseRevision = mesh.GetSkinPoseRevision();
             updated = true;
         }
-        if (geometry || poseChanged || proxy.m_TransformRevision != mesh.GetTransformRevision())
+        if (geometry || poseChanged || refreshPreview || proxy.m_TransformRevision != mesh.GetTransformRevision())
         {
-            const auto matrix = mesh.GetWorldTransform().ToMatrixWithScale();
+            const auto matrix = PreviewPose(mesh, actor.GetRootComponent(), rootPreview).ToMatrixWithScale();
             if (fresh)
             {
                 proxy.m_LocalToWorld = proxy.m_PreviousLocalToWorld = matrix;
@@ -1157,10 +1262,13 @@ namespace Ant::Render
         return true;
     }
 
-    bool SceneRenderer::SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world)
+    bool SceneRenderer::SyncWorld(Ant::RHI::IRHIDevice& device, const Ant::Scene::World& world,
+                                  const SceneRenderer* residentLevel)
     try
     {
         auto& state = *m_State;
+        const auto* resident = residentLevel && residentLevel != this && residentLevel->m_State->m_Device == &device
+            ? residentLevel->m_State.Get() : nullptr;
         const auto& changes = world.GetChangeJournal();
         const auto next = changes.GetCursor();
         const auto assetRevision = m_AssetManager ? m_AssetManager->GetMutationRevision() : 0;
@@ -1174,17 +1282,36 @@ namespace Ant::Render
         m_LastSyncStats.m_TextureWarmup = state.m_TextureWarmup;
         const auto serial = m_RenderScene.BeginSync();
         state.m_Dirty.clear();
-        bool full = state.m_AssetRevision != assetRevision ||
+        state.m_GeometryChanged = false;
+        const auto* publication = m_AssetManager ? m_AssetManager->LastVirtualPublication() : nullptr;
+        const bool incremental = publication && state.m_TrackVirtualAssets && state.m_AssetRevision &&
+            state.m_AssetRevision != assetRevision && publication->m_From == state.m_AssetRevision &&
+            publication->m_To == assetRevision && !publication->m_Changed.empty();
+        bool full = state.m_TrackVirtualAssets != (publication != nullptr) ||
+                    (state.m_AssetRevision != assetRevision && !incremental) ||
                     state.m_BindingEpoch != bindingEpoch ||
                     !changes.VisitSince(state.m_Cursor,
                                         [&](ActorHandle actor) { state.m_Dirty.push_back(actor); });
-        m_LastSyncStats.m_FullScan = full;
+        std::ranges::sort(m_PendingViewActors, ActorOrder);
+        if (!full)
+            state.m_Dirty.insert(state.m_Dirty.end(), m_PendingViewActors.begin(), m_PendingViewActors.end());
+        state.m_TrackVirtualAssets = publication != nullptr;
         bool success = true;
+        const auto previewFor = [&](ActorHandle handle) -> const Transform* {
+            const auto hint = std::ranges::lower_bound(
+                m_PreviewTransforms, handle, ActorOrder, &SceneTransformPreview::m_Actor);
+            return hint != m_PreviewTransforms.end() && hint->m_Actor == handle ? &hint->m_Transform : nullptr;
+        };
 
         auto updateActor = [&](const Ant::Scene::Actor& actor) {
             ++m_LastSyncStats.m_ActorsVisited;
-            if (actor.IsPendingKill())
-                return;
+            const auto handle=actor.GetHandle();
+            if (actor.IsPendingKill() || std::ranges::binary_search(m_EditorHidden,handle,ActorOrder)) return;
+            const auto* preview = previewFor(handle);
+            const auto componentPose=[&](const Ant::Scene::SceneComponent& scene) {
+                return PreviewPose(scene,actor.GetRootComponent(),preview);
+            };
+            const bool refresh=std::ranges::binary_search(m_PendingViewActors,handle,ActorOrder);
             actor.ForEachComponent([&](const Ant::Scene::ActorComponent& component) {
                 if (!success || !component.IsActive())
                     return;
@@ -1193,8 +1320,8 @@ namespace Ant::Render
                 {
                     auto& cp = state.m_Cameras[key];
                     cp.m_Seen = serial;
-                    cp.m_Camera.m_WorldTransform = c->GetWorldTransform();
-                    cp.m_Camera.m_ViewMatrix = c->BuildViewMatrix();
+                    cp.m_Camera.m_WorldTransform = componentPose(*c);
+                    cp.m_Camera.m_ViewMatrix = cp.m_Camera.m_WorldTransform.ToInverseMatrixWithScale();
                     cp.m_Fov = c->GetFieldOfViewYDegrees();
                     cp.m_Aspect = c->GetAspectRatio();
                     cp.m_Near = c->GetNearClipPlane();
@@ -1210,7 +1337,8 @@ namespace Ant::Render
                     lp.m_Seen = serial;
                     lp.m_Light.m_bEnabled = true;
                     lp.m_Light.m_Color = light->GetLightColor();
-                    lp.m_Light.m_Direction = light->GetDirection();
+                    const auto direction = componentPose(*light).TransformVector(Vector3::ForwardVector()).Normalized();
+                    lp.m_Light.m_Direction = direction.IsNearlyZero() ? Vector3::ForwardVector() : direction;
                     lp.m_Light.m_Intensity = light->GetIntensity();
                     lp.m_Shadow = light->GetLightingSettings();
                     return;
@@ -1228,11 +1356,13 @@ namespace Ant::Render
                         return;
                     const auto* spot = dynamic_cast<const Ant::Scene::SpotLightComponent*>(local);
                     const float radians = 3.14159265f / 180.0f;
+                    const auto pose=componentPose(*local);
+                    const auto direction=spot ? pose.GetRotation().RotateVector(Vector3::ForwardVector()) : Vector3::ForwardVector();
                     auto& light = state.m_LocalLights[key];
                     light.m_Seen = serial;
                     light.m_Light = {
-                        .m_Position = local->GetWorldTransform().GetLocation(),
-                        .m_Direction = spot ? spot->GetDirection() : Vector3::ForwardVector(),
+                        .m_Position = pose.GetLocation(),
+                        .m_Direction = direction,
                         .m_Color = settings.m_Color,
                         .m_Intensity = settings.m_Intensity,
                         .m_Range = settings.m_Range,
@@ -1241,13 +1371,13 @@ namespace Ant::Render
                         .m_bSpot = spot != nullptr,
                         .m_SourceRadius = settings.m_SourceRadius,
                         .m_SourceLength = spot ? settings.m_SourceLength : 0.0f,
-                        .m_SourceRollRadians = spot && settings.m_SourceLength > 0 ? SourceRoll(*spot) : 0.0f,
+                        .m_SourceRollRadians = spot && settings.m_SourceLength > 0 ? SourceRoll(pose,direction) : 0.0f,
                     };
                     return;
                 }
                 if (const auto* mesh =
                         dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&component))
-                    success = UpdateMeshProxy(device, actor, *mesh, serial);
+                    success = UpdateMeshProxy(device, actor, *mesh, serial, preview, refresh, resident);
             });
         };
         auto clean = [&](ActorHandle actor) {
@@ -1259,17 +1389,52 @@ namespace Ant::Render
             RemoveObsolete(state.m_Skies, actor, serial);
             RemoveObsolete(state.m_LocalLights, actor, serial);
         };
+        if (!full)
+            std::ranges::sort(state.m_Dirty, ActorOrder);
+        if (!full && incremental)
+        {
+            // Only replacement payloads changed. World edits, hidden actors and
+            // preview transforms still use the complete actor reconciliation below.
+            // Do not remove unseen siblings on a partial component update.
+            ActorHandle visited;
+            for (const auto& [key, handles] : state.m_VirtualBindings)
+            {
+                if (!std::ranges::any_of(handles, [&](Asset::AssetHandle h) {
+                        return std::ranges::find(publication->m_Changed, h) != publication->m_Changed.end();
+                    }) || std::ranges::binary_search(state.m_Dirty, key.m_Actor, ActorOrder))
+                    continue;
+                const auto* actor = world.ResolveActor(key.m_Actor);
+                const auto* mesh = actor ?
+                    dynamic_cast<const Scene::StaticMeshComponent*>(actor->ResolveComponent(key.m_Component)) : nullptr;
+                if (!mesh || !mesh->IsActive() || actor->IsPendingKill() ||
+                    !mesh->GetLoadedStaticMeshHandle().IsValid() ||
+                    std::ranges::binary_search(m_EditorHidden, key.m_Actor, ActorOrder))
+                {
+                    full = true;
+                    break;
+                }
+                if (visited != key.m_Actor)
+                {
+                    visited = key.m_Actor;
+                    ++m_LastSyncStats.m_ActorsVisited;
+                }
+                if (!UpdateMeshProxy(device, *actor, *mesh, serial, previewFor(key.m_Actor), false, resident))
+                {
+                    Reset();
+                    return false;
+                }
+            }
+        }
+        m_LastSyncStats.m_FullScan = full;
         if (full)
         {
+            state.m_VirtualBindings.clear();
             world.ForEachActor(updateActor);
             if (success)
                 clean({});
         }
         else if (!state.m_Dirty.empty())
         {
-            std::sort(state.m_Dirty.begin(), state.m_Dirty.end(), [](ActorHandle a, ActorHandle b) {
-                return std::tie(a.m_Index, a.m_Generation) < std::tie(b.m_Index, b.m_Generation);
-            });
             const auto end = std::unique(state.m_Dirty.begin(), state.m_Dirty.end());
             for (auto it = state.m_Dirty.begin(); it != end && success; ++it)
             {
@@ -1284,6 +1449,10 @@ namespace Ant::Render
             Reset();
             return false;
         }
+        if (m_LastSyncStats.m_PrimitivesRemoved && !state.m_VirtualBindings.empty())
+            std::erase_if(state.m_VirtualBindings, [&](const auto& pair) {
+                return !m_RenderScene.FindPrimitive(pair.first);
+            });
         std::erase_if(state.m_WarmedMeshes, [&](const auto& item) {
             return item.second.m_Frame != state.m_MeshWarmupFrame;
         });
@@ -1315,7 +1484,14 @@ namespace Ant::Render
             std::erase_if(state.m_TextureCache, expires);
             std::erase_if(state.m_VerifiedTextureCache, expires);
         }
+        m_PendingViewActors.clear();
         state.m_Cursor = next;
+        // A texture-only publication may replace surface resources without
+        // changing any depth packet. The stationary key still checks every
+        // masked binding and its virtual residency. Never carry the revision
+        // through a general rebind, geometry replacement or missed publication.
+        if (full || state.m_GeometryChanged || !UseShadowCoverageKeys())
+            state.m_ShadowAssetRevision = assetRevision;
         state.m_AssetRevision = assetRevision;
         state.m_BindingEpoch = bindingEpoch;
         const auto previousView = m_Camera.m_ViewProjectionMatrix;
@@ -1382,12 +1558,17 @@ namespace Ant::Render
         m_State->m_Lights.clear();
         m_State->m_Skies.clear();
         m_State->m_LocalLights.clear();
+        m_State->m_LightPreview.Reset();
         m_State->m_WorldLocalLights.clear();
         m_State->m_PackedLocalLights.clear();
         m_State->m_PackedLocalLightScratch.clear();
         m_State->m_LocalLightBuffer.Reset();
         m_State->m_EnvironmentSource.Reset();
         m_State->m_EnvironmentTexture.Reset();
+        m_State->m_ShadowAssetRevision = 0;
+        m_State->m_TrackVirtualAssets = false;
+        m_State->m_CheckedPlayGeometry = false;
+        m_State->m_VirtualBindings.clear();
         m_State->m_MeshCache.clear();
         m_State->m_WarmedMeshes.clear();
         m_State->m_MeshWarmup = {};
@@ -1403,11 +1584,14 @@ namespace Ant::Render
         m_State->m_LastSubmission.Reset();
         m_State->m_VirtualRendering.Reset();
         m_State->m_ScreenOcclusion.Reset();
+        m_State->m_OutlinePipelines.Reset();
+        m_State->m_EditorGrid.Reset();
         m_State->m_ShadowPreviewMesh.Reset();
         m_State->m_TableHints.clear();
         m_State->m_DiffuseGI = {};
         m_State->m_VirtualShadowMap = {};
         m_State->m_LocalShadowCache = {};
+        m_State->m_StationaryDepth.Reset();
         m_State->m_SurfaceCache.Reset();
         m_State->m_RadianceCache = {};
         m_State->m_VirtualShadowBudgetFrame = 0;
@@ -1430,25 +1614,78 @@ namespace Ant::Render
         m_State->m_DebugView = view;
         m_ForwardLightUniformData.m_DebugView = view;
     }
+    namespace
+    {
+        struct PipelineLayout
+        {
+            bool supportsHdr,hdr,shadows,virtualTextures,cameraDepth;
+        };
+
+        PipelineLayout CurrentLayout(const auto& state,Ant::RHI::Format depthFormat)
+        {
+            const auto& light=state.m_LightingOptions;
+            const auto& config=state.m_VirtualRenderingOptions;
+            const bool supportsHdr=state.m_Device->SupportsHdrPostProcess();
+            const bool hdr=supportsHdr && (!state.m_Lights.empty() || !state.m_Skies.empty() ||
+                !state.m_LocalLights.empty() || !light.m_LocalLights.empty() || light.m_Environment ||
+                (std::isfinite(light.m_ExposureEV) && light.m_ExposureEV!=0) ||
+                (light.m_bEnableDiffuseGI && state.m_Device->SupportsSceneLightingCaches()));
+            const bool shadows=light.m_bEnableDirect && state.m_Shadow.m_CastShadows;
+            const bool textures=state.m_Device->SupportsVirtualRendering() &&
+                config.m_bEnableVirtualTexture && config.m_TexturePoolPages!=0;
+            return {supportsHdr,hdr,shadows,textures,
+                NeedsCameraDepthPipelines(*state.m_Device,depthFormat,light,shadows)};
+        }
+    }
+
+    std::vector<Ant::RHI::MeshPipelinePrecacheDesc> SceneRenderer::PendingTexturePipelines(
+        Ant::RHI::Format outputFormat,Ant::RHI::Format depthFormat) const
+    {
+        const auto& state=*m_State;
+        if(!state.m_Device || !m_AssetManager) return {};
+        const auto layout=CurrentLayout(state,depthFormat);
+        if(!layout.virtualTextures) return {};
+
+        // The virtual preview builder has a bounded queue. Looking only at
+        // published page tables misses both outstanding and unqueued textures.
+        // Resolve intent from the live material, without requesting a page.
+        SceneDrawSubmission::FutureTextureSlots future;
+        for(const auto& entry:state.m_MaterialCache)
+        {
+            auto resource=entry.second.m_Resource.Lock();
+            const auto source=entry.second.m_Source.Lock();
+            if(!resource || !source) continue;
+            for(auto slot:Ant::Asset::MaterialTextureSlots)
+            {
+                const auto texture=source->GetLoadedTextureHandle(slot);
+                if(texture.IsValid() && m_AssetManager->MayPublishVirtualTexture(texture))
+                    future[resource.Get()][static_cast<std::size_t>(slot)]=true;
+            }
+        }
+        if(future.empty()) return {};
+        ScenePipelineVariants variants;
+        SceneDrawSubmission::CollectPipelineVariants(variants,m_RenderScene,layout.shadows,
+            true,layout.cameraDepth,&future);
+        const bool canHdr=layout.supportsHdr && (layout.hdr || variants.HasThinGlass());
+        auto descriptors=variants.Describe(outputFormat,depthFormat,layout.hdr,canHdr);
+        std::erase_if(descriptors,[](const auto& item){return !item.m_bVirtualTexture;});
+        // Prioritize the camera-depth pass and matching HDR attachments first.
+        if(layout.cameraDepth && canHdr)
+            std::stable_partition(descriptors.begin(),descriptors.end(),
+                [](const auto& item){return item.m_DepthFormat==Ant::RHI::Format::D32Float;});
+        return descriptors;
+    }
+
     std::size_t SceneRenderer::PrecachePipelines(Ant::RHI::IRHICommandList& commands,
-        Ant::RHI::Format outputFormat, Ant::RHI::Format depthFormat)
+        Ant::RHI::Format outputFormat, Ant::RHI::Format depthFormat,bool batch,
+        std::future<std::size_t>* pending)
     {
         const auto& state = *m_State;
         if (!state.m_Device || !commands.SupportsMeshPipelinePrecache())
             return 0;
-        const auto& light = state.m_LightingOptions;
-        const auto& virtualRendering = state.m_VirtualRenderingOptions;
-        const bool supportsHdr = state.m_Device->SupportsHdrPostProcess();
-        const bool hdr = supportsHdr && (!state.m_Lights.empty() || !state.m_Skies.empty() ||
-            !state.m_LocalLights.empty() || !light.m_LocalLights.empty() || light.m_Environment ||
-            (std::isfinite(light.m_ExposureEV) && light.m_ExposureEV != 0) ||
-            (light.m_bEnableDiffuseGI && state.m_Device->SupportsSceneLightingCaches()));
-        const bool shadows = light.m_bEnableDirect && state.m_Shadow.m_CastShadows;
-        const bool virtualTextures = state.m_Device->SupportsVirtualRendering() &&
-            virtualRendering.m_bEnableVirtualTexture && virtualRendering.m_TexturePoolPages != 0;
-        const bool cameraDepth = NeedsCameraDepthPipelines(*state.m_Device, depthFormat, light, shadows);
-        return SceneDrawSubmission::PrecachePipelines(commands, m_RenderScene, outputFormat, depthFormat,
-            hdr, supportsHdr, shadows, virtualTextures, cameraDepth);
+        const auto layout=CurrentLayout(state,depthFormat);
+        return SceneDrawSubmission::PrecachePipelines(commands,m_RenderScene,outputFormat,depthFormat,
+            layout.hdr,layout.supportsHdr,layout.shadows,layout.virtualTextures,layout.cameraDepth,batch,pending);
     }
 
     bool SceneRenderer::WarmStreamedPipelines(Ant::RHI::IRHICommandList& commands, std::uint64_t ticket,
@@ -1584,9 +1821,55 @@ namespace Ant::Render
         static const VirtualRenderingStats empty;
         return m_State->m_VirtualRendering ? m_State->m_VirtualRendering->Stats() : empty;
     }
-    void SceneRenderer::SetSelectedActor(ActorHandle actor) noexcept
+    void SceneRenderer::SetEditorHiddenActors(std::span<const ActorHandle> actors)
+    {
+        if (std::ranges::equal(actors,m_EditorHidden)) return;
+        std::vector<ActorHandle> next(actors.begin(),actors.end());
+        std::ranges::sort(next,ActorOrder);
+        next.erase(std::unique(next.begin(),next.end()),next.end());
+        std::ranges::set_symmetric_difference(m_EditorHidden,next,std::back_inserter(m_PendingViewActors),ActorOrder);
+        m_EditorHidden.swap(next);
+    }
+
+    void SceneRenderer::SetLightPreview(Ant::SharedPtr<const SceneLightPreview> preview)
+    {
+        m_State->m_LightPreview=std::move(preview);
+    }
+
+    void SceneRenderer::SetTransformPreview(std::span<const SceneTransformPreview> transforms)
+    {
+        if (transforms.empty() && m_PreviewTransforms.empty()) return;
+        std::vector<SceneTransformPreview> next(transforms.begin(),transforms.end());
+        std::ranges::sort(next,ActorOrder,&SceneTransformPreview::m_Actor);
+        // Only actors entering, leaving or changing the preview need to be
+        // republished. World change journals remain authored-data-only.
+        auto current=m_PreviewTransforms.begin();
+        for (const auto& item:next)
+        {
+            while (current!=m_PreviewTransforms.end() && ActorOrder(current->m_Actor,item.m_Actor))
+                m_PendingViewActors.push_back((current++)->m_Actor);
+            const bool matched=current!=m_PreviewTransforms.end() && item.m_Actor==current->m_Actor;
+            if (!matched || !item.m_Transform.IsNearlyEqual(current->m_Transform,0.0))
+                m_PendingViewActors.push_back(item.m_Actor);
+            if (matched) ++current;
+        }
+        while (current!=m_PreviewTransforms.end())
+            m_PendingViewActors.push_back((current++)->m_Actor);
+        m_PreviewTransforms.swap(next);
+    }
+
+    void SceneRenderer::SetSelectedActor(ActorHandle actor, std::span<const ActorHandle> others,
+                                         bool outline)
     {
         m_State->m_Selected = actor;
+        m_State->m_bOutline = outline && actor.IsValid();
+        auto& additional=m_State->m_AlsoSelected;
+        if (!actor.IsValid() || others.empty()) additional.clear();
+        else if (!std::ranges::equal(additional,others))
+        {
+            additional.assign(others.begin(),others.end());
+            std::ranges::sort(additional,ActorOrder);
+        }
     }
     void SceneRenderer::QueryVisibility(const Matrix4x4& vp, VisiblePrimitiveList& list) const
     {
@@ -1640,19 +1923,36 @@ namespace Ant::Render
                 daylight.m_EmissiveScale > 128)
                 throw std::runtime_error("EmissiveScale must be finite and within [0, 128]");
             light.m_EmissiveScale = daylight.m_EmissiveScale;
-            if (!state.m_Lights.empty())
+            if (!daylight.m_bUseSceneLights && !state.m_Lights.empty())
             {
                 light.m_Direction = daylight.m_ToSun;
                 light.m_Color = daylight.m_SunColor;
                 light.m_Intensity = daylight.m_SunIntensity;
             }
-            if (!state.m_Skies.empty())
+            if (!daylight.m_bUseSceneLights && !state.m_Skies.empty())
             {
                 light.m_SkyColor = daylight.m_SkyColor;
                 light.m_GroundColor = daylight.m_GroundColor;
                 light.m_AmbientIntensity = daylight.m_SkyIntensity;
             }
         }
+        // Resolve the same primary sun and sky as the scene synchronizer.
+        // A mixer preview uses authored lights, even under a daylight preset.
+        const auto* mix=state.m_LightPreview.Get();
+        if(mix && !state.m_Lights.empty())
+            if(const auto* row=mix->Find(state.m_Lights.begin()->first))
+            {
+                light.m_Direction=m_ForwardLightUniformData.m_Direction;
+                light.m_Color=row->m_Color;
+                light.m_Intensity=row->m_Intensity;
+            }
+        if(mix && !state.m_Skies.empty())
+            if(const auto* row=mix->Find(state.m_Skies.begin()->first))
+            {
+                light.m_SkyColor=row->m_Color;
+                light.m_GroundColor=m_ForwardLightUniformData.m_GroundColor;
+                light.m_AmbientIntensity=row->m_Intensity;
+            }
         auto environment = options.m_Environment;
         if (!environment && !state.m_Skies.empty() && m_AssetManager)
         {
@@ -1751,7 +2051,15 @@ namespace Ant::Render
         // World components already have a stable key order. Explicit view lights keep their input order.
         for (const auto& [key, proxy] : state.m_LocalLights)
         {
-            if (!appendLight(proxy.m_Light))
+            auto value=proxy.m_Light;
+            if(mix)
+                if(const auto* row=mix->Find(key))
+                {
+                    value.m_Color=row->m_Color;
+                    value.m_Intensity=row->m_Intensity;
+                    value.m_Range=row->m_Range;
+                }
+            if (!appendLight(value))
                 continue;
             ++localLightStats.m_ActiveAuthored;
             hashIdentity(1);
@@ -1837,7 +2145,7 @@ namespace Ant::Render
         auto* lightingDevice = withShadow && state.m_Device && state.m_Device->SupportsSceneLightingCaches()
             ? state.m_Device : nullptr;
         last->Prepare(m_RenderScene, camera, overrideView || m_bHasCamera, previousOrigin,
-                      state.m_Selected, light, localLights,
+                      state.m_Selected, state.m_AlsoSelected, light, localLights,
                       withShadow ? state.m_Shadow : Ant::Scene::DirectionalShadowSettings{},
                       state.m_Visible, lightingDevice, &state.m_DiffuseGI, &state.m_VirtualShadowMap,
                       state.m_LocalShadowCache, UseWindShadowRanges(), options,
@@ -1852,6 +2160,15 @@ namespace Ant::Render
             state.m_DebugView == LightingDebugView::ContactShadows;
         const float bounce = options.m_bEnableDiffuseGI && state.m_DebugView == LightingDebugView::Lit &&
             std::isfinite(options.m_ScreenDiffuseStrength) ? std::clamp(options.m_ScreenDiffuseStrength, 0.f, 1.f) : 0.f;
+        if (lightingDevice && overrideView && state.m_bOutline && desc->m_ColorTarget.IsValid() &&
+            desc->m_DepthAttachment.m_bEnabled && state.m_DebugView==LightingDebugView::Lit)
+            last->EnableSelectionOutline(*lightingDevice,state.m_OutlinePipelines);
+        if(lightingDevice && overrideView && desc->m_GridPixelScale>0 && desc->m_ColorTarget.IsValid() &&
+           desc->m_DepthAttachment.m_bEnabled && state.m_DebugView==LightingDebugView::Lit)
+        {
+            if(!state.m_EditorGrid) state.m_EditorGrid=Ant::MakeShared<EditorGridPipeline>(*lightingDevice);
+            last->EnableEditorGrid(state.m_EditorGrid);
+        }
         const bool requiresHdr = options.m_bPhotographicCamera || occlusionView || !light.m_bUseUnlitFallback || exposure != 0 || last->HasThinGlass() ||
             (lightingDevice && options.m_bEnableDiffuseGI);
         const bool measureFoliage = state.m_DebugView==LightingDebugView::FoliageCoverage ||
@@ -1888,7 +2205,17 @@ namespace Ant::Render
             auto& sky = photographedSky ? state.m_PhotographedSky : state.m_DaylightSky;
             if (!sky)
                 sky = Ant::MakeShared<DaylightSky>(*lightingDevice, photographedSky);
-            last->SetDaylightSky(sky, options.m_Daylight.value_or(DaylightSettings{}));
+            auto skySettings = options.m_Daylight.value_or(DaylightSettings{});
+            if (skySettings.m_bUseSceneLights)
+            {
+                skySettings.m_ToSun = light.m_Direction;
+                skySettings.m_SunColor = light.m_Color;
+                skySettings.m_SunIntensity = state.m_Lights.empty() ? 0.f : light.m_Intensity;
+                skySettings.m_SkyColor = light.m_SkyColor;
+                skySettings.m_GroundColor = light.m_GroundColor;
+                skySettings.m_SkyIntensity = light.m_AmbientIntensity;
+            }
+            last->SetDaylightSky(sky, skySettings);
         }
         if (withShadow && m_State->m_DebugView == LightingDebugView::ShadowMap)
         {
@@ -1976,6 +2303,10 @@ namespace Ant::Render
         if (state.m_Device && state.m_Device->SupportsSurfaceLighting() && desc.m_DepthAttachment.m_bEnabled &&
             UseSurfaceLighting())
             packets->PrepareSurfaceLighting(*state.m_Device, state.m_SurfaceCache, desc.m_Viewport);
+        if(desc.m_ReuseStationaryDepth && state.m_Device && state.m_DebugView==LightingDebugView::Lit)
+            packets->PrepareStationaryDepth(*state.m_Device,state.m_StationaryDepth,
+                {state.m_Cursor.m_World,state.m_Cursor.m_Epoch,state.m_Cursor.m_Sequence,
+                 state.m_ShadowAssetRevision,state.m_BindingEpoch},desc.m_FrameNumber);
         auto passes = graph.Trace("Prepare.DeclarePasses");
         packets->AddPasses(graph, desc, packets);
     }

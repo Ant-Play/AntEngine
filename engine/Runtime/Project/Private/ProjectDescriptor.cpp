@@ -223,21 +223,24 @@ namespace Ant::Project
 
     ProjectDescriptorLoadResult ProjectDescriptor::LoadFromFile(const std::filesystem::path& path)
     {
+        const auto utf8 = path.u8string();
+        const std::string source(utf8.begin(),utf8.end());
         std::ifstream input(path, std::ios::binary);
         if (!input)
         {
-            return Failure(path.string(), "$", "could not open project descriptor");
+            return Failure(source, "$", "could not open project descriptor");
         }
 
         const auto resolved = NormalizeProjectPath(path);
         if (resolved.empty())
         {
-            return Failure(path.string(), "$", "could not resolve project descriptor path");
+            return Failure(source, "$", "could not resolve project descriptor path");
         }
-        return LoadFromTextInternal(
-            std::string{ std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>() },
-            resolved.parent_path(),
-            path.string());
+        std::string data{std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>()};
+        if (input.bad()) return Failure(source, "$", "could not read project descriptor");
+        auto result = LoadFromTextInternal(data, resolved.parent_path(), source);
+        if (result.IsValid()) result.m_FileContent = std::move(data);
+        return result;
     }
 
     ProjectDescriptorLoadResult ProjectDescriptor::LoadFromText(

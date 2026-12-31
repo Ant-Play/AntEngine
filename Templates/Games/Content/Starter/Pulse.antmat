@@ -1,0 +1,6 @@
+AntMaterial 2
+DebugName = "Pulse"
+BaseColor = Color(0.031, 0.7, 0.92, 1)
+Metallic = 0.33
+Roughness = 0.2
+Emissive = Color(0.12, 3.5, 5.1, 1)

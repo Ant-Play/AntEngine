@@ -80,6 +80,7 @@ namespace Ant::Render
         Ant::Math::LinearColor m_EnvironmentTint{1, 1, 1, 1};
         float m_EnvironmentIntensity = 1;
         float m_EnvironmentYawDegrees = 0;
+        bool m_bUseSceneLights = false;
         std::uint32_t m_ReflectionLayer = 0; // 0 selects only the sky.
         float m_EmissiveScale = 1.0f;
     };

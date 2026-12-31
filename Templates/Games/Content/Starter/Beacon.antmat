@@ -1,0 +1,6 @@
+AntMaterial 2
+DebugName = "Beacon"
+BaseColor = Color(1, 0.44, 0.043, 1)
+Metallic = 0.02
+Roughness = 0.32
+Emissive = Color(6.4, 1.8, 0.16, 1)

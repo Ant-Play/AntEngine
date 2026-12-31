@@ -4,6 +4,7 @@
 #include "GameInterface.h"
 #include "GameplayQueries.h"
 #include "AssetId.h"
+#include "Identifiers/SceneObjectId.h"
 #include "Misc/Result.h"
 #include "Templates/SharedPtr.h"
 #include "Templates/UniquePtr.h"
@@ -27,6 +28,20 @@ namespace Ant::Scene { class Actor; }
 namespace Ant::Game
 {
     inline constexpr std::string_view GameplayConfigPath = "Game/gameplay.json";
+    // Read authoring settings with the same parser and bounds used when a package is played.
+    struct LevelControls
+    {
+        std::string m_Scene;
+        Ant::Scene::SceneObjectId m_Player, m_Camera;
+        double m_WalkSpeed=0, m_SprintSpeed=0, m_JumpSpeed=0, m_CameraDistance=0, m_Shoulder=0;
+    };
+    struct GameplayControls
+    {
+        std::string m_SaveSlot;
+        std::vector<LevelControls> m_Levels;
+    };
+    [[nodiscard]] GameplayControls ReadGameplayControls(std::string_view source);
+
     struct GameplayModuleFiles final
     {
         std::string m_Assembly;
@@ -77,6 +92,9 @@ namespace Ant::Game
         bool m_bReplayFinished = false;
         std::uint64_t m_LiveMovementSteps = 0;
         std::uint64_t m_LiveLookSteps = 0;
+        Ant::Math::Vector3 m_CameraPosition{};
+        double m_Heading = 0;
+        bool m_bGrounded = false;
     };
 
     struct GameplayStepObservation final

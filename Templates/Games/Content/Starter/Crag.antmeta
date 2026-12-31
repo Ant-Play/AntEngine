@@ -1,0 +1,1 @@
+{"FileVersion": 1, "Id": "85ef4128-5f7a-5472-8e85-6f75307beca8", "Type": "StaticMesh", "Dependencies": [{"Id": "806eddd1-635b-52a8-9906-4ab48046e4ea", "Path": "asset://Game/Starter/Ridge.antmat", "Type": "Material"}], "Tags": {"VirtualGeometry": "true"}}

@@ -5,13 +5,19 @@
 namespace Ant::DebugUI
 {
     class IDebugUIPanel;
+    struct DebugUIFrameContext;
 }
 
 namespace Ant::Editor
 {
     class EditorContext;
     class EditorSceneDialogs;
+    void DrawLightingMixer(EditorContext& context,EditorSceneDialogs& dialogs);
+    void DrawLightingDetails(EditorContext& context,EditorSceneDialogs& dialogs,const DebugUI::DebugUIFrameContext& frame);
+    void DrawSceneLights(EditorContext& context,EditorSceneDialogs& dialogs);
+    void DrawSceneLightDetails(EditorContext& context,EditorSceneDialogs& dialogs);
 
+    Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorAssetPanel(EditorContext& context, EditorSceneDialogs& dialogs);
     Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorDockspacePanel(EditorContext& context, EditorSceneDialogs& dialogs);
     Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateEditorViewportPanel(EditorContext& context, EditorSceneDialogs& dialogs);
     Ant::UniquePtr<Ant::DebugUI::IDebugUIPanel> CreateSceneHierarchyPanel(EditorContext& context, EditorSceneDialogs& dialogs);

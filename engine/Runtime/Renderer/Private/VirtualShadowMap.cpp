@@ -98,7 +98,20 @@ namespace Ant::Render
             Hash(content, caster.m_StaticMeshRevision);
             Hash(content, caster.m_MaterialRevision);
             Hash(content, reinterpret_cast<std::uintptr_t>(caster.m_Resource.Get()));
-            Hash(content, reinterpret_cast<std::uintptr_t>(caster.m_MaterialResource.Get()));
+            // AddShadowPackets draws solid sections without a material, skips
+            // glass, and samples opacity on cutouts. A newly resident albedo,
+            // normal or ORM on a solid section cannot change its depth.
+            const bool coverageOnly = UseShadowCoverageKeys();
+            const auto shadowMaterial = [coverageOnly](const auto& material) -> std::uintptr_t {
+                if (coverageOnly && material)
+                {
+                    const auto& binding = material->GetBinding();
+                    if (binding.m_bThinGlass) return 1;
+                    if (binding.m_AlphaCutoff < 0) return 0;
+                }
+                return reinterpret_cast<std::uintptr_t>(material.Get());
+            };
+            Hash(content, shadowMaterial(caster.m_MaterialResource));
             const auto hashVirtual = [&](const auto& source) {
                 if (source)
                 {
@@ -117,7 +130,7 @@ namespace Ant::Render
             for (std::size_t i = 0; i < caster.m_SectionMaterials.size(); ++i)
             {
                 const auto& section = caster.m_SectionMaterials[i];
-                Hash(content, reinterpret_cast<std::uintptr_t>(section.Get()));
+                Hash(content, shadowMaterial(section));
                 hashMask(section, caster.GetSectionVirtualTextures(i));
             }
             return result;

@@ -3,6 +3,7 @@
 #include "AssetSerializer.h"
 #include "CookReportRollback.h"
 #include "GameBuild.h"
+#include "LevelSequence.h"
 #include "Cryptography/Sha256.h"
 #include "GameInstance.h"
 #include "HeightfieldAsset.h"
@@ -358,6 +359,8 @@ namespace
                     cooked.m_Dependencies.push_back({ *reference, AssetType::Texture });
                 }
             }
+            // LoadMaterial already resolved the graph into the bindings listed above.
+            material.m_Document.m_EditorGraph.clear();
             auto saved = AssetSerializer::SaveMaterial(material.m_Document);
             if (saved.m_Diagnostics.HasErrors() || saved.m_Text.empty())
             {
@@ -819,6 +822,23 @@ namespace
         };
         for (const auto& file : profile.m_Files)
             addGameFile(file.m_Path, Ant::GameBuild::ResolveProjectInput(projectRoot, file.m_Source));
+
+        // The level's sequence is optional. Read, validate and stage exactly the same bytes.
+        const auto sceneId=cooked.m_Manifest.m_StartupScene.m_Guid;
+        const auto sequencePath=projectRoot/Ant::Render::SequenceFile(sceneId);
+        if(fs::exists(ToNativeIoPath(sequencePath)))
+        {
+            const auto data=ReadFile(sequencePath,Ant::Render::LevelSequence::MaxFileBytes);
+            const auto clip=Ant::Render::LevelSequence::Parse(data,sceneId);
+            if(clip.HasKeys())
+            {
+                auto path=Ant::Render::SequenceFile(sceneId,true);
+                auto folded=path;
+                for(auto& c:folded) if(c>='A' && c<='Z') c=static_cast<char>(c-'A'+'a');
+                if(!gamePaths.insert(folded).second) throw std::runtime_error("Duplicate level sequence file");
+                cooked.m_Manifest.m_Files.push_back(StageFile(stage.Get(),std::move(path),data,1));
+            }
+        }
         if (published)
         {
             for (const auto& file : {published->m_Assembly, published->m_RuntimeConfig, published->m_Dependencies})

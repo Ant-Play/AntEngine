@@ -51,6 +51,10 @@ namespace Ant::Editor
         std::optional<double> m_MinValue;
         std::optional<double> m_MaxValue;
         std::string m_Diagnostics;
+        // Populated by BuildSharedSnapshot. Entries correspond to unique
+        // components on the selected actors, including the primary actor.
+        std::vector<Ant::Scene::SceneObjectId> m_SelectionTargets;
+        bool m_bMixed=false;
     };
 
     struct EditorInspectorSnapshot
@@ -73,6 +77,9 @@ namespace Ant::Editor
 
         [[nodiscard]] const Ant::Reflection::TypeRegistry& GetTypeRegistry() const noexcept;
         [[nodiscard]] EditorInspectorSnapshot BuildSnapshot(
+            const Ant::Scene::World& world,
+            const EditorSelection& selection) const;
+        [[nodiscard]] EditorInspectorSnapshot BuildSharedSnapshot(
             const Ant::Scene::World& world,
             const EditorSelection& selection) const;
         [[nodiscard]] bool SetSelectedActorLabel(

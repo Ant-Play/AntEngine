@@ -31,7 +31,7 @@ namespace Ant::Game
             }
             // Application supplies Win32 virtual-key values at this device boundary.
             constexpr std::pair<std::string_view, std::uint32_t> keys[]{
-                {"Escape", 0x1b}, {"Tab", 0x09}, {"Space", 0x20}, {"Enter", 0x0d},
+                {"Escape", 0x1b}, {"Shift", 0x10}, {"Tab", 0x09}, {"Space", 0x20}, {"Enter", 0x0d},
                 {"Left", 0x25}, {"Up", 0x26}, {"Right", 0x27}, {"Down", 0x28},
                 {"NumAdd", 0x6b}, {"NumSubtract", 0x6d}, {"Plus", 0xbb}, {"Minus", 0xbd},
             };
@@ -66,7 +66,7 @@ namespace Ant::Game
         if ((code>='A' && code<='Z') || (code>='0' && code<='9'))
             return std::string(1,static_cast<char>(code));
         if (code>=0x70 && code<0x70+24) return "F"+std::to_string(code-0x70+1);
-        for (const auto* key : {"Escape","Tab","Space","Enter","Left","Up","Right","Down","NumAdd","NumSubtract","Plus","Minus"})
+        for (const auto* key : {"Escape","Shift","Tab","Space","Enter","Left","Up","Right","Down","NumAdd","NumSubtract","Plus","Minus"})
             if (KeyCode(key)==code) return key;
         return {};
     }
@@ -145,10 +145,10 @@ namespace Ant::Game
             return pressed && !repeat ? GameplayInputResponse{true, control} : GameplayInputResponse{};
         if (m_bUiCaptured || m_bPaused)
             return {};
-        if (binding == Binding::Interact)
+        if (binding == Binding::Interact || binding == Binding::Jump)
         {
             if (pressed && !repeat && !held)
-                m_bInteract = true;
+                (binding == Binding::Jump ? m_bJump : m_bInteract) = true;
             if (!repeat)
                 held = pressed;
             return {true};
@@ -217,6 +217,7 @@ namespace Ant::Game
             std::clamp(std::exchange(m_LookX, 0) + (held(Binding::LookRight) - held(Binding::LookLeft)) * 20,
                        -32768, 32767),
             std::exchange(m_LookY, 0), std::exchange(m_bInteract, false),
+            std::exchange(m_bJump, false), held(Binding::Sprint) != 0,
         };
     }
 
@@ -244,5 +245,6 @@ namespace Ant::Game
         m_HeldActions.fill(0);
         m_LookX = m_LookY = 0;
         m_bInteract = false;
+        m_bJump = false;
     }
 } // namespace Ant::Game

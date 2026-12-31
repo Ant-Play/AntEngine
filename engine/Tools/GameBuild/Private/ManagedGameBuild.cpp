@@ -296,6 +296,27 @@ namespace Ant::GameBuild
         return {};
     }
 
+    bool IsManagedPublishCurrent(const CookProfile::Managed& game, const fs::path& root,
+        const fs::path& cache, const ManagedPublishResult& prepared)
+    {
+        if (!IsAssemblyName(game.m_Assembly) || prepared.m_CompilerVersion.empty())
+            return false;
+        const auto project = ResolveProjectInput(root, game.m_Project);
+        const auto sdk = Game::GetExecutablePath().parent_path() / "SDK" / "AntManaged.cs";
+        const auto key = ManagedInputsKey(game, root, project, sdk, prepared.m_CompilerVersion);
+        if (key != prepared.m_Key)
+            return false;
+        const auto directory = FindPublishedOutput(cache / "Managed" / (key + ".current"));
+        if (!directory)
+            return false;
+        const auto published = Outputs(*directory, game.m_Assembly);
+        return published.m_Assembly == prepared.m_Assembly &&
+            published.m_RuntimeConfig == prepared.m_RuntimeConfig &&
+            published.m_Dependencies == prepared.m_Dependencies &&
+            published.m_Schema == prepared.m_Schema &&
+            HasIntactOutputs(*directory, game.m_Assembly);
+    }
+
     ManagedPublishResult PublishManagedGame(const CookProfile::Managed& game, const fs::path& root,
                                              const fs::path& cache)
     {

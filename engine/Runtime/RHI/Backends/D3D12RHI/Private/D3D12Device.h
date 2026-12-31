@@ -23,6 +23,9 @@
 
 namespace Ant::D3D12
 {
+    class D3D12ProgramCache;
+    class D3D12PipelineLibrary;
+
     class D3D12Device final
         : public Ant::RHI::IRHIDevice
         , public IImGuiD3D12Bridge
@@ -33,6 +36,7 @@ namespace Ant::D3D12
 
         std::string GetAdapterName() const override;
         std::string GetDriverVersion() const override;
+        RHI::ProgramPipelineStats GetProgramPipelineStats() const override;
         bool SupportsSurfaceLighting() const noexcept override { return true; }
         bool SupportsHdrPostProcess() const noexcept override { return true; }
         bool SupportsVirtualRendering() const noexcept override { return true; }
@@ -123,6 +127,8 @@ namespace Ant::D3D12
         ComPtr<IDXGIFactory4> m_Factory;
         ComPtr<IDXGIAdapter1> m_Adapter;
         ComPtr<ID3D12Device> m_Device;
+        std::shared_ptr<D3D12PipelineLibrary> m_Library;
+        Ant::UniquePtr<D3D12ProgramCache> m_Programs;
         ComPtr<ID3D12InfoQueue> m_InfoQueue;
         std::shared_ptr<D3D12CommandQueue> m_GraphicsQueue;
         std::shared_ptr<D3D12ShaderVisibleDescriptorAllocator> m_RendererSrvAllocator =

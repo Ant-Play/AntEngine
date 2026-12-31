@@ -1,0 +1,13 @@
+{
+  "Version": 1,
+  "Managed": {
+    "Project": "Game/Starter.csproj",
+    "Assembly": "Starter",
+    "Inputs": ["Game/Starter.cs"]
+  },
+  "Files": [
+    {"Source": "Game/gameplay.json", "Path": "Game/gameplay.json"},
+    {"Source": "Game/presentation.json", "Path": "Game/presentation.json"},
+    {"Source": "Config/Rendering.json", "Path": "Game/rendering.json"}
+  ]
+}

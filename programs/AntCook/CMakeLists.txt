@@ -4,7 +4,7 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ant_jolt_notic
 file(READ "${ant_jolt_notice}" ANT_JOLT_NOTICE)
 configure_file(src/PhysicsLicense.h.in "${CMAKE_CURRENT_BINARY_DIR}/PhysicsLicense.h" @ONLY)
 target_include_directories(AntCook PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
-target_link_libraries(AntCook PRIVATE Ant::GameBuild Ant::Project Ant::ProjectShaderCompiler)
+target_link_libraries(AntCook PRIVATE Ant::GameBuild Ant::Project Ant::ProjectShaderCompiler Ant::RenderCore)
 set_target_properties(AntCook PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/RuntimeTools")
 add_dependencies(AntCook AntRuntime)
 ant_configure_program(AntCook)

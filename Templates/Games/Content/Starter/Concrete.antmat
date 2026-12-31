@@ -1,0 +1,9 @@
+AntMaterial 2
+DebugName = "Concrete"
+BaseColor = Color(0.63, 0.655, 0.68, 1)
+AlbedoTexture = AssetRef(Id=7a8e369f-f64e-5775-85ae-d6cd3817097e, Path=asset://Game/Starter/CastColor.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=52db0d42-4f64-5d2d-bc61-2eb3d853742f, Path=asset://Game/Starter/CastNormal.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=d5c451fb-c96f-5fbb-98cb-01c762c303bd, Path=asset://Game/Starter/CastMasks.anttex, Type=Texture)
+Metallic = 0.07
+Roughness = 1
+NormalScale = 0.84

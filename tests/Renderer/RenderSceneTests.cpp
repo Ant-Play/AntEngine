@@ -125,6 +125,37 @@ TEST_CASE("RenderScene removes primitives not seen during sync", "[Renderer]")
     CHECK(scene.FindPrimitive(first.m_Key) == &first);
 }
 
+TEST_CASE("Desktop lighting follows editable scene lights and permits per-project overrides", "[Renderer][Daylight]")
+{
+    using namespace Ant::Render;
+    const auto original = ParseProjectRenderSettings(R"({"Version":1})","original");
+    CHECK_FALSE(original.m_Lighting.m_bEnableDiffuseGI);
+    CHECK_FALSE(original.m_Lighting.m_bEnableVirtualShadowMaps);
+    const auto defaults = ParseProjectRenderSettings(R"({"Version":1,"Profile":"Desktop",
+        "DefaultPreset":"Custom","LightingPresets":{"Custom":{"UseSceneLights":true,"ExposureEV":-0.5}}})","custom");
+    const auto& light = defaults.m_Lighting;
+    REQUIRE(light.m_Daylight);
+    CHECK(light.m_Daylight->m_bUseSceneLights);
+    CHECK(light.m_ExposureEV == -.5f);
+    CHECK(light.m_bEnableDiffuseGI);
+    CHECK(light.m_bEnableDiffuseGISecondBounce);
+    CHECK(light.m_bEnableVirtualShadowMaps);
+    CHECK(light.m_bEnableAmbientOcclusion);
+    CHECK(light.m_bScreenReflections);
+    CHECK(light.m_bTemporalAA);
+    CHECK(light.m_bPhotographicCamera);
+    CHECK(defaults.m_Virtual.m_bEnableVirtualTexture);
+    CHECK(defaults.m_Virtual.m_bEnableVirtualGeometry);
+    const auto tuned = ParseProjectRenderSettings(
+        R"({"DiffuseGI":false,"Version":1,"Profile":"Desktop","VirtualGeometry":false})","tuned");
+    CHECK_FALSE(tuned.m_Lighting.m_bEnableDiffuseGI);
+    CHECK_FALSE(tuned.m_Virtual.m_bEnableVirtualGeometry);
+    CHECK(tuned.m_Lighting.m_bScreenReflections);
+    CHECK_THROWS(ParseProjectRenderSettings(R"({"Version":1,"Profile":"typo"})","bad"));
+    CHECK_THROWS(ParseProjectRenderSettings(R"({"Version":1,"LightingPresets":{
+        "conflict":{"UseSceneLights":true,"SunIntensity":5}}})","bad"));
+}
+
 TEST_CASE("Exterior reflection grids are bounded and require a projection volume", "[Renderer][Daylight]")
 {
     using namespace Ant::Render;

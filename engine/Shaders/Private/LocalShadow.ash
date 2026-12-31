@@ -14,9 +14,12 @@ float LocalVisibility(uint index, float3 lightToReceiver, float range, float3 no
         if (index >= 128u) return 1.0f;
         const uint component = (index >> 2u) & 3u;
         const uint shift = (index & 3u) * 8u;
-        const uint physical = (asuint(LocalColorAndIntensity[index >> 4u][component]) >> shift) & 255u;
+        // The CPU packs four byte-sized slots per word. Reinterpret the
+        // whole vector before dynamic indexing: SM5 float lane selection
+        // can otherwise flush a sparsely populated word to zero.
+        const uint physical = (asuint(LocalColorAndIntensity[index >> 4u])[component] >> shift) & 255u;
         if (!physical) return 1.0f;
-        movingMask = (asuint(LocalDirectionAndOuterCosine[index >> 4u][component]) >> shift) & 63u;
+        movingMask = (asuint(LocalDirectionAndOuterCosine[index >> 4u])[component] >> shift) & 63u;
         index = physical - 1u;
     }
 #endif

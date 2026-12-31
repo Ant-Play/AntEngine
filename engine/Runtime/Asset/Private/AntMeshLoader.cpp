@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <type_traits>
 #include <fstream>
+#include <future>
+#include <thread>
 #include <iomanip>
 #include <limits>
 #include <locale>
@@ -19,6 +21,10 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+
+#if defined(_M_X64) || defined(__SSE2__)
+#include <emmintrin.h>
+#endif
 
 namespace Ant::Asset
 {
@@ -50,7 +56,7 @@ namespace Ant::Asset
             return static_cast<bool>(input >> outToken);
         }
 
-        bool ParseUnsignedToken(const std::string& token, std::uint64_t& outValue)
+        bool ParseUnsignedToken(std::string_view token, std::uint64_t& outValue)
         {
             if (token.empty() || token.front() == '-' || token.front() == '+')
             {
@@ -275,10 +281,9 @@ namespace Ant::Asset
             return true;
         }
 
-        bool ReadIndexToken(std::istream& input, std::size_t indexPosition, std::uint32_t& outIndex, std::string& outError)
+        bool CheckIndexToken(std::string_view token, std::size_t indexPosition, std::uint32_t& outIndex, std::string& outError)
         {
-            std::string token;
-            if (!ReadToken(input, token))
+            if (token.empty())
             {
                 outError = "Unexpected end of file while reading index value.";
                 return false;
@@ -287,12 +292,19 @@ namespace Ant::Asset
             std::uint64_t parsed = 0;
             if (!ParseUnsignedToken(token, parsed) || parsed > static_cast<std::uint64_t>(std::numeric_limits<std::uint32_t>::max()))
             {
-                outError = "Invalid index value '" + token + "' at index position " + std::to_string(indexPosition) + ".";
+                outError = "Invalid index value '" + std::string(token) + "' at index position " + std::to_string(indexPosition) + ".";
                 return false;
             }
 
             outIndex = static_cast<std::uint32_t>(parsed);
             return true;
+        }
+
+        bool ReadIndexToken(std::istream& input, std::size_t position, std::uint32_t& index, std::string& error)
+        {
+            std::string token;
+            ReadToken(input,token);
+            return CheckIndexToken(token,position,index,error);
         }
 
         bool ReadVector3(
@@ -344,7 +356,236 @@ namespace Ant::Asset
             return true;
         }
 
-        AntMeshLoadResult LoadProductionMesh(std::istream& input)
+        // The file/byte overloads own their input. Buffer the numeric streams
+        // there, retaining std::istream for quoted materials, skin, animation
+        // and the final trailing-input check. Public stream callers may share
+        // a cursor and must not have any extra bytes read on failure.
+        class ProductionMeshBuffer final : public std::streambuf
+        {
+        public:
+            explicit ProductionMeshBuffer(std::streambuf& source)
+                : m_Source(source), m_Block(64 * 1024)
+            {
+                setg(m_Block.data(),m_Block.data(),m_Block.data());
+            }
+
+            std::string_view Token()
+            {
+                while (true)
+                {
+                    if (gptr()==egptr() && underflow()==traits_type::eof()) return {};
+                    auto* p=gptr();
+                    while (p!=egptr() && Space(*p)) ++p;
+                    setg(eback(),p,egptr());
+                    if (p!=egptr()) break;
+                }
+                const auto* start=gptr();
+                auto* next=gptr();
+                while (next!=egptr() && !Space(*next)) ++next;
+                setg(eback(),next,egptr());
+                if (next!=egptr()) return {start,static_cast<std::size_t>(next-start)};
+
+                // A number can straddle any block boundary, including the
+                // exponent sign and the last digit of an index.
+                m_Tail.assign(start,static_cast<std::size_t>(next-start));
+                while (underflow()!=traits_type::eof())
+                {
+                    auto* p=gptr();
+                    while (p!=egptr() && !Space(*p)) ++p;
+                    m_Tail.append(gptr(),static_cast<std::size_t>(p-gptr()));
+                    setg(eback(),p,egptr());
+                    if (p!=egptr()) break;
+                }
+                return m_Tail;
+            }
+
+            bool Index(std::size_t position, std::uint32_t& value, std::string& error)
+            {
+                auto* p = gptr();
+                while (p != egptr() && Space(*p)) ++p;
+                if (p != egptr())
+                {
+                    // Parse a complete decimal token directly. Preserve the
+                    // existing boundary, overflow and diagnostic paths.
+                    const auto result = std::from_chars(p, egptr(), value);
+                    if (result.ec == std::errc{} && result.ptr != egptr() && Space(*result.ptr))
+                    {
+                        gbump(static_cast<int>(result.ptr - gptr()));
+                        return true;
+                    }
+                }
+                return CheckIndexToken(Token(), position, value, error);
+            }
+
+            // Copy complete rows a block at a time. ANTMESH permits arbitrary
+            // whitespace, including numbers and separators spanning blocks.
+            bool Words(std::size_t left,std::string& text)
+            {
+                text.clear();
+                text.reserve(left*20);
+                bool inWord=false;
+                while(left)
+                {
+                    if(gptr()==egptr() && underflow()==traits_type::eof()) return false;
+                    auto* p=gptr();
+                    const auto* end=egptr();
+#if defined(_M_X64) || defined(__SSE2__)
+                    // Count token ends (non-space followed by space) without
+                    // splitting long decimals or assuming a line format. Keep
+                    // the last byte's state across both vector and file blocks.
+                    // At most eight endings fit in 16 bytes, so the final token
+                    // is always consumed by the exact scalar path below.
+                    while (left > 8 && end - p >= 16)
+                    {
+                        const auto bytes = _mm_loadu_si128(reinterpret_cast<const __m128i*>(p));
+                        const auto controls = _mm_and_si128(_mm_cmpgt_epi8(bytes, _mm_set1_epi8(8)),
+                            _mm_cmpgt_epi8(_mm_set1_epi8(14), bytes));
+                        const auto spaces = static_cast<unsigned>(_mm_movemask_epi8(
+                            _mm_or_si128(controls, _mm_cmpeq_epi8(bytes, _mm_set1_epi8(' ')))));
+                        const auto endings = spaces & ((~spaces << 1) | static_cast<unsigned>(inWord));
+                        left -= static_cast<std::size_t>(std::popcount(endings));
+                        inWord = (spaces & 0x8000u) == 0;
+                        p += 16;
+                    }
+#endif
+                    while(p!=end)
+                    {
+                        if(!inWord)
+                        {
+                            while(p!=end && Space(*p)) ++p;
+                            if(p==end) break;
+                        }
+                        while(p!=end && !Space(*p)) ++p;
+                        inWord=p==end;
+                        if(!inWord && !--left) break;
+                    }
+                    text.append(gptr(),static_cast<std::size_t>(p-gptr()));
+                    setg(eback(),p,egptr());
+                }
+                return true;
+            }
+
+            static bool ReadReal(std::string_view& token,double& component)
+            {
+                const auto* p=token.data();
+                const auto* end=p+token.size();
+                while(p!=end && Space(*p)) ++p;
+                if(p!=end && *p=='+')
+                {
+                    ++p;
+                    if(p!=end && *p=='-') return false;
+                }
+                if(p==end) return false;
+                // Single digits are frequent in normals, tangents and UVs.
+                // A decimal point, exponent or suffix still needs the full
+                // converter. Apply the sign in floating point to preserve -0.
+                const bool negative = *p == '-';
+                const auto* digit = p + negative;
+                if (digit != end && *digit >= '0' && *digit <= '9' &&
+                    (digit + 1 == end || Space(digit[1])))
+                {
+                    component = static_cast<double>(*digit - '0');
+                    if (negative) component = -component;
+                    token.remove_prefix(static_cast<std::size_t>(digit + 1 - token.data()));
+                    return true;
+                }
+                const auto parsed=std::from_chars(p,end,component,std::chars_format::general);
+                if(parsed.ec!=std::errc{} || (parsed.ptr!=end && !Space(*parsed.ptr)) ||
+                    !std::isfinite(component)) return false;
+                token.remove_prefix(static_cast<std::size_t>(parsed.ptr-token.data()));
+                return true;
+            }
+
+            bool Real(double& component)
+            {
+                auto token=Token();
+                return !token.empty() && ReadReal(token,component);
+            }
+
+        private:
+            static bool Space(char c) noexcept {return c==' ' || (c>='\t' && c<='\r');}
+            int_type underflow() override
+            {
+                if (gptr()!=egptr()) return traits_type::to_int_type(*gptr());
+                const auto count=m_Source.sgetn(m_Block.data(),static_cast<std::streamsize>(m_Block.size()));
+                if (count<=0) return traits_type::eof();
+                setg(m_Block.data(),m_Block.data(),m_Block.data()+count);
+                return traits_type::to_int_type(*gptr());
+            }
+            std::streambuf& m_Source;
+            std::vector<char> m_Block;
+            std::string m_Tail;
+        };
+
+        constexpr std::size_t ComponentsPerVertex=12;
+
+        StaticMeshVertex MakeVertex(const double* v)
+        {
+            using namespace Ant::Math;
+            return {Vector3(v[0],v[1],v[2]),Vector2(v[3],v[4]),Vector3(v[5],v[6],v[7]),
+                    Vector4(v[8],v[9],v[10],v[11])};
+        }
+
+        // The source is consumed in one place. Workers see only private text
+        // and emit contiguous rows, which the caller appends in input order.
+        // No pointers into a refillable stream buffer escape to the pool.
+        struct VertexBatch
+        {
+            std::string characters;
+            std::size_t rows=0;
+            std::vector<StaticMeshVertex> output;
+            std::future<bool> converted; // joined before its data is released
+
+            bool Read(ProductionMeshBuffer& source,std::size_t count)
+            {
+                rows=count;
+                return source.Words(count*ComponentsPerVertex,characters);
+            }
+
+            bool Convert()
+            {
+                output.clear();
+                output.reserve(rows);
+                std::string_view remaining=characters;
+                for(std::size_t i=0;i<rows;++i)
+                {
+                    double vertex[ComponentsPerVertex];
+                    for(auto& component:vertex)
+                        if(!ProductionMeshBuffer::ReadReal(remaining,component)) return false;
+                    output.push_back(MakeVertex(vertex));
+                }
+                return remaining.empty();
+            }
+
+            bool Collect(std::vector<StaticMeshVertex>& vertices)
+            {
+                if(!converted.valid()) return true;
+                if(!converted.get()) return false;
+                vertices.insert(vertices.end(),output.begin(),output.end());
+                return true;
+            }
+        };
+
+        bool ReadVertexBatches(ProductionMeshBuffer& input,std::size_t count,std::vector<StaticMeshVertex>& vertices)
+        {
+            constexpr std::size_t rows=4096;
+            std::array<VertexBatch,4> batches;
+            std::size_t next=0;
+            while(count>0)
+            {
+                auto& batch=batches[next];
+                const auto take=std::min(count,rows);
+                if(!batch.Collect(vertices) || !batch.Read(input,take)) return false;
+                batch.converted=std::async(std::launch::async|std::launch::deferred,&VertexBatch::Convert,&batch);
+                count-=take;
+                next=(next+1)%batches.size();
+            }
+            for(std::size_t i=0;i<batches.size();++i)
+                if(!batches[(i+next)%batches.size()].Collect(vertices)) return false;
+            return true;
+        }
+
+        AntMeshLoadResult LoadProductionMesh(std::istream& input,ProductionMeshBuffer* numeric=nullptr)
         {
             using namespace Ant::Math;
             auto readSection = [&input](const char* label, std::size_t& size,
@@ -361,18 +602,20 @@ namespace Ant::Asset
             }
             std::vector<StaticMeshVertex> vertices;
             vertices.reserve(count);
-            for (std::size_t index = 0; index < count; ++index)
+            if(numeric && count>=16'384 && std::thread::hardware_concurrency()>=6)
             {
-                double value[12];
-                for (double& component : value)
+                if(!ReadVertexBatches(*numeric,count,vertices)) return Error("Invalid vertex stream.");
+            }
+            else
+            {
+                for(std::size_t index=0; index<count; ++index)
                 {
-                    if (!(input >> component))
-                    {
-                        return Error("Invalid vertex stream.");
-                    }
+                    double value[ComponentsPerVertex];
+                    for(double& component:value)
+                        if(numeric ? !numeric->Real(component) : !(input >> component))
+                            return Error("Invalid vertex stream.");
+                    vertices.push_back(MakeVertex(value));
                 }
-                vertices.push_back({ Vector3(value[0], value[1], value[2]), Vector2(value[3], value[4]),
-                    Vector3(value[5], value[6], value[7]), Vector4(value[8], value[9], value[10], value[11]) });
             }
             if (!readSection("indices", count, MaxNativeMeshIndices))
             {
@@ -384,7 +627,8 @@ namespace Ant::Asset
             {
                 std::uint32_t value = 0;
                 std::string error;
-                if (!ReadIndexToken(input, index, value, error))
+                if (!(numeric ? numeric->Index(index,value,error)
+                              : ReadIndexToken(input,index,value,error)))
                 {
                     return Error(error);
                 }
@@ -566,7 +810,7 @@ namespace Ant::Asset
         return std::move(m_Asset);
     }
 
-    AntMeshLoadResult LoadAntMesh(std::istream& input)
+    static AntMeshLoadResult DecodeAntMesh(std::istream& input,bool buffered)
     {
         std::string token;
         if (!ReadToken(input, token))
@@ -595,6 +839,13 @@ namespace Ant::Asset
         }
         else if (token == "3")
         {
+            if (buffered)
+            {
+                ProductionMeshBuffer window(*input.rdbuf());
+                std::istream source(&window);
+                source.imbue(std::locale::classic());
+                return LoadProductionMesh(source,&window);
+            }
             input.imbue(std::locale::classic());
             return LoadProductionMesh(input);
         }
@@ -734,6 +985,11 @@ namespace Ant::Asset
         return AntMeshLoadResult::Success(std::move(mesh));
     }
 
+    AntMeshLoadResult LoadAntMesh(std::istream& input)
+    {
+        return DecodeAntMesh(input,false);
+    }
+
     AntMeshLoadResult LoadAntMesh(const std::filesystem::path& path)
     {
         std::ifstream input(path, std::ios::binary);
@@ -742,14 +998,14 @@ namespace Ant::Asset
             return AntMeshLoadResult::Failure("Could not open .antmesh file '" + path.string() + "'.");
         }
 
-        return LoadAntMesh(input);
+        return DecodeAntMesh(input,true);
     }
 
     AntMeshLoadResult LoadAntMeshBytes(std::string_view source)
     {
         AntMeshSourceBuffer buffer(source);
         std::istream input(&buffer);
-        return LoadAntMesh(input);
+        return DecodeAntMesh(input,true);
     }
 
     Ant::Result<std::string, std::string> SaveBinaryRigidAntMesh(const StaticMeshAsset& mesh)

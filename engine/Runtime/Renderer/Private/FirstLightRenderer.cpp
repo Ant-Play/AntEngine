@@ -8,6 +8,9 @@
 #include "RHIBackend.h"
 #include "RenderGraphBuilder.h"
 #include "SceneRenderer.h"
+#include "SceneTransformPreview.h"
+#include "Actor.h"
+#include "World.h"
 #include "Serialization/Json.h"
 #include "StaticMeshAsset.h"
 #include "StaticMeshRenderResource.h"
@@ -303,6 +306,8 @@ namespace Ant::Render
         deviceDesc.m_Backend = desc.m_Backend;
         deviceDesc.m_bEnableDebugLayer = desc.m_bEnableDebugLayer;
         deviceDesc.m_bRequireValidation = desc.m_bRequireRHIValidation;
+        deviceDesc.m_bReuseProgramPipelines = desc.m_bReuseProgramPipelines;
+        deviceDesc.m_PipelineLibraryDirectory = desc.m_PipelineLibraryDirectory;
 
         bool bDeviceCreated = TryCreateDevice(deviceDesc);
         if (!bDeviceCreated &&
@@ -512,6 +517,8 @@ namespace Ant::Render
                     }
                 }
             };
+            RenderCpuScope editorPanels(result.m_Timing.m_CPUTimeline && m_Desc.m_DebugUI ?
+                &result.m_Timing.m_CPUTimeline->m_Events : nullptr,"Editor.Panels");
             DebugUIFrameScopeGuard debugUIFrameGuard{
                 .m_System = m_Desc.m_DebugUI,
                 .m_bActive = &bDebugUIFrameActive,
@@ -526,6 +533,7 @@ namespace Ant::Render
             bool bUseEditorViewportTexture = false;
             std::uint32_t viewportWidth = 0;
             std::uint32_t viewportHeight = 0;
+            float viewportLeft=0,viewportTop=0;
 #if defined(_WIN32)
             Ant::DebugUI::DebugUIViewportRect debugUIRenderViewport;
             Ant::DebugUI::DebugUIFrameContext debugUIFrameContext;
@@ -539,15 +547,21 @@ namespace Ant::Render
                 if (m_SceneRenderer != nullptr)
                 {
                     debugUIFrameContext.m_SceneStats = &m_SceneRenderer->GetLastRenderStats();
+                    const auto pages = m_SceneRenderer->GetVirtualRenderingStats();
+                    debugUIFrameContext.m_TexturePages = pages.m_TextureResidentPages;
+                    debugUIFrameContext.m_GeometryPages = pages.m_GeometryResidentPages;
                 }
 
                 m_Desc.m_DebugUI->DrawPanels(debugUIFrameContext);
+                editorPanels.End();
             }
 
             bUseEditorViewportTexture =
                 m_Desc.m_DebugUI != nullptr && debugUIRenderViewport.m_bValid;
             if (bUseEditorViewportTexture)
             {
+                viewportLeft=debugUIRenderViewport.m_X;
+                viewportTop=debugUIRenderViewport.m_Y;
                 viewportWidth = ToViewportTextureDimension(debugUIRenderViewport.m_Width);
                 viewportHeight = ToViewportTextureDimension(debugUIRenderViewport.m_Height);
             }
@@ -555,6 +569,8 @@ namespace Ant::Render
 
             currentStage = FirstLightFrameStage::SyncWorld;
             const auto syncStart = Clock::now();
+            std::future<std::size_t> startupPipelines;
+            Clock::time_point precacheStart;
             result.m_Status = InvokeFrameStageHook(currentStage);
             if (!result.m_Status)
             {
@@ -564,23 +580,36 @@ namespace Ant::Render
             {
                 m_SceneRenderer->SetViewportSize(bUseEditorViewportTexture ? viewportWidth : m_WindowWidth,
                                                 bUseEditorViewportTexture ? viewportHeight : m_WindowHeight);
-                if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World))
+                if (!m_SceneRenderer->SyncWorld(*m_Device, *m_Desc.m_World,
+                        m_Desc.m_bShareEditorResources ? m_SuspendedLevel.Get() : nullptr))
                 {
                     result.m_Status = MakeFrameStageFailure(
                         currentStage,
                         "scene renderer resource synchronization returned false");
                     return result;
                 }
+                if (m_Desc.m_bEditorAssetPreview && m_Desc.m_bShareEditorResources)
+                    m_SceneRenderer->EnablePreviewCache(m_PreviewCache);
+                else if (!m_Desc.m_bEditorAssetPreview && m_Desc.m_bSharePlayGeometry)
+                    m_SceneRenderer->PreparePlayGeometry(m_PlayGeometry);
                 // Initial additive regions are published before this sync. Precache their
                 // reachable section variants together with the startup scene before presenting.
                 if (result.m_FrameNumber == 0 && m_CommandList->SupportsMeshPipelinePrecache())
                 {
-                    const auto precacheStart = Clock::now();
+                    precacheStart = Clock::now();
                     const auto count = m_SceneRenderer->PrecachePipelines(*m_CommandList,
-                        Ant::RHI::Format::B8G8R8A8Unorm, Ant::RHI::DepthAttachmentDesc{}.m_Format);
-                    ANT_LOG(LogFirstLightRenderer, Display, "Scene PSO precache created={} ms={:.3f}",
-                        count, milliseconds(precacheStart));
+                        Ant::RHI::Format::B8G8R8A8Unorm, Ant::RHI::DepthAttachmentDesc{}.m_Format,
+                        m_Desc.m_bBatchEditorPipelines || bUseEditorViewportTexture, &startupPipelines);
+                    if (!startupPipelines.valid())
+                        ANT_LOG(LogFirstLightRenderer, Display, "Scene PSO precache created={} ms={:.3f}",
+                            count, milliseconds(precacheStart));
                 }
+                // Start with the immediately drawable set. Enqueuing future
+                // variants first can make a live draw wait behind the entire
+                // compilation queue for a shared surface resolve pipeline.
+                if(m_Desc.m_bWarmVirtualPreviews && !startupPipelines.valid())
+                    WarmVirtualPreviewPipelines(!m_Desc.m_bEditorAssetPreview &&
+                        (result.m_FrameNumber==0 || m_SceneRenderer->GetLastSyncStats().m_MaterialUploads!=0));
             }
             result.m_Timing.m_SyncMilliseconds = milliseconds(syncStart);
             mark(RenderTimingStage::SyncWorld, syncStart, result.m_Timing.m_SyncMilliseconds);
@@ -629,8 +658,20 @@ namespace Ant::Render
             result.m_Timing.m_WaitMilliseconds = m_CommandList->GetRecordingWaitMilliseconds();
             m_bSceneDrawnThisFrame = false;
             Ant::Render::RenderGraphBuilder graph("FirstLightFrame", &m_TransientPool);
-            if (result.m_Timing.m_CPUTimeline && result.m_FrameNumber < 600)
+            // Editor profiles are bounded by their own ring, including a capture
+            // started after a long authoring session. Runtime traces keep their cap.
+            if (result.m_Timing.m_CPUTimeline && (result.m_FrameNumber < 600 || m_Desc.m_DebugUI))
                 graph.SetCpuTrace(&result.m_Timing.m_CPUTimeline->m_Events);
+            std::optional<RenderCamera> cinematic;
+            if(m_SequenceCamera)
+            {
+                cinematic=SequenceCamera(*m_SequenceCamera,
+                    static_cast<float>(bUseEditorViewportTexture?viewportWidth:m_WindowWidth),
+                    static_cast<float>(bUseEditorViewportTexture?viewportHeight:m_WindowHeight));
+                if(m_PreviousSequenceView)
+                    cinematic->m_PreviousViewProjectionMatrix=m_PreviousSequenceView->m_ViewProjectionMatrix;
+            }
+            m_PreviousSequenceView=cinematic;
             auto buildEvent = graph.Trace("BuildRenderGraph");
             std::size_t projectRasterPassCount = 0;
             const Ant::Render::RenderGraphSwapChainHandle swapChainTarget =
@@ -664,8 +705,15 @@ namespace Ant::Render
                     scenePassDesc.m_DebugName = "EditorSceneBasePass";
                     scenePassDesc.m_bSpatialAntialiasing =
                         m_Desc.m_RenderSettings.m_ScreenAntialiasing == ScreenAntialiasing::Spatial;
-                    scenePassDesc.m_ViewOverride = m_EditorView ? &*m_EditorView : nullptr;
+                    scenePassDesc.m_ViewOverride = cinematic?&*cinematic:(m_EditorView ? &*m_EditorView : nullptr);
                     scenePassDesc.m_WorldTimeSeconds = m_WorldTimeSeconds;
+                    if(!m_SuppressGrid && !cinematic && m_EditorView && !m_Desc.m_bEditorAssetPreview)
+                    {
+                        scenePassDesc.m_GridPixelScale=debugUIRenderViewport.m_GridPixelScale;
+                        scenePassDesc.m_GridSpacing=debugUIRenderViewport.m_GridSpacing;
+                        scenePassDesc.m_GridOpacity=debugUIRenderViewport.m_GridOpacity;
+                    }
+                    scenePassDesc.m_ReuseStationaryDepth=m_ReuseEditorDepth && !cinematic && m_EditorView.has_value();
                     scenePassDesc.m_FrameNumber = result.m_FrameNumber + 1;
                     m_SceneRenderer->AddBasePass(graph, scenePassDesc);
                 }
@@ -709,6 +757,7 @@ namespace Ant::Render
                 scenePassDesc.m_Viewport = Ant::RHI::ViewportDesc(
                     static_cast<float>(m_WindowWidth), static_cast<float>(m_WindowHeight));
                 scenePassDesc.m_DebugName = "SwapChainSceneBasePass";
+                if(cinematic) scenePassDesc.m_ViewOverride=&*cinematic;
                 scenePassDesc.m_bSpatialAntialiasing =
                     m_Desc.m_RenderSettings.m_ScreenAntialiasing == ScreenAntialiasing::Spatial;
                 scenePassDesc.m_WorldTimeSeconds = m_WorldTimeSeconds;
@@ -734,6 +783,16 @@ namespace Ant::Render
                 if (editorViewportTarget.IsValid())
                 {
                     swapChainPassDesc.m_ReadTextures.push_back(editorViewportTarget);
+                    if(m_EditorReference)
+                    {
+                        auto comparison=graph.ImportTexture(Ant::Render::RenderGraphTextureImportDesc{
+                            .m_Name="EditorReference",
+                            .m_Texture=m_EditorReference.get(),
+                            .m_InitialAccess=m_EditorReference->GetCurrentAccess(),
+                            .m_FinalAccess=Ant::RHI::ResourceAccess::ShaderResource,
+                        });
+                        swapChainPassDesc.m_ReadTextures.push_back(comparison);
+                    }
                 }
             }
             if (m_Desc.m_DebugUI != nullptr)
@@ -754,6 +813,22 @@ namespace Ant::Render
                 graph.AddRasterPass(std::move(swapChainPassDesc), std::move(draw));
             }
             buildEvent.End();
+            if (startupPipelines.valid())
+            {
+                // All first-frame variants must be available before recording.
+                // The async future also joins on early return or graph failure.
+                const auto joinStart = Clock::now();
+                const auto count = startupPipelines.get();
+                const double wait = milliseconds(joinStart);
+                ANT_LOG(LogFirstLightRenderer, Display,
+                    "Scene PSO precache created={} ms={:.3f} joinMs={:.3f}",
+                    count, milliseconds(precacheStart), wait);
+                if (m_Desc.m_bWarmVirtualPreviews)
+                    WarmVirtualPreviewPipelines(!m_Desc.m_bEditorAssetPreview);
+                const auto elapsed = milliseconds(joinStart);
+                result.m_Timing.m_SyncMilliseconds += elapsed;
+                mark(RenderTimingStage::SyncWorld, joinStart, elapsed);
+            }
             const auto recordStart = Clock::now();
             graph.Execute(*m_Device, *m_CommandList);
             result.m_Timing.m_RecordingResources = m_CommandList->GetRecordingResourceUsage();
@@ -850,7 +925,7 @@ namespace Ant::Render
             result.m_ExecutedPasses = executedPasses;
             result.m_bPresented = true;
             result.m_DrawCounts = draws;
-            if (m_Desc.m_bCaptureFrameReport)
+            if (m_Desc.m_bCaptureFrameReport && result.m_FrameNumber>=m_Desc.m_ReportFromFrame)
             {
                 using Ant::Json::Value;
                 auto compiled = Ant::Json::Parse(graph.DumpJson());
@@ -858,6 +933,7 @@ namespace Ant::Render
                 const auto stats = m_SceneRenderer ? m_SceneRenderer->GetLastRenderStats() : SceneRenderStats{};
                 const auto sync = m_SceneRenderer ? m_SceneRenderer->GetLastSyncStats() : SceneSyncStats{};
                 const auto paging = GetVirtualRenderingStats();
+                const auto programs = m_Device->GetProgramPipelineStats();
                 const auto recording = result.m_Timing.m_RecordingResources;
                 const auto transient = result.m_Timing.m_TransientResources;
                 const auto uploadArena = [](const RHI::RecordingUploadArenaUsage& arena)
@@ -890,15 +966,41 @@ namespace Ant::Render
                     {"screenAntialiasing", Value::FromString(stats.m_bTemporalAA ? "temporal" : stats.m_bSpatialAntialiasingApplied ? "spatial" : "off")},
                     {"view", Value::FromObject({
                         {"target", Value::FromString(bUseEditorViewportTexture ? "editorViewport" : "swapChain")},
+                        {"x",Value::FromFloat(viewportLeft)},{"y",Value::FromFloat(viewportTop)},
                         {"width", Value::FromUInt64(bUseEditorViewportTexture ? viewportWidth : m_WindowWidth)},
                         {"height", Value::FromUInt64(bUseEditorViewportTexture ? viewportHeight : m_WindowHeight)},
-                        {"hasSceneCamera", Value::FromBool((bUseEditorViewportTexture && m_EditorView.has_value()) ||
+                        {"hasSceneCamera", Value::FromBool(cinematic.has_value() || (bUseEditorViewportTexture && m_EditorView.has_value()) ||
                             (m_SceneRenderer && m_SceneRenderer->HasCamera()))},
                     })},
                     {"adapter",Value::FromString(m_AdapterName)}, {"primitives",Value::FromUInt64(stats.m_PrimitiveCount)},
+                    {"editorScene",Value::FromObject({
+                        {"preview",Value::FromBool(m_Desc.m_bEditorAssetPreview)},
+                        {"levelResident",Value::FromBool(m_SuspendedLevel!=nullptr)},
+                        {"suspensions",Value::FromUInt64(m_LevelSuspensions)},
+                        {"resumes",Value::FromUInt64(m_LevelResumes)},
+                        {"evictions",Value::FromUInt64(m_LevelEvictions)},
+                        {"referenceFrame",Value::FromUInt64(m_ReferenceFrame)},
+                        {"previewPipelines",Value::FromUInt64(m_PreviewPipelines.size())},
+                        {"compiling",Value::FromBool(m_PreviewPipelinesPending)}
+                    })},
+                    {"stationaryDepth",Value::FromObject({
+                        {"eligible",Value::FromBool(stats.m_StationaryDepthEligible)},
+                        {"reused",Value::FromBool(stats.m_StationaryDepthReused)},
+                        {"casters",Value::FromUInt64(stats.m_StationaryDepthCasters)}})},
                     {"visible",Value::FromUInt64(stats.m_VisiblePrimitiveCount)}, {"culled",Value::FromUInt64(stats.m_CulledPrimitiveCount)},
                     {"surfaceDraws",Value::FromUInt64(stats.m_DrawCount)}, {"shadowDraws",Value::FromUInt64(stats.m_ShadowDrawCount)},
+                    {"instancedSurfaceDraws",Value::FromUInt64(stats.m_InstancedSurfaceDraws)},
+                    {"instancedSurfaceObjects",Value::FromUInt64(stats.m_InstancedSurfaceObjects)},
                     {"postProcessDraws",Value::FromUInt64(stats.m_PostProcessDrawCount)},
+                    {"editorSelectionDraws",Value::FromUInt64(stats.m_SelectionDraws)},
+                    {"editorGrid",Value::FromBool(stats.m_bEditorGrid)},
+                    {"sequence",Value::FromObject({
+                        {"frame",Value::FromDouble(m_SequenceFrame)},{"camera",Value::FromBool(m_SequenceCamera.has_value())},
+                        {"actors",Value::FromUInt64(m_SequenceObjects)},{"missing",Value::FromUInt64(m_MissingSequenceObjects)}})},
+                    {"programPipelines",Value::FromObject({
+                        {"hits",Value::FromUInt64(programs.m_Hits)}, {"misses",Value::FromUInt64(programs.m_Misses)},
+                        {"evictions",Value::FromUInt64(programs.m_Evictions)}, {"entries",Value::FromUInt64(programs.m_Entries)},
+                        {"keyBytes",Value::FromUInt64(programs.m_KeyBytes)}})},
                     {"skyDraws", Value::FromUInt64(stats.m_SkyDrawCount)},
                     {"skySource", Value::FromString(stats.m_bPhotographedSky ? "environment" : stats.m_SkyDrawCount ? "analytic" : "none")},
                     {"thinGlassDraws", Value::FromUInt64(stats.m_ThinGlassDrawCount)},
@@ -921,6 +1023,12 @@ namespace Ant::Render
                         {"feedbackFrame", Value::FromUInt64(paging.m_FeedbackFrame)},
                     })},
                     {"lighting", Value::FromObject({
+                        {"screenReflections", Value::FromBool(stats.m_bScreenReflections)},
+                        {"photographicCamera", Value::FromBool(stats.m_bPhotographicCamera)},
+                        {"temporalHistory", Value::FromBool(stats.m_bTemporalHistoryValid)},
+                        {"screenDiffuseStrength", Value::FromDouble(stats.m_ScreenDiffuseStrength)},
+                        {"aoRadius", Value::FromDouble(stats.m_ScreenAORadius)},
+                        {"localShadowLights", Value::FromUInt64(stats.m_LocalShadowLights)},
                         {"giProbeCount", Value::FromUInt64(stats.m_DiffuseGI.m_ProbeCount)},
                         {"giUpdatedProbes", Value::FromUInt64(stats.m_DiffuseGI.m_UpdatedProbes)},
                         {"vsmResidentPages", Value::FromUInt64(stats.m_VirtualShadow.m_ResidentPages)},
@@ -937,6 +1045,8 @@ namespace Ant::Render
                         {"samplerDescriptors", Value::FromUInt64(recording.m_SamplerDescriptors)},
                         {"samplerDescriptorCapacity", Value::FromUInt64(recording.m_SamplerDescriptorCapacity)},
                         {"surfacePipelineBinds", Value::FromUInt64(recording.m_SurfacePipelineBinds)},
+                        {"meshBindingWrites", Value::FromUInt64(recording.m_MeshBindingWrites)},
+                        {"meshBindingReuses", Value::FromUInt64(recording.m_MeshBindingReuses)},
                     })},
                     {"transientResources", Value::FromObject({
                         {"reservedBytes", Value::FromUInt64(transient.m_ReservedBytes)},
@@ -984,6 +1094,13 @@ namespace Ant::Render
             return;
         }
 
+        if(m_EditorReference)
+        {
+            const auto& reference=m_EditorReference->GetDesc();
+            context.m_ReferenceImage={m_EditorReference->GetDefaultShaderResourceView(),
+                float(reference.m_Width),float(reference.m_Height)};
+            context.m_ReferenceFrame=m_ReferenceFrame;
+        }
         const Ant::RHI::TextureDesc& textureDesc = m_EditorViewportTexture->GetDesc();
         context.m_RenderViewportImage.m_TextureView =
             m_EditorViewportTexture->GetDefaultShaderResourceView();
@@ -991,6 +1108,37 @@ namespace Ant::Render
             static_cast<float>(textureDesc.m_Width);
         context.m_RenderViewportImage.m_Height =
             static_cast<float>(textureDesc.m_Height);
+    }
+
+    Ant::Status FirstLightRenderer::PinEditorReference()
+    {
+        if(!m_Device || !m_EditorViewportTexture || !m_LastEditorViewportFrame)
+            return Ant::Status::Failure("Wait for a rendered viewport before capturing a reference");
+        try
+        {
+            auto desc=m_EditorViewportTexture->GetDesc();
+            const auto usage=QueryVideoMemoryUsage();
+            const auto bytes=std::uint64_t(desc.m_Width)*desc.m_Height*4;
+            if(usage.m_bAvailable && usage.m_LocalBudgetBytes &&
+                (usage.m_LocalBytes>=usage.m_LocalBudgetBytes ||
+                 usage.m_LocalBudgetBytes-usage.m_LocalBytes<bytes+(64ull<<20)))
+                return Ant::Status::Failure("Not enough free video memory for a reference view");
+            auto next=m_Device->CreateTexture(desc);
+            if(!next || !next->GetDefaultShaderResourceView())
+                return Ant::Status::Failure("Could not create the live viewport texture");
+            m_EditorReference=std::move(m_EditorViewportTexture);
+            m_EditorViewportTexture=std::move(next);
+            m_ReferenceFrame=std::exchange(m_LastEditorViewportFrame,0);
+            m_LastEditorViewportFrameReport.clear();
+            return Ant::Status::Success();
+        }
+        catch(const std::exception& e){return Ant::Status::Failure(e.what());}
+    }
+
+    void FirstLightRenderer::ReleaseEditorReference() noexcept
+    {
+        m_EditorReference.reset();
+        m_ReferenceFrame=0;
     }
 
     bool FirstLightRenderer::EnsureEditorViewportTexture(
@@ -1081,11 +1229,69 @@ namespace Ant::Render
         m_bSceneDrawnThisFrame = true;
     }
 
-    void FirstLightRenderer::SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected) noexcept
+    void FirstLightRenderer::SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected,
+                                             std::span<const Ant::Scene::ActorHandle> others, bool outline)
     {
         if (!m_SceneRenderer) return;
         m_SceneRenderer->SetLightingDebugView(view);
-        m_SceneRenderer->SetSelectedActor(selected);
+        m_SceneRenderer->SetSelectedActor(selected, others, outline);
+    }
+
+    Ant::Status FirstLightRenderer::SetSequenceFrame(const LevelSequence& clip,double frame,bool strict)
+    {
+        if(!m_Desc.m_World || !m_SceneRenderer || !std::isfinite(frame) || frame<0 || frame>clip.m_LastFrame)
+            return Status::Failure("No scene or invalid sequence frame");
+        const auto& objects=m_Desc.m_World->GetSceneObjectRegistry();
+        std::vector<SceneTransformPreview> previews;
+        std::optional<SequenceKey> camera;
+        std::size_t missing=0;
+        for(const auto& track:clip.m_Tracks)
+        {
+            const auto key=track.Sample(frame);
+            if(!key) continue;
+            if(track.IsCamera()) {camera=*key;continue;}
+            const auto* actor=objects.ResolveActor(track.m_Actor).m_Actor;
+            if(!actor || actor->IsPendingKill() || !actor->GetRootComponent())
+            {
+                if(strict) return Status::Failure("Sequence actor is absent or has no root: "+track.m_Name);
+                ++missing;
+                continue;
+            }
+            previews.push_back({actor->GetHandle(),key->m_Pose});
+        }
+        if(frame<m_SequenceFrame || frame>m_SequenceFrame+2. || !camera) m_PreviousSequenceView.reset();
+        m_SequenceCamera=camera;
+        m_SequenceFrame=frame;
+        m_SequenceObjects=previews.size();
+        m_MissingSequenceObjects=missing;
+        SetTransformPreview(previews);
+        return Status::Success();
+    }
+
+    void FirstLightRenderer::ClearSequenceFrame()
+    {
+        if(m_SequenceFrame<0) return;
+        m_SequenceFrame=-1;
+        m_SequenceCamera.reset();
+        m_PreviousSequenceView.reset();
+        m_SequenceObjects=m_MissingSequenceObjects=0;
+        SetTransformPreview({});
+    }
+
+    void FirstLightRenderer::SetLightPreview(Ant::SharedPtr<const SceneLightPreview> preview)
+    {
+        if(m_SceneRenderer) m_SceneRenderer->SetLightPreview(std::move(preview));
+    }
+
+    void FirstLightRenderer::SetTransformPreview(std::span<const SceneTransformPreview> transforms)
+    {
+        if (m_SceneRenderer)
+            m_SceneRenderer->SetTransformPreview(transforms);
+    }
+
+    void FirstLightRenderer::SetEditorHiddenActors(std::span<const Ant::Scene::ActorHandle> actors)
+    {
+        if(m_SceneRenderer) m_SceneRenderer->SetEditorHiddenActors(actors);
     }
 
     void FirstLightRenderer::SetEditorView(const RenderCamera* camera) noexcept
@@ -1093,9 +1299,108 @@ namespace Ant::Render
         m_EditorView = camera ? std::optional<RenderCamera>(*camera) : std::nullopt;
     }
 
-    void FirstLightRenderer::SetSceneWorld(const Ant::Scene::World* world) noexcept
+    void FirstLightRenderer::SetSceneWorld(const Ant::Scene::World* world,
+                                           const Ant::Asset::IRenderAssetResolver* resolver) noexcept
     {
         m_Desc.m_World = world;
+        if (resolver && resolver != m_Desc.m_AssetManager)
+        {
+            m_Desc.m_AssetManager=resolver;
+            if (m_SceneRenderer)
+            {
+                m_SceneRenderer->Reset();
+                m_SceneRenderer->SetAssetManager(resolver);
+            }
+        }
+    }
+
+    void FirstLightRenderer::SetEditorScene(const Scene::World& world,
+        const Asset::IRenderAssetResolver& resolver,bool assetPreview,bool retainLevel,bool playSession)
+    {
+        const bool transient=assetPreview || playSession;
+        const bool wasTransient=m_Desc.m_bEditorAssetPreview || m_PlayScene;
+        // The active scene owns all CPU and GPU proxy caches. Retain at most one
+        // level, never a preview session (its asset resolver is short lived).
+        const auto headroom=[&](bool entering) {
+            const auto memory=QueryVideoMemoryUsage();
+            if(!memory.m_bAvailable || !memory.m_LocalBudgetBytes) return !playSession;
+            auto required=std::max<std::uint64_t>(512ull<<20,memory.m_LocalBudgetBytes/8);
+            // A Play world can be as large as the level. Budget a second
+            // copy on entry even when many resources can be borrowed.
+            if(entering && playSession) required=std::max(required,memory.m_LocalBytes);
+            return memory.m_LocalBytes<memory.m_LocalBudgetBytes &&
+                   memory.m_LocalBudgetBytes-memory.m_LocalBytes>=required;
+        };
+        if(transient && !wasTransient && retainLevel && m_SceneRenderer &&
+            (!playSession || m_Desc.m_World!=&world) && headroom(true))
+        {
+            auto temporary=Ant::MakeUnique<SceneRenderer>();
+            temporary->SetVirtualRenderingOptions(m_Desc.m_RenderSettings.m_Virtual);
+            temporary->SetAssetManager(&resolver);
+            m_SuspendedLevel=std::move(m_SceneRenderer);
+            m_LevelResolver=m_Desc.m_AssetManager;
+            m_SceneRenderer=std::move(temporary);
+            m_Desc.m_AssetManager=&resolver;
+            ++m_LevelSuspensions;
+        }
+        else if(m_SuspendedLevel)
+        {
+            const bool reclaim=!retainLevel || (!assetPreview && m_LevelResolver!=&resolver) ||
+                (transient && m_RenderFrame.GetFrameIndex()%60==0 && !headroom(false));
+            if(reclaim)
+            {
+                m_SuspendedLevel.reset();
+                m_LevelResolver=nullptr;
+                ++m_LevelEvictions;
+            }
+            else if(!transient)
+            {
+                m_SceneRenderer=std::move(m_SuspendedLevel);
+                m_Desc.m_AssetManager=std::exchange(m_LevelResolver,nullptr);
+                ++m_LevelResumes;
+            }
+        }
+
+        // SyncWorld will still validate world identity, the mutation journal,
+        // asset revisions and material bindings before any cached draw is used.
+        m_PlayScene=playSession;
+        m_Desc.m_bEditorAssetPreview=assetPreview;
+        SetSceneWorld(&world,&resolver);
+    }
+
+    void FirstLightRenderer::WarmVirtualPreviewPipelines(bool discover)
+    {
+        if(!m_CommandList->SupportsAsyncMeshPipelinePrecache()) return;
+        if(discover)
+        {
+            const auto candidates=m_SceneRenderer->PendingTexturePipelines(
+                RHI::Format::B8G8R8A8Unorm,RHI::DepthAttachmentDesc{}.m_Format);
+            for(const auto& key:candidates)
+            {
+                if(std::ranges::find(m_PreviewPipelines,key)!=m_PreviewPipelines.end()) continue;
+                m_PreviewPipelines.push_back(key);
+                m_PreviewPipelinesPending=true;
+            }
+        }
+        if(!m_PreviewPipelinesPending) return;
+        // Retain the compilation request only until all variants are available.
+        // The compiled PSOs themselves belong to this command list's device.
+        constexpr std::uint64_t ticket=std::numeric_limits<std::uint64_t>::max();
+        {
+            m_CommandList->BeginAsyncMeshPipelinePrecache();
+            struct RequestScope
+            {
+                RHI::IRHICommandList& list;
+                ~RequestScope() {list.EndAsyncMeshPipelinePrecache();}
+            } scope{*m_CommandList};
+            m_PreviewPipelinesPending=!m_CommandList->PrecacheMeshPipelinesAsync(
+                ticket,m_PreviewPipelines,RHI::Format::Unknown);
+        }
+        if(!m_PreviewPipelinesPending)
+        {
+            m_CommandList->BeginAsyncMeshPipelinePrecache();
+            m_CommandList->EndAsyncMeshPipelinePrecache();
+        }
     }
 
     void FirstLightRenderer::BeginStreamedTextureWarmup()
@@ -1286,6 +1591,12 @@ namespace Ant::Render
             m_SceneRenderer->SetLightingOptions(options);
     }
 
+    std::vector<Ant::RHI::GpuFrameTiming> FirstLightRenderer::PollGpuTimings()
+    {
+        if (!m_CommandList) return {};
+        return m_CommandList->TakeCompletedGpuTimings();
+    }
+
     std::vector<Ant::RHI::GpuFrameTiming> FirstLightRenderer::FlushGpuTimings()
     {
         if (!m_Device || !m_CommandList || !m_Desc.m_bCaptureFrameTiming)
@@ -1402,6 +1713,7 @@ namespace Ant::Render
         }
 
         ResetEditorViewportTexture();
+        ReleaseEditorReference();
         if (m_Desc.m_DebugUI != nullptr)
         {
             m_Desc.m_DebugUI->Shutdown();
@@ -1411,12 +1723,24 @@ namespace Ant::Render
             m_SceneRenderer->Reset();
         }
         m_SceneRenderer.reset();
+        m_SuspendedLevel.reset();
+        m_PreviewCache.Reset();
+        m_PlayGeometry.Reset();
+        m_LevelResolver=nullptr;
+        m_PlayScene=false;
+        m_LevelSuspensions=m_LevelResumes=m_LevelEvictions=0;
+        m_PreviewPipelines.clear();
+        m_PreviewPipelinesPending=false;
         if (m_DemoMeshResource != nullptr)
         {
             m_DemoMeshResource->Reset();
         }
         m_DemoMeshResource.reset();
         m_CommandList.reset();
+        m_SequenceCamera.reset();
+        m_PreviousSequenceView.reset();
+        m_SequenceFrame=-1;
+        m_SequenceObjects=m_MissingSequenceObjects=0;
         m_TransientPool.Reset();
         m_OverlayTexture.Reset();
         m_OverlayPipeline.Reset();

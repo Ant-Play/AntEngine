@@ -1,5 +1,8 @@
 #include "D3D12Device.h"
+#include "D3D12ImGuiDisplay.h"
 #include "D3D12ProgrammablePipeline.h"
+#include "D3D12ProgramCache.h"
+#include "D3D12PipelineLibrary.h"
 
 #include "D3D12Buffer.h"
 #include "D3D12SwapChain.h"
@@ -534,6 +537,14 @@ namespace Ant::D3D12
         CreateFactory();
         CreateDevice();
         ConfigureValidation(desc);
+        if (!desc.m_PipelineLibraryDirectory.empty())
+        {
+            DXGI_ADAPTER_DESC1 adapter{};
+            if (m_Adapter && SUCCEEDED(m_Adapter->GetDesc1(&adapter)))
+                m_Library = D3D12PipelineLibrary::Open(*m_Device.Get(), adapter, GetDriverVersion(),
+                                                       desc.m_PipelineLibraryDirectory);
+        }
+        if (desc.m_bReuseProgramPipelines) m_Programs=Ant::MakeUnique<D3D12ProgramCache>();
         m_GraphicsQueue = std::make_shared<D3D12CommandQueue>(m_Device.Get());
         CreateShaderResourceDescriptorAllocators();
     }
@@ -550,6 +561,11 @@ namespace Ant::D3D12
     std::string D3D12Device::GetAdapterName() const
     {
         return m_AdapterName;
+    }
+
+    RHI::ProgramPipelineStats D3D12Device::GetProgramPipelineStats() const
+    {
+        return m_Programs ? m_Programs->Stats() : RHI::ProgramPipelineStats{};
     }
 
     std::string D3D12Device::GetDriverVersion() const
@@ -612,8 +628,7 @@ namespace Ant::D3D12
     Ant::UniquePtr<Ant::RHI::IRHICommandList> D3D12Device::CreateCommandList()
     {
         return Ant::MakeUnique<D3D12CommandList>(
-            m_Device.Get(),
-            m_GraphicsQueue);
+            m_Device.Get(), m_GraphicsQueue, m_Library);
     }
 
     Ant::UniquePtr<Ant::RHI::IRHIBuffer> D3D12Device::CreateBuffer(
@@ -638,12 +653,14 @@ namespace Ant::D3D12
 
     Ant::UniquePtr<RHI::IRHIPipeline> D3D12Device::CreateComputePipeline(const RHI::ComputePipelineDesc& desc)
     {
-        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc);
+        if (m_Programs) return m_Programs->Acquire(*m_Device.Get(),desc,m_Library.get());
+        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc, m_Library.get());
     }
 
     Ant::UniquePtr<RHI::IRHIPipeline> D3D12Device::CreateGraphicsPipeline(const RHI::GraphicsPipelineDesc& desc)
     {
-        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc);
+        if (m_Programs) return m_Programs->Acquire(*m_Device.Get(),desc,m_Library.get());
+        return Ant::MakeUnique<D3D12ProgrammablePipeline>(*m_Device.Get(), desc, m_Library.get());
     }
 
     std::uint64_t D3D12Device::GetAllocationBytes(const RHI::TextureDesc& desc) const noexcept
@@ -850,8 +867,11 @@ namespace Ant::D3D12
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
         ImGui_ImplDX12_NewFrame();
-        ImGui_ImplWin32_NewFrame();
-        ImGui::NewFrame();
+        {
+            ImGuiDisplay::NativePointer native;
+            ImGui_ImplWin32_NewFrame();
+        }
+        ImGuiDisplay::NewFrame();
         m_bImGuiFrameActive = true;
     }
 
@@ -963,6 +983,7 @@ namespace Ant::D3D12
         }
 
         ImGui::SetCurrentContext(static_cast<ImGuiContext*>(m_ImGuiContext));
+        ImGuiDisplay::NativePointer native;
         const LRESULT result = ImGui_ImplWin32_WndProcHandler(
             static_cast<HWND>(nativeWindowHandle),
             static_cast<UINT>(message),

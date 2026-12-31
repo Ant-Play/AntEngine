@@ -50,8 +50,85 @@ namespace Ant::Editor
         SetAssetManager(nullptr);
     }
 
+    void EditorAssetGraph::Build(std::span<const EditorAssetEntry> entries)
+    {
+        m_Nodes.clear();
+        m_Nodes.resize(entries.size());
+        m_ByPath.clear();
+        std::map<std::string,std::size_t,std::less<>> ids;
+        for(std::size_t n=0;n<entries.size();++n)
+        {
+            m_ByPath.emplace(entries[n].m_AssetPathText,n);
+            if(!entries[n].m_IdText.empty()) ids.emplace(entries[n].m_IdText,n);
+        }
+        for(std::size_t n=0;n<entries.size();++n)
+        {
+            auto& node=m_Nodes[n];
+            for(const auto& reference:entries[n].m_Data.m_Dependencies)
+            {
+                // Do not link a replacement asset at a stale path when the persistent ID is gone.
+                const auto& index=reference.IsPersistent()?ids:m_ByPath;
+                const auto key=reference.IsPersistent()?reference.GetId().ToString():reference.GetAssetPath().ToString();
+                const auto found=index.find(key);
+                const auto hint=reference.GetTypeHint();
+                if(found==index.end() || (hint!=Asset::AssetType::Unknown && entries[found->second].m_Type!=hint))
+                {
+                    const auto& path=reference.GetPath();
+                    node.m_Missing.push_back((found==index.end()?"Missing   ":"Wrong type   ")+
+                                             (path.empty()?key:path));
+                    continue;
+                }
+                node.m_Dependencies.push_back(found->second);
+            }
+            auto unique=[](auto& list){
+                std::sort(list.begin(),list.end());
+                list.erase(std::unique(list.begin(),list.end()),list.end());
+            };
+            unique(node.m_Dependencies);
+            unique(node.m_Missing);
+            for(const auto target:node.m_Dependencies) m_Nodes[target].m_Referencers.push_back(n);
+        }
+    }
+
+    std::optional<std::size_t> EditorAssetGraph::Find(std::string_view path) const
+    {
+        if(const auto it=m_ByPath.find(path);it!=m_ByPath.end()) return it->second;
+        return std::nullopt;
+    }
+
+    std::vector<EditorAssetGraph::Link> EditorAssetGraph::Traverse(std::size_t root,bool incoming,unsigned depth) const
+    {
+        std::vector<Link> result;
+        if(root>=m_Nodes.size() || !depth) return result;
+        std::vector<bool> discovered(m_Nodes.size(),false);
+        discovered[root]=true;
+        std::vector<std::size_t> queue{root};
+        std::size_t cursor=0;
+        for(unsigned level=1;level<=depth && cursor<queue.size();++level)
+        {
+            const auto end=queue.size();
+            for(;cursor<end;++cursor)
+            {
+                const auto index=queue[cursor];
+                const auto& node=m_Nodes[index];
+                for(const auto next:incoming?node.m_Referencers:node.m_Dependencies)
+                {
+                    if(discovered[next]) continue;
+                    discovered[next]=true;
+                    queue.push_back(next);
+                    result.push_back({next,level,index,{}});
+                }
+                if(!incoming)
+                    for(const auto& problem:node.m_Missing)
+                        result.push_back({m_Nodes.size(),level,index,problem});
+            }
+        }
+        return result;
+    }
+
     void EditorAssetBrowserModel::RefreshFromRegistry()
     {
+        ++m_Revision;
         m_Entries.clear();
         if (m_Registry == nullptr)
         {

@@ -128,6 +128,7 @@ namespace Ant::Game
         bool m_Visible = false;
         bool m_PresentationDirty = false;
         bool m_Composite = false;
+        bool m_ShowReticle = true;
         std::uint64_t m_UpdatedRows = 0;
 
         ~State()
@@ -436,8 +437,11 @@ namespace Ant::Game
                     m_Target->DrawLine({x, y - length}, {x, y - gap}, m_Brush.Get(), lineWidth);
                     m_Target->DrawLine({x, y + gap}, {x, y + length}, m_Brush.Get(), lineWidth);
                 };
-                reticle(D2D1::ColorF(0, 0, 0, 0.9f), 4.0f * scale);
-                reticle(StrongText, 1.7f * scale);
+                if (m_ShowReticle)
+                {
+                    reticle(D2D1::ColorF(0, 0, 0, 0.9f), 4.0f * scale);
+                    reticle(StrongText, 1.7f * scale);
+                }
                 const float right = width - margin;
                 const float bottom = height - margin;
                 if (content.m_ShowVolumeToast)
@@ -585,7 +589,7 @@ namespace Ant::Game
         return 0;
     }
 
-    void RuntimeHud::Initialize(Ant::Application::IWindow* window, bool composite, std::uint32_t dpi)
+    void RuntimeHud::Initialize(Ant::Application::IWindow* window, bool composite, std::uint32_t dpi, bool showReticle)
     {
         Shutdown();
         m_FinalDrawCount = 0;
@@ -612,12 +616,14 @@ namespace Ant::Game
                                     IID_PPV_ARGS(state->m_Wic.GetAddressOf()))))
             return;
         state->m_Composite=composite;
+        state->m_ShowReticle=showReticle;
         state->m_OverrideDpi=dpi;
         if (!composite) state->m_Overlay = CreateOverlay(state->m_Owner);
         m_State = std::move(state);
 #else
         (void)window;
         (void)composite;
+        (void)showReticle;
         (void)dpi;
 #endif
     }

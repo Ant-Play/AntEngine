@@ -7,6 +7,8 @@
 
 namespace Ant::Render
 {
+    [[nodiscard]] bool UseShadowCoverageKeys() noexcept;
+
     inline constexpr double VirtualShadowNearViewDistance = 40.0;
 
     struct VirtualShadowReceiver

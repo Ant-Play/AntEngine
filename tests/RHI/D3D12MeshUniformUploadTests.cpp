@@ -1,4 +1,5 @@
 #include "D3D12MeshUniformUpload.h"
+#include "D3D12DrawBindings.h"
 #include "D3D12Device.h"
 #include "D3D12RHI.h"
 #include "ProjectShaderCompiler.h"
@@ -8,6 +9,68 @@
 #include <algorithm>
 #include <array>
 #include <stdexcept>
+
+TEST_CASE("D3D12 mesh arguments only reuse live bindings in the current command list",
+          "[RHI][D3D12][Bindings]")
+{
+    struct Sink
+    {
+        unsigned constants{}, tables{}, vertices{}, indices{};
+        void SetGraphicsRootConstantBufferView(UINT, D3D12_GPU_VIRTUAL_ADDRESS) { ++constants; }
+        void SetGraphicsRootDescriptorTable(UINT, D3D12_GPU_DESCRIPTOR_HANDLE) { ++tables; }
+        void IASetVertexBuffers(UINT, UINT, const D3D12_VERTEX_BUFFER_VIEW*) { ++vertices; }
+        void IASetIndexBuffer(const D3D12_INDEX_BUFFER_VIEW*) { ++indices; }
+    } sink;
+    Ant::D3D12::D3D12DrawBindings state;
+    D3D12_VERTEX_BUFFER_VIEW vertex{0x5000, 600, 20};
+    D3D12_INDEX_BUFFER_VIEW index{0x6000, 144, DXGI_FORMAT_R32_UINT};
+    const auto set = [&] {
+        state.Constant(sink, 1, 0x100);
+        state.Table(sink, 3, {0x200});
+        state.Geometry(sink, vertex, index);
+    };
+    state.Begin(true);
+    set();
+    set();
+    CHECK(state.Writes() == 4);
+    CHECK(state.Reuses() == 4);
+    state.InvalidateTables();
+    set();
+    CHECK(sink.tables == 2);
+    CHECK(sink.constants == 1);
+    CHECK(sink.vertices == 1);
+    CHECK(sink.indices == 1);
+    state.Constant(sink, 3, 0x200);
+    state.Table(sink, 3, {0x200});
+    state.Constant(sink, 1, 0x300);
+    CHECK(sink.tables == 3);
+    CHECK(sink.constants == 3);
+    vertex.StrideInBytes = 24;
+    state.Geometry(sink, vertex, index);
+    vertex.BufferLocation += 256;
+    index.Format = DXGI_FORMAT_R16_UINT;
+    state.Geometry(sink, vertex, index);
+    vertex.SizeInBytes = 120;
+    index.SizeInBytes = 72;
+    state.Geometry(sink, vertex, index);
+    CHECK(sink.vertices == 4);
+    CHECK(sink.indices == 3);
+    state.Invalidate();
+    set();
+    CHECK(sink.vertices == 5);
+    CHECK(sink.indices == 4);
+    CHECK(sink.tables == 4);
+    CHECK(sink.constants == 4);
+    state.Begin(false);
+    set();
+    set();
+    CHECK(state.Writes() == 8);
+    CHECK(state.Reuses() == 0);
+    state.Begin(true);
+    set();
+    CHECK(state.Writes() == 4);
+    CHECK(state.Reuses() == 0);
+}
 
 TEST_CASE("D3D12 mesh uniform upload aligns constant buffer slices", "[RHI][D3D12]")
 {
@@ -324,6 +387,8 @@ TEST_CASE("D3D12 shares actual skinned constants across shadow tiles and keeps t
     const auto& skinStats = constants.m_Kinds[static_cast<std::size_t>(RecordingUploadKind::SkinPalette)];
     const auto& viewStats = constants.m_Kinds[static_cast<std::size_t>(RecordingUploadKind::View)];
     const auto& lights = constants.m_Kinds[static_cast<std::size_t>(RecordingUploadKind::ForwardLight)];
+    CHECK(usage.m_MeshBindingWrites > 0);
+    CHECK(usage.m_MeshBindingReuses > 0);
     CHECK(skinStats.m_RequestedBytes > constants.m_LimitBytes);
     CHECK(skinStats.m_Requests == Pages * DrawsPerPage + 4);
     CHECK(skinStats.m_Allocations == 2);

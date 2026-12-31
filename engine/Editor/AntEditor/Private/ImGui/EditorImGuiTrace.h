@@ -56,11 +56,21 @@ namespace Ant::Editor::ImGuiTrace
         OutputDebugStringA(debugLine.c_str());
     }
 
+    // Optional in-process observer for deterministic offscreen input tests.
+    // The target is scoped to the calling UI thread and never writes a log.
+    struct Observer
+    {
+        void* instance=nullptr;
+        void (*item)(void*,std::string_view,std::string_view,std::string_view)=nullptr;
+    };
+    inline thread_local Observer current;
+
     inline void TraceLastItem(
         const char* panelName,
         const char* itemName,
         std::string_view label = {})
     {
+        if(current.item) current.item(current.instance,panelName,itemName,label);
         if (!IsEnabled())
         {
             return;

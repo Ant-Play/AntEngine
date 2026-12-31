@@ -17,6 +17,8 @@
 #include <array>
 #include <cmath>
 #include <condition_variable>
+#include <atomic>
+#include <future>
 #include <cstring>
 #include <deque>
 #include <exception>
@@ -108,7 +110,8 @@ namespace Ant::D3D12
                         return (static_cast<std::size_t>(native.m_Format) << 5u) |
                             (static_cast<std::size_t>(native.m_bCameraDepth) << 4u) |
                             (static_cast<std::size_t>(native.m_Coverage) << 2u) |
-                            (static_cast<std::size_t>(native.m_bDoubleSided) << 1u) | native.m_bSkinned;
+                            (static_cast<std::size_t>(native.m_bDoubleSided) << 1u) |
+                            static_cast<std::size_t>(native.m_bSkinned);
                     else
                         return static_cast<std::size_t>(native);
                 }, key);
@@ -522,7 +525,9 @@ namespace Ant::D3D12
             bool m_bReportedReady = false;
         };
 
-        explicit ScenePipelineCache(ID3D12Device& device) : m_Device(&device) {}
+        explicit ScenePipelineCache(ID3D12Device& device, std::shared_ptr<D3D12PipelineLibrary> library)
+            : m_Library(std::move(library)), m_Device(&device) {}
+        std::shared_ptr<D3D12PipelineLibrary> m_Library;
 
         ~ScenePipelineCache()
         {
@@ -574,6 +579,9 @@ namespace Ant::D3D12
                 // A canceled queued entry was erased. A new ticket may already own its key.
             }
         }
+
+        std::size_t CompileBatch(std::span<const ScenePipelineKey> keys, std::span<const std::size_t> principal,
+            unsigned workers);
 
         bool Warm(std::uint64_t id, std::span<const ScenePipelineKey> keys)
         {
@@ -686,6 +694,7 @@ namespace Ant::D3D12
 
         void Compile(const std::shared_ptr<Entry>& entry, D3D12PipelineCreationContext context) noexcept
         {
+            context.m_Library = m_Library.get();
             Pipeline pipeline;
             std::exception_ptr failure;
             try
@@ -725,11 +734,12 @@ namespace Ant::D3D12
 
     D3D12CommandList::D3D12CommandList(
         ID3D12Device* device,
-        std::shared_ptr<D3D12CommandQueue> commandQueue)
+        std::shared_ptr<D3D12CommandQueue> commandQueue,
+        std::shared_ptr<D3D12PipelineLibrary> library)
         : m_Device(device)
         , m_CommandQueue(std::move(commandQueue))
         , m_FrameResources(device, FrameResourceCount)
-        , m_ScenePipelines(std::make_unique<ScenePipelineCache>(*device))
+        , m_ScenePipelines(std::make_shared<ScenePipelineCache>(*device, std::move(library)))
     {
         ThrowIfFailed(
             device->CreateCommandList(
@@ -761,6 +771,9 @@ namespace Ant::D3D12
     {
         InvalidateDrawState();
         m_SurfacePipelineBinds = 0;
+        static const bool cacheDrawBindings =
+            GetEnvironmentVariableW(L"ANT_RHI_DISABLE_DRAW_BINDINGS", nullptr, 0) == 0;
+        m_DrawBindings.Begin(cacheDrawBindings);
         if (m_CommandQueue == nullptr)
         {
             throw std::runtime_error("D3D12 command list requires a command queue for frame resource retirement");
@@ -1630,19 +1643,22 @@ namespace Ant::D3D12
         ++m_ScenePipelines->m_Frame;
     }
 
-    bool D3D12CommandList::PrecacheMeshPipelinesAsync(std::uint64_t request,
-        std::span<const RHI::MeshPipelinePrecacheDesc> descs, RHI::Format tonemap)
+    static std::vector<ScenePipelineKey> NativePrecacheKeys(
+        std::span<const RHI::MeshPipelinePrecacheDesc> descs,RHI::Format tonemap,
+        std::vector<std::size_t>* principal=nullptr)
     {
         std::vector<ScenePipelineKey> keys;
         keys.reserve(descs.size() + 1);
-        const auto add = [&](ScenePipelineKey key) {
-            if (std::ranges::find(keys, key) == keys.end()) keys.push_back(key);
+        const auto add = [&](ScenePipelineKey key,bool requested=false) {
+            if (std::ranges::find(keys, key) != keys.end()) return;
+            if (principal && requested) principal->push_back(keys.size());
+            keys.push_back(key);
         };
         for (const auto& desc : descs)
         {
             auto key = PrecacheKey(desc);
             if (!key) continue;
-            add(*key);
+            add(*key,true);
             if (CanUseSurfaceTargets(desc))
             {
                 auto surface = std::get<D3D12MeshPipelineKey>(*key);
@@ -1652,7 +1668,82 @@ namespace Ant::D3D12
             }
         }
         if (const auto output = ToDxgiFormat(tonemap); output != DXGI_FORMAT_UNKNOWN)
-            keys.push_back(output);
+            add(output,true);
+        return keys;
+    }
+
+    static unsigned PrecacheWorkerCount()
+    {
+        const auto processors=std::thread::hardware_concurrency();
+        unsigned workers=std::clamp(processors/2,1u,8u);
+        wchar_t overrideCount[3]{};
+        if(GetEnvironmentVariableW(L"ANT_RHI_PRECACHE_WORKERS",overrideCount,3)==1 &&
+            overrideCount[0]>=L'1' && overrideCount[0]<=L'8')
+            workers=unsigned(overrideCount[0]-L'0');
+        return workers;
+    }
+
+    std::size_t D3D12CommandList::PrecacheMeshPipelineBatch(
+        std::span<const RHI::MeshPipelinePrecacheDesc> descs, RHI::Format tonemap)
+    {
+        const auto workers=PrecacheWorkerCount();
+        if(workers<2 || descs.size()<2)
+            return IRHICommandList::PrecacheMeshPipelineBatch(descs,tonemap);
+        std::vector<std::size_t> principal;
+        const auto keys=NativePrecacheKeys(descs,tonemap,&principal);
+        return m_ScenePipelines->CompileBatch(keys,principal,workers);
+    }
+
+    std::future<std::size_t> D3D12CommandList::BeginMeshPipelineBatch(
+        std::span<const RHI::MeshPipelinePrecacheDesc> descs, RHI::Format tonemap)
+    {
+        const auto workers=PrecacheWorkerCount();
+        if(workers<2 || descs.size()<2 || GetEnvironmentVariableW(L"ANT_RHI_SERIAL_STARTUP",nullptr,0))
+            return {};
+        // Detach all data from the command list before graph preparation.
+        // Only this device's pipeline cache is shared with the worker.
+        std::vector<std::size_t> principal;
+        auto keys=NativePrecacheKeys(descs,tonemap,&principal);
+        if(keys.empty()) return {};
+        try
+        {
+            return std::async(std::launch::async,
+                [cache=m_ScenePipelines,keys=std::move(keys),principal=std::move(principal),workers] {
+                    return cache->CompileBatch(keys,principal,workers);
+                });
+        }
+        catch(const std::system_error&) { return {}; }
+    }
+
+    std::size_t D3D12CommandList::ScenePipelineCache::CompileBatch(std::span<const ScenePipelineKey> keys,
+        std::span<const std::size_t> principal,unsigned workers)
+    {
+        if(keys.empty()) return 0;
+        std::vector<std::uint8_t> created(keys.size());
+        std::atomic_size_t cursor{0};
+        const auto compile=[&]{
+            for(;;)
+            {
+                const auto i=cursor.fetch_add(1,std::memory_order_relaxed);
+                if(i>=keys.size()) break;
+                created[i]=Get(keys[i],{"precache",0}).second?1:0;
+            }
+        };
+        const auto count=std::min<std::size_t>(workers,keys.size());
+        std::vector<std::future<void>> pending;
+        pending.reserve(count-1);
+        for(std::size_t i=1;i<count;++i)
+            pending.push_back(std::async(std::launch::async|std::launch::deferred,compile));
+        compile();
+        for(auto& task:pending) task.get();
+        ANT_LOG(LogD3D12RegionPipelines,Display,"Scene PSO batch keys={} workers={}",keys.size(),count);
+        return static_cast<std::size_t>(std::ranges::count_if(principal,[&](auto i){return created[i]!=0;}));
+    }
+
+    bool D3D12CommandList::PrecacheMeshPipelinesAsync(std::uint64_t request,
+        std::span<const RHI::MeshPipelinePrecacheDesc> descs, RHI::Format tonemap)
+    {
+        const auto keys=NativePrecacheKeys(descs,tonemap);
         return m_ScenePipelines->Warm(request, keys);
     }
 
@@ -1830,13 +1921,16 @@ namespace Ant::D3D12
         ThrowIfFailed(m_Device->CreateRootSignature(
                           0, serialized->GetBufferPointer(), serialized->GetBufferSize(), IID_PPV_ARGS(&signature)),
                       "Create D3D12 buffer fill root signature");
+        IdentifyPipelineRoot(*signature.Get(), *serialized.Get());
 
         const auto shader = Ant::Render::LoadBuiltinShaderBytecode(
             Ant::Render::BuiltinShader::FillUint32Compute, SupportsShaderModel6(m_Device));
         D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
         pipeline.pRootSignature = signature.Get();
         pipeline.CS = {shader.data(), shader.size()};
-        ThrowIfFailed(CreateComputePipelineTimed(*m_Device, pipeline, m_BufferFillPipeline, "BufferFill", DrawPipelineCreation()),
+        auto context = DrawPipelineCreation();
+        context.m_Library = m_ScenePipelines->m_Library.get();
+        ThrowIfFailed(CreateComputePipelineTimed(*m_Device, pipeline, m_BufferFillPipeline, "BufferFill", context),
                       "Create D3D12 uint32 fill compute pipeline");
         m_BufferFillRootSignature = std::move(signature);
     }
@@ -2220,6 +2314,7 @@ namespace Ant::D3D12
 
     void D3D12CommandList::InvalidateDrawState() const noexcept
     {
+        m_DrawBindings.Invalidate();
         m_BoundSurfacePipeline = nullptr;
         m_BoundDepthPipeline = nullptr;
         m_BoundResources = nullptr;
@@ -2230,6 +2325,7 @@ namespace Ant::D3D12
     {
         if (resources == m_BoundResources && samplers == m_BoundSamplers)
             return;
+        m_DrawBindings.InvalidateTables();
         ID3D12DescriptorHeap* heaps[]{resources, samplers};
         m_CommandList->SetDescriptorHeaps(samplers ? 2u : 1u, heaps);
         m_BoundResources = resources;
@@ -2396,7 +2492,7 @@ namespace Ant::D3D12
                 uniformBindings, *vertexBuffer, *indexBuffer, alphaTexture, alphaSampler,
                 indirect ? m_MeshIndirectSignature.Get() : nullptr,
                 indirect ? indirect->GetNativeResource() : nullptr, indirectOffset, indirectCount,
-                !cachePipeline || m_BoundDepthPipeline != pipeline);
+                !cachePipeline || m_BoundDepthPipeline != pipeline, m_DrawBindings);
             m_BoundDepthPipeline = pipeline;
             return;
         }
@@ -2445,7 +2541,7 @@ namespace Ant::D3D12
             textures.GpuAt(0),
             tables.m_Lighting,
             samplerRange.m_Gpu, indirect ? m_MeshIndirectSignature.Get() : nullptr,
-            indirect ? indirect->GetNativeResource() : nullptr, indirectOffset, indirectCount, bindPipeline);
+            indirect ? indirect->GetNativeResource() : nullptr, indirectOffset, indirectCount, bindPipeline, m_DrawBindings);
         m_BoundSurfacePipeline = pipeline;
         m_SurfacePipelineBinds += bindPipeline ? 1u : 0u;
     }
@@ -2517,7 +2613,8 @@ namespace Ant::D3D12
         const auto& samplers = m_CurrentFrameContext->GetSamplerDescriptors();
         return {constants.m_CopiedBytes + transfers.m_CopiedBytes, constants.m_ReservedBytes + transfers.m_ReservedBytes,
             resources.GetUsedCount(), resources.GetCapacity(), samplers.GetUsedCount(), samplers.GetCapacity(),
-            m_SurfacePipelineBinds, constants, transfers, m_CompletedBeforeAcquire, m_AcquireWaitFence};
+            m_SurfacePipelineBinds, constants, transfers, m_CompletedBeforeAcquire, m_AcquireWaitFence,
+            m_DrawBindings.Writes(), m_DrawBindings.Reuses()};
     }
 
     void D3D12CommandList::AddSubmitCallback(std::function<void(std::uint64_t)> callback)

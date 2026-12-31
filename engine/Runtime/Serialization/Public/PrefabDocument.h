@@ -2,6 +2,8 @@
 
 #include "SceneSerializer.h"
 
+#include <span>
+
 namespace Ant::Serialization
 {
     struct PrefabDocument final
@@ -41,6 +43,25 @@ namespace Ant::Serialization
     [[nodiscard]] Ant::Status ReconcilePrefabOverride(
         SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
         Ant::Scene::SceneObjectId sceneObject, std::string_view property);
+    // A batch validates its prospective values without copying or changing the live actor.
+    // Both values must remain alive for the duration of ValidatePrefabMapping.
+    struct PrefabPendingValue
+    {
+        const Ant::Reflection::PropertyValue* m_Field;
+        const Ant::Reflection::PropertyValue* m_Replacement;
+    };
+    [[nodiscard]] Ant::Status ReconcilePrefabValue(
+        const SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
+        Ant::Scene::SceneObjectId sceneObject, std::string_view property, Ant::Reflection::PropertyValue& value);
+    // Batch staging borrows immutable identity and mapping data from the live
+    // instance. Only the override set and pending property values are private.
+    [[nodiscard]] Ant::Status StagePrefabValue(
+        const SceneActorRecord& actor, const PrefabInstance& instance, const PrefabDocument& prefab,
+        Ant::Scene::SceneObjectId sceneObject, std::string_view property, Ant::Reflection::PropertyValue& value,
+        std::set<PrefabOverride>& candidate);
+    [[nodiscard]] Ant::Status ValidateStagedPrefabMapping(
+        const SceneActorRecord& actor, const PrefabInstance& instance, const PrefabDocument& prefab,
+        bool checkValues, std::span<const PrefabPendingValue> pending, const std::set<PrefabOverride>& overrides);
     [[nodiscard]] Ant::Status PromotePrefabOverride(
         const SceneDocument& scene, const PrefabInstance& instance, PrefabDocument& prefab,
         const PrefabOverride& key);
@@ -50,7 +71,7 @@ namespace Ant::Serialization
         bool checkValues = true);
     [[nodiscard]] Ant::Status ValidatePrefabMapping(
         const SceneActorRecord& actor, const PrefabInstance& instance, const PrefabDocument& prefab,
-        bool checkValues = true);
+        bool checkValues = true, std::span<const PrefabPendingValue> pending = {});
     [[nodiscard]] Ant::Scene::SceneObjectId FindTemplateObject(
         const PrefabInstance& instance, Ant::Scene::SceneObjectId sceneObject);
     [[nodiscard]] Ant::Status ValidatePrefabInstances(

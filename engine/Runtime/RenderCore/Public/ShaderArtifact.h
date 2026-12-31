@@ -64,6 +64,9 @@ namespace Ant::Render
         LocalShadowRestorePixel,
         InstancedBasePassVertex,
         GameOverlayPixel,
+        EditorSelectionPixel,
+        EditorOutlinePixel,
+        EditorGridPixel,
     };
 
     struct ShaderArtifactEntry

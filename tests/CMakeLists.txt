@@ -7,6 +7,90 @@ if(Python3_Interpreter_FOUND)
     "--sample=${PROJECT_SOURCE_DIR}/tests/Fixtures/SampleProject"
     "--scratch=${CMAKE_CURRENT_BINARY_DIR}/material-instance-cook")
   set_tests_properties(AntMaterialInstanceCook PROPERTIES TIMEOUT 210)
+  if(WIN32)
+    add_test(NAME AntEditorWorkspaceRendering COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorWorkspace.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorWorkspaceRendering PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorGallery COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGallery.py"
+      "$<TARGET_FILE:AntEditorTests>" "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorGallery PROPERTIES TIMEOUT 270 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorConstructionGrid COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGrid.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorConstructionGrid PROPERTIES TIMEOUT 270 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorLightMixer COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorLights.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorLightMixer PROPERTIES TIMEOUT 330 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorTextureInspection COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorTexture.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorTextureInspection PROPERTIES TIMEOUT 270 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorPipelineLibrary COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyPipelineLibrary.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorPipelineLibrary PROPERTIES TIMEOUT 320 SKIP_RETURN_CODE 77 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorManagedPreparation COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorPreparation.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorManagedPreparation PROPERTIES TIMEOUT 320 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorLauncherTransition COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorActivation.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorLauncherTransition PROPERTIES TIMEOUT 270 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorCameraPilot COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorCamera.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorCameraPilot PROPERTIES TIMEOUT 360 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorComparison COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorComparison.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorComparison PROPERTIES TIMEOUT 360 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorResidency COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorResidency.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorResidency PROPERTIES TIMEOUT 380 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorFrameTiming COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorTiming.py"
+      "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+    set_tests_properties(AntEditorFrameTiming PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorOrthoViews COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGallery.py"
+      "$<TARGET_FILE:AntEditorTests>" "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>"
+      "${CMAKE_CURRENT_BINARY_DIR}" --views)
+    set_tests_properties(AntEditorOrthoViews PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorMaterialGraph COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGallery.py"
+      "$<TARGET_FILE:AntEditorTests>" "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>"
+      "${CMAKE_CURRENT_BINARY_DIR}" --graph)
+    set_tests_properties(AntEditorMaterialGraph PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE)
+    add_test(NAME AntEditorSequenceMovie COMMAND "${Python3_EXECUTABLE}" -B
+      "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGallery.py"
+      "$<TARGET_FILE:AntEditorTests>" "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntSequenceReadback>"
+      "${CMAKE_CURRENT_BINARY_DIR}" --movie)
+    set_tests_properties(AntEditorSequenceMovie PROPERTIES TIMEOUT 240 RUN_SERIAL TRUE SKIP_RETURN_CODE 79)
+    find_program(ANT_EDITOR_DOTNET_SDK dotnet)
+    if(ANT_EDITOR_DOTNET_SDK)
+      add_test(NAME AntEditorWindowsPackage COMMAND "${Python3_EXECUTABLE}" -B
+        "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorPackage.py"
+        "$<TARGET_FILE:AntEditor>" "${CMAKE_CURRENT_BINARY_DIR}")
+      set_tests_properties(AntEditorWindowsPackage PROPERTIES TIMEOUT 340 RUN_SERIAL TRUE)
+      add_test(NAME AntEditorGameVariant COMMAND "${Python3_EXECUTABLE}" -B
+        "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyEditorGallery.py"
+        "$<TARGET_FILE:AntEditorTests>" "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>" "${CMAKE_CURRENT_BINARY_DIR}" --player)
+      set_tests_properties(AntEditorGameVariant PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+      add_test(NAME AntGameTemplates COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyGameTemplates.py"
+        "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>" "${CMAKE_CURRENT_BINARY_DIR}")
+      set_tests_properties(AntGameTemplates PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+      add_test(NAME AntGameTemplateRendering COMMAND "${Python3_EXECUTABLE}"
+        "${PROJECT_SOURCE_DIR}/tests/Integration/VerifyGameTemplates.py"
+        "$<TARGET_FILE:AntEditor>" "$<TARGET_FILE:AntCook>" "${CMAKE_CURRENT_BINARY_DIR}" --render)
+      set_tests_properties(AntGameTemplateRendering PROPERTIES TIMEOUT 360 RUN_SERIAL TRUE)
+    endif()
+  endif()
 endif()
 add_subdirectory(GameFramework)
 
@@ -256,10 +340,18 @@ ant_add_test_executable(AntEditorTests
   Editor/EditorCoreTests.cpp
   Editor/EditorSceneDocumentTests.cpp
   Editor/AntEditorRunModeTests.cpp
+  Editor/LevelAuthoringTests.cpp
+  Editor/EditorGallery.cpp
+  Editor/EditorSequenceTests.cpp
+  Editor/EditorPerformanceTests.cpp
+  Editor/EditorManagedTypesTests.cpp
+  Editor/EditorInterfaceTests.cpp
+  Editor/EditorGraphEditingTests.cpp
 )
 
 target_include_directories(AntEditorTests PRIVATE
   ${PROJECT_SOURCE_DIR}/programs/AntEditor/src
+  ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private
   ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui
 )
 
@@ -276,11 +368,20 @@ target_compile_definitions(AntEditorTests PRIVATE
 
 target_link_libraries(AntEditorTests PRIVATE
   Ant::EditorCore
+  Ant::GeometryCore
   Ant::DebugUI
   Ant::RHI
   Ant::Renderer
 )
+if(WIN32)
+  target_include_directories(AntEditorTests PRIVATE ${PROJECT_SOURCE_DIR}/engine/Runtime/RHI/Backends/D3D12RHI/Private)
+  target_link_libraries(AntEditorTests PRIVATE Ant::ImGui)
+endif()
 add_dependencies(AntEditorTests AntEditor)
+add_custom_command(TARGET AntEditorTests POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+    "${PROJECT_SOURCE_DIR}/Templates/Games" "$<TARGET_FILE_DIR:AntEditorTests>/Templates/Games"
+  VERBATIM)
 
 add_executable(AntPrefabAuthoringScale Editor/PrefabAuthoringScale.cpp)
 target_link_libraries(AntPrefabAuthoringScale PRIVATE Ant::EditorCore)
@@ -313,9 +414,32 @@ add_test(NAME AntSceneTransformScale_1000
 set_tests_properties(AntSceneTransformScale_1000 PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
 
 if(WIN32)
+  add_executable(AntSequenceReadback Editor/SequenceReadback.cpp)
+  target_compile_definitions(AntSequenceReadback PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  target_link_libraries(AntSequenceReadback PRIVATE ole32 mfplat mfuuid mfreadwrite)
+  ant_configure_target(AntSequenceReadback)
+  add_executable(AntEditorOpenProfile Editor/EditorOpenProfile.cpp)
+  target_link_libraries(AntEditorOpenProfile PRIVATE Ant::EditorCore)
+  target_compile_definitions(AntEditorOpenProfile PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  ant_configure_target(AntEditorOpenProfile)
+  add_executable(AntEditorWorkspaceSession Editor/EditorWorkspaceSession.cpp)
+  target_link_libraries(AntEditorWorkspaceSession PRIVATE Ant::EditorCore Ant::DebugUI Ant::Renderer Ant::ImGui Psapi)
+  target_include_directories(AntEditorWorkspaceSession PRIVATE
+    ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private
+    ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui)
+  target_compile_definitions(AntEditorWorkspaceSession PRIVATE NOMINMAX WIN32_LEAN_AND_MEAN)
+  ant_configure_target(AntEditorWorkspaceSession)
+  add_custom_command(TARGET AntEditorWorkspaceSession POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E copy_directory_if_different
+      "${PROJECT_SOURCE_DIR}/Templates/Games" "$<TARGET_FILE_DIR:AntEditorWorkspaceSession>/Templates/Games"
+    VERBATIM)
+  add_test(NAME AntEditorWorkspaceSession COMMAND AntEditorWorkspaceSession)
+  set_tests_properties(AntEditorWorkspaceSession PROPERTIES TIMEOUT 150 RUN_SERIAL TRUE)
+
   add_executable(AntViewportReleaseScale Editor/ViewportReleaseScale.cpp)
-  target_link_libraries(AntViewportReleaseScale PRIVATE Ant::EditorCore Ant::DebugUI Ant::ImGui)
+  target_link_libraries(AntViewportReleaseScale PRIVATE Ant::EditorCore Ant::DebugUI Ant::Renderer Ant::ImGui)
   target_include_directories(AntViewportReleaseScale PRIVATE
+    ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private
     ${PROJECT_SOURCE_DIR}/engine/Editor/AntEditor/Private/ImGui)
   target_compile_definitions(AntViewportReleaseScale PRIVATE
     NOMINMAX WIN32_LEAN_AND_MEAN
@@ -413,6 +537,7 @@ endif()
 
 ant_add_test_executable(AntRenderCoreTests
   RenderCore/RenderFrameTests.cpp
+  RenderCore/LevelSequenceTests.cpp
   RenderCore/RenderGraphTests.cpp
   RenderCore/RenderResourceTests.cpp
 )

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "D3D12Helpers.h"
+#include "D3D12DrawBindings.h"
 
 #include "RHIFrame.h"
 #include "RHIResource.h"
@@ -79,7 +80,7 @@ namespace Ant::D3D12
             D3D12_GPU_DESCRIPTOR_HANDLE shadowMap,
             D3D12_GPU_DESCRIPTOR_HANDLE materialSampler,
             ID3D12CommandSignature* indirectSignature, ID3D12Resource* indirectArguments,
-            std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline) const;
+            std::uint64_t indirectOffset, std::uint32_t indirectCount, bool bindPipeline, D3D12DrawBindings& bindings) const;
 
     private:
         D3D12MeshPipelineKey m_Key;

@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Rubber"
+BaseColor = Color(0.021, 0.029, 0.038, 1)
+Metallic = 0.04
+Roughness = 0.73

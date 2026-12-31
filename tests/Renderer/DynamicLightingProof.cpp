@@ -44,6 +44,7 @@ namespace
     constexpr std::uint32_t PortraitProofMaterialBase = 56;
     constexpr AssetHandle CornealChartMesh{59, 1};
     constexpr AssetHandle CornealChartMaterial{60, 1};
+    constexpr AssetHandle ShadowSurface{80, 1};
     constexpr AssetHandle DiffuserMaterial{61, 1}, MatteEmitterMaterial{62, 1};
 
     void Check(bool condition, const char* failure)
@@ -231,6 +232,7 @@ namespace
         }
         SharedPtr<MaterialAsset> ResolveMaterial(AssetHandle handle) const noexcept override
         {
+            if (handle == ShadowSurface) return m_ShadowSurface;
             if (handle == DiffuserMaterial) return m_Diffuser;
             if (handle == MatteEmitterMaterial) return m_MatteEmitter;
             if (handle == CornealChartMaterial) return m_CornealChartMaterial;
@@ -261,7 +263,9 @@ namespace
             if (handle == AssetHandle(6, 1)) return m_GlassAlpha;
             return {};
         }
-        std::uint64_t GetMutationRevision() const noexcept override { return 1; }
+        std::uint64_t GetMutationRevision() const noexcept override { return m_Revision; }
+        std::uint64_t m_Revision = 1;
+        SharedPtr<MaterialAsset> m_ShadowSurface;
 
       private:
         SharedPtr<StaticMeshAsset> m_Plane, m_SkinGrid, m_WeightedGrid, m_StaticWall, m_BenchSphere;
@@ -353,6 +357,18 @@ namespace
         void Build(const Scene::World& world)
         {
             Check(m_Renderer.Build(*m_Device, world), "could not build proof scene");
+        }
+
+        void UsePreviewCache(SharedPtr<DiffuseGIPreviewCache>& cache)
+        {
+            m_Renderer.EnablePreviewCache(cache);
+        }
+
+        void UpdateShadowSurface(LinearColor color, MaterialSurfaceParameters parameters)
+        {
+            m_Assets.m_ShadowSurface = MakeShared<MaterialAsset>(color, AssetReference{}, AssetHandle{},
+                "Scripted surface replacement", parameters);
+            ++m_Assets.m_Revision;
         }
 
         void CheckRayScheduling()
@@ -467,6 +483,65 @@ namespace
               departure.m_DynamicTopologyBuilds == 0 && departure.m_DynamicRefitPrimitives == 1 &&
               departure.m_DynamicPrototypeBuilds == 0 && departure.m_StaticGeometryUploadBytes == 0,
               "an announced move rebuilt GI topology on departure");
+    }
+
+    void CheckPreviewTraceReuse(ProofRenderer& renderer)
+    {
+        SharedPtr<DiffuseGIPreviewCache> cache;
+        Scene::World world;
+        Plane(world, "Receiver", {.55, 0, .85}, .42, {1, 1, 1, 1});
+        auto& panel = Plane(world, "Bounce panel", {1.55, 0, .15}, .5, {1, 1, 1, 1}, {0, 0, 1});
+        panel.SetLoadedMaterialHandle(ShadowSurface);
+        auto& blocker = Plane(world, "Movable", {1.015, 2, .65}, .65, {0, 0, 0, 1}, {-1, 0, 0});
+        blocker.PrepareForMotion();
+        Sun(world, {0, 0, 1}, 12);
+        SceneLightingOptions options;
+        options.m_bEnableDiffuseGI = true;
+        options.m_DiffuseGIProbeSpacing = .25f;
+        options.m_DiffuseGIProbesPerFrame = 0;
+        const auto open = [&](const char* name, bool reuse = true) {
+            renderer.Build(world);
+            if (reuse) renderer.UsePreviewCache(cache);
+            return renderer.Render(world, options, LightingDebugView::DiffuseGI, name);
+        };
+        const auto compare = [&](const char* name, unsigned staticHits, unsigned movingHits) {
+            auto current = open(name);
+            const auto baseline = open((std::string(name) + "-rebuilt").c_str(), false);
+            const auto& stats = current.m_Stats.m_DiffuseGI;
+            Check(current.m_Bgra == baseline.m_Bgra &&
+                stats.m_TracedTriangles == baseline.m_Stats.m_DiffuseGI.m_TracedTriangles &&
+                !baseline.m_Stats.m_DiffuseGI.m_PreviewCacheBytes,
+                "preview trace reuse changed pixels or geometry");
+            std::cout << "PreviewTrace " << name << " static=" << stats.m_PreviewStaticHits
+                      << " moving=" << stats.m_PreviewMovingHits << " bytes=" << stats.m_PreviewCacheBytes << '\n';
+            Check(stats.m_PreviewCacheBytes > 0 && stats.m_PreviewCacheBytes <= (16u << 20) &&
+                stats.m_PreviewStaticHits == staticHits && stats.m_PreviewMovingHits == movingHits,
+                "unexpected preview GI hit, invalidation, or retention");
+            return current;
+        };
+
+        renderer.UpdateShadowSurface({1, .02f, .02f, 1}, {});
+        const auto red = compare("preview-first", 0, 0);
+        compare("preview-return", 2, 1);
+        renderer.UpdateShadowSurface({.02f, 1, .02f, 1}, {});
+        const auto green = compare("preview-repaint", 1, 1);
+        Check(red.m_Bgra != green.m_Bgra, "bounce color test did not change visible pixels");
+        auto transform = blocker.GetRelativeTransform();
+        transform.SetLocation({1.015, 0, .65});
+        blocker.SetRelativeTransform(transform);
+        // The blocker shifts the bounds center across the Y=1 trace origin.
+        // Static positions are relative to that origin. The moving topology is not.
+        compare("preview-blocked", 0, 1);
+        compare("preview-blocked-again", 2, 1);
+        blocker.SetLoadedStaticMeshHandle(CornealChartMesh);
+        compare("preview-new-mesh", 2, 0);
+        transform = panel.GetRelativeTransform();
+        transform.SetLocation({1.45, 0, .15});
+        panel.SetRelativeTransform(transform);
+        compare("preview-moved", 1, 1);
+        renderer.UpdateShadowSurface({1, 1, 1, 1}, {.m_bAlphaMasked = true, .m_AlphaCutoff = .5f});
+        compare("preview-cutout", 1, 1);
+        compare("preview-cutout-again", 1, 1);
     }
 
     void CheckDiffuseGI(ProofRenderer& renderer)
@@ -2627,6 +2702,40 @@ namespace
                   << ",\"restores\":" << moved.m_Stats.m_LocalStaticRestores << ",\"matched\":true}\n";
     }
 
+    void CheckShadowCoverage(ProofRenderer& renderer)
+    {
+        Scene::World world;
+        Plane(world, "Receiver", {0, 0, .8}, .95, {.72f, .71f, .65f, 1});
+        auto& caster = Plane(world, "Test panel", {-.28, 0, .46}, .11, {.27f, .15f, .03f, 1});
+        caster.SetLoadedMaterialHandle(ShadowSurface);
+        renderer.UpdateShadowSurface({.2f, .2f, .2f, 1}, {});
+        renderer.Build(world);
+        SceneLightingOptions options;
+        options.m_LocalLights.push_back({.m_Position = {-.56, 0, .12}, .m_Intensity = 7, .m_Range = 2});
+        options.m_LocalShadowResolution = 128;
+        const auto solid = renderer.Render(world, options, LightingDebugView::Lit, "solid-initial");
+        renderer.UpdateShadowSurface({.5f, .2f, .1f, 1}, {.m_Emissive = {.2f, .3f, .4f, 1}});
+        const auto tinted = renderer.Render(world, options, LightingDebugView::Lit, "solid-repainted");
+        Check(solid.m_Bgra != tinted.m_Bgra && tinted.m_Stats.m_LocalShadowCached == 6 &&
+            tinted.m_Stats.m_LocalShadowFaces == 0 && solid.Average(0,0) == tinted.Average(0,0),
+            "changing an opaque shader should update its color without redrawing cubemap depth");
+
+        // Replacing the shader behind the exact same handle can still change coverage.
+        const MaterialSurfaceParameters cut{.m_bAlphaMasked = true, .m_AlphaCutoff = .5f};
+        renderer.UpdateShadowSurface({.5f, .2f, .1f, 0}, cut);
+        const auto hole = renderer.Render(world, options, LightingDebugView::Lit, "solid-cutout");
+        renderer.UpdateShadowSurface({.5f, .2f, .1f, 1}, cut);
+        const auto filled = renderer.Render(world, options, LightingDebugView::Lit, "solid-filled");
+        Check(hole.m_Stats.m_LocalShadowFaces && filled.m_Stats.m_LocalShadowFaces &&
+            hole.Average(0,0)[0] > filled.Average(0,0)[0] + 25 && filled.Average(0,0) == solid.Average(0,0),
+            "cutout changes must invalidate the visible blocker");
+
+        renderer.UpdateShadowSurface({.2f, .3f, .5f, 1}, {.m_bDoubleSided = true, .m_bThinGlass = true});
+        const auto glass = renderer.Render(world, options, LightingDebugView::Lit, "solid-glass");
+        Check(glass.m_Stats.m_LocalShadowFaces && glass.Average(0,0) == hole.Average(0,0),
+            "switching to glass left an obsolete cached shadow");
+    }
+
     void CheckPracticalLighting(ProofRenderer& renderer)
     {
         Scene::World world;
@@ -3165,6 +3274,7 @@ int main(int argc, char** argv)
         CheckPortraitResponse(renderer);
         CheckCornealOrientation(renderer);
         CheckAnnouncedMotion(renderer);
+        CheckPreviewTraceReuse(renderer);
         CheckDiffuseGI(renderer);
         CheckDiffuseGISecondBounce(renderer);
         CheckSkyDrivenDiffuseGI(renderer);
@@ -3197,6 +3307,7 @@ int main(int argc, char** argv)
         CheckLightBench(renderer);
         CheckMotionVectors(renderer);
         CheckPracticalLighting(renderer);
+        CheckShadowCoverage(renderer);
         CheckStationaryDepth(renderer);
         CheckEmitterResponse(renderer);
         CheckMaterialSpecular(renderer);

@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Ink"
+BaseColor = Color(0.014, 0.023, 0.044, 1)
+Metallic = 0.42
+Roughness = 0.42

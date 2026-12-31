@@ -24,19 +24,7 @@ namespace Ant::Reflection
 
         bool Equal(const Ant::Math::Transform& lhs, const Ant::Math::Transform& rhs) noexcept
         {
-            const Ant::Math::Matrix4x4 lhsMatrix = lhs.ToMatrix();
-            const Ant::Math::Matrix4x4 rhsMatrix = rhs.ToMatrix();
-            for (int row = 0; row < 4; ++row)
-            {
-                for (int column = 0; column < 4; ++column)
-                {
-                    if (lhsMatrix.At(row, column) != rhsMatrix.At(row, column))
-                    {
-                        return false;
-                    }
-                }
-            }
-            return true;
+            return lhs.HasSameMatrix(rhs);
         }
 
         bool Equal(const Ant::Math::LinearColor& lhs, const Ant::Math::LinearColor& rhs) noexcept

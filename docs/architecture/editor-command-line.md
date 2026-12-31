@@ -2,16 +2,136 @@
 
 ## Start a project
 
-Launch AntEditor without arguments for the project browser. **New Project** creates a dedicated subdirectory in the chosen parent. **Open Project** opens an existing `.antproject` descriptor. Use `--project <file>` to bypass the browser.
+Launch AntEditor without arguments to browse game templates and recent projects. You can return to the browser with **File → New Project** or **File → Open Project**. Use `--project <file>` to open a project directly.
 
-From an open project, choose **File → New Project** or pass a descriptor filename to the same project service.
-Use an empty directory or a new directory under a writable parent.
+Create a project without opening a window by passing a descriptor filename in a new or empty directory. The command creates the project and exits. With no `--template` option, it creates a blank project.
 
 ```powershell
-AntEditor.exe --new-project "G:\Projects\Garden\Garden.antproject"
+AntEditor.exe --new-project "G:\Projects\Garden\Garden.antproject" --template=blank
+AntEditor.exe --new-project "G:\Projects\Trail\Trail.antproject" --template=first-person
+AntEditor.exe --new-project "G:\Projects\Runner\Runner.antproject" --template=third-person
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject"
 ```
 
-The template includes `Content/Scenes/Startup.antscene` with an active camera and declares it as the project startup scene. From the editor, choose **File → New** for an empty authoring document. Use **Save As** under `Content` to keep it as a separate scene.
+Every project starts with `Content/Scenes/Startup.antscene`, a sun, an HDR environment and three reusable shapes in `Content/Starter`. All three templates select the shared Desktop render profile. The two playable templates also include `Game/Starter.cs`, `Game/gameplay.json`, rendering settings and a cook profile. Their first Play builds the C# code with .NET 10. Press F5 in the editor to play or pause, F10 to step when paused, and Escape to stop. See [game templates](editor-game-templates.md) for controls and source locations.
+
+Use **File → New Level** to choose a floor with collision, daylight alone, or an empty level. Ctrl+S accepts a short name and saves under `Content/Scenes`. Use Ctrl+O to reopen a level. Alt+S starts physics simulation on a copy, including levels without a gameplay setup. Esc stops simulation.
+
+## Views, materials and sequences
+
+Use `--quad-view` for three orthographic work planes alongside the perspective viewport. `--section-view` also places a section plane near the selection in each projection. Shift+V switches between one view and four. Use the Layers icon and Alt+wheel to change a cut without editing the geometry.
+
+```powershell
+$project = "G:\Projects\Runner\Runner.antproject"
+AntEditor.exe --project $project --section-view "--select-actor=Cargo 1"
+AntEditor.exe --project $project "--filter-content=type:material uses:Alloy"
+AntEditor.exe --project $project --asset-tab=asset://Game/Starter/Kestrel.antmesh --inspect-asset=asset://Game/Starter/Bronze.antmat --material-graph
+AntEditor.exe --project $project --paint-material=asset://Game/Starter/Bronze.antmat
+AntEditor.exe --project $project --timeline
+```
+
+Repeat `--asset-tab` to put up to 32 assets on the tab bar without loading them into additional preview worlds. `--material-graph` needs an editable base material. In Paint mode, Ctrl+click samples the hit section. A drag applies the material to every touched mesh component in one undoable transaction.
+
+The timeline edits the sequence of the active saved level. The editor stores keys in `Config/Sequences/<scene-id>.json`. Use `--sequence-frame=45` for a fixed sample or `--play-sequence` to advance continuously. A standalone build can play its entry level's sequence with `--play-sequence` or `--loop-sequence`.
+
+```powershell
+AntEditor.exe --project $project --rhi=d3d12 --render-hidden --window-size=960x540 --sequence-size=1920x1080 --export-sequence=0:180 --sequence-format=mp4 --max-frames=193
+```
+
+The sequence must contain keys. The range includes both endpoints. Hidden sequence exports wait for queued virtual asset builds before rendering subsequent frames. If preparation fails or the time budget expires, the command reports a failure. Allow 12 warmup frames plus one frame per output. Select `png` for individual images. Use `--sequence-size=WIDTHxHEIGHT` to render at a fixed resolution independent of the editor window. Dimensions can range from 128 to 3840 pixels, with at most 8,294,400 pixels in total. Use even dimensions for silent H.264 video with Windows Media Foundation. Omit `--sequence-size` to use the current viewport size. Only in this mode will the MP4 encoder crop an odd dimension down to an even value. Each successful take includes a manifest under `Saved/Sequences`.
+
+## Package and profile a saved project
+
+```powershell
+AntEditor.exe --project $project --package-panel
+AntEditor.exe --project $project "--package-level=G:\Projects\Runner\Content\Scenes\Startup.antscene"
+AntEditor.exe --project $project --performance --editor-fps=60
+AntEditor.exe --project $project --render-hidden --rhi=d3d12 --max-frames=600 --editor-fps=60 "--editor-profile=G:\Captures\Runner-01.csv"
+```
+
+For repeatable level comparisons, add `--wait-for-previews` to a bounded hidden D3D12 run of at least two frames. After a frame requests virtual assets, the next frame waits for that batch and publishes the results. The preparation deadline is three minutes after the first wait. If the final frame still has pending builds or a request failed, capture fails. Use the normal asynchronous path when measuring loading and interactive performance.
+
+The panel lets you pick the project default or the active saved scene. The level command creates a new build directory under `Saved/Builds/Windows` and runs the packaged executable in validation mode. Check the `AntEditorPackageResult` line for `success`, `stage` and the runtime's `validatedOnly`. Copy the whole `Game` directory to distribute it. The sibling files `BuildReport.json`, `Cook.log` and `Validation.log` describe the build.
+
+To show the startup breakdown, use `--performance=loading` or press **Ctrl+Shift+F1** and select **Loading**. The bar covers the last project open. Hover for separate renderer and pre-draw timings. The rows below the bar describe the selected frame. The other pages are `frame`, `cpu` and `resources`.
+
+Frame profiling requires a new CSV file and 2 to 65,536 hidden D3D12 frames. `--editor-fps` accepts 15 to 240. Without this option the editor uses VSync. `intervalMs` covers consecutive Present returns. `renderMs` includes CPU recording and waits. GPU samples are matched to the frame and submission fence. A missing asynchronous result leaves an empty cell. `pacingMs` is time spent in the frame limiter. Avoid screenshot options in timing runs since readback can delay the captured frame.
+
+The log emits one `Editor startup` line when the first level frame has been presented. `mode=direct` starts at project open. `mode=browser` starts when a project is requested in the launcher. The four spans `projectMs`, `rendererMs`, `prepareMs` and `firstDrawMs` add up to `totalMs`. The sample excludes time spent choosing a project. First-frame pipeline work can overlap graph preparation. The `joinMs` field reports only time waiting for it to finish.
+
+The editor reads matching virtual geometry records during initial loading when enough memory is available. Once the level is open, the editor publishes up to two completed virtual previews per interactive frame. It keeps the current texture visible until the matching render pipelines are ready. `previewStaged` counts built results still included in `previewPending`. To compare startup behavior, capture the first 60 frames as well as steady state. `--no-editor-preview-pacing` publishes the available results immediately and may cause a draw to wait on compilation. `--no-editor-pipeline-warmup` disables predictive compilation for virtual preview textures. `--no-editor-level-cache` releases the authoring renderer when entering an asset or Play world and disables shared Play geometry. `--no-preview-resource-sharing` disables resource borrowing and cross-world trace caches. These switches are diagnostic. An explicit `--wait-for-previews` capture drains the current build queue before advancing.
+
+On supported Windows systems the editor stores a D3D12 pipeline library in `Saved/DerivedData/Pipelines`. Use `--no-pipeline-library` to isolate disk reuse or `--no-pipeline-cache` to disable device-local program reuse as well. Compare the library's reported hit and miss counts on the same adapter and driver.
+
+Use `--play-in-viewport` to start Play in an open level. A project with C# scripts may report `PreparingPlay` before its first `Play` frame. `managedPending` indicates a queued build. `managedBuildMs` records the latest completed job duration and can appear on many rows. An empty `managedCacheHit` cell means no successful publish result is available.
+
+To check three Play and return cycles, start a fresh profile in a project with a playable startup scene.
+
+```powershell
+AntEditor.exe --project $project --render-hidden --rhi=d3d12 --rhi-validation=required --max-frames=540 --editor-fps=60 --smoke-play-cycle --frame-report "--editor-profile=G:\Captures\Play-01.csv"
+```
+
+Each cycle keeps the game running for 60 frames. The check verifies that stopping Play restores the scene revision, selection and loaded asset count. Use `residentMeshes` and `residentTextures` to check how many level resources the temporary world reused. `giStaticHits` and `giMovingHits` count reused CPU trace data. `giCacheBytes` tracks the retained data for that cache. The game still computes current lighting, animation and poses.
+
+For static depth comparisons, `--no-editor-shadow-cache` forces the conventional directional depth pass. `--compare-editor-shadows` alternates 60-frame blocks within a bounded level profile. Compare matched scene and residency states using `previewReady`, `previewPending`, `triangles` and `depthReused`. Moving between levels, changing the view, or interacting with a mesh may invalidate a match. During bounded editor runs, `--frame-report` generates the full render graph on the final frame.
+
+## Window layout
+
+Interactive windows adapt to the desktop work area. Hidden captures and bounded runs default to 1280 × 720. Use `--window-size=WIDTHxHEIGHT` to request a fixed client size from 800 × 480 to 7680 × 4320. Use `--immersive` to expand the viewport and F11 to toggle it. Use `--content-drawer` or Ctrl+Space to open asset search. Ctrl+K searches commands, actors and assets together.
+
+`--view` accepts `perspective` (default), `top`, `bottom`, `front`, `back`, `left`, or `right`. These options affect the workspace only. They leave the authored camera unchanged.
+
+```powershell
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --window-size=1600x900 --immersive
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --view=top --content-drawer
+```
+
+## Choose a workspace
+
+Use `--layout=level` for the viewport with Outliner and Details. The other layouts are `placement` for the left shelf, `content` for a docked browser, and `build` for both. Repeat `--select-actor` with an exact label or a scene object ID. The last match becomes the primary selection. A missing or ambiguous label is an error. Add `--frame-selection` to focus the group.
+
+```powershell
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --layout=build
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" "--select-actor=Cargo 1" "--select-actor=Cargo 2" --frame-selection
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --lighting --lighting-preset=Dusk
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --inspect-asset=asset://Game/Starter/Kestrel.antmesh
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --references=asset://Game/Starter/Bronze.antmat
+AntEditor.exe --browse-projects=G:\Projects
+```
+
+The preset switch previews a saved entry without editing `Config/Rendering.json`. Use the lighting mixer to save changes. Open the reference graph and the single-asset inspector in separate invocations. To launch a newly saved game level, set its controls in **Play → Player and Camera** before choosing **Set current as default** under **File → Project Settings**.
+
+### Inspect an editing tool at startup
+
+Use these options with a saved project. Placement preview arms the tool and leaves the level untouched until you click inside the viewport.
+
+```powershell
+$project = "G:\Projects\Runner\Runner.antproject"
+AntEditor.exe --project $project --theme=midnight --accent=teal --ui-scale=125
+AntEditor.exe --project $project --preferences=shortcuts
+AntEditor.exe --project $project "--quick-find=mesh:Cargo folder:Obstacles"
+AntEditor.exe --project $project "--filter-actors=type:mesh material:Bronze"
+AntEditor.exe --project $project --place-preview=Arch --show-grid
+AntEditor.exe --project $project --light-mixer --select-actor=Sky --solo-light
+AntEditor.exe --project $project --select-actor=Camera --pilot-camera=2.39:1
+AntEditor.exe --project $project --inspect-asset=asset://Game/Starter/Bronze.antmat --studio-shape=box --studio-light=warm
+AntEditor.exe --project $project --inspect-asset=asset://Game/Starter/Bronze.antmat --material-in-level
+AntEditor.exe --project $project --inspect-asset=asset://Game/Starter/AlloyNormal.anttex --texture-native
+AntEditor.exe --project $project --motion-path
+```
+
+Use `--hide-grid` to hide the construction grid. Pick a camera with `--select-actor` when using `--pilot-camera`. The optional frame formats are `16:9`, `2.39:1`, `4:3`, `1:1` and `9:16`. For a material, `--studio-shape=selected` needs one selected mesh actor. Use `--motion-path` after recording a sequence. Add a selected actor to focus its track. The path and playback modes use separate views.
+
+### Capture a frame without a visible window
+
+```powershell
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --render-hidden --rhi=d3d12 --rhi-validation=required --max-frames=96 --window-size=1600x900 --frame-report --window-capture=workspace.ppm
+AntEditor.exe --project "G:\Projects\Runner\Runner.antproject" --render-hidden --rhi=d3d12 --max-frames=96 --screenshot --capture-cover
+```
+
+The first command captures the complete window. Substitute `--viewport-capture=scene.ppm` for a raw viewport readback. The second command writes a PNG under `Saved/Screenshots` and replaces the local project preview in `Saved/Editor/ProjectCover.png`. These two export switches need a rendered project, D3D12, a hidden window and at least four frames. In an interactive session use **F9** for the screenshot or **Ctrl+F9** for the cover.
+
+The JSON frame report separates surface draws, instanced draws and objects, visibility and selection draws. `programPipelines` reports per-device reuse. For a diagnostic comparison, `--no-pipeline-cache` disables that reuse for the current run. Repeated `--smoke-asset=asset://Root/Path` switches exercise transitions between the level and asset editors in a bounded hidden D3D12 run. Each stop lasts 20 frames. Set the frame limit to at least 20 times the number of assets plus 40 frames.
 
 ## Run scene commands
 

@@ -257,7 +257,7 @@ namespace Ant::Editor
             doc.m_Actors.push_back(std::move(local.m_Actors.front()));
             doc.m_PrefabInstances.push_back(std::move(local.m_PrefabInstances.front()));
             return Ant::Status::Success();
-        });
+        }, {}, std::nullopt, nullptr, Impl::EditTarget::World, {}, m_Impl->m_Timing);
     }
 
     bool EditorSceneDocument::Impl::HasMatchingCachedPrefab(const PrefabDocument& source, const AssetId& asset) const

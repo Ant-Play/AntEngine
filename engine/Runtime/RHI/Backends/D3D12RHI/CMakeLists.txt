@@ -9,7 +9,11 @@ add_library(AntD3D12RHI STATIC
   Private/D3D12DepthBuffer.cpp
   Private/D3D12DepthBuffer.h
   Private/D3D12Device.cpp
+  Private/D3D12ProgramCache.h
+  Private/D3D12PipelineLibrary.cpp
+  Private/D3D12PipelineLibrary.h
   Private/D3D12Device.h
+  Private/D3D12ImGuiDisplay.h
   Private/D3D12Fence.cpp
   Private/D3D12Fence.h
   Private/D3D12FrameDescriptors.cpp

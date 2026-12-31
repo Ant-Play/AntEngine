@@ -1,0 +1,9 @@
+AntMaterial 2
+DebugName = "Steel"
+BaseColor = Color(0.25, 0.32, 0.38, 1)
+AlbedoTexture = AssetRef(Id=fed86016-dedc-541b-87d0-8aa762f67273, Path=asset://Game/Starter/AlloyColor.anttex, Type=Texture)
+NormalTexture = AssetRef(Id=92116094-56a5-5c46-bb39-2aa1aaa985c1, Path=asset://Game/Starter/AlloyNormal.anttex, Type=Texture)
+OrmTexture = AssetRef(Id=91bbf864-0116-52a1-9b9f-fd849c860662, Path=asset://Game/Starter/AlloyMasks.anttex, Type=Texture)
+Metallic = 0.75
+Roughness = 0.3
+NormalScale = 0.84

@@ -1,0 +1,7 @@
+AntMaterial 6
+DebugName = "Visor"
+BaseColor = Color(0.008, 0.043, 0.074, 1)
+Metallic = 0.62
+Roughness = 0.16
+ClearcoatFactor = 0.58
+ClearcoatRoughness = 0.18

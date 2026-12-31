@@ -34,6 +34,7 @@ namespace Ant::Project
     struct ProjectDescriptorLoadResult final
     {
         ProjectDescriptor m_Descriptor;
+        std::string m_FileContent; // Exact bytes parsed by LoadFromFile, for optimistic writes.
         bool m_bSuccess = false;
         std::string m_ErrorMessage;
 

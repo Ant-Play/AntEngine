@@ -439,7 +439,14 @@ namespace Ant::Serialization
 
     Ant::Status ValidatePrefabMapping(
         const SceneActorRecord& placed, const PrefabInstance& instance, const PrefabDocument& prefab,
-        bool checkValues)
+        bool checkValues, std::span<const PrefabPendingValue> pending)
+    {
+        return ValidateStagedPrefabMapping(placed,instance,prefab,checkValues,pending,instance.m_Overrides);
+    }
+
+    Ant::Status ValidateStagedPrefabMapping(
+        const SceneActorRecord& placed, const PrefabInstance& instance, const PrefabDocument& prefab,
+        bool checkValues, std::span<const PrefabPendingValue> pending, const std::set<PrefabOverride>& overrides)
     {
         auto checked = CheckInstanceAsset(instance, prefab);
         if (!checked)
@@ -464,15 +471,32 @@ namespace Ant::Serialization
                                   const PropertyRows& actualRows) -> Ant::Status {
             for (const auto& value : expected)
             {
-                if (instance.m_Overrides.contains({templateId, value.m_Name}))
+                // A single transform override is common. Avoid allocating a key for every default field.
+                const bool overridden = overrides.size() <= 4
+                    ? std::ranges::any_of(overrides, [&](const PrefabOverride& key) {
+                        return key.m_TemplateObject == templateId && key.m_Property == value.m_Name;
+                    })
+                    : overrides.contains({templateId, value.m_Name});
+                if (overridden)
                     continue;
                 const auto actual = std::ranges::find(actualRows, value.m_Name, &ScenePropertyRecord::m_Name);
                 if (actual == actualRows.end() || actual->m_DeclaredType != value.m_DeclaredType)
                     return Ant::Status::Failure("prefab property is missing or has a different type: " +
                         target.ToString() + "." + value.m_Name);
+                const PropertyValue* effective = &actual->m_Value;
+                if (!pending.empty())
+                {
+                    const auto item = std::ranges::find(pending, effective, &PrefabPendingValue::m_Field);
+                    if (item != pending.end())
+                    {
+                        if (!item->m_Replacement || item->m_Replacement->GetType() != value.m_DeclaredType)
+                            return Ant::Status::Failure("prefab pending value has a different type: " + value.m_Name);
+                        effective = item->m_Replacement;
+                    }
+                }
                 const bool same = value.m_DeclaredType == PropertyType::SceneObjectReference
-                    ? matchesMapping(value.m_Value.AsSceneObjectReference().m_Id, actual->m_Value.AsSceneObjectReference().m_Id)
-                    : ValuesEqual(value.m_Value, actual->m_Value);
+                    ? matchesMapping(value.m_Value.AsSceneObjectReference().m_Id, effective->AsSceneObjectReference().m_Id)
+                    : ValuesEqual(value.m_Value, *effective);
                 if (!same)
                     return Ant::Status::Failure("expanded prefab property differs without an override: " +
                         target.ToString() + "." + value.m_Name);
@@ -685,10 +709,27 @@ namespace Ant::Serialization
         SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
         Id sceneObject, std::string_view name)
     {
-        const Id templateObject = FindTemplateObject(instance, sceneObject);
         auto* property = FindProperty(actor, sceneObject, name);
-        if (actor.m_Id != instance.m_Actor || !property || !templateObject.IsValid())
-            return Ant::Status::Failure("prefab property target is missing");
+        if (!property) return Ant::Status::Failure("prefab property target is missing");
+        return ReconcilePrefabValue(actor, instance, prefab, sceneObject, name, property->m_Value);
+    }
+
+    Ant::Status ReconcilePrefabValue(
+        const SceneActorRecord& actor, PrefabInstance& instance, const PrefabDocument& prefab,
+        Id sceneObject, std::string_view name, PropertyValue& value)
+    {
+        return StagePrefabValue(actor,instance,prefab,sceneObject,name,value,instance.m_Overrides);
+    }
+
+    Ant::Status StagePrefabValue(
+        const SceneActorRecord& actor, const PrefabInstance& instance, const PrefabDocument& prefab,
+        Id sceneObject, std::string_view name, PropertyValue& value, std::set<PrefabOverride>& candidate)
+    {
+        const Id templateObject = FindTemplateObject(instance, sceneObject);
+        const auto* property = FindProperty(actor, sceneObject, name);
+        if (actor.m_Id != instance.m_Actor || !property || !templateObject.IsValid() ||
+            property->m_DeclaredType != value.GetType())
+            return Ant::Status::Failure("prefab property target is missing or has an incompatible type");
         auto checked = CheckInstanceAsset(instance, prefab);
         if (!checked)
             return checked;
@@ -702,14 +743,14 @@ namespace Ant::Serialization
             auto remapped = RemapReference(mapped, instance.m_Mapping, name);
             if (!remapped)
                 return remapped;
-            if (ValuesEqual(mapped, property->m_Value))
+            if (ValuesEqual(mapped, value))
             {
-                property->m_Value = std::move(mapped);
-                instance.m_Overrides.erase(key);
+                value = std::move(mapped);
+                candidate.erase(key);
                 return Ant::Status::Success();
             }
         }
-        instance.m_Overrides.insert(std::move(key));
+        candidate.insert(std::move(key));
         return Ant::Status::Success();
     }
 

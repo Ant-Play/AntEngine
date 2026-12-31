@@ -6,12 +6,15 @@
 namespace Ant::D3D12
 {
     class D3D12TransientUniformAllocator;
+    class D3D12PipelineLibrary;
 
     class D3D12ProgrammablePipeline final : public RHI::IRHIPipeline
     {
     public:
-        D3D12ProgrammablePipeline(ID3D12Device& device, const RHI::ComputePipelineDesc& desc);
-        D3D12ProgrammablePipeline(ID3D12Device& device, const RHI::GraphicsPipelineDesc& desc);
+        D3D12ProgrammablePipeline(ID3D12Device& device, const RHI::ComputePipelineDesc& desc,
+            D3D12PipelineLibrary* library = nullptr);
+        D3D12ProgrammablePipeline(ID3D12Device& device, const RHI::GraphicsPipelineDesc& desc,
+            D3D12PipelineLibrary* library = nullptr);
 
         bool IsCompute() const noexcept override { return m_bCompute; }
         std::span<const RHI::ReflectedShaderBinding> GetBindings() const noexcept override { return m_Bindings; }

@@ -1,4 +1,6 @@
 #include "EditorSceneDocumentImpl.h"
+#include "EditorSceneImports.h"
+#include "EditorLightMixer.h"
 #include "LegacyGameplayMigration.h"
 
 #include "Actor.h"
@@ -6,6 +8,7 @@
 #include "ProjectPaths.h"
 #include "SceneAssetServices.h"
 #include "SceneComponent.h"
+#include "SceneReflection.h"
 #include "StaticMeshComponent.h"
 #include "StaticMeshAsset.h"
 #include "GameplayQueries.h"
@@ -14,6 +17,7 @@
 #include <algorithm>
 #include <fstream>
 #include <utility>
+#include <unordered_set>
 
 namespace Ant::Editor
 {
@@ -128,6 +132,58 @@ namespace Ant::Editor
     EditorEditTiming EditorSceneDocument::GetLastEditTiming() const noexcept { return m_Impl->m_Timing; }
     std::size_t EditorSceneDocument::GetHistoryBytes() const noexcept { return m_Impl->m_HistoryBytes; }
 
+    std::vector<EditorSceneDocument::HistoryEntry> EditorSceneDocument::History() const
+    {
+        if(!IsOpen()) return {};
+        const auto& state=*m_Impl;
+        const auto& edits=state.m_History;
+        const auto initial=edits.empty() ? state.m_ContentVersion : edits.front()->m_VersionBefore;
+        std::vector<HistoryEntry> out;
+        out.reserve(edits.size()+1);
+        const auto saved=[&](std::uint64_t version){
+            return state.m_CleanDigest.has_value() && version==state.m_CleanVersion;
+        };
+        out.push_back({initial,"Earliest available state",0,state.m_Cursor==0,saved(initial)});
+        for(const auto& item:edits)
+        {
+            const auto n=item->m_Transforms.size();
+            std::string label=item->m_Description;
+            if(item->m_Prefab) label="Update prefab asset";
+            else if(item->m_Actor)
+                label=(item->m_Actor->m_Insert?"Add ":"Delete ")+item->m_Actor->m_Actor.m_Label;
+            else if(n && label.empty()) label=n==1?"Transform object":"Transform "+std::to_string(n)+" objects";
+            else if(item->m_ManagedScalar) label="Edit script field";
+            else if(item->m_Property.m_Name=="DebugLabel") label="Rename actor";
+            else if(!item->m_Property.m_Name.empty()) label="Set "+item->m_Property.m_Name;
+            else if(label.empty()) label="Edit level";
+            out.push_back({item->m_VersionAfter,std::move(label),item->Cost(),
+                state.m_Cursor==out.size(),saved(item->m_VersionAfter),bool(item->m_Prefab)});
+        }
+        return out;
+    }
+
+    Ant::Status EditorSceneDocument::RestoreHistory(Ant::Guid scene,std::uint64_t version)
+    {
+        if(!IsOpen() || scene!=GetSceneId() || m_Impl->m_Context.IsPlaying() || IsTransactionActive())
+            return Ant::Status::Failure("Finish the current edit and select the original level");
+        if(auto synced=m_Impl->SyncExternalChanges();!synced) return synced;
+        const auto rows=History();
+        const auto found=std::ranges::find(rows,version,&HistoryEntry::m_Version);
+        if(found==rows.end()) return Ant::Status::Failure("This edit is no longer in the history");
+        const auto index=std::size_t(found-rows.begin());
+        const auto start=m_Impl->m_Cursor;
+        for(auto k=std::min(index,start);k<std::max(index,start);++k)
+            if(m_Impl->m_History[k]->m_Prefab)
+                return Ant::Status::Failure("Step through prefab file changes individually with Undo or Redo");
+        while(m_Impl->m_Cursor!=index)
+        {
+            if (auto result=m_Impl->Replay(index>m_Impl->m_Cursor);!result)
+                return Ant::Status::Failure("History stopped at step "+std::to_string(m_Impl->m_Cursor)+
+                                            ". "+result.GetError());
+        }
+        return Ant::Status::Success();
+    }
+
     Ant::Result<std::string, std::string> EditorSceneDocument::GetCanonicalScene()
     {
         using Result = Ant::Result<std::string, std::string>;
@@ -174,8 +230,7 @@ namespace Ant::Editor
         m_Snapshot.Reset();
         m_Working.reset();
         m_Index.reset();
-        m_CleanTransforms.clear();
-        m_TracksCleanProperties = false;
+        ResetCleanFields();
         m_ImageInvalid = false;
         m_CleanDigest.reset();
         m_DiskDigest.reset();
@@ -483,6 +538,7 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::OpenTab(const fs::path& input)
     {
+        if(auto pending=m_Impl->m_Context.Timeline().FlushWrites();!pending) return pending;
         if (IsTransactionActive() || m_Impl->m_Context.IsPlaying())
             return Ant::Status::Failure("finish the transaction or Play before opening another tab");
         auto located=m_Impl->Locate(input);
@@ -519,6 +575,7 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::SwitchTab(Ant::Guid scene)
     {
+        if(auto pending=m_Impl->m_Context.Timeline().FlushWrites();!pending) return pending;
         if (IsTransactionActive() || m_Impl->m_Context.IsPlaying())
             return Ant::Status::Failure("finish the transaction or Play before switching tabs");
         if (scene==GetSceneId()) return Ant::Status::Success();
@@ -552,6 +609,7 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::CloseTab(Ant::Guid scene, bool discard)
     {
+        if(auto pending=m_Impl->m_Context.Timeline().FlushWrites();!pending) return pending;
         if (m_Impl->m_Context.IsPlaying() || IsTransactionActive())
             return Ant::Status::Failure("finish the transaction or Play before closing tabs");
         if (scene==GetSceneId())
@@ -573,6 +631,7 @@ namespace Ant::Editor
 
     void EditorSceneDocument::ResetForProject()
     {
+        m_Clipboard.Reset();
         for (auto& tab : m_Inactive) tab.m_State->Reset();
         m_Inactive.clear();
         m_Impl->Reset();
@@ -666,8 +725,27 @@ namespace Ant::Editor
         return Ant::Status::Success();
     }
 
+    Ant::Status EditorSceneDocument::SaveNamedTabs()
+    {
+        if(IsTransactionActive() || m_Impl->m_Context.IsPlaying())
+            return Ant::Status::Failure("Stop Play and finish the active edit before saving levels");
+        const auto tabs=Tabs();
+        for(const auto& tab:tabs)
+            if(tab.m_bDirty && tab.m_Path.empty())
+                return Ant::Status::Failure("Use Save As to name each modified untitled level before saving all");
+        const auto active=GetSceneId();
+        for(const auto& tab:tabs)
+        {
+            if(!tab.m_bDirty) continue;
+            if(auto status=SwitchTab(tab.m_Scene);!status) return status;
+            if(auto status=Save();!status) return status;
+        }
+        return SwitchTab(active);
+    }
+
     Ant::Status EditorSceneDocument::New(bool discard)
     {
+        if(auto pending=m_Impl->m_Context.Timeline().FlushWrites();!pending) return pending;
         if (IsTransactionActive())
             return Ant::Status::Failure("finish the active transaction first");
         if (!discard && IsDirty())
@@ -681,8 +759,23 @@ namespace Ant::Editor
                                nullptr, {}, {}, false);
     }
 
+    void EditorSceneDocument::OnMaterialRebind(std::uint64_t previous, std::uint64_t published) noexcept
+    {
+        // A committed material-only publication refreshes the loaded material
+        // and its texture acquisitions in place. The level's own descriptor,
+        // dependency edges and handles are unchanged. Never cross a rescan.
+        if(m_Impl->m_Context.GetAssetRegistry().GetRevision()!=published) return;
+        const auto advance=[&](Impl& tab){
+            if(tab.m_DiskRegistryRevision==previous && tab.m_Ledger.GetScene())
+                tab.m_DiskRegistryRevision=published;
+        };
+        advance(*m_Impl);
+        for(auto& tab:m_Inactive) advance(*tab.m_State);
+    }
+
     Ant::Status EditorSceneDocument::Open(const fs::path& input, bool discard)
     {
+        if(auto pending=m_Impl->m_Context.Timeline().FlushWrites();!pending) return pending;
         m_Impl->m_Timing = {};
         if (IsTransactionActive())
             return Ant::Status::Failure("finish the active transaction first");
@@ -734,7 +827,8 @@ namespace Ant::Editor
             Impl::EditTimer timer(m_Impl->m_Timing.m_ValidationMs);
             if (reuseDependencies)
             {
-                // The source bytes and Registry have already been validated at the savepoint.
+                m_Impl->m_Timing.m_ReusedDependencies=true;
+            // The source bytes and Registry have already been validated at the savepoint.
                 // Reopen still builds a new World and resets its selection and history.
                 return ValidateSceneDocument(Impl::Document(*m_Impl->Snapshot()), m_Impl->Services());
             }
@@ -768,10 +862,13 @@ namespace Ant::Editor
             return Ant::Status::Failure(error.what());
         }
         Impl::EditTimer timer(m_Impl->m_Timing.m_WorldPublicationMs);
-        return m_Impl->Install(std::move(validated.GetValue()),
+        EditorSceneImports imports(m_Impl->m_Context, registered && !reuseDependencies && !migrated);
+        auto opened = m_Impl->Install(std::move(validated.GetValue()),
                                registered ? SceneAssetPublication::ExistingFile
                                           : SceneAssetPublication::NewFile,
                                &asset, bytes.GetValue(), asset.m_SourceFile, false, reuseDependencies && !migrated, migrated);
+        if (opened) imports.PublishPreviews();
+        return opened;
     }
 
     Ant::Status EditorSceneDocument::OpenStartup(bool discard)
@@ -799,6 +896,7 @@ namespace Ant::Editor
     {
         m_Timing = {};
         EditTimer timer(m_Timing.m_SaveMs);
+        if(saveAs) if(auto pending=m_Context.Timeline().FlushWrites();!pending) return pending;
         if (m_Group)
             return Ant::Status::Failure("finish the active transaction before saving");
         if (input.empty())
@@ -834,8 +932,11 @@ namespace Ant::Editor
             draft = *Snapshot();
         }
         auto selection = Selection();
+        auto additional = AdditionalSelection();
+        std::vector<Ant::Scene::ActorHandle> restored;
+        restored.reserve(additional.size());
         if (fork)
-            SceneEdits::Fork(draft, selection);
+            SceneEdits::Fork(draft, selection, additional);
         if (!draft.m_LegacyGameplayBindingDigest.empty())
         {
             try
@@ -902,7 +1003,7 @@ namespace Ant::Editor
         m_WorldRevision = pending.GetValue().GetAuthoredRevision();
         if (fork)
             ClearHistory();
-        RestoreSelection(selection);
+        RestoreSelection(selection,additional,std::move(restored));
         RetireOwnRecovery();
         m_Context.GetAssetBrowserModel().RefreshFromRegistry();
         return Ant::Status::Success();
@@ -1103,6 +1204,41 @@ namespace Ant::Editor
         return m_Impl->m_Group.has_value();
     }
 
+    bool EditorSceneDocument::IsTransformGestureActive() const noexcept
+    {
+        return m_Impl->m_Group && m_Impl->m_Group->m_GestureSelectionRevision.has_value();
+    }
+
+    Ant::Status EditorSceneDocument::BeginTransformGesture()
+    {
+        auto& context=m_Impl->m_Context;
+        if(IsTransactionActive() || context.IsPlaying() || context.IsInspectingAsset())
+            return Ant::Status::Failure("finish the active edit or preview first");
+        if(auto status=m_Impl->SyncExternalChanges();!status) return status;
+        auto& group=m_Impl->m_Group.emplace();
+        group.m_GestureSelectionRevision=context.GetSelection().Revision();
+        return Ant::Status::Success();
+    }
+
+    Ant::Status EditorSceneDocument::CommitTransformGesture(std::span<const EditorActorTransform> transforms)
+    {
+        if(!IsTransformGestureActive()) return Ant::Status::Failure("no interactive transform is active");
+        auto& context=m_Impl->m_Context;
+        if(m_Impl->m_WorldRevision!=context.GetWorld().GetMutationRevision() ||
+           *m_Impl->m_Group->m_GestureSelectionRevision!=context.GetSelection().Revision())
+            return Ant::Status::Failure("selection or scene changed during the gesture");
+        const auto& view=context.SceneView();
+        if((!view.m_Hidden.empty() || !view.m_Locked.empty()) &&
+           std::ranges::any_of(transforms,[&](const auto& item){ return !view.Editable(item.m_Actor); }))
+            return Ant::Status::Failure("a transform target is locked or hidden");
+
+        // No authored mutations have occurred. Use the normal atomic batch
+        // including prefab, collider, history and custom setter validation.
+        m_Impl->m_Group.reset();
+        context.SetTransformPreview({});
+        return m_Impl->EditTransforms(transforms);
+    }
+
     Ant::Status EditorSceneDocument::BeginTransaction()
     {
         if (IsTransactionActive())
@@ -1120,6 +1256,8 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::CommitTransaction()
     {
+        if(IsTransformGestureActive())
+            return Ant::Status::Failure("finish the interactive transform first");
         if (!IsTransactionActive())
             return Ant::Status::Failure("no document transaction is active");
         const auto synced = m_Impl->SyncExternalChanges();
@@ -1158,6 +1296,14 @@ namespace Ant::Editor
 
     Ant::Status EditorSceneDocument::CancelTransaction()
     {
+        if(IsTransformGestureActive())
+        {
+            // An unrelated world or selection change cancels only the
+            // unsaved pose overlay. There is no before-image to replay.
+            m_Impl->m_Context.SetTransformPreview({});
+            m_Impl->m_Group.reset();
+            return Ant::Status::Success();
+        }
         if (!IsTransactionActive())
             return Ant::Status::Failure("no document transaction is active");
         auto& group = *m_Impl->m_Group;
@@ -1200,7 +1346,67 @@ namespace Ant::Editor
         return m_Impl->Apply([&](auto& doc, auto& selection) {
             return SceneEdits::AddActor(doc, m_Impl->Services(), std::move(label), nullptr,
                                         selection);
-        });
+        },{},std::nullopt,nullptr,Impl::EditTarget::AppendActors);
+    }
+
+    Ant::Status EditorSceneDocument::CreateComponentActor(std::string label, std::string_view component,
+                                                        const Ant::Math::Transform& transform)
+    {
+        return PlaceActor(std::move(label),transform,nullptr,component);
+    }
+
+    Ant::Status EditorSceneDocument::PlaceAssembly(std::string label,const Ant::Math::Transform& transform,
+        const Ant::Asset::AssetReference& mesh,std::span<const Ant::Math::Transform> parts,bool collision,
+        const Ant::Asset::AssetReference& material)
+    {
+        if(parts.empty() || !mesh.IsValid() || m_Impl->m_Context.IsPlaying())
+            return Ant::Status::Failure("Select a valid mesh and finish Play before placement");
+        return m_Impl->Apply([&](auto& doc,auto& selection){
+            using Value=Ant::Reflection::PropertyValue;
+            const auto services=m_Impl->Services();
+            if(auto s=SceneEdits::AddActor(doc,services,std::move(label),nullptr,selection);!s) return s;
+            auto& actor=doc.m_Actors.back();
+            const auto setPose=[&](SceneObjectId id,const auto& pose){
+                return SceneEdits::WriteProperty(doc,services,id,"RelativeTransform",Value::FromTransform(pose));
+            };
+            if(auto s=setPose(actor.m_RootComponentId,transform);!s) return s;
+            for(const auto& pose:parts)
+            {
+                if(auto s=SceneEdits::AddComponent(doc,services,selection,"StaticMeshComponent");!s) return s;
+                const auto id=actor.m_Components.back().m_Id;
+                if(auto s=SceneEdits::WriteProperty(doc,services,id,"StaticMesh",
+                    Value::FromAssetReference(mesh.ToSerializedString()));!s) return s;
+                if(material.IsValid())
+                    if(auto s=SceneEdits::WriteProperty(doc,services,id,"Material",
+                        Value::FromAssetReference(material.ToSerializedString()));!s) return s;
+                if(auto s=setPose(id,pose);!s) return s;
+                if(collision)
+                {
+                    if(auto s=SceneEdits::AddComponent(doc,services,selection,"BoxColliderComponent");!s) return s;
+                    if(auto s=setPose(actor.m_Components.back().m_Id,pose);!s) return s;
+                }
+            }
+            return Ant::Status::Success();
+        },{},std::nullopt,nullptr,Impl::EditTarget::AppendActors);
+    }
+
+    Ant::Status EditorSceneDocument::PlaceActor(std::string label,const Ant::Math::Transform& transform,
+        const Ant::Asset::AssetReference* mesh,std::string_view component,bool collision)
+    {
+        if(m_Impl->m_Context.IsPlaying()) return Ant::Status::Failure("Stop Play before placing an actor");
+        return m_Impl->Apply([&](auto& doc,auto& selection) {
+            const auto services=m_Impl->Services();
+            if(auto add=SceneEdits::AddActor(doc,services,std::move(label),mesh,selection);!add) return add;
+            if(!component.empty())
+                if(auto add=SceneEdits::AddComponent(doc,services,selection,component);!add) return add;
+            if(component=="RigidBodyComponent" && collision)
+                if(auto s=SceneEdits::WriteProperty(doc,services,doc.m_Actors.back().m_Components.back().m_Id,
+                    "Motion",Ant::Reflection::PropertyValue::FromInt64(2));!s) return s;
+            if(collision)
+                if(auto add=SceneEdits::AddComponent(doc,services,selection,"BoxColliderComponent");!add) return add;
+            return SceneEdits::WriteProperty(doc,services,doc.m_Actors.back().m_RootComponentId,
+                "RelativeTransform",Ant::Reflection::PropertyValue::FromTransform(transform));
+        },{},std::nullopt,nullptr,Impl::EditTarget::AppendActors);
     }
 
     Ant::Status EditorSceneDocument::CreateMeshActor(const Ant::Asset::AssetReference& mesh)
@@ -1209,7 +1415,7 @@ namespace Ant::Editor
             const auto label = fs::path(mesh.GetAssetPath().GetRelativePath()).stem().string();
             return SceneEdits::AddActor(doc, m_Impl->Services(),
                                         label.empty() ? "Static Mesh" : label, &mesh, selection);
-        });
+        },{},std::nullopt,nullptr,Impl::EditTarget::AppendActors);
     }
 
     Ant::Status EditorSceneDocument::DeleteActor(SceneObjectId id)
@@ -1220,6 +1426,18 @@ namespace Ant::Editor
         return m_Impl->Apply([&](auto& doc, auto& selection) {
             return SceneEdits::Remove(doc, m_Impl->Services(), id, true, selection);
         });
+    }
+
+    Ant::Status EditorSceneDocument::DeleteActors(std::span<const SceneObjectId> ids)
+    {
+        if(ids.empty()) return Ant::Status::Failure("Select actors to delete");
+        if(ids.size()==1) return DeleteActor(ids.front());
+        const std::vector<SceneObjectId> empty;
+        return m_Impl->Apply([&](auto& scene,auto& primary) {
+            for(const auto id:ids)
+                if(auto result=SceneEdits::Remove(scene,m_Impl->Services(),id,true,primary); !result) return result;
+            return Ant::Status::Success();
+        },{},std::nullopt,&empty);
     }
 
     Ant::Status EditorSceneDocument::DuplicateActor(SceneObjectId id)
@@ -1274,6 +1492,117 @@ namespace Ant::Editor
                 return written && changed ? m_Impl->TrackPrefabProperty(doc, id, name) : written;
             },
             {id, std::string(name)});
+    }
+
+    Ant::Status EditorSceneDocument::WriteLightValues(std::span<const EditorLightRow> rows)
+    {
+        using Value=Ant::Reflection::PropertyValue;
+        return m_Impl->Apply([&](auto& doc,auto&){
+            for(const auto& row:rows)
+            {
+                if(!row.Changed()) continue;
+                const auto set=[&](std::string_view name,const Value& value) {
+                    bool changed=false;
+                    const auto written=SceneEdits::WriteProperty(doc,m_Impl->Services(),row.m_Component,name,value,&changed);
+                    return written && changed ? m_Impl->TrackPrefabProperty(doc,row.m_Component,name) : written;
+                };
+                const auto& draft=row.m_Draft;
+                if(row.m_Source.m_Intensity!=draft.m_Intensity)
+                    if(auto result=set("Intensity",Value::FromFloat(draft.m_Intensity));!result) return result;
+                if(!row.m_Source.m_Color.IsNearlyEqual(draft.m_Color,0.f))
+                    if(auto result=set(row.m_Type==EditorLightType::Sky?"SkyColor":"Color",
+                        Value::FromLinearColor(draft.m_Color));!result) return result;
+                if(row.Local() && row.m_Source.m_Range!=draft.m_Range)
+                    if(auto result=set("Range",Value::FromFloat(draft.m_Range));!result) return result;
+            }
+            return Ant::Status::Success();
+        },{},std::nullopt,nullptr,Impl::EditTarget::World,"Apply light mix");
+    }
+
+    Ant::Status EditorSceneDocument::SetCommonProperty(std::span<const SceneObjectId> components,
+                                                       std::string_view name,
+                                                       const Ant::Reflection::PropertyValue& value)
+    {
+        const auto selection=GetSelectedActorIds();
+        const auto& context=m_Impl->m_Context;
+        if (!context.CanEditSelection() || selection.size()<2 || selection.size()!=components.size() ||
+            name=="RelativeTransform")
+            return Ant::Status::Failure("Select editable actors with one matching component each");
+
+        std::unordered_set<SceneObjectId> owners(selection.begin(),selection.end());
+        const auto& objects=context.GetWorld().GetSceneObjectRegistry();
+        std::string componentType;
+        for (const auto id:components)
+        {
+            const auto* component=objects.ResolveComponent(id).m_Component;
+            const auto* actor=component ? component->GetOwner() : nullptr;
+            if (!actor || !owners.erase(actor->GetSceneObjectId()))
+                return Ant::Status::Failure("The selection changed while editing");
+            const auto type=Ant::Scene::GetComponentReflectionTypeName(*component);
+            if (componentType.empty()) componentType=type;
+            if (type.empty() || type!=componentType || type==Ant::Script::ManagedComponentTypeName ||
+                Ant::Script::IsManagedFieldComponentType(type))
+                return Ant::Status::Failure("Different component types cannot share this edit");
+            int count=0;
+            actor->ForEachComponent([&](const auto& entry){
+                if (Ant::Scene::GetComponentReflectionTypeName(entry)==type) ++count;
+            });
+            if (count!=1) return Ant::Status::Failure("Ambiguous component in selection");
+        }
+        return m_Impl->WriteProperties(components,name,value,selection,
+            "Set "+std::string(name)+" on "+std::to_string(components.size())+" components");
+    }
+
+    Ant::Status EditorSceneDocument::AssignMaterial(std::span<const SceneObjectId> meshes,
+                                                      const Ant::Asset::AssetReference& material)
+    {
+        const auto& context=m_Impl->m_Context;
+        if(!IsOpen() || IsTransactionActive() || context.IsPlaying() || context.IsInspectingAsset())
+            return Status::Failure("Finish the current edit or play session before applying a material");
+        if(meshes.empty()) return Status::Failure("Choose at least one mesh");
+        const auto& assets=context.GetAssetRegistry();
+        const auto* entry=material.IsPersistent()?assets.FindById(material.GetId()):assets.FindByPath(material.GetAssetPath());
+        if(!material.IsValid() || !entry || entry->m_Type!=Asset::AssetType::Material ||
+            (material.GetTypeHint()!=Asset::AssetType::Unknown && material.GetTypeHint()!=entry->m_Type) ||
+            (material.GetAssetPath().IsValid() && material.GetAssetPath()!=entry->m_Path))
+            return Status::Failure("Choose a material from the current project");
+        const auto& objects=context.GetWorld().GetSceneObjectRegistry();
+        std::unordered_set<SceneObjectId> seen;
+        std::vector<SceneObjectId> targets;
+        for(auto id:meshes)
+        {
+            if(!seen.insert(id).second) continue;
+            const auto hit=objects.ResolveComponent(id);
+            if(!hit.IsResolved() || !hit.m_Actor || !dynamic_cast<const Scene::StaticMeshComponent*>(hit.m_Component))
+                return Status::Failure("A target mesh no longer exists");
+            if(!context.SceneView().Editable(hit.m_Actor->GetSceneObjectId()))
+                return Status::Failure("Unhide and unlock the target meshes first");
+            targets.push_back(id);
+        }
+        const auto ref=Asset::AssetReference::FromIdAndPath(entry->m_Id,entry->m_Path,entry->m_Type);
+        return m_Impl->WriteProperties(targets,"Material",Reflection::PropertyValue::FromAssetReference(
+            ref.ToSerializedString()),GetSelectedActorIds(),"Apply "+entry->m_DisplayName+" to "+
+            std::to_string(targets.size())+(targets.size()==1?" mesh":" meshes"));
+    }
+
+    // One draft, validation pass, publication and history entry. A failed
+    // property or prefab override never leaves a partially edited selection.
+    Ant::Status EditorSceneDocument::Impl::WriteProperties(std::span<const Id> components,
+        std::string_view name,const Ant::Reflection::PropertyValue& value,const std::vector<Id>& selection,
+        const std::string& description)
+    {
+        return Apply([&](auto& scene,auto&) {
+            const auto services=Services();
+            for(const auto id:components)
+            {
+                bool changed=false;
+                if(auto written=SceneEdits::WriteProperty(scene,services,id,name,value,&changed);!written)
+                    return written;
+                if(changed)
+                    if(auto tracked=TrackPrefabProperty(scene,id,name);!tracked) return tracked;
+            }
+            return Ant::Status::Success();
+        },{},std::nullopt,&selection,EditTarget::World,description);
     }
 
     Ant::Status EditorSceneDocument::SetTransforms(std::span<const EditorActorTransform> transforms)

@@ -233,7 +233,7 @@ internal enum Command : uint
     ReadState, WriteState, SaveCheckpoint, Emit, SetPrompt, RemoveComponent, PrefetchScene, CancelPrefetch,
     SpawnPrefab, ReadInt32, WriteInt32, ReadDouble, WriteDouble, ReadObjectReference, WriteObjectReference,
     PlayAnimation, SetHeading, Player, ReadPosition, SeekAnimation, BeginView, EndView, HasView, QueueCheckpoint,
-    SetLocalMeshRotation, PrepareForMotion
+    SetLocalMeshRotation, PrepareForMotion, ShowMessage
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -244,7 +244,7 @@ internal struct ManagedInput
     internal int LookX;
     internal int LookY;
     internal uint Interact;
-    internal uint Reserved;
+    internal uint MotionFlags;
 }
 
 [StructLayout(LayoutKind.Sequential)]
@@ -286,6 +286,9 @@ public sealed unsafe class GameCall
         LookX = value->Input.LookX;
         LookY = value->Input.LookY;
         InteractPressed = value->Input.Interact != 0;
+        JumpPressed = (value->Input.MotionFlags & 1) != 0;
+        SprintHeld = (value->Input.MotionFlags & 2) != 0;
+        PlayerGrounded = (value->Input.MotionFlags & 4) != 0;
     }
 
     public ActorHandle Owner { get; }
@@ -297,6 +300,9 @@ public sealed unsafe class GameCall
     public int LookX { get; }
     public int LookY { get; }
     public bool InteractPressed { get; }
+    public bool JumpPressed { get; }
+    public bool SprintHeld { get; }
+    public bool PlayerGrounded { get; }
 
     public ActorHandle Player
     {
@@ -415,6 +421,8 @@ public sealed unsafe class GameCall
     // CheckpointFailed are delivered only after the file transaction finishes.
     public bool QueueCheckpoint() => Run(Command.QueueCheckpoint) != 0;
     public void Emit(string name, string value = "") => Run(Command.Emit, Owner, name, value);
+    // Show a timed message outside interaction callbacks. Time advances on simulation steps.
+    public void ShowMessage(string text, double seconds = 2.5) => Run(Command.ShowMessage, value: text, x: seconds);
     public void SetPrompt(string text) => Run(Command.SetPrompt, value: text);
     public bool RemoveThisComponent() => Run(Command.RemoveComponent, Owner, key: GetCallId()) != 0;
 

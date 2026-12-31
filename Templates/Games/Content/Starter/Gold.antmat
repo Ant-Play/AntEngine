@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Gold"
+BaseColor = Color(0.995, 0.57, 0.06, 1)
+Metallic = 0.13
+Roughness = 0.4

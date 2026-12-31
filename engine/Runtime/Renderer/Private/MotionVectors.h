@@ -34,8 +34,10 @@ namespace Ant::Render
 
     struct MotionPipelines
     {
-        explicit MotionPipelines(RHI::IRHIDevice& device);
+        enum class Purpose { Velocity, Selection };
+        explicit MotionPipelines(RHI::IRHIDevice& device, Purpose purpose=Purpose::Velocity);
         Ant::UniquePtr<RHI::IRHIPipeline> m_Rigid;
         Ant::UniquePtr<RHI::IRHIPipeline> m_Skinned;
+        Ant::UniquePtr<RHI::IRHIPipeline> m_Composite;
     };
 }

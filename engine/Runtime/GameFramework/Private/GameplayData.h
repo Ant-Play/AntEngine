@@ -24,6 +24,11 @@ namespace Ant::Game::Private
     {
         double m_EyeHeight = 1.6;
         double m_WalkSpeed = 3.3;
+        double m_SprintSpeed = 0;
+        double m_JumpSpeed = 0;
+        double m_ArmLength = 0;
+        double m_Shoulder = 0;
+        double m_TurnRate = 0;
         double m_Acceleration = 0;
         double m_Radius = 0.28;
         double m_Height = 1.8;

@@ -7,6 +7,7 @@
 #include "Templates/SharedPtr.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstdint>
 #include <exception>
@@ -98,25 +99,37 @@ namespace Ant::Asset
 
         AssetImportResult ImportTexture(const AssetImportRequest& request)
         {
-            auto content = request.ReadText();
-            if (!content.HasValue())
+            const auto publish = [&](Ant::Result<TextureAsset, std::string> texture)
             {
-                return AssetImportResult{ .m_ErrorMessage = std::move(content.GetError()) };
-            }
-            const std::string& text = content.GetValue();
-            if (text.starts_with("ANTTEX 2\n"))
-            {
-                auto texture = LoadAntTexture(text, request.m_Data.m_DisplayName);
                 if (!texture)
-                {
                     return AssetImportResult{ .m_ErrorMessage = std::move(texture.GetError()) };
-                }
                 LoadedAsset loaded;
                 loaded.m_Data = request.m_Data;
                 loaded.m_Type = AssetType::Texture;
                 loaded.m_Texture = Ant::MakeShared<TextureAsset>(std::move(texture.GetValue()));
                 return AssetImportResult{ .m_bSuccess = true, .m_LoadedAsset = std::move(loaded) };
+            };
+            constexpr std::string_view native = "ANTTEX 2\n";
+            if (request.m_bHasAuthoritativeContent)
+            {
+                const auto bytes = request.m_AuthoritativeContent;
+                if (bytes.size() >= native.size())
+                {
+                    const std::string_view image(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+                    if (image.starts_with(native)) return publish(LoadAntTexture(image, request.m_Data.m_DisplayName));
+                }
             }
+            else
+            {
+                std::ifstream input(request.m_Data.m_SourceFile, std::ios::binary);
+                std::array<char, native.size()> magic;
+                if (input.read(magic.data(), magic.size()) && std::string_view(magic.data(), magic.size()) == native)
+                    return publish(ReadAntTextureFile(input, request.m_Data.m_DisplayName));
+            }
+            auto content = request.ReadText();
+            if (!content.HasValue())
+                return AssetImportResult{ .m_ErrorMessage = std::move(content.GetError()) };
+            const auto& text = content.GetValue();
             if (text.find("ANTTEX 1") == std::string::npos ||
                 text.find("Format = R8G8B8A8Unorm") == std::string::npos)
             {

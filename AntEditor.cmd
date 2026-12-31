@@ -4,12 +4,19 @@ set "DOTNET_ADD_GLOBAL_TOOLS_TO_PATH=0"
 set "DOTNET_CLI_TELEMETRY_OPTOUT=1"
 set "DOTNET_CLI_WORKLOAD_UPDATE_NOTIFY_DISABLE=1"
 pushd "%~dp0" || exit /b 1
-set "EDITOR_EXE=%CD%\out\build\windows-vs2026\programs\AntEditor\RelWithDebInfo\AntEditor.exe"
+set "EDITOR_BIN=%CD%\out\build\windows-vs2026\programs\AntEditor\RelWithDebInfo"
+set "EDITOR_EXE=%EDITOR_BIN%\AntEditor.exe"
 
 if /i "%~1"=="--generate-only" goto configure
 if /i "%~1"=="--build-only" goto configure
-rem An older sample build may already contain an editor that boots a test project.
-if exist "%EDITOR_EXE%" if exist "%EDITOR_EXE%.projects-ready" goto launch
+rem Refresh the editor, packaging tools and renderer once for this workspace version.
+if not exist "%EDITOR_EXE%" goto configure
+if not exist "%EDITOR_EXE%.pulse-ready" goto configure
+for %%F in ("AntRuntime.exe" "AntCook.exe" "Shaders\AntBuiltin.ashlib" "SDK\AntManaged.cs" "Templates\Games\Blank.antcook" "Templates\Games\Starter.antcook") do (
+    if not exist "%EDITOR_BIN%\%%~F" goto configure
+)
+if not exist "%CD%\out\build\windows-vs2026\programs\AntImport\RelWithDebInfo\AntImport.exe" goto configure
+goto launch
 
 :configure
 if defined ANT_CMAKE goto generate
@@ -27,7 +34,7 @@ echo [AntEditor] Building the editor and asset tools...
 "%ANT_CMAKE%" --build --preset windows-vs2026-relwithdebinfo --target AntEditor AntImport --parallel 8
 if errorlevel 1 goto failed
 if not exist "%EDITOR_EXE%" goto failed
-type nul > "%EDITOR_EXE%.projects-ready"
+type nul > "%EDITOR_EXE%.pulse-ready"
 if errorlevel 1 goto failed
 if /i "%~1"=="--build-only" goto done
 

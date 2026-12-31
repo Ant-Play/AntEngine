@@ -5,6 +5,8 @@ add_library(AntRenderer STATIC
   Public/ProjectRenderSettings.h
   Public/RenderScene.h
   Public/SceneRenderer.h
+  Public/SceneTransformPreview.h
+  Public/SceneLightPreview.h
   Public/SceneVisibility.h
   Public/StaticMeshRenderResource.h
   Public/VirtualRendering.h
@@ -15,6 +17,7 @@ add_library(AntRenderer STATIC
   Private/RenderScene.cpp
   Private/SceneRenderer.cpp
   Private/SceneDrawSubmission.cpp
+  Private/EditorGrid.cpp
   Private/ScreenOcclusion.cpp
   Private/TemporalLighting.h
   Private/TemporalLighting.cpp

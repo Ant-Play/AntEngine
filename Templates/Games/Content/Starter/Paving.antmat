@@ -1,0 +1,5 @@
+AntMaterial 2
+DebugName = "Paving"
+BaseColor = Color(0.41, 0.52, 0.655, 1)
+Metallic = 0
+Roughness = 0.81

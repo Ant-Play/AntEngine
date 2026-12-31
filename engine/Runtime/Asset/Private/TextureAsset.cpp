@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <istream>
 #include <limits>
 #include <mutex>
 #include <stdexcept>
@@ -25,15 +26,21 @@ namespace Ant::Asset
         constexpr std::array TextureFormats{TexturePixelFormat::R8G8B8A8Unorm,
             TexturePixelFormat::R8G8B8A8Srgb, TexturePixelFormat::R16G16B16A16Float};
 
-        void ValidateMip(const TextureMip& mip, std::uint32_t bytesPerPixel)
+        void ValidateLayout(const TextureMip& mip, std::uint32_t bytesPerPixel)
         {
             if (mip.m_Width == 0 || mip.m_Height == 0 ||
                 mip.m_Width > std::numeric_limits<std::uint32_t>::max() / bytesPerPixel)
             {
                 throw std::invalid_argument("Invalid texture mip dimensions.");
             }
-            if (mip.m_RowPitchInBytes < mip.m_Width * bytesPerPixel ||
-                static_cast<std::uint64_t>(mip.m_RowPitchInBytes) * mip.m_Height != mip.m_Pixels.size())
+            if (mip.m_RowPitchInBytes < mip.m_Width * bytesPerPixel)
+                throw std::invalid_argument("Invalid texture row pitch.");
+        }
+
+        void ValidateMip(const TextureMip& mip, std::uint32_t bytesPerPixel)
+        {
+            ValidateLayout(mip, bytesPerPixel);
+            if (static_cast<std::uint64_t>(mip.m_RowPitchInBytes) * mip.m_Height != mip.m_Pixels.size())
             {
                 throw std::invalid_argument("Texture mip pitch and byte count are inconsistent.");
             }
@@ -47,19 +54,150 @@ namespace Ant::Asset
             }
         }
 
-        bool ReadUInt(std::string_view& content, std::uint32_t& value)
+        bool FollowsMip(const TextureMip& mip, const TextureMip& previous)
         {
-            if (content.size() < 4)
+            return (previous.m_Width != 1 || previous.m_Height != 1) &&
+                mip.m_Width == std::max(1u, previous.m_Width / 2) &&
+                mip.m_Height == std::max(1u, previous.m_Height / 2);
+        }
+
+        // Both memory and seekable inputs use the same wire format and bounds.
+        // Full loads copy each payload once into the destination mip. Thumbnail
+        // reads validate every descriptor but only fetch the requested pixels.
+        class TextureReader
+        {
+        public:
+            explicit TextureReader(std::string_view bytes) : m_Data(bytes), m_Size(bytes.size()) {}
+
+            explicit TextureReader(std::istream& file) : m_File(&file)
             {
-                return false;
+                file.seekg(0, std::ios::end);
+                const std::streamoff size = file.tellg();
+                if (size > 0 && file.seekg(0))
+                    m_Size = static_cast<std::uint64_t>(size);
             }
-            value = 0;
-            for (unsigned index = 0; index < 4; ++index)
+
+            std::uint64_t Offset() const noexcept { return m_Offset; }
+            std::uint64_t Remaining() const noexcept { return m_Size - m_Offset; }
+
+            bool Seek(std::uint64_t offset)
             {
-                value |= static_cast<std::uint32_t>(static_cast<unsigned char>(content[index])) << (index * 8);
+                if (offset > m_Size) return false;
+                if (m_File && !m_File->seekg(static_cast<std::streamoff>(offset))) return false;
+                m_Offset = offset;
+                return true;
             }
-            content.remove_prefix(4);
-            return true;
+
+            bool Read(void* out, std::size_t count)
+            {
+                if (count > Remaining()) return false;
+                if (m_File)
+                {
+                    if (!std::in_range<std::streamsize>(count) ||
+                        !m_File->read(static_cast<char*>(out), static_cast<std::streamsize>(count)))
+                        return false;
+                }
+                else if (count)
+                    std::memcpy(out, m_Data.data() + static_cast<std::size_t>(m_Offset), count);
+                m_Offset += count;
+                return true;
+            }
+
+            bool UInt(std::uint32_t& value)
+            {
+                std::array<unsigned char, 4> bytes;
+                if (!Read(bytes.data(), bytes.size())) return false;
+                value = 0;
+                for (unsigned i = 0; i < 4; ++i)
+                    value |= static_cast<std::uint32_t>(bytes[i]) << (i * 8);
+                return true;
+            }
+
+            bool End() const
+            {
+                if (Remaining()) return false;
+                return !m_File || (m_File->peek() == std::char_traits<char>::eof() && !m_File->bad());
+            }
+
+        private:
+            std::string_view m_Data;
+            std::istream* m_File = nullptr;
+            std::uint64_t m_Size = 0;
+            std::uint64_t m_Offset = 0;
+        };
+
+        using TextureResult = Ant::Result<TextureAsset, std::string>;
+
+        TextureResult DecodeTexture(TextureReader input, std::string debugName,
+            std::uint32_t previewEdge = 0, std::size_t previewBudget = 0, TexturePreviewSource* source = nullptr)
+        {
+            std::array<char, TextureHeader.size()> magic;
+            if (!input.Read(magic.data(), magic.size()) ||
+                std::string_view(magic.data(), magic.size()) != TextureHeader)
+                return TextureResult::Failure("Unsupported texture format.");
+            std::uint32_t format = 0, levels = 0;
+            if (!input.UInt(format) || format >= TextureFormats.size() || !input.UInt(levels) ||
+                levels == 0 || levels > 32)
+                return TextureResult::Failure("Invalid texture header.");
+
+            const auto bpp = GetTexturePixelFormatBytesPerPixel(TextureFormats[format]);
+            std::vector<TextureMip> mips;
+            mips.reserve(levels);
+            std::size_t chosen = 0;
+            std::uint64_t address = 0;
+            try
+            {
+                for (std::uint32_t index = 0; index < levels; ++index)
+                {
+                    TextureMip mip;
+                    if (!input.UInt(mip.m_Width) || !input.UInt(mip.m_Height) || !input.UInt(mip.m_RowPitchInBytes))
+                        return TextureResult::Failure("Truncated texture mip header.");
+
+                    const auto bytes = std::uint64_t(mip.m_Height) * mip.m_RowPitchInBytes;
+                    if (bytes > input.Remaining() || !std::in_range<std::size_t>(bytes))
+                        return TextureResult::Failure("Truncated texture mip data.");
+                    ValidateLayout(mip, bpp);
+                    if (!mips.empty() && !FollowsMip(mip, mips.back()))
+                        return TextureResult::Failure("Invalid texture mip chain.");
+                    if (previewEdge)
+                    {
+                        if (index == 0 || std::max(mip.m_Width, mip.m_Height) >= previewEdge)
+                        {
+                            chosen = index;
+                            address = input.Offset();
+                        }
+                        if (!input.Seek(input.Offset() + bytes))
+                            return TextureResult::Failure("Could not skip texture mip.");
+                    }
+                    else
+                    {
+                        mip.m_Pixels.resize(static_cast<std::size_t>(bytes));
+                        if (!input.Read(mip.m_Pixels.data(), mip.m_Pixels.size()))
+                            return TextureResult::Failure("Truncated texture mip data.");
+                    }
+                    mips.push_back(std::move(mip));
+                }
+                if (!input.End()) return TextureResult::Failure("Unexpected data after final texture mip.");
+                if (previewEdge)
+                {
+                    const TexturePreviewSource info{mips[0].m_Width, mips[0].m_Height, levels,
+                        static_cast<std::uint32_t>(chosen)};
+                    TextureMip mip = std::move(mips[chosen]);
+                    const auto bytes = static_cast<std::size_t>(mip.m_Height) * mip.m_RowPitchInBytes;
+                    if (bytes > previewBudget) return TextureResult::Failure("Preview exceeds the texture budget.");
+                    mip.m_Pixels.resize(bytes);
+                    if (!input.Seek(address) || !input.Read(mip.m_Pixels.data(), bytes))
+                        return TextureResult::Failure("Could not read texture preview mip.");
+                    mips.clear();
+                    mips.push_back(std::move(mip));
+                    if (source) *source = info;
+                }
+                return TextureResult::Success(TextureAsset(TextureFormats[format], std::move(mips), std::move(debugName)));
+            }
+            catch (const std::invalid_argument& error)
+            {
+                return TextureResult::Failure(error.what());
+            }
         }
     }
 
@@ -113,9 +251,7 @@ namespace Ant::Asset
             if (index > 0)
             {
                 const auto& previous = m_Mips[index - 1];
-                if ((previous.m_Width == 1 && previous.m_Height == 1) ||
-                    mip.m_Width != std::max(1u, previous.m_Width / 2) ||
-                    mip.m_Height != std::max(1u, previous.m_Height / 2))
+                if (!FollowsMip(mip, previous))
                 {
                     throw std::invalid_argument("Invalid texture mip chain.");
                 }
@@ -190,50 +326,21 @@ namespace Ant::Asset
 
     Ant::Result<TextureAsset, std::string> LoadAntTexture(std::string_view content, std::string debugName)
     {
-        using Result = Ant::Result<TextureAsset, std::string>;
-        if (!content.starts_with(TextureHeader))
-        {
-            return Result::Failure("Unsupported texture format.");
-        }
-        content.remove_prefix(TextureHeader.size());
-        std::uint32_t format = 0, levels = 0;
-        if (!ReadUInt(content, format) || format >= TextureFormats.size() || !ReadUInt(content, levels) || levels == 0 || levels > 32)
-        {
-            return Result::Failure("Invalid texture header.");
-        }
-        std::vector<TextureMip> mips;
-        for (std::uint32_t index = 0; index < levels; ++index)
-        {
-            TextureMip mip;
-            if (!ReadUInt(content, mip.m_Width) || !ReadUInt(content, mip.m_Height) ||
-                !ReadUInt(content, mip.m_RowPitchInBytes))
-            {
-                return Result::Failure("Truncated texture mip header.");
-            }
-            const std::uint64_t size = static_cast<std::uint64_t>(mip.m_Height) * mip.m_RowPitchInBytes;
-            if (size > content.size())
-            {
-                return Result::Failure("Truncated texture mip data.");
-            }
-            mip.m_Pixels.resize(static_cast<std::size_t>(size));
-            if (size > 0)
-            {
-                std::memcpy(mip.m_Pixels.data(), content.data(), mip.m_Pixels.size());
-            }
-            content.remove_prefix(mip.m_Pixels.size());
-            mips.push_back(std::move(mip));
-        }
-        if (!content.empty())
-        {
-            return Result::Failure("Unexpected data after final texture mip.");
-        }
-        try
-        {
-            return Result::Success(TextureAsset(TextureFormats[format], std::move(mips), std::move(debugName)));
-        }
-        catch (const std::invalid_argument& error)
-        {
-            return Result::Failure(error.what());
-        }
+        return DecodeTexture(TextureReader(content), std::move(debugName));
+    }
+
+    Ant::Result<TextureAsset, std::string> ReadAntTextureFile(std::istream& input, std::string debugName)
+    {
+        return DecodeTexture(TextureReader(input), std::move(debugName));
+    }
+
+    Ant::Result<TextureAsset, std::string> ReadAntTexturePreview(std::istream& input,
+        std::uint32_t edge, std::size_t byteBudget, TexturePreviewSource* source)
+    {
+        if (!edge || !byteBudget) return TextureResult::Failure("Invalid texture preview size.");
+        TexturePreviewSource info;
+        auto result = DecodeTexture(TextureReader(input), {}, edge, byteBudget, &info);
+        if (source && result) *source = info;
+        return result;
     }
 }

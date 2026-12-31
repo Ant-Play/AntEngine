@@ -50,12 +50,6 @@
         };
         static_assert(sizeof(StaticTopNode) == 48);
 
-        struct StaticPayload
-        {
-            std::array<std::vector<std::byte>, 3> m_Data;
-            std::uint32_t m_Nodes = 0, m_Triangles = 0;
-        };
-
         StaticPayload BuildStaticPayload(const RenderPrimitive& primitive, Vector3 origin, std::stop_token stop = {})
         {
             std::vector<BuildTriangle> build;
@@ -130,7 +124,7 @@
             Ant::WeakPtr<const Asset::StaticMeshAsset> m_Mesh;
             std::vector<Ant::WeakPtr<MaterialRenderResource>> m_Materials;
             std::shared_ptr<StaticAllocation> m_Allocation;
-            std::shared_ptr<StaticPayload> m_Payload;
+            std::shared_ptr<const StaticPayload> m_Payload;
             std::uint32_t m_NodeCount = 0, m_TriangleCount = 0;
             std::uint64_t m_LastUse = 0;
             bool m_bBuilt = false, m_bBuilding = false;
@@ -142,6 +136,14 @@
                 for (std::size_t i = 0; i < primitive.m_SectionMaterials.size(); ++i)
                     if (m_Materials[i + 1].Lock() != primitive.m_SectionMaterials[i]) return false;
                 return true;
+            }
+
+            void Reuse(std::shared_ptr<const StaticPayload> payload)
+            {
+                m_NodeCount = payload->m_Nodes;
+                m_TriangleCount = payload->m_Triangles;
+                m_bBuilt = true;
+                m_Payload = std::move(payload);
             }
 
             void SetPayload(StaticPayload payload)
@@ -250,7 +252,7 @@
         };
 
         View Prepare(IRHIDevice& device, std::span<const RenderPrimitive* const> primitives,
-            Vector3 origin, bool fullQuality, DiffuseGIStats& stats)
+            Vector3 origin, bool fullQuality, DiffuseGIStats& stats, DiffuseGIPreviewCache* preview)
         {
             const auto begin = std::chrono::steady_clock::now();
             ++m_Frame;
@@ -306,7 +308,7 @@
 
             const bool bootstrap = !m_Buffers.front();
             if (bootstrap)
-                BuildInitialChunks(primitives, active, origin, stats);
+                BuildInitialChunks(primitives, active, origin, stats, preview);
             std::size_t immediateTriangles = 0;
             for (std::size_t i = 0; i < active.size(); ++i)
             {
@@ -462,11 +464,13 @@
         }
 
         static void BuildInitialChunks(std::span<const RenderPrimitive* const> primitives,
-            const std::vector<std::shared_ptr<StaticChunk>>& active, Vector3 origin, DiffuseGIStats& stats)
+            const std::vector<std::shared_ptr<StaticChunk>>& active, Vector3 origin, DiffuseGIStats& stats,
+            DiffuseGIPreviewCache* preview)
         {
             // Resolve duplicate instances on the owning thread. Only immutable mesh
             // and material data are borrowed, and all workers finish before we publish.
             std::vector<std::size_t> work;
+            std::vector<std::vector<std::uint64_t>> inputs(preview ? active.size() : 0);
             std::set<StaticChunk*> seen;
             std::size_t triangleCount = 0;
             for (std::size_t i = 0; i < active.size(); ++i)
@@ -478,6 +482,16 @@
                 {
                     active[i]->SetPayload({});
                     continue;
+                }
+                if (preview)
+                {
+                    inputs[i] = DiffuseGIPreviewCache::StaticInputs(primitive, origin);
+                    if (auto payload = preview->LookupStatic(primitive.m_StaticMesh, inputs[i]))
+                    {
+                        active[i]->Reuse(std::move(payload));
+                        ++stats.m_PreviewStaticHits;
+                        continue;
+                    }
                 }
                 work.push_back(i);
                 triangleCount += CanTraceRelief(primitive) ? 2 : primitive.m_StaticMesh->GetIndexCount() / 3;
@@ -505,7 +519,10 @@
             for (auto& worker : workers) worker.get();
             for (std::size_t i = 0; i < work.size(); ++i)
             {
-                active[work[i]]->SetPayload(std::move(results[i]));
+                const auto index = work[i];
+                active[index]->SetPayload(std::move(results[i]));
+                if (preview) preview->SaveStatic(primitives[index]->m_StaticMesh,
+                    std::move(inputs[index]), active[index]->m_Payload);
                 ++stats.m_StaticChunksBuilt;
             }
         }
@@ -513,7 +530,7 @@
         void Bootstrap(IRHIDevice& device, const std::vector<std::shared_ptr<StaticChunk>>& active, DiffuseGIStats& stats)
         {
             std::array<std::vector<std::span<const std::byte>>, 3> packed;
-            std::vector<std::shared_ptr<StaticPayload>> owners;
+            std::vector<std::shared_ptr<const StaticPayload>> owners;
             owners.reserve(active.size());
             for (const auto& chunk : active)
             {

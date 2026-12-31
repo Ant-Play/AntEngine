@@ -1,4 +1,5 @@
 #include "AssetSerializer.h"
+#include "MaterialGraph.h"
 
 #include <algorithm>
 #include <array>
@@ -227,11 +228,47 @@ namespace Ant::Serialization
             }
             return propertyName;
         }
+
+        bool CompileMaterialGraph(MaterialAssetDocument& document, std::string& error)
+        {
+            if (document.m_Parent.IsValid())
+            {
+                error = "material graph requires a base material";
+                return false;
+            }
+            try
+            {
+                auto graph = MaterialGraph::Parse(document.m_EditorGraph);
+                if (const auto compiled = graph.Evaluate(document); !compiled)
+                {
+                    error = compiled.GetError();
+                    return false;
+                }
+                document.m_EditorGraph = graph.Serialize();
+                return true;
+            }
+            catch (const std::exception& failure)
+            {
+                error = failure.what();
+                return false;
+            }
+        }
     }
 
-    AssetSaveResult AssetSerializer::SaveMaterial(const MaterialAssetDocument& document)
+    AssetSaveResult AssetSerializer::SaveMaterial(const MaterialAssetDocument& source)
     {
         AssetSaveResult result;
+        std::optional<MaterialAssetDocument> resolved;
+        if (!source.m_EditorGraph.empty())
+        {
+            std::string error;
+            if (!CompileMaterialGraph(resolved.emplace(source), error))
+            {
+                AddMaterialError(result.m_Diagnostics, {}, error, 0, 0, "EditorGraph");
+                return result;
+            }
+        }
+        const auto& document = resolved ? *resolved : source;
         std::ostringstream output;
         const auto& surface = document.m_Surface;
         if (!document.m_Parent.IsValid() && document.m_Overrides != Ant::Asset::MaterialOverride::None)
@@ -359,9 +396,11 @@ namespace Ant::Serialization
         const bool optics = surface.m_FiberAnisotropy != 0 || surface.m_IrisDepth != 0;
         const bool transmission = surface.m_GlassThickness > 0 || surface.m_GlassIor != 1.5f ||
             surface.m_VaporDensity > 0 || surface.m_SurfaceRipple > 0;
-        output << "AntMaterial " << (surface.m_PortraitResponse > 0 ? 14 : transmission ? 12 : optics ? 10 : customFibre ? 8 : customClearcoat ? 6 : surface.m_bThinGlass || customSpecular ? 5 : hasCoverage ? 3 : hasSurface ? 2 : 1)
+        output << "AntMaterial " << (!document.m_EditorGraph.empty() ? 16 : surface.m_PortraitResponse > 0 ? 14 : transmission ? 12 : optics ? 10 : customFibre ? 8 : customClearcoat ? 6 : surface.m_bThinGlass || customSpecular ? 5 : hasCoverage ? 3 : hasSurface ? 2 : 1)
                << "\n";
         output << "DebugName = \"" << EscapeString(document.m_DebugName) << "\"\n";
+        if (!document.m_EditorGraph.empty())
+            output << "EditorGraph = " << document.m_EditorGraph << "\n";
         output << "BaseColor = " << FormatColor(document.m_BaseColor) << "\n";
         writeReference("AlbedoTexture", document.m_AlbedoTexture);
         if (hasSurface)
@@ -456,6 +495,14 @@ namespace Ant::Serialization
             const std::string rawName = Trim(std::string_view(line).substr(0, equals));
             std::string name = ResolveMaterialPropertyRedirect(documentVersion, rawName);
             const std::string value = Trim(std::string_view(line).substr(equals + 1));
+            if (documentVersion == 16 && name == "EditorGraph")
+            {
+                if (!instanceFields.insert(name).second)
+                    AddMaterialError(result.m_Diagnostics, sourceName, "duplicate EditorGraph", lineNumber, 1, name);
+                else
+                    result.m_Document.m_EditorGraph = value;
+                continue;
+            }
             if (isInstance)
             {
                 if (!instanceFields.insert(name).second)
@@ -606,6 +653,12 @@ namespace Ant::Serialization
             }
         }
 
+        if (documentVersion == 16)
+        {
+            std::string error;
+            if (!CompileMaterialGraph(result.m_Document, error))
+                AddMaterialError(result.m_Diagnostics, sourceName, error, 1, 1, "EditorGraph");
+        }
         if (isInstance && !result.m_Document.m_Parent.IsValid())
             AddMaterialError(result.m_Diagnostics, sourceName, "material instance requires a Parent", 1, 1, "Parent");
         return result;

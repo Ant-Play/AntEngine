@@ -1,0 +1,7 @@
+AntMaterial 6
+DebugName = "Snow"
+BaseColor = Color(0.81, 0.824, 0.83, 1)
+Metallic = 0.47
+Roughness = 0.3
+ClearcoatFactor = 0.58
+ClearcoatRoughness = 0.18

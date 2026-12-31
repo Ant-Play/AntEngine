@@ -14,9 +14,12 @@
 
 #include <array>
 #include <cmath>
+#include <filesystem>
+#include "Misc/Guid.h"
 #include <random>
 #include <span>
 #include <utility>
+#include <algorithm>
 #include <vector>
 
 namespace
@@ -98,6 +101,54 @@ namespace
 
     constexpr auto BlockMask = static_cast<std::uint8_t>(CollisionKind::Block);
 } // namespace
+
+TEST_CASE("Game templates opt in to jump edges and held sprint without changing old recordings",
+          "[Gameplay][Input][Template]")
+{
+    using namespace Ant::Game;
+    GameplayInputRouter input;
+    CHECK_FALSE(input.Handle(Key(InputEventType::KeyDown,32)).m_bHandled);
+    GameplayInputBindings bindings;
+    REQUIRE(bindings.Bind(GameplayBinding::Jump,"Space"));
+    REQUIRE(bindings.Bind(GameplayBinding::Sprint,"Shift"));
+    CHECK_FALSE(bindings.Bind(GameplayBinding::Sprint,"Space"));
+    input.SetBindings(bindings);
+    REQUIRE(input.Handle(Key(InputEventType::KeyDown,32)).m_bHandled);
+    REQUIRE(input.Handle(Key(InputEventType::KeyDown,16)).m_bHandled);
+    const auto start=input.Sample();
+    CHECK(start.m_bJump);
+    CHECK(start.m_bSprint);
+    (void)input.Handle(Key(InputEventType::KeyDown,32,true));
+    const auto held=input.Sample();
+    CHECK_FALSE(held.m_bJump);
+    CHECK(held.m_bSprint);
+    input.SetUiCaptured(true);
+    input.SetUiCaptured(false);
+    CHECK_FALSE(input.Sample().m_bSprint);
+    (void)input.Handle(Key(InputEventType::KeyUp,32));
+    (void)input.Handle(Key(InputEventType::KeyDown,32));
+    (void)input.Handle({.m_Type=InputEventType::FocusLost});
+    CHECK_FALSE(input.Sample().m_bJump);
+
+    const auto path=std::filesystem::temp_directory_path() / (Ant::Guid::NewGuid().ToString()+".json");
+    struct Cleanup
+    {
+        std::filesystem::path file;
+        ~Cleanup() { std::error_code ec; std::filesystem::remove(file,ec); }
+    } cleanup{path};
+    Private::WriteGameplayRecording(path, {{1,-1,10,12,true}});
+    const auto old=Private::ReadGameplayRecording(path);
+    REQUIRE(old.size()==1);
+    CHECK(old.front().m_bInteract);
+    CHECK_FALSE(old.front().m_bJump);
+    CHECK_FALSE(old.front().m_bSprint);
+    Private::WriteGameplayRecording(path,{start,held});
+    const auto current=Private::ReadGameplayRecording(path);
+    REQUIRE(current.size()==2);
+    CHECK(current[0].m_bJump);
+    CHECK_FALSE(current[1].m_bJump);
+    CHECK(current[1].m_bSprint);
+}
 
 TEST_CASE("Gameplay actions consume edges and release held input on context transitions",
           "[Gameplay][Input]")
@@ -763,6 +814,52 @@ TEST_CASE("Gameplay v1 and migrated legacy collider coordinates preserve axis-al
     CHECK(migratedRay->m_Time == legacyRay->m_Time);
     CHECK(migratedSweep->m_Time == legacySweep->m_Time);
     CHECK(migratedSweep->m_Normal.Equals(legacySweep->m_Normal, 1e-12));
+}
+
+TEST_CASE("Repeated transform batches recheck IDs, expected values and uniqueness across world revisions",
+          "[Gameplay][Lifecycle][TransformBatch]")
+{
+    using Ant::Scene::WorldRelativeTransformEdit;
+    using Ant::Math::Vector3;
+    Ant::Scene::World world;
+    std::vector<WorldRelativeTransformEdit> edits;
+    std::vector<Ant::Scene::ActorHandle> actors;
+    for(int i=0;i<96;++i)
+    {
+        const auto handle=ActorAt(world,Vector3(i,0,0));
+        actors.push_back(handle);
+        const auto* root=world.ResolveActor(handle)->GetRootComponent();
+        const auto before=root->GetRelativeTransform();
+        auto after=before;
+        after.SetLocation(before.GetLocation()+Vector3(0,0,1));
+        edits.push_back({root->GetSceneObjectId(),before,after});
+    }
+    const auto old=world.GetMutationRevision();
+    REQUIRE(world.ApplyRelativeTransforms(old,edits));
+    const auto active=world.GetMutationRevision();
+    REQUIRE(active!=old);
+    for(auto& edit:edits) std::swap(edit.m_Expected,edit.m_Value);
+    auto bad=edits;
+    bad.back()=bad[2];
+    CHECK_FALSE(world.ApplyRelativeTransforms(active,bad));
+    bad=edits;
+    bad[52].m_Expected.SetLocation({0,0,-2});
+    CHECK_FALSE(world.ApplyRelativeTransforms(active,bad));
+    bad=edits;
+    bad[26].m_Component={};
+    CHECK_FALSE(world.ApplyRelativeTransforms(active,bad));
+    CHECK(world.GetMutationRevision()==active);
+    REQUIRE(world.ApplyRelativeTransforms(active,edits));
+    for(auto& edit:edits) std::swap(edit.m_Expected,edit.m_Value);
+    std::reverse(edits.begin(),edits.end());
+    REQUIRE(world.ApplyRelativeTransforms(world.GetMutationRevision(),edits));
+    for(auto& edit:edits) std::swap(edit.m_Expected,edit.m_Value);
+    const auto previous=world.GetMutationRevision();
+    (void)ActorAt(world,{});
+    CHECK_FALSE(world.ApplyRelativeTransforms(previous,edits));
+    REQUIRE(world.ApplyRelativeTransforms(world.GetMutationRevision(),edits));
+    for(std::size_t i=0;i<actors.size();++i)
+        CHECK(world.ResolveActor(actors[i])->GetActorLocation().Equals(Vector3(double(i),0,0),1.e-10));
 }
 
 TEST_CASE("Transform publication validates a collider against the final candidate parent chain",

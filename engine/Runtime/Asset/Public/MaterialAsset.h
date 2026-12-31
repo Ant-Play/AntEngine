@@ -11,7 +11,7 @@
 
 namespace Ant::Asset
 {
-    inline constexpr int LatestMaterialFileVersion = 15;
+    inline constexpr int LatestMaterialFileVersion = 16;
 
     enum class MaterialTextureSlot : std::size_t
     {

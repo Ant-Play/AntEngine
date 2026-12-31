@@ -19,6 +19,16 @@ namespace Ant::Asset
         bool m_bCastsDirectionalShadows = false;
     };
 
+    // A resolver may describe its most recent virtual-only revision. Other
+    // mutations (including removals and rebinding) require a full resync.
+    // Consumers that missed a batch must not apply just the newest delta.
+    struct VirtualAssetPublication
+    {
+        std::uint64_t m_From = 0;
+        std::uint64_t m_To = 0;
+        std::vector<AssetHandle> m_Changed;
+    };
+
     // A renderer borrows typed payloads. A staged game need not link a project importer.
     class IRenderAssetResolver
     {
@@ -37,6 +47,9 @@ namespace Ant::Asset
         {
             return {};
         }
+        // Metadata only. True when this texture can acquire a virtual table
+        // after asynchronous preparation, even before it has a live index.
+        virtual bool MayPublishVirtualTexture(AssetHandle) const {return false;}
         virtual Ant::SharedPtr<const VirtualAssetIndex> ResolveVirtualAsset(AssetHandle) const noexcept
         {
             return {};
@@ -49,6 +62,8 @@ namespace Ant::Asset
         {
             return ResolveTexture(handle);
         }
+        // Borrowed until the next publication. Null means no dependency tracking.
+        virtual const VirtualAssetPublication* LastVirtualPublication() const noexcept { return nullptr; }
         virtual std::uint64_t GetMutationRevision() const noexcept = 0;
     };
 } // namespace Ant::Asset

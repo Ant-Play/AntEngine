@@ -98,6 +98,24 @@ TEST_CASE(
     CHECK(hasher.Finalize() == Ant::ComputeSha256(AsBytes(text)));
 }
 
+TEST_CASE("Asset digest providers preserve unaligned binary input and match incremental checksums",
+    "[Core][Cryptography][Sha256]")
+{
+    std::vector<std::byte> storage(1'048'700);
+    for (std::size_t i = 0; i != storage.size(); ++i)
+        storage[i] = static_cast<std::byte>((i * 71 + i / 17) & 255u);
+    const auto original = storage;
+    for (std::size_t n : {65535u, 65536u, 65537u, 1048681u})
+    {
+        const auto input = std::span<const std::byte>(storage).subspan(3, n);
+        Ant::Sha256Hasher reference;
+        reference.Update(input.first(999));
+        reference.Update(input.subspan(999));
+        CHECK(Ant::ComputeSha256(input) == reference.Finalize());
+    }
+    CHECK(storage == original);
+}
+
 TEST_CASE(
     "SHA-256 matches the frozen scene migration preimages",
     "[Core][Cryptography][Sha256][SceneV2]")

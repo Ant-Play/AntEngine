@@ -9,6 +9,7 @@
 #include "RenderFrame.h"
 #include "RenderCpuTrace.h"
 #include "RenderCamera.h"
+#include "LevelSequence.h"
 #include "RenderGraphResource.h"
 #include "RenderGraphTransientPool.h"
 #include "Templates/UniquePtr.h"
@@ -28,7 +29,10 @@
 namespace Ant::Render
 {
     struct SceneSyncStats;
+    struct SceneTransformPreview;
+    struct SceneLightPreview;
     class SceneRenderer;
+    class DiffuseGIPreviewCache;
     struct SceneRenderStats;
     class RenderGraphBuilder;
     struct RenderGraphRasterPassDesc;
@@ -201,6 +205,9 @@ namespace Ant::Render
         bool m_bRequireRHIValidation = false;
         bool m_bEnableVSync = true;
         bool m_bCaptureFrameReport = false;
+        // A bounded command only consumes the final diagnostic. Interactive
+        // clients that inspect every frame leave this at zero.
+        std::uint64_t m_ReportFromFrame = 0;
         Ant::RHI::RHIBackendType m_Backend = Ant::RHI::RHIBackendType::Default;
         const Ant::Scene::World* m_World = nullptr;
         const Ant::Asset::IRenderAssetResolver* m_AssetManager = nullptr;
@@ -218,6 +225,15 @@ namespace Ant::Render
         bool m_bAllowWindowedTearing = false;
         // Resolve pass timestamps on normal logged runs without building a CPU event trace.
         bool m_bCaptureGpuDurations = false;
+        bool m_bReuseProgramPipelines = false;
+        std::filesystem::path m_PipelineLibraryDirectory;
+        bool m_bEditorAssetPreview = false;
+        bool m_bShareEditorResources = true;
+        bool m_bSharePlayGeometry = false;
+        bool m_bWarmVirtualPreviews = false;
+        // The first editor frame can be covered by a modal or use a
+        // texture inspector, so no 3D viewport is required for batching.
+        bool m_bBatchEditorPipelines = false;
     };
 
     struct EditorViewportCaptureSource
@@ -239,9 +255,31 @@ namespace Ant::Render
         [[nodiscard]] Ant::RHI::PresentTearingStatus GetPresentTearingStatus() const noexcept;
         [[nodiscard]] Ant::RHI::FrameOpportunity WaitForFrameOpportunity(std::uint32_t timeoutMilliseconds) noexcept;
         void Resize(std::uint32_t width, std::uint32_t height);
-        void SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected) noexcept;
+        void SetScenePreview(LightingDebugView view, Ant::Scene::ActorHandle selected,
+                             std::span<const Ant::Scene::ActorHandle> others={}, bool outline=false);
+        // Toggle instrumentation only between frames. GPU timestamps are
+        // collected asynchronously and are keyed by the submitted fence.
+        void CaptureFrameTiming(bool enable) noexcept {m_Desc.m_bCaptureFrameTiming=enable;}
+        void SetVSync(bool enable) noexcept {m_Desc.m_bEnableVSync=enable;}
+        void ReuseStationaryEditorDepth(bool enable) noexcept {m_ReuseEditorDepth=enable;}
         void SetEditorView(const RenderCamera* camera) noexcept;
-        void SetSceneWorld(const Ant::Scene::World* world) noexcept;
+        void SuppressEditorGrid(bool suppress) noexcept { m_SuppressGrid=suppress; }
+        void SetLightPreview(Ant::SharedPtr<const SceneLightPreview> preview);
+        void SetTransformPreview(std::span<const SceneTransformPreview> transforms);
+        // Sample a cinematic view without publishing transforms to the scene or the simulation.
+        [[nodiscard]] Ant::Status SetSequenceFrame(const LevelSequence& clip,double frame,bool strict=true);
+        void ClearSequenceFrame();
+        void SetEditorHiddenActors(std::span<const Ant::Scene::ActorHandle> actors);
+        void SetSceneWorld(const Ant::Scene::World* world,
+                           const Ant::Asset::IRenderAssetResolver* resolver=nullptr) noexcept;
+        // A level may stay resident while a temporary asset or play world
+        // is active. Lighting, selection and simulation remain world-local.
+        void SetEditorScene(const Scene::World& world, const Asset::IRenderAssetResolver& resolver,
+                            bool assetPreview, bool retainLevel, bool playSession=false);
+        [[nodiscard]] bool AreVirtualPreviewPipelinesReady() const noexcept
+        {
+            return !m_PreviewPipelinesPending;
+        }
         void BeginStreamedTextureWarmup();
         [[nodiscard]] bool WarmStreamedTextures(
             std::span<const Ant::SharedPtr<const Ant::Asset::TextureAsset>> textures);
@@ -260,6 +298,7 @@ namespace Ant::Render
                            std::span<const std::byte> bgra);
         void SetWorldTimeSeconds(double seconds) noexcept { m_WorldTimeSeconds = seconds; }
         [[nodiscard]] VirtualRenderingStats GetVirtualRenderingStats() const;
+        [[nodiscard]] std::vector<Ant::RHI::GpuFrameTiming> PollGpuTimings();
         [[nodiscard]] std::vector<Ant::RHI::GpuFrameTiming> FlushGpuTimings();
         [[nodiscard]] const SceneRenderStats* GetLastSceneRenderStats() const noexcept;
         [[nodiscard]] const SceneSyncStats* GetLastSceneSyncStats() const noexcept;
@@ -280,6 +319,10 @@ namespace Ant::Render
         [[nodiscard]] const std::string& GetLastFrameReport() const noexcept { return m_LastFrameReport; }
         // Borrowed until the next RenderFrame or Shutdown. Empty until a viewport frame finishes successfully.
         [[nodiscard]] EditorViewportCaptureSource GetLastEditorViewportCaptureSource() const noexcept;
+        // Between frames only. Pin the existing image rather than reading it
+        // back to the CPU. Rendering continues into a fresh live target.
+        [[nodiscard]] Ant::Status PinEditorReference();
+        void ReleaseEditorReference() noexcept;
         [[nodiscard]] std::uint64_t GetCompletedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetSuspendedFrameCount() const noexcept;
         [[nodiscard]] std::uint64_t GetAppliedResizeCount() const noexcept;
@@ -290,6 +333,7 @@ namespace Ant::Render
         void PopulateEditorViewportImage(Ant::DebugUI::DebugUIFrameContext& context) const;
         bool EnsureEditorViewportTexture(std::uint32_t width, std::uint32_t height);
         void ResetEditorViewportTexture();
+        void WarmVirtualPreviewPipelines(bool discover);
         void DeclareDemoMeshInputs(Ant::Render::RenderGraphBuilder& graph, Ant::Render::RenderGraphRasterPassDesc& pass) const;
         void DrawSceneContentForCurrentPass(Ant::RHI::IRHIGraphicsEncoder& encoder);
         void LoadProjectShaderPipelines(const std::filesystem::path& shaderDirectory);
@@ -298,6 +342,11 @@ namespace Ant::Render
 
         FirstLightRendererDesc m_Desc;
         std::optional<RenderCamera> m_EditorView;
+        bool m_SuppressGrid=false;
+        std::optional<SequenceKey> m_SequenceCamera;
+        std::optional<RenderCamera> m_PreviousSequenceView;
+        double m_SequenceFrame=-1;
+        std::size_t m_SequenceObjects=0,m_MissingSequenceObjects=0;
         Ant::UniquePtr<Ant::RHI::IRHIDevice> m_Device;
         Ant::UniquePtr<Ant::RHI::IRHISwapChain> m_SwapChain;
         Ant::UniquePtr<Ant::RHI::IRHICommandList> m_CommandList;
@@ -305,7 +354,17 @@ namespace Ant::Render
         Ant::UniquePtr<RHI::IRHITexture> m_OverlayTexture;
         std::uint64_t m_OverlayRevision = 0;
         Ant::UniquePtr<Ant::RHI::IRHITexture> m_EditorViewportTexture;
+        Ant::UniquePtr<Ant::RHI::IRHITexture> m_EditorReference;
+        std::uint64_t m_ReferenceFrame=0;
         Ant::UniquePtr<Ant::Render::SceneRenderer> m_SceneRenderer;
+        Ant::UniquePtr<Ant::Render::SceneRenderer> m_SuspendedLevel;
+        Ant::SharedPtr<Ant::Render::DiffuseGIPreviewCache> m_PreviewCache;
+        Ant::SharedPtr<Ant::Render::DiffuseGIPreviewCache> m_PlayGeometry;
+        const Ant::Asset::IRenderAssetResolver* m_LevelResolver = nullptr;
+        bool m_PlayScene = false;
+        std::uint64_t m_LevelSuspensions=0,m_LevelResumes=0,m_LevelEvictions=0;
+        std::vector<Ant::RHI::MeshPipelinePrecacheDesc> m_PreviewPipelines;
+        bool m_PreviewPipelinesPending=false;
         Ant::UniquePtr<Ant::Render::StaticMeshRenderResource> m_DemoMeshResource;
         struct ProjectRasterPipeline
         {
@@ -328,6 +387,7 @@ namespace Ant::Render
         std::uint32_t m_EditorViewportTextureHeight = 0;
         std::uint32_t m_WindowWidth = 0;
         double m_WorldTimeSeconds = 0;
+        bool m_ReuseEditorDepth=false;
         std::uint32_t m_WindowHeight = 0;
         bool m_bInitialized = false;
         bool m_bSceneDrawnThisFrame = false;

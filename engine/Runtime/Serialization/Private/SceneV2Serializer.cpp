@@ -35,6 +35,20 @@
 
 namespace Ant::Serialization
 {
+    bool IsValidEditorFolderPath(std::string_view path) noexcept
+    {
+        if (path.empty() || path.size()>256 || path.find('\\')!=path.npos ||
+            std::ranges::any_of(path,[](unsigned char c){return c<32 || c==127;})) return false;
+        for (;;)
+        {
+            const auto separator=path.find('/');
+            const auto name=path.substr(0,separator);
+            if (name.empty() || name=="." || name==".." || name.front()==' ' || name.back()==' ') return false;
+            if (separator==path.npos) return true;
+            path.remove_prefix(separator+1);
+        }
+    }
+
     struct ParsedSceneInput::State final
     {
         SceneInputKind m_Kind = SceneInputKind::CurrentV2;
@@ -879,7 +893,7 @@ namespace Ant::Serialization
             if (!HasExactFields(
                     value.GetObject(),
                     {"Components", "Id", "Label", "Properties", "RootComponent", "Type"},
-                    unexpected))
+                    unexpected, {"EditorFolder"}))
             {
                 error = "actor record has a missing or unknown field: " + unexpected;
                 return false;
@@ -903,6 +917,15 @@ namespace Ant::Serialization
             }
             output.m_TypeName = object.at("Type").GetString();
             output.m_Label = object.at("Label").GetString();
+            if (const auto* folder=FindField(object,"EditorFolder"))
+            {
+                if (folder->GetType()!=Ant::Json::ValueType::String)
+                {
+                    error="EditorFolder must be a string";
+                    return false;
+                }
+                output.m_EditorFolder=folder->GetString();
+            }
             if (object.at("Properties").GetType() != Ant::Json::ValueType::Array ||
                 object.at("Components").GetType() != Ant::Json::ValueType::Array)
             {
@@ -962,7 +985,7 @@ namespace Ant::Serialization
             const auto* instances = FindField(root, "PrefabInstances");
             const bool fieldsValid = HasExactFields(root,
                 {"Actors", "ComponentOrder", "FileVersion", "SceneId"}, unexpected,
-                {"PrefabInstances", "LegacyGameplayBindingDigest"});
+                {"PrefabInstances", "LegacyGameplayBindingDigest", "EditorFolders"});
             if (!fieldsValid)
             {
                 return Failure<SceneMigrationResult>(
@@ -1016,6 +1039,20 @@ namespace Ant::Serialization
 
             SceneDocument document;
             document.m_SceneId = sceneId.GetValue();
+            if (const auto* folders=FindField(root,"EditorFolders"))
+            {
+                if (folders->GetType()!=Ant::Json::ValueType::Object)
+                    return Failure<SceneMigrationResult>(SceneOperationStatus::ValidationFailed,
+                        "$.EditorFolders must map folder paths to RGB values");
+                for (const auto& [path,value]:folders->GetObject())
+                {
+                    const auto rgb=value.ReadInt();
+                    if (!IsValidEditorFolderPath(path) || !rgb || rgb.GetValue()<0 || rgb.GetValue()>0xffffff)
+                        return Failure<SceneMigrationResult>(SceneOperationStatus::ValidationFailed,
+                            "$.EditorFolders contains an invalid path or RGB value");
+                    document.m_EditorFolders.emplace(path,static_cast<std::uint32_t>(rgb.GetValue()));
+                }
+            }
             if (const auto* digest = FindField(root, "LegacyGameplayBindingDigest"))
             {
                 if (digest->GetType() != Ant::Json::ValueType::String ||
@@ -1448,6 +1485,12 @@ namespace Ant::Serialization
             SceneValidationIssue* issue,
             std::string_view actorPath)
         {
+            const auto& folder=actor.m_EditorFolder;
+            if (!folder.empty() && !IsValidEditorFolderPath(folder))
+            {
+                error="Use slash-separated folder names without empty segments, dot paths or surrounding spaces";
+                return false;
+            }
             const Ant::Scene::ActorTypeDescriptor* catalogType =
                 services.m_ActorTypeCatalog->FindType(actor.m_TypeName);
             const Ant::Reflection::TypeInfo* reflectedType =
@@ -2354,6 +2397,8 @@ namespace Ant::Serialization
                 Ant::Json::Value::FromArray(std::move(components)));
             object.emplace("Id", Ant::Json::Value::FromString(actor.m_Id.ToString()));
             object.emplace("Label", Ant::Json::Value::FromString(actor.m_Label));
+            if (!actor.m_EditorFolder.empty())
+                object.emplace("EditorFolder", Ant::Json::Value::FromString(actor.m_EditorFolder));
             object.emplace(
                 "Properties",
                 Ant::Json::Value::FromArray(std::move(properties)));
@@ -3307,6 +3352,10 @@ namespace Ant::Serialization
                 SceneOperationStatus::ValidationFailed,
                 "scene document identity or version is invalid");
         }
+        for (const auto& [path,rgb]:draft.m_EditorFolders)
+            if (!IsValidEditorFolderPath(path) || rgb>0xffffff)
+                return Failure<SceneValidationResult>(SceneOperationStatus::ValidationFailed,
+                    "$.EditorFolders contains an invalid path or RGB value");
         if (!draft.m_LegacyGameplayBindingDigest.empty() &&
             !ValidGameplayBindingDigest(draft.m_LegacyGameplayBindingDigest))
             return Failure<SceneValidationResult>(SceneOperationStatus::ValidationFailed,
@@ -4095,6 +4144,13 @@ namespace Ant::Serialization
                 "ComponentOrder",
                 Ant::Json::Value::FromArray(std::move(componentOrder)));
             root.emplace("FileVersion", Ant::Json::Value::FromInt64(2));
+            if (!document.m_EditorFolders.empty())
+            {
+                Ant::Json::Value::Object folders;
+                for (const auto& [path,rgb]:document.m_EditorFolders)
+                    folders.emplace(path,Ant::Json::Value::FromUInt64(rgb));
+                root.emplace("EditorFolders",Ant::Json::Value::FromObject(std::move(folders)));
+            }
             if (!document.m_LegacyGameplayBindingDigest.empty())
                 root.emplace("LegacyGameplayBindingDigest",
                     Ant::Json::Value::FromString(document.m_LegacyGameplayBindingDigest));

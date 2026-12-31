@@ -19,6 +19,8 @@ namespace Ant::Game
         int m_LookX = 0;
         int m_LookY = 0;
         bool m_bInteract = false;
+        bool m_bJump = false;
+        bool m_bSprint = false;
     };
 
     enum class GameplayControl
@@ -42,7 +44,7 @@ namespace Ant::Game
     enum class GameplayBinding : std::uint8_t
     {
         None, Forward, Backward, Left, Right, LookLeft, LookRight, Interact, Pause,
-        SingleStep, VolumeUp, VolumeDown, Count
+        SingleStep, VolumeUp, VolumeDown, Jump, Sprint, Count
     };
 
     class GameplayInputBindings final
@@ -81,6 +83,7 @@ namespace Ant::Game
         int m_LookX = 0;
         int m_LookY = 0;
         bool m_bInteract = false;
+        bool m_bJump = false;
         bool m_bFocused = true;
         bool m_bUiCaptured = false;
         bool m_bPaused = false;

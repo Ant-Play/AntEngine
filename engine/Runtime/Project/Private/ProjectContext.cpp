@@ -8,13 +8,21 @@
 
 #include <algorithm>
 #include <fstream>
+#include <set>
 
 namespace Ant::Project
 {
     ANT_DEFINE_LOG_CATEGORY_STATIC(LogProject, Log, VeryVerbose);
 
+    static std::string ProjectPathText(const std::filesystem::path& path)
+    {
+        const auto text = path.u8string();
+        return {text.begin(), text.end()};
+    }
+
     ProjectContextOpenResult ProjectContext::Create(
-        const std::filesystem::path& projectFile, std::string_view startupScene)
+        const std::filesystem::path& projectFile, std::string_view startupScene,
+        std::span<const InitialProjectFile> additionalFiles)
     {
         namespace fs = std::filesystem;
         using Json = Ant::Json::Value;
@@ -27,7 +35,7 @@ namespace Ant::Project
 
         std::error_code error;
         if (fs::exists(path, error))
-            return { .m_ErrorMessage = "a project already exists at " + path.string() };
+            return { .m_ErrorMessage = "a project already exists at " + ProjectPathText(path) };
         const bool rootExists = fs::exists(root, error);
         if (rootExists && !fs::is_empty(root, error))
             return { .m_ErrorMessage = "the project directory must be empty" };
@@ -50,6 +58,18 @@ namespace Ant::Project
         if (!checked.IsValid())
             return { .m_ErrorMessage = checked.GetErrorMessage() };
 
+        std::set<fs::path> roots{"Content"};
+        std::set<fs::path> files{path.filename(),"Content/Scenes/Startup.antscene"};
+        for (const auto& file : additionalFiles)
+        {
+            const auto& rel = file.m_RelativePath;
+            if (rel.empty() || rel.has_root_path() || !rel.has_filename() || rel.lexically_normal() != rel ||
+                std::ranges::any_of(rel, [](const auto& part) { return part == ".." || part == "."; }) ||
+                rel.native().find(':') != fs::path::string_type::npos || !files.insert(rel).second)
+                return { .m_ErrorMessage = "invalid or duplicate template path" };
+            roots.insert(*rel.begin());
+        }
+
         // An exclusive sibling directory owns every file written before publication.
         fs::create_directories(root.parent_path(), error);
         if (error)
@@ -60,17 +80,19 @@ namespace Ant::Project
         struct StageCleanup
         {
             fs::path m_Stage;
-            fs::path m_Descriptor;
+            const std::set<fs::path>& m_Files;
             ~StageCleanup()
             {
                 std::error_code ignored;
-                fs::remove(m_Stage / m_Descriptor, ignored);
-                fs::remove(m_Stage / "Content/Scenes/Startup.antscene", ignored);
-                fs::remove(m_Stage / "Content/Scenes", ignored);
-                fs::remove(m_Stage / "Content", ignored);
+                for (const auto& file : m_Files)
+                {
+                    fs::remove(m_Stage / file, ignored);
+                    for (auto dir = file.parent_path(); !dir.empty(); dir = dir.parent_path())
+                        fs::remove(m_Stage / dir, ignored);
+                }
                 fs::remove(m_Stage, ignored);
             }
-        } cleanup{stage, path.filename()};
+        } cleanup{stage, files};
 
         fs::create_directories(stage / "Content/Scenes", error);
         if (error)
@@ -84,6 +106,14 @@ namespace Ant::Project
         if (!write(stage / "Content/Scenes/Startup.antscene", startupScene) ||
             !write(stage / path.filename(), descriptor.GetValue()))
             return { .m_ErrorMessage = "could not write the initial project files" };
+
+        for (const auto& file : additionalFiles)
+        {
+            const auto output = stage / file.m_RelativePath;
+            fs::create_directories(output.parent_path(), error);
+            if (error || fs::exists(output) || !write(output, file.m_Content))
+                return { .m_ErrorMessage = "could not prepare a template file" };
+        }
 
         if (!rootExists)
         {
@@ -103,15 +133,35 @@ namespace Ant::Project
         });
         if (!publish)
             return { .m_ErrorMessage = publish.GetError().m_Reason };
-        fs::rename(stage / "Content", root / "Content", error);
-        if (error)
-            return { .m_ErrorMessage = "could not publish the project content: " + error.message() };
+        auto published = roots.begin();
+        const auto rollback = [&] {
+            std::error_code ignored;
+            while (published != roots.begin())
+            {
+                --published;
+                fs::rename(root / *published, stage / *published, ignored);
+            }
+        };
+        for (; published != roots.end(); ++published)
+        {
+            if (fs::exists(root / *published, error) || error)
+            {
+                rollback();
+                return { .m_ErrorMessage = "the project directory changed during publication" };
+            }
+            fs::rename(stage / *published, root / *published, error);
+            if (error)
+            {
+                rollback();
+                return { .m_ErrorMessage = "could not publish the project content: " + error.message() };
+            }
+        }
         {
             auto committed = Ant::IO::AtomicFileWriter::Commit(std::move(publish.GetValue()));
             if (!committed.m_Result.IsCommitted())
             {
                 if (committed.m_Result.m_Outcome != Ant::IO::AtomicFileOutcome::Indeterminate)
-                    fs::rename(root / "Content", stage / "Content", error);
+                    rollback();
                 return { .m_ErrorMessage = committed.m_Result.m_Reason };
             }
             // Release the installed object's exclusive removal capability before reopening it.
@@ -128,13 +178,14 @@ namespace Ant::Project
                 LogProject,
                 Error,
                 "Failed to open project descriptor {}: {}",
-                projectFile.string(),
+                ProjectPathText(projectFile),
                 descriptor.GetErrorMessage());
             return ProjectContextOpenResult{ .m_ErrorMessage = descriptor.GetErrorMessage() };
         }
 
         ProjectContext context;
         context.m_Descriptor = std::move(descriptor.m_Descriptor);
+        context.m_DescriptorSource = std::move(descriptor.m_FileContent);
         context.m_ProjectFile = NormalizeProjectPath(projectFile);
         context.m_ProjectRoot = context.m_ProjectFile.parent_path();
         if (context.m_ProjectRoot.empty())
@@ -160,12 +211,59 @@ namespace Ant::Project
             Verbose,
             "Opened project {} from {} with {} content roots",
             context.m_Descriptor.m_Name,
-            context.m_ProjectFile.string(),
+            ProjectPathText(context.m_ProjectFile),
             context.m_ContentRoots.size());
         return ProjectContextOpenResult{
             .m_Context = std::move(context),
             .m_bSuccess = true,
         };
+    }
+
+    Ant::Status ProjectContext::SetStartupScene(const std::filesystem::path& scene,
+                                                 std::string_view openedSceneFingerprint)
+    {
+        using namespace Ant::IO;
+        using Ant::Json::Value;
+        namespace fs = std::filesystem;
+        if (m_ProjectFile.empty() || m_DescriptorSource.empty() || scene.extension() != ".antscene")
+            return Status::Failure("Open a saved level inside the project first");
+        try
+        {
+            const auto mapped = MakeAssetPath(scene);
+            if (!mapped.IsValid()) return Status::Failure(mapped.GetErrorMessage());
+            const auto resolved = ResolveAssetPath(mapped.m_Path);
+            if (!resolved.IsValid() || resolved.m_Path != NormalizeProjectPath(scene))
+                return Status::Failure("This level does not map back to the same project file");
+            std::ifstream input(resolved.m_Path, std::ios::binary);
+            if (!input) return Status::Failure("The saved level cannot be read");
+            const std::string content{std::istreambuf_iterator<char>(input),std::istreambuf_iterator<char>()};
+            if (input.bad() || content.empty() ||
+                AtomicFileWriter::ComputeFingerprint(content).ToHexString() != openedSceneFingerprint)
+                return Status::Failure("The level changed on disk. Reopen it before setting the startup level.");
+
+            auto source = Json::Parse(m_DescriptorSource, ProjectPathText(m_ProjectFile));
+            if (!source) return Status::Failure("Cannot read the open project descriptor");
+            auto fields = source.GetValue().GetObject();
+            fields.insert_or_assign("StartupScene", Value::FromString(mapped.m_Path.ToString()));
+            auto text = Json::Write(Value::FromObject(std::move(fields)), true);
+            auto candidate = ProjectDescriptor::LoadFromText(text, m_ProjectRoot);
+            if (!candidate.IsValid()) return Status::Failure(candidate.GetErrorMessage());
+            auto write = AtomicFileWriter::Prepare({.m_TargetPath=m_ProjectFile, .m_Content=text,
+                .m_Operation=AtomicFileOperation::ReplaceExisting});
+            if (!write) return Status::Failure("Cannot update the project: " + write.GetError().m_Reason);
+            if (write.GetValue().GetEvidence().m_Baseline.m_Content !=
+                AtomicFileWriter::ComputeFingerprint(m_DescriptorSource))
+                return Status::Failure("The project file was modified externally. Reopen the project first.");
+            const auto saved = AtomicFileWriter::Commit(std::move(write.GetValue()));
+            if (!saved.m_Result.IsCommitted()) return Status::Failure(saved.m_Result.m_Reason);
+            m_DescriptorSource = std::move(text);
+            m_Descriptor.m_StartupScene = std::move(candidate.m_Descriptor.m_StartupScene);
+            return Status::Success();
+        }
+        catch (const std::exception& error)
+        {
+            return Status::Failure(std::string("Cannot set the startup level: ") + error.what());
+        }
     }
 
     const ProjectDescriptor& ProjectContext::GetDescriptor() const noexcept

@@ -1,9 +1,11 @@
 #pragma once
 
 #include "ProjectDescriptor.h"
+#include "Misc/Result.h"
 #include "ProjectPaths.h"
 
 #include <filesystem>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -12,13 +14,23 @@ namespace Ant::Project
 {
     struct ProjectContextOpenResult;
 
+    struct InitialProjectFile final
+    {
+        std::filesystem::path m_RelativePath;
+        std::string m_Content;
+    };
+
     class ProjectContext final
     {
     public:
         [[nodiscard]] static ProjectContextOpenResult Open(const std::filesystem::path& projectFile);
         [[nodiscard]] static ProjectContextOpenResult Create(
-            const std::filesystem::path& projectFile, std::string_view startupScene);
+            const std::filesystem::path& projectFile, std::string_view startupScene,
+            std::span<const InitialProjectFile> additionalFiles = {});
 
+        // Update only StartupScene. Fails if the project or level no longer matches the open files.
+        [[nodiscard]] Ant::Status SetStartupScene(const std::filesystem::path& scene,
+                                                  std::string_view openedSceneFingerprint);
         [[nodiscard]] const ProjectDescriptor& GetDescriptor() const noexcept;
         [[nodiscard]] const std::string& GetProjectName() const noexcept;
         [[nodiscard]] const std::filesystem::path& GetProjectFile() const noexcept;
@@ -30,6 +42,7 @@ namespace Ant::Project
 
     private:
         ProjectDescriptor m_Descriptor;
+        std::string m_DescriptorSource;
         std::filesystem::path m_ProjectFile;
         std::filesystem::path m_ProjectRoot;
         std::vector<ProjectContentRoot> m_ContentRoots;

@@ -54,12 +54,17 @@ namespace Ant::D3D12
 
         D3D12CommandList(
             ID3D12Device* device,
-            std::shared_ptr<D3D12CommandQueue> commandQueue);
+            std::shared_ptr<D3D12CommandQueue> commandQueue,
+            std::shared_ptr<D3D12PipelineLibrary> library = {});
         ~D3D12CommandList() noexcept override;
 
         bool SupportsMeshPipelinePrecache() const noexcept override;
         bool PrecacheMeshPipeline(const RHI::MeshPipelinePrecacheDesc&) override;
         bool PrecacheTonemapPipeline(RHI::Format) override;
+        std::size_t PrecacheMeshPipelineBatch(std::span<const RHI::MeshPipelinePrecacheDesc>,
+            RHI::Format) override;
+        std::future<std::size_t> BeginMeshPipelineBatch(std::span<const RHI::MeshPipelinePrecacheDesc>,
+            RHI::Format) override;
         bool SupportsAsyncMeshPipelinePrecache() const noexcept override;
         void BeginAsyncMeshPipelinePrecache() noexcept override;
         bool PrecacheMeshPipelinesAsync(std::uint64_t, std::span<const RHI::MeshPipelinePrecacheDesc>,
@@ -209,8 +214,9 @@ namespace Ant::D3D12
         void InvalidateDrawState() const noexcept;
         void BindDrawHeaps(ID3D12DescriptorHeap* resources, ID3D12DescriptorHeap* samplers);
         std::uint32_t m_SurfacePipelineBinds = 0;
+        mutable D3D12DrawBindings m_DrawBindings;
         struct ScenePipelineCache;
-        std::unique_ptr<ScenePipelineCache> m_ScenePipelines;
+        std::shared_ptr<ScenePipelineCache> m_ScenePipelines;
         ComPtr<ID3D12RootSignature> m_BufferFillRootSignature;
         ComPtr<ID3D12PipelineState> m_BufferFillPipeline;
         ComPtr<ID3D12CommandSignature> m_MeshIndirectSignature;

@@ -203,6 +203,7 @@ namespace Ant::Editor
             if (rhi == Ant::RHI::RHIBackendType::Null)
             {
                 invocation.m_Arguments.push_back(NativeArgument("--rhi=null"));
+                if (run && frames) invocation.m_Arguments.push_back(NativeArgument("--render-hidden"));
             }
             else if (rhi == Ant::RHI::RHIBackendType::D3D12)
             {
@@ -296,6 +297,8 @@ namespace Ant::Editor
 
             auto invocation = MakeRuntimeInvocation(stageRoot, run, mode.m_MaxFrames,
                 mode.m_RHIBackend, mode.m_bRequireRHIValidation);
+            if (run && mode.m_bRenderHidden && mode.m_RHIBackend != Ant::RHI::RHIBackendType::Null)
+                invocation.m_Arguments.push_back(NativeArgument("--render-hidden"));
             if (waitRegions) invocation.m_Arguments.push_back(NativeArgument("--wait-regions"));
             if (!regionRoute.empty()) invocation.m_Arguments.push_back(NativeArgument("--region-route=" + regionRoute));
             if (!runtimeTimings.empty()) invocation.m_Arguments.push_back(NativeArgument("--timings=" + runtimeTimings));

@@ -57,6 +57,41 @@ TEST_CASE("Compiler-free DXBC reflection reads different register spaces from me
     CHECK_THROWS_AS(ReflectShader({corrupt}, ShaderStage::Compute), std::invalid_argument);
 }
 
+TEST_CASE("D3D12 startup batches deduplicate states and publish before the first draw", "[RHI][D3D12][PipelinePrecache]")
+{
+    auto device=Ant::D3D12::CreateD3D12Device(DeviceDesc{});
+    auto commands=device->CreateCommandList();
+    const MeshPipelinePrecacheDesc mesh{.m_ColorFormat=Format::R16G16B16A16Float,
+        .m_DepthFormat=Format::D32Float,.m_bTextured=true};
+    const MeshPipelinePrecacheDesc depth{.m_DepthFormat=Format::D32Float,.m_bCameraDepth=true};
+    const std::array variants{mesh,depth,mesh,depth,MeshPipelinePrecacheDesc{}};
+    constexpr auto output=Format::B8G8R8A8Unorm;
+    auto initial=commands->BeginMeshPipelineBatch(variants,output);
+    if(initial.valid())
+    {
+        // Both requests may race for the same key. Creation is coalesced.
+        auto another=commands->BeginMeshPipelineBatch(variants,output);
+        const auto cold=initial.get();
+        const auto joined=another.valid()?another.get():commands->PrecacheMeshPipelineBatch(variants,output);
+        CHECK(cold+joined==3);
+    }
+    else
+    {
+        CHECK(commands->PrecacheMeshPipelineBatch(variants,output)==3);
+    }
+    CHECK(commands->PrecacheMeshPipelineBatch(variants,output)==0);
+    CHECK_FALSE(commands->PrecacheMeshPipeline(mesh));
+    CHECK_FALSE(commands->PrecacheMeshPipeline(depth));
+    CHECK_FALSE(commands->PrecacheTonemapPipeline(output));
+    CHECK(commands->PrecacheMeshPipelineBatch({},Format::Unknown)==0);
+    if(commands->SupportsAsyncMeshPipelinePrecache())
+    {
+        commands->BeginAsyncMeshPipelinePrecache();
+        CHECK(commands->PrecacheMeshPipelinesAsync(91,variants,output));
+        commands->EndAsyncMeshPipelinePrecache();
+    }
+}
+
 TEST_CASE("Async region scene pipelines survive one owner's cancellation and hit the draw cache",
     "[RHI][D3D12][PipelinePrecache]")
 {
@@ -88,6 +123,68 @@ TEST_CASE("Async region scene pipelines survive one owner's cancellation and hit
     for (const auto& pipeline : pipelines)
         CHECK_FALSE(commands->PrecacheMeshPipeline(pipeline));
     CHECK_FALSE(commands->PrecacheTonemapPipeline(output));
+}
+
+TEST_CASE("Device-local programmable pipeline reuse compares exact shader inputs and evicts safely",
+    "[RHI][D3D12][Programmable][Cache]")
+{
+    const std::filesystem::path shaders=ANT_PROGRAMMABLE_SHADER_TEST_SOURCES;
+    auto device=Ant::D3D12::CreateD3D12Device(DeviceDesc{.m_bReuseProgramPipelines=true});
+    const auto histogram=CompileShaderFile(shaders/"Histogram.ash","CSMain",ShaderStage::Compute);
+    const auto mip=CompileShaderFile(shaders/"Mipmap.ash","CSMain",ShaderStage::Compute);
+    const auto vertex=CompileShaderFile(shaders/"InspectResults.ash","VSMain",ShaderStage::Vertex);
+    const auto pixel=CompileShaderFile(shaders/"InspectResults.ash","PSMain",ShaderStage::Pixel);
+    const auto initial=device->GetProgramPipelineStats();
+    auto warm=device->CreateComputePipeline({.m_Shader={histogram},.m_DebugName="Changing program"});
+    {
+        auto temporary=histogram;
+        auto again=device->CreateComputePipeline({.m_Shader={temporary},.m_DebugName="Changing program"});
+        REQUIRE(warm.Get()!=again.Get());
+        CHECK(again->GetBindings().size()==4);
+    }
+    CHECK(device->GetProgramPipelineStats().m_Hits==initial.m_Hits+1);
+    auto replaced=device->CreateComputePipeline({.m_Shader={mip},.m_DebugName="Changing program"});
+    CHECK(replaced->GetBindings().size()==2);
+    CHECK(device->GetProgramPipelineStats().m_Misses==initial.m_Misses+2);
+
+    GraphicsPipelineDesc raster{.m_VertexShader={vertex},.m_PixelShader={pixel},
+        .m_ColorFormat=Format::R8G8B8A8Unorm,.m_CullMode=CullMode::None,.m_DebugName="Raster"};
+    auto first=device->CreateGraphicsPipeline(raster);
+    auto again=device->CreateGraphicsPipeline(raster);
+    CHECK(first.Get()!=again.Get());
+    CHECK(device->GetProgramPipelineStats().m_Hits==initial.m_Hits+2);
+    raster.m_bPremultipliedAlpha=true;
+    auto blended=device->CreateGraphicsPipeline(raster);
+    raster.m_CullMode=CullMode::Back;
+    auto culled=device->CreateGraphicsPipeline(raster);
+    raster.m_ColorFormat=Format::B8G8R8A8Unorm;
+    auto alternate=device->CreateGraphicsPipeline(raster);
+    CHECK(device->GetProgramPipelineStats().m_Misses==initial.m_Misses+6);
+    REQUIRE(blended.Get());
+    REQUIRE(culled.Get());
+    REQUIRE(alternate.Get());
+    const auto count=device->GetProgramPipelineStats().m_Entries;
+    CHECK_THROWS(device->CreateComputePipeline({.m_Shader={std::span(mip).first(8)},.m_DebugName="Changing program"}));
+    CHECK(device->GetProgramPipelineStats().m_Entries==count);
+    for (int i=0;i<66;++i)
+    {
+        auto extra=device->CreateComputePipeline({.m_Shader={mip},.m_DebugName="Entry "+std::to_string(i)});
+        REQUIRE(extra);
+    }
+    const auto evicted=device->GetProgramPipelineStats();
+    CHECK(evicted.m_Entries<=64);
+    CHECK(evicted.m_KeyBytes<=8*1024*1024);
+    CHECK(evicted.m_Evictions>0);
+    // Previous wrappers retain their own native state and bindings.
+    CHECK(warm->GetBindings().size()==4);
+    CHECK(first->GetBindings().size()==again->GetBindings().size());
+    auto restored=device->CreateComputePipeline({.m_Shader={histogram},.m_DebugName="Changing program"});
+    CHECK(restored->GetBindings().size()==4);
+    CHECK(device->GetProgramPipelineStats().m_Misses==evicted.m_Misses+1);
+    auto other=Ant::D3D12::CreateD3D12Device(DeviceDesc{});
+    auto uncached=other->CreateComputePipeline({.m_Shader={histogram},.m_DebugName="Changing program"});
+    CHECK(uncached->GetBindings().size()==4);
+    CHECK(other->GetProgramPipelineStats().m_Entries==0);
 }
 
 TEST_CASE("D3D12 project compute writes histogram and mip views consumed by a programmable indirect raster pass",

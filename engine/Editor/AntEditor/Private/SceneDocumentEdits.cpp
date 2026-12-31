@@ -195,13 +195,19 @@ namespace Ant::Editor::SceneEdits
     Ant::Status DuplicateActors(SceneDocument& document, std::span<const SceneObjectId> ids,
                                 std::vector<SceneObjectId>& copies)
     {
+        return AppendActors(document,document,ids,copies,true);
+    }
+
+    Ant::Status AppendActors(const SceneDocument& input,SceneDocument& document,std::span<const SceneObjectId> ids,
+                             std::vector<SceneObjectId>& copies,bool rename)
+    {
         if (ids.empty())
             return Ant::Status::Failure("no actors were provided for duplication");
         std::map<SceneObjectId, const SceneActorRecord*> byId;
-        for (const auto& actor : document.m_Actors)
+        for (const auto& actor : input.m_Actors)
             byId.emplace(actor.m_Id, &actor);
         std::map<SceneObjectId, const PrefabInstance*> instances;
-        for (const auto& instance : document.m_PrefabInstances)
+        for (const auto& instance : input.m_PrefabInstances)
             instances.emplace(instance.m_Actor, &instance);
 
         IdMap mapping;
@@ -221,7 +227,7 @@ namespace Ant::Editor::SceneEdits
         std::vector<SceneObjectId> components;
         actors.reserve(sources.size());
         copies.reserve(sources.size());
-        for (const auto component : document.m_ComponentOrder)
+        for (const auto component : input.m_ComponentOrder)
             if (const auto found = mapping.find(component); found != mapping.end())
                 components.push_back(found->second);
         for (const auto* source : sources)
@@ -239,12 +245,25 @@ namespace Ant::Editor::SceneEdits
                     duplicate.m_LocalComponents.insert(Remap(local, mapping));
                 prefabs.push_back(std::move(duplicate));
             }
-            else
+            else if(rename)
             {
                 copy.m_Label += " Copy";
                 for (auto& property : copy.m_Properties)
                     if (property.m_Name == "DebugLabel")
                         property.m_Value = PropertyValue::FromString(property.m_Value.AsString() + " Copy");
+            }
+            // Existing destination folders own their color. Only transfer explicit ancestors in use.
+            if(&input!=&document)
+            {
+                auto path=copy.m_EditorFolder;
+                while(!path.empty())
+                {
+                    if(auto folder=input.m_EditorFolders.find(path);folder!=input.m_EditorFolders.end())
+                        document.m_EditorFolders.try_emplace(folder->first,folder->second);
+                    const auto slash=path.rfind('/');
+                    if(slash==std::string::npos) break;
+                    path.resize(slash);
+                }
             }
             copies.push_back(copy.m_Id);
             actors.push_back(std::move(copy));
@@ -394,7 +413,7 @@ namespace Ant::Editor::SceneEdits
                                     std::string(name));
     }
 
-    void Fork(SceneDocument& document, SceneObjectId& selection)
+    void Fork(SceneDocument& document, SceneObjectId& selection, std::span<SceneObjectId> additional)
     {
         document.m_LegacyGameplayBindingDigest.clear();
         IdMap ids;
@@ -415,6 +434,7 @@ namespace Ant::Editor::SceneEdits
             instance.m_LocalComponents.swap(local);
         }
         selection = Remap(selection, ids);
+        for (auto& id : additional) id = Remap(id, ids);
         document.m_SceneId = Ant::Guid::NewGuid();
     }
 } // namespace Ant::Editor::SceneEdits

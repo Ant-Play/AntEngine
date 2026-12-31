@@ -1,12 +1,27 @@
 #include "EditorContext.h"
+#include "SceneTransformPreview.h"
 #include "EditorVirtualPreview.h"
+#include "EditorSurfaceIndex.h"
+#include "EditorManagedTypes.h"
+#include "EditorAssetViewer.h"
+#include "EditorProjectBrowser.h"
+#include "EditorProjectLoad.h"
+#include "EditorSceneImports.h"
 
 #include "Actor.h"
 #include "ActorComponent.h"
 #include "CameraComponent.h"
+#include "DirectionalLightComponent.h"
+#include "PointLightComponent.h"
 #include "GameBuild.h"
 #include "GameInstance.h"
 #include "GameplaySession.h"
+#include "Logging/Log.h"
+#include "ManagedScriptBackend.h"
+#include "EditorGameplaySetup.h"
+#include "SceneSimulation.h"
+#include "RigidBodyComponent.h"
+#include "SceneComponent.h"
 #include "HeightfieldColliderComponent.h"
 #include "RuntimePackage.h"
 #include "SceneAssetServices.h"
@@ -24,10 +39,13 @@
 #include <algorithm>
 #include <cmath>
 #include <vector>
+#include <unordered_map>
 #include <utility>
 
 namespace Ant::Editor
 {
+    ANT_DEFINE_LOG_CATEGORY_STATIC(LogViewportPlay, Log, VeryVerbose);
+
     namespace
     {
         Ant::Reflection::TypeRegistry CreateEditorTypeRegistry()
@@ -120,11 +138,28 @@ namespace Ant::Editor
 
     }
 
+    Asset::AssetImportResult EditorContext::Decoder::Import(const Asset::AssetData& data,
+        std::optional<std::span<const std::byte>> content) const
+    {
+        if(progress && !progress->Visiting(data.m_DisplayName))
+            return {.m_ErrorMessage="Opening cancelled"};
+        auto staged = batch && !content ? batch->Take(data) : std::nullopt;
+        auto result = staged ? std::move(*staged) : importer.Import(data,content);
+        if (batch && result.IsValid() && data.m_Type == Asset::AssetType::Scene)
+            batch->Schedule(data);
+        if(progress && result.IsValid()) progress->Imported();
+        return result;
+    }
+
     EditorContext::EditorContext()
         : m_TypeRegistry(CreateEditorTypeRegistry())
         , m_LogBuffer(Ant::MakeShared<EditorLogBuffer>())
         , m_Document(*this)
     {
+        m_SurfaceIndex=Ant::MakeUnique<EditorSurfaceIndex>();
+        m_ProjectBrowser = Ant::MakeUnique<EditorProjectBrowser>();
+        m_ManagedTypes = Ant::MakeUnique<EditorManagedTypes>();
+        m_AssetViewer = Ant::MakeUnique<EditorAssetViewer>(*this);
         const Ant::Reflection::RegistrationResult catalogFreeze =
             m_ActorTypeCatalog.Freeze(m_TypeRegistry);
         if (!catalogFreeze.m_bSuccess)
@@ -152,14 +187,153 @@ namespace Ant::Editor
         }
         m_AssetManager = Ant::MakeUnique<Ant::Asset::AssetManager>(
             m_AssetRegistry,
-            m_AssetImporter);
-        m_VirtualPreview = Ant::MakeUnique<EditorVirtualPreview>(m_AssetRegistry, *m_AssetManager, m_ProjectContext);
+            m_Decoder);
+        m_VirtualPreview = Ant::MakeUnique<EditorVirtualPreview>(m_AssetRegistry, *m_AssetManager, m_ProjectContext,*m_AssetViewer);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(m_AssetManager.Get());
     }
 
+    void EditorContext::SetTransformPreview(std::span<const EditorActorTransform> poses)
+    {
+        if(m_Playing || poses.empty())
+        {
+            if(!m_TransformPreview.empty()) ++m_PreviewGeneration;
+            m_TransformPreview.clear();
+            return;
+        }
+        const auto& world=GetWorld();
+        const bool sameBatch=m_TransformPreview.size()==poses.size() &&
+            m_PreviewScene==m_Document.GetSceneId() && m_PreviewRevision==world.GetMutationRevision();
+        ++m_PreviewGeneration;
+        m_PreviewScene=m_Document.GetSceneId();
+        m_PreviewRevision=world.GetMutationRevision();
+        if(!sameBatch)
+        {
+            m_TransformPreview.clear();
+            m_TransformPreview.reserve(poses.size());
+        }
+        std::size_t index=0;
+        for(const auto& pose:poses)
+        {
+            const auto* actor=sameBatch?world.ResolveActor(m_TransformPreview[index].m_Actor):nullptr;
+            if(!actor || actor->GetSceneObjectId()!=pose.m_Actor)
+            {
+                const auto found=world.GetSceneObjectRegistry().ResolveActor(pose.m_Actor);
+                actor=found.IsResolved()?found.m_Actor:nullptr;
+            }
+            if(!actor || !pose.m_Transform.IsValid())
+            {
+                m_TransformPreview.clear();
+                return;
+            }
+            if(sameBatch) m_TransformPreview[index]={actor->GetHandle(),pose.m_Transform};
+            else m_TransformPreview.push_back({actor->GetHandle(),pose.m_Transform});
+            ++index;
+        }
+    }
+
+    std::span<const Ant::Render::SceneTransformPreview> EditorContext::GetTransformPreview() const noexcept
+    {
+        if (m_Playing || m_TransformPreview.empty() || m_Document.GetSceneId()!=m_PreviewScene ||
+            m_PreviewRevision != GetWorld().GetMutationRevision())
+            return {};
+        return m_TransformPreview;
+    }
+
+    Ant::Status EditorContext::ToggleIsolation()
+    {
+        if(IsPlaying() || m_Document.IsTransactionActive() || !m_Document.IsOpen() || IsInspectingAsset())
+            return Ant::Status::Failure("Return to an editable level to change isolation");
+        auto& scene=SceneView();
+        if(scene.m_BeforeIsolation)
+        {
+            scene.m_Hidden.swap(*scene.m_BeforeIsolation);
+            scene.m_BeforeIsolation.reset();
+            return Ant::Status::Success();
+        }
+
+        const auto ids=m_Document.GetSelectedActorIds();
+        if(ids.empty()) return Ant::Status::Failure("Select one or more actors to isolate");
+        using Id=Ant::Scene::SceneObjectId;
+        const std::unordered_set<Id> focus(ids.begin(),ids.end());
+        auto hidden=scene.m_Hidden;
+        m_World.ForEachActor([&](const Ant::Scene::Actor& actor) {
+            const auto id=actor.GetSceneObjectId();
+            if(focus.contains(id)) {hidden.erase(id);return;}
+            // Keep the current lighting rig and camera, respecting lights
+            // that were already hidden. Isolation is local to the editor.
+            if(actor.GetComponent<Ant::Scene::CameraComponent>() ||
+               actor.GetComponent<Ant::Scene::DirectionalLightComponent>() ||
+               actor.GetComponent<Ant::Scene::SkyLightComponent>() ||
+               actor.GetComponent<Ant::Scene::PointLightComponent>()) return;
+            hidden.insert(id);
+        });
+        scene.m_BeforeIsolation.emplace(std::move(scene.m_Hidden));
+        scene.m_Hidden=std::move(hidden);
+        return Ant::Status::Success();
+    }
+
+    std::span<const Ant::Scene::ActorHandle> EditorContext::HiddenActors()
+    {
+        m_HiddenHandles.clear();
+        if(!m_Playing)
+        {
+            const auto& objects=m_World.GetSceneObjectRegistry();
+            for(const auto id:SceneView().m_Hidden)
+                if(const auto found=objects.ResolveActor(id);found.IsResolved())
+                    m_HiddenHandles.push_back(found.m_Actor->GetHandle());
+        }
+        return m_HiddenHandles;
+    }
+
+    Ant::Status EditorContext::SelectActors(std::span<const std::string> labelsOrIds)
+    {
+        if (m_Playing || m_Document.IsTransactionActive() || !m_Document.IsOpen() || labelsOrIds.empty())
+            return Ant::Status::Failure("Open a level and finish the current edit before selecting actors");
+        using Handle=Ant::Scene::ActorHandle;
+        std::unordered_map<std::string, Handle> byId,byLabel;
+        GetWorld().ForEachActor([&](const Ant::Scene::Actor& actor){
+            if (actor.IsPendingKill()) return;
+            byId.emplace(actor.GetSceneObjectId().ToString(),actor.GetHandle());
+            auto [it,added]=byLabel.emplace(actor.GetDebugLabel(),actor.GetHandle());
+            if (!added) it->second={};
+        });
+        std::vector<Handle> matches;
+        for (const auto& target:labelsOrIds)
+        {
+            if (const auto it=byId.find(target);it!=byId.end()) matches.push_back(it->second);
+            else
+            {
+                const auto named=byLabel.find(target);
+                if (named==byLabel.end()) return Ant::Status::Failure("Actor not found: "+target);
+                if (!named->second.IsValid())
+                    return Ant::Status::Failure("Duplicate actor label, select by ID: "+target);
+                matches.push_back(named->second);
+            }
+        }
+        std::unordered_set<std::uint32_t> distinct;
+        for (const auto handle:matches)
+            if (!distinct.insert(handle.m_Index).second)
+                return Ant::Status::Failure("The same actor was requested more than once");
+        // Resolve the complete request before mutating selection.
+        const auto primary=matches.back();
+        matches.pop_back();
+        GetSelection().SetSelectedActors(primary,std::move(matches));
+        return Ant::Status::Success();
+    }
+
+    bool EditorContext::CanEditSelection() const
+    {
+        if(m_Playing || m_Document.IsTransactionActive()) return false;
+        const auto& state=SceneView();
+        if(state.m_Hidden.empty() && state.m_Locked.empty()) return true;
+        for(auto id:m_Document.GetSelectedActorIds()) if(!state.Editable(id)) return false;
+        return true;
+    }
+
     const Ant::Scene::World& EditorContext::GetViewportWorld() const noexcept
     {
+        if(IsInspectingAsset() && !m_AssetViewer->InLevel()) return m_AssetViewer->World();
         return m_Playing ? *m_PlayWorld : m_World;
     }
 
@@ -200,15 +374,72 @@ namespace Ant::Editor
         m_AssetManager->DrainDeferredRetiredReleases();
     }
 
-    Ant::Status EditorContext::Play()
+    bool EditorContext::ShouldStartWithGrid() const
     {
+        // Empty and light-only levels need an orientation plane. A small
+        // authored scene can still have geometry even with one actor.
+        bool geometry=false;
+        m_World.ForEachActor([&](const Ant::Scene::Actor& actor){
+            if(geometry || actor.IsPendingKill()) return;
+            actor.ForEachComponent([&](const Ant::Scene::ActorComponent& item){
+                if(!item.IsActive() || geometry) return;
+                if(const auto* mesh=dynamic_cast<const Ant::Scene::StaticMeshComponent*>(&item))
+                    geometry=mesh->GetStaticMeshReference().IsValid() || mesh->GetLoadedStaticMeshHandle().IsValid();
+            });
+        });
+        return !geometry;
+    }
+
+    Ant::Status EditorContext::RequestViewportPlay()
+    try
+    {
+        if (m_Playing || m_PlayRequest)
+            return Ant::Status::Failure("Play is already active or preparing");
+        if (!m_Document.IsOpen() || IsInspectingAsset() || m_Document.IsTransactionActive() || m_Timeline.Output())
+            return Ant::Status::Failure("Finish the edit and return to the level before playing");
+
+        const auto& file = m_ProjectContext.GetProjectFile();
+        const auto config = GetGameplayConfigurationPath();
+        if (file.empty() || !std::filesystem::is_regular_file(config) ||
+            !Ant::GameBuild::CookProfile::Load(file).m_Managed)
+            return Play();
+
+        // A new launch verifies sources even after a successful play session.
+        // Share an in-flight inspector build and verify again before activation.
+        if (!IsManagedSchemaPending())
+            RequestManagedComponentSchema(true);
+        m_PlayRequest.emplace(PendingPlay{m_Document.GetSceneId(), m_World.GetMutationRevision(), config});
+        m_ManagedTypes->SetPlayRequested(true);
+        return Ant::Status::Success();
+    }
+    catch (const std::exception& error)
+    {
+        return Ant::Status::Failure(error.what());
+    }
+
+    Ant::Status EditorContext::Play(bool simulate)
+    {
+        if (m_PlayRequest)
+            return Ant::Status::Failure("Cancel the pending viewport launch first");
+        return StartPlayWorld(simulate, false);
+    }
+
+    Ant::Status EditorContext::StartPlayWorld(bool simulate, bool prepared)
+    {
+        if(auto pending=m_Timeline.FlushWrites();!pending) return pending;
+        if(IsInspectingAsset()) return Ant::Status::Failure("Return to the level before playing");
         if (m_Playing)
             return Ant::Status::Failure("Play is already active");
+        const auto activateStart = std::chrono::steady_clock::now();
+        Script::ManagedActivationTiming timing;
+        std::optional<Script::ScopedManagedActivationTiming> capture;
+        if (prepared) capture.emplace(timing);
         auto candidate = m_Document.CreatePlayWorld();
         if (!candidate)
             return Ant::Status::Failure(candidate.GetError());
         m_PlayWorld = std::move(candidate.GetValue());
         const auto fail = [&](std::string error) {
+            m_Simulation.Reset();
             m_PlayGameplay.Reset();
             m_PlayAssembly.clear();
             m_PlayBuildCacheHit = false;
@@ -218,15 +449,24 @@ namespace Ant::Editor
         };
         try
         {
-            const auto scripts = BindPlayScripts();
-            if (!scripts) return fail(scripts.GetError());
+            if(!simulate)
+            {
+                const auto scripts=BindPlayScripts();
+                if(!scripts) return fail(scripts.GetError());
+            }
             const auto root = m_ProjectContext.GetProjectRoot();
             const auto gameplaySource = GetGameplayConfigurationPath();
-            if (!root.empty() && std::filesystem::is_regular_file(gameplaySource))
+            if (prepared && !std::filesystem::is_regular_file(gameplaySource))
+                return fail("The gameplay configuration changed while preparing Play");
+            if(simulate)
+                m_Simulation=Ant::MakeUnique<Ant::Game::SceneSimulation>(*m_PlayWorld,m_AssetManager.Get());
+            else if (!root.empty() && std::filesystem::is_regular_file(gameplaySource))
             {
                 Ant::Game::GameplayOptions options{.m_bTransient = true};
                 options.m_TransientConfigFile = gameplaySource;
                 const auto profile = Ant::GameBuild::CookProfile::Load(m_ProjectContext.GetProjectFile());
+                if (prepared && !profile.m_Managed)
+                    return fail("The managed project changed while preparing Play");
                 if (profile.m_Managed)
                 {
                     const auto cache = Ant::Project::NormalizeProjectPath(Ant::GameBuild::DefaultCacheDirectory(root));
@@ -235,11 +475,17 @@ namespace Ant::Editor
                         !Ant::Project::IsPathInsideDirectory(managed, cache) ||
                         Ant::Project::IsPathInsideDirectory(managed, root / "Game"))
                         return fail("the managed build cache must stay in the project's Saved directory");
-                    const auto built = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache);
+                    std::optional<Ant::GameBuild::ManagedPublishResult> immediate;
+                    if (!prepared)
+                        immediate.emplace(Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache));
+                    const auto* built = immediate ? &*immediate : m_ManagedTypes->Prepared();
+                    if (!built || (prepared &&
+                        !Ant::GameBuild::IsManagedPublishCurrent(*profile.m_Managed, root, cache, *built)))
+                        return fail("Managed inputs or build outputs changed. Start Play again.");
                     options.m_TransientModule = Ant::Game::GameplayOptions::TransientModule{
-                        built.m_Assembly, built.m_RuntimeConfig, built.m_Schema};
-                    m_PlayAssembly = built.m_Assembly;
-                    m_PlayBuildCacheHit = built.m_bCacheHit;
+                        built->m_Assembly, built->m_RuntimeConfig, built->m_Schema};
+                    m_PlayAssembly = built->m_Assembly;
+                    m_PlayBuildCacheHit = built->m_bCacheHit;
                 }
                 m_PlayGameplay = Ant::MakeUnique<Ant::Game::GameplaySession>(*m_PlayWorld, root, options,
                     [this](std::string_view id) {
@@ -263,10 +509,7 @@ namespace Ant::Editor
                                 return Ant::MakeShared<Ant::Script::ScriptProgram>(std::move(program.GetValue()));
                             });
                     }, Ant::Game::GameplaySession::RegionAccess{}, m_AssetManager.Get());
-                auto id = m_Document.GetSceneId().ToString();
-                if (const auto path = m_ProjectContext.MakeAssetPath(m_Document.GetPath()); path.IsValid())
-                    if (const auto* asset = m_AssetRegistry.FindByPath(path.m_Path); asset && asset->m_Id.IsPersistent())
-                        id = asset->m_Id.ToString();
+                const auto id=GetGameplaySceneKey();
                 const auto activated = m_PlayGameplay->ActivateScene(id, m_Document.GetLegacyGameplayBindingDigest());
                 if (!activated) return fail(activated.GetError());
                 m_PlayGameplay->SetUiInputCapture(true);
@@ -279,8 +522,74 @@ namespace Ant::Editor
         }
         m_PlayRemainder = 0;
         m_PlayPaused = m_PlayStep = false;
+        m_Timeline.StopPreview();
         m_Playing = true;
+        if (prepared)
+            ANT_LOG(LogViewportPlay, Display,
+                "Viewport activation ms={:.3f} hostMs={:.3f} moduleMs={:.3f} createMs={:.3f} beginMs={:.3f}",
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-activateStart).count(),
+                timing.m_HostMilliseconds, timing.m_LoadModuleMilliseconds, timing.m_Create.m_Milliseconds,
+                timing.m_BeginPlay.m_Milliseconds);
+        if(simulate)
+        {
+            ++m_SimulationSession;
+            m_SimulationStep=0;
+            m_SimulationSource=m_World.GetMutationRevision();
+            m_SimulatedScene=m_Document.GetSceneId();
+        }
         return Ant::Status::Success();
+    }
+
+    Ant::Result<SimulationReview,std::string> EditorContext::ReviewSimulation() const
+    {
+        using Result=Ant::Result<SimulationReview,std::string>;
+        using namespace Ant::Scene;
+        if(!IsSimulating() || !m_Playing || !m_PlayPaused || m_PlayStep)
+            return Result::Failure("Pause the physics simulation before reviewing changes");
+        if(!m_Document.IsOpen() || m_Document.IsTransactionActive() || m_Document.GetSceneId()!=m_SimulatedScene ||
+           m_World.GetMutationRevision()!=m_SimulationSource)
+            return Result::Failure("The source level changed. Stop and restart simulation.");
+        SimulationReview review{m_SimulationSession,m_SimulationStep,{}};
+        const auto& state=SceneView();
+        m_World.ForEachActor([&](const Actor& source){
+            const auto id=source.GetSceneObjectId();
+            const auto* body=source.GetComponent<RigidBodyComponent>();
+            if(!body || !body->IsActive() || body->GetSettings().m_Motion!=2 || !state.Editable(id)) return;
+            const auto* result=m_PlayWorld->GetSceneObjectRegistry().ResolveActor(id).m_Actor;
+            if(!result || result->IsPendingKill()) return;
+            const auto* other=result->GetComponent<RigidBodyComponent>();
+            const auto* root=source.GetRootComponent();
+            const auto* output=result->GetRootComponent();
+            if(!root || !output || !other || !other->IsActive() ||
+               body->GetSceneObjectId()!=other->GetSceneObjectId() || root->GetSceneObjectId()!=output->GetSceneObjectId())
+                return;
+            const auto& before=root->GetRelativeTransform();
+            const auto& after=output->GetRelativeTransform();
+            if(before.IsNearlyEqual(after,1.e-5)) return;
+            review.m_Bodies.push_back({id,source.GetDebugLabel(),before,after});
+        });
+        return Result::Success(std::move(review));
+    }
+
+    Ant::Status EditorContext::KeepSimulation(const SimulationReview& review,
+                                             std::span<const Ant::Scene::SceneObjectId> actors)
+    {
+        // Trust only the paused world, never transforms supplied by the dialog or a previous run.
+        if(actors.empty()) return Status::Failure("Select at least one changed body");
+        const auto current=ReviewSimulation();
+        if(!current) return Status::Failure(current.GetError());
+        if(review.m_Session!=current.GetValue().m_Session || review.m_Step!=current.GetValue().m_Step)
+            return Status::Failure("The simulation advanced. Review the current frame first.");
+        std::unordered_set<Ant::Scene::SceneObjectId> requested(actors.begin(),actors.end());
+        std::vector<EditorActorTransform> edits;
+        for(const auto& change:current.GetValue().m_Bodies)
+            if(requested.contains(change.m_Id)) edits.push_back({change.m_Id,change.m_Simulated});
+        if(edits.size()!=actors.size())
+            return Status::Failure("The selection includes a locked, missing, unchanged or duplicate body");
+        const auto applied=m_Document.SetTransforms(edits);
+        if(!applied) return applied;
+        StopPlay();
+        return Status::Success();
     }
 
     void EditorContext::PausePlay(bool pause) noexcept
@@ -299,8 +608,11 @@ namespace Ant::Editor
 
     void EditorContext::StopPlay()
     {
+        m_ManagedTypes->SetPlayRequested(false);
+        m_PlayRequest.reset();
         if (!m_Playing)
             return;
+        m_Simulation.Reset();
         if (m_PlayGameplay) m_PlayGameplay->DeactivateScene();
         m_PlayWorld->EndPlay();
         m_PlayGameplay.Reset();
@@ -362,7 +674,27 @@ namespace Ant::Editor
         {
             m_PlayWorld.Reset();
             if (!m_PlayLedger.IsEmpty()) ReleasePlayAssets();
-            return Ant::Status::Success();
+            if (!m_PlayRequest)
+                return Ant::Status::Success();
+
+            if (IsInspectingAsset() || !m_Document.IsOpen() || m_Document.IsTransactionActive() ||
+                m_Timeline.Output() || m_Document.GetSceneId() != m_PlayRequest->scene ||
+                m_World.GetMutationRevision() != m_PlayRequest->worldRevision)
+            {
+                m_ManagedTypes->SetPlayRequested(false);
+                m_PlayRequest.reset();
+                return Ant::Status::Failure("The level changed. Start Play again when ready.");
+            }
+            PollManagedComponentSchema();
+            if (IsManagedSchemaPending())
+                return Ant::Status::Success();
+            const auto request = std::exchange(m_PlayRequest, std::nullopt);
+            if (!m_ManagedTypes->Diagnostic().empty())
+                return Ant::Status::Failure(m_ManagedTypes->Diagnostic());
+            if (request->configuration != GetGameplayConfigurationPath())
+                return Ant::Status::Failure("The gameplay configuration changed. Start Play again.");
+            // Do not advance physics using the time spent waiting for the SDK.
+            return StartPlayWorld(false, true);
         }
         if (m_PlayGameplay)
         {
@@ -380,6 +712,7 @@ namespace Ant::Editor
         m_PlayStep = false;
         while (m_PlayRemainder >= Step)
         {
+            if(m_Simulation) {m_Simulation->Advance(); ++m_SimulationStep;}
             m_PlayWorld->Tick(Step);
             m_PlayWorld->EndFrame();
             m_PlayRemainder -= Step;
@@ -417,6 +750,7 @@ namespace Ant::Editor
 
     EditorContext::~EditorContext()
     {
+        m_AssetViewer.Reset();
         m_VirtualPreview.Reset();
         try { StopPlay(); }
         catch (const std::exception&) {}
@@ -424,12 +758,30 @@ namespace Ant::Editor
         m_PlayWorld.Reset();
         ReleasePlayAssets();
         m_Document.ResetForProject();
+        *m_SurfaceIndex={};
         ReleaseWorldAssetAcquisitions();
     }
 
     const Ant::Asset::IRenderAssetResolver& EditorContext::GetViewportAssetResolver() const noexcept
     {
+        if (m_AssetViewer)
+            if (const auto* custom=m_AssetViewer->OverrideResolver()) return *custom;
         return *m_VirtualPreview;
+    }
+
+    bool EditorContext::IsInspectingAsset() const noexcept
+    {
+        return m_AssetViewer && m_AssetViewer->Active();
+    }
+
+    void EditorContext::BeginVirtualPreviewFrame(bool texturePipelinesReady) noexcept
+    {
+        m_VirtualPreview->BeginFrame(texturePipelinesReady);
+    }
+
+    Ant::Status EditorContext::WaitForVirtualPreviews(std::chrono::steady_clock::time_point deadline)
+    {
+        return m_VirtualPreview->WaitForBuilds(deadline);
     }
 
     EditorVirtualPreviewStats EditorContext::GetVirtualPreviewStats() const noexcept
@@ -539,40 +891,11 @@ namespace Ant::Editor
         m_WorldAssetAcquisitions.clear();
     }
 
-    Ant::Status EditorContext::CreateProject(const std::filesystem::path& projectFile, bool discard)
-    {
-        if (IsPlaying())
-            return Ant::Status::Failure("stop Play before creating a project");
-        if (m_Document.IsTransactionActive())
-            return Ant::Status::Failure("finish the active document transaction first");
-        if (m_Document.HasDirtyBackgroundTab() || (!discard && m_Document.IsDirty()))
-            return Ant::Status::Failure("the current scene has unsaved changes");
-
-        Ant::Scene::World startup;
-        startup.SetTypeRegistry(&m_TypeRegistry);
-        if (!startup.SetActorTypeCatalog(&m_ActorTypeCatalog))
-            return Ant::Status::Failure("could not configure authoring services for the starter scene");
-        auto* actor = startup.ResolveActor(startup.SpawnActor("Camera"));
-        if (!actor)
-            return Ant::Status::Failure("could not create the starter camera actor");
-        auto& camera = actor->AddComponent<Ant::Scene::CameraComponent>();
-        actor->SetRootComponent(&camera);
-        auto scene = Ant::Serialization::CaptureSceneDocument(
-            startup, Ant::Guid::NewGuid(), {&m_TypeRegistry, &m_ActorTypeCatalog});
-        if (!scene)
-            return Ant::Status::Failure(DescribeSceneFailure(scene.GetError()));
-        auto bytes = Ant::Serialization::WriteSceneDocument(scene.GetValue());
-        if (!bytes)
-            return Ant::Status::Failure(DescribeSceneFailure(bytes.GetError()));
-        const auto created = Ant::Project::ProjectContext::Create(projectFile, bytes.GetValue());
-        if (!created.IsValid())
-            return Ant::Status::Failure(created.GetErrorMessage());
-        const auto opened = OpenProject(created.m_Context.GetProjectFile(), discard);
-        return opened.IsValid() ? m_Document.OpenStartup() : Ant::Status::Failure(opened.GetErrorMessage());
-    }
-
     EditorProjectOpenResult EditorContext::OpenProject(const std::filesystem::path& projectFile, bool discard)
     {
+        if(auto pending=m_Timeline.FlushWrites();!pending) return EditorProjectOpenResult{.m_ErrorMessage=pending.GetError()};
+        if (!discard && m_AssetViewer->IsDirty())
+            return EditorProjectOpenResult{.m_ErrorMessage="Save material changes before opening another project"};
         if (IsPlaying())
             return EditorProjectOpenResult{ .m_ErrorMessage = "stop Play before opening a project" };
         if (m_Document.IsTransactionActive())
@@ -616,21 +939,28 @@ namespace Ant::Editor
             };
         }
 
+        m_AssetViewer->Reset();
+        m_FirstWorkspace=FirstWorkspace::Level;
+        m_PreviewAfterSave.reset();
+        m_Timeline={};
         m_Document.ResetForProject();
+        *m_SurfaceIndex={};
         ReleaseWorldAssetAcquisitions();
         InvalidateLoadedSceneHandles(m_World);
         m_AssetBrowserModel.SetAssetManager(nullptr);
         ClearWorld(m_World);
         m_Selection.Clear();
 
+        m_Views.clear();
+        m_TransformPreview.clear();
+        m_EditorView.reset();
         m_ProjectContext = std::move(candidateContext);
-        m_ManagedComponentSchema = {};
-        m_ManagedComponentSchemaDiagnostic.clear();
-        m_ManagedSchemaBuildCacheHit.reset();
-        m_bManagedComponentSchemaChecked = false;
+        m_LastImportStats = {};
+        m_PlayRequest.reset();
+        m_ManagedTypes->Reset();
         m_AssetImporter = std::move(candidateImporter);
         m_AssetRegistry = std::move(candidateRegistry);
-        m_AssetManager->Reset(m_AssetRegistry, m_AssetImporter);
+        m_AssetManager->Reset(m_AssetRegistry, m_Decoder);
         m_AssetBrowserModel.SetRegistry(&m_AssetRegistry);
         m_AssetBrowserModel.SetAssetManager(m_AssetManager.Get());
         m_AssetBrowserModel.RefreshFromRegistry();
@@ -702,15 +1032,69 @@ namespace Ant::Editor
             .value_or(root / Ant::Game::GameplayConfigPath);
     }
 
+    std::string EditorContext::GetGameplaySceneKey() const
+    {
+        if(!m_Document.GetPath().empty())
+            if(const auto path=m_ProjectContext.MakeAssetPath(m_Document.GetPath());path.IsValid())
+                if(const auto* asset=m_AssetRegistry.FindByPath(path.m_Path);asset && asset->m_Id.IsPersistent())
+                    return asset->m_Id.ToString();
+        return m_Document.GetSceneId().ToString();
+    }
+
+    Ant::Status EditorContext::UseCurrentLevelAtStartup()
+    {
+        if (IsPlaying() || IsInspectingAsset() || m_Document.IsTransactionActive())
+            return Status::Failure("Finish the current edit or Play session first");
+        if (!m_Document.IsOpen() || m_Document.GetPath().empty() || m_Document.IsDirty())
+            return Status::Failure("Save the current level before making it the project startup level");
+        EditorGameplaySetup bindings;
+        if(auto loaded=bindings.Load(*this);!loaded) return loaded;
+        if(bindings.HasGameplay())
+        {
+            if(!bindings.HasLevel() || bindings.NeedsHudEntry()) return Status::Failure("Choose a player and camera in Play > Player and Camera before setting this level as default.");
+            if(auto valid=bindings.Validate(*this);!valid) return valid;
+        }
+        return m_ProjectContext.SetStartupScene(m_Document.GetPath(),m_Document.GetOpenedDiskFingerprint());
+    }
+
     const Ant::Project::ProjectContext& EditorContext::GetProjectContext() const noexcept
     {
         return m_ProjectContext;
     }
 
+    void EditorContext::RequestManagedComponentSchema(bool refresh)
+    {
+        if (!IsPlaying() && !m_ProjectContext.GetProjectFile().empty())
+            m_ManagedTypes->Request(m_ProjectContext.GetProjectFile(), m_ProjectContext.GetProjectRoot(), refresh);
+    }
+
+    void EditorContext::PollManagedComponentSchema()
+    {
+        m_ManagedTypes->Poll();
+    }
+
+    bool EditorContext::IsManagedSchemaPending() const noexcept { return m_ManagedTypes->Pending(); }
+    double EditorContext::ManagedSchemaBuildMs() const noexcept { return m_ManagedTypes->ElapsedMs(); }
+
+    const Ant::Script::ManagedComponentSchema& EditorContext::GetManagedComponentSchema() const noexcept
+    {
+        return m_ManagedTypes->Schema();
+    }
+
+    const std::string& EditorContext::GetManagedComponentSchemaDiagnostic() const noexcept
+    {
+        return m_ManagedTypes->Diagnostic();
+    }
+
+    std::optional<bool> EditorContext::GetManagedSchemaBuildCacheHit() const noexcept
+    {
+        return m_ManagedTypes->CacheHit();
+    }
+
     void EditorContext::EnsureManagedComponentSchema()
     {
-        if (!m_bManagedComponentSchemaChecked)
-            (void)RefreshManagedComponentSchema();
+        if (!IsPlaying() && !m_ProjectContext.GetProjectFile().empty())
+            m_ManagedTypes->Require(m_ProjectContext.GetProjectFile(), m_ProjectContext.GetProjectRoot(), false);
     }
 
     std::optional<Ant::Script::ManagedAuthoredComponent> EditorContext::InspectManagedComponent(
@@ -726,41 +1110,12 @@ namespace Ant::Editor
     {
         if (IsPlaying())
             return Ant::Status::Failure("stop Play before refreshing managed types");
-        m_bManagedComponentSchemaChecked = true;
-        m_ManagedSchemaBuildCacheHit.reset();
         if (m_ProjectContext.GetProjectFile().empty())
             return Ant::Status::Failure("open a project before refreshing managed types");
-        try
-        {
-            const auto profile = Ant::GameBuild::CookProfile::Load(m_ProjectContext.GetProjectFile());
-            if (!profile.m_Managed)
-            {
-                m_ManagedComponentSchema = {};
-                m_ManagedComponentSchemaDiagnostic.clear();
-                return Ant::Status::Success();
-            }
-            const auto root = m_ProjectContext.GetProjectRoot();
-            const auto cache = Ant::Project::NormalizeProjectPath(Ant::GameBuild::DefaultCacheDirectory(root));
-            const auto managed = Ant::Project::NormalizeProjectPath(cache / "Managed");
-            if (!Ant::Project::IsPathInsideDirectory(cache, root) ||
-                !Ant::Project::IsPathInsideDirectory(managed, cache))
-                throw std::runtime_error("the managed build cache must stay in the project's Saved directory");
-            if (m_ManagedComponentSchema.m_Types.empty())
-                if (const auto prior = Ant::GameBuild::LastManagedComponentSchema(*profile.m_Managed, cache))
-                    m_ManagedComponentSchema = Ant::Script::LoadManagedComponentSchema(*prior);
-            const auto built = Ant::GameBuild::PublishManagedGame(*profile.m_Managed, root, cache);
-            m_ManagedComponentSchema = Ant::Script::LoadManagedComponentSchema(built.m_Schema);
-            m_ManagedSchemaBuildCacheHit = built.m_bCacheHit;
-            m_ManagedComponentSchemaDiagnostic.clear();
-            return Ant::Status::Success();
-        }
-        catch (const std::exception& error)
-        {
-            m_ManagedComponentSchemaDiagnostic =
-                std::string("Managed types could not be refreshed. Fix the C# project or .NET SDK and refresh again. ") +
-                error.what();
-            return Ant::Status::Failure(m_ManagedComponentSchemaDiagnostic);
-        }
+        m_ManagedTypes->Require(m_ProjectContext.GetProjectFile(), m_ProjectContext.GetProjectRoot(), true);
+        if (!m_ManagedTypes->Diagnostic().empty())
+            return Ant::Status::Failure(m_ManagedTypes->Diagnostic());
+        return Ant::Status::Success();
     }
 
     const Ant::Asset::AssetRegistry& EditorContext::GetAssetRegistry() const noexcept

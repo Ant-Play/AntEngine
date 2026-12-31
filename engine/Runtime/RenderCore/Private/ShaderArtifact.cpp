@@ -183,6 +183,9 @@ namespace Ant::Render
             BuiltinShaderDescription{BuiltinShader::LocalShadowRestorePixel, "LocalShadowRestore.ash", "PSMain", "ps_5_0", nullptr},
             BuiltinShaderDescription{BuiltinShader::InstancedBasePassVertex, "BasePass.ash", "VSInstanced", "vs_5_0", "0"},
             BuiltinShaderDescription{BuiltinShader::GameOverlayPixel, "GameOverlay.ash", "PSMain", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::EditorSelectionPixel, "EditorSelection.ash", "PSSelection", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::EditorOutlinePixel, "EditorSelection.ash", "PSOutline", "ps_5_0", nullptr},
+            BuiltinShaderDescription{BuiltinShader::EditorGridPixel, "EditorGrid.ash", "PSGrid", "ps_5_0", nullptr},
         };
 
         void AppendConstantBuffer(std::vector<std::string>& lines, std::string_view name,
@@ -414,7 +417,23 @@ namespace Ant::Render
     std::string BuiltinShaderDescription::GetLayout() const
     {
         std::vector<std::string> lines;
-        if (m_Shader == BuiltinShader::GameOverlayPixel)
+        if (m_Shader == BuiltinShader::EditorSelectionPixel)
+            lines.push_back("resource.SelectionDepth=t0,1,texture2D-float");
+        else if (m_Shader == BuiltinShader::EditorOutlinePixel)
+            lines.push_back("resource.SelectionMask=t1,1,texture2D-float");
+        else if (m_Shader == BuiltinShader::EditorGridPixel)
+        {
+            constexpr std::array fields{
+                ConstantField{"GridEye",0,16,"float4"},
+                ConstantField{"GridRight",16,16,"float4"},
+                ConstantField{"GridUp",32,16,"float4"},
+                ConstantField{"GridForward",48,16,"float4"},
+                ConstantField{"GridProjection",64,16,"float4"},
+                ConstantField{"GridStyle",80,16,"float4"}};
+            AppendConstantBuffer(lines,"GridView",0,96,fields);
+            lines.emplace_back("resource.GridDepth=t0,1,texture2D-float");
+        }
+        else if (m_Shader == BuiltinShader::GameOverlayPixel)
             lines.emplace_back("resource.OverlayPixels=t0,1,texture2D-float");
         else if (m_Shader == BuiltinShader::LocalShadowRestorePixel)
             lines.emplace_back("resource.StationaryDepth=t0,1,texture2D-float");

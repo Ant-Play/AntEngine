@@ -649,7 +649,7 @@
         MovingLayout BuildMovingLayout(std::span<const RenderPrimitive* const> primitives, Vector3 origin,
             float cellSize, std::uint64_t frame, Ant::SharedPtr<DiffuseGIRefitWorkers>& workers,
             std::span<const std::pair<std::size_t, std::uint64_t>> sources, const MovingLayout* previous,
-            MovingWarmup* warmup, DiffuseGIStats& stats)
+            MovingWarmup* warmup, DiffuseGIStats& stats, DiffuseGIPreviewCache* preview)
         {
             MovingLayout result;
             static const bool forceRebuild = RefitFlag("ANT_GI_REBUILD_MOVING_LAYOUT");
@@ -694,6 +694,16 @@
                         else ++stats.m_DynamicPrototypeBuilds;
                     }
                 }
+                std::vector<std::uint64_t> inputs;
+                if (preview && !forceRebuild && !found->second.m_Data)
+                {
+                    inputs = DiffuseGIPreviewCache::MovingInputs(cell, std::get<2>(key));
+                    if (auto data = preview->LookupMoving(primitive.m_StaticMesh, inputs))
+                    {
+                        found->second = {primitive.m_StaticMesh, std::move(data)};
+                        ++stats.m_PreviewMovingHits;
+                    }
+                }
                 if (!found->second.m_Data)
                 {
                     const auto begin = std::chrono::steady_clock::now();
@@ -701,6 +711,7 @@
                     found->second = {primitive.m_StaticMesh, Asset::ResolveMeshGIPrototype(source, std::get<2>(key), cell, usedPrepared)};
                     stats.m_MovingPrototypeMilliseconds += std::chrono::duration<double, std::milli>(
                         std::chrono::steady_clock::now() - begin).count();
+                    if (!inputs.empty()) preview->SaveMoving(primitive.m_StaticMesh, std::move(inputs), found->second.m_Data);
                     if (usedPrepared) ++stats.m_DynamicPreparedPrototypes;
                     else ++stats.m_DynamicPrototypeBuilds;
                 }
